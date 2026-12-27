@@ -1,0 +1,193 @@
+# A longsword and an armor with properties of one's own, and all that the game does for them
+world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
+call: make_rule(what="a weapon property called Soulbiting: +1d6 magical damage against elves, and it heals the wielder 3\nThornplate: an armor property, whoever strikes the wearer takes 1d6 piercing damage\nEmberstorm: a weapon property, on a hit 2d6/3d6 fire damage to all around, reflex half")
+call: edit_blueprint(kind="item", name="Elfbane", copy_of="nw_wswls001", values={"Item Name": "Elfbane"}, effects=[{"effect": "Soulbiting"}, {"effect": "Emberstorm", "value": "3d6"}])
+call: edit_blueprint(kind="item", name="Briar Mail", copy_of="nw_aarcl007", values={"Item Name": "Briar Mail"}, effects=[{"effect": "Thornplate"}])
+shows: rooms shelf.PLANNERS, rules make_rule, weapons rules.KINDS
+accepted: after update 383, 2026-12-27, 9794f75d: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Written into my_things.hak.
+  - Made the property Soulbiting: row 88 of itempropdef.2da, for melee weapons, staves, throwing weapons, ammunition and the claws of creatures.
+  - Damage Bonus vs. Racial Type : Elf [1d6 Damage] [Magical]; Regeneration: Vampiric [+3]
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Soulbiting"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Not for bows, slings and gloves: the game doesn't have all of that there
+  - Made the property Thornplate: row 89 of itempropdef.2da, for armor and shields.
+  - When somebody strikes the wearer: Who strikes takes 1d6 points of piercing damage.
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Thornplate"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - Made the property Emberstorm: row 90 of itempropdef.2da, for melee weapons, staves, throwing weapons, ammunition, gloves and the claws of creatures.
+  - 2d6: On a hit: Everyone in the area takes 2d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 14.
+  - 3d6: On a hit: Everyone in the area takes 3d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 16.
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Emberstorm", "value": "2d6"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Not for bows and slings: the game doesn't have all of that there
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 5 scripts are compiled and saved.
+said 3
+  - Saved elfbane: Item Name = Elfbane, Its effects: Soulbiting; Damage Bonus vs. Racial Type : Elf [1d6 Damage] [Magical]; Regeneration: Vampiric [+3]; Emberstorm [3d6]; On Hit Cast Spell : Emberstorm 3d6 [Level 5]
+said 4
+  - Saved briar_mail: Item Name = Briar Mail, Its effects: Thornplate; On Hit Cast Spell : Thornplate [Level 5]
+module
+  briar_mail.uti
+    fields: BaseItem 16, Cloth1Color 23, Cloth2Color 21, Cost 21750, Leather1Color 21, Leather2Color 22, LocalizedName "Briar Mail", Metal2Color 6, PaletteID 8, StackSize 1, Tag NW_AARCL007
+    ArmorPart: Belt 10, LBicep 7, LFArm 15, LFoot 5, LHand 5, LShin 12, LShoul 19, LThigh 10, Neck 1, Pelvis 6, RBicep 7, RFArm 15, RFoot 5, RHand 5, RShin 12, RShoul 19, RThigh 10, Torso 14
+    xArmorPart: LBice 7, LShou 19, LThig 10, Pelvi 6, RBice 7, RShou 19, RThig 10
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 89
+    PropertiesList 2: ChanceAppear 100, CostTable 26, CostValue 4, Param1 255, PropertyName 82, Subtype 141
+  elfbane.uti: BaseItem 1, Cost 78154, Identified 1, LocalizedName "Elfbane", ModelPart1 61, ModelPart2 11, ModelPart3 11, PaletteID 36, StackSize 1, Tag NW_WSWLS001
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 88
+    PropertiesList 2: ChanceAppear 100, CostTable 4, CostValue 7, Param1Value 5, PropertyName 18, Subtype 1
+    PropertiesList 3: ChanceAppear 100, CostTable 2, CostValue 3, Param1 255, PropertyName 67
+    PropertiesList 4: ChanceAppear 100, CostTable 31, CostValue 2, Param1 255, PropertyName 90
+    PropertiesList 5: ChanceAppear 100, CostTable 26, CostValue 4, Param1 255, PropertyName 82, Subtype 143
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  hit_embersto.nss: 41 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 841;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     int nDamage = Dice(2, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_FIRE, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_FIRE), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(60), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetHitDice(oCaster);
+    |     int nMeta = METAMAGIC_NONE;
+    |     int nDC = 14;
+    |     location lTarget = GetSpellTargetLocation();
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(22), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster))
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(lTarget, GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     }
+    | }
+  hit_embersto2.nss: 41 lines, like hit_embersto.nss, without 3 of its 41 lines, and with
+    | const int THIS_SPELL = 842;
+    |     int nDamage = Dice(3, 6, nMeta);
+    |     int nDC = 16;
+  hit_thornpla.nss: 31 lines, like hit_embersto.nss, without 17 of its 41 lines, and with
+    | const int THIS_SPELL = 840;
+    |     int nDamage = Dice(1, 6, nMeta);
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_PIERCING), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(76), oTarget));
+    |     object oTarget = GetSpellTargetObject();
+    |     if (!GetIsReactionTypeFriendly(oTarget, oCaster))
+    |         Strike(oCaster, oTarget, nLevel, nMeta, nDC, 0.0);
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00, Mod_OnPlrEqItm prop_on_equip
+    Mod_HakList: my_things
+  prop_on_equip.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_equ", OBJECT_SELF);
+    |     ExecuteScript("prop_put_on", GetPCItemLastEquipped());
+    | }
+  prop_put_on.nss: 26 lines
+    | int HasIt(int nWhat, int nAbout, int nMuch)
+    | {
+    |     itemproperty ip = GetFirstItemProperty(OBJECT_SELF);
+    |     while (GetIsItemPropertyValid(ip))
+    |     {
+    |         if (GetItemPropertyType(ip) == nWhat && (nAbout < 0 || GetItemPropertySubType(ip) == nAbout) && (nMuch < 0 || GetItemPropertyCostTableValue(ip) == nMuch))
+    |             return TRUE;
+    |         ip = GetNextItemProperty(OBJECT_SELF);
+    |     }
+    |     return FALSE;
+    | }
+    | int Number(string sColumn, int nRow)
+    | {
+    |     string sCell = Get2DAString("prop_parts", sColumn, nRow);
+    |     return sCell == "" ? -1 : StringToInt(sCell);
+    | }
+    | void main()
+    | {
+    |     int nRows = Get2DARowCount("prop_parts");
+    |     int nRow;
+    |     for (nRow = 0; nRow < nRows; nRow++)
+    |     {
+    |         if (HasIt(Number("Property", nRow), Number("Choice", nRow), Number("Strength", nRow)) && !HasIt(Number("Gives", nRow), Number("About", nRow), -1))
+    |             AddItemProperty(DURATION_TYPE_PERMANENT, ItemPropertyCustom(Number("Gives", nRow), Number("About", nRow), Number("Much", nRow), Number("More", nRow)), OBJECT_SELF);
+    |     }
+    | }
+hak my_things
+  ipc_emberstorm.2da: 3 rows, a new table
+    row 0: Label Random, Cost 0
+    row 1: Name "2d6", Label 2d6, Cost 0
+    row 2: Name "3d6", Label 3d6, Cost 0
+  iprp_costtable.2da: 32 rows
+    row 31, new: Name IPC_EMBERSTORM, Label Emberstorm, ClientLoad 0
+  iprp_onhitspell.2da: 144 rows
+    row 141, new: Label OnHit_Thornplate, Name "Thornplate", SpellIndex 840, Cost 3
+    row 142, new: Label OnHit_Emberstorm_2d6, Name "Emberstorm 2d6", SpellIndex 841, Cost 3
+    row 143, new: Label OnHit_Emberstorm_3d6, Name "Emberstorm 3d6", SpellIndex 842, Cost 3
+  itempropdef.2da: 91 rows
+    row 88, new: Name "Soulbiting", Label Soulbiting, Cost 0, CostTableResRef 0, GameStrRef "Soulbiting", Description "Soulbiting: Damage Bonus vs. Racial Type ..."
+    row 89, new: Name "Thornplate", Label Thornplate, Cost 0, CostTableResRef 0, GameStrRef "Thornplate", Description "Thornplate: When somebody strikes the we ..."
+    row 90, new: Name "Emberstorm", Label Emberstorm, Cost 0, CostTableResRef 31, GameStrRef "Emberstorm:", Description "Emberstorm.\n2d6: On a hit: Everyone in t ..."
+  itemprops.2da: 91 rows
+    row 88, new: 0_Melee 1, 2_Thrown 1, 3_Staves 1, 5_Ammo 1, 14_Claw 1, StringRef "Soulbiting", Label Soulbiting
+    row 89, new: 6_Arm_Shld 1, StringRef "Thornplate", Label Thornplate
+    row 90, new: 0_Melee 1, 2_Thrown 1, 3_Staves 1, 5_Ammo 1, 14_Claw 1, 21_Glove 1, StringRef "Emberstorm", Label Emberstorm
+  prop_parts.2da: 5 rows, a new table
+    row 0: Property 88, Gives 18, About 1, Much 7, More 5, Label Soulbiting
+    row 1: Property 88, Gives 67, About 0, Much 3, Label Soulbiting
+    row 2: Property 89, Gives 82, About 141, Much 4, Label Thornplate
+    row 3: Property 90, Strength 1, Gives 82, About 142, Much 4, Label Emberstorm
+    row 4: Property 90, Strength 2, Gives 82, About 143, Much 4, Label Emberstorm
+  spells.2da: 843 rows
+    row 840, new
+      fields: Label OnHit_Thornplate, Name "Thornplate", IconResRef IR_USE, School V, Range S, VS -, MetaMagic 0x00, TargetType 0x7f, ImpactScript hit_thornpla, Innate 3, ConjTime 0, ConjAnim hand, CastAnim out, CastTime 1000, Proj 0, ItemImmunity 0, UserType 4, UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 0
+    row 841, new
+      fields: Label OnHit_Emberstorm_2d6, Name "Emberstorm 2d6", IconResRef IR_USE, School V, Range S, VS -, MetaMagic 0x00, TargetType 0x7f, ImpactScript hit_embersto, Innate 3, ConjTime 0, ConjAnim hand, CastAnim out, CastTime 1000, Proj 0, ItemImmunity 0, UserType 4, UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 0
+    row 842, new
+      fields: Label OnHit_Emberstorm_3d6, Name "Emberstorm 3d6", IconResRef IR_USE, School V, Range S, VS -, MetaMagic 0x00, TargetType 0x7f, ImpactScript hit_embersto2, Innate 3, ConjTime 0, ConjAnim hand, CastAnim out, CastTime 1000, Proj 0, ItemImmunity 0, UserType 4, UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 0
+texts my_things.tlk
+  my_things.tlk: 18 texts
+    1: "Soulbiting"
+    2: "Soulbiting "
+    3: "Soulbiting: Damage Bonus vs. Racial Type : Elf [1d6 Damage] [Magical]; Regeneration: Vampiric [+3]"
+    4: "Thornplate"
+    5: "Thornplate"
+    6: "Thornplate"
+    7: "Thornplate "
+    8: "Thornplate: When somebody strikes the wearer: Who strikes takes 1d6 points of piercing damage."
+    9: "Emberstorm 2d6"
+    10: "Emberstorm 2d6"
+    11: "Emberstorm 3d6"
+    12: "Emberstorm 3d6"
+    13: "Emberstorm"
+    14: "Emberstorm: "
+    15: "2d6"
+    16: "3d6"
+    17: "Emberstorm.\n2d6: On a hit: Everyone in the area takes 2d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 14.\n3d6: On a hit: Everyone in the area takes 3d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 16."

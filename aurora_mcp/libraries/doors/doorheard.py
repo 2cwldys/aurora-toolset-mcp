@@ -1,0 +1,103 @@
+"""Which words of a wish are about a door that make_door makes, and whether that door hangs there: for shelf.Tool.takes, demands.WHOLE and demands.CHECKS. "A door" alone is none: each building has some"""
+import re
+
+import demands
+import doorwords
+import hakbox
+from demands import MISSING, THERE, Demand
+from module_check import variables_of
+
+DOOR = re.compile(rf"\b{doorwords.DOOR}\b|\b(?:draw ?bridges?|rolling (?:stones?|boulders?)|(?:red|blue|green|black|white|heavy|velvet|silk) (?:[\w-]+ )?curtains? (?=(?:instead of|for|as) (?:an?|the) door))", re.I)
+ELSE = r"(?:door ?(?:way|step|man|men|keeper|bell|mat)s?|gate ?(?:house|keeper|way)s?)"
+REFERS = re.compile(r"\b(?:before|behind|beside|near|next to|by|at|on|under|over|around|facing|through|from|guards?|guarding|watch(?:es|ing)?|opens?|knocks? (?:at|on))\s+(?:(?:the|an?|his|her|its|their|each|every)\s+)?(?:[\w-]+\s+){0,2}$", re.I)  # "sits by the door" is about somebody
+# what goes on about the same door behind it: "an oak door, locked, and the innkeeper has the key"
+MORE = re.compile(rf"""\s*(?:,|;|\band\b|\bbut\b|,\s*(?:and|but))?\s*(?:
+    (?:is\s+|are\s+)?(?:always\s+|firmly\s+)?(?:un)?(?:locked|barred|bolted|sealed|trapped)\b(?:\s+with\s+(?:an?\s+)?[\w-]+(?:\s+trap)?)?
+  | (?:that|which)\s+(?:is|are|leads?|opens?|slides?|sinks?|rises?|falls?|says?|has|looks?|can|nobody|no\s+one|stands?)\b[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
+  | (?:to|of|into|at|between|in)\s+(?:the|an?|its)\s+[\w'-]+(?:\s+(?!(?:is|are|with|and|has|that|which|locked|in|on|at|of|an?|the|leads?|opens?)\b)[\w'-]+){{0,2}}
+  | (?:is|are|becomes?|made)\s+(?:made\s+)?(?:of\s+|from\s+)?(?:an?\s+)?[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
+  | (?<![,;]\s)(?<![,;])(?:with|of)\s+[^,.;!?\n]*?(?=\s*(?:,|\band\b|[.;!?\n]|$))
+  | (?!(?:an?|two|three|some)\s){doorwords.WHO}\s+(?:has|have|holds?|carr(?:y|ies)|keeps?|owns?)\s+(?:(?:the|a|its|their)\s+)?(?:[\w-]+\s+){{0,2}}keys?\b(?:\s+(?:to|for)\s+(?:it|this|that))?
+  | (?:its|the)\s+key\s+(?:is|lies|hangs)\s+[^,.;!?\n]*
+  | (?:only\s+)?(?:its|the|an?)\s+(?:[\w-]+\s+){{0,2}}key\s+(?:opens|fits)\s+it
+  | (?:dc|difficulty)\s*\d+
+  | (?:it\s+)?says?\s+['"“‘][^'"”’]*['"”’](?:\s+(?:when|if|while)\b[^,.;!?\n]*)?
+  )""", re.I | re.X)
+LOOKS = re.compile(r"\s*(?:,\s*)?(?:and|with)\s+(?:an?\s+)?(?:[\w-]+\s+){0,2}(?:knockers?|bands?|studs?|rivets?|runes?|windows?|locks?|rings?|knobs?|handles?|trim|signs?|frames?)\b", re.I)
+BEFORE = re.compile(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to|has|have|behind|of|the|an?|is|are|make|build|through)\b", re.I)
+
+
+def spans(wish):
+    """[(start, end)] of what this wish says about doors, each door by itself"""
+    out, at = [], 0
+    while hit := DOOR.search(wish, at):
+        at = hit.end()
+        if re.match(ELSE, wish[hit.start():], re.I) or re.match(r"['’-]?(?:s\b|\w)", wish[hit.end():]):
+            continue
+        start = demands.whole(wish, hit.start())
+        if start == hit.start() and len((clause := BEFORE.split(wish[:start])[-1]).split()) < 5:  # "with barred doors"
+            start -= len(clause.lstrip())
+        if REFERS.search(wish[:hit.start()]) and not re.match(r"an?\b", wish[start:], re.I):  # "behind a slab of stone" there is one to be made, and "at the iron door" stands somebody
+            continue
+        while more := MORE.match(wish, at) or LOOKS.match(wish, at):
+            if more.end() == at:
+                break
+            at = more.end()
+        if out and wish[start:].lower().startswith("a") and wish[out[-1][0]:].lower().startswith("the ") and not wish[out[-1][1]:start].strip():  # "make the door to the cellar an iron door"
+            start = out.pop()[0]
+        out.append((start, at))
+    return out
+
+
+def is_own(words):
+    """Whether they say more of a door than that there is one"""
+    try:
+        wish = doorwords.read(words)
+    except ValueError:
+        return False
+    return bool(wish.plan or wish.lock.locked is not None or wish.trap or wish.text or wish.firm)
+
+
+def heard(pieces, where):
+    """shelf.Tool.takes: "a round green door with a brass knob" in the words for a new area"""
+    bare = [re.sub(r"^\s*(?:(?:with|and|has|have|it has|give it|there (?:is|are))\s+)+", "", piece, flags=re.I).strip() for piece in pieces]
+    whole = lambda piece: (some := spans(piece)) and is_own(piece) and sum(b - a for a, b in some) > 0.85 * len(piece)
+    if where.get("area") and all(whole(piece) for piece in bare):
+        return {"what": "\n".join(bare), "area": where["area"]}
+
+
+def hears(wish, so_far=()):
+    """The guard whom one hears of in "and the guard has the key" is none to be made here, and iron bands are no thing that stands in a room"""
+    taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk")]
+    out = []
+    for start, end in spans(wish):
+        words = wish[start:end]
+        if is_own(words) and all(end <= a or start >= b for a, b in taken):
+            out.append(Demand(words, "thing", start=start, how=f'make_door(what="{words}", area="AREA")'))
+    return out
+
+
+def is_new(door):
+    """Whether it has a look that the game doesn't know"""
+    return int(door.get("Appearance") or 0) == 0 and int(door.get("GenericType_New") or 0) >= len(hakbox.read_table("genericdoors", ())[0].rows)
+
+
+def doors_in(files, areas=None):
+    """The fields of all doors in these areas, or in all"""
+    return [door for name, data in files.items() if name.endswith(".git") and (areas is None or name[:-4] in areas) for door in demands.opened(data).get("Door List", ())]
+
+
+def checks(demand, files, areas):
+    """A door that looks as they said is one of our own, and one of them alone has to be all that they said"""
+    if demand.kind != "thing" or not demand.how.startswith("make_door"):
+        return None
+    wish, doors = doorwords.read(demand.words), doors_in(files, areas)
+    if not doors:
+        return MISSING, "no door hangs there"
+    said = [(wish.plan, is_new, "no door there has a look of its own"),
+            (wish.lock.locked, lambda door: int(door.get("Locked") or 0), "none of the doors with that look is locked"), (wish.lock.locked is False, lambda door: not int(door.get("Locked") or 0), "it is locked"),
+            (wish.trap, lambda door: int(door.get("TrapFlag") or 0), "it has no trap"), (wish.text, lambda door: str(variables_of(door).get("AU_TEXT") or "") == wish.text, "it says nothing like that")]
+    for wanted, fits, why in said:
+        if wanted and not (doors := [door for door in doors if fits(door)]):
+            return MISSING, why
+    return THERE, ""

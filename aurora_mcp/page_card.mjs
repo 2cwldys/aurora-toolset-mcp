@@ -3,7 +3,7 @@ import { drive, sleep } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, until, shot, type }) => {
+drive(async ({ call, run, now, until, shot, type }) => {
   const size = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   /** What a click in the middle of it would hit */
   const hits = (id) => run(`const box = $('${id}').getBoundingClientRect(); const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return Boolean(at && at.closest('#${id}'))`);
@@ -13,7 +13,10 @@ drive(async ({ call, run, until, shot, type }) => {
   await size(1280, 800);
   await call('Page.navigate', { url });
   await until("document.documentElement.dataset.ready && !$('ask').hidden");
-  const out = { writes: await run('return document.activeElement.name') };
+  await run('setTimeout(() => { window.later = { there: true }; }, 300)');
+  const early = await now('window.later.there');
+  await until('window.later.there');
+  const out = { early, writes: await run('return document.activeElement.name') };
   await type('smaller');
   out.large = await seen();
   await shot('card');

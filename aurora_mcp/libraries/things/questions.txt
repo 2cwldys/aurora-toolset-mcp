@@ -1,0 +1,19 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide things ~ make_thing("a box: own object; new thing; something the game does not have; own furniture; altar with runes; make a statue; fountain; mystic portal; well
+guide things ~ make_thing("a box: treasure chest with a special look
+guide things ~ A shape: which shapes can be made; table, chair, bed, shelf, barrel, column, gravestone
+guide things ~ What it is made of: material; wood, stone, marble, gold; made of ice; rusty; mossy
+guide things ~ A pattern: pattern; stripes; carved; grid
+guide things ~ How large: how tall; three meters high; tiny; huge
+guide things ~ Words written on it: sign with text; gravestone with a name; letters on a board; inscription; name of the tavern over the door; signpost; plaque; notice board
+guide things ~ Its fire: torch; burning; blue flames; campfire; candle; lantern; brazier; glowing crystal; lamp; light source; fireplace
+guide things ~ What stands on it: table with food; book and candle on the table; plates and cups; laid table
+guide things ~ What it is for: scenery only; can be opened; cannot be clicked; decoration; clickable; walk through
+guide things ~ How many: four chairs; a dozen barrels
+guide things ~ Where:** "at 40, 30": put it next to the well
+guide things ~ I did not use these words: it did not do what I said; it looks different from what I wanted
+guide things ~ To change it: change my own thing later; other color for the altar; make it larger
+guide things ~ Larger things from parts: build something out of parts; gallows; market stall; scaffold; bridge of planks; throne of bones; combine shapes; cannon
+
+lesson own_things: own objects; altar; statue; model from blender; sign

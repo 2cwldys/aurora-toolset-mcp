@@ -1,4 +1,4 @@
-<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, look_up, web | flow_scripts.svg -->
+<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, web | flow_scripts.svg -->
 # Scripts, written and checked
 
 Doors that ask for a key, chests that fill again, a guard who comes back: that is NWScript. You say what should happen, the agent writes it.
@@ -15,6 +15,14 @@ A script that compiles is not yet a script that works. It only runs when it is s
 
 ## How it works
 
+**Look first.** The game has thousands of scripts that have worked for years. Say what shall happen, and one that does it already is named, with the call that hangs it up:
+
+```python
+look_up("the merchant opens his shop in the talk")
+```
+
+Only what the game has nothing for has to be written.
+
 **Write.** `make_script` puts in all of the code, compiles, saves and compares.
 
 ```python
@@ -22,6 +30,13 @@ make_script("rc_door_fail", """void main() { object oPC = GetClickingObject();
     if (GetItemPossessedBy(oPC, "KEY_CRYPT") == OBJECT_INVALID)
         { FloatingTextStringOnCreature("The door needs an iron key.", oPC, FALSE); return; }
     SetLocked(OBJECT_SELF, FALSE); ActionOpenDoor(OBJECT_SELF); }""")
+```
+
+**When somebody walks there.** *"The ghost speaks when a player comes up to the altar"* takes a piece of ground, a trigger. Nobody sees it in the game, and the page shows it as a low fence of light.
+
+```python
+place("Crypt", [{"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}])
+set_properties("Crypt > T_ALTAR", {"OnEnter": "ghost_speaks"})
 ```
 
 **When it does not compile,** the answer shows the line, the code around it and the likely cause. A missing `;` is reported one line too low, and the compiler shows only the first error. Change only what is wrong:

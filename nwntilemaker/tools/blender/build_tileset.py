@@ -17,6 +17,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import edges
 import nwn_mdl
 
 CUTS = (-5.0, -2.5, 2.5, 5.0)   # wall/floor lines; matches the stock dungeon layout
@@ -35,6 +36,7 @@ STAIR_HALF = 1.5
 STEP_RISE = 0.25
 LIFT_X1 = 4.0                   # the lift booth stands between the cliff and here
 SHAFT_WALL = 0.15
+EDGE_Z = 0.01                   # stock lays a road so far over the grass
 DOOR_RECESS = 1.4               # depth of the doorway cut into a feature
 FRAME_W, FRAME_D, FRAME_TOP = 0.3, 0.12, 3.25
 
@@ -44,6 +46,8 @@ JOB = {}
 FEATURE_MESHES = {}
 MODELS = {}                     # file -> {material key: [(points with uv, smooth), ...]}
 GLOWING = {"glow"}              # materials that light themselves
+SOFT = set()                    # grounds whose edge is no straight line
+COVERS = {}                     # pictures that cover more than TEX_REPEAT, in metres
 QUICK = False                   # quick previews: seconds in place of minutes
 
 
@@ -176,6 +180,14 @@ def write_tga(path, rgb):
         f.write(data.tobytes())
 
 
+def read_tga(path):
+    """What write_tga wrote, 0 to 1, with the top row first."""
+    with open(path, "rb") as f:
+        data = f.read()
+    width, height, depth = struct.unpack("<HHB", data[12:17])
+    return np.frombuffer(data, np.uint8, offset=18).reshape(height, width, depth // 8)[::-1, :, [2, 1, 0, 3][:depth // 8]] / 255
+
+
 def import_artwork(source, target):
     """Rewrite the artist's image in the stock TGA layout, at power-of-two dimensions."""
     image = bpy.data.images.load(source)
@@ -188,11 +200,21 @@ def import_artwork(source, target):
     bpy.data.images.remove(image)
 
 
+def all_textures():
+    yield from JOB["textures"].items()
+    for prefix, items in (("x", JOB.get("crossers") or []), ("t", JOB.get("terrains") or [])):
+        for number, item in enumerate(items):
+            yield f"{prefix}{number}", item["texture"]
+
+
 def make_textures(folder):
     os.makedirs(folder, exist_ok=True)
     for stale in os.listdir(folder):
         os.remove(os.path.join(folder, stale))
     paths = {}
+    for key, spec in all_textures():
+        if spec.get("meters", TEX_REPEAT) != TEX_REPEAT:
+            COVERS[key] = spec["meters"]
     for key, spec in JOB["textures"].items():
         paths[key] = os.path.join(folder, f"{JOB['prefix']}_{key}.tga")
         if spec.get("file"):
@@ -203,7 +225,18 @@ def make_textures(folder):
         for number, item in enumerate(items):
             key = f"{prefix}{number}"
             paths[key] = os.path.join(folder, f"{JOB['prefix']}_{key}.tga")
-            write_tga(paths[key], PATTERNS[item["texture"]["pattern"]](item["texture"]))
+            if item["texture"].get("file"):
+                import_artwork(item["texture"]["file"], paths[key])
+            else:
+                write_tga(paths[key], PATTERNS[item["texture"]["pattern"]](item["texture"]))
+            if item.get("edge") == "soft":
+                SOFT.add(f"kit{key}_lo")
+                side = item["width"] / 2 if prefix == "x" else CUTS[2]
+                under = read_tga(paths["floor"])[..., :3].mean(axis=(0, 1))
+                border = edges.Edge(read_tga(paths[key])[::-1], side, 7 + 10 * number + (prefix == "t"), under, COVERS.get(key, TEX_REPEAT))
+                for letter, picture in (("e", border.strips()), ("c", border.corners())):
+                    paths[key + letter] = paths[key].replace(".tga", f"{letter}.tga")
+                    write_tga(paths[key + letter], picture[::-1])
     glow = JOB["geometry"]["glowStrip"]
     if glow:
         paths["glow"] = os.path.join(folder, f"{JOB['prefix']}_glow.tga")
@@ -609,8 +642,10 @@ def build_walkmesh(tile):
 
 # --------------------------------------------------------------------------- height tiles
 
-def height_grid(tile):
-    """Split a tile whose ground changes level into cells on one shared grid.
+def height_grid(tile, lines=((), ())):
+    """lines: further cuts, across and along.
+
+    Split a tile whose ground changes level into cells on one shared grid.
 
     High ground follows the same rule as Wall: an edge cell is high only if both of its corners
     are, so neighbouring tiles agree. Because every cut runs right across the tile, faces always
@@ -630,7 +665,7 @@ def height_grid(tile):
         extra_y += [-half, half]
     if tile.get("ramp"):
         extra_x.append(STAIR_X0)
-    xs, ys = sorted({*CUTS, *extra_x}), sorted({*CUTS, *extra_y})
+    xs, ys = sorted({*CUTS, *extra_x, *lines[0]}), sorted({*CUTS, *extra_y, *lines[1]})
 
     def on_road(cx, cy, level):
         """A strip runs from each road edge to the middle, on that edge's level only."""
@@ -706,6 +741,61 @@ def floor_part(cell):
     return "floor"
 
 
+def soft_pair(one, other):
+    """The part whose edge lies over the other where two floors meet at one level. None: they are one, or cut off as with a ruler."""
+    if any(c["wall"] or c["solid"] or c["stair"] or c["lift"] for c in (one, other)) or one["level"] != other["level"]:
+        return None
+    upper = max(floor_part(one), floor_part(other), key=lambda part: (part != "floor", part))
+    return upper if floor_part(one) != floor_part(other) and upper in SOFT else None
+
+
+def lay_floor(tile, parts, ground):
+    """The floor of a tile, each cell drawn with its own texture. ground(cell): how high it lies.
+
+    Where a road or a plaza with a soft edge ends, the ground beside it goes on below, and strips that one can partly see
+    through lie over both. They are cut from the picture of the road itself, see edges.py."""
+    whole = height_grid(tile)[2]
+    lines = [{}, {}]            # where such edges run: metres across, and metres along, and there from where to where
+    for one, other, a, b in neighbours(*height_grid(tile)):
+        if soft_pair(one, other):
+            up = a[0] == b[0]
+            lines[not up].setdefault(a[not up], []).append(sorted((a[up], b[up])))
+    half = edges.HALF
+    cuts = [[at + side for at in line for side in (-half, half)] + [(one + other) / 2 for one in line for other in line if 0 < other - one < 2 * half] for line in lines]
+    cells = height_grid(tile, cuts)[2] if any(lines) else whole
+    for cell in cells.values():
+        if cell["wall"] or cell["stair"]:
+            continue
+        x0, y0, x1, y1 = cell["rect"]
+        own, z, at = floor_part(cell), ground(cell), centre(cell)
+        near = [min((line for line, runs in lines[way].items() if abs(line - at[way]) < half and any(low - half < at[1 - way] < high + half for low, high in runs)),
+                    key=lambda line: abs(line - at[way]), default=None) for way in (0, 1)]
+        spots = [[at[way]] * 2 if near[way] is None else [near[way] - 0.001, near[way] + 0.001] for way in (0, 1)]
+        meet = [[next(c for c in whole.values() if c["rect"][0] < x < c["rect"][2] and c["rect"][1] < y < c["rect"][3]) for x in spots[0]] for y in spots[1]]
+        # who lies in the four quarters around: what isn't floor at this height counts as more of the same
+        kinds = [[own if c["wall"] or c["solid"] or c["stair"] or c["level"] != cell["level"] else floor_part(c) for c in row] for row in meet]
+        upper = max(sum(kinds, []), key=lambda part: (part in SOFT, part))
+        over = [[kind == upper for kind in row] for row in kinds]
+        count = sum(map(sum, over))
+        if count == 4 or upper not in SOFT:
+            parts.setdefault(own, MeshBuilder()).flat(*cell["rect"], z)
+            continue
+        row, col = at[1] > spots[1][1] - 0.001, at[0] > spots[0][1] - 0.001
+        beside = (kinds[row][not col], kinds[not row][col], kinds[not row][not col])
+        parts.setdefault(own if own != upper else next(k for k in beside if k != upper), MeshBuilder()).flat(*cell["rect"], z)
+        u, v = (lambda x: (x - near[0] + half) / (2 * half)), (lambda y: (y - near[1] + half) / (2 * half))
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        if count == 2 and over[0] == over[1]:       # it runs up, with the road at its right or left
+            piece, uvs = "e", [(y / edges.TILE + 0.5, (2 + over[0][0] + u(x)) / 4) for x, y in corners]
+        elif count == 2 and over[0][0] == over[0][1]:
+            piece, uvs = "e", [(x / edges.TILE + 0.5, (over[0][0] + v(y)) / 4) for x, y in corners]
+        else:
+            alone = count != 3
+            row, col = next((r, c) for r in (0, 1) for c in (0, 1) if over[r][c] == alone)
+            piece, uvs = "c", [((1 - col + (0 if alone else 2) + u(x)) / 4, ((1 - row if alone else row) + v(y)) / 2) for x, y in corners]
+        parts.setdefault(f"{upper[:-3]}{piece}_lo", MeshBuilder()).quad([(x, y, z + EDGE_Z) for x, y in corners], uvs)
+
+
 def surface_of(cell):
     if cell["wall"] or cell["solid"]:
         return 7
@@ -720,9 +810,7 @@ def build_painted_geometry(tile):
     """A flat tile drawn the usual way, walls and all, with its floor repainted."""
     parts = build_geometry(tile)
     parts["floor"] = MeshBuilder()
-    for cell in height_grid(tile)[2].values():
-        if not cell["wall"]:
-            parts.setdefault(floor_part(cell), MeshBuilder()).flat(*cell["rect"], 0.0)
+    lay_floor(tile, parts, lambda cell: 0.0)
     return parts
 
 
@@ -1086,9 +1174,9 @@ def build_height_geometry(tile):
         return ground(cell) + (wall_h if cell["wall"] else 0.0)
 
     for cell in cells.values():
-        if not cell["stair"]:
-            key = "cap" if cell["wall"] else floor_part(cell)
-            parts.setdefault(key, MeshBuilder()).flat(*cell["rect"], top(cell))
+        if cell["wall"] and not cell["stair"]:
+            parts["cap"].flat(*cell["rect"], top(cell))
+    lay_floor(tile, parts, ground)
 
     def wall_face(a, b, n, base, upper, full):
         """Dressed like a flat tile's wall when it stands on a floor at its own level."""
@@ -1253,9 +1341,13 @@ def build_tile(key, tile, materials, column):
     for part, builder in geometry.items():
         if builder.faces:
             material = material_for.get(part) or part[3:].split("_")[0]   # kitwall_lo uses wall
+            if material in COVERS:      # the edges of the picture lie on the edges of the tile
+                less = TEX_REPEAT / COVERS[material]
+                builder.uvs = [(u * less + less, v * less + less) for u, v in builder.uvs]
             add_mesh(f"{name}_{part}", builder, materials[material], root, collection)
             nodes.append(nwn_mdl.mesh(f"{name}_{part}", name, f"{JOB['prefix']}_{material}", builder.verts, builder.faces, builder.uvs,
-                                      part.endswith("_hi") or part == "cap", material in GLOWING, builder.smooth))
+                                      part.endswith("_hi") or part == "cap", material in GLOWING, builder.smooth,
+                                      seen_through=f"kit{material[:-1]}_lo" in SOFT))
     return collection, [add_walkmesh(f"{name}_wg", tile, root, collection), *nodes]
 
 

@@ -152,6 +152,8 @@ def given(codes, hak, words="", picture="", areas=()):
 
 def seen(fields, words, on):
     """shelf.Giver.seen: the preview of a sentence shows the one that they would get"""
+    if words is None:
+        return
     pages = likeness.painted(fields, on, likeness.how_of(words)[0], str(fields.get("TemplateResRef", "")).lower())
     code = likeness.code_of("seen", repr((look_of(fields), words)))
     on.pictures.files = on.pictures.files | {name: data for name, data in likeness.files_of(code, pages).items() if name.endswith("_h.tga")}

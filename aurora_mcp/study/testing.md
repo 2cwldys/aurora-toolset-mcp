@@ -27,9 +27,13 @@ GitHub's computers have no Neverwinter Nights, and waiting there for an answer i
 |---|---|---|
 | `checks.yml` | a push to main or `try/`, a pull request | Does it set up, compile and pass its tests? Do old wishes come out as they did? Is it slower? Are docs, patch notes and secrets in order? Does it run through Wine (experimental)? |
 | `previewer.yml` | the same | Do both servers and the page work, and does a real browser draw a room? |
-| `codeql.yml` | a push to main, a pull request, once a week | GitHub's own scan for security faults |
+| `codeql.yml` | a push to main, a pull request, once a week | Are there security faults in the code? GitHub's own scan |
+| `security.yml` | a push to main or `try/`, a pull request, once a week | Is a key, a password, an address or a private name in anything that was ever committed? Our own rules, and gitleaks as a second pair of eyes |
+| `clamav.yml` | a push to main or `try/`, a pull request, once a week | Is there a virus in any file? ClamAV with the signatures of the day. First it has to find the harmless test file that every scanner knows, so a scanner without signatures can't say "clean" |
 | `wiki.yml` | a change of the wiki, once a week | Does each page say what the docs say? |
 | `wiki.yml` | every job of main is green | No question: the wiki is made anew from main, unless somebody's own harness was first. So it follows a merge with the button, too |
+
+**Several computers share the tests.** The Windows job runs on four at the same time, with `--part 1/4` to `--part 4/4`, and the one through Wine on two. Each test is in one of them. They are given out by how long they take, so all of them end at about the same time, and you wait a quarter as long. When that is no longer so, `harness.py check` says it and prints the new list of times.
 
 **Why is a job skipped?** Under its name each job says what it looks at, in a line `covers`. If none of that changed since the newest commit that was green, it is skipped. When in doubt, everything runs. The patch notes and the secret scan always run.
 

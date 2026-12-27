@@ -7,18 +7,22 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
+import offers
 import paper
 import scenes
+import settings
+import shelf
 import test_smallgame
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
@@ -49,14 +53,50 @@ class Drawn(unittest.TestCase):
         self.assertGreater(sum(spread > 6 for _, spread in seen), 12, f"hardly anything to see: {[(round(a), round(b)) for a, b in seen]}")
         self.assertGreater(max(mean for mean, _ in seen) - min(mean for mean, _ in seen), 20, "one color everywhere")
 
-    def driven(self, script):
-        """What this script saw and did in a real browser with the page"""
+    def test_who_is_not_there_yet_is_pale_and_seen_through_what_hides_them(self):
+        """Whoever waits in an ambush hides behind rocks, so the picture showed only rocks"""
+        about, scenes = self.page.about(self.scene), self.page.folder / "scenes"
+        throne = next(thing for thing in about["things"] if "throne" in thing["name"].lower())
+        x, y, z = throne["at"]
+        about |= {"inside": False, "eye": [x, y, z, 0, 35, 9]}  # always from the same spot
+        others = [thing for thing in about["things"] if thing is not throne]
+
+        def drawn(name, *more):
+            (scenes / f"{name}.json").write_text(json.dumps(about | {"id": name, "things": [*others, *more]}), "utf-8")
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+        without, real = drawn("keep-91"), drawn("keep-92", throne)
+        for name, thing, before in (("keep-93", throne | {"comes": "Ambush 1, at once"}, real), ("keep-94", throne | {"comes": "Ambush 1, at once", "at": [x, y, z - 4]}, without)):  # the second one is below the floor
+            seen = drawn(name, thing)
+            where = ImageChops.difference(seen, without).convert("L").point(lambda v: 255 if v > 12 else 0)
+            many = ImageStat.Stat(where).sum[0] / 255
+            self.assertGreater(many, 150, name)
+            self.assertLess(many, seen.width * seen.height / 3, name)
+            (red, _, blue), (was_red, _, was_blue) = (ImageStat.Stat(page, where).mean for page in (seen, before))
+            self.assertGreater(blue - red, was_blue - was_red + 5, name)
+
+    def test_two_agents_take_their_pictures_at_the_same_moment(self):
+        """Both browsers wanted the same folder. The second one ended at once, and its picture was waited for in vain"""
+        other, took = browser.Browser(self.page.folder, opens=lambda url: False), []
+        self.addCleanup(other.close)
+        take = lambda page: took.extend(bool(page.shown(self.scene, 150, "off", True)[0]) for _ in range(3))  # it goes on as soon as the picture is there: only a busy computer needs so long
+        both = [threading.Thread(target=take, args=(page,)) for page in (self.page, other)]
+        for one in both:
+            one.start()
+        for one in both:
+            one.join()
+        self.assertEqual(took, [True] * 6)
+
+    def used(self, script, *more):
+        """Somebody uses the page in a real browser -> what they saw"""
         program = browser.on_windows()
         if not NODE or not program or subprocess.run([NODE, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
             self.assertFalse(SURE, "needs Node.js 22 and a browser")
             self.skipTest("needs Node.js 22 and a browser")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url], capture_output=True, text=True, encoding="utf-8",
+            got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url, *more], capture_output=True, text=True, encoding="utf-8",
                                  creationflags=browser.NO_WINDOW, timeout=300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         return json.loads(got.stdout)
@@ -80,7 +120,7 @@ class Drawn(unittest.TestCase):
         with mock.patch.object(self.page, "wants", wants):
             self.page.start()
             self.page.tell(show=whole)
-            saw = self.driven("page_plan.mjs")
+            saw = self.used("page_plan.mjs")
         self.assertEqual((saw["errors"], saw["drawn"]), ([], [True]))
         self.assertEqual([(one["title"], one["says"], one["side"], one["free"], one["offPanel"], one["wide"]) for one in saw["around"]], [("Head: nothing", "Head", -1, True, True, True), ("Feet: Boots with Spurs", "Boots with Spurs", 1, True, True, True)])
         self.assertEqual([(one["title"], one["onPanel"], one["wide"]) for one in saw["narrow"]], [("Head: nothing", True, True), ("Feet: Boots with Spurs", True, True)])
@@ -96,8 +136,9 @@ class Drawn(unittest.TestCase):
         self.page.start()
         self.page.tell(show=self.scene)
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
-        saw = self.driven("page_card.mjs")
+        saw = self.used("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
+        self.assertIn("TypeError", saw["early"])  # what can't be asked for yet is "not yet": this test fell over when it looked while the browser went from one page to the next
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
         self.assertLess(max(saw["small"]["height"], saw["narrow"]["height"]), 70)
@@ -105,6 +146,111 @@ class Drawn(unittest.TestCase):
         self.assertEqual((saw["again"]["kept"], saw["gone"]), ("smaller", {"card": True, "body": "hand"}))  # the list that they opened meanwhile stays open
         self.assertTrue(came.wait(60))
         self.assertEqual(pressed, [("stop", "on", "smaller")])
+
+    def test_what_a_library_can_do_besides_is_offered_beside_the_picture(self):
+        """A small card that lies over nothing, a switch that is there after a no, too, and several pictures of which the user takes one"""
+        likes, of = {}, settings.of
+        lamps = shelf.Offer(setting="lamp help", title="Lamp help", about="Lamps come along by themselves.", fits=lambda tool, given: "A lamp could stand beside the throne. You take the one you like.", yes="Yes, some light",
+                            then=lambda tool, given: "Now make lamps.")
+        for what in (mock.patch.object(shelf, "OFFERS", [lamps]), mock.patch.dict(offers.asked, clear=True), mock.patch.object(settings, "of", lambda name: likes.get(name, "ask") if name == "lamp help" else of(name)),
+                     mock.patch.object(settings, "put", likes.__setitem__), mock.patch.object(aurora_mcp, "page", self.page), mock.patch.object(aurora_mcp, "on_the_page", []), mock.patch.object(aurora_mcp, "PAGE_SAID", None),
+                     mock.patch.object(self.page, "clicked", aurora_mcp.pressed_there), mock.patch.object(self.page, "switches", offers.switches), mock.patch.dict(aurora_mcp.choices, {"take 7": ("A lamp", "lamp(take={})", 3, "")})):
+            self.enterContext(what)
+        self.page.start()
+        self.page.tell(show=self.scene)
+        self.page.switch()
+        self.page.ask(offers.card("make_thing", {}))
+        saw = self.used("page_offers.mjs", "offer")
+        free = {"all": True, "yes": True, "middle": True, "fits": True}
+        self.assertEqual((saw["errors"], saw["large"], saw["narrow"], saw["answers"]), ([], free, free, ["Yes, some light", "Not now", "Don't ask again"]))
+        self.assertEqual((saw["before"], saw["lines"]), (["false", "Lamp helpoff"], "0px"))  # and no line stands above the first card at the right
+        self.assertEqual(saw["refused"][:2], ["false", "Lamp helpoff"])
+        self.assertIn("The switch Lamp help on this page turns it on whenever you like.", saw["refused"][2])
+        self.assertEqual(saw["later"], ["true", "Lamp helpon", True])
+        self.assertEqual((likes, aurora_mcp.on_the_page), ({"lamp help": "on"}, ["On the preview page: Lamp help: off. Go on without it, and don't ask for it again.", "On the preview page: Now make lamps."]))
+        aurora_mcp.on_the_page.clear()
+        shades = [(Image.new("RGB", (640, 640), color), "") for color in ("#7a5230", "#40566e", "#6e4048")]
+        self.page.tell(show=aurora_mcp.stage_for().choice("A lamp", shades, "take 7", "Paint others", said="Take the one that comes closest."))
+        saw = self.used("page_offers.mjs", "choice")
+        self.assertEqual((saw["errors"], saw["wide"], saw["large"], saw["taken"], saw["fits"]), ([], True, True, ["false", "true", "false", "false"], True))
+        self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user takes number 2 of 'A lamp': lamp(take=2)"])
+
+    def test_one_of_the_pictures_is_changed_by_words(self):
+        """What shall be different is written before or after the button is pressed. Enter alone changes nothing before it is clear which one is meant, and no word gets lost"""
+        came = []
+        self.page.clicked = lambda *what: came.append(what)
+        self.page.start()
+        shades = [(Image.new("RGB", (640, 440), color), "") for color in ("#7a5230", "#40566e", "#6e4048")]
+        self.page.tell(show=scenes.Stage(self.page.folder).choice("A lamp", shades, "take 7", "Paint others", True, said="Take the one that comes closest."))
+        saw = self.used("page_offers.mjs", "change")
+        self.assertEqual((saw["errors"], saw["buttons"], saw["whole"]), ([], ["Take this one", "Change this one"] * 3 + ["Paint others"], True))
+        self.assertIn('press "Change this one"', saw["hint"])
+        self.assertEqual((saw["enter"]["words"], saw["enter"]["painting"]), ("a bigger head", False))
+        self.assertIn("Which one?", saw["enter"]["notice"])
+        self.assertEqual((saw["first"]["words"], saw["first"]["painting"]), ("", True))
+        self.assertIn("Picture 2 is changed: a bigger head.", saw["first"]["notice"])
+        self.assertEqual((saw["asked"]["focus"], saw["asked"]["painting"]), (True, False))
+        self.assertIn("on picture 3?", saw["asked"]["hint"])
+        self.assertEqual((saw["then"]["words"], saw["then"]["painting"], saw["others"]["painting"], saw["taken"]["painting"]), ("", True, True, False))
+        self.assertIn("You took number 1.", saw["taken"]["notice"])
+        until = time.monotonic() + 60
+        while len(came) < 4 and time.monotonic() < until:
+            time.sleep(0.05)
+        self.assertEqual(came, [("take 7", "2", "a bigger head"), ("take 7", "3", "the runes in red"), ("take 7", "more", "with a curved blade"), ("take 7", "1", "")])
+
+    def test_text_in_color_is_seen_in_color(self):
+        """In the game's own signs three letters that nobody can read stand before each colored word"""
+        scene = scenes.Stage(self.page.folder).written("The <gold>Gilded</gold> Oak", {
+            "title": "The <gold>Gilded</gold> Oak", "state": "read", "read": [{"by": "Hilda", "text": "<emote>*laughs*</emote> Mind the <c\xfe  >dragon</c>, <FirstName>."}, {"text": "5 < 6 & <b>no</b>"}]})
+        self.page.start()
+        self.page.tell(show=scene)
+        self.page.ask({"id": "stop", "title": "Stopped", "text": "Is <blue>Blue Oath</blue> to stay?", "answers": [["on", "Go on"]], "words": ""})
+        saw = self.used("page_colors.mjs")
+        self.assertEqual((saw["errors"], saw["title"], saw["tab"]), ([], "The Gilded Oak", "The Gilded Oak · Aurora preview"))
+        self.assertEqual((saw["titled"], saw["asked"], saw["asks"]), ([["Gilded", "rgb(240, 196, 88)"]], "Is Blue Oath to stay?", [["Blue Oath", "rgb(112, 164, 254)"]]))
+        self.assertEqual((saw["read"], saw["text"]), (["*laughs*", "dragon"], ["*laughs* Mind the dragon, <FirstName>.", "5 < 6 & <b>no</b>"]))
+        self.assertEqual([row[:2] for row in saw["painted"]], [["Lampkeeper", "#b880fe"], ["The Missing Scale", "#70a4fe"], ["Hawkflight", "#f6f1e4"], ["Hollowcrest", "#f6f1e4"]])
+        tall = sorted(row[2] for row in saw["painted"])
+        self.assertTrue(min(b - a for a, b in zip(tall, tall[1:])) >= 32 and tall[-1] <= 850, tall)  # none lies over another, though there is no room below
+
+    def test_a_scene_is_played_again_and_again(self):
+        """Somebody casts a spell: each thing comes and goes in its time, flies from here to there, and after the last one it begins anew"""
+        throne = next(thing for thing in self.page.about(self.scene)["things"] if "throne" in thing["name"].lower())["model"]
+        things = [{"model": throne, "at": [-2, 0, 0]}, {"model": throne, "at": [0, 0, 0], "seen": [1, 2]}, {"model": throne, "flies": [[-2, 0, 0], [2, 0, 0]], "seen": [1, 2]}]
+        scene = scenes.Stage(self.page.folder).acted("Ball", "Ball", things, 3, 1.5, [[-3, -1, 0], [3, 1, 2]])
+        self.page.start()
+        self.page.tell(show=scene)
+        saw = self.used("page_acting.mjs")
+        self.assertEqual(saw["shown"][:2], [-2, 0])  # the picture is of the best moment
+        self.assertAlmostEqual(saw["shown"][2], 0, delta=0.3)
+        self.assertEqual((saw["before"], saw["after"]), ([-2, None, None], [-2, None, None]))
+        self.assertAlmostEqual(saw["begins"][2], -1.8, delta=0.25)
+        self.assertEqual((saw["again"], saw["names"]), ([0, [-2, None, None]], True))
+
+    def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
+        """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
+        about, folder = self.page.about(self.scene), self.page.folder / "scenes"
+        row = {"text": "You feel a cold breath.", "how": "screen", "at": "top left", "seconds": 5, "color": "#30ff40", "fades": "", "chat": False, "title": "", "when": "when somebody enters", "spot": None}
+
+        def drawn(name, *rows):
+            (folder / f"{name}.json").write_text(json.dumps(about | {"id": name, "shows": list(rows)}), "utf-8")
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+
+        without = drawn("keep-81")
+        for name, at, left, up in (("keep-82", "top left", True, True), ("keep-83", "bottom right", False, False)):
+            seen = drawn(name, row | {"text": "An older one", "at": "middle"}, row | {"at": at})
+            changed = ImageChops.difference(seen, without).convert("L").point(lambda v: 255 if v > 24 else 0)
+            self.assertIsNotNone(changed.getbbox(), at)
+            x0, y0, x1, y1 = changed.getbbox()
+            self.assertTrue(x1 < seen.width / 2 if left else x0 > seen.width / 2, (at, changed.getbbox()))
+            self.assertTrue(y1 < seen.height / 2 if up else y0 > seen.height / 2, (at, changed.getbbox()))
+            red, green, blue = ImageStat.Stat(seen, changed).mean
+            self.assertGreater(green, max(red, blue) + 20, at)  # with a dark edge around each letter
+        bright = lambda page: ImageStat.Stat(page.convert("L").crop((0, page.height * 2 // 3, page.width, page.height))).mean[0]
+        self.assertLess(bright(drawn("keep-84", row | {"how": "black", "at": "middle"})), bright(without) / 2)
 
 
 if __name__ == "__main__":

@@ -4,16 +4,18 @@
 
 <br>
 
-<!-- the third row is live: a badge for each file in .github/workflows, with what its last run on main said. The last one is written by hand, until the Node toolset can do everything -->
+<!-- the third row is live: a badge for each file in .github/workflows, with what its last run on main said. The last one is written by hand, until the Node toolset can do everything. The empty line before them is a small gap, and at a height of 18 all fit in one row, about as wide as those above -->
 <img src="docs/images/badge_game.svg" alt="Neverwinter Nights: Enhanced Edition"> <img src="docs/images/badge_toolset.svg" alt="Toolset 89.8193.37-17"> <img src="docs/images/badge_mcp.svg" alt="MCP server"> <img src="docs/images/badge_license.svg" alt="License: GPLv3">
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
-<br>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs"></a>
-<a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-under_construction-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction"></a>
+
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/security.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/security.yml?branch=main&label=secret%20scan&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDEgMyA0LjV2Ni44QzMgMTYuOSA2LjggMjEuNyAxMiAyM2M1LjItMS4zIDktNi4xIDktMTEuN1Y0LjV6bS0xLjYgMTUuNi00LjEtNC4xTDggMTAuOGwyLjQgMi40TDE2IDcuNmwxLjcgMS43eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="Security scan: whether a key, a password, an address or a private name was found in anything that was ever published" title="No key, no address and no private name in anything that was ever published" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/clamav.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/clamav.yml?branch=main&label=ClamAV&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGcgZmlsbD0iI2ZmZiI%2BPGVsbGlwc2UgY3g9IjEyIiBjeT0iMTUiIHJ4PSI1LjYiIHJ5PSI3LjYiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjUuNCIgcj0iMy4zIi8%2BPC9nPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNyAxMSAyIDhNNiAxNUgxTTcgMTlsLTUgM00xNyAxMWw1LTNNMTggMTVoNU0xNyAxOWw1IDNNMTAgMyA4IDFNMTQgM2wyLTIiLz48cGF0aCBzdHJva2U9IiMxYjIxMzYiIHN0cm9rZS13aWR0aD0iMS43IiBkPSJNMTIgOS41VjIzIi8%2BPC9zdmc%2B&logoColor=white" alt="ClamAV: whether every file here is free of viruses" title="A virus scan of every file, with the signatures of today" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs" height="18"></a>
+<a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-WIP-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction" height="18"></a>
 
 <br>
 
@@ -29,16 +31,18 @@
 <a href="#-an-area-that-got-too-small"><img src="docs/images/step_9.svg" alt="9: An area that got too small" title="An area that got too small" height="22"></a>
 <a href="#-tilesets"><img src="docs/images/step_10.svg" alt="10: Tilesets" title="Tilesets" height="22"></a>
 <a href="#-people-clothes-and-colors"><img src="docs/images/step_11.svg" alt="11: People, clothes and colors" title="People, clothes and colors" height="22"></a>
-<a href="#-weapons-from-a-sentence"><img src="docs/images/step_12.svg" alt="12: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
-<a href="#-things-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Things from a sentence" title="Things from a sentence" height="22"></a>
-<a href="#-sounds"><img src="docs/images/step_14.svg" alt="14: Sounds" title="Sounds" height="22"></a>
-<a href="#-new-models"><img src="docs/images/step_15.svg" alt="15: New models" title="New models" height="22"></a>
-<a href="#-give-it-to-others"><img src="docs/images/step_16.svg" alt="16: Give it to others" title="Give it to others" height="22"></a>
-<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_17.svg" alt="17: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
-<a href="#-how-it-works"><img src="docs/images/step_18.svg" alt="18: How it works" title="How it works" height="22"></a>
-<a href="#-one-engine-many-libraries"><img src="docs/images/step_19.svg" alt="19: One engine, many libraries" title="One engine, many libraries" height="22"></a>
-<a href="#-safety"><img src="docs/images/step_20.svg" alt="20: Safety" title="Safety" height="22"></a>
-<a href="#-documentation"><img src="docs/images/step_21.svg" alt="21: Documentation" title="Documentation" height="22"></a>
+<a href="#-races-classes-and-spells-of-your-own"><img src="docs/images/step_12.svg" alt="12: Races, classes and spells of your own" title="Races, classes and spells of your own" height="22"></a>
+<a href="#-weapons-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
+<a href="#-things-from-a-sentence"><img src="docs/images/step_14.svg" alt="14: Things from a sentence" title="Things from a sentence" height="22"></a>
+<a href="#-painted-first-if-you-like"><img src="docs/images/step_15.svg" alt="15: Painted first, if you like" title="Painted first, if you like" height="22"></a>
+<a href="#-sounds"><img src="docs/images/step_16.svg" alt="16: Sounds" title="Sounds" height="22"></a>
+<a href="#-new-models"><img src="docs/images/step_17.svg" alt="17: New models" title="New models" height="22"></a>
+<a href="#-give-it-to-others"><img src="docs/images/step_18.svg" alt="18: Give it to others" title="Give it to others" height="22"></a>
+<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_19.svg" alt="19: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
+<a href="#-how-it-works"><img src="docs/images/step_20.svg" alt="20: How it works" title="How it works" height="22"></a>
+<a href="#-one-engine-many-libraries"><img src="docs/images/step_21.svg" alt="21: One engine, many libraries" title="One engine, many libraries" height="22"></a>
+<a href="#-safety"><img src="docs/images/step_22.svg" alt="22: Safety" title="Safety" height="22"></a>
+<a href="#-documentation"><img src="docs/images/step_23.svg" alt="23: Documentation" title="Documentation" height="22"></a>
 <!-- /numbers -->
 
 <!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
@@ -129,15 +133,27 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🦇&nbsp;**Caves&nbsp;and&nbsp;castles** | Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow |
 | 🪑&nbsp;**Furnished&nbsp;rooms** | [28 kinds in ten styles](#rooms-furnish-themselves), with each piece where it makes sense |
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
+| 🏰&nbsp;**Doors** | [From one sentence](docs/USING.md#doors-of-your-own): round and green, a portcullis, a bookcase with a passage behind it, with lock, key and trap |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
-| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
+| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight; with recorded instruments after your yes |
 | 🌌&nbsp;**Skies** | [Painted from your words](docs/USING.md#skies-of-your-own): two moons, northern lights, a storm over the sea |
+| 🛡️&nbsp;**Clothes&nbsp;and&nbsp;gear** | [Dress somebody in one sentence](aurora_mcp/libraries/equipment/study/dressing.md), from the helmet to the boots, and [change colors later](aurora_mcp/libraries/equipment/study/dyes.md) |
+| 🌈&nbsp;**Text&nbsp;in&nbsp;color** | [Gestures, warnings and names in color](aurora_mcp/study/colors.md), written in words, in every text that players read |
+| 💬&nbsp;**Texts&nbsp;on&nbsp;the&nbsp;screen** | [A line that appears and goes](aurora_mcp/libraries/messages/study/screen_texts.md): on entering, over a head, on black |
+| ✋&nbsp;**By&nbsp;hand,&nbsp;too** | [`toolset.cmd`](#or-change-it-with-your-own-hands): look, place, move and change it yourself, with your agent beside you or without one |
+| 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
+| 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
+| 📏&nbsp;**The&nbsp;right&nbsp;size** | *"Is the crypt too empty? Does my module lead to level 5?"* [Answered with the numbers of the game's own areas](aurora_mcp/libraries/scaling/study/scaling.md) |
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
+| 🗡️&nbsp;**Rare&nbsp;finds** | "Five rare finds for level 8": [a name, a story and fitting magic for each](docs/USING.md#rare-finds), in chests or a shop, and the rarities of your server |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
+| 📜&nbsp;**Quests** | "Marta has lost her ring in the Old Crypt, for 200 gold": [one sentence](docs/USING.md#quests), and the journal, what everybody says, the ring and the reward are there. A story can go on in the next module |
+| 🕯️&nbsp;**When&nbsp;a&nbsp;player&nbsp;dies** | "They wake up in the temple, for 10 % of their gold": [where, when and for how much](docs/USING.md#when-a-player-dies), and a body that friends carry to the priest |
+| 🗝️&nbsp;**The&nbsp;game's&nbsp;own&nbsp;scripts** | [Say what shall happen](docs/USING.md#the-games-own-scripts), and the one of its 4,000 scripts that does it is found and hung up |
 | 🔎&nbsp;**The&nbsp;game&nbsp;as&nbsp;an&nbsp;example** | Searches the game's own scripts and tables to see how something was done |
 | 📊&nbsp;**Haks&nbsp;and&nbsp;2da&nbsp;tables** | Explains any table in plain words, finds what is broken, joins tables that fight, packs your own |
 | 🪄&nbsp;**Things** | *"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light |
@@ -145,6 +161,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔨&nbsp;**New&nbsp;models** | [Placeables, items, armor and monsters](#-new-models) from Blender, with icons and portraits |
 | 📦&nbsp;**Files** | Exports to the folder you name, and tells you the full path |
 | 🎁&nbsp;**Ready&nbsp;for&nbsp;others** | Packs [one folder and one .zip](#-give-it-to-others), and checks that nothing is missing |
+| 🔍&nbsp;**Ask&nbsp;in&nbsp;your&nbsp;words** | `look_up` finds a tool, a guide, a library, a function of the game or a script, with one index for Claude and local agents. On one computer: about 5 seconds the first time, under 1 second for the first question of a later session, then a quarter of a second or less |
+| 🎲&nbsp;**In&nbsp;the&nbsp;game** | Nobody has played any of it yet: [what is checked, and how](docs/STATUS.md) |
 
 </details>
 
@@ -252,7 +270,7 @@ Pictures from the real toolset, one after each step.
 
 ## 🖌️ Get started
 
-**You need:** Windows, the Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
+**You need:** Windows, the Enhanced Edition, and Claude Code or [Claude Desktop](docs/SETUP.md). The game's toolset is used where it is there, and [without it](docs/SETUP.md#without-the-aurora-toolset) modules are built from their files.<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
 
 1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
@@ -267,6 +285,13 @@ Pictures from the real toolset, one after each step.
 > **No module yet?** Just say what you want: *"a dining hall in a castle"*. You get a new module.<br>
 > **Changed your mind?** Just say so while it works, and it adjusts.<br>
 > **Ctrl+Alt+End** stops it at once, from any program. Then you say how it goes on.
+
+**Which Claude model?** Whichever you like. This is what we recommend:
+
+| | |
+|---|---|
+| 🏰&nbsp;**Large&nbsp;and&nbsp;inventive** | **Opus 5.5** or **Opus 5.6**: a whole module, a long wish, new models, a class of your own |
+| 🧹&nbsp;**Small&nbsp;and&nbsp;routine** | **Sonnet** at medium effort: finding your way in the toolset, changing a value, placing a few things |
 
 ## 📱 Mobile mode
 
@@ -365,6 +390,18 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 
 </details>
 
+### Or change it with your own hands
+
+<img src="docs/images/toolset_guard.webp" alt="The window of our own toolset. At the left everything in the module as a tree. In the middle a village in 3D, where a guard stands in a ring of light. At the right the guard's settings. Above: Undo, Redo, Check and Hand over" width="100%">
+
+**`toolset.cmd`** opens a toolset of our own.<br>
+Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
+It has undo, a check, and hands your module over when you are done.<br>
+It needs the game and nothing else: no Aurora toolset, and no agent.<br>
+It is the first part: you place and move things with the mouse, say in your own words what is not there yet, and make new areas. Painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Watch it being built
 
 <img src="docs/images/live.gif" alt="The preview page follows the building: a nobleman and two guards appear in a king's dining hall, each in a light, and the camera turns towards them" width="100%">
@@ -378,8 +415,6 @@ Leave the page open: after each step it shows the area as it is now, with everyt
 > No previews at all? Say *"no preview page"*, and everything is made at once.
 
 <img src="docs/images/unify.webp" alt="Unify your passion with the machine. Build worlds unlike ever before. A white-haired spellblade in a purple robe stands below an arcane machine of gears and runes; two rays of light strike his temples, and his eyes begin to glow" width="100%">
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ## 🌍 One world, one look
 
@@ -402,6 +437,8 @@ It is still there next week, for Claude and for the local agent.
 
 **Each module has a story, too.** Ask *"where were we?"* and you hear what was made, what you decided, and what is still open.<br>
 *"The cellar comes later"* is kept until you say that you want it.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ## 🦇 Caves, castles and houses
 
@@ -581,6 +618,18 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Classes in words:** *"Fighter 6, Blackguard 4"* brings hit points, feats, skills and spells.
 - **Those you have, too:** *"Dye the captain's armor dark red, and give the guard a green cloak."*
 
+### Tails, wings and horns
+
+They grow in the color of the skin that you say, and move by themselves.
+
+> *A red skinned tiefling man with a long forked tail and ram horns in black leather armor.*
+
+<div align="center">
+<img src="docs/images/tieflings.webp" alt="Three tieflings from behind: a purple one with a spiked purple tail, a blue one in a dark robe with a blue tail, and a red one with ram horns and a red forked tail" width="64%">
+</div>
+
+More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
+
 <details>
 <summary><b>More about clothes and colors</b></summary>
 <br>
@@ -592,6 +641,39 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **All 176 colors with their numbers:** [the charts](docs/USING.md#the-color-charts).
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
+## 🐉 Races, classes and spells of your own
+
+**Say what you dream of, and players can choose it:** its body, its gifts and its numbers.
+
+> *A race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength.*
+
+<img src="docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout, a crest and a tail, and beside it the abilities, the body and the movements" width="100%">
+
+**One sentence for a whole people.** Everybody you make of it has its skin, horns, wings, tail or beard, and needs no word more about it:
+
+<img src="docs/images/races.webp" alt="Four peoples of one's own side by side before a throne: a green lizardfolk with a snout, a tail and a spear, a red skinned emberkin with black ram horns and a forked tail, a pale skyborn with white wings in silver armor, and a blue skinned frost dwarf with a white braided beard and an axe. Below each stands the sentence that made its race" width="100%">
+
+- **Their numbers:** *"+2 constitution, -2 charisma, resistant to cold, +4 hide, +20% speed, favored class wizard, 1 extra feat"*.
+- **Is it fair?** Each new race is compared with those of the game, and you hear if it is too strong.
+- **Classes:** *"A storm knight: a class like a fighter with lightning powers, d10, only lawful"* is planned for all 40 levels.
+- **Feats:** *"Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, needs Toughness"*.
+
+### Spells
+
+> *Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground.*
+
+<img src="docs/images/spells.gif" alt="The sentence of the spell Ice Burst is typed while an old wizard writes its glowing scroll at a desk with a candle and an open book. In a laboratory with a glowing orb they throw a ball of blue fire: it bursts among goblins, who fall, and frost stays on the ground" width="100%">
+
+<img src="docs/images/rules_spell.webp" alt="The page of the new spell Ice Burst: a burst of blue fire and the frost it leaves on the ground at night, and beside them the text that a player reads, with level, school and save" width="100%">
+
+You get the spell with its light, its text, its script and its scroll. More: [Spells, classes and races of your own](aurora_mcp/libraries/rules/study/rules.md).
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -608,6 +690,20 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **Runes and gems,** plain or glowing, and the parts by their names: a red blade, a ruby in the pommel.
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
+
+### Or from a picture
+
+A painted picture, or one of your own, becomes the weapon itself: its outline, its colors, its runes.
+
+<img src="docs/images/weapons_painted.webp" alt="Eight weapons and shields. Above each the painted picture, below it the model that was built from it, and its icon in the squares of the inventory: a war hammer with glowing red runes, a curved elven dagger with a jade grip, a mace with six flanges, a morning star with rusty spikes, a trident of green coral, a wizard's staff with a purple crystal, a kite shield with a white stag, a round wooden shield" width="100%">
+
+<sub>Above: what Stable Diffusion painted. Below: the model that was built from it, and its icon in the inventory.</sub>
+
+<img src="docs/images/weapons_held.webp" alt="Five people on the preview page hold what was built: a dwarf with the rune hammer, a knight with the flanged mace and the stag shield, an elven wizard with the crystal staff, a woman in green leather with the coral trident, and a half-orc with the morning star and the round shield" width="100%">
+
+<sub>And in their hands: <i>"a dwarf with a red beard in chainmail with the Runehammer"</i>.</sub>
+
+The painter is optional and runs on your own computer: [how to get it](#-painted-first-if-you-like).
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
@@ -629,6 +725,36 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
+## 🔮 Painted first, if you like
+
+**See some pictures before anything is built.**<br>
+Stable Diffusion paints them on your own computer.<br>
+You take one, and your agent builds after it.
+
+> *A watchtower of the elves on a snowy pass.*
+
+<img src="docs/images/imagine_tower.webp" alt="At the left a painted wooden tower with snow on its roof, four curved horns at its corners, pointed doors, icicles and ivy. At the right the tower that an agent built after it, on a snowy pass, with an elven guard" width="100%">
+
+<sub>Left: the painted picture. Right: what the agent built after it. Buildings come out plainer than their picture; weapons and shields come closest.</sub>
+
+- **Change it by words** until you like it: *"no ivy, a stone foot"*. Only then something is built.
+- **A picture of your own** works too, without the painter: *"build it like this picture"*.
+- **It is off until you say yes.** The preview page asks once, and has a switch for it.
+- **Nothing leaves your computer:** neither your words nor the pictures.
+
+| Set it up | |
+|---|---|
+| 🪟&nbsp;**Windows** | Double-click [`local_agent\setup_stable_diffusion.cmd`](local_agent/setup_stable_diffusion.cmd) |
+| 🐧&nbsp;**Linux** | [`local_agent/setup_stable_diffusion.sh`](local_agent/setup_stable_diffusion.sh) |
+| 💬&nbsp;**Or&nbsp;just&nbsp;ask** | *"Turn image help on"*, or click **Yes, paint some** on the preview page |
+| 🎛️&nbsp;**You&nbsp;need** | A graphics card with 4 GB of its own memory: 5.3 GB are fetched, or 7.2 GB from 10 GB of memory on. It asks before |
+
+More: [Pictures before models](aurora_mcp/libraries/pictures/study/pictures.md) and [everything one can add](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset).
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🔊 Sounds
 
 > *Crows now and then by day, everywhere in Millbrook.*<br>
@@ -644,6 +770,42 @@ You listen in your browser and take the one you like. They come from three place
 | 🎮&nbsp;**The&nbsp;game** | All of its own sounds, found by what you hear |
 | 🔔&nbsp;**Made&nbsp;here** | 36 kinds: knocks, creaks, chains, bells, fire, wind, rain, growls and more |
 | 🌐&nbsp;**The&nbsp;internet** | Free sounds from Freesound and Wikimedia, if none of the others fits |
+
+### Music from your words
+
+Each of these was composed here from a few words. Click one to open it here on GitHub, then listen or download:
+
+<div align="center">
+
+<!-- music: docs/make_cards.py writes it -->
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
+<!-- /music -->
+
+</div>
+
+The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset), which are optional. The others need nothing. More: [Music of its own](aurora_mcp/libraries/music/study/music.md).
+
+### Voices for conversations
+
+*"Give the king and his servants a voice."* Each person gets a voice of their own that fits who they are. Click one to open it here on GitHub, then listen or download:
+
+<div align="center">
+
+<!-- voices: docs/make_cards.py writes it -->
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt, ye wee scunner!”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
+<!-- /voices -->
+
+</div>
+
+These are the natural voices, which are optional and English only. They speak on your own computer.<br>
+Each person keeps their voice: new lines, even much later, go on in it. Not quite right? Say how it should sound, as often as you like.<br>
+You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Without one, smaller voices speak. [How to get them](docs/USING.md#voices).
 
 <details>
 <summary><b>More about sounds</b></summary>
@@ -805,7 +967,7 @@ Millbrook 1.0
 
 > *Show it in my game.*
 
-- **No closing, no waiting:** a new color or model is there when you enter the area again.
+- **No closing:** as the game's makers describe it, a new color or model is there when you enter the area again. Nobody here has looked at that in a running game yet.
 - **It cleans up:** say *I'm done*, and only what was put there is taken away.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
@@ -915,7 +1077,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for three things only,** and after your yes: free sounds, known faults of the toolset, and a question about building that nothing here answers.
+- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).
@@ -954,6 +1116,10 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 <div align="center">
+
+**Thanks to [Gigaschatten](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition),** the original creator of the module and tools that taught this project about persistent worlds,<br>
+to **Mithreas**, who added to them and mended them, and to **Arelith**, which has shown for many years what such a world can be.<br>
+<sub>Nothing of the module is in this project, and none of the three had a part in it.</sub>
 
 **[License](LICENSE.md)**
 

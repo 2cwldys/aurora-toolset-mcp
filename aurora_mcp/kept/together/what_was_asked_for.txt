@@ -7,15 +7,17 @@ call: make_person(who="a cook", area="Hall")
 also: shown first, and made after a yes
 user: a hall with a long table, two guards in red and a cook. No bard, please
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 232, 2026-12-25, 7d2530c5: the first one
-accepted: after update 273, 2026-12-25, ef2902a9: red chainmail has red metal since update 261, and a guard of level 3 the feats of update 242
 accepted: after update 279, 2026-12-26, 7c035bd2: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron
+accepted: after update 321, 2026-12-26, 42c0b8ac: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 24898559: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 359, 2026-12-27, 078542d6: a hall is there once an area has its name, so all six can be checked
+accepted: after update 383, 2026-12-27, 2888499e: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.
@@ -37,7 +39,7 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
   cook.utc
-    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 10, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -45,7 +47,7 @@ module
     FeatList: 0
     SkillList
   guard.utc
-    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
@@ -115,6 +117,6 @@ module
     fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
     ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
 said while it was only shown
-  - What was asked for: 1 of 6 are there. Missing: a long table; two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: furnish(area="hall", what="a long table")
-  - What was asked for: 2 of 6 are there. Missing: two guards; a cook; red (two guards). 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="two guards in red")
-  - What was asked for: 4 of 6 are there. Missing: a cook. 1 more can't be checked. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="a cook")
+  - What was asked for: 2 of 6 are there. Missing: a long table; two guards; a cook; red (two guards). Add what is missing to this preview before you ask for the yes. First: furnish(area="hall", what="a long table")
+  - What was asked for: 3 of 6 are there. Missing: two guards; a cook; red (two guards). Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="two guards in red")
+  - What was asked for: 5 of 6 are there. Missing: a cook. Add what is missing to this preview before you ask for the yes. First: make_person(area="hall", who="a cook")

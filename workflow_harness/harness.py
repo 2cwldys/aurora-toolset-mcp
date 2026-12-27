@@ -35,7 +35,8 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
-import what_changed  # noqa: E402  (beside this file)
+import every_workflow  # noqa: E402  (beside this file)
+import what_changed  # noqa: E402
 import wiki  # noqa: E402
 from causes import explained  # noqa: E402
 
@@ -62,7 +63,7 @@ class Check(NamedTuple):
     name: str
     command: list
     folder: Path
-    jobs: tuple = ()  # those of checks.yml that do this on GitHub. It is skipped here when all of them are
+    jobs: tuple = ()  # those that do this on GitHub, of checks.yml, or "security.yml: ours". It is skipped here when all of them are
     again: tuple = ()  # what runs those of its tests with the game that were skipped without it
     game: bool = False  # it needs the installed game and much of the computer. Two of these at the same time are enough
 
@@ -106,6 +107,7 @@ def checks(folder, base="origin/main"):
     out += [Check(name, github("windows", file, *some), folder, ("windows",) if file == LONG else what_changed.run_by(workflow(folder), file), github("here", file)) for file in PARTS for name, some in in_parts(folder, file)]
     out += [Check(f"{name} as on Linux", github("linux", LONG, *some), folder, ("wine",)) for name, some in in_parts(folder, LONG)]
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file not in PARTS]
+    out += [Check(f"{file} with a plain Python", github("plain", file), folder, what_changed.run_by(workflow(folder), file)) for file in re.findall(r"(?m)^ *(?:run: *)?python3 (\w+/test_\w+\.py)", workflow(folder))]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
@@ -124,6 +126,8 @@ def checks(folder, base="origin/main"):
     node, tiles = shutil.which("node"), ROOT / "nwntilemaker"  # its packages are only in the folder where it was set up
     if node and (tiles / "node_modules").is_dir():
         out += [Check("tile maker", [node, "--test", "tools/test/*.test.js"], tiles, ("tilesets",)), Check("tile maker's examples", [node, "tools/tileforge.js", "list"], tiles, ("tilesets",))]
+    for one in every_workflow.found(folder, [check.command for check in out], test_files(folder), base):  # also of a workflow that nobody has told this file about
+        out += [Check(f"{one.file}: {one.name}{f' {n}' if len(one.command) > 1 else ''}", [*words], folder / one.folder, ((one.job,) if one.file == every_workflow.MAIN else (f"{one.file}: {one.job}",))) for n, words in enumerate(one.command, 1)]
     return out
 
 
@@ -140,12 +144,12 @@ def to_do(folder, commit, here, every, base):
     def choice(before):
         if before not in choices:
             changed = git("diff", "--name-only", "--no-renames", before, *([] if here else [commit])).splitlines() + (git("ls-files", "--others", "--exclude-standard").splitlines() if here else []) if before else None
-            choices[before] = what_changed.choose(plan, changed)
+            choices[before] = {*what_changed.choose(plan, changed).run, *every_workflow.touched(folder, changed)}
         return choices[before]
     for one in every:
         marks = parts.get(one.name, ())
         before = min((mark for mark in (*known, *(mark.split()[0] for mark in marks)) if mark in line), key=line.get, default="")
-        if not one.jobs or (here or mark_of(one, commit, base) not in marks) and {*one.jobs} & {*choice(before).run}:
+        if not one.jobs or (here or mark_of(one, commit, base) not in marks) and {*one.jobs} & choice(before):
             some.append(one)
         else:
             since.append(before)
@@ -232,6 +236,9 @@ def patience():
     return MOST * (4 if 0 < turns.limited() <= LITTLE else 1)
 
 
+took = {}  # {name of a check: seconds} of all that run_all() has seen to its end
+
+
 def run_all(every, most, say=print, longest=0, ended=None):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
     that wait until no game runs])"""
@@ -257,7 +264,8 @@ def run_all(every, most, say=print, longest=0, ended=None):
                 text = path.read_text("utf-8", "replace") + (f"\ntimed out after {longest} seconds" if late else "")
                 if process.returncode:
                     bad.append((one, text))
-                say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
+                took[one.name] = round(time.time() - began)
+                say(f"  {'RED  ' if process.returncode else 'green'} {took[one.name]:3} s  {one.name}")
                 left = re.findall(r"^left out: .+ isn't here.*", text, re.M)
                 if need := one.again and re.search(r"^needs the game: (.+)", text, re.M):
                     if os.environ.get("NWN_ROOT"):  # find_game.py says so
@@ -367,6 +375,8 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
             say(told(one.name, text))
         for line in missing:
             say(f"\n== {line}")
+        if left := every_workflow.told(every_workflow.found(folder, [one.command for one in every], test_files(folder), base)):
+            say("\n" + "\n".join(left))
         return not bad and not missing
     if here:
         good = go(ROOT)
@@ -380,6 +390,9 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     if not here and not only_owed:  # and one that is red now isn't green any more, whatever an earlier look said
         old = [one for one in greens_known() if one != commit]
         greens().write_text("\n".join([*old[-200:], *([commit] if good else [])]) + "\n", "utf-8")
+    import all_tests  # not at the top: it begins with this file
+    for line in all_tests.uneven(took):
+        say(f"\n{line}")
     say(f"\n=> {'GREEN: nothing here speaks against a push' if good else 'RED: mend this first, GitHub would say the same'} ({time.time() - began:.0f} s)")
     return good
 

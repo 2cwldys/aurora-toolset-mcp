@@ -2,6 +2,7 @@
 import contextlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -172,6 +173,20 @@ class Tests(unittest.TestCase):
             self.assertTrue(Path(folder, "server.pem").is_file())  # only git lets go of it
             self.assertEqual(git("ls-files").split(), [".gitignore", "a.md"])
             self.assertIn("/server.pem", Path(folder, ".gitignore").read_text("utf-8"))
+
+
+class Workflow(unittest.TestCase):
+    """Its badge in the README says that nothing secret is in here. So it has to look at everything, and not at the newest commit alone"""
+
+    def test_it_looks_at_all_that_was_ever_committed(self):
+        text = (leaks.ROOT / ".github" / "workflows" / "security.yml").read_text("utf-8")
+        self.assertIn("leaks.py history", text)
+        self.assertEqual(text.count("actions/checkout@"), text.count("fetch-depth: 0"))  # without it GitHub fetches one commit
+        self.assertIn("schedule:", text)
+        self.assertRegex(text, r"(?m)^permissions:\n  contents: read$")
+        self.assertNotIn(": write", text)
+        for action in re.findall(r"uses: (\S+)", text):  # what others wrote is named by its commit
+            self.assertRegex(action, r"^actions/|@[0-9a-f]{40}$")
 
 
 if __name__ == "__main__":

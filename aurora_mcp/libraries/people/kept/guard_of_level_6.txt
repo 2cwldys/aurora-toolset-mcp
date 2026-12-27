@@ -6,6 +6,8 @@ shows: people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, 7d40a1dd: the first one
 accepted: after update 253, 2026-12-25, 2e3dadec: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
 accepted: after update 288, 2026-12-26, 22f47c7c: a hall without rooms says that it has no floor yet
+accepted: after update 321, 2026-12-26, a37b0be6: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 04d25326: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles
@@ -17,7 +19,7 @@ said 2
   - To place: make_person('Guard', area=..., next_to=...).
 module
   guard.utc
-    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
@@ -25,7 +27,7 @@ module
     FeatList: 0, 4, 6, 7
     SkillList
   guard2.utc
-    fields: Appearance_Head 21, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 21, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 4.00, Con 12, CurrentHitPoints 37, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 37, Int 10, LawfulChaotic 50, MaxHitPoints 43, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 6

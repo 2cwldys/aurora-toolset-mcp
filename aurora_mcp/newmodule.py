@@ -5,10 +5,12 @@ import os
 import re
 from pathlib import Path
 
-from nwn import erf, gff
+from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
 import footprint
+import gfftree
+import modfile
 
 NOBODY = 0xFFFFFFFF
 # the scripts the toolset gives a new module: item scripts by tag, horses, dying, resting
@@ -25,7 +27,7 @@ KEPT = re.compile(r"[^\w' -]+")  # what may stay in a file name
 
 def written(root, magic):
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(magic))
+    gfftree.write(out, root, FileMagic(magic))
     return out.getvalue()
 
 
@@ -80,9 +82,7 @@ def make(path, data=None):
         raise ValueError(f"A module can't be called {path.stem!r}. Letters, digits, spaces, _ and - are fine, such as {named(path.stem)!r}")
     if path.with_name(f"{path.stem}_agent.mod").exists():
         raise FileExistsError(path.with_name(f"{path.stem}_agent.mod"))
-    with path.open("xb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
-        for name, content in files(title(path.stem)).items():
-            out.add_file_data(name, content)
+    modfile.write(path, files(title(path.stem)), new=True)
     if data:
         ours(path, data, add=True)
     return path

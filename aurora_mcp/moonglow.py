@@ -68,4 +68,4 @@ def answer(question, haks, notes, data):
 
 
 reference.PLACES[WHERE] = Place(FOLDER, "docs", ".md", "what the makers of the Moonglow toolset found out about the game and the Aurora toolset, by plain words", answer)
-lookup.FINDS.append(finds)
+lookup.FINDS.append(lookup.Steady(finds, lambda haks, data: [reference.HOME / FOLDER / file for file in FILES], guest=True))

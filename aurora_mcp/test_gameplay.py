@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nwn import gff
 from nwn.types import FileMagic
 
+import gameplay
 import modelbox
 import paper
 import test_smallgame
@@ -39,6 +40,18 @@ def world():
     there = whole.with_things(there, lambda file: load_gff(small.files[file])[0])  # as the toolset saves an area: all that somebody has is whole in there
     return small.with_files(MAGIC)._replace(texts={**small.texts, **TEXTS}, module={
         "knight.utc": knight["knight.utc"], "fang.uti": fang["fang.uti"], "hall.git": packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([there])}), FileMagic(b"GIT "))})
+
+
+class Ways(unittest.TestCase):
+    def test_a_door_leads_back_to_the_waypoint_beside_a_trigger(self):
+        """Whoever comes through a door to a trigger arrives beside it, at a waypoint with a name of its own. That is a way back, and no other waypoint is"""
+        text, byte, listed = gff.CExoString, gff.Byte, lambda **rows: packed(gff.Struct(0xFFFFFFFF, **{name.replace("_", " "): gff.List(its) for name, its in rows.items()}), FileMagic(b"GIT "))
+        tree = gff.Struct(1, Tag=text("T_TREE"), Type=gff.Int(1), LinkedTo=text("D_HOUSE"), LinkedToFlags=byte(1))
+        spots = [gff.Struct(5, Tag=text(tag), XPosition=gff.Float(5), YPosition=gff.Float(5)) for tag in ("WP_T_TREE", "WP_POND")]
+        for goal, wrong in (("WP_T_TREE", []), ("WP_POND", ["one way: trigger 'T_TREE' in forest leads to door 'D_HOUSE', which doesn't lead back to it"])):
+            door = gff.Struct(8, Tag=text("D_HOUSE"), LinkedTo=text(goal), LinkedToFlags=byte(2))
+            links, problems = gameplay.transitions({"village.git": listed(Door_List=[door]), "forest.git": listed(TriggerList=[tree], WaypointList=spots)})
+            self.assertEqual((len(links), problems), (2, wrong))
 
 
 class Gear(unittest.TestCase):

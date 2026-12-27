@@ -8,6 +8,7 @@ import json
 import math
 import struct
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Callable, NamedTuple
 
@@ -15,6 +16,7 @@ from nwn import gff
 from PIL import Image, ImageStat
 
 import colors
+import colortext
 import doll
 import flags
 import gamesounds
@@ -45,6 +47,7 @@ SUN = [4000, 7000, -4500]  # the game has its sun and its moon at x 4000, y 4500
 OUTSIDE = {"day": {"around": "#323264", "sun": "#ffffff"}, "night": {"around": "#000000", "sun": "#6464c8"}}
 MAIN, SECOND, SOURCE = 4, 14, 3  # rows of lightcolor.2da that new indoor tiles mostly get
 CLOTHES = "nw_cloth001"  # what somebody wears who only shows a helmet or a cloak
+CROWD, TOGETHER = 24, 8  # so many of those who come later are drawn at most, and so many meters are between two groups of them that get words of their own
 number = itertools.count(1)
 
 
@@ -59,6 +62,7 @@ class Piece(NamedTuple):
     portrait: str = ""  # the picture that players see when they talk to them, as a file of the page
     tells: list = []  # [title, words]: what one doesn't see on somebody, see TELLS
     plan: Callable | None = None  # lays out what somebody has with them, see Stage.planned. Only asked for whoever is shown alone
+    view: list | None = None  # from where one looks at it first, if it is shown alone: [turned to the side, down] in degrees
 
     def in_short(self, number):
         """One line about it, among others"""
@@ -67,7 +71,7 @@ class Piece(NamedTuple):
 
 
 def told_of(fields):
-    """What libraries know about somebody that one doesn't see: [[title, words]], see TELLS"""
+    """What libraries know about somebody, or about an item, that one doesn't see: [[title, words]], see TELLS"""
     return [list(one) for tells in TELLS for one in tells(fields)]
 
 
@@ -91,8 +95,28 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
     still = lambda value: gff.Struct(0, TimerType=gff.Int(0), ValueTo=gff.Float(value), LerpType=gff.Int(0))
     return gff.List([gff.Struct(6, Scope=gff.Int(0), AnimationSpeed=still(1), **{f"{what}{axis}": still(value) for what, values in (("Scale", [times] * 3), ("Rotate", tilt), ("Translate", off)) for axis, value in zip("XYZ", values)})])
 
-TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
+AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
+TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody or an item than one sees: tells(entry) -> [(title, words)] for the card beside the picture
+SEE_THROUGH = Hook("scenes.SEE_THROUGH", tools=False)  # libraries that know through whom one sees in the game, which no model says: clear(entry) -> bool. The preview draws them so
+COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
+SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
+LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
+# ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
+
+
+def lined(lines, are, room=12.0, least=40.0):
+    """What the page needs for an area with such lines on it: seen from above, and as near as all of them allow. are: the fields of the area"""
+    spots = [spot[:2] for one in lines for way in (one["stops"], one["lost"], *one["ways"], *one["gaps"]) for spot in way]
+    if not spots:
+        return {}
+    box = []
+    for n, side in enumerate((int(are["Width"]) * TILE, int(are["Height"]) * TILE)):
+        low, high = min(spot[n] for spot in spots) - room, max(spot[n] for spot in spots) + room
+        low, high = (low, high) if high - low >= least else ((low + high - least) / 2, (low + high + least) / 2)
+        box.append((max(0.0, low), min(float(side), high)))
+    return {"lines": lines, "view": [12, 62], "shot": [1100, 760], "size": [[box[0][0], box[1][0], 0], [box[0][1], box[1][1], 6.0]]}
+
 
 PLANS = Hook("scenes.PLANS")  # libraries that lay out what belongs to somebody, each thing in its place and with its picture: plan(the Stage, their fields) -> what planned() describes, or None
 
@@ -166,7 +190,7 @@ class Stage:
         if about.exists() and path.exists() and self.whole(path):
             for file in (path, about) if time.time() - path.stat().st_mtime > 1800 else ():
                 file.touch()  # so that nobody tidies it away before the scene is written
-            return f"models/{path.name}", json.loads(about.read_text("utf-8"))
+            return f"models/{path.name}", json.loads(stage.kept(about))
         model = self.pictures.model(name)
         what = [] if still else stage.moves_of(model, self.pictures, None if moves == "all" else moves)
         spots = {}
@@ -230,7 +254,7 @@ class Stage:
                 DOLLS.clear()
             DOLLS[self.print, key] = self.dolls[key]
         made, file, low, high = self.dolls[key]
-        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start}
+        thing = {"model": file, "turn": 180, "looks": 180, "name": name or made.look, "start": start if start in made.moves else made.start, **({"clear": True} if any(clear(fields) for clear in SEE_THROUGH) else {})}
         return Piece(thing, (-high[0], -high[1], low[2]), (-low[0], -low[1], high[2]), [["Height", f"{high[2] - max(0, low[2]):.2f} m"]], made.notes,
                      ("soundset", fields.get("SoundSetFile", 0xFFFF)), self.portrait(fields), told_of(fields), functools.partial(self.planned, fields))
 
@@ -326,10 +350,10 @@ class Stage:
             entry = copy.copy(fields)
             clothes = [Worn(doll.CHEST, plain)] if slot != doll.CHEST and (plain := self.item(CLOTHES)) else []
             piece = self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(slot, entry), *clothes]}, name)
-            return piece._replace(facts=dyes_of(fields, self.haks), plan=None)
+            return piece._replace(facts=dyes_of(fields, self.haks), tells=told_of(fields), plan=None)
         names = [n for n in [*doll.models_of(fields, self.haks), doll.glow_of(fields, self)] if n and self.pictures.find(f"{n}.mdl")]
         if not names:
-            return self.card(fields, name or kind)
+            return self.card(fields, name or kind)._replace(tells=told_of(fields))
         whole = modeltext.Model("thing")
         root, hand = modeltext.Node("dummy", "thing", None), modeltext.Node("dummy", "hand", "thing")
         whole.nodes = [root, hand]
@@ -339,7 +363,8 @@ class Stage:
         low, _ = stage.sized(whole)
         hand.values["position"] = [0, 0, 0.03 - low[2]]
         file, (low, high) = self.kept(whole, (), doll.MIRROR)
-        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"]])
+        after = [[title, "", "", self.flat(picture), "wide"] for known in AFTER for title, picture in known(fields)]
+        return Piece({"model": file, "name": name}, low, high, [["Length", f"{high[2] - low[2]:.2f} m"], *after], tells=told_of(fields), view=[-12, 9] if after else None)  # a find with a story looks like any other sword
 
     def card(self, fields, name):
         """The picture it has in the inventory"""
@@ -373,11 +398,16 @@ class Stage:
         if len(pieces) > 1:
             scene["tags"] = [[round(tag[0] - middle, 3), round(tag[1], 3), 0, tag[3]] for tag in tags]
         if len(pieces) == 1:
+            scene |= {"view": pieces[0].view} if pieces[0].view else {}
             scene["heard"] = self.heard(*pieces[0].voice) if pieces[0].voice else None
             more |= {"plan": plan} if pieces[0].plan and (plan := pieces[0].plan()) else {}
         if highest > BIG and not any("pause1" == p.thing.get("start") for p in pieces):
             scene["person"] = self.person()
         return self.written(name, scene | more)
+
+    def acted(self, name, title, things, seconds, best, box, said="", state="preview", **more):
+        """A scene that is played again and again, as previewer/page/acting.js says. things: as together() makes them, with acts, seen, on and flies; seconds: how long a round takes; best: when one sees most of it, for the small picture; box: [[x, y, z], [x, y, z]] in meters"""
+        return self.written(name, {"title": title, "said": said, "state": state, "things": things, "round": seconds, "size": box} | more | {"magic": best})
 
     # ---- sounds ------------------------------------------------------------------------------------------------
     def sound(self, data):
@@ -422,10 +452,17 @@ class Stage:
             shown.append({key: value for key, value in one.items() if value not in (None, [], False)})
         return self.written(title, {"title": title, "state": "sounds", "sounds": shown} | more)
 
+    def choice(self, title, rows, key, more="", changes=False, **about):
+        """Several pictures side by side, of which the user takes one. rows: [(picture, what it is)], key: what the page sends with the number that they take, more: the words of a button for others,
+        changes: they can have one of them changed, with words of their own"""
+        parts = [{"by": str(n), "picture": self.flat(picture), "text": words, "take": [str(n), "Take this one"]} | ({"change": "Change this one"} if changes else {}) for n, (picture, words) in enumerate(rows, 1)]
+        return self.written(title, {"title": title, "state": "choose", "choose": key, "read": [*parts, *([{"take": ["more", more]}] if more else [])]} | about)
+
     def written(self, name, scene):
         """-> its id. The page reads the file"""
-        code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
-        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | scene
+        code = f"{''.join(c if c.isalnum() else '_' for c in colortext.plain(name).lower())[:32]}-{int(time.time()):x}{next(number):x}"
+        name = colortext.plain(name)
+        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | colortext.shown(scene)
         stage.keep(self.folder / "scenes" / f"{code}.json", json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False))
         return code
 
@@ -462,9 +499,9 @@ class Stage:
         box = [[min(xs) * TILE, min(ys) * TILE, 0], [(max(xs) + 1) * TILE, (max(ys) + 1) * TILE, round(top, 1)]]
         return [{"model": file, "spots": spots} for file, spots in rows.items()], lamps, flames, box
 
-    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, **words):
+    def area(self, name, title, are, git, tileset, stands=None, down=38, news=None, behind=13, coming=True, **words):
         """A whole area. are and git: the fields of its files. stands: (x, y, height, direction) of a player: then it is seen from behind them, so many meters away and so many degrees from above.
-        news: changes.News, what the page marks as new"""
+        news: changes.News, what the page marks as new, coming: whether those are shown, too, who aren't there yet. A player who stands there never sees them"""
         wide, high = int(are["Width"]), int(are["Height"])
         spots = [((i % wide, i // wide), tile) for i, tile in enumerate(are["Tile_List"])]
         lights = {spot: tuple(int(tile.get(f"Tile_{word}", 0)) for word in ("MainLight1", "MainLight2", "SrcLight1", "SrcLight2")) for spot, tile in spots}
@@ -476,6 +513,8 @@ class Stage:
                 things.append(self.standing(kind, entry, git.get("Placeable List", ())))
             except (ValueError, KeyError, IndexError) as err:
                 notes.append(f"{palette_name(entry)}: {err}")
+        later, tags, who, broken = self.coming(git) if coming and not stands else ([], [], [], [])
+        things, notes = things + later, notes + broken
         for thing in things:
             if lamp := thing.pop("lamp", None):
                 lamps.append([thing["at"][0] + lamp[0], thing["at"][1] + lamp[1], thing["at"][2] + lamp[2], *lamp[3:]])
@@ -486,13 +525,48 @@ class Stage:
         if news:
             words["news"] = news.for_page(things, tileset.step)
         if words.get("rooms"):
-            words["room"] = main_room(words["rooms"], [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == "creature"])
+            where = lambda kind: [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == kind]
+            words["room"] = main_room(words["rooms"], where("creature") or where("coming"))
+        tags = tags + [stop[:4] for one in words.get("lines", ()) for stop in (*one["stops"], *one["lost"])]
+        if shows := [one for show in SHOWS for one in show(are, git)]:
+            words["shows"] = shows
+            tags = tags + [[*one["spot"], f"Text: {colortext.plain(one['text']).splitlines()[0][:34]}"] for one in shows if one.get("spot") and not stands]
+        if tags:
+            words["tags"] = tags
         light, fixed = lights_of(are, tileset)
         for time, dome in self.domes(are).items():
             light[time] = light[time] | {"dome": dome}
         more = [[palette_name(entry), in_one(told)] for kind, entry in placed(git) if kind == "creature" and (told := told_of(entry))]
         return self.written(name, {"title": title, "area": name, "inside": bool(tileset.interior), "tiles": ground, "lamps": lamps, "things": things, "ground": "none", "size": box, "view": [28, 40],
-                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *more[:12]]} | ({"tells": more} if more else {}) | words)
+                                   "light": light, "fixed": fixed, "notes": notes[:6], "facts": [["Size", f"{wide} × {high} tiles"], ["Tileset", tileset.title], *self.waiting(are), *[["" if n else "Pale: not there yet", line] for n, line in enumerate(who)], *more[:12]]} | ({"tells": more} if more else {}) | words)
+
+    def coming(self, git):
+        """Who isn't there yet, see COMES -> (the things as the page takes them, [[x, y, z, words]] beside those who come together, [who that is, in a line for each time], [what is wrong])"""
+        groups, looks, things, told, wrong, some = [], {}, [], {}, [], [one for comes in COMES for one in comes(git)]
+        for n, (code, x, y, z, turn, words) in enumerate(some):
+            at, drawn = [round(float(value), 3) for value in (x, y, z)], n < CROWD
+            if code not in looks:
+                fields = self.fields(f"{code}.utc")
+                looks[code] = {"name": palette_name(fields) if fields else code}
+                try:
+                    if not fields:
+                        raise ValueError("no creature has that name")
+                    looks[code] = self.creature(fields, looks[code]["name"], ["pause1", "cpause1"]).thing if drawn else looks[code]
+                except (ValueError, KeyError, IndexError) as err:
+                    wrong.append(f"{looks[code]['name']}, who would come: {err}")
+            its = next((group for group in groups if group[0] == words and any(math.dist(at[:2], other[:2]) < TOGETHER for other in group[2])), None)
+            if not its and drawn:
+                groups.append(its := (words, Counter(), []))
+            for names in (told.setdefault(words, Counter()), *(its or ())[1:2]):
+                names[looks[code]["name"]] += 1
+            if its:
+                its[2].append(at)
+            if drawn and "model" in looks[code]:
+                things.append(looks[code] | {"at": at, "turn": round(turn, 1), "is": ["coming", code, ""], "looks": round(turn) % 360, "comes": words})
+        line = lambda words, names: f"{words}: {', '.join(name if many == 1 else f'{many} × {name}' for name, many in names.items())}"
+        middle = lambda spots: [round(sum(spot[axis] for spot in spots) / len(spots), 2) for axis in range(3)]
+        lines = [line(*one) for one in told.items()]
+        return things, [[*middle(spots), line(words, names)] for words, names, spots in groups], [*lines[:8], *([f"{len(some) - CROWD} of them are not drawn"] if len(some) > CROWD else [])], wrong
 
     def skies(self, are):
         """{day, dusk, night: the name of the model that a player sees as the sky then}, empty if the area has none"""
@@ -528,6 +602,11 @@ class Stage:
             turn = math.degrees(float(entry.get("Bearing", 0) or 0))
         about = [kind, str(entry.get("TemplateResRef") or "").lower(), str(entry.get("Tag") or "")]
         return piece.thing | {"at": at, "turn": round(turn, 1), "is": about, "looks": round(turn + (0 if kind == "creature" else 180)) % 360} | adjusted(entry)  # a model of a thing looks to the south at first
+
+    def lying(self, name, tileset, tiles):
+        """A piece of ground by itself, for a small picture or at somebody's mouse. tiles: [(x, y, tile, quarter turns, meters up)]"""
+        ground, _, flames, _ = self.ground(tiles, tileset)
+        return self.written(name, {"title": name, "tiles": ground, "things": flames})
 
     def buildings(self, name, title, tileset, entries, **words):
         """Buildings of a tileset side by side"""

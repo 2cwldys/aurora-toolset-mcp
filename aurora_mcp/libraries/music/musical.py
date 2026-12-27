@@ -4,9 +4,10 @@ import re
 import dayparts
 import styles
 
-SOUNDS = r"(?:music|tunes?|songs?|melod(?:y|ies)|theme|waltz(?:es)?|minuets?|lullab(?:y|ies)|shant(?:y|ies)|hymns?|ballads?|serenades?)"
+SOUNDS = r"(?:music|tunes?|songs?|melod(?:y|ies)|theme|waltz(?:es)?|minuets?|lullab(?:y|ies)|shant(?:y|ies)|hymns?|ballads?|serenades?|chip ?tunes?|dungeon ?synth|dark ambient)"
 DANCES = r"(?:danc(?:e|es)|jigs?|reels?|polkas?|march|laments?|fanfares?)"  # have other meanings, too
 PLAYERS = "|".join(pattern for pattern, *_ in styles.PLAYERS)
+MACHINES = "|".join(pattern for pattern, _ in styles.MACHINES)  # the game has no chiptune, so whoever says one wants a tune of their own
 PEOPLE = r"(?:bards?|minstrels?|fiddlers?|pipers?|drummers?|singers?|monks?)\b"  # who come and play themselves
 TIME = rf"(?:{'|'.join(words for _, words in styles.WHEN.values())})(?![\w'’-])"
 WORDS = r"(?:(?!(?:and|with|to|of|in|the|a|an|plays?|for|some|is|or|who|that|sings?|by|at)\b)[\w'-]+\s+)"  # what stands before a noun
@@ -31,4 +32,4 @@ def is_own(words):
     if re.search(r"\bno music\b", words, re.I):
         return False
     who = re.search(rf"\b(?:{PLAYERS})\b", words, re.I)
-    return bool(dayparts.FILE.search(words) or ALONE.match(words) or ITS_TIME.fullmatch(words) and (who or ONE_DANCE.search(words)) or re.search(rf"\b{SOUNDS}\b", words, re.I) and (who or OWN.search(words)))
+    return bool(dayparts.FILE.search(words) or ALONE.match(words) or ITS_TIME.fullmatch(words) and (who or ONE_DANCE.search(words)) or re.search(rf"\b{SOUNDS}\b", words, re.I) and (who or OWN.search(words) or re.search(rf"\b(?:{MACHINES})(?![\w-])", words, re.I)))

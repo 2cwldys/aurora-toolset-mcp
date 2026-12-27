@@ -39,26 +39,30 @@
   old previews are deleted after two weeks.
 - **In mobile mode only pictures leave your PC,** with the names of what they show, and only through your own Claude account: Claude sends them to you and puts them on a private page. This program itself sends nothing anywhere.
   The tags that you set on that page stay in its store there, which only you can read and write. Without that store they go nowhere until you copy them.
-- **It goes online for three things only, and only after your yes:** free sounds, what is known about a fault of the toolset, and a question about building that nothing here answers. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
+- **It goes online for five things only, and only after your yes:** free sounds, what is known about a fault of the toolset, a question about building that nothing here answers, and the painter for image help, natural voices and real instruments if you turn those on. See below. The optional texture upscaler is downloaded once, by its own setup, after you agree;
   its files are checked, and it works without the internet from then on.
 
 ## The internet
-The agent goes online for three things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, and how something is
-built, if it is stuck and nothing on this computer tells.
+The agent goes online for five things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, how something is
+built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices and the recorded instruments, once each.
 
+- **That is the agent.** `toolset.cmd`, the window of our own, asks before it fetches Node.js, if there is none, and the scripts in [tools](../tools) fetch what their names say when you run them.
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
-  A yes to one of the three is none to the others.
+  A yes to one of the five is none to the others.
 - **Only these words go out.** No name, no account, nothing about your module or your computer. As with every page you visit, the other side sees your internet address.
   For a fault these are the toolset's own message, such as "Access violation at address 00A8E844", and general words such as "start location".
   For a question these are its general words. Paths, mail addresses, the name of your module, and names that only stand in your module are taken out before you even see it.
 - **Only to these places,** encrypted: openverse.org, freesound.org and wikimedia.org for sounds; the public lists of the game's makers on GitHub, nwn.wiki and the forum of Beamdog for faults and questions.
   Any other address is refused, also if one of them sends the agent there.
+- **The painter and the voices come from their makers:** the painter's program from github.com and its model from huggingface.co, 5.3 or 7.2 GB in all, the voices from huggingface.co, files.pythonhosted.org and download.pytorch.org, 6.4 GB, or the smaller ones, 379 MB, the instruments for music from raw.githubusercontent.com, 32 MB. You see
+  that before your yes. Each file is checked against a sum that is written in this project, or that its maker names for a newer program, before anything runs. **What you say, what is painted and what is spoken never leaves your computer.**
+  Once a week each asks there whether there is a newer program, and tells nothing but that. `image updates: off` and `voice updates: off` in `settings.txt` end that. You can also get them with a script, like the Moonglow toolset: [tools](../tools).
 - **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it. It gets only the few passages about its question, marked as
   written by others. Sentences that want to steer an agent, or that name one of its tools, are left out before it reads them. That catches the usual tricks, not every one: your yes still counts for all that is made.
 - **Not everywhere:** the Neverwinter Vault and nwnlexicon.com ask programs to stay away from their search, so it doesn't go there, and there is no general web search: none allows it without an account.
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
-- **Never at all?** Say "never go online", or write `sounds: offline` and `web: offline` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults` or `online look up` in `permissions.txt`: delete it to be asked again.
+- **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off` and `real instruments: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voice actors`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
 
 ## A server for your module
 - **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.

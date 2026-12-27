@@ -5,12 +5,15 @@ call: make_person(who="eight villagers", area="Hall")
 also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-26, b6a05921: the first one
+accepted: after update 321, 2026-12-26, 78e61b3b: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 1d626185: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, 140a6519: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
-  - 2: Floor, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - 2: Empty hall, about 3 x 3 tiles, middle at x 15, y 25, to 1
   - Exit 1 at tile (3, 0), turned 1x
   - Doors: in 1 doorways
   - Every room can be reached on foot.
@@ -70,7 +73,7 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
   villager.utc
-    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Villager", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Villager", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

@@ -18,6 +18,7 @@ import tilebook
 import walk
 from land import SIDES, shape, turned
 from module_check import load_gff
+from shelf import Hook
 from terrain import TILE, buildings, found_file
 
 # What a picture on a model stands for, by a word in its name. The first that fits counts. None: ground, or nothing to tell of.
@@ -201,6 +202,19 @@ def group_tiles(tileset, group):
     """A building as tiles to draw"""
     across = tileset.groups[group]["columns"]
     return [(i % across, i // across, n, 0, 0) for i, n in enumerate(tileset.group_tiles[group]) if n in tileset.tiles]
+
+
+def sample(tileset, do, what):
+    """What a palette shows of the ground, as tiles to draw: a terrain, a road or wall on its usual ground, or a building. Nothing if no tile has only that. do, what: as asking.ground gives them"""
+    if do == "building":
+        return group_tiles(tileset, tilebook.find(tileset, what)[0]["group"])
+    named = {called.lower(): own for own, called in tileset.called.items()}
+    name, usual = named.get(what.lower(), what.lower()), tileset.usual.get("default", "").lower()
+    if do == "paint":
+        fits = [tileset.shapes.get(shape([(name, 0)] * 4, tilebook.NONE))]
+    else:
+        fits = [tileset.shapes.get(shape([(usual, 0)] * 4, (name, "", name, "")))] + [rows for (corners, edges), rows in tileset.shapes.items() if name in edges and {*edges} <= {name, ""} and not any(up for _, up in corners)]
+    return next(([(0, 0, *rows[0], 0)] for rows in fits if rows), [])
 
 
 def building_sheet(tileset, entries, across=6, cell=230):
@@ -396,6 +410,14 @@ def usual(name):
         for kind, share in shares(tiles, tileset, {tuple(s) for b in buildings(data, tileset) for s in b["covers"]}).items():
             out[kind].append(share)
     return {kind: sorted(values) for kind, values in out.items()}
+
+
+REMARKS = Hook("tilesense.REMARKS")  # libraries that know what else can be wrong in an area: remarks(files, haks, area, the user's words or "") -> [(3 it must be put right, 2 a question, 1 maybe, 0 an answer to those words, what)]
+
+
+def remarks(files, haks, area, wish=""):
+    """What the libraries have to say about an area, the gravest first"""
+    return sorted((one for ask in REMARKS for one in ask(files, haks, area, wish)), key=lambda one: -one[0])
 
 
 def review(are_data, tileset, things=(), grave=False):

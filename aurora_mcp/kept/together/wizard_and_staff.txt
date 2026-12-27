@@ -5,8 +5,11 @@ call: make_thing(what="a dark wooden staff with a golden head that glows with ho
 call: make_person(who="Old Alaric: a human wizard, level 9, with a long grey beard, in a blue robe with Morningstaff, reads at the desk", area="Study")
 also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
-accepted: after update 215, 2026-12-25, 6dded959: the first one
 accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
+accepted: after update 321, 2026-12-26, c9ab95d4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 02dee132: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, 008bd0b4: He was said to be gray, and his portrait showed a blond paladin. The small game of the tests has no gray beard, but a gray man
+accepted: after update 383, 2026-12-27, de349601: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles
@@ -17,7 +20,7 @@ said 1
   - Exit 1 at tile (7, 3), turned 2x
   - Doors: in 1 doorways
   - Room 2 is furnished as a study, plain: 1 rug, 1 desk, 3 chairs, 4 bookcases, 1 drawers, 1 wall map, 3 paintings, 1 plant, 3 torches. Spots: desk 58.8, 20; open floor 10 x 4 m around 60, 23
-  - Room 3 is furnished as a library, plain: 10 bookcases, 1 rug, 1 table, 4 chairs, 1 lectern, 1 globe, 2 paintings, 2 standing lights, 6 torches. Spots: lectern 25, 10; open floor 5 x 8 m around 21.9, 10
+  - Room 3 is furnished as a library, plain: 10 bookcases, 1 rug, 1 table, 4 chairs, 1 lectern, 1 globe, 2 paintings, 2 standing lights, 6 torches. Spots: lectern 25, 10; open floor 6 x 9 m around 18.5, 10.4
   - Every room can be reached on foot.
   - Players begin in Study at 75.0, 35.0, looking south
   - 1 door in Study leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (75.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
@@ -31,7 +34,7 @@ said 2
     | #292f3b #2f3038 #292f3b #292f3b
     | #2c323e #2e323c #282d39 #282d39
 said 3
-  - Made 'Old Alaric', blueprint old_alaric: Human man, Wizard 9, True Neutral. Chosen or said: head 200; skin tan; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Blue Wizard's Robe, Morningstaff. It has a long beard, which made the new head 200.
+  - Made 'Old Alaric', blueprint old_alaric: Human man, Wizard 9, True Neutral. Chosen or said: head 200; skin tan; hair gray; faction Commoner; portrait hu_m_01_; sound set Human, Male, Noble, Older. Wears: Blue Wizard's Robe, Morningstaff. It has a long beard, which made the new head 200.
   - In study and saved, nothing more to do:
   - Old Alaric: read at the desk, (59.9, 20.0)
   - new item blue_wizards (Blue Wizard's Robe): Leather 1 and 2, Cloth 1 and 2: 10 (dark blue)
@@ -45,7 +48,7 @@ module
   morningstaff.uti: BaseItem 6, LocalizedName "Morningstaff", ModelPart1 11, ModelPart2 15, ModelPart3 15
     PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 5
   old_alaric.utc
-    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 4, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 4, Int 10, LawfulChaotic 50, MaxHitPoints 4, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 6.00, Con 12, CurrentHitPoints 24, DecayTime 5000, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 24, Int 10, LawfulChaotic 50, MaxHitPoints 33, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 2, ClassLevel 9
@@ -70,30 +73,28 @@ module
       VarTable: AU_DO read
     door nw_door_normal: at 75.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable dd_pl_paint1: at 37.2 15.6, 0°
     placeable dd_pl_paint1: at 67.0 25.6, 0°
-    placeable plc_bookpiles: at 16.9 12.1, 44°, 0.60 times as large
-    placeable plc_bookpiles: at 28.9 10.0, 0.9 up, 334°, 0.60 times as large
-    placeable plc_bookshelf: at 15.4 10.0, 90°
-    placeable plc_bookshelf: at 15.4 11.8, 90°
-    placeable plc_bookshelf: at 22.5 14.6, 0°
-    placeable plc_bookshelf: at 24.5 14.6, 0°
-    placeable plc_bookshelf: at 24.8 5.3, 180°
-    placeable plc_bookshelf: at 26.2 5.3, 180°
-    placeable plc_bookshelf: at 26.0 14.6, 0°
-    placeable plc_bookshelf: at 34.7 9.2, 270°
-    placeable plc_bookshelf: at 34.7 11.0, 270°
-    placeable plc_bookshelf: at 36.5 14.4, 180°
+    placeable plc_bookpiles: at 21.6 10.6, 199°, 0.60 times as large
+    placeable plc_bookshelf: at 15.4 9.5, 90°
+    placeable plc_bookshelf: at 15.4 11.0, 90°
+    placeable plc_bookshelf: at 23.2 5.3, 180°
+    placeable plc_bookshelf: at 24.0 14.6, 0°
+    placeable plc_bookshelf: at 25.0 5.3, 180°
+    placeable plc_bookshelf: at 25.8 14.6, 0°
+    placeable plc_bookshelf: at 26.8 5.3, 180°
+    placeable plc_bookshelf: at 34.7 8.2, 270°
+    placeable plc_bookshelf: at 34.7 9.8, 270°
+    placeable plc_bookshelf: at 36.5 15.6, 0°
     placeable plc_bookshelf: at 58.2 15.4, 180°
     placeable plc_bookshelf: at 59.8 15.4, 180°
     placeable plc_bookshelf: at 61.5 15.4, 180°
     placeable plc_bookshelf: at 63.5 15.4, 180°
     placeable plc_candelabra: at 26.6 8.4, 0°
     placeable plc_candelabra: at 26.6 11.6, 0°
-    placeable plc_chair: at 29.0 8.9, 184°
-    placeable plc_chair: at 29.0 11.1, 7°
-    placeable plc_chair: at 30.1 8.9, 178°
-    placeable plc_chair: at 30.1 11.1, 357°
+    placeable plc_chair: at 29.0 8.9, 180°
+    placeable plc_chair: at 29.0 11.1, 355°
+    placeable plc_chair: at 30.1 8.9, 187°
+    placeable plc_chair: at 30.1 11.1, 356°
     placeable plc_chair: at 57.9 20.0, 90°
     placeable plc_chair: at 60.2 19.3, 270°
     placeable plc_chair: at 60.2 20.7, 270°
@@ -101,25 +102,27 @@ module
     placeable plc_desk: at 58.8 20.0, 90°
     placeable plc_lecturn: at 25.0 10.0, 90°
     placeable plc_table: at 29.6 10.0, 180°
-    placeable tm_pl_candle05: at 29.6 10.0, 0.9 up, 129°
+    placeable tm_pl_candle05: at 29.6 10.0, 0.9 up, 282°
     placeable tm_pl_candle05: at 58.6 20.7, 0.9 up, 339°
     placeable tm_pl_vasefrngrn: at 64.6 15.3, 0°, 0.55 times as large
     placeable tm_pl_wmapwall: at 64.2 25.8, 90°, 0.60 times as large
-    placeable x0_globe: at 36.2 15.6, 0°
-    placeable x0_painting2: at 15.4 8.2, 90°
+    placeable x0_globe: at 34.5 15.5, 90°
+    placeable x0_painting: at 37.5 14.4, 180°
+    placeable x0_painting2: at 15.4 8.0, 90°
     placeable x0_painting2: at 52.8 15.6, 0°
     placeable x0_painting2: at 55.7 14.5, 270°
     placeable x0_ruglarge: at 29.6 10.0, 180°
     placeable x0_ruglarge: at 58.8 20.0, 180°
-    placeable x0_tome: at 30.3 10.0, 0.9 up, 112°, 0.60 times as large
+    placeable x0_tome: at 30.3 10.0, 0.9 up, 327°, 0.60 times as large
     placeable x0_tome: at 58.8 19.7, 0.9 up, 308°, 0.60 times as large
-    placeable x0_tomepile: at 18.9 10.4, 68°, 0.60 times as large
-    placeable x3_plc_torch003: at 15.4 13.8, 90°
-    placeable x3_plc_torch003: at 23.2 5.4, 180°
-    placeable x3_plc_torch003: at 27.8 5.4, 180°
-    placeable x3_plc_torch003: at 27.5 14.6, 0°
+    placeable x0_tomepile: at 17.4 5.6, 126°, 0.60 times as large
+    placeable x0_tomepile: at 28.9 10.0, 0.9 up, 247°, 0.60 times as large
+    placeable x3_plc_torch003: at 15.4 6.0, 90°
+    placeable x3_plc_torch003: at 15.4 12.5, 90°
+    placeable x3_plc_torch003: at 22.5 14.6, 0°
+    placeable x3_plc_torch003: at 27.2 14.6, 0°
     placeable x3_plc_torch003: at 34.4 15.5, 90°
-    placeable x3_plc_torch003: at 34.6 7.5, 270°
+    placeable x3_plc_torch003: at 34.6 6.8, 270°
     placeable x3_plc_torch003: at 53.0 14.4, 180°
     placeable x3_plc_torch003: at 55.4 20.5, 90°
     placeable x3_plc_torch003: at 64.6 19.2, 270°

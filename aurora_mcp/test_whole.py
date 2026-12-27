@@ -18,6 +18,7 @@ import hakbox  # noqa: E402
 import paper  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
+from test_smallgame import table  # noqa: E402
 
 NOBODY = 0xFFFFFFFF
 
@@ -63,7 +64,12 @@ class Whole(unittest.TestCase):
         (carried,) = made["ItemList"]
         self.assertEqual((int(carried["Repos_PosX"]), "InventoryRes" in carried, int(carried["Dropable"])), (0, False, 1))
         placed = load_gff(whole.things(area(Creature_List=[{**GUARD, "Comment": gff.CExoString("x"), "Tail": gff.Byte(2)}]), None, self.find)[0])[0]["Creature List"][0]
-        self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, "Comment" in placed, len(placed["Equip_ItemList"])), (2, False, False, 2))  # an older file calls it Tail
+        self.assertEqual((int(placed["Tail_New"]), "Tail" in placed, str(placed["Comment"]), len(placed["Equip_ItemList"])), (2, False, "x", 2))  # an older file calls it Tail. Of creatures alone the toolset keeps the comment in here, too
+
+    def test_a_thing_is_called_after_its_file(self):
+        """In some haks another name stands in the file of a thing. In an area nobody found its blueprint again then"""
+        chest = whole.with_things(gff.Struct(4, ItemList=gff.List([kept(0, "axe")])), whole.finder(FILES | {"axe.uti": item("old_axe")}))
+        self.assertEqual(str(chest["ItemList"][0]["TemplateResRef"]), "axe")
 
     def test_chests_and_shops_too(self):
         git, _ = whole.things(all_there(), None, self.find)
@@ -84,6 +90,24 @@ class Whole(unittest.TestCase):
         data = area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([mine]), "ItemList": gff.List([])}])
         self.assertEqual(whole.refilled(data, self.find), (data, []))
         self.assertEqual(int(load_gff(whole.things(data, None, self.find)[0])[0]["Creature List"][0]["Equip_ItemList"][0]["Cloth1Color"]), 33)
+
+    def test_what_the_toolset_adds_to_an_area_is_there_from_the_start(self):
+        """Seen when it saved one that was made here: seventy chests and barrels had no picture any more. Theirs was there by its name, and the toolset only knows the number"""
+        tables = {"portraits": table("BaseResRef Sex", "**** 0", "plc_x05_ 4"), "skills": table("Label", "Hide", "Ride", "Spot")}
+        mail = item("mail", ArmorPart_LThigh=gff.Byte(4), PropertiesList=gff.List([gff.Struct(1240424, PropertyName=gff.Word(6))]))
+        old = {"Tag": gff.CExoString("OLD"), "TemplateResRef": gff.ResRef("old")}
+        somebody = {**old, "Equip_ItemList": gff.List([worn(2, "mail")]), "SkillList": gff.List([gff.Struct(0, Rank=gff.Byte(2))])}
+        data = area(Creature_List=[somebody], Placeable_List=[{**old, "Portrait": gff.ResRef("PO_plc_x05_"), "Bearing": gff.Float(4.712389)}, {**old, "Portrait": gff.ResRef("po_strange_")}],
+                    StoreList=[{**SHOP, "TemplateResRef": gff.ResRef("shop"), "ID": gff.Byte(5)}])
+        with mock.patch.object(hakbox, "read_table", lambda name, haks=(): (hakbox.Table(tables[name]), "")):
+            root = load_gff(whole.things(data, None, whole.finder({**FILES, "mail.uti": mail}))[0])[0]
+        (one,), (chest, strange), (shop,) = root["Creature List"], root["Placeable List"], root["StoreList"]
+        self.assertEqual((int(chest["PortraitId"]), "Portrait" in chest, round(float(chest["Bearing"]), 4)), (1, False, -1.5708))
+        self.assertEqual((str(strange["Portrait"]), "PortraitId" in strange), ("po_strange_", False), "nobody knows its number, and none is no picture")
+        worn_, = one["Equip_ItemList"]
+        self.assertEqual({name: int(worn_[name]) for name in ("Cursed", "ArmorPart_Robe", "xArmorPart_Robe", "xArmorPart_LThig")}, {"Cursed": 0, "ArmorPart_Robe": 0, "xArmorPart_Robe": 0, "xArmorPart_LThig": 4})
+        self.assertEqual((worn_["PropertiesList"][0].struct_id, [int(row["Rank"]) for row in one["SkillList"]], type(one["DecayTime"]), "Comment" in one), (0, [2, 0, 0], gff.Dword, False))
+        self.assertEqual((str(shop["ResRef"]), int(shop["StoreGold"]), {"TemplateResRef", "ID"} & {*shop}), ("shop", -1, set()))
 
     def test_an_empty_thing_becomes_what_the_blueprint_has(self):
         data = area(Creature_List=[{**GUARD, "Equip_ItemList": gff.List([gff.Struct(2, **EMPTY), gff.Struct(16, **EMPTY)])}],
@@ -147,6 +171,36 @@ class Empty(unittest.TestCase):
                 self.assertIn("Black Longsword", str(load_gff(module.files()["itempalcus.itp"])[0]))  # with the first area the palette lists it
         self.assertEqual(made[0], made[1])
         self.assertEqual((len(made[1][1]), made[1][2:]), (1, (1, [])))
+
+    def test_before_any_module_is_open_it_is_shown_first_too(self):
+        """A war hammer was written into the user's hak at once, and nobody had seen it: what goes into a hak only was shown first while a module was open, and for the makers from Blender not even that worked"""
+        import test_smallgame
+        sword = ("make_thing", dict(what="a black longsword with gold trim", name="Nightfall"))
+        tower = ("make_placeable", dict(hak="my_things", code="my_tower", name="Watchtower", model="tower.glb"))
+        for tool, values in (sword, tower):
+            with self.subTest(tool), paper.opened(test_smallgame.world(), looks_first=True) as module:
+                with mock.patch.object(aurora_mcp, "session", None):
+                    self.assertIn("SHOWN ONLY. NOTHING WAS MADE YET. Preview 1:", module.call(tool, **values)[0])
+                    self.assertEqual((module.haks(), len(module.scenes)), ({}, 1))
+                    said = str(module.yes()[0])
+                self.assertIn("No module is open: open_module, then add_haks(['my_things'], on_top=True)", said)
+                self.assertRegex(said, r"\nIt is in my_things\.hak, and no module has it yet: say which one shall have it\.$")
+                self.assertEqual([*module.haks()], ["my_things"])
+
+    def test_what_was_shown_before_goes_on_in_the_module_that_is_opened(self):
+        """Else the preview was gone with the first module, and the agent believed that the sword was on its way"""
+        import test_smallgame
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            with mock.patch.object(aurora_mcp, "session", None):
+                module.call("make_thing", what="a black longsword with gold trim", name="Nightfall")
+                self.assertEqual(aurora_mcp.goes_on_here(), "")
+            self.assertIsNone(aurora_mcp.open_wish())
+            self.assertRegex(aurora_mcp.goes_on_here(), r"^\nSHOWN ONLY\. NOTHING WAS MADE YET\. Preview 1 was shown before, and goes on in this module: 1\. thing Nightfall")
+            self.assertEqual((aurora_mcp.goes_on_here(), aurora_mcp.open_wish().number), ("", 1))
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            said = str(module.yes()[0])
+            self.assertIn("Made as shown: 1. thing Nightfall", said)
+            self.assertEqual(([name for name in module.files() if name.endswith(".uti")], module.areas(), "my_things" in str(aurora_mcp.module_haks())), (["nightfall.uti"], ["hall"], True))
 
     def test_somebody_of_another_module_comes_before_the_first_area(self):
         import test_store
@@ -224,6 +278,28 @@ class Empty(unittest.TestCase):
                 self.assertEqual([one for one in aurora_mcp.wish.changes if one.endswith(".uti")], [f"{code}.uti"])
                 module.yes()
                 self.assertEqual({one: name in load_gff(data)[0]["LocalizedName"].entries.values() for one, data in module.files().items() if one.endswith(".uti")}, {f"{code}.uti": True})
+
+    def test_an_item_that_is_only_shown_so_far_gets_its_magic_in_a_later_step(self):
+        """ "The module has no item blueprint Frostbite": magic has no look, so the step seemed to have nothing to do with what is shown. And the sword was still called Longsword"""
+        import test_smallgame
+        from jobs import Jobs
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            said, by_hand = module.call("edit_blueprint", name="Frostbite", copy_of="nw_aarcl004", kind="item")[0], []
+            self.assertIn("Frostbite (frostbite).", said)
+            later = [{"effects": [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}]}, {"values": {"Additional Cost": 200}}, {"remove_effects": ["Damage Bonus"]}]
+            for n, more in enumerate(later, 3):
+                self.assertIn("No picture shows this, it is set after the yes: ", module.call("edit_blueprint", name="Frostbite", kind="item", **more)[0])
+                self.assertEqual(len(aurora_mcp.wish.steps), n)
+            with mock.patch.object(Jobs, "blueprint", lambda self, *given, **more: by_hand.append(given) or ["done"]):
+                module.yes()
+            self.assertEqual([(name, wants.get("Additional Cost"), len(effects), [*gone]) for _, name, wants, _, effects, gone, *_ in by_hand],
+                             [("frostbite", None, 1, []), ("frostbite", 200, 0, []), ("frostbite", None, 0, ["Damage Bonus"])])
+            self.assertIn("Frostbite", str(load_gff(module.files()["frostbite.uti"])[0]["LocalizedName"].entries))
+
+    def test_what_a_copy_is_called(self):
+        for said, code, title in (("Frostbite", "frostbite", "Frostbite"), ("King Harald", "king_harald", "King Harald"), ("my_wolf", "my_wolf", None), ("NW_WOLF2", "nw_wolf2", None), ("McDuff", "mcduff", "McDuff")):
+            self.assertEqual(aurora_mcp.titled_copy("creature", said, {}), (code, {"First Name": title} if title else {}), said)
 
     def test_blueprints_come_into_its_file_while_it_is_closed(self):
         import test_smallgame

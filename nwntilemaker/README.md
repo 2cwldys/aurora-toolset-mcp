@@ -64,11 +64,13 @@ node tools/tileforge.js verify ztf11
 | `floorSurface` | Footsteps: Dirt, Grass, Stone, Wood, Carpet, Metal, Puddles, Swamp, Mud, Leaves, Snow, Sand |
 | `doors` | `true` adds doorways through walls and a Doorway brush. Walls must be at least 3.5 m |
 | `geometry` | Wall height, plinth, cornice, pillars, pilasters, and a `glowStrip` or `null` |
-| `textures` | `floor`, `wall`, `trim`, `cap`: a pattern with colors, or your own picture as `"file": "art/floor.png"` |
+| `textures` | `floor`, `wall`, `trim`, `cap`: a pattern with colors, or your own picture as `"file": "art/floor.png"`. Roads and other grounds take one, too, as their `texture` |
 | `heights` | `{"step": 5}` adds the Raise/Lower brush, cliffs, stairs and a lift |
 | `features` | Buildings, plants and props, 1 to 4 tiles wide |
 | `crossers` | Roads, each with its own brush |
 | `terrains` | Up to two more kinds of ground. Not together with `heights` yet |
+| `meters` of a texture | How much one picture covers from side to side: 5, or 10 for a whole tile. A picture with large shapes, such as the cracks of lava, shows every repeat at 5 |
+| `edge` of a road or ground | `soft`: single stones stick out, earth lies between them and the grass creeps in. `straight`: cut as with a ruler, for a deck or a carpet. Left out: soft for pictures, `blocks` and `rough` |
 
 Patterns are `blocks`, `planks`, `panels`, `rough` and `solid`. Tiles turn, so a floor has to look the same after a quarter turn:
 no `planks`, and `blocks` or `panels` need as many rows as columns.

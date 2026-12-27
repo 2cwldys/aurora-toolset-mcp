@@ -11,8 +11,13 @@ from collections import OrderedDict
 from itertools import islice
 from typing import NamedTuple
 
+import nwn.gff._reader
+import nwn.gff._writer
+import nwn.tlk
 from nwn import gff
 from nwn.environ import get_codepage
+
+import colortext
 
 MOST = 32 * 2**20  # so many bytes of files may be put away. Their trees take a little more memory than that, and it is all that a server ever holds of the modules it has seen
 REST = 60.0        # seconds. Nobody has asked for it that long, so it makes room for another one
@@ -118,6 +123,21 @@ class Trees:
                 del self.asked[name]
                 self.size -= tree.size
             return self.size + many <= self.most
+
+
+def letters():
+    """The letters of this game's language. Of the Western ones Python lacks five, which do occur in colors: a module with such a name couldn't be read at all"""
+    page = get_codepage()
+    return colortext.WHOLE if page == "cp1252" else page
+
+
+nwn.gff._reader.get_codepage = nwn.gff._writer.get_codepage = nwn.tlk.get_codepage = letters  # the package asks for them by this name
+
+
+def write(out, fields, kind):
+    """Writes such a file. Every file of the engine and of all libraries goes this way, so whatever is said in color, <red>Beware!</red>, is in the game's own signs in it, see colortext.py"""
+    colortext.in_tree(fields)
+    gff.write(out, fields, kind)
 
 
 read = Trees().read

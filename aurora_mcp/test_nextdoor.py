@@ -1,0 +1,198 @@
+"""Tests of two servers at work on one module (nextdoor.py): the window of our own toolset and an agent. No save of either may be lost, and one row of undo holds what both did. None of them needs the game"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+
+import aurora_mcp  # noqa: E402
+import books  # noqa: E402
+import byfiles  # noqa: E402
+import driver  # noqa: E402
+import modfile  # noqa: E402
+import nextdoor  # noqa: E402
+import test_panels  # noqa: E402
+from module_check import load_gff, read_module  # noqa: E402
+from test_panels import OPEN, by_hand, called, reads  # noqa: E402
+
+QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+WORKER = '''
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import test_panels, find_game, allowed, aurora_mcp, paper, test_smallgame
+folder, name = Path(sys.argv[2]), sys.argv[3]
+with paper.opened(test_smallgame.world()):
+    paper.MAY.append(folder)
+    aurora_mcp.session, aurora_mcp.DATA, allowed.may = None, folder / "data", lambda path, write=False: True
+    test_panels.OPEN(str(folder / "yard.mod"))
+    (folder / f"{name}.ready").touch()
+    while not (folder / "go").exists():
+        time.sleep(0.01)
+    for n in range(20):
+        test_panels.called("set_properties", test_panels.by_hand(f"quest {name}{n}"), what=f"journal > {name}{n}", values={"Name": f"Quest {name}{n}"})
+    print(len(aurora_mcp.session.past), aurora_mcp.session.saves)
+'''
+
+
+def quests(file):
+    return sorted(str(one["Tag"]) for one in load_gff(read_module(file)["module.jrl"])[0]["Categories"])
+
+
+class Together(unittest.TestCase):
+    def test_forty_changes_at_the_same_time_are_all_there(self):
+        """Two editors in two processes, each with twenty small changes in one and the same file of the module"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
+        (folder / "data").mkdir()
+        (folder / "work.py").write_text(WORKER, "utf-8")
+        for name in ("yard.mod", "yard_agent.mod"):
+            (folder / name).write_bytes(test_panels.yard())
+        both = [subprocess.Popen([sys.executable, "-X", "utf8", str(folder / "work.py"), str(HERE), str(folder), name], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                 creationflags=QUIET, env=os.environ | {"AURORA_HAND": "1", "AURORA_TRIAL": "", "AURORA_EDITOR": "files"}) for name in "AB"]
+        for one in both:
+            self.addCleanup(one.kill)
+        until = time.monotonic() + 90
+        while time.monotonic() < until and not all((folder / f"{name}.ready").exists() for name in "AB") and all(one.poll() is None for one in both):
+            time.sleep(0.05)
+        (folder / "go").touch()
+        for one in both:
+            out, err = one.communicate(timeout=180)
+            self.assertEqual(one.returncode, 0, err[-3000:])
+            self.assertEqual(out.split()[1], "20", "each change was saved once")
+        self.assertEqual([one for one in quests(folder / "yard_agent.mod") if one != "RATS"], sorted(f"{name}{n}" for name in "AB" for n in range(20)))
+        self.assertEqual([path.name for path in folder.glob("yard*")], ["yard.mod", "yard_agent.mod"])  # neither a lock nor half a module stays behind
+
+    def test_a_lock_goes_with_the_program_that_held_it(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
+        holds = subprocess.Popen([sys.executable, "-X", "utf8", "-c", f"import sys; sys.path.insert(0, {str(HERE)!r})\nimport nextdoor, time\nwith nextdoor.alone({str(folder / 'a.mod')!r}):\n    print('mine', flush=True); time.sleep(60)"],
+                                 stdout=subprocess.PIPE, creationflags=QUIET)
+        self.addCleanup(holds.stdout.close)
+        self.assertEqual(holds.stdout.readline().strip(), b"mine")
+        with mock.patch.object(nextdoor, "WAIT", 0.3), self.assertRaisesRegex(RuntimeError, "has held a.mod.lock"), nextdoor.alone(folder / "a.mod"):
+            pass
+        holds.kill()
+        holds.wait(60)
+        with nextdoor.alone(folder / "a.mod"):
+            pass
+        self.assertEqual([*folder.iterdir()], [])
+
+
+class Window(test_panels.Window):
+    """This server is the one behind the window, and other() is that of an agent"""
+    def setUp(self):
+        super().setUp()
+        self.data = Path(aurora_mcp.session.data)
+
+    def other(self):
+        return byfiles.Open(self.file, self.data)
+
+    def write(self, open, name="WELL", words="a quest about the well"):
+        open.doing = 1.0, words
+        self.begin(open, name)
+        return open.save()
+
+    def begin(self, open, name):
+        """Changed, and not saved yet"""
+        open.check.kept |= books.changed("journal", name, {"Name": "The well"}, open.check.kept)[0]
+
+    def now(self):
+        return reads(aurora_mcp.its_state)
+
+    def test_what_an_agent_has_done_is_here_with_the_next_step_and_undo_takes_it_back(self):
+        self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+        self.assertTrue(self.write(self.other())[0])
+        self.assertEqual((self.now()["elsewhere"], self.now()["others"]), (False, ["a quest about the well"]))
+        said = self.change("thing:hall/placeable/0", {"Hardness": 9}, "Chest, Hardness: 9")
+        self.assertIn("An agent has changed this module: a quest about the well.", said)
+        self.assertEqual(quests(self.file), ["RATS", "WELL"])
+        self.assertEqual([one.words for one in aurora_mcp.session.past], ["Chest, Name: Mine", "a quest about the well", "Chest, Hardness: 9"])
+        for _ in range(2):
+            called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual((quests(self.file), test_panels.creatures.called(self.chests()[0])), (["RATS"], "Mine"))
+        called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual(modfile.read(self.file.read_bytes()).files, modfile.read(test_panels.yard()).files)
+
+    def test_a_thing_that_needs_a_hak_is_one_step_and_nobody_asks_who_wrote_the_module(self):
+        """The module is closed and opened again for that. All that could be undone before was gone then, the step had no name, and in the other window a stranger seemed to have written the file"""
+        theirs = self.other()
+        self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+        with mock.patch.multiple(aurora_mcp, looks_first=lambda: False, open_module=OPEN, close_toolset=test_panels.CLOSE):  # as in earnest: a module on paper has a short way instead
+            called("make_thing", by_hand("the old stone"), what="Old Stone: a mossy stone altar, 1 m wide", area="Hall", x=25, y=35)
+        self.assertEqual((self.now()["undo"], self.now()["elsewhere"]), ("the old stone", False))
+        self.assertEqual([one.words for one in aurora_mcp.session.past], ["Chest, Name: Mine", "the old stone"])
+        self.assertEqual(theirs.others(), ["Chest, Name: Mine", "the old stone"])
+        for _ in range(2):
+            called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual(modfile.read(self.file.read_bytes()).files, modfile.read(test_panels.yard()).files)
+
+    def test_the_agent_hears_what_the_user_has_done(self):
+        theirs = self.other()
+        self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+        with mock.patch.object(aurora_mcp, "session", theirs), mock.patch.dict("os.environ", {"AURORA_HAND": ""}):
+            self.assertRegex(aurora_mcp.read_anew(), r"In their own toolset the user has meanwhile changed this module: Chest, Name: Mine\. ")
+            self.assertEqual(aurora_mcp.read_anew(), "")
+            self.assertIn("Mine", str(load_gff(theirs.check.kept["hall.git"])[0]["Placeable List"][0]["LocName"]))
+
+    def test_what_nobody_of_us_has_written_is_never_taken_for_ours(self):
+        self.write(self.other())
+        before = self.sum()
+        self.change("thing:hall/placeable/0", {"Hardness": 9})  # it knows that one
+        files = modfile.read(self.file.read_bytes()).files
+        modfile.write(self.file, files | {"au.nss": b"void main() {}"})  # the Aurora toolset saves
+        foreign = self.sum()
+        self.assertEqual((self.now()["elsewhere"], self.now()["others"]), (True, []))
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "NOT SAVED: another program has changed yard_agent.mod"):
+            self.change("thing:hall/placeable/0", {"Hardness": 3})
+        self.assertEqual(self.sum(), foreign)
+        self.assertNotEqual(before, foreign)
+        self.write(self.other(), "LATER")  # an agent opens that and goes on: its own word says nothing about what lay between
+        self.assertEqual((self.now()["elsewhere"], self.now()["others"]), (True, []))
+
+    def test_the_aurora_toolset_never_writes_over_what_the_user_did_in_ours(self):
+        aurora = driver.Driver(mock.Mock(takes_mouse=False, exe=None), self.file, self.data)
+        with mock.patch.object(aurora, "areas", lambda: ["hall"]), mock.patch.object(aurora, "nothing_to_save", side_effect=RuntimeError("it saves")):
+            with self.assertRaisesRegex(RuntimeError, "it saves"):  # nobody has touched it
+                aurora.save()
+            self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+            passed, why = aurora.save()
+        self.assertFalse(passed)
+        self.assertRegex(why, "has changed there: Chest, Name: Mine.*open_module again")
+
+    def test_who_was_slower_does_it_again_on_what_is_there(self):
+        theirs, tried = self.other(), []
+
+        def step():
+            self.begin(aurora_mcp.session, "MINE")
+            if not tried:
+                self.write(theirs)
+            tried.append(1)
+            return "made"
+        aurora_mcp.session.doing = 5.0, "mine"
+        self.assertEqual(aurora_mcp.in_whole(step), "made")
+        self.assertEqual((len(tried), quests(self.file)), (2, ["MINE", "RATS", "WELL"]))
+        self.assertEqual([one.words for one in aurora_mcp.session.past], ["a quest about the well", "mine"])
+
+    def test_what_is_half_saved_is_not_done_twice(self):
+        theirs = self.other()
+
+        def step():
+            self.write(aurora_mcp.session, "FIRST")
+            theirs.catch_up()
+            self.write(theirs)
+            self.begin(aurora_mcp.session, "SECOND")
+            return "made"
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "Only the first part of this step"):
+            aurora_mcp.in_whole(step)
+        self.assertEqual(quests(self.file), ["FIRST", "RATS", "WELL"])
+
+
+if __name__ == "__main__":
+    unittest.main()

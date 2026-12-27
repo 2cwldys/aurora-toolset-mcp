@@ -1,0 +1,210 @@
+// A toolset of its own: node main.mjs. It opens a window in which a person works on their module themselves, without the Aurora toolset, Moonglow, Blender or any agent.
+// This is only the door: it shows the page, and hands on what is done there to the engine (engine.mjs), which does it as it does it for an agent.
+// Only this computer reaches the page, at a port of its own and with a secret in the address. Without any page it ends after a while.
+//
+//   TOOLSET_WINDOW=address    opens nothing, and only says where the page is
+//   TOOLSET_DATA=folder       where it keeps what it remembers, and where the engine draws. For tests, as is
+//   TOOLSET_ENGINE=[...]      another engine: a program and what it is told, in JSON
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Engine } from './engine.mjs';
+import { show } from './window.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = dirname(HERE);
+const DATA = process.env.TOOLSET_DATA ?? join(ROOT, 'aurora_mcp', 'agent_data');
+const KEPT = join(DATA, 'toolset.json'); // which module was open last
+const THERE = join(DATA, 'toolset_open.json'); // where this window is, for an agent's server of this folder: what it would show in a browser appears here (aurora_mcp/nextdoor.py)
+const SHOWN = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[\w-]{10,60}\/$/; // the page of such a server
+const WORD = process.env.TOOLSET_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
+const ALONE = Number(process.env.TOOLSET_ALONE ?? 30); // seconds without any page, after which nobody is there any more
+const MOST = 1024 * 1024; // bytes that a page may send at once
+const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
+const DRAWN = join(DATA, 'stage'); // where the engine puts what it draws, the same as for the preview page
+const PLACES = { page: join(HERE, 'page'), view: join(ROOT, 'previewer', 'page'), three: join(ROOT, 'previewer', 'three'), scenes: join(DRAWN, 'scenes'), models: join(DRAWN, 'models'),
+  pictures: join(DRAWN, 'pictures'), sounds: join(DRAWN, 'sounds') };
+const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
+const PANELS = /^(modules|module|now|handover|(look|page|settings|choices|check)\/[^/]{1,300})$/; // what of the engine a page may read, see aurora_mcp/panels.py
+
+const own = join(ROOT, 'runtime', 'python.exe');
+const python = process.env.AURORA_PYTHON ? [process.env.AURORA_PYTHON] : !existsSync(own) ? ['python3'] : process.platform === 'win32' ? [own] : [process.env.WINE || 'wine', own];
+const engine = new Engine(process.env.TOOLSET_ENGINE ? JSON.parse(process.env.TOOLSET_ENGINE) : [...python, '-X', 'utf8', 'aurora_mcp/aurora_mcp.py'], {
+  cwd: ROOT,
+  env: { AURORA_EDITOR: 'files', AURORA_PREVIEW: 'address', AURORA_HAND: '1' }, // the module is changed in its files. What a person does with their own hand here is made at once, and what they say in words is shown first, in this window
+  asks: ask,
+  far: ({ progress = 0, total, message = '' }) => tell({ far: { done: total ? progress / total : null, words: message } }),
+  ended: (why) => { opened = ''; tell({ ended: why }); },
+});
+
+const pages = new Set();
+const questions = new Map(); // {number: what the answer is given to}
+let opened = ''; // the module that is open
+let asked = 0;
+let shown = ''; // the preview page of an agent, as long as its server runs
+let mine = false; // it is that of our own engine: somebody has said here in words what they want
+let last = ''; // the one that was open the last time
+try { last = JSON.parse(await readFile(KEPT, 'utf8')).last ?? ''; } catch { /* the first time */ }
+
+const tell = (what) => { for (const page of pages) page.write(`data: ${JSON.stringify(what)}\n\n`); };
+
+/** What the engine wants to know of a person goes to the page */
+function ask({ message = '', requestedSchema = {} }) {
+  asked += 1;
+  const number = asked;
+  const [name, { enum: answers = ['Yes', 'No'] } = {}] = Object.entries(requestedSchema.properties ?? {})[0] ?? ['answer'];
+  return new Promise((done) => {
+    questions.set(number, (answer) => {
+      questions.delete(number);
+      tell({ answered: number });
+      done(answer === null ? { action: 'cancel' } : { action: 'accept', content: { [name]: answer } });
+    });
+    tell({ ask: { number, words: message, answers } });
+  });
+}
+
+function answer(res, code, what, kind = 'application/json; charset=utf-8', more = {}) {
+  res.writeHead(code, { 'Content-Type': kind, 'Cache-Control': 'no-store', ...more });
+  res.end(typeof what === 'string' || Buffer.isBuffer(what) ? what : JSON.stringify(what));
+}
+
+async function body(req) {
+  const parts = [];
+  let size = 0;
+  for await (const part of req) {
+    size += part.length;
+    if (size > MOST) throw new Error('too large');
+    parts.push(part);
+  }
+  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+}
+
+async function front(res) {
+  const nonce = randomBytes(12).toString('base64');
+  const text = (await readFile(join(PLACES.page, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
+  answer(res, 200, text, KINDS['.html'], { 'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; frame-src http://127.0.0.1:*; `
+      + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+}
+
+async function file(res, place, name) {
+  const root = PLACES[place];
+  const path = resolve(root, name);
+  const kind = KINDS[extname(path)];
+  const found = path.startsWith(root + sep) && kind ? await open(path).catch(() => null) : null;
+  if (!found) return answer(res, 404, 'not here', 'text/plain');
+  try {
+    if (!(await found.stat()).isFile()) return answer(res, 404, 'not here', 'text/plain');
+    answer(res, 200, await found.readFile(), kind, LASTING.has(place) ? { 'Cache-Control': 'max-age=31536000, immutable' } : {});
+  } finally {
+    await found.close();
+  }
+}
+
+function listen(req, res) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+  res.flushHeaders();
+  pages.add(res);
+  clearTimeout(alone);
+  if (shown) res.write(`data: ${JSON.stringify({ shown, own: mine })}\n\n`);
+  req.on('close', () => { pages.delete(res); leave(); });
+}
+
+let alone;
+/** Nobody looks any more: the engine has saved all that was done, so there is nothing to ask */
+function leave() {
+  clearTimeout(alone);
+  if (!pages.size) alone = setTimeout(end, ALONE * 1000);
+}
+
+async function end() {
+  server.close();
+  const mine = await readFile(THERE, 'utf8').catch(() => '');
+  if (mine.includes(WORD)) await rm(THERE, { force: true });
+  await engine.stop();
+  process.exit(0);
+}
+
+/** An agent's page is there as long as its server is */
+async function still() {
+  if (!shown || await fetch(`${shown}page/icon.svg`, { signal: AbortSignal.timeout(3000) }).then((got) => got.body?.cancel() ?? true, () => null) !== null) return;
+  shown = '';
+  tell({ shown });
+}
+
+/** A person did something. Which module is open is remembered, so that an engine that fell has it again */
+/** first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
+async function called({ tool, given = {}, said = '', hand = '', first = false }) {
+  if (opened && !engine.worker && (tool !== 'open_module' || given.back_to)) await engine.call('open_module', { module: opened });
+  const got = await engine.call(tool, given, { ...(first === true ? {} : { hand: hand || String(tool).replaceAll('_', ' ') }), ...(said ? { said } : {}) });
+  if (tool === 'open_module' && !got.wrong) {
+    opened = last = given.module;
+    await mkdir(DATA, { recursive: true });
+    await writeFile(KEPT, JSON.stringify({ last }));
+  }
+  if (tool === 'close_toolset' && !got.wrong) opened = '';
+  return got;
+}
+
+const server = createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  try {
+    const { port } = server.address();
+    const own = [`127.0.0.1:${port}`, `localhost:${port}`];
+    const [, word, place = '', ...rest] = new URL(req.url, 'http://x').pathname.split('/').map(decodeURIComponent);
+    if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here', 'text/plain');
+    if (req.method === 'GET') {
+      if (place === '') return await front(res);
+      if (place === 'news') return listen(req, res);
+      if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
+      const what = [rest[0], ...(rest.length > 1 ? [encodeURIComponent(rest.slice(1).join('/'))] : [])].join('/');
+      if (place !== 'read' || !PANELS.test(what)) return answer(res, 404, 'not here', 'text/plain');
+      const got = await engine.read(`aurora://${what}`);
+      return answer(res, 200, what === 'modules' ? { ...got, last, opened } : got);
+    }
+    if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no', 'text/plain');
+    const what = await body(req);
+    if (place === 'call') return answer(res, 200, await called(what));
+    if (place === 'there') return answer(res, 200, { module: opened });
+    if (place === 'show') { // an agent shows something. Without a page nobody would see it here
+      if (!SHOWN.test(what.url ?? '') || !pages.size) return answer(res, 200, { shown: false });
+      shown = what.url;
+      mine = what.own === true;
+      tell({ shown, own: mine, look: true });
+      return answer(res, 200, { shown: true });
+    }
+    if (place === 'said') { // what the person answered to something that this window has shown them itself
+      tell({ said: { yes: what.yes === true, number: Number(what.number) || 0, words: String(what.words ?? '').slice(0, 2000) } });
+      return answer(res, 200, {});
+    }
+    if (place === 'written') { // an agent has changed a module
+      tell({ written: String(what.module) });
+      return answer(res, 200, {});
+    }
+    if (place === 'answer') {
+      questions.get(what.number)?.(what.answer ?? null);
+      return answer(res, 200, {});
+    }
+    answer(res, 404, 'not here', 'text/plain');
+  } catch (err) {
+    if (!res.headersSent) answer(res, 200, { trouble: String(err?.message ?? err) });
+  }
+});
+
+server.listen(Number(process.env.TOOLSET_PORT ?? 0), '127.0.0.1', () => {
+  const address = `http://127.0.0.1:${server.address().port}/${WORD}/`;
+  mkdir(DATA, { recursive: true }).then(() => writeFile(`${THERE}.new`, JSON.stringify({ address }))).then(() => rename(`${THERE}.new`, THERE)).catch(() => {}) // without it an agent opens its page in the browser
+    .then(() => process.stdout.write(`${JSON.stringify({ ready: address })}\n`));
+  show(address, join(DATA, 'toolset'));
+  leave();
+});
+setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
+setInterval(still, 4000).unref();
+engine.start().catch((err) => tell({ ended: err.message })); // so it is ready when somebody clicks
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end);

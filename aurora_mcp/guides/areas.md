@@ -67,7 +67,10 @@ Building with an interior: `new_area(NAME, inside_of="AREA > House")` does all o
 Match scale and theme, and keep the arrival spot walkable.
 
 ## Triggers and traps
-Choose a blueprint, `click_world` with mode "meters" and outline=true, the corners in order (3 or more, no crossing edges). Right-click > Redraw Polygon.
+Something happens when somebody walks there: `place("Crypt", [{"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}])`, then
+`set_properties("Crypt > T_ALTAR", {"OnEnter": "a_script"})`. size: meters from west to east and from south to north, around next_to or x and y. Another shape: `"corners": [[x, y], ...]`. what: any name, or a
+trigger of the palette. A way to another area: transitions guide.
+By hand: choose a blueprint, `click_world` with mode "meters" and outline=true, the corners in order (3 or more, no crossing edges). Right-click > Redraw Polygon.
 `"TriggerList"`: Type 0 generic, 1 area transition, 2 trap; Geometry points are relative to the trigger's position.
 Events: OnEnter (ScriptOnEnter), OnExit, OnHeartbeat, OnUserDefined, OnClick. Advanced: Faction, Cursor, Key Name, Highlight
 Height, Variables.
@@ -77,6 +80,7 @@ Put traps at chokepoints, doors and chests; DCs near 15 + party level are beatab
 
 ## Waypoints and patrols
 `"WaypointList"`: Tag, map note (HasMapNote, MapNote, MapNoteEnabled). Tags must match exactly, including case (unconfirmed).
+Somebody stands still, or who walks where? preview(area="AREA > patrols") and review_area tell, see guide waypoints. Notes on the map: make_thing.
 The default spawn script reads these, using the CREATURE'S tag (waypoint tags max 32 characters):
 - `WP_<tag>_01`, `WP_<tag>_02`... patrol in order. Two digits, no gaps. Right-click > Create Set makes a series.
 - `POST_<tag>` single guard post (used when there is no WP_ set): returns there after combat.

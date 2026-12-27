@@ -2,10 +2,11 @@
 import re
 
 import palette
+import ratings
 import wardrobe
 import whereto
 import whole
-from module_check import load_gff
+from module_check import keeps_in, load_gff, scripts_of
 
 SLOTS = {1: "head", 2: "chest", 4: "boots", 8: "arms", 16: "right hand", 32: "left hand", 64: "cloak",
          128: "left ring", 256: "right ring", 512: "neck", 1024: "belt", 2048: "arrows", 4096: "bullets", 8192: "bolts",
@@ -64,15 +65,25 @@ def transitions(files):
                                             f"{str(other.get('Tag', ''))!r}, so players may be sent on at once: move it outside")
                 elif flag == 1:
                     back = found[0][1]
-                    if str(back.get("LinkedTo", "")).lower() != tag.lower() or int(back.get("LinkedToFlags", 0)) != 1:
+                    if (str(back.get("LinkedTo", "")).lower(), int(back.get("LinkedToFlags", 0))) not in ((tag.lower(), 1), (f"wp_{tag}".lower(), 2)):  # to a trigger one comes at the waypoint beside it
                         problems.append(f"one way: {here} leads to door {goal!r}, which doesn't lead back to it")
     return links, problems
 
 
 def containers(files, area):
     """Loot containers in one area, and why any of them wouldn't work."""
+    out, problems = looted(files, area)
+    return out, [f"{tag!r} {words}" for _, tag, words in problems]
+
+
+def doubts(files, area):
+    """[(its number in the list, why it wouldn't work)] of the same"""
+    return [(n, words) for n, _, words in looted(files, area)[1]]
+
+
+def looted(files, area):
     out, problems = [], []
-    for obj in git_of(files, area).get("Placeable List", []):
+    for n, obj in enumerate(git_of(files, area).get("Placeable List", [])):
         if not int(obj.get("HasInventory", 0)):
             continue
         tag = str(obj.get("Tag", ""))
@@ -85,14 +96,14 @@ def containers(files, area):
                     "items": items, "scripts": scripts, "locked": locked, "open_lock_dc": int(obj.get("OpenLockDC", 0)),
                     "key_required": need_key, "key_tag": key, "trapped": bool(obj.get("TrapFlag", 0))})
         if int(obj.get("Static", 0)) or not int(obj.get("Useable", 0)):
-            problems.append(f"{tag!r} can't be opened: it is static or not usable")
+            problems.append((n, tag, "can't be opened: it is static or not usable"))
         if locked and need_key and not key:
-            problems.append(f"{tag!r} needs a key but names no key tag")
-        if not items and not scripts:
-            problems.append(f"{tag!r} is empty and has no script that could fill it")
+            problems.append((n, tag, "needs a key but names no key tag"))
+        if not items and not any(not keeps_in(one, event) for event in scripts for one in scripts_of(obj, event)):  # who only watches it fills nothing
+            problems.append((n, tag, "is empty, and no script fills it"))
         opening = scripts.get("OnOpen", "").lower()
         if opening.startswith("x0_o2_") and scripts.get("OnDeath", "").lower() != opening:
-            problems.append(f"{tag!r} makes treasure when opened but not when bashed open (OnDeath differs)")
+            problems.append((n, tag, "makes treasure when opened but not when bashed open (OnDeath differs)"))
     return out, problems
 
 
@@ -177,11 +188,13 @@ def monsters(files, area):
     return {"creatures": [creature(c) for c in git.get("Creature List", [])], "encounters": encounters}
 
 
-def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None):
+def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None, haks=()):
     hits = [c for c in monsters(files, area)["creatures"] if match.lower() in (c["tag"].lower(), c["resref"].lower())]
     if not hits:
         return False, f"No creature with tag or resref {match!r} in {area}."
-    problems = []
+    problems, rate = [], ratings.of(haks)
+    if level is not None:  # who asks for a level wants what comes with it
+        problems += [line for one in git_of(files, area).get("Creature List", []) if match.lower() in (str(one.get("Tag", "")).lower(), str(one.get("TemplateResRef", "")).lower()) and (line := rate.too_few(one))]
     for c in hits:
         if level is not None and c["level"] != level:
             problems.append(f"level is {c['level']}, not {level}")

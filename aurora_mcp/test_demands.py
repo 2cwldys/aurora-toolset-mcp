@@ -1,5 +1,6 @@
 """Tests of the list of what a wish asks for. With a made-up library, for the engine knows none of the words itself"""
 import json
+import re
 import unittest
 from unittest import mock
 
@@ -23,6 +24,13 @@ class Demands(unittest.TestCase):
         said = self.of(WISH)
         self.assertEqual([one.words for one in said], ["lighthouse with two red lamps", "keeper who sings", "scary"])
         self.assertEqual([(one.kind, one.state, bool(one.why)) for one in said], [("", demands.OPEN, True)] * 2 + [("", EYES, False)])  # no file can say what is scary
+
+    def test_what_somebody_only_knows_of_is_no_thing(self):
+        """"A monk knows of a hidden door" made a door, for a library that is asked before all others took it out of his mouth"""
+        door = lambda wish, so_far=(): [Demand("a hidden door", "thing", start=wish.find("a hidden door"))] if "a hidden door" in wish else []
+        with mock.patch.object(demands, "WHOLE", (door,)):
+            self.assertEqual([one.words for one in demands.heard("A monk knows of a hidden door") if one.kind == "thing"], [])
+            self.assertEqual([one.words for one in demands.heard("A monk stands at a hidden door") if one.kind == "thing"], ["a hidden door"])
 
     def test_a_library_hears_what_it_knows(self):
         said = self.of(WISH, lamps)
@@ -70,7 +78,8 @@ class Demands(unittest.TestCase):
 
     def test_how_many_and_whose_words(self):
         for wish, noun, words, many in (("put three old lamps there", "lamps", "three old lamps", 3), ("a row of lamps", "lamps", "a row of lamps", 2), ("many candles", "candles", "many candles", demands.MANY), ("a dozen lamps", "lamps", "a dozen lamps", 12),
-                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1)):
+                                        ("with two groups of orcs", "orcs", "two groups of orcs", 4), ("near the well", "well", "the well", 1), ("the three guards", "guards", "three guards", 3), ("a pack of four wolves", "wolves", "four wolves", 4), ("thirty barrels", "barrels", "thirty barrels", 30),
+                                        ("two dwarves stir, two roll barrels", "barrels", "barrels", 2), ("a chest that holds two rings", "rings", "two rings", 2), ("behind the bar stands Berta", "Berta", "Berta", 1), ("on the throne sits King Aldric", "Aldric", "King Aldric", 1)):
             start = wish.index(noun)
             said = wish[demands.whole(wish, start):start + len(noun)]
             self.assertEqual((said, demands.number(said, noun)), (words, many), wish)
@@ -83,6 +92,12 @@ class Demands(unittest.TestCase):
         some = self.of(WISH, lamps)
         rows = json.loads(json.dumps(demands.plain(some)))
         self.assertEqual(demands.read([{**row, "of a newer version": 1} for row in rows]), some)
+
+    def test_a_question_is_no_wish(self):
+        """ "Why doesn't the guard walk?" had three demands, and only two of them were found"""
+        for words, asks in (("why doesn't the guard walk?", True), ("the ghoul never moves", True), ("who patrols where?", True), ("The guard is stuck. Why?", True), ("but the cook doesn’t walk", True), ("is it too empty", True),
+                            ("a guard who never moves", False), ("can you make a guard who never sleeps?", False), ("Why doesn't he walk? Make him walk.", False), ("the guard shall not move", False), ("a crypt", False)):
+            self.assertEqual(demands.only_asks(words), asks, words)
 
     def test_an_empty_wish_asks_for_nothing(self):
         self.assertEqual([self.of(wish) for wish in ("", "please make it", "...")], [[]] * 3)
@@ -105,6 +120,40 @@ class Demands(unittest.TestCase):
         self.assertIn("'sings'; and 1 more.", demands.told(seen, 1))
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
+
+    def test_the_last_word_of_a_check(self):
+        """A shelf at the wall was right for "a shelf with six books", for a second library had only looked for a shelf"""
+        some, sees = [Demand("a shelf with six books", "thing")], lambda one, files, areas: (demands.THERE, "")
+        for last, state in (((demands.MISSING, "2 of 6 books", True), demands.MISSING), ((demands.MISSING, "2 of 6 books"), demands.THERE)):
+            with mock.patch.object(demands, "CHECKS", (lambda *_: last, sees)):
+                self.assertEqual(demands.checked(some, {}, ())[0].state, state)
+
+    def test_what_is_wrong_next_door_is_said_as_it_is_there(self):
+        """"nobody is there who could ask" was said in the village of somebody who stands in the tavern and is silent"""
+        check = lambda one, files, areas: (demands.WRONG, "is silent") if areas == ("inn",) else (demands.MISSING, "nobody is there who could say it")
+        with mock.patch.object(demands, "CHECKS", [check]):
+            some, _ = demands.next_door(demands.checked([Demand("asks for help", "talk", about="Marta")], {}, ("village",)), {}, [{"from_area": "village", "to_area": "inn"}], "village")
+        self.assertEqual([(one.state, one.why, one.area) for one in some], [(demands.WRONG, "is silent", "inn")])
+
+    def test_what_stands_behind_a_door_is_not_missing(self):
+        """A harbor village, its tavern and the cellar below were one wish. Asked about the tavern the answer was 11 of 34, for all that stood in the other two"""
+        some = [Demand("a bar", "thing"), Demand("gulls", "mood"), Demand("four barrels", "thing", 4), Demand("rainy", "mood"), Demand("a lion", "person"), Demand("no dogs", "person", 0), Demand("scary")]
+        stand = {"tavern": {"a bar"}, "village": {"gulls", "rainy"}, "cellar": {"four barrels"}, "far_away": {"a lion"}}
+        def sees(one, files, areas):
+            if one.words == "scary":
+                return None
+            if one.words == "no dogs":
+                return demands.WRONG, "a dog"
+            return (demands.THERE, "") if any(one.words in stand[area] for area in areas) else (demands.WRONG, "no weather inside") if one.words == "rainy" else (demands.MISSING, "")
+        links = [{"from_area": a, "to_area": b} for a, b in (("tavern", "village"), ("village", "tavern"), ("tavern", "cellar"), ("cellar", "tavern"), ("village", None))]
+        with mock.patch.object(demands, "CHECKS", (sees,)):
+            seen, beside = demands.next_door(demands.checked(some, {}, ("tavern",)), {}, links, "tavern")
+        self.assertEqual(beside, {"village": ["gulls", "rainy"], "cellar": ["four barrels"]})
+        self.assertEqual([(one.state, one.area) for one in seen], [(demands.THERE, "tavern"), (demands.THERE, "village"), (demands.THERE, "cellar"), (demands.THERE, "village"), (demands.MISSING, "tavern"),
+                                                                  (demands.WRONG, "tavern"), (demands.OPEN, "tavern")])
+        self.assertIn("Of these in The Cellar, where a way leads from here: four barrels.", demands.told(seen, beside={"The Cellar": beside["cellar"]}))
+        with mock.patch.object(demands, "CHECKS", (sees,)):  # without any way it is as before
+            self.assertEqual(demands.next_door(demands.checked(some, {}, ("tavern",)), {}, [], "tavern")[1], {})
 
     def test_a_file_is_read_once_for_all_checks(self):
         """Counting a hall took seven seconds after each call, for thirty checks read its file again"""
@@ -199,6 +248,30 @@ class Demands(unittest.TestCase):
             self.assertEqual(state("two red lamps. And a bell", old | {"new.git": b"1"}), demands.THERE)  # what they add belongs to the same wish
             self.assertEqual(state("hang up two red lamps", old | {"new.git": b"1"}), demands.MISSING)  # another wish begins with what is there
             self.assertEqual(state("hang up two red lamps", {"other.git": b"1"}, "b"), demands.MISSING)  # and so does another module
+
+    def test_what_was_made_for_another_place_of_the_wish_counts(self):
+        """The four barrels stood in the cellar, and the list of the preview had them as missing in the village"""
+        hears = lambda wish, so_far: [Demand("a village", "area", place="Village"), Demand("four barrels", "thing", place="Village"), Demand("a bed", "thing", place="Tavern")]
+        look = lambda one, files, areas: (demands.THERE, "") if one.kind == "area" or areas == ("cellar",) else (demands.MISSING, "")
+        with mock.patch.multiple(demands, HEARS=(hears,), CHECKS=(look,)), mock.patch.object(demands, "homes", lambda some, files, areas: {name: name.lower() for name in ("Village", "Tavern") if name.lower() in areas}):
+            some = demands.Ledger().now("a village with a tavern, four barrels, a bed", "a", {f"{name}.git": b"1" for name in ("village", "tavern", "cellar")}, {"module.ifo": b"1"})
+        self.assertEqual([(one.words, one.state, one.area) for one in some if one.kind], [("a village", demands.THERE, "village"), ("four barrels", demands.THERE, "cellar"), ("a bed", demands.MISSING, "tavern")])
+
+    def test_a_rule_of_the_game_is_looked_for_in_the_tables(self):
+        """No area tells of it: a table that is only shown counts at once, and after a hak was written each check looks again"""
+        hak = {}
+        hears = lambda wish, so_far: [Demand(hit[0], "rule", start=hit.start()) for hit in re.finditer(r"arrows stack to \d+", wish)]
+        table = lambda one, files, areas: (demands.THERE, "") if (files | hak).get("baseitems.2da") == one.words.split()[-1].encode() else (demands.MISSING, "")
+        with mock.patch.multiple(demands, WHOLE=(hears,), HEARS=(lamps,), CHECKS=(table,)):
+            ledger = demands.Ledger()
+            state = lambda files: ledger.now("arrows stack to 500", "a", files)[0].state
+            self.assertEqual([state({}), state({"baseitems.2da": b"99"}), state({"baseitems.2da": b"500"}), state({})], [demands.MISSING, demands.MISSING, demands.THERE, demands.MISSING])
+            hak["baseitems.2da"] = b"500"
+            self.assertEqual(state({}), demands.MISSING)  # nobody has said that a hak was written
+            ledger.look_again()
+            self.assertEqual(state({}), demands.THERE)
+        long = [Demand("arrows stack to 500", "rule"), *(Demand(f"a lamp {n}", "thing") for n in range(12))]
+        self.assertTrue(demands.outline(long).endswith("\n2. And also: arrows stack to 500"))  # no part of the area, so it comes last
 
 
 if __name__ == "__main__":

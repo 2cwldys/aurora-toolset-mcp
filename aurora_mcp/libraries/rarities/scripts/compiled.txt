@@ -1,0 +1,2 @@
+# The .ncs was compiled from the source with this hash, see test_rarities.py. After a change of the source compile it again, and put its line here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_rarities.py checks that wherever the game is installed
+au_rare 49eb38533c9ba14ab7cebbae2a1c587572bf8d57c4b3b4047392a4b2e146f8f2

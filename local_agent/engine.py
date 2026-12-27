@@ -88,10 +88,14 @@ def room(needed, place=None):
 told = None  # who shows how far something is, instead of the console: told(its name, bytes done, bytes in all or 0, words)
 
 
+def large(size):
+    return f"{size / GB:.1f} GB" if size >= 0.95 * GB else f"{size / 1e6:.0f} MB" if size >= 0.95e6 else f"{size / 1e3:.0f} KB"
+
+
 def bar(name, done, total, words=""):
     if told:
         return told(name, done, total, words)
-    print(f"\r  {name}: {f'{done / total:4.0%} of {total / GB:.1f} GB' if total else words[:60]:<60}", end="", flush=True)
+    print(f"\r  {name}: {f'{done / total:4.0%} of {large(total)}' if total else words[:60]:<60}", end="", flush=True)
 
 
 def download(name, size, checksum, site=SITE, home=None, tells=None):
@@ -120,7 +124,9 @@ def download(name, size, checksum, site=SITE, home=None, tells=None):
     tells(name, size, size)
     print()
     with path.open("rb") as file:
-        whole = hashlib.file_digest(file, "sha256").hexdigest() == checksum
+        kind, _, wanted = checksum.rpartition(":")
+        known = hashlib.sha1(b"blob %d\0" % size, usedforsecurity=False) if kind == "git" else hashlib.sha256()  # "git:..": the number that GitHub gives a file, for a project that tells no other
+        whole = hashlib.file_digest(file, lambda: known).hexdigest() == wanted
     if not whole:
         path.unlink()
         raise Problem(f"{name} was damaged on the way, so it was deleted. Run this again.")

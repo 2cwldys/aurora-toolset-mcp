@@ -1,0 +1,272 @@
+# When a line of a conversation is said ("if"). Our own words about the game's scripts, never their text
+
+= nw_d2_{what}
+what: arcane=wizard,~sorcerer~or~bard divine=cleric,~paladin,~druid~or~ranger holy=cleric~or~paladin nature=druid~or~ranger warrior=fighter,~ranger,~monk,~paladin~or~barbarian shady=rogue|rogue:~somebody~who~picks~locks~and~pockets~or~sets~traps
+does: true when the player is a {what}
+hang: talk if
+code: GetLevelByClass|GetSkillRank|CheckNature
+say: only to a {what}
+say: this line is for a {what}
+
+= xp1_pcis{what}
+what: barbar=barbarian bard=bard cleric=cleric druid=druid fighter=fighter monk=monk paladin=paladin ranger=ranger rogue=rogue dwarf=dwarf elf=elf gnome=gnome halfelf=half-elf halfling=halfling halforc=half-orc human=human elven=elf~or~half-elf warrior=fighter,~barbarian,~monk~or~ranger
+does: true when the player is a {what}
+hang: talk if
+code: GetLevelByClass|GetRacialType
+say: only to a {what}
+say: is the player a {what}
+say: this answer is only for a {what}
+
+= nw_d2_{what}
+what: female=woman male=man
+does: true when the player is a {what}
+hang: talk if
+code: GetGender
+say: only to a {what}
+say: a line for a {what}
+say: is the player a {what}
+
+= nw_d2_int{how}
+how: l=stupid|stupid:~Intelligence~under~9 h=clever|clever:~Intelligence~15~or~more m=of~average~intelligence|of~average~intelligence:~9~to~14 n=of~normal~intelligence|not~stupid:~Intelligence~9~or~more
+does: true when the player is {how}
+hang: talk if
+code: GetIntelligence|ABILITY_INTELLIGENCE|CheckIntelligence
+say: only when the player is {how}
+
+= nw_d2_wishigh
+does: true when the player is wise: Wisdom 15 or more
+hang: talk if
+code: CheckWisdomHigh|ABILITY_WISDOM
+say: only wise players see this answer
+
+= nw_d2_chr{how}
+how: h=charming|charming~and~beautiful:~Charisma~15~or~more l=ugly|ugly:~Charisma~under~10 m=of~average~charisma|of~average~Charisma:~10~to~14 n=of~normal~charisma|not~ugly:~Charisma~10~or~more
+does: true when the player is {how}
+hang: talk if
+code: CheckCharisma|ABILITY_CHARISMA
+say: only when the player is {how}
+
+= x0_d2_sk{what}{how}
+what: pers=persuade perf=perform heal=heal~skill hide=hide~skill list=listen~check lore=lore move=move~silently open=open~lock parr=parry pick=pick~pocket sear=search~check set_=set~a~trap spel=spellcraft spot=spot~check taun=taunt~skill
+how: easy med=medium hard
+does: a {what} roll of the player, {how} for his level: true when he makes it
+hang: talk if
+code: AutoDC
+say: a {how} {what} check
+say: only if the {what} roll succeeds, {how}
+
+= nw_d2_pers{how}
+how: easy med=medium high=hard
+does: a persuade roll of the player, {how} for his level: true when he makes it
+hang: talk if
+code: AutoDC SKILL_PERSUADE
+say: a {how} persuasion check
+say: the player tries to convince him, {how}
+
+= x2_{what}_{how}
+what: bluff appraise intimdt=intimidate
+how: easy med=medium hard
+does: a {what} roll of the player, {how} for his level: true when he makes it
+hang: talk if
+code: AutoDC
+say: a {how} {what} check
+say: the player tries to {what} him, {how}
+
+= x2_intdtstr_{how}
+how: easy med=medium hard
+does: an intimidate roll of the player in which his strength counts, too, {how}
+hang: talk if
+code: ABILITY_STRENGTH
+say: threaten him with your muscles, {how}
+
+= x0_d2_threat{how}
+how: easy mod=medium hard impo=almost~impossible
+does: the player threatens the speaker: his level and charisma against the level and wisdom of the speaker, with a roll, {how}
+hang: talk if
+code: GetHitDice
+say: a threat that works when i am stronger than him, {how}
+
+= x0_d2_is{what}
+what: evil=evil good=good lawf=lawful chao=chaotic neut=neutral~between~good~and~evil neu2=neutral~between~law~and~chaos
+does: true when the player is {what}
+hang: talk if
+code: GetAlignment
+say: only when the player is {what}
+say: this answer is only for the {what}
+
+= x0_d2_oneshot
+does: true until x0_d1_oneshot was done: for a line that comes only once
+hang: talk if
+needs: x0_d1_oneshot as "do" of the same line
+but: with several players take x0_d2_seennode01 and x0_d1_seennode01, which remember it for each player on his own
+code: X0_ONE_SHOT_EVENT
+say: this line comes only once
+say: he says this only once
+say: he says it one time and never again
+say: tell it only once
+say: do not repeat this line
+say: he won't say that again
+say: the reward line only shows the first time
+
+= x0_d2_seennode0{n}
+n: 1 2 3
+does: true until this player has heard line {n} of this speaker
+hang: talk if
+needs: x0_d1_seennode0{n} as "do" of the same line. 1 to 3 are for three lines of one speaker
+code: SeenNodeVarName
+say: each player hears this line only once
+say: skip the line if the player knows it already
+
+= x0_d2_notmet
+does: true as long as this player has not met the speaker
+hang: talk if
+needs: x0_d1_meet as "do" of the same line
+code: _MET|HasMet
+say: the first time he introduces himself, later he knows me
+say: a greeting only at the first meeting
+say: he greets me differently when we met before
+say: say who he is only the first time
+say: we have never met before
+say: nice to meet you
+
+= x0_d2_hen_master nw_ch_ac_st_02
+does: true when the player is the master of this henchman
+hang: talk if
+code: GetMaster
+say: only my own henchman says that
+say: the companion talks like that to his own master only
+say: if i am his master
+
+= nw_ch_master
+does: true when the henchman has no master now: for hiring him
+hang: talk if
+code: GetMaster
+say: he offers to join only when he is with nobody
+say: is he free to be hired
+say: only if he has no employer
+
+= xp1_less{n}hp
+n: 25=a~quarter 50=half
+does: true when the speaker himself has less than {n} of his hit points
+hang: talk if
+code: GetCurrentHitPoints
+say: he talks differently when he is badly wounded
+say: my henchman complains when he is hurt
+say: he has lost {n} of his health
+
+= nw_d2_naked nw_d2_gnaked
+does: mostly true when the player wears nothing on his body, by chance, so that it isn't said each time
+hang: talk if
+code: INVENTORY_SLOT_CHEST
+say: he laughs at players without clothes
+say: only if the player is naked
+say: somebody notices that i am naked
+say: put some clothes on
+
+= nw_d2_gwpn01 nw_d2_gwpn02 nw_d2_gwpn03
+does: mostly true when the player has something in his right hand, by chance
+hang: talk if
+code: INVENTORY_SLOT_RIGHTHAND
+say: the guard tells me to put away my weapon
+say: he notices the drawn weapon
+say: you carry a weapon in your hand
+say: no weapons in here, says the guard
+
+= nw_d2_racesame
+does: true when player and speaker have the same race
+hang: talk if
+code: GetRacialType
+say: he only tells it to his own people
+say: only for somebody of the same race
+say: dwarves talk more openly with dwarves
+
+= nw_d2_racediff
+does: true when the player is of another race than the speaker
+hang: talk if
+code: GetRacialType
+say: he does not trust foreigners of other races
+say: he hates all other races
+
+= nw_d2_classame
+does: true when player and speaker have the same class
+hang: talk if
+code: GetClassByPosition
+say: only to somebody of his own profession
+say: a wizard talks differently to another wizard
+
+= nw_d2_flirt nw_d2_flirtno
+does: true when the two would flirt with each other: not of the same sex and the player charming
+hang: talk if
+but: nw_d2_flirtno is the opposite
+code: GetGender
+say: she flirts with handsome men
+
+= nw_d2_j_innkeep1
+does: true when the player has at least 5 gold
+hang: talk if
+code: HasGold
+say: can he pay 5 gold for the room
+
+= nw_d2_henchmen{n}
+n: 03=100 05=125 01=150 07=175 06=200 10=225 09=250
+does: true when the player has at least {n} gold
+hang: talk if
+but: another amount: write_script with GetGold
+code: HasGold
+say: has the player {n} gold
+say: only if i have {n} gold
+say: he has enough money, at least {n} gold
+say: only if the player has a lot of gold
+say: a rich player hears another line
+
+= x0_d2_is_hostile
+does: true when the player is an enemy of the speaker
+hang: talk if
+code: GetIsEnemy
+say: a line for enemies
+say: if we are enemies
+
+= x0_d2_surrender
+does: true when the speaker has given up in a fight
+hang: talk if
+needs: the speaker has x0_spawn_surr and one of x0_ud_surr_*
+code: X0_HAS_SURRENDERED
+say: what he says after he has surrendered
+say: the beaten enemy begs
+
+= x0_d2_isfrnd{how} x0_d2_ismean{how}
+how: easy mod=medium hard impo=very~hard
+does: true when the player was often enough friendly to the speaker ({how}); x0_d2_ismean{how}: unfriendly
+hang: talk if
+needs: x0_d1_wasfriend and x0_d1_wasmean as "do" of the lines that count
+code: _FR
+say: he likes me when i was friendly to him before
+say: he remembers that i insulted him
+say: he trusts me because i helped him before
+say: only his friends hear this line
+
+= nw_d2_attatstart
+does: makes the speaker attack at once and is true: for the first line of a talk
+hang: talk if
+code: DetermineCombatRound|AdjustReputation
+say: he says a sentence and attacks right at the beginning of the talk
+say: he shouts and attacks as soon as i talk to him
+
+= x2_con_isdm
+does: true when it is a dungeon master who talks
+hang: talk if
+code: GetIsDM
+say: a choice only for the dm
+say: dungeon masters get an extra choice
+
+= nw_d2_heal_0
+does: true when the speaker himself can heal: a cleric, druid, paladin, ranger or bard
+hang: talk if
+code: GetLevelByClass|CLASS_TYPE_CLERIC
+
+= x0_d2_insight
+does: true for a clever and wise player, who sees through the speaker
+hang: talk if
+code: ABILITY_WISDOM|GetWisdom|CheckWisdom
+say: the player sees that he is lying
+say: only if i am smart enough to notice the lie

@@ -1,8 +1,11 @@
 """Tests of rooms in words: "two ogres in the last chamber", "a chest in the corner of each cell". Which room is meant, how it gets out of the sentence, and that whoever places something gets there.
 On paper in a small made-up game, see test_smallgame.py"""
+import asyncio
+import json
 import math
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -15,6 +18,8 @@ import paper
 import roomsense
 import test_smallgame
 import whereto
+from mcp.server.mcpserver.exceptions import ToolError
+from module_check import load_gff
 from terrain import TILE
 from whereto import Where
 
@@ -41,12 +46,14 @@ class Words(unittest.TestCase):
         for words, those in (("the last chamber", [6]), ("the first room", [2]), ("the second-to-last hall", [5]), ("the third cave, asleep", [4]), ("the largest chamber", [4]), ("the smallest room", [3]), ("the big hall", [4]),
                              ("the northernmost chamber", [3]), ("the southeastern room", [6]), ("the leftmost room", [3]), ("each chamber", [2, 3, 4, 5, 6]), ("all of the rooms", [2, 3, 4, 5, 6]), ("the middle chamber", [4]),
                              ("the ninth chamber", []), ("room 3", [3]), ("rooms 2, 3 and 5", [2, 3, 5]), ("room 4+6", [4, 6]), ("room 9", []), ("the chapel", [3]), ("the kitchen", [5]), ("each cell", [2, 6]), ("the last cell", [6]),
-                             ("the third cell", [])):
+                             ("the third cell", []), ("the hall", [4]), ("the hall, asleep", [4])):
             got = meant(words)
             self.assertIsNotNone(got, words)
             self.assertEqual(got[0], those, words)
-        for words in ("the well", "a small room", "the library", "the corner", "his room", "the chamber pot", "the last king", "room for two"):
+        for words in ("the well", "a small room", "the library", "the corner", "his room", "the chamber pot", "the last king", "room for two", "the hall mirror", "the chamber", "a hall"):
             self.assertIsNone(meant(words), words)
+        alone = lambda words: roomsense.meant(words, lambda: {1: EVERY[1], 2: EVERY[2]}, lambda by_way: [2], like)
+        self.assertEqual([alone(words) and alone(words)[0] for words in ("the chamber", "the room", "the hall", "the chamber pot", "the chapel")], [[2], [2], [2], None, None])  # there is only this one
         self.assertIsNone(meant("the crypt", whole="The Old Crypt"))  # all of the area is meant
         for words, walked in (("the kitchen", []), ("the largest chamber", []), ("the northern hall", []), ("the ninth chapel", []), ("the last chamber", ["the last chamber"]), ("the cell", ["the cell"])):
             meant(words, walked=(asked := []))  # it takes long to find out, so only if it counts
@@ -60,6 +67,12 @@ class Words(unittest.TestCase):
                                 ("In the largest chamber: a goblin in the first room", "In the largest chamber: a goblin in room 2", {"the first room": [2]})):
             self.assertEqual(roomsense.numbered(text, meant), (new, said), text)
         self.assertEqual([roomsense.numbers(words) for words in ("room 7", "the room 3+4", "rooms 2, 3 and 5", "room 7 and a bed", "the last room")], [[7], [3, 4], [2, 3, 5], [], []])
+
+    def test_a_part_of_a_room_by_its_name(self):
+        """"At the door of the kitchen" was some other door: behind "the door of" only counted rooms were understood"""
+        for text, new in (("a guard at the door of the kitchen", "a guard at the door of room 5"), ("a guard at the entrance of the chapel", "a guard at the entrance of room 3"), ("a cat in the middle of the kitchen", "a cat in the middle of room 5"),
+                          ("a broom in the corner of the kitchen, asleep", "a broom in the corner of room 5, asleep"), ("a smith at the side of the forge", None), ("a guard at the door of the brewery", None), ("a piece of the kitchen", None)):
+            self.assertEqual(roomsense.numbered(text, meant)[0], new or text)
 
     def test_what_is_left_out_is_said_in_full(self):
         for text, full in (("a woman who patrols from the first chamber to the last", "a woman who patrols from the first chamber to the last chamber"), ("two guards in the first and last cave", "two guards in the first cave and the last cave"),
@@ -87,6 +100,10 @@ class Words(unittest.TestCase):
             self.assertIsNone(roomsense.place_in(text), text)
         self.assertEqual([roomsense.as_place(words) for words in ("3", "kitchen", "the last chamber", "last chamber", "each cell", "12, 30", "the altar", "", None)], ["room 3", "the kitchen", "the last chamber", "the last chamber", "each cell", "", "", "", ""])
 
+    def test_an_entrance_is_a_room_only_with_a_hall_behind_it(self):
+        self.assertEqual(roomsense.place_in("two statues in the entrance hall")[3], "the entrance hall")
+        self.assertIsNone(roomsense.place_in("two statues at the entrance"))
+
     def test_several_rooms_in_a_row(self):
         """The sign between the numbers tells whether so many are in each of them, or spread over them"""
         for text, new, said in (("four guards in the kitchen and the last chamber", "four guards in room 5&6", {"the kitchen": [5], "the last chamber": [6]}), ("a cat in the kitchen, the chapel and in the last chamber, asleep", "a cat in room 5&3&6, asleep", None),
@@ -110,6 +127,21 @@ class Words(unittest.TestCase):
         self.assertEqual(roomsense.numbered("three rats in the last two chambers", meant)[0], "three rats in room 5&6")  # so many in both of them together
         self.assertEqual(roomsense.numbered("a guard in the last chamber", meant)[0], "a guard in room 6")
 
+    def test_some_of_all_rooms(self):
+        """"Each of the last two chambers" were all of them, and "every chamber but the first" was the first one, too"""
+        for words, those in (("each of the last two chambers", [5, 6]), ("every one of the first 3 rooms", [2, 3, 4]), ("both of the last two chambers", [5, 6]), ("each of rooms 3 and 6", [3, 6]), ("each of the chambers", [2, 3, 4, 5, 6]),
+                             ("each of the cells", [2, 6]), ("every chamber but the first one", [3, 4, 5, 6]), ("each room, except for rooms 2 and 3", [4, 5, 6]), ("all rooms but not in the kitchen", [2, 3, 4, 6]),
+                             ("each of the last nine chambers", []), ("every chamber but the ninth one", []), ("each of rooms 3 and 9", [])):
+            with self.subTest(words):
+                got = meant(roomsense.spelled_out(words))
+                self.assertEqual(sorted(got[0]), those)
+        for text, new in (("a rat in every chamber but the first", "a rat in room 3+4+5+6"), ("a rat in each of the last two chambers, asleep", "a rat in room 5+6, asleep"), ("three rats in both of the last two chambers", "three rats in room 5&6"),
+                          ("a rat in each room but no cat", "a rat in room 2+3+4+5+6 but no cat"), ("a rat in all rooms except the kitchen and the chapel", "a rat in room 2+4+6"),
+                          ("level 5 in each chamber, but the last one for level 8", "level 5 in room 2+3+4+5+6, but the last chamber for level 8"),  # that one gets something else
+                          ("two rats in every chamber, but in the last one an ogre", "two rats in room 2+3+4+5+6, but in the last one an ogre")):
+            self.assertEqual(roomsense.numbered(roomsense.spelled_out(text), meant)[0], new)
+        self.assertEqual([*map(roomsense.missing, ("the ninth chamber", "every chamber but the ninth chamber", "each of the last nine chambers", "room 9"))], ["ninth chamber", "ninth chamber", "last nine chambers", "room 9"])
+
     def test_a_sentence_about_an_area(self):
         """No word for a place stands before the room: "make the kitchen harder" """
         for text, new, said in (("make the last chamber harder", "make room 6 harder", {"the last chamber": [6]}), ("make the whole keep fit for level 5, but the last two chambers for level 8", "make the whole keep fit for level 5, but room 5&6 for level 8", None),
@@ -132,6 +164,42 @@ class Words(unittest.TestCase):
         around = box(0, 0, 5, 5) - box(1, 1, 5, 5)  # an L: its middle is rock
         x, y = roomsense.middle(around)
         self.assertIn((int(x // TILE), int(y // TILE)), around)
+
+    def test_a_name_is_what_the_user_said_without_the_number(self):
+        for words, name in (("one hall", "hall"), ("an empty hall", "empty hall"), ("the hall of the chief behind it", "hall of the chief"), ("the last cell", "cell"), ("three large chambers", "")):
+            self.assertEqual(roomsense.name_in(words), name, words)
+
+    def test_a_name_is_the_same_however_one_says_it(self):
+        for some, its in ((("the guards' room", "a guard room", "a guardroom", "a room of the guards"), {"guard"}), (("the hall of the chief behind it", "the chief's hall"), {"hall", "chief"}),
+                          (("the hall of the goblin chief",), {"hall", "goblin", "chief"}), (("the spider caves", "the cave of the spiders", "a spider chamber"), {"spider"}), (("the wolves' den", "a wolf den"), {"wolf", "den"}),
+                          (("two guest rooms", "the second guest room"), {"guest"}), (("a hall with a throne", "the main hall"), {"hall"}), (("the mushroom cave",), {"mushroom"}), (("the last cell",), {"cell"}),
+                          (("three large chambers", "a small room", "the last chamber", "two dogs"), set())):
+            for words in some:
+                self.assertEqual(roomsense.marks(roomsense.name_in(words)), its, words)
+
+    def test_a_room_goes_by_the_name_that_the_user_gave_it(self):
+        """Its furniture says something else: a guard room with ten bunks was a guest room, so nobody found it, and all stood in the first room"""
+        named = roomsense.Rooms({n: ({(n, 0)}, "guest room" if n == 1 else "prison") for n in range(1, 8)}, {1: "guard room", 2: "hall of the chief", 3: "cell", 4: "cell", 5: "cell", 6: "warden's office"})
+        which = lambda text: roomsense.numbered(text, lambda words: roomsense.meant(words, lambda: named, lambda by_way: [*named], like))[0]
+        for text, new in (("four goblins in the guard room", "four goblins in room 1"), ("a goblin in the guards' room, asleep", "a goblin in room 1, asleep"), ("a dog in the guardroom", "a dog in room 1"),
+                          ("their chief in the hall behind it", "their chief in room 2"), ("their chief in the chief's hall", "their chief in room 2"), ("a thief in the second cell", "a thief in room 4"),
+                          ("a thief in the left cell", "a thief in room 3"), ("a rat in each cell", "a rat in room 3+4+5"), ("four rats in the cells", "four rats in room 3&4&5"), ("a rat in the last two cells", "a rat in room 4&5"),
+                          ("a desk in the office of the warden", "a desk in room 6"), ("a rat in the last chamber", "a rat in room 7"), ("a ghost in the hall of the old king", "a ghost in the hall of the old king"),
+                          ("a rat in the prison", "a rat in room 2")):
+            self.assertEqual(which(text), new)
+
+    def test_names_are_kept_beside_the_tiles(self):
+        with tempfile.TemporaryDirectory() as folder:
+            book = Path(folder) / "rooms.json"
+            roomsense.Known(book, "Castle")["hall"] = roomsense.Rooms({1: {(0, 0)}, 2: {(4, 4)}}, {2: "guard room", 9: "nowhere"})
+            again = roomsense.Known(book, "castle")
+            self.assertEqual((dict(again), again["hall"].names), ({"hall": {1: {(0, 0)}, 2: {(4, 4)}}}, {2: "guard room"}))
+            self.assertEqual(json.loads(book.read_text("utf-8"))["castle"], {"hall": {"1": [[0, 0]], "2": [[4, 4]]}})  # as ever, for who has an older version beside it
+            for n in range(40):
+                roomsense.Known(book, f"other{n}")["x"] = roomsense.Rooms({1: {(0, 0)}}, {1: "cell"})
+            self.assertEqual((len(again.all()), roomsense.Known(book, "other39")["x"].names, dict(roomsense.Known(book, "castle"))), (60, {1: "cell"}, {}))
+            again["hall"] = {1: {(0, 0)}}  # planned anew, and nobody named it
+            self.assertEqual(roomsense.Known(book, "castle")["hall"].names, {})
 
     def test_parts_of_a_room(self):
         for words, part in (("along the walls", "wall"), ("in the far corner", "corner"), ("in the middle", "middle"), ("beside the door", "door"), ("on both sides of the entrance", "door"), ("at the far end", "head")):
@@ -171,6 +239,25 @@ class Places(unittest.TestCase):
     def test_an_area_named_after_a_room(self):
         self.assertEqual(whereto.area_in("a bat in the last chamber of the Old Mine", self.AREAS)[0], "oldmine")
         self.assertIsNone(whereto.area_in("a statue of the Old Mine", self.AREAS))
+
+
+class ByName(unittest.TestCase):
+    """A lair whose rooms have names, only on paper, and shown first: the names have to come along with the yes"""
+    def test_each_gets_into_the_room_that_was_meant(self):
+        for first in (False, True):
+            with self.subTest(shown_first=first), paper.opened(test_smallgame.world(), looks_first=first) as module:
+                said = str(module.call("new_area", name="Goblin Lair", tileset="tkeep", width=12, height=12, rooms="a guard room and a hall of the chief behind it, two cells"))
+                self.assertIn("Hall of the chief", said)
+                for who in ("four goblins in the guards' room", "a goblin chief in the hall behind it", "a prisoner in the second cell"):
+                    module.call("make_person", who=who, area="Goblin Lair")
+                if first:
+                    module.yes()
+                every = aurora_mcp.jobs().rooms_in("goblinlair")
+                room = {name: [n for n, its in every.names.items() if its == name] for name in every.names.values()}
+                self.assertLess(room["guard room"], room["hall of the chief"])  # behind it is further in
+                there = [next(every.names.get(n, n) if n != room["cell"][-1] else "second cell" for n, (tiles, _) in every.items() if (int(one["XPosition"] // TILE), int(one["YPosition"] // TILE)) in tiles)
+                         for one in load_gff(module.files()["goblinlair.git"])[0]["Creature List"]]
+                self.assertEqual(there, ["guard room"] * 4 + ["hall of the chief", "second cell"])
 
 
 class OnPaper(unittest.TestCase):
@@ -213,6 +300,32 @@ class OnPaper(unittest.TestCase):
         self.assertLess(len(many((6,), 900)), 900)
         self.assertRegex(self.work.notes[0], r"Only \d+ of 900 found room at \(110, 15\) m")
 
+    def test_who_is_told_no_direction_looks_to_where_one_comes_from(self):
+        """Everybody beside something, and whoever stood in the open, looked north, also at a wall"""
+        doors = self.work.ways("oldkeep").starts
+        for where in (Where("oldkeep", next_to="altar"), Where("oldkeep"), Where("oldkeep", 110, 15)):
+            with mock.patch.object(self.work, "meant", lambda *_: (110, 15, 0, (-0.5, -0.5, 0.5, 0.5))):
+                (x, y, looks), = self.work.spots_for([(where, 1, 0.6, True)])[0]
+            way = self.work.ways("oldkeep").way(x, y)
+            self.assertIn(looks, way, where)
+            self.assertTrue(4 < math.dist(looks, (x, y)) < 6 and way.index(looks) < len(way) - 1, (where, looks))
+        (x, y, looks), = self.work.spots_for([(Where("oldkeep", *doors[0]), 1, 0.6, True)])[0]  # right at the way in
+        self.assertGreater(math.dist(looks, (x, y)), 1)
+        self.assertEqual([self.work.spots_for([(Where("oldkeep", 110, 15, facing="north"), 1, 0.6, True)])[0][0][2], self.work.spots_for([(Where("oldkeep", 110, 15), 1, 0.6, False)])[0][0][2]], ["north", None])
+
+    def test_who_is_only_shown_looks_where_they_look_once_made(self):
+        """The plan knows where one will come in, but nobody asked it before the yes, so whoever was shown looked into a corner. And where nothing leads into an area yet, they look to its middle"""
+        seen = []
+        for first in (False, True):
+            with paper.opened(test_smallgame.world(), looks_first=first) as module:
+                for name in ("Near Hall", "Far Hall"):
+                    module.call("new_area", name=name, tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+                    module.call("make_person", who="a smith", area=name, x=20, y=20)
+                if first:
+                    module.yes()
+                seen.append([tuple(round(float(one[f"{axis}Orientation"]), 1) for axis in "XY") for name in ("nearhall", "farhall") for one in load_gff(module.files()[f"{name}.git"])[0]["Creature List"]])
+        self.assertEqual(seen, [[(1.0, -0.1), (0.7, 0.7)]] * 2)
+
     def test_a_sound_is_in_the_middle_of_its_room(self):
         self.assertEqual(self.work.spots_for([(Where("oldkeep", rooms=(4, 6)), 1, 0, False)]), [[(20, 40, None), (110, 15, None)]])
 
@@ -237,6 +350,40 @@ class OnPaper(unittest.TestCase):
         said = self.said("place", things=[{"kind": "placeable", "what": chest, "next_to": "the last chamber"}])
         self.assertRegex(said, r"OK: placeable .+ at \(")
         self.assertEqual(self.room(*map(float, re.search(r"at \(([\d.]+), ([\d.]+)\) m", said).groups())), 6)
+
+    def spots(self, *things, **more):
+        """In which rooms place() puts these -> ([the room of each], what it says)"""
+        said = self.said("place", things=[{"what": one, **more} if isinstance(one, str) else one for one in things])
+        return [self.room(float(x), float(y)) for x, y in re.findall(r"\(([\d.]+), ([\d.]+)\)(?= m|,)", "\n".join(line for line in said.split("\n") if "OK:" in line))], said
+
+    def test_place_reads_the_place_in_the_words(self):
+        """"a skeleton chieftain in room 4" needed "a place", and "three skeletons in the last chamber" stood in another one"""
+        chest = next(code for code, role in furniture.ROLE_OF.items() if role == "chest")
+        for things, rooms in ((["a chest in the last chamber"], [6]), (["two chests in the corner of room 4"], [4, 4]), (["a chest in room 3", {"what": chest, "next_to": "room 5"}, "two wolves in room 2"], [3, 5, 2, 2]),
+                              (["a chest in each of rooms 3 and 6"], [3, 6]), (["a chest in every chamber but the last"], [2, 3, 4, 5]), (["a wolf in room 5"], [5]), (["a wolf called Fang in the last chamber"], [6]), (["an old guard in the last chamber"], [6]),
+                              (["a wolf in the hall", "a chest in the hall"], [4, 4]), ([{"what": "a chest in the last chamber", "x": 20, "y": 40}], [4]), ([{"what": "three chests", "x": 20, "y": 40}], [4, 4, 4])):  # the numbers of a call count before its words
+            with self.subTest(things):
+                self.assertEqual(sorted(self.spots(*things)[0]), sorted(rooms))
+        self.assertIn("'the last chamber' is room 6 at 110, 15 m", self.spots("a chest in the last chamber")[1])
+        self.assertIn('{"facing": "south"}', self.spots("a chest in room 4 facing south")[1])
+
+    def test_a_room_that_is_not_there_gets_nothing(self):
+        with self.assertRaisesRegex(ToolError, r"^Nothing was placed: 'a chest in the ninth chamber': Old Keep has no ninth chamber\. Rooms, their middle in meters: 1 exit at 45, 115"):
+            self.said("place", things=[{"what": "a chest in the ninth chamber"}])
+        rooms, said = self.spots("a chest in the ninth chamber", "a chest in room 3")
+        self.assertEqual(rooms, [3])
+        self.assertIn("NOT PLACED: 'a chest in the ninth chamber': Old Keep has no ninth chamber.", said)
+        for what in ("a chest in the kitchen", "a wolf in the kitchen"):  # they stood in the middle of the area, and nobody knew why
+            with self.assertRaisesRegex(ToolError, f"^Nothing was placed: '{what}': Old Keep has no kitchen\\. Rooms, their middle in meters: 1 exit at 45, 115"):
+                self.said("place", things=[{"what": what}])
+
+    def test_a_room_that_is_a_key_of_its_own(self):
+        """Clients write {"what": "a chest", "room": 4}. The check of the arguments left the room out without a word, and then the chest needed a place"""
+        for given, room in (({"room": 4}, 4), ({"room": "3"}, 3), ({"room": "the last chamber"}, 6), ({"room": 6, "x": 20, "y": 40}, 4)):
+            with self.subTest(given):
+                text = "\n".join(one.text for one in asyncio.run(aurora_mcp.mcp._tool_manager.call_tool("place", {"area": "Old Keep", "things": [{"what": "a chest", **given}]}, mock.Mock(), convert_result=True)).content)
+                self.assertEqual(self.room(*map(float, re.search(r"OK: .*? at \(([\d.]+), ([\d.]+)\) m", text).groups())), room)
+                self.assertEqual("LEFT OVER: room=6. place has no room in things" in text, "x" in given)
 
     def test_the_answer_says_which_room_it_was(self):
         told, lost = [], []

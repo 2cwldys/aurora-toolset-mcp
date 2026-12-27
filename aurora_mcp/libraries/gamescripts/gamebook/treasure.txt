@@ -1,0 +1,92 @@
+# Treasure in chests, on the dead and in the open. Our own words about the game's scripts, never their text
+
+= nw_o2_general{how}
+how: low=little med=some mid=good hig=much
+does: puts {how} treasure of all kinds into it when it is opened or broken the first time, right for the level of whoever opens it
+hang: thing OnOpen + OnDeath
+but: its faction near it attacks whoever opens it. The palette's Chest 1 - Low Treasure and its like have it already
+code: GenerateLowTreasure|GenerateMediumTreasure|GenerateHighTreasure|GenerateTreasure
+say: {how} treasure in the chest, right for the level
+say: the barrel contains {how} loot that fits the level of the player
+say: random treasure in the box
+say: chest with random loot
+say: a barrel with something in it
+say: {how} random items in the crate
+say: the chest is filled when it is opened
+
+= x2_02_{how}
+how: low=little medium=some high=rich
+does: puts {how} treasure into it when it is opened the first time, with gold and parts for crafting, right for the level
+hang: thing OnOpen + OnDeath
+but: with _a at its end the same with arrows and bolts
+code: X2_
+say: {how} treasure with crafting parts in the chest
+
+= x0_o2_{what}{how}
+what: arm=armor book=books~and~scrolls clth=clothes gold=gold mlee=swords~and~other~melee~weapons potn=potions rang=bows,~arrows,~bolts~and~other~ranged~weapons weap=weapons any=treasure~of~all~kinds
+how: low=poor med=medium high=rich uniq=unique
+does: puts {what} into it when it is opened the first time, {how}, right for the level of whoever opens it
+hang: thing OnOpen + OnDeath
+but: the palette's chests x0_tres_* have it already. x0_o2_noam{how} is all kinds but for ammunition
+code: CTG_CreateSpecificBaseTypeTreasure|CTG_CreateTreasure|CTG_CreateGoldTreasure|X0_TREASURE_HAS_BEEN_GENERATED
+say: only {what} in the chest
+say: a box with {what} in it, {how}
+say: a rack full of {what}
+say: {what} in a container
+say: find {what} in the crate
+say: a cupboard with {what}
+
+= nw_o2_bookshelf
+does: puts a few books and scrolls into it when it is opened the first time, right for the level
+hang: thing OnOpen + OnDeath
+code: CreateBook|CreateArcaneScroll|CreateDivineScroll
+say: a bookshelf with books and scrolls in it
+say: the library shelf holds something to read
+say: find scrolls in the bookcase
+say: books to take along
+
+= nw_o2_classweap
+does: puts a magic weapon into it that suits the class of whoever opens it, once
+hang: thing OnOpen + OnDeath
+code: CreateSpecificWeapon|CreateGenericMonkWeapon|CreateSpecific
+say: a weapon that is right for the class of the player who opens the chest
+say: everybody finds a weapon he can use
+say: a sword for the fighter and a staff for the mage, whoever opens it
+say: loot that suits the character
+
+= nw_o2_feat
+does: puts a weapon into it that suits the weapon feats of whoever opens it, once
+hang: thing OnOpen + OnDeath
+code: GetHasFeat
+say: a weapon that fits the weapon focus of the player
+
+= nw_o2_boss
+does: gives special treasure to each member of the party when it is opened, once: for the last chest
+hang: thing OnOpen + OnDeath
+code: GetFirstFactionMember|CreateItemOnObject
+say: the boss treasure for everybody in the party
+say: each player gets something good out of the last chest
+say: everybody gets a unique item from the final chest
+say: the great treasure at the end of the dungeon
+
+= x0_c2_spwn_loot x0_c2_spwn_llow x0_c2_spwn_lmed x0_c2_spwn_lhig x0_c2_spwn_luni
+does: lies there dead from the beginning, and its body can be searched for treasure
+hang: creature OnSpawn
+but: _llow has poor treasure, _lmed medium, _lhig rich, _luni something unique; without it only what the creature has itself
+code: SetIsDestroyable
+say: a corpse one can loot
+say: search the dead body for treasure
+say: a dead adventurer with a few things in his pockets
+say: a dead soldier with things to loot
+say: the skeleton of an adventurer with gold in his pockets
+
+= x0_c2_dth_loot x0_c2_dth_lootdc
+does: when it is dead its body stays and can be searched for what it carried
+hang: creature OnDeath
+code: SetIsDestroyable
+say: loot the body of the dead enemy
+say: the bodies can be looted after the fight
+say: the body stays and you can take what he had
+say: enemies leave a body that can be searched
+say: loot corpses instead of bags
+say: bodies stay with their loot

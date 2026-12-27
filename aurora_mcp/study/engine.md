@@ -40,10 +40,10 @@ The engine is always first. If a library needs something that others could use a
 
 | What for | Libraries |
 |---|---|
-| Places | `rooms`, `villages`, `tilesets`, `levels`, `loading` |
+| Places | `rooms`, `villages`, `tilesets`, `levels`, `scaling`, `waypoints`, `loading` |
 | People and creatures | `people`, `equipment`, `bodies`, `life`, `speech`, `portraits`, `monsters` |
 | Things | `things`, `weapons`, `sculpting`, `textures`, `sounds` |
-| Rules and scripts | `rules`, `scripts`, `nwnx` |
+| Rules and scripts | `rules`, `recipes`, `scripts`, `nwnx` |
 | The work itself | `wishes` compares your words with what was made, `memory` keeps what was decided, `helper` gives small jobs to a local model |
 
 ## Add to it
@@ -64,6 +64,8 @@ runtime\python.exe aurora_mcp\shelf.py check lanterns    says in plain words wha
 
 ## Small things
 
+- **[No library knows which program has your module open.](editors.md)** It says what shall be in the module, and one small part of the engine does that in the Aurora toolset: the only part that knows buttons and windows. So another toolset can be added as a library, too, and all the others work with it from the first day. What such a program has to be able to do stands in one table: [Editors](../../docs/ENGINE.md#editors).
+- **Whether a module comes back whole is measured.** A module that is made here has to open in every toolset, and to come out of it as it went in. One command compares both files, field by field and to the last bit, and says in words what is lost, changed or new: `runtime\python.exe aurora_mcp\roundtrip.py BEFORE.mod AFTER.mod --toolset aurora`. With one file alone it goes through our own hands: it is opened as files, each one is taken apart and packed again, and saved. All 22 modules that come with the game went that way. They hold 52,563 files, 11,495 of them were taken apart, and not one field in them was another one afterwards.
 - **What others found out is at hand, too.** The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset), another toolset for the same modules, wrote down how the game really behaves, and how they checked it. Fetch it once, see [other people's projects](../../submodules#moonglow-for-what-its-makers-found-out), and ask: *"What does Moonglow say about haks over 2 GB?"* An agent asks with `look_up("haks over 2 GB", where="moonglow")`. A plain `look_up` finds it, too.
 
 ## When it goes wrong

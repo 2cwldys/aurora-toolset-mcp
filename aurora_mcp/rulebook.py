@@ -303,6 +303,33 @@ def broken(shelf, name, rows=None, most=12):
     return out[:most] + ([f"and {len(out) - most} more"] if len(out) > most else [])
 
 
+def beside_the_game(shelf, name):
+    """What a table of a hak lost or holds in an odd place, beside the game's own -> ([what is broken], [what is only worth knowing])"""
+    table, first, wrong, notes = shelf.table(name), shelf.original(table_name(name)), [], []
+    if table is None or first is None:
+        return wrong, notes
+    empty = hakbox.unused
+    called = lambda one, rows: ", ".join(filter(None, (label(one, n) for n in rows[:3]))) + " and others" * (len(rows) > 3)
+    if cut := [n for n in range(len(table.rows), len(first.rows)) if not empty(first.rows[n])]:
+        wrong.append(f"{name} ends at row {len(table.rows) - 1}, and the game's own at {len(first.rows) - 1}. {len(cut)} rows are gone with that ({called(first, cut)}), and what uses them is broken. "
+                     f'merge_2da(["{name.removesuffix(".2da")}"], "my_merged") puts them in again')
+    if gone := [n for n, (own, old) in enumerate(zip(table.rows, first.rows)) if empty(own) and not empty(old)]:
+        notes.append(f"{name}: nothing stands in row {hakbox.spans(gone)}, where the game has {called(first, gone)}. If nobody wanted that, what uses them is broken")
+    if lacks := [column for column in first.columns if column.lower() not in {own.lower() for own in table.columns}]:
+        notes.append(f"{name} was made for an older game, it has no column {', '.join(lacks[:6])}{' and others' * (len(lacks) > 6)}")
+    new = [n for n, row in enumerate(table.rows) if not empty(row) and (n >= len(first.rows) or empty(first.rows[n]))]
+    if (at := next((n for n, column in enumerate(table.columns) if column.lower() in ("label", "lable")), None)) is not None and new:
+        rows = defaultdict(list)
+        for n, row in enumerate(table.rows):
+            if row[at]:
+                rows[row[at].lower()].append(n)
+        if double := [them for them in rows.values() if len(them) > 1 and not set(new).isdisjoint(them)]:
+            notes.append(f"{name}: " + "; ".join(f"rows {hakbox.spans(them)} are all called {table.rows[them[0]][at]}" for them in double[:4]) + f"{' and others' * (len(double) > 4)}. In a list nobody can tell them apart")
+    if (free := hakbox.room(first)) and (early := [n for n in new if n < free[0]]):
+        notes.append(f"{name}: row {hakbox.spans(early)} ({called(table, early)}) stands where the next update of the game may put something of its own. It keeps {free[0]} to {free[-1]} free for what users make")
+    return wrong, notes
+
+
 # ---- haks -------------------------------------------------------------------------------
 def bones_from(data):
     """The model whose movements it takes over"""
@@ -423,6 +450,9 @@ def check(shelf, hak, seconds=50):
                 wrong.append(f"{name} can't be read as a table")
             continue
         wrong += [f"{name}, {w}" for w in broken(shelf, name, most=6)]
+        lost, odd_rows = beside_the_game(shelf, name)
+        wrong += lost
+        things += odd_rows
         for number, row in enumerate(table.rows):
             for cell in row:
                 if cell and not cell.isdigit():
@@ -527,7 +557,7 @@ def order(shelf):
             pairs[tuple(haks)].append(name)
     out = [f"{haks[0]} wins over {', '.join(haks[1:])}: {', '.join(sorted(names, key=lambda n: (not n.endswith('.2da'), n))[:12])}{f' and {len(names) - 12} more' if len(names) > 12 else ''}"
            for haks, names in sorted(pairs.items(), key=lambda p: -len(p[1]))]
-    tables = sorted({n for names in pairs.values() for n in names if n.endswith(".2da")})
+    tables = sorted({n for names in pairs.values() for n in names if n.endswith(".2da") and loses(shelf, n, double[n])})
     if tables:
         out.append(f"Tables don't add up, so rows are lost. merge_2da(...) for: {', '.join(tables)}")
     if gone := [h for h in shelf.haks if h not in shelf.archives]:
@@ -536,11 +566,20 @@ def order(shelf):
 
 
 # ---- tables of several haks made one ----------------------------------------------------
+def loses(shelf, name, haks):
+    """Whether the first of these haks, which counts, lacks what another one changes in this table. After merge_2da it has all of it"""
+    try:
+        return merged(shelf, name, haks)[0].rows != Table(shelf.archives[haks[0]][shelf.names[haks[0]][name]]).rows
+    except ValueError:  # one of them can't be read: check() tells which
+        return True
+
+
 def merged(shelf, name, haks):
     """The game's table with the changes of all these haks. The first hak wins where two change the same. -> (Table, what to say)"""
     name = table_name(name)
     versions = [(hak, Table(shelf.archives[hak][shelf.names[hak][name]])) for hak in haks if name in shelf.names.get(hak, ())]
-    if len(versions) < 2:
+    short = len(versions) == 1 and name in shelf.game and len(versions[0][1].rows) < len(shelf.original(name).rows)  # made for an older game: together with the one of today it has all rows
+    if len(versions) < 2 and not short:
         raise ValueError(f"{name} is in {f'only one of them, {versions[0][0]}' if versions else 'none of them'}: there is nothing to merge")
     whole = Table(shelf.game[name]) if name in shelf.game else Table(versions[-1][1].data())
     first, by, clashes, said = [list(r) for r in whole.rows], {}, defaultdict(list), []

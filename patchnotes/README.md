@@ -11,6 +11,120 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 435 | 2026-12-27 | [Three wiki pages shown from real runs](0435-three-wiki-pages-shown-from-real-runs.md) |
+| 434 | 2026-12-27 | [A weapon's look and its magic in one sentence, and people with the feats that you name](0434-a-weapon-s-look-and-its-magic-in-one-sentence-and.md) |
+| 433 | 2026-12-27 | [Play it with friends, a page for the evening after you built it](0433-play-it-with-friends-a-page-for-the-evening-after.md) |
+| 432 | 2026-12-27 | [See your spell being cast](0432-see-your-spell-being-cast.md) |
+| 431 | 2026-12-27 | [Write conversations and scripts by hand in the toolset](0431-write-conversations-and-scripts-by-hand-in-the-too.md) |
+| 430 | 2026-12-27 | [Copy a whole area or a blueprint in the toolset, and take it away](0430-copy-a-whole-area-or-a-blueprint-in-the-toolset-an.md) |
+| 429 | 2026-12-27 | ["Check" in the toolset says how to mend it, and does it](0429-check-in-the-toolset-says-how-to-mend-it-and-does.md) |
+| 428 | 2026-12-27 | [Color in names and texts with a click](0428-color-in-names-and-texts-with-a-click.md) |
+| 427 | 2026-12-27 | [The check before a push knows every workflow](0427-the-check-before-a-push-knows-every-workflow.md) |
+| 426 | 2026-12-27 | [When a player dies](0426-when-a-player-dies.md) |
+| 425 | 2026-12-27 | [Persistent worlds, and Gigaschatten](0425-persistent-worlds-and-gigaschatten.md) |
+| 424 | 2026-12-27 | [Your own picture, or a painted one, as the floor, the walls and the roads of a tileset](0424-your-own-picture-or-a-painted-one-as-the-floor-the.md) |
+| 423 | 2026-12-27 | [A ghost is one: you see through them](0423-a-ghost-is-one-you-see-through-them.md) |
+| 422 | 2026-12-27 | [Rooms go by the names of your wish](0422-rooms-go-by-the-names-of-your-wish.md) |
+| 421 | 2026-12-27 | [Who digs, hides, lies in bed or sits at the fire does so](0421-who-digs-hides-lies-in-bed-or-sits-at-the-fire-doe.md) |
+| 420 | 2026-12-27 | [Of a long wish more is made, and nobody twice](0420-of-a-long-wish-more-is-made-and-nobody-twice.md) |
+| 419 | 2026-12-27 | ["Welcome!" floats over Marta's head](0419-welcome-floats-over-marta-s-head.md) |
+| 418 | 2026-12-27 | [A second ambush is there in a moment](0418-a-second-ambush-is-there-in-a-moment.md) |
+| 417 | 2026-12-27 | [Writs: jobs that somebody hands out again and again](0417-writs-jobs-that-somebody-hands-out-again-and-again.md) |
+| 416 | 2026-12-27 | [Feats that need "Dodge or Mobility"](0416-feats-that-need-dodge-or-mobility.md) |
+| 415 | 2026-12-27 | [Properties of your own for weapons, armor and jewelry](0415-properties-of-your-own-for-weapons-armor-and-jewel.md) |
+| 414 | 2026-12-27 | [Your people know whose wolf that was](0414-your-people-know-whose-wolf-that-was.md) |
+| 413 | 2026-12-27 | [An evening in Salt Harbor](0413-an-evening-in-salt-harbor.md) |
+| 412 | 2026-12-27 | [Skills of your own](0412-skills-of-your-own.md) |
+| 411 | 2026-12-27 | [Rare finds with a name and a story](0411-rare-finds-with-a-name-and-a-story.md) |
+| 410 | 2026-12-27 | [Doors from a sentence: round and green, a portcullis, or a bookcase that hides a passage](0410-doors-from-a-sentence-round-and-green-a-portcullis.md) |
+| 409 | 2026-12-27 | [Her mother's ring lies at the well, and the bandits have the amulet](0409-her-mother-s-ring-lies-at-the-well-and-the-bandits.md) |
+| 408 | 2026-12-27 | [A skill is no spell](0408-a-skill-is-no-spell.md) |
+| 407 | 2026-12-27 | [A guard on your side no longer attacks you](0407-a-guard-on-your-side-no-longer-attacks-you.md) |
+| 406 | 2026-12-27 | [The first pages say what is true today](0406-the-first-pages-say-what-is-true-today.md) |
+| 405 | 2026-12-27 | [A chest with a golden name can be changed in the Aurora toolset, too](0405-a-chest-with-a-golden-name-can-be-changed-in-the-a.md) |
+| 404 | 2026-12-27 | [Moonglow's manual waits its turn when you ask something](0404-moonglow-s-manual-waits-its-turn-when-you-ask-some.md) |
+| 403 | 2026-12-27 | [The portrait has the beard you asked for, and a red sash is a red sash](0403-the-portrait-has-the-beard-you-asked-for-and-a-red.md) |
+| 402 | 2026-12-27 | [Shape the ground in the toolset, with the mouse](0402-shape-the-ground-in-the-toolset-with-the-mouse.md) |
+| 401 | 2026-12-27 | [Scripts of several wishes on one thing no longer call each other for ever](0401-scripts-of-several-wishes-on-one-thing-no-longer-c.md) |
+| 400 | 2026-12-27 | [The wiki explains who builds in your module](0400-the-wiki-explains-who-builds-in-your-module.md) |
+| 399 | 2026-12-27 | ["Check it with Moonglow"](0399-check-it-with-moonglow.md) |
+| 398 | 2026-12-27 | [A sound comes from its spot, and nobody stands in a wall](0398-a-sound-comes-from-its-spot-and-nobody-stands-in-a.md) |
+| 397 | 2026-12-27 | [A trigger of your own, and a road that leads to another area](0397-a-trigger-of-your-own-and-a-road-that-leads-to-ano.md) |
+| 396 | 2026-12-27 | [A village by night, its tavern with a name, and the cellar below](0396-a-village-by-night-its-tavern-with-a-name-and-the.md) |
+| 395 | 2026-12-27 | [Something is broken? It says what, what mends it, and what that costs](0395-something-is-broken-it-says-what-what-mends-it-and.md) |
+| 394 | 2026-12-27 | [A people keeps its horns, wings and tails](0394-a-people-keeps-its-horns-wings-and-tails.md) |
+| 393 | 2026-12-27 | [Every hand closes around a weapon that was painted](0393-every-hand-closes-around-a-weapon-that-was-painted.md) |
+| 392 | 2026-12-27 | [A name in two languages is shown in English](0392-a-name-in-two-languages-is-shown-in-english.md) |
+| 391 | 2026-12-27 | [Natural voices with accents, and everybody keeps theirs](0391-natural-voices-with-accents-and-everybody-keeps-th.md) |
+| 390 | 2026-12-27 | [DeltaPatcher, a second way to your players](0390-deltapatcher-a-second-way-to-your-players.md) |
+| 389 | 2026-12-27 | [Every file is scanned for viruses](0389-every-file-is-scanned-for-viruses.md) |
+| 388 | 2026-12-27 | [A staff and a trident after a picture fit the hand](0388-a-staff-and-a-trident-after-a-picture-fit-the-hand.md) |
+| 387 | 2026-12-27 | [The preview never loses a picture when two agents draw at once](0387-the-preview-never-loses-a-picture-when-two-agents.md) |
+| 386 | 2026-12-27 | [Morning stars with real spikes, maces with blades, shields without holes](0386-morning-stars-with-real-spikes-maces-with-blades-s.md) |
+| 385 | 2026-12-27 | [A bow after a picture has a string](0385-a-bow-after-a-picture-has-a-string.md) |
+| 384 | 2026-12-27 | [The badge "security scan": nothing private in anything that was ever published](0384-the-badge-security-scan-nothing-private-in-anythin.md) |
+| 383 | 2026-12-27 | [Say what you want in the toolset, and make a new area](0383-say-what-you-want-in-the-toolset-and-make-a-new-ar.md) |
+| 382 | 2026-12-27 | [Four pages on equipment](0382-four-pages-on-equipment.md) |
+| 381 | 2026-12-27 | [Who has a name in your sentence keeps it](0381-who-has-a-name-in-your-sentence-keeps-it.md) |
+| 380 | 2026-12-27 | [A model that you change in override is seen at once](0380-a-model-that-you-change-in-override-is-seen-at-onc.md) |
+| 379 | 2026-12-27 | [Texts that appear on the screen for a moment](0379-texts-that-appear-on-the-screen-for-a-moment.md) |
+| 378 | 2026-12-27 | [Music from your words is played with real instruments](0378-music-from-your-words-is-played-with-real-instrume.md) |
+| 377 | 2026-12-27 | [A whole quest from one sentence](0377-a-whole-quest-from-one-sentence.md) |
+| 376 | 2026-12-27 | [Old haks no longer hide what an update of the game brought](0376-old-haks-no-longer-hide-what-an-update-of-the-game.md) |
+| 375 | 2026-12-27 | [Arrows stack to 500: the game's own numbers change by a sentence](0375-arrows-stack-to-500-the-game-s-own-numbers-change.md) |
+| 374 | 2026-12-27 | [Ask it in your own words](0374-ask-it-in-your-own-words.md) |
+| 373 | 2026-12-27 | [The game's own scripts, found by what they do](0373-the-game-s-own-scripts-found-by-what-they-do.md) |
+| 372 | 2026-12-27 | [Take a barrel from the palette and put it down with the mouse](0372-take-a-barrel-from-the-palette-and-put-it-down-wit.md) |
+| 371 | 2026-12-27 | [What your agent shows you appears in your own toolset, and both of you work in one module](0371-what-your-agent-shows-you-appears-in-your-own-tool.md) |
+| 370 | 2026-12-27 | ["On the bridge", "next to the smithy" and "on the green" are places in your village](0370-on-the-bridge-next-to-the-smithy-and-on-the-green.md) |
+| 369 | 2026-12-27 | [A wish with several places is counted through its doors](0369-a-wish-with-several-places-is-counted-through-its.md) |
+| 368 | 2026-12-27 | [Every text of the game can have colors](0368-every-text-of-the-game-can-have-colors.md) |
+| 367 | 2026-12-27 | [A village full of people is there in seconds](0367-a-village-full-of-people-is-there-in-seconds.md) |
+| 366 | 2026-12-27 | [Long wishes are counted more strictly](0366-long-wishes-are-counted-more-strictly.md) |
+| 365 | 2026-12-27 | [A camp has room at its fire](0365-a-camp-has-room-at-its-fire.md) |
+| 364 | 2026-12-27 | [The local agent does the known part of a long wish by itself](0364-the-local-agent-does-the-known-part-of-a-long-wish.md) |
+| 363 | 2026-12-27 | [What stands, lies, sounds and hides in a scene is made as you say it](0363-what-stands-lies-sounds-and-hides-in-a-scene-is-ma.md) |
+| 362 | 2026-12-27 | [A favor is a quest, with its journal and its reward](0362-a-favor-is-a-quest-with-its-journal-and-its-reward.md) |
+| 361 | 2026-12-27 | [Everybody a wish names comes, and does what it says](0361-everybody-a-wish-names-comes-and-does-what-it-says.md) |
+| 360 | 2026-12-27 | [Every place of a long wish is built, with its roads, levels and ways](0360-every-place-of-a-long-wish-is-built-with-its-roads.md) |
+| 359 | 2026-12-26 | [A weapon built after a picture is of real metal, from every side](0359-a-weapon-built-after-a-picture-is-of-real-metal-fr.md) |
+| 358 | 2026-12-26 | ["The baker" is the baker who stands there](0358-the-baker-is-the-baker-who-stands-there.md) |
+| 357 | 2026-12-26 | [See who walks where, find out why a guard stands still, and write on the map](0357-see-who-walks-where-find-out-why-a-guard-stands-st.md) |
+| 356 | 2026-12-26 | [The best loot lies by the chief, and only in as many places as you say](0356-the-best-loot-lies-by-the-chief-and-only-in-as-man.md) |
+| 355 | 2026-12-26 | [How large should it be, is it too empty, how far does my module lead?](0355-how-large-should-it-be-is-it-too-empty-how-far-doe.md) |
+| 354 | 2026-12-26 | [Say where it goes and how many, and nothing you say gets lost on the way](0354-say-where-it-goes-and-how-many-and-nothing-you-say.md) |
+| 353 | 2026-12-26 | [A toolset of our own: open your module with a double click, look at it in 3D, change it, check it and hand it over](0353-a-toolset-of-our-own-open-your-module-with-a-doubl.md) |
+| 352 | 2026-12-26 | [Four faults with what already stands in an area: skin and hair, a candle on a table, an ambush that moves, and sounds](0352-four-faults-with-what-already-stands-in-an-area-sk.md) |
+| 351 | 2026-12-26 | [Build without the toolset](0351-build-without-the-toolset.md) |
+| 350 | 2026-12-26 | [The story of your module speaks as you do](0350-the-story-of-your-module-speaks-as-you-do.md) |
+| 349 | 2026-12-26 | ["Whoever steals from the baker is attacked by the guards"](0349-whoever-steals-from-the-baker-is-attacked-by-the-g.md) |
+| 348 | 2026-12-26 | [A shop from one sentence, for the level of your module](0348-a-shop-from-one-sentence-for-the-level-of-your-mod.md) |
+| 347 | 2026-12-26 | ["An innkeeper who sells ale and wine" stays one person with one trade](0347-an-innkeeper-who-sells-ale-and-wine-stays-one-pers.md) |
+| 346 | 2026-12-26 | [A dark night, a slow voice, a waterfall beside the mill, and two more small things](0346-a-dark-night-a-slow-voice-a-waterfall-beside-the-m.md) |
+| 345 | 2026-12-26 | [What is only shown so far can be changed like what is made](0345-what-is-only-shown-so-far-can-be-changed-like-what.md) |
+| 344 | 2026-12-26 | [Archers have bows, and "she has gray hair" is said of Marta](0344-archers-have-bows-and-she-has-gray-hair-is-said-of.md) |
+| 343 | 2026-12-26 | [Everybody looks to where players come from, and stands where you say](0343-everybody-looks-to-where-players-come-from-and-sta.md) |
+| 342 | 2026-12-26 | [A number that you say holds: three chests are three](0342-a-number-that-you-say-holds-three-chests-are-three.md) |
+| 341 | 2026-12-26 | [A village, a road and a snowy pass come as you say them](0341-a-village-a-road-and-a-snowy-pass-come-as-you-say.md) |
+| 340 | 2026-12-26 | [You see who will come, and an ambush is understood the way you say it](0340-you-see-who-will-come-and-an-ambush-is-understood.md) |
+| 339 | 2026-12-26 | [The agent gets its picture at once, every time](0339-the-agent-gets-its-picture-at-once-every-time.md) |
+| 338 | 2026-12-26 | [The local agent takes the picture that you mean, and changes it when you say so](0338-the-local-agent-takes-the-picture-that-you-mean-an.md) |
+| 337 | 2026-12-26 | [Say what shall be different until the picture is right, and the weapon is built from it](0337-say-what-shall-be-different-until-the-picture-is-r.md) |
+| 336 | 2026-12-26 | [Runes on weapons and shields look right in the toolset: they glow, or they are cut in](0336-runes-on-weapons-and-shields-look-right-in-the-too.md) |
+| 335 | 2026-12-26 | [What you say of the runes stays with the runes](0335-what-you-say-of-the-runes-stays-with-the-runes.md) |
+| 334 | 2026-12-26 | [A sunny morning is bright, and The Drowned Bell is an inn](0334-a-sunny-morning-is-bright-and-the-drowned-bell-is.md) |
+| 333 | 2026-12-26 | [Without an open module a new thing is shown first, too](0333-without-an-open-module-a-new-thing-is-shown-first.md) |
+| 332 | 2026-12-26 | [The painter's setup is called setup_stable_diffusion](0332-the-painter-s-setup-is-called-setup-stable-diffusi.md) |
+| 331 | 2026-12-26 | [The tests on GitHub are done in half the time](0331-the-tests-on-github-are-done-in-half-the-time.md) |
+| 330 | 2026-12-26 | [The painter's setup is in the local agent's folder too, and its page shows how they work together](0330-the-painter-s-setup-is-in-the-local-agent-s-folder.md) |
+| 329 | 2026-12-26 | [The preview of a sentence comes two to three seconds sooner](0329-the-preview-of-a-sentence-comes-two-to-three-secon.md) |
+| 328 | 2026-12-26 | [What somebody wears stands around them, each thing with its picture](0328-what-somebody-wears-stands-around-them-each-thing.md) |
+| 327 | 2026-12-26 | [The goblins fit the level, too, and not only their chests](0327-the-goblins-fit-the-level-too-and-not-only-their-c.md) |
+| 326 | 2026-12-26 | [Dressed from head to foot by one sentence, and others see the spurs on the boots](0326-dressed-from-head-to-foot-by-one-sentence-and-othe.md) |
+| 325 | 2026-12-26 | [Birch is birch, an arch opens to its side, and a robe holds at the belt](0325-birch-is-birch-an-arch-opens-to-its-side-and-a-rob.md) |
+| 324 | 2026-12-26 | [Three programs beside this one, each one yes away, and Moonglow looks over your module](0324-three-programs-beside-this-one-each-one-yes-away-a.md) |
+| 323 | 2026-12-26 | [Everybody in your module can speak with a natural voice](0323-everybody-in-your-module-can-speak-with-a-natural.md) |
+| 322 | 2026-12-26 | [See it painted first, then it is built after the picture you take](0322-see-it-painted-first-then-it-is-built-after-the-pi.md) |
 | 321 | 2026-12-26 | [The wiki follows by itself, whoever merges and however](0321-the-wiki-follows-by-itself-whoever-merges-and-howe.md) |
 | 320 | 2026-12-26 | [A sword that you see first keeps its name, its price and its magic](0320-a-sword-that-you-see-first-keeps-its-name-its-pric.md) |
 | 319 | 2026-12-26 | [Armor and clothes are one library, and one table knows every place of equipment](0319-armor-and-clothes-are-one-library-and-one-table-kn.md) |

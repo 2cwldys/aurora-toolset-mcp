@@ -5,6 +5,7 @@ only show a combination that the tileset has a tile for, so all of it can be wor
 import copy
 import heapq
 import random
+import re
 
 import shelf
 from module_check import load_gff
@@ -74,6 +75,13 @@ class Land:
 
     def edges_of(self, x, y):
         return [self.edge.get(edge(x, y, side), "") for side in range(4)]
+
+    def crossings(self):
+        """The tiles where a road leads over a stream or over water: where a tileset has no bridges of its own, that is one"""
+        said = lambda what: str(self.set.called.get(what, what)).lower()
+        wet = re.compile(r"\b(?:streams?|rivers?|brooks?|creeks?|canals?|water)\b")
+        roads = {tile for tile in self.tiles() if any("road" in said(what) for what in self.edges_of(*tile) if what)}
+        return {tile for tile in roads if any(wet.search(said(what)) for what in self.edges_of(*tile) if what) or all(said(name) == "water" for name, _ in self.corners_of(*tile))}
 
     def fits(self, x, y, edges=None):
         """Is there a tile for this place as it is now? Under a building nothing may change."""
@@ -205,7 +213,7 @@ class Land:
         if outside := [spot for spot in place if not self.inside(*spot)]:
             return f"it needs {len(place)} tiles and {outside[0]} is outside the area"
         if taken := sorted({self.fixed[spot] for spot in place if spot in self.fixed}):
-            return f"{', '.join(taken)} stands there"
+            return f"{' and '.join(filter(None, (', '.join(taken[:-1]), taken[-1])))} {'stand' if taken[1:] else 'stands'} there"
         lifts, new, below, reasons = set(), {}, {}, []
         for spot, number in place.items():
             corners, edges = turned(self.set.tiles[number], turns), turned(self.set.edges[number], turns)
@@ -237,6 +245,24 @@ class Land:
         finally:
             self.corner, self.edge = before
 
+    def comes_along(self, group, x, y, turns):
+        """What changes around a feature or group that stands there, in words, or "" if all of it fits already. "It needs wall1, and there is nothing" is why
+        it could not stand there; where it can, whoever reads that goes and repairs a gate that is as it should be."""
+        place, goes, ends, ground = self.covers(group, x, y, turns), {}, {}, set()
+        for spot, number in place.items():
+            corners, edges = turned(self.set.tiles[number], turns), turned(self.set.edges[number], turns)
+            if shape(corners, "")[0] != shape(self.corners_of(*spot), "")[0]:
+                ground |= {name for name, _ in corners}
+            for side, (dx, dy) in enumerate(SIDES):
+                here = self.edge.get(edge(*spot, side), "")
+                if (spot[0] + dx, spot[1] + dy) not in place and here != edges[side]:
+                    for what, where in ((edges[side], goes), (here, ends)):
+                        if what:
+                            where.setdefault(what, []).append(SIDE_NAMES[side])
+        said = [f"{what} goes on from it to the {' and '.join(sides)}" for what, sides in goes.items()]
+        said += [f"{what} ends at its {' and '.join(sides)}" for what, sides in ends.items()]
+        return ", ".join(said + [f"the ground under it is {' and '.join(sorted(ground))} now"] * bool(ground))
+
     def prepared(self, group, x, y, turns):
         """This land with the heights and terrain the building needs there, as a new Land, or None if its tiles can't lie there. The tileset
         may still have no tiles for it: ask missing()."""
@@ -261,6 +287,18 @@ class Land:
         """[(x, y, turns)] where it fits. If it fits somewhere without any change around it, such as a gate in a wall, only those."""
         every = [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns)]
         return [spot for spot in every if not self.group_problem(group, *spot, exact=True)] or every
+
+    def ready(self, group, x, y, turns):
+        """The land with the ground this building needs there, if the tileset has tiles for all of it"""
+        try:
+            goal = self.prepared(group, x, y, turns)
+        except ValueError:
+            return None
+        return goal if goal and not goal.missing() and not goal.group_problem(group, x, y, turns) else None
+
+    def room_for(self, group):
+        """[(x, y, turns)] wherever it can stand, also where the ground is made ready for it first"""
+        return [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns) or self.ready(group, x, y, turns)]
 
     # ---- what to click -----------------------------------------------------
     def clicks(self):

@@ -79,6 +79,7 @@ Whatever is new is shown to you first, without your asking. Your browser opens a
 
 The hall appears on the page after a few seconds, then the king, his clothes, his servants and what they say. **All of a wish is one preview, and one question at the end:** shall I make it like that?
 Say yes, or what should be different. Then only that changes, and you are asked again. "Forget it" drops all of it.
+A wish of many sentences works too: [a long wish, made whole](../aurora_mcp/study/long_wish.md) says what happens to it and where to look afterwards.
 
 <img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
 
@@ -104,6 +105,17 @@ to have no page and no question at all: then everything is made at once. That is
 **"Only my own click counts as a yes":** say that once, or write `yes: button` into `settings.txt`. From then on nothing in your module changes without a button that you press yourself, on the page or in the question that your
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
 One click makes it once. For work by hand, which can't be shown first, one click is for one wish. Claude's programs don't tell where a wish ends: there it counts for five minutes at most, and for one minute in which nothing happens.
+
+### Image help: see some pictures first
+You want a sword *"like the one of an old king who fell in the snow"*? Before it is built, a painter on your own computer can paint three pictures of it. You take the one that comes closest, and your agent builds after it.
+
+- **It is your choice.** It is off at first. The page asks once in a talk, in a small card beside the preview: *Yes, paint some*, *Not now*, *Don't ask again*. It never lies over what you look at.
+- **You said no, and now you want it?** The switch **Image help** stays at the top of the page. Or say "turn image help on". Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+- **None of them is right?** Press *Paint others*, or say what should be different.
+- **It knows this world:** how dwarves forge and elves build, and what stone and light fit the place where it shall stand. "Like the chest there" gives the painter that chest to go by.
+- **In fast mode** nobody asks. If it is on, one picture is painted and taken.
+
+It needs a graphics card with 4 GB or more, and gets the painter once after your yes. Your words and the pictures stay on your computer. More in [The local agent](LOCAL_AGENT.md#image-help-pictures-before-models).
 
 ### Tags: "make my 2nd tag darker"
 Press **Tag** and click a wall, a chair, a monster's arm or a spot on the ground. A flag with a number stays there, and you can write a few words on it.
@@ -160,6 +172,10 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Change it yourself
+Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
+It is the first part of it: you place and move things with the mouse, say in your own words what is not there yet, and make new areas, but painting the ground and writing conversations or scripts aren't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+
 ## Your world stays one world
 Say once what counts for all of it, in your own words:
 
@@ -198,6 +214,15 @@ Say it in a sentence, and look at it before it is made:
 
 Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
 
+## House rules in plain words
+"Arrows stack to 500." "Potions weigh nothing, and a longsword costs 10 gold." "Wizards have a d6." "Half of the experience up to level 10." "Goblins walk faster." What the game does already, you change
+by saying it, and you need not know in which table it stands.
+
+You see what it was and what it will be, with a picture of the thing, before anything is written. After your yes it goes into a hak of your own, and is read back and compared. Several wishes in one
+sentence need one yes. "What have I changed so far?" lists it all, and "arrows back to how they were" takes one thing back. "What can I change?" has an example for each.
+
+Some wishes no table can grant, such as more damage for Fireball or larger ogres: then you hear why, and what does it instead.
+
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
 The agent first works out whether the tileset has tiles for it, and says so if not.
@@ -231,7 +256,7 @@ mill's door?", "the level below the mine". The agent plans rooms, passages, door
 - **See it first:** ask to see it before it is made, also as a player: "show me the cave from its entrance". The same works for areas you have.
 - **Light in one room:** "a red glow in room 3". The agent tells you the number of each room.
 - **Which room, in your words:** "two ogres in the last chamber", "a prisoner in each cell", "an oak chest against the wall of the second room", "a guard who patrols from the first hall to the last".
-  "Four guards in the kitchen and the last chamber" are two in each, and "patrols the whole keep" leads through all rooms. The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
+  "A torch in every chamber but the first" and "a rat in each of the last two chambers" work, too. "Four guards in the kitchen and the last chamber" are two in each, and "patrols the whole keep" leads through all rooms. The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
 
 What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
@@ -270,6 +295,8 @@ What it makes is a new building of that tileset. You find it in the palette, and
 Ask for the picture from above: green is where people can walk.
 
 ## Haks and 2da tables
+A change to the game's own numbers can be said as it is: "arrows stack to 500", "wizards have a d6". [What can be said](../aurora_mcp/libraries/recipes/study/tweaks.md).
+
 Ask what is in a hak, what is broken in it, why two haks don't work together, or what a table, a column or a row means. The agent can change rows and add new
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
@@ -285,6 +312,10 @@ module is only read.
 **What others made is theirs:** for the work of somebody else you are asked once, also in fast mode and without previews, and you ask its maker before you publish a module with it. Each part keeps a
 note of where it came from, and `make_release` lists them. Your own modules and what you put into the store yourself need no yes.
 "Put my tavern into the store" keeps an area of yours at hand for the next module. "Export the Old Mill as mill.erf" makes a file of it for others.
+
+## Text in color, and on the screen
+- **In color:** every text that players read can have colors, written in words: [words in color](../aurora_mcp/study/colors.md).
+- **On the screen:** "when they open the chest: 'Empty...'" appears for a moment and goes: [texts on the screen](../aurora_mcp/libraries/messages/study/screen_texts.md). Nobody has seen these in the running game yet.
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
@@ -384,12 +415,21 @@ The agent answers with a picture and names the words it could not use. Whoever p
 Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
 - **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
-  them in the toolset: right click on the area, Properties, Variables.
+  them in the toolset: right click on the area, Properties, Variables. The best ones lie by the chief, if there is one. Not all sixty coffins shall have something? "Only in the ten best places".
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
-- **In one go:** "a cave with three chests and traps for level 5" is one preview and one yes.
-- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it. Who stands somewhere is never changed.
+- **Monsters:** goblins that came with the same wish get levels until their fight is fair, or somebody stronger of their kind takes the place. Those who stood there before stay, until you say "also the goblins".
+- **In one go:** "a cave with three chests, four goblins and traps for level 5" is one preview and one yes.
+- **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
+
+## How large, how full, and how far it leads
+Ask before you build, and again when it stands. A question changes nothing.
+- **Before:** "how large should a crypt for level 5 be?", "what belongs in a village?". The answer is what the game's own campaigns have: tiles, rooms, fights, containers, traps, people. It is what is usual, and no rule.
+- **A whole module:** "how many areas do I need for levels 1 to 5?" tells it level by level.
+- **When it stands:** "is the old crypt too empty?" lays it beside others of its kind and names what it lacks.
+- **How far it leads:** "is my module enough for levels 1 to 5?", "how far do two players get?". Every area in its order, what each fight is worth, and the level at the end. If it isn't enough, the answer names what would do: a higher
+  XP Scale, quests that give experience, or more fights. You choose.
 
 ## Ambushes and waves
 Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
@@ -405,10 +445,91 @@ Say who lies in wait. The rest is worked out from your area: the spot where ever
 - **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
 - **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
 - **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you see before your yes:** the preview shows them pale where they would appear, also behind rocks and walls, with the words when they come. Those of encounters that you drew yourself, too.
 - **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
 
 It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
 [Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
+
+## Patrols, and notes on the map
+"Show me who walks where in the Old Crypt." Each guard's way is drawn over the ground in a color of its own, with a light that walks along it, and what is wrong is red. The list beside the page has a tab for it, with every area in which somebody walks.
+
+- **Give somebody a way:** "a guard who patrols from the inn to the smithy and the well", "the cook patrols between the table and the door", "a guard who patrols the village" for a way past all houses.
+- **"Why doesn't the guard walk?"** The game says nothing if one flag is numbered wrong, or if no script lets him go. Here you get the reason, and what puts it right. It is looked for in every area that is looked over, also in modules that somebody else made.
+- **Notes on the map:** "a note on the map at the door of the inn that says 'The Gilded Oak'". It says exactly what you wrote. "A hidden note 'Secret vault' in the last chamber" comes to light when a script or a conversation shows it.
+- **All ways out:** "put notes on the map at all ways out" names each door after the area behind it.
+
+[Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
+
+## Rare finds
+Say how many, and for which level. Each gets a name that nothing else has, a story, magic that belongs together, and a color that says how rare it is.
+
+> Five rare finds for level 8
+
+- **One of them exactly:** "a legendary longsword called Winterbrand, of frost, for level 12".
+- **In chests, now and then:** "the chests in the Old Crypt hand out three rare finds", "one in ten", "again after 30 minutes".
+- **In a shop:** "Hilda sells an epic ring".
+- **Never too strong:** the magic is raised step by step, up to what a thing for that level may be worth.
+- **Your own rarities:** "the rarities are Worn, Fine, Storied and Mythic", "the rarity Legendary is gold, one in 200".
+- **Your own words:** story: "It was found twice, and nobody lost it."
+- **What is there already:** "Winterbrand is epic", "tag all items of the module for level 8".
+
+[Rare finds](../aurora_mcp/libraries/rarities/study/rarities.md) shows all of it, step by step.
+
+## Quests
+Say who asks for what, where it is, and what they pay. That is the whole quest: the journal, the lines, the ring in the farthest room of the crypt, and the reward, once.
+
+> Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp
+
+- **Find and bring back:** "the priest wants the holy book back", "the smith needs five iron ingots from the mine".
+- **Fight:** "the captain wants the goblin chief dead", "all wolves in the forest dead". Whoever isn't there yet is made.
+- **People:** "bring a letter to Rolf", "find her daughter and bring her home", "escort the merchant to Fort Elm", "talk to the hermit".
+- **Your own words:** asks: "Please find my ring!" thanks: "Bless you!" What you leave out is there in plain words.
+- **One after the other:** "only after The Lost Ring".
+- **A campaign of several modules:** "the story goes on in the module Storm Coast, after The Dragon". The next module knows what was done in this one.
+- **Change it:** "the quest The Lost Ring pays 300 gold", "remove the quest The Lost Ring", "which quests are there?".
+
+[Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
+
+## When a player dies
+Say where they wake up, how long that takes, and what it costs. It counts in the whole module.
+
+> When players die, they wake up in the temple, for 10 % of their gold
+
+- **A price:** "100 gold", "half of their gold", "50 xp per level". Nobody loses a level by it, unless you say so.
+- **A wait:** "after 30 seconds", "after two minutes".
+- **A body:** "players who die leave a body that others can carry to the priest, who raises them for 200 gold". An altar can do that, too.
+- **Only with help:** "nobody can respawn by themselves".
+- **Change it:** "raising costs 500 gold", "they wake up at the inn", "how is it when a player dies?", "take the death system off".
+
+[When a player dies](../aurora_mcp/libraries/systems/study/dying.md) shows all of it, step by step.
+## Persistent worlds
+Your module brings along homes for rent, chests that keep what is in them, or ore to gather? Your agent reads its scripts, tells you what each part is for, and sets it up.
+
+> The door of the mill becomes a home for rent, 500 gold, 7 days
+
+- **What is there:** "what does this module have?", "how do I make a home that players can rent?".
+- **Set it up:** "put a storage chest beside the innkeeper", "an ore vein beside the pond that gives iron ore, 40 %", "make the area Old Crypt ready".
+- **Look it over:** "look over what is set up" finds homes without a sign, ways that lead nowhere, and two chests with one tag.
+- **Gigaschatten:** a module that is built with it is known by itself, and each of its parts, too. Thanks to Gigaschatten, the original creator, to Mithreas and to Arelith.
+
+[Persistent worlds](../aurora_mcp/libraries/persistent/study/persistent.md) and [Gigaschatten](../aurora_mcp/libraries/gigaschatten/study/gigaschatten.md) show all of it, step by step. [Inside Gigaschatten](../aurora_mcp/libraries/gigaschatten/study/gigaschatten_systems.md) explains each of its systems.
+
+## The game's own scripts
+The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
+
+<div align="center">
+<img src="images/game_scripts_inn.svg" alt="An inn from above with seven numbers: the innkeeper, a stool, a chair, a torch, a trap door, a chest and barrels" width="70%">
+</div>
+
+- **What happens:** "the innkeeper opens his shop in the talk", "the players can sit on the stools", "the torch burns only at night", "rats come out of the barrels".
+- **Who hears a line:** "only elves", "only if he has 100 gold", "only at the first meeting", "only once".
+- **How creatures behave:** "an old man sits on this chair from the start", "the monster blows up when it dies", "everybody goes home at night".
+- **Treasure and traps:** "treasure in the chest that fits the level", "a campfire that burns whoever stands in it".
+- **What the game has nothing for** is said, too: "a lever opens the door at the end of the hall". Then your agent writes the script.
+
+When you ask for the first time, the scripts of your own game are read. That takes a few seconds, and never again until the game gets an update.
+[The game's own scripts](../aurora_mcp/libraries/gamescripts/study/game_scripts.md) shows all of it, step by step.
 
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
@@ -460,7 +581,11 @@ Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt
 - **Your own music:** put an `.mp3` or `.wav` into the `workspace` folder and name it: "play inn.mp3 in the Old Inn by night".
 - **The game's own again:** "the game's own tavern music for the Old Inn". For those pieces nobody needs a hak.
 
-The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
+- **Like an old game, or an old tape:** "a chiptune for the tavern", "dungeon synth for the crypt".
+- **Real instruments:** the switch with this name on the preview page fetches recorded ones, 32 MB, once and after your yes, and they play from then on. "Without the recordings" gives the computed ones again.
+  You can also put a SoundFont of your own (`.sf2`) into the `workspace` folder.
+
+The tunes are played on your computer, and nothing leaves it. Until you turn real instruments on, this program computes its own: they sound plain, like a small band of an old game. Players need your hak to hear them: about
 1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
 
 ## Skies of your own
@@ -477,18 +602,41 @@ weather of the area go with it.
 
 Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
 
+## Doors of your own
+Say "the front door becomes a round green door with a brass knob, locked, and the innkeeper has the key". You stand before it on the page first and see how it opens. After your yes it hangs in that doorway, exactly as large as it.
+
+- **Which door:** "the front door", "the door to the cellar", "the door between the hall and the crypt", "the door of the mill", "the north gate", "all doors". Without a word about it, it is the one by which players come in.
+- **What it is:** a door of planks or fine panels, with a barred window or stained glass, a cell door, a portcullis, a vault door with a wheel, a slab of stone with runes, a round door, a rolling stone, a curtain, thorns, a
+  spider web, a veil of light, or a bookcase that hides a passage. Of what, in which color, with which trim, and what a sign on it says.
+- **How it opens:** it swings. Or say that it slides aside, sinks into the ground, rises, or falls open as a drawbridge.
+- **Lock, key, trap:** "locked, DC 25", "only its key opens it", "its key lies in the desk", "trapped with fire, for level 7", "nobody can break it". "It says 'Go away!' when it is locked" is what somebody reads who can't open it.
+- **Only one thing:** "the front door is locked" changes nothing else about it.
+
+What lies behind a door is a step of its own: say it in the same sentence, and the answer brings the call for it. Players need your hak to see your doors.
+[More about doors, with pictures](../aurora_mcp/libraries/doors/study/doors.md).
+
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
 
 - **Another one:** "voice 2 for Marta", "Marta sounds older", "the king deeper, and hoarse". Only what has changed is spoken again.
+- **In your own words,** with the natural voices: "Grom: with a Norwegian accent, and tired of life". Go on like that until you like it. What you said before still counts.
+- **Everybody keeps their voice.** It lies with the person in the module. New lines sound like the old ones, also next year and on somebody else's computer.
 - **How a line is said:** "the guard whispers 'Halt!'", or write it into the line, as the game does: "[whispers] They are here."
 - **What isn't spoken:** what you answer, brackets, \*gestures\*, and the player's name, for only the game knows it. The text on the screen stays as it is.
 - **A name sounds wrong?** "Say Xvim as Zvim", once for all.
 - **You changed a conversation?** Say "speak the new lines". Those you had stay. "Marta: silent" takes her voice away, and a line that already has a sound of your own keeps it.
 
-The voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Everything is made on your computer, and nothing leaves it.
-Players need your hak to hear it: about 0.2 MB for five seconds.
+**Plain or natural?** At first the voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Natural ones are one yes away.
+
+- **Turn them on** with the switch **Natural voices** on the preview page, or say "turn natural voices on". The page also asks once in a talk, in a small card. Or double-click `tools\install_voices.cmd`.
+- **They act.** [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) makes a voice from its description, with an accent, a temper and a mood: a dwarf from Glasgow, an innkeeper from the West Country. A whisper is whispered. They speak English only.
+- **What they need:** a graphics card of NVIDIA with at least 6 GB, and 6.4 GB on your disk to fetch, once. They don't speak beside a running game.
+- **No such card?** Then smaller ones come by themselves, 379 MB: calmer, without accents, and they run on every computer.
+- **You have spoken lines already?** "Give everybody a voice" speaks them anew with the natural ones. Until then they stay as they are.
+- **Back to the plain ones:** "turn natural voices off", or the same switch.
+
+Everything is made on your computer, and nothing leaves it. Players need your hak to hear it: about 0.2 MB for five seconds.
 
 ## Working together
 Two or more people build the same module, each with an agent of their own. To begin, everybody needs the same module: give the others a copy of it.
@@ -525,7 +673,7 @@ and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
 
-- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs.
+- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs. That is how its makers describe it: nobody here has looked at it in a running game yet.
 - An area shows them when you enter it again. Tables (.2da) count when you load the module again. Areas, blueprints and scripts are in the module itself, so save it and load it again.
 - `I'm done.` or `Take it away again.` Do say it: what lies there counts in every module, on every server, and in the toolset. Only what the agent put there goes away.
 - `Always show changes in my game.` Then every change goes there at once. It is the line `development: on` in `settings.txt`.

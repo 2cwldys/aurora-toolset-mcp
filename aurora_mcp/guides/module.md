@@ -7,6 +7,16 @@ The open module is unpacked into modules/temp0; only Save (Ctrl+S) writes the .m
 Before changing a value, note the old one with `read_fields("module.ifo")` and tell the user what you changed. Afterwards
 `save_module` and check it with `verify_field("module.ifo", field, value)`. Events name scripts that must exist and be compiled.
 
+## Without the Aurora toolset
+Modules are also built without it: the editor for files changes the files in the module by itself. It is taken where the toolset isn't installed, and `open_module` says so. The user wants it though the
+toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor", "files")`, and `prefer("editor", "aurora")` back. It counts from the next `open_module` on, for the same NAME_agent.mod.
+- All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
+- All settings have the names that they have in its windows: `set_properties`, `edit_blueprint`. What takes the mouse there is one more setting here: `{"Inventory": "Torch x2, Tide Blade"}` for a chest, a
+  person or a shop (`Torch (infinite)` never runs out in a shop, `Dagger (drops)` is left behind by who dies), `"Add Items"`, `"Remove Items"`, and `{"Variables": "nDoor = 1, sName = 'Bob'"}`.
+- What lies on the ground is made there, too: triggers (`place`, kind "trigger"), ways to another area without a door (`link_areas`), ambushes, nests and waves (`make_encounter`), traps (`grade`).
+- Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
+- The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
+
 ## Module Properties (Edit > Module Properties), saved in module.ifo
 - Basic: Name (Mod_Name), Tag (Mod_Tag), Start Area and X/Y/Z (Mod_Entry_*; easier to set with Paint Start Location).
 - Events (table below).
@@ -29,10 +39,11 @@ Before changing a value, note the old one with `read_fields("module.ifo")` and t
 | OnPlayerChat / Target / GuiEvent / TileAction, OnNuiEvent | Mod_OnPlrChat, Mod_OnPlrTarget, Mod_OnPlrGuiEvt, Mod_OnPlrTileAct, Mod_OnNuiEvent | EE only |
 
 - New modules often have standard scripts already (death, dying, respawn: nw_o0_death, nw_o0_dying, nw_o0_respawn).
-  If you replace one, keep its behaviour or players may be unable to respawn.
+  If you replace one, keep its behaviour or players may be unable to respawn. Where they wake up and what it costs: `make_system` with the user's words, guide `dying`.
 - Tag-based item scripts (x2 system) need the standard x2_mod_def_* module scripts (unconfirmed): read existing names first.
 
-## Factions (Faction Editor; also Edit Factions on a creature's Advanced tab), repute.fac
+## Factions, repute.fac
+`set_properties("faction > Wolves", {"Parent": "Hostile"})` makes one, see guide conversations. By hand: the Faction Editor, or Edit Factions on a creature's Advanced tab.
 Standard: 0 PC, 1 Hostile, 2 Commoner, 3 Merchant, 4 Defender. New factions copy a parent (FactionParentID).
 FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, FactionRep = how faction 2 sees faction 1:
 0-10 hostile, 11-89 neutral, 90-100 friendly. Feelings can be one-way.
@@ -40,7 +51,8 @@ FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, Factio
 - A monster group that should fight another monster group needs its own faction set hostile both ways.
 - Commoners attacked nearby bring Defenders in. Don't put friendly NPCs in Hostile.
 
-## Journal (Journal Editor), module.jrl
+## Journal, module.jrl
+`set_properties("journal > QUEST_TAG", {"Name": "...", "10": "...", "20 end": "..."})` makes a quest, see guide conversations. By hand: the Journal Editor.
 Category: Name, Tag (32, unique), Priority (0 highest to 4 lowest), XP (given when a finishing entry is reached).
 Entry: ID (unique number inside the category; use 10, 20, 30 to leave gaps), Text, Finish Category (End).
 Fields: Categories[Tag, Name, Priority, XP, EntryList[ID, Text, End]].
@@ -48,7 +60,8 @@ Entries appear only when a script runs, usually a conversation "Actions Taken":
 `AddJournalQuestEntry("quest_tag", 10, GetPCSpeaker());`  Tags must match exactly.
 
 ## Plots and variables
-Variables button (module, area or object): name, type (int, float, string, object, location), value: saved in VarTable.
+Of an area, or of something in it: `set_properties("millbrook > LEVER", {"Variable Count": 3, "Variable Target": "WP_CELLAR"})`. 3 is a whole number, 2.5 one with a point, all else a text; "" takes it away.
+Of the module itself: `set_properties("module", {"Variable Realm": "North"})`. All are saved in VarTable.
 Scripts read them with GetLocalInt and friends. Quest state is usually a local int on the player, or the journal state.
 Local variables on players don't survive a server restart; campaign database functions do.
 Conversations test state in "Text Appears When". The Plot Wizard generates quest scripts and dialogue (Wizards menu).
@@ -72,7 +85,8 @@ In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for te
 - `show_in_game()` tells what is there now. The user always wants it: `prefer("development", "on")`.
 
 ## Ready for others
-1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing.
+1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing. `triage()` looks
+   for all else that is wrong, and asks the Moonglow toolset as well if the user has it.
 2. `save_module`, then `make_release(about="...")`: a folder and a .zip in `{workspace}/releases`, with everything in the folders where players put it, and a text for them: how to install it, what is
    in it, who made the free sounds. Files that lie only in this user's folders (music, movies, portraits) go along. What the game has anyway doesn't.
 3. Read the answer to the end:

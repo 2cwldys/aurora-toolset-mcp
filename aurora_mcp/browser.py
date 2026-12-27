@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import colortext
 import flags
 import outside
 import stage
@@ -24,10 +25,12 @@ import turns
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEEDED = 18  # the oldest Node that will do
+COMING = 25  # seconds that a browser without a window gets to come to the page. One that hasn't by then mostly never will, though it runs
 OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 SMALLS = 3000  # small pictures of what a module has, see switcher.py
+FOLDERS = 4  # so many browsers without a window can draw at once: each needs a folder of its own
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -107,30 +110,68 @@ def on_windows():
     return next((p for p in places if os.path.isfile(p)), None) or next(filter(None, map(shutil.which, ("chromium", "chromium-browser", "google-chrome", "microsoft-edge"))), None)
 
 
+def tied(process):
+    """It ends with this program, whatever happens to that. Keep what this returns"""
+    with contextlib.suppress(Exception):  # not on Windows
+        import win32api
+        import win32job
+        job = win32job.CreateJobObject(None, "")
+        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
+        win32job.AssignProcessToJobObject(job, win32api.OpenProcess(0x0101, False, process.pid))
+        return job
+
+
+def free(folder):
+    """The folder for a browser without a window: the first that no other one has. The browser of another agent may be drawing just now"""
+    every = [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+    for one in every:
+        try:
+            (one / "lockfile").unlink(missing_ok=True)  # Chrome and Edge keep it open for as long as they run, and so Windows doesn't let it go
+            return one
+        except OSError:
+            continue
+    return every[0]
+
+
 def hidden(url, folder, gently=False):
-    """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere"""
+    """A browser without any window, which draws the page only for the agent's picture. None if there is none that can. gently: the graphics card is needed elsewhere. End it with gone()"""
     path = on_windows()
     linux = None if path or not outside.here() else outside.which(*outside.BROWSERS)
     if not path and not linux:
         return None
+    own = free(folder)
     call = [path or linux, "--headless=new", "--mute-audio", "--no-first-run", "--disable-extensions", "--window-size=1280,860",
-            f"--user-data-dir={outside.name_of(folder / 'hidden') if linux else folder / 'hidden'}", *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url]
+            f"--user-data-dir={outside.name_of(own) if linux else own}", *(("--use-angle=swiftshader", "--enable-unsafe-swiftshader") if gently else ()), url]
     if linux:
         return outside.Program(call, most=120)
-    return subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    program = subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    program.job = tied(program)  # one left behind by a server that broke off would keep its folder for good
+    return program
+
+
+def gone(program, seconds=10):
+    """Ends a browser without a window, and waits until it is gone: until then it has its folder, and the next one that wants this ends at once"""
+    program.kill()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        program.wait(seconds)
 
 
 class Browser:
     """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
-    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened):
-        self.folder, self.heard, self.opens = Path(folder), heard, opens
+    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened, window=None):
+        self.folder, self.heard, self.opens, self.window = Path(folder), heard, opens, window  # window: that of our own toolset, see nextdoor.py. If it is open, the page appears in there
         self.server, self.url, self.pages, self.opened, self.scene, self.since = None, "", 0, 0.0, "", float("-inf")  # since: when the page had drawn this scene. Until then the one before it is still seen
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
         self.captured = lambda what: None  # what a hidden page took for the phone
         self.clicked = lambda ask, answer, words: None  # which button of the question ask() the user pressed
+        self.question = None  # the one that lies there, see ask()
+        self.switches, self.switched = lambda: [], []  # the switches of what the user can turn on, see offers.py, and those that the pages have
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
+        self.came = False  # whether the browser without a window that draws just now has reached the page
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -171,6 +212,8 @@ class Browser:
         if not ready.wait(15):
             self.close()
             raise RuntimeError("The preview page didn't start")
+        self.switched = []
+        self.switch()
 
     def listen(self, server, ready):
         """Hears all that the page says, until it ends. Whatever goes wrong with one click, the next one is heard: a page whose buttons do nothing looks like any other"""
@@ -196,6 +239,9 @@ class Browser:
             self.cameras = what.get("cameras", 0)
             self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
             return
+        elif "came" in what:
+            self.came = True
+            return
         elif "wants" in what:
             self.wants(what["wants"])
             return
@@ -220,7 +266,7 @@ class Browser:
                 self.pictured(what.get("scene", ""), Path(what["picture"]))
 
     def tell(self, **what):
-        self.server.stdin.write(json.dumps(what).encode() + b"\n")
+        self.server.stdin.write(json.dumps(colortext.shown(what)).encode() + b"\n")
         self.server.stdin.flush()
 
     def show(self, scene, seconds=25, how="browser", picture=True):
@@ -237,28 +283,36 @@ class Browser:
         while not self.said.empty():
             self.said.get_nowait()
         self.since = self.since if self.scene == scene else float("inf")
-        self.scene, said, unseen = scene, "", None
+        self.scene, said, why, unseen = scene, "", "", None
         self.tell(show=scene)
         self.showing()
         flat = self.as_it_is(scene) if picture else None
-        if not self.pages:
+
+        def begin():
+            self.came = False
+            return hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
+        if self.pages:
+            self.in_toolset(how)
+        else:
             why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
-                unseen = hidden(self.url, self.folder, gently=bool(why))
+                unseen = begin()
             if not unseen and (said or how in ("off", "")):
                 return flat, said
         if flat or not picture:
             return flat, said
-        try:
-            shot, trouble = self.drawn(scene, seconds)
-        finally:
-            if unseen:
-                unseen.kill()
-                self.pages = 0  # nobody looks at anything, so nothing has to follow the building
+        shot, trouble = self.drawn(scene, seconds, begin, unseen)
         return shot, " ".join(filter(None, (said, trouble)))
+
+    def in_toolset(self, how):
+        """The page comes to the front in the window of our own toolset, if that is open -> whether it is"""
+        return bool(how in ("browser", "address") and self.window and self.window.shows(self.url, lambda home: self.tell(frame=home)))
 
     def comes(self, how):
         """Opens the page for the user, if they like that -> (why it doesn't open, what to tell them about it). how: as for show"""
+        if self.in_toolset(how):
+            self.opened = time.time()
+            return "", ""
         why = in_the_way() if how == "browser" else ""
         if how == "browser" and not why and time.time() - self.opened > OPENING:  # else it is just opening
             self.opened = time.time()
@@ -272,9 +326,18 @@ class Browser:
         with self.turn:
             if question and how in ("browser", "address"):
                 self.start()
+            self.question = question
             if self.runs:
                 self.tell(ask=question)
+                if question and self.pages:
+                    self.in_toolset(how)
             return self.comes(how)[1] if question and self.runs and not self.pages and how else ""
+
+    def switch(self):
+        """The pages get the switches as they stand now, if something has changed"""
+        if self.runs and (now := self.switches()) != self.switched:
+            self.switched = now
+            self.tell(switches=now)
 
     def as_it_is(self, scene):
         """The file of a scene that is a picture itself, such as a loading screen: nobody has to draw it. Several are put below each other. None for any other"""
@@ -292,18 +355,33 @@ class Browser:
         stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
         return shots / f"{scene}-all.jpg"
 
-    def drawn(self, scene, seconds):
-        """Waits for the page's picture -> (its file or None, what went wrong)"""
-        until = time.time() + seconds
-        while (left := until - time.time()) > 0:
-            try:
-                what = self.said.get(timeout=left)
-            except queue.Empty:
-                break
-            if what.get("scene") == scene and "picture" in what:
-                return Path(what["picture"]), ""
-            if what.get("scene") == scene and "trouble" in what:
-                return None, f"The page can't show it: {what['trouble'][:300]}"
+    def drawn(self, scene, seconds, begin, unseen=None):
+        """Waits for the page's picture -> (its file or None, what went wrong). unseen: the browser that nobody sees and that draws it, begin: starts one. This happens here once nobody draws it any
+        more: the user closed the page meanwhile, the browser ended at once, as that of another agent took the same folder in the same moment, or it runs and never comes to the page"""
+        begun = time.time()
+        until, seen, more = begun + seconds, 0, 3  # seen: when a page was open last
+        try:
+            while (now := time.time()) < until:
+                seen = now if self.pages else seen
+                alone = unseen.poll() is not None if unseen else seen and now - seen > 1  # one that is loaded again is back within a second
+                try:
+                    what = self.said.get(timeout=min(until - now, 0.2))
+                except queue.Empty:
+                    stuck = unseen and not alone and more and not self.came and now - begun > COMING  # one that came is only slow: it keeps its time
+                    if stuck:
+                        gone(unseen)
+                    if alone or stuck:
+                        unseen, more, begun = more and begin(), more - 1, time.time()
+                        if not unseen:
+                            break
+                    continue
+                if what.get("scene") == scene and "picture" in what:
+                    return Path(what["picture"]), ""
+                if what.get("scene") == scene and "trouble" in what:
+                    return None, f"The page can't show it: {what['trouble'][:300]}"
+        finally:
+            if unseen:
+                gone(unseen)
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
 
     def follow(self, scene):

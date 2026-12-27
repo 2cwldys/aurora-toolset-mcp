@@ -78,7 +78,7 @@ def game(first=0x1000000):
     files = {"spells.2da": table(SPELLS, [spell("Fireball", 1, Wiz_Sorc=3), spell("Slow", 2, Wiz_Sorc=3, Bard=3), spell("Haste", 3, Wiz_Sorc=3), spell("Odd", 4, Wiz_Sorc=2)]),
              "classes.2da": table(["Label", "Name", "PlayerClass", "SpellTableColumn", "SpellGainTable", "MemorizesSpells"],
                                   [{"Label": "Fighter", "Name": text(13), "PlayerClass": 1}, casts("Wizard", 11, "Wiz_Sorc", 1), casts("Cleric", 12, "Cleric", 1), casts("Druid", 14, "Druid", 1), casts("Bard", 15, "Bard", 0), casts("Sorcerer", 16, "Wiz_Sorc", 0)]),
-             "racialtypes.2da": table(["Label", "Name"], []), "feat.2da": table(["LABEL", "FEAT"], []),
+             "racialtypes.2da": table(["Label", "Name"], []), "feat.2da": table(["LABEL", "FEAT"], []), "skills.2da": table(["Label", "Name"], []), "itempropdef.2da": table(["Label", "Name"], []),
              "gain.2da": table(["Level", *(f"SpellLevel{n}" for n in range(10))], [{"Level": n, **{f"SpellLevel{s}": 2 for s in range(10) if s * 2 - 1 <= n}} for n in range(1, 21)]),
              "visualeffects.2da": table(["Label", "Type_FD", "Imp_Impact_Node", "ProgFX_Duration", "SoundImpact"], [{"Label": f"VFX_IMP_{n}", "Type_FD": "F", "Imp_Impact_Node": "vim_test", "ProgFX_Duration": 0} for n in range(560)]),
              "progfx.2da": table(["Label", "Type", "Param1"], [{"Label": "Beam", "Type": 5, "Param1": "vim_test"}]),
@@ -180,9 +180,10 @@ class Sentences(Made):
             self.read("a ball of fire, 200d6 damage")
 
     def test_which_sentences_are_spells(self):
-        for text in ("a ball of fire, 5d6 fire damage", "like Fireball, but green", "a fire spell", "a curse with green smoke", "Ice Burst: heals 2d8"):
+        for text in ("a ball of fire, 5d6 fire damage", "like Fireball, but green", "a fire spell", "a curse with green smoke", "Ice Burst: heals 2d8", "Ice Shield: a shield of cold around the caster, 2d6 damage", "a spell that throws longswords, 3d6 damage"):
             self.assertTrue(spellbook.is_spell(text), text)
-        for text in ("a frost mage who knows Fireball", "an old wizard, level 5", "a sword that deals 1d6 fire damage", "a table with a candle", "a cursed knight", "a potion that heals 2d8", "a guard like Marta"):
+        for text in ("a frost mage who knows Fireball", "an old wizard, level 5", "a sword that deals 1d6 fire damage", "a table with a candle", "a cursed knight", "a potion that heals 2d8", "a guard like Marta",
+                     "a longsword called Sunray, +2, 1d6 fire damage", "a round wooden shield, 1d6 cold damage", "two scimitars with 1d6 acid damage", "a black +3 warhammer that deals 1d6 sonic damage"):  # shown as a spell they became one
             self.assertFalse(spellbook.is_spell(text), text)
 
     def test_who_knows_what(self):
@@ -276,6 +277,10 @@ class Tables(Made):
 
 
 class Light(Made):
+    def test_what_falls_from_the_sky_is_not_blue(self):
+        self.assertIsNone(self.read("Rain of Embers: fire rains from the sky, wizard 4, 6d6 fire damage").color)
+        self.assertEqual(self.read("Frost Ray: a sky blue ray, wizard 2, 3d6 cold damage").tone, "sky blue")
+
     def test_a_model_in_another_color(self):
         fx = spellfx.Effects(lambda name: hakbox.Table(self.files[f"{name}.2da"]), self.files.get)
         name = fx.model("vim_test", spellfx.light("blue"))
@@ -415,6 +420,81 @@ class Tool(Made):
         line, gift = giver.heard("a wizard who knows Fireball", ())
         self.assertNotIn("Fireball", line)
         self.assertEqual((giver.told(gift), giver.told(None), giver.heard("an old smith", ())), ("will know Fireball", "", ("an old smith", None)))
+
+
+class Nothing(Made):
+    def test_what_speaks_of_no_spell_becomes_none(self):
+        """Each of these became the spell Arcane Bolt, with a script and a scroll"""
+        for line in ("I want a new icon for the longsword", "a new item property value", "the inn should have a cellar"):
+            with self.subTest(line=line), self.assertRaisesRegex(ValueError, "no word of it speaks of a spell.*Nothing was made"):
+                self.make(line)
+        for line in ("a ball of blue fire", "something with lightning", "Zap: a nice surprise", "a spell that hurts", "makes everybody faster", "for wizards, level 3"):
+            with self.subTest(line=line):
+                self.assertTrue(self.make(line).files)
+
+    def test_a_skill_or_a_property_never_becomes_a_spell(self):
+        """"A skill called Herbalism" became the spell Herbalism, with a scroll of it, and nobody said so"""
+        self.enterContext(mock.patch.object(rules, "KINDS", []))  # as if the library weapons, which makes properties, wasn't there
+        lines = {"skill": ("a skill called Herbalism that wizards and druids can learn, based on wisdom", "a new skill Sailing", "Sailing: a skill for rangers", "Herbalism, a wisdom skill for druids", "new skill: Cooking",
+                           "add a custom skill Cooking that heals 1d6", "skill Cooking: based on wisdom", "make me a druid skill called Brewing"),
+                 "property": ("a weapon property called Soulbiting: +1d6 damage against elves and it heals the wielder", "a custom item property Thunderstrike for melee weapons that stuns on hit",
+                              "Soulbiting: a property that heals the wielder", "Frostbrand: a weapon enchantment, 1d6 cold damage on hit", "a new magic property for swords that burns", "own armor property Thorns: 1d4 damage back",
+                              "a property for shields that blinds with a will save")}
+        for kind, those in lines.items():
+            for line in those:
+                with self.subTest(line=line):
+                    self.assertEqual(rules.kind_of(line), kind)
+                    if kind == "property":
+                        with self.assertRaisesRegex(ValueError, "makes a property of one's own.*Nothing was made"):
+                            self.make(line)
+        with self.assertRaisesRegex(ValueError, "property of one's own"):
+            self.make("Ice Burst: a ball of blue fire, wizard 3\na new weapon property Sharpness")
+
+    def test_who_only_has_a_skill_or_a_property_is_something_else(self):
+        for line, kind in (("a feat that gives skill focus in lore", "feat"), ("a class like a rogue with 8 skill points", "class"), ("Clear Mind: a spell that raises each skill, wizard 2", "spell"), ("a guard with the skill Listen", ""),
+                           ("Sleep Well: an enchantment that puts everybody to sleep, wizard 1", "spell"), ("the property of the miller", ""), ("an old skill trainer", ""), ("a property in the village with a garden", ""),
+                           ("a race with a bonus to one skill", "race"), ("the area properties", "")):
+            with self.subTest(line=line):
+                self.assertEqual(rules.kind_of(line), kind)
+
+
+class Others(Made):
+    """What another library knows, such as the numbers in the game's own tables, goes to it through the same tool: rules.ASKED"""
+    def setUp(self):
+        super().setUp()
+        theirs = lambda line, haks, sure: "stack" in line and not (sure and "fire" in line)
+        self.enterContext(mock.patch.object(rules, "ASKED", [rules.Asked(theirs, self.theirs, lambda what, hak: ("their page", "Stacks", [f"Shown: {what}"]), lambda what: what.endswith("?"))]))
+        self.enterContext(mock.patch.object(hakbox, "hak_path", lambda name: self.dir / f"{name}.hak"))
+        self.rule = shelf.called("make_rule").do
+
+    def theirs(self, what, hak):
+        if "too many" in what:
+            raise ValueError("1 to 99")
+        return f"Theirs in {hak}: {what}"
+
+    def test_a_line_that_another_library_knows_goes_to_it(self):
+        with mock.patch.object(aurora_mcp, "session", None):
+            self.assertEqual(self.rule("arrows stack to 500", hak="mine"), "Theirs in mine: arrows stack to 500")  # what it needs, only that library knows
+            self.assertEqual(shelf.called("make_rule").sees("arrows stack to 500"), ("their page", "Stacks", ["Shown: arrows stack to 500"]))
+            with aurora_mcp.only_tried() as files:
+                text = self.rule("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage\narrows stack to 500")
+        self.assertRegex(text, "(?s)Made the spell Ice Burst.*\nTheirs in my_things: arrows stack to 500$")
+        self.assertIn("spells.2da", files)
+
+    def test_words_that_could_be_a_spell_are_one_unless_the_other_is_sure(self):
+        self.assertEqual(rules.parted("a fire spell that stacks")[1], [])
+        self.assertEqual(rules.parted("they stack beside the fireplace")[1], [(rules.ASKED[0], "they stack beside the fireplace")])
+        self.assertEqual(rules.parted("more fire in a stack", "Ice Burst")[1], [])  # with a name something made here is changed
+
+    def test_what_is_made_already_is_told_if_the_rest_fails(self):
+        with mock.patch.dict(self.rule.__globals__, ruled=lambda what, name, hak: "Made the spell."), mock.patch.object(aurora_mcp, "session", None):
+            self.assertEqual(self.rule("a fire spell\ntoo many in a stack"), "Made the spell.\nNOT DONE: 1 to 99")
+            with self.assertRaisesRegex(ValueError, "^1 to 99$"):
+                self.rule("too many in a stack")
+
+    def test_a_question_makes_nothing(self):
+        asks = lambda what: rules.only_asks({"what": what})
+        self.assertEqual([asks(what) for what in ("how do they stack?", "arrows stack to 500", "a fire spell", "a fire spell\nhow do they stack?")], [True, None, None, None])
 
 
 if __name__ == "__main__":

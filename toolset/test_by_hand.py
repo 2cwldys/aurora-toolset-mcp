@@ -1,0 +1,408 @@
+"""Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
+on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ENGINE = HERE.parent / "aurora_mcp"
+sys.path.insert(0, str(ENGINE))
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from nwn import gff  # noqa: E402
+import browser  # noqa: E402
+import colortext  # noqa: E402
+import creatures  # noqa: E402
+import modfile  # noqa: E402
+import pieces  # noqa: E402
+from module_check import load_gff, read_module  # noqa: E402
+
+NODE = shutil.which("node")
+SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
+GAME = '''
+import faulthandler, sys
+from pathlib import Path
+faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
+from unittest import mock
+sys.path.insert(0, sys.argv[1])
+import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
+data, page = Path(sys.argv[2]), aurora_mcp.page
+earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
+real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
+with paper.opened(test_smallgame.world(), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+    for name, do in real.items():
+        setattr(page, name, do)  # what is said in words is shown in the window first
+    for name, do in earnest.items():
+        setattr(aurora_mcp, name, do)  # and what a person does with their own hand is not
+    paper.MAY.append(data.parent)
+    aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
+    (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
+    (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
+    aurora_mcp.mcp.run()
+'''
+AGENT = '''
+import sys
+from pathlib import Path
+from unittest import mock
+sys.path.insert(0, sys.argv[1])
+import find_game, allowed, test_smallgame, aurora_mcp, paper, toolset
+data, page = Path(sys.argv[2]), aurora_mcp.page
+real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
+with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."):
+    paper.MAY.append(data.parent)
+    paper.MAY.append(Path((data / "where.txt").read_text("utf-8")).parent)
+    for name, do in real.items():
+        setattr(page, name, do)  # a module on paper has a page of its own that nobody sees
+    aurora_mcp.session, aurora_mcp.DATA, page.folder, allowed.may = None, data, data / "stage", lambda path, write=False: True
+    aurora_mcp.mcp.run()
+'''
+
+
+@unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
+class ByHand(unittest.TestCase):
+    def seen(self, script, *more, before=None):
+        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
+        (folder / "engine.py").write_text(GAME, "utf-8")
+        (folder / "agent.py").write_text(AGENT, "utf-8")
+        (folder / "data").mkdir()
+        window = subprocess.Popen([NODE, str(HERE / "main.mjs")], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env=os.environ | {
+            "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"),
+            "TOOLSET_ENGINE": json.dumps([sys.executable, "-X", "utf8", str(folder / "engine.py"), str(ENGINE), str(folder / "data")])})
+        self.addCleanup(window.stdout.close)
+        self.addCleanup(window.wait, 60)
+        self.addCleanup(window.terminate)
+        url = json.loads(window.stdout.readline())["ready"]
+        if before:
+            where = folder / "data" / "where.txt"
+            for _ in range(600):
+                if where.exists() and where.read_text("utf-8"):
+                    break
+                time.sleep(0.1)
+            own = Path(where.read_text("utf-8")) / "yard.mod"
+            modfile.write(own, before(read_module(own)))
+        got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
+        return json.loads(got.stdout), folder
+
+    def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
+        saw, folder = self.seen("by_hand.mjs")
+        with self.subTest("it opens with the place where players begin"):
+            self.assertEqual(saw["errors"], [])
+            self.assertIn("yard", saw["modules"])
+            self.assertNotIn("yard_agent", saw["modules"])
+            self.assertEqual(saw["begins"], {"chosen": {"key": "area:hall", "name": saw["begins"]["chosen"]["name"], "seen": True}, "steps": ["", ""], "wide": True})
+        with self.subTest("a search finds it, and it stays in sight without the search"):
+            self.assertEqual([(name, where) for name, where in saw["hits"] if name == "Chest" and where == "Hall"], [("Chest", "Hall")] * 2)
+            self.assertEqual((saw["found"]["key"], saw["found"]["seen"]), ("thing:hall/placeable/0", True))
+        with self.subTest("a change is one step, to be undone and done again"):
+            self.assertEqual((saw["named"]["chosen"]["name"], saw["named"]["steps"], saw["named"]["held"]), ("The iron chest", ["Undo: Chest, Name: The iron chest (Ctrl+Z)", ""], "Name"))
+            self.assertEqual((saw["undone"]["chosen"]["name"], saw["undone"]["steps"]), ("Chest", ["", "Redo: Chest, Name: The iron chest (Ctrl+Y)"]))
+        with self.subTest("what is typed while something else is saved stays where it was typed"):
+            self.assertEqual((saw["typing"]["chosen"]["name"], saw["typing"]["held"]), ("The oak chest", "Tag: OAK"))
+            self.assertEqual(saw["again"]["name"], "The iron chest")
+        with self.subTest("a line of the check leads to the thing"):
+            ours, others = saw["faults"]
+            self.assertRegex(ours[0], r"^This toolset finds \d+ things\.$")  # the made-up game has none of the game's scripts
+            self.assertIn("What only looks odd", ours)
+            self.assertIn("The iron chest is empty, and no script fills it | CHEST \u00b7 Hall", ours)
+            self.assertRegex(others[0], r"^Moonglow isn't here\. .*tools/install_moonglow fetches it: \d+ MB")
+            self.assertEqual((saw["led"]["key"], saw["led"]["seen"]), ("thing:hall/placeable/0", True))
+        with self.subTest("it is in their own module after a yes, and the one of before beside it"):
+            self.assertRegex(saw["hand"], r"(?s)^Hand over\nAll that you did is saved in yard_agent\.mod already\..*New Game > Other Modules > yard_agent\n.*Your yard\.mod is still as it was before\.\nNot now\nPut it into yard\.mod$")
+            self.assertRegex(saw["question"], r"(?s)^Into your own yard\.mod\nShall yard\.mod get all that you made here\?.*\nNo\nYes, put it into yard\.mod$")
+            self.assertRegex(saw["done"], r"(?s)^yard\.mod has it\nThe version before is yard_before_[\d_-]+\.BackupMod, beside it\..*New Game > Other Modules > yard\nGood$")
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            names = lambda file: [creatures.called(one) for one in load_gff(read_module(file)["hall.git"])[0]["Placeable List"]]
+            self.assertEqual(names(modules / "yard.mod")[0], "The iron chest")
+            self.assertEqual([names(file)[0] for file in modules.glob("yard_before_*.BackupMod")], ["Chest"])
+
+    def test_what_an_agent_shows_and_makes_appears_there(self):
+        saw, folder = self.seen("with_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt")
+        chests, people = saw["begins"]["chests"], saw["begins"]["people"]
+        said = lambda what: [saw[what][name] for name in ("front", "button", "at", "chests", "people")]
+        with self.subTest("what it shows comes to the front by itself, and is behind its button for whoever opens the window later"):
+            self.assertEqual(saw["errors"], [])
+            self.assertIn("The user has it open in their own toolset, too", saw["answers"][0])
+            self.assertIn("SHOWN ONLY", saw["answers"][1])
+            self.assertEqual(said("begins"), [False, False, "area:hall", 2, people])
+            self.assertEqual(said("shows"), [True, True, "area:hall", chests, people])
+            self.assertEqual(said("later"), [False, True, "area:hall", chests, people])
+        with self.subTest("it is the page of the browser, to the dot"):
+            self.assertGreater(len(saw["alone"]), 30)
+            self.assertEqual(saw["framed"], saw["alone"])
+            self.assertTrue({"Make it", "Send"} <= {word for one in saw["framed"] for word in ("Make it", "Send") if word in one})
+        with self.subTest("after the yes in there the area shows it, and one Undo of the user takes it back"):
+            self.assertEqual(said("made"), [False, True, "area:hall", chests, [*people, "Mirna"]])
+            self.assertRegex(saw["made"]["undo"], r"^Undo: .*Mirna.* \(Ctrl\+Z\)$")
+            self.assertEqual(said("undone"), [False, True, "area:hall", chests, people])
+        with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):
+            self.assertEqual(said("placed"), [False, True, "area:hall", chests + 1, people])
+            self.assertEqual(saw["placed"]["undo"], "Undo: place Chest (Hall) (Ctrl+Z)")
+        with self.subTest("the agent hears what was done by hand"):
+            self.assertRegex(saw["answers"][-1], r"In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest\.")
+        with self.subTest("the button leads back to the page, and goes with the agent"):
+            self.assertEqual((saw["back"]["front"], saw["gone"]["front"], saw["gone"]["button"]), (True, False, False))
+            self.assertEqual([one["elsewhere"] for one in saw.values() if isinstance(one, dict) and "elsewhere" in one], [False] * 8)
+
+    def test_a_hall_is_furnished_with_the_mouse(self):
+        saw, folder = self.seen("with_mouse.mjs")
+        begins, number = saw["begins"]["chests"], lambda name: [float(one) for one in saw[name]]
+        with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
+            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it.")
+            self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
+            self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
+        with self.subTest("a small picture shows all of it, and files tell apart what is called the same"):
+            self.assertGreater(saw["picture"]["filled"], 0.2)
+            self.assertEqual(saw["picture"]["edge"], 0)
+            self.assertGreater(saw["picture"]["bright"], 60)
+            self.assertEqual(saw["told"], ["Barrel plc_barrel", "Barrel tm_barrel_2", "Keg Containers"])
+            self.assertEqual(saw["nowhere"], "There is no ground")
+        with self.subTest("two quick clicks put two there, and the last one is chosen"):
+            self.assertEqual((saw["put"]["chests"], saw["put"]["at"], saw["put"]["undo"]), (begins + 2, f"thing:hall/placeable/{begins + 1}", "Undo: plc_chest1 put there (Ctrl+Z)"))
+            self.assertEqual((saw["put"]["hint"], saw["put"]["does"]), ("", ["Turn left", "Turn right", "Copy", "Take away"]))
+        with self.subTest("it goes where the mouse lets go of it"):
+            x, y = number("stands")
+            self.assertRegex(saw["moved"]["undo"], rf"^Undo: .* moved to {x:g}, {y:g} \(Ctrl\+Z\)$")
+            self.assertGreater(abs(x - number("stood")[0]) + abs(y - number("stood")[1]), 1)
+        with self.subTest("three presses turn it by 45 degrees, in one step"):
+            self.assertEqual((float(saw["faces"]) - float(saw["faced"])) % 360, 45)
+            self.assertIn("turned to", saw["turned"]["undo"])
+        with self.subTest("another one like it, and gone again"):
+            self.assertEqual((saw["copied"]["chests"], saw["copied"]["at"], saw["like"]), (begins + 3, f"thing:hall/placeable/{begins + 2}", saw["faces"]))
+            self.assertEqual((saw["away"]["chests"], saw["away"]["at"], saw["away"]["does"]), (begins + 2, "area:hall", []))
+        with self.subTest("a new area is there with the tileset and the size one chose, and Undo takes it away"):
+            words, groups = saw["asked"]
+            self.assertEqual(words, ["Its name", "What is there, in your words", "Its mood", "Tileset", "Tiles from west to east", "and from south to north"])
+            self.assertIn(True, groups)
+            self.assertEqual((saw["area"]["at"], saw["area"]["undo"]), ("area:green", "Undo: New area Green (Ctrl+Z)"))
+            self.assertIn("4 \u00d7 3 tiles", saw["area"]["said"])
+            self.assertEqual((saw["unmade"]["at"], saw["unmade"]["undo"]), ("area:hall", ""))
+        with self.subTest("seven steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["chests"], saw["undone"]["undo"]), (begins, ""))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_the_ground_changes_with_the_mouse(self):
+        saw, folder = self.seen("with_ground.mjs")
+        with self.subTest("the ground stands first in the palette, with what this tileset has"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["first"][:4], ["Ground", "Terrain", "Corridors and doorways", "Take away"])
+            self.assertIn("With Shift it is all between.", saw["hint"])
+            self.assertEqual((saw["cut"], saw["beside"] > 0), ([], True))  # the words at the mouse: at the right edge they stand on its other side
+            self.assertTrue({"0, 0", "1, 1", "2, 2"} <= {*saw["corners"]}, saw["corners"])
+        with self.subTest("a pool from one corner to the other is one step"):
+            self.assertRegex(saw["pool"]["undo"], "^Undo: Water painted")
+            self.assertNotEqual(saw["pool"]["map"], saw["map"])
+        with self.subTest("it stays in the hand, and the next stroke is the next step"):
+            self.assertEqual(saw["pool"]["held"], "put:ground/paint/Water")
+            self.assertRegex(saw["way"]["undo"], "^Undo: Corridor drawn")
+            self.assertNotEqual(saw["way"]["map"], saw["pool"]["map"])
+        with self.subTest("Esc while they paint ends the stroke, and once more puts it away"):
+            self.assertEqual((saw["stopped"]["undo"], saw["stopped"]["held"]), (saw["way"]["undo"], saw["way"]["held"]))
+            self.assertEqual(saw["empty"]["held"], "")
+        with self.subTest("what the tileset can't show is said in plain words, and nothing is changed"):
+            self.assertRegex(saw["wrong"]["told"], "^no way for corridor from .* Nothing was changed.$")
+            self.assertEqual((saw["wrong"]["undo"], saw["wrong"]["map"]), (saw["pool"]["undo"], saw["pool"]["map"]))
+        with self.subTest("a building says where it has room, also in the solid rock that isn't drawn"):
+            free, full = saw["room"]
+            self.assertIn("0, 5", full)  # an exit stands there
+            self.assertIn("4, 0", saw["tiles"])
+            self.assertTrue(free)
+            self.assertRegex(saw["stairs"]["undo"], "^Undo: Stairs Down 1 put there")
+            self.assertIn(f"Stairs Down 1 at ({free[0]})", saw["stairs"]["map"])
+            self.assertEqual((saw["twice"]["told"], saw["twice"]["undo"], saw["red"]), ("Stairs Down 1 can't stand there: Stairs Down 1 stands there.", saw["stairs"]["undo"], True))
+        with self.subTest("both are taken away again"):
+            self.assertEqual(saw["gone"]["undo"], "Undo: Buildings taken away (Ctrl+Z)")
+            self.assertNotIn("Stairs Down", saw["gone"]["map"])
+            self.assertEqual(saw["rubbed"]["undo"], "Undo: Roads and walls taken away (Ctrl+Z)")
+            self.assertEqual([("\u2576\u2574" in saw[one]["map"]) for one in ("pool", "way", "gone", "rubbed")], [False, True, True, False])  # the corridor from one tile to the next
+        with self.subTest("the answers are about what went wrong, and not about how it was done"):
+            self.assertEqual([saw[one]["told"] for one in ("pool", "way", "stairs", "gone", "rubbed")], [""] * 5)
+        with self.subTest("five steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["undo"], saw["undone"]["map"]), ("", saw["map"]))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_somebody_is_made_from_words_without_an_agent(self):
+        saw, folder = self.seen("with_words.mjs")
+        people = saw["begins"]["people"]
+        with self.subTest("what is wanted hangs at the mouse, and nothing is made yet"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual((saw["held"]["hint"], saw["held"]["undo"]), ("Click where that shall be. Esc ends it.", ""))
+        with self.subTest("the page shows her in the window first, and changes her as they say"):
+            self.assertEqual([(saw[when]["front"], saw[when]["people"], saw[when]["undo"]) for when in ("shown", "changed")], [(True, people, "")] * 2)
+            self.assertIn("Mirna", saw["shown"]["says"])
+            self.assertEqual(saw["shown"]["asks"], "What should be different?")  # there is no agent who would hear it
+        with self.subTest("their click makes her, and she is chosen"):
+            self.assertEqual((saw["made"]["front"], saw["made"]["people"]), (False, [*people, "Mirna"]))
+            self.assertRegex(saw["made"]["undo"], "^Undo: .*Mirna")
+            self.assertIn("Race: Elf", saw["made"]["fields"])
+            self.assertEqual(saw["made"]["told"].count("Mirna"), 1, saw["made"]["told"])  # the last word about her, and nothing that one sees
+        with self.subTest("one step back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["people"], saw["undone"]["undo"]), (people, ""))
+            self.assertRegex(saw["undone"]["told"], "^Undone: ")
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+        with self.subTest("that yes was for her alone: what they say next is shown first again"):
+            self.assertEqual((saw["next"]["front"], saw["next"]["undo"]), (True, ""))
+        with self.subTest("a word that nobody understood is named"):
+            self.assertEqual(saw["next"]["told"], "Not used: 'zorblax'.")
+        with self.subTest("and whoever they had not wanted isn't made with it"):
+            self.assertEqual((saw["table"]["front"], saw["table"]["people"]), (False, people))
+            self.assertIn("long table", saw["table"]["undo"])
+
+    def test_the_check_mends_what_it_finds(self):
+        """A click on Mend it is one step, and Undo takes it back. What would lose something is asked first"""
+        def twins(files):
+            eva = load_gff(files["hall.git"])[0]["Creature List"][0]
+            eva["Tag"] = gff.CExoString("EVA")
+            return files | pieces.also(files, "hall", "Creature List", eva)
+        saw, folder = self.seen("with_check.mjs", before=twins)
+        with self.subTest("two people on one spot are found, with what mends that"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["together"][0], saw["together"][1])
+            said = [words for tag, look, words in saw["found"] if "a step aside" in words]
+            self.assertEqual(said, ["Mend: one of them takes a step aside. | Mend it"])
+        with self.subTest("a click mends it, and the check looks again"):
+            self.assertNotEqual(*saw["mended"]["spot"])
+            self.assertNotIn("a step aside", str(saw["mended"]["found"]))
+            self.assertRegex(saw["mended"]["undo"], r"^Undo: Mend: Two stand on one and the same spot")
+        with self.subTest("and one step back"):
+            self.assertEqual(saw["undone"], {"spot": saw["together"], "stale": "Changed since then."})
+        with self.subTest("what loses something asks first, and No changes nothing"):
+            self.assertIn("Old.dlg is cut off. It goes out of the module.", saw["asked"])
+            self.assertEqual(saw["no"], {"open": False, "spot": saw["together"]})
+        with self.subTest("who is put into a wall stands beside it, and the page says so and shows it"):
+            x, y = map(float, saw["walled"]["spot"])
+            self.assertRegex(saw["walled"]["told"], rf"^MOVED \w+ from \(0\.5, [\d.]+\) to \({x:g}, {y:g}\) m in hall: nobody can stand on the ground there\.$")
+            self.assertEqual(float(saw["walled"]["box"]), x)
+
+    def test_a_name_gets_its_color_with_a_click(self):
+        """Nobody has to type a sign for a color. What is marked gets it, all of it if nothing is marked, and below the box stands what players will see"""
+        texts = ["<emote>*nods <red>hard</red>*</emote> <FirstName>, <#f80>ember</#f80>s 3 < 4", "<Gold>Hilda</gold>, <grey>old</grey>", "<gold>open to the end", "an end </gold> of nothing", "plain", "<quest>two\nlines</quest>"]
+        saw, folder = self.seen("with_colors.mjs", json.dumps(texts))
+        with self.subTest("the page reads colors as the engine does"):
+            self.assertEqual(saw["shown"], [colortext.shown(text) for text in texts])
+        with self.subTest("only what players read has colors, in one line beside its name"):
+            self.assertEqual((saw["plain"]["seen"], saw["buttons"]["lines"], saw["buttons"]["tag"]), (None, 1, False))
+            self.assertEqual(saw["buttons"]["names"], ["red", "orange", "gold", "green", "blue", "purple", "pink", "gray", "More colors and styles", "No color"])
+        with self.subTest("a marked word gets a color, and then another one"):
+            self.assertEqual(saw["word"], {"box": "The <blue>iron</blue> chest", "marked": "iron", "there": True, "seen": [["The ", ""], ["iron", "rgb(112, 164, 254)"], [" chest", ""]]})
+            self.assertEqual((saw["again"]["box"], saw["again"]["marked"]), ("The <gold>iron</gold> chest", "iron"))
+            self.assertEqual(saw["named"], {"undo": "Undo: Chest, Name: The iron chest (Ctrl+Z)", "tree": "The iron chest", "now": "The <gold>iron</gold> chest"})
+        with self.subTest("a style from the list, in a description"):
+            self.assertEqual((saw["warning"]["box"], saw["warning"]["seen"][-1]), ("It hums. <warning>Do not open it!</warning>", ["Do not open it!", "rgb(254, 96, 80)"]))
+            self.assertEqual((saw["described"]["undo"], saw["described"]["now"]), ("Undo: The iron chest, Description: It hums. Do not open it! (Ctrl+Z)", "It hums. <warning>Do not open it!</warning>"))
+        with self.subTest("without a color again"):
+            self.assertEqual((saw["off"]["box"], saw["off"]["seen"], saw["bare"]), ("The iron chest", None, "The iron chest"))
+        with self.subTest("the journal"):
+            self.assertEqual(saw["entry"][0], [10, "Kill the <green>rats</green>.", False])
+        with self.subTest("the module has the game's own signs"):
+            chest = load_gff(read_module(next(Path((folder / "data" / "where.txt").read_text("utf-8")).glob("yard_agent.mod")))["hall.git"])[0]["Placeable List"][0]
+            self.assertIn(colortext.sign(colortext.STYLES["warning"]) + "Do not open it!</c>", str(next(iter(chest["Description"].entries.values()))))
+
+    def test_a_whole_area_and_a_blueprint_are_copied_and_taken_away(self):
+        saw, folder = self.seen("with_areas.mjs")
+        begins = saw["begins"]
+        things = begins["areas"][0][2]
+        with self.subTest("another area like it stands there under the name they gave it, and is shown"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["offered"], ["Another one like Hall", "Hall 2"])
+            self.assertEqual((saw["copied"]["at"], saw["copied"]["areas"]), ("area:north_hall", [["hall", "Hall", things], ["north_hall", "North Hall", things]]))
+            self.assertEqual(saw["copied"]["undo"], "Undo: Hall copied, as North Hall (Ctrl+Z)")
+        with self.subTest("before it goes it is asked for, with what is in it"):
+            self.assertRegex(saw["asked"], rf"(?s)^Take North Hall away\?.*All that is in it goes along: {things} things\..*Undo brings it back\.")
+            self.assertEqual((saw["gone"]["at"], saw["gone"]["areas"], saw["gone"]["undo"]), ("area:hall", begins["areas"], "Undo: North Hall taken away (Ctrl+Z)"))
+        with self.subTest("a blueprint, too, without a question"):
+            self.assertEqual(saw["like"], ["Another one like Ada", "Ada 2"])
+            self.assertEqual((saw["second"]["at"], sorted(saw["second"]["people"])), ("blueprint:eda.utc", sorted([*begins["people"], ["eda.utc", "Eda"]])))
+            self.assertEqual((saw["less"]["people"], saw["less"]["undo"]), (begins["people"], "Undo: Eda taken away (Ctrl+Z)"))
+        with self.subTest("four steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["undo"], saw["undone"]["areas"], saw["undone"]["people"]), ("", begins["areas"], begins["people"]))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_a_conversation_is_written_line_by_line_and_played_through(self):
+        saw, folder = self.seen("with_talks.mjs")
+        with self.subTest("it begins with its first line, and whoever is chosen says it"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual([saw["asked"][0], saw["asked"][2]], ["Ada", "ADA"])
+            self.assertEqual((saw["begun"]["lines"], saw["begun"]["undo"]), (["1 | Welcome! A bed?"], "Undo: New conversation The bed (Ctrl+Z)"))
+        with self.subTest("a line is typed where it will stand, and is chosen then"):
+            self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
+            self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])
+            self.assertEqual(saw["typed"]["undo"], "Undo: the_bed, a line after 1.1 (Ctrl+Z)")
+        with self.subTest("it moves, is copied and goes, and one is chosen all the time"):
+            self.assertEqual((saw["up"]["lines"][1:], saw["up"]["at"]), (["1.1 | No.", "1.2 | Yes.", "1.2.1 | Sleep well."], "line:the_bed.dlg/1.1"))
+            self.assertEqual((saw["copied"]["lines"][4:], saw["copied"]["at"]), (["1.3 | Yes.", "1.3.1 | Sleep well."], "line:the_bed.dlg/1.3"))
+            self.assertEqual((saw["less"]["lines"], saw["less"]["at"]), (saw["up"]["lines"], "line:the_bed.dlg/1.2"))
+        with self.subTest("a line leads to one that stands somewhere else, and of that only its way can be set there"):
+            self.assertIn("Copy", saw["link"])
+            self.assertIn("1.1.1 | Sleep well. | goes on at 1.2.1", saw["linked"]["lines"])
+            self.assertEqual(saw["only"][0], ["Text Appears When"])
+            self.assertIn("It only leads to line 1.2.1.", saw["only"][1])
+        with self.subTest("its words are set at the right, with their colors in the tree"):
+            self.assertEqual([one for one in saw["words"]["lines"] if one.startswith("1.2.1")], ["1.2.1 | Sleep well!"])
+            self.assertRegex(saw["words"]["color"], r"^rgb\(\d+, \d+, \d+\)$")
+        with self.subTest("it is played through, with the keys, too"):
+            self.assertEqual(saw["far"], ["Play", 8])  # its button keeps its place at the right end
+            self.assertEqual(saw["play"][0], ["Ada", "Welcome! A bed?", "No.", "Yes."])
+            self.assertEqual(saw["play"][1][:3], ["No.", "Ada", "Sleep well!"])
+            self.assertEqual(saw["after"]["at"], "line:the_bed.dlg/1.2.1")  # what was said last is what one may want to change
+        with self.subTest("the whole of it goes, and who still asks for it is said"):
+            self.assertTrue(saw["gone"]["left"])
+            self.assertRegex(saw["gone"]["told"], "LOOK: .*still ask")
+        with self.subTest("a quest begins with its name and what the journal says first"):
+            self.assertRegex(saw["quest"]["at"], "^quest:")
+            self.assertEqual(saw["quest"]["entry"], "Find the miller.")
+        with self.subTest("all of it is undone, and the module is as it was"):
+            self.assertTrue(saw["undone"])
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_a_script_is_written_compiled_and_mended(self):
+        saw, folder = self.seen("with_scripts.mjs")
+        with self.subTest("it begins with what every such script has"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual((saw["begun"]["code"], saw["begun"]["faults"]), ("void main()\n{\n    \n}\n", []))
+            self.assertEqual(saw["begun"]["undo"], "Undo: New script ring_bell (Ctrl+Z)")  # and it is no agent's, so it has no line that says so
+        with self.subTest("the names of the game are offered, and what a function wants stands above"):
+            self.assertIn("SpeakString", saw["offered"])
+            self.assertRegex(saw["help"], r"^void SpeakString\(string ")
+            self.assertEqual(saw["typed"]["code"], 'void main()\n{\n    SpeakString("Ding")\n}\n')
+        with self.subTest("what doesn't compile is saved all the same, and says where it is wrong"):
+            self.assertRegex(saw["wrong"]["faults"][0], r"(?s)^Line 4 No semicolon after expression.*missing ;")
+            self.assertEqual((saw["wrong"]["wrong"], saw["marked"]), (["4"], "}"))
+            self.assertIn("does not compile yet", saw["wrong"]["told"])
+        with self.subTest("it goes into the module when somebody goes on to something else"):
+            self.assertIn('SpeakString("Ding");', saw["left"]["code"])
+            self.assertEqual(saw["left"]["undo"], "Undo: The script ring_bell (Ctrl+Z)")
+        with self.subTest("a line of a talk gets a script of its own that asks something"):
+            self.assertEqual(saw["asks"], "1")
+            self.assertIn("int StartingConditional()", saw["condition"]["code"])
+            self.assertIn("Ada: asked before a line", saw["hangs"])
+            self.assertEqual(saw["found"], "SpeakString")
+        with self.subTest("one goes, and all of it is undone"):
+            self.assertTrue(saw["gone"] and saw["undone"])
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_there_is_no_copy_of_the_preview_page(self):
+        """One page in two places: what is mended in it is mended in both"""
+        every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}
+        self.assertEqual([path.name for path in HERE.rglob("*") if path.is_file() and path.read_bytes() in every], [])
+        page = (HERE / "page" / "preview.js").read_text("utf-8")
+        self.assertIn("$('shown').src = shown ? `${shown}${own ? '?alone' : ''}#whole` : 'about:blank';", page)  # it is loaded from the agent's own server
+
+
+if __name__ == "__main__":
+    unittest.main()

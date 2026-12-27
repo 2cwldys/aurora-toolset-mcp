@@ -8,6 +8,13 @@ previews/
 build/
 # The local agent's program and models: many GB, downloaded by setup_ollama.cmd
 local_agent/ollama/
+# What can be fetched besides, a painter, natural voices, recorded instruments, another toolset and Node.js: downloaded by tools/install_*.cmd
+/tools/pictures/
+/tools/voices/
+/tools/actors/
+/tools/instruments/
+/tools/moonglow/
+/tools/node/
 local_agent/models/
 *.gguf
 *.safetensors

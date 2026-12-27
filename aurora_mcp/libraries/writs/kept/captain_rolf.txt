@@ -1,0 +1,477 @@
+# writs in a whole wish: whoever hands them out, those who have to be killed and come again, pelts that they carry, a rank with a rare prize, and all of it after another talk, too
+world: test_writs.world
+call: new_area(name="Old Crypt", tileset="Keep", rooms="three chambers")
+call: new_area(name="Millbrook", tileset="Keep", rooms="a hall")
+call: make_person(who="Captain Rolf: a guard in chainmail", area="Millbrook")
+call: make_writs(what="Captain Rolf hands out writs: 10 goblins in the Old Crypt for 200 gold, 4 wolf pelts, see the Old Crypt, for levels 1 to 5, three a day. For Trusted: the troll, with a rare ring. Ranks: Recruit, Trusted, Captain")
+call: write_conversation(name="rolf_talk", speaker="Captain Rolf", lines=[{"text": "Halt! Who goes there?", "replies": ["A friend."]}])
+call: make_writs(what="the writ Goblins of the Old Crypt pays 300 gold")
+call: make_writs(what="which writs are there?")
+also: shown first, and made after a yes
+shows: writs jobs.TALKS, writs make_writs
+accepted: after update 383, 2026-12-27, 6217d2e2: the first one
+accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
+accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
+---
+said 1
+  - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 3 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 115, y 15, to 2
+  - 2: Floor, about 2 x 4 tiles, middle at x 110, y 50, to 1, 3
+  - 3: Floor, about 5 x 3 tiles, middle at x 85, y 95, to 2, 4
+  - 4: Floor, about 5 x 4 tiles, middle at x 25, y 100, to 3
+  - Exit 1 at tile (11, 1), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a crypt, plain: 1 tomb, 1 standing light, 14 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 110, 62.6; open floor 2 x 30 m around 106.4, 50
+  - Room 3 is furnished as a crypt, plain: 1 tomb, 40 coffins, 2 statues, 5 urns, 4 bones, 1 skulls, 5 torches. Spots: tomb 67.9, 95; open floor 40 x 6 m around 85, 88.4
+  - Room 4 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 40 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 7.4, 105; open floor 39 x 6 m around 25.4, 98.6
+  - Every room can be reached on foot.
+  - Players begin in Old Crypt at 115.0, 15.0, looking south
+  - 1 door in Old Crypt leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (115.0, 19.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
+  - Every room can be reached on foot.
+  - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 3
+  - Made 'Captain Rolf', blueprint captain_rolf: Human man, Fighter 3, True Neutral. Chosen or said: head 18; skin tan; hair dark brown; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
+  - In millbrook and saved, nothing more to do:
+  - Captain Rolf: stand guard at the door, (6.8, 54.4)
+said 4
+  - New in Old Crypt, for level 3: ambush 1 on the way through the area, where it is narrow, at 105, 82 m. It begins when a player walks in there: the spot is 3 m wide, as wide as the way.
+  - - At once: 3 x Goblin (0.25) and 1 x Goblin Elite (3), 11 m away, out of sight
+  - For 4 players that is a fight for level 4, as it should be.
+  - It begins anew 5 minutes after the last one is dead.
+  - New in Old Crypt, for level 3: ambush 2 in room 1, at 115, 10 m. It begins when a player walks in there: the spot is 12 m wide, as wide as the way.
+  - - At once: 3 x Wolf (1), 10 m away, out of sight
+  - For 4 players that is a fight for level 4, as it should be.
+  - It begins anew 10 minutes after the last one is dead.
+  - New in Old Crypt, for level 3: ambush 3 in room 4, at 45, 105 m. It begins when a player walks in there: the spot is 3 m wide, as wide as the way.
+  - - At once: 1 x Troll (5), 12 m away, out of sight
+  - For 4 players that is a fight for level 5, harder than level 3: somebody weaker would fit.
+  - It begins anew 10 minutes after the last one is dead.
+  - Captain Rolf in Millbrook hands out 4 writs, at most 3 for each player in 24 hours of the game. Players say "Do you have any writs for me?" to them.
+  - Ranks by writs done: Recruit (0), Trusted (3), Captain (10). Each one pays a tenth more.
+  - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt. Levels 1 to 5. It pays 200 gold.
+  - Those of the encounter in Old Crypt count, and they come again.
+  - - Wolf Pelts (WOLF_PELTS): bring me four wolf pelts. Levels 1 to 5. It pays 20 gold and 40 XP for each level.
+  - Those of the encounter in Old Crypt carry one each, and they come again. It looks like a Arrow, for the game has nothing better: make_thing gives it a look of its own.
+  - Nobody said what it pays, so it is 20 gold and 40 XP for each level of the player.
+  - - The Way to the Old Crypt (WAY_TO_THE_OLD_CRYPT): go to the Old Crypt. Levels 1 to 5. It pays 12 gold and 25 XP for each level.
+  - Nobody said what it pays, so it is 12 gold and 25 XP for each level of the player.
+  - - Troll (TROLL): kill the troll. Levels 1 to 5, from the rank Trusted on. It pays 10 gold and 20 XP for each level and a rare ring.
+  - Those of the encounter in Old Crypt count, and they come again.
+  - Nobody said for which levels, so it is 1 to 5, as fits what is there.
+  - Nobody said what it pays, so it is 10 gold and 20 XP for each level of the player.
+  - The rare ring is one of these: The King's Excuse (1,130 gold), Windloop (1,130 gold) and Seven Hundred Strokes (1,130 gold). They get one each time: "one time in five" makes it a matter of luck.
+said 5
+  - OK: the conversation rolf_talk is saved, with all 2 lines as wanted.
+  - It belongs to Captain Rolf now
+  - 1 placed copy of captain_rolf changed, too
+  - Captain Rolf still hands out writs in it. Players say "Do you have any writs for me?" to them.
+said 6
+  - Captain Rolf in Millbrook hands out 4 writs, at most 3 for each player in 24 hours of the game. Players say "Do you have any writs for me?" to them.
+  - Ranks by writs done: Recruit (0), Trusted (3), Captain (10). Each one pays a tenth more.
+  - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt. Levels 1 to 5. It pays 300 gold.
+  - Those of the encounter in Old Crypt count, and they come again.
+said 7
+  - Captain Rolf in Millbrook: 4 writs, 3 in 24 hours.
+  - - Goblins of the Old Crypt (GOBLINS_OF_THE_OLD): kill ten goblins in the Old Crypt; levels 1 to 5; pays 300 gold.
+  - - Wolf Pelts (WOLF_PELTS): bring me four wolf pelts; levels 1 to 5; pays 20 gold and 40 XP for each level.
+  - - The Way to the Old Crypt (WAY_TO_THE_OLD_CRYPT): go to the Old Crypt; levels 1 to 5; pays 12 gold and 25 XP for each level.
+  - - Troll (TROLL): kill the troll; levels 1 to 5; rank Trusted; pays 10 gold and 20 XP for each level and a rare ring.
+module
+  au_ambush.nss: as in libraries/encounters/scripts
+  au_barred.nss: as in libraries/life/scripts
+  au_writ.nss and its like: 3 files, as in libraries/writs/scripts
+    each: writ, writ_if, writ_inc
+  captain_rolf.dlg
+    | Good day to you.
+  captain_rolf.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, Conversation rolf_talk, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Captain Rolf", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl004, nw_wswls001, nw_ashlw001
+    FeatList: 0, 4
+    SkillList
+  millbrook.are: "Millbrook", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/0 0/2 0/0 0/1 0/0 0/1 0/2 0/1 0/3 0/3 0/1
+      | 0/0 0/1 0/0 0/3 0/1 0/0 0/2 0/0 0/0 0/3 0/0 0/3
+      | 0/3 0/1 0/0 0/3 0/1 0/3 0/0 0/2 0/0 0/0 0/1 0/0
+      | 0/2 0/3 0/1 0/1 0/1 0/3 0/1 0/3 0/1 0/1 0/3 0/0
+      | 39/2 0/1 0/0 0/3 0/2 0/2 0/1 0/3 0/1 0/0 0/1 0/2
+      | 3/0 0/2 0/3 0/1 0/2 0/2 0/2 0/2 0/1 0/2 0/2 0/0
+      | 8/1 14/0 14/0 14/0 6/0 0/0 0/3 0/0 0/2 0/2 0/2 0/2
+      | 14/1 33/3 33/2 33/1 14/3 0/0 0/1 0/3 0/1 0/0 0/2 0/2
+      | 14/1 33/2 33/1 33/0 14/3 0/1 0/1 0/2 0/0 0/3 0/3 0/0
+      | 14/1 33/1 33/0 33/3 14/3 0/1 0/3 0/0 0/1 0/1 0/3 0/3
+      | 14/1 33/0 33/3 33/2 14/3 0/1 0/1 0/2 0/0 0/2 0/3 0/0
+      | 6/2 14/2 14/2 14/2 6/3 0/3 0/2 0/3 0/1 0/3 0/3 0/3
+    lights: a is 4 14 3 3
+  millbrook.git
+    creature captain_rolf: at 6.8 54.4, 180°
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 4.5 54.3, 180°
+    placeable plc_bench: at 5.3 31.0, 90°
+    placeable plc_bench: at 44.7 28.0, 270°
+    placeable plc_pottedplant: at 4.5 54.4, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 5.5 5.4, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 5.5 54.4, 0°, 0.70 times as large
+    placeable plc_pottedplant: at 44.5 5.4, 0°, 0.70 times as large
+    placeable plc_statue1: at 4.6 56.2, 90°
+    placeable plc_table: at 25.0 5.7, 180°
+    placeable tm_pl_rugrectred: at 25.0 12.7, 180°
+    placeable tm_pl_rugrectred: at 25.0 18.3, 180°
+    placeable tm_pl_rugrectred: at 25.0 23.9, 180°
+    placeable tm_pl_rugrectred: at 25.0 29.4, 180°
+    placeable tm_pl_rugrectred: at 25.0 35.0, 180°
+    placeable tm_pl_rugrectred: at 25.0 40.6, 180°
+    placeable tm_pl_rugrectred: at 25.0 46.2, 180°
+    placeable tm_pl_rugrectred: at 25.0 51.8, 180°
+    placeable x0_painting: at 4.3 57.5, 90°
+    placeable x0_painting: at 24.8 5.3, 180°
+    placeable x0_painting2: at 25.2 54.7, 0°
+    placeable x3_plc_flgrav06: at 5.4 31.2, 90°
+    placeable x3_plc_flgrav06: at 5.6 57.2, 270°
+    placeable x3_plc_flgrav06: at 44.6 28.5, 270°
+    placeable x3_plc_flgrav06: at 44.6 33.2, 270°
+    placeable x3_plc_statuec: at 5.6 29.2, 90°
+    placeable x3_plc_statuec: at 5.6 33.5, 90°
+    placeable x3_plc_statuec: at 44.4 30.0, 270°
+    placeable x3_plc_torch003: at 5.4 26.8, 90°
+    placeable x3_plc_torch003: at 5.4 32.2, 90°
+    placeable x3_plc_torch003: at 5.6 55.8, 270°
+    placeable x3_plc_torch003: at 23.8 5.4, 180°
+    placeable x3_plc_torch003: at 26.2 54.6, 0°
+    placeable x3_plc_torch003: at 44.6 31.2, 270°
+    waypoint nw_waypoint001: at 6.8 54.4, 180°, Appearance 1, LocalizedName "POST_CAPTAIN_ROLF", Tag POST_CAPTAIN_ROLF
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  module.ifo: Mod_Entry_Area oldcrypt, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 115.00, Mod_Entry_Y 15.00, Mod_OnAcquirItem au_writ, Mod_OnClientEntr au_writ
+    VarTable: AU_NEXT_WRIT_GOT x2_mod_def_aqu, AU_NEXT_WRIT_IN x3_mod_def_enter, AU_RARITY_1 "600 in 1000, Common, white, from level 1, 10 % of the magic", AU_RARITY_2 "250 in 1000, Uncommon, green, from level 1, 25 % of the magic", AU_RARITY_3 "100 in 1000, Rare, blue, from level 3, 45 % of the magic", AU_RARITY_4 "40 in 1000, Epic, purple, from level 7, 70 % of the magic", AU_RARITY_5 "10 in 1000, Legendary, orange, from level 12, 100 % of the magic", AU_WRITER_ROLF "Captain Rolf", AU_WRITER_ROLF_HOURS 24, AU_WRITER_ROLF_MANY 3, AU_WRITER_ROLF_NOUN writs, AU_WRITER_ROLF_RANK_0_NAME Recruit, AU_WRITER_ROLF_RANK_1 3, AU_WRITER_ROLF_RANK_1_NAME Trusted, AU_WRITER_ROLF_RANK_2 10, AU_WRITER_ROLF_RANK_2_NAME Captain, AU_WRITS "WOLF_PELTS WAY_TO_THE_OLD_CRYPT TROLL GOBLINS_OF_THE_OLD", AU_WRIT_GOBLINS_OF_THE_OLD "Goblins of the Old Crypt", AU_WRIT_GOBLINS_OF_THE_OLD_1 10, AU_WRIT_GOBLINS_OF_THE_OLD_1_WHAT goblins, AU_WRIT_GOBLINS_OF_THE_OLD_BY ROLF, AU_WRIT_GOBLINS_OF_THE_OLD_GOLD 300, AU_WRIT_GOBLINS_OF_THE_OLD_HIGH 5, AU_WRIT_GOBLINS_OF_THE_OLD_LOW 1, AU_WRIT_GOBLINS_OF_THE_OLD_RANK 0, AU_WRIT_KEPT writs_on_paper, AU_WRIT_TROLL Troll, AU_WRIT_TROLL_1 1, AU_WRIT_TROLL_1_WHAT troll, AU_WRIT_TROLL_BY ROLF, AU_WRIT_TROLL_EACH 1, AU_WRIT_TROLL_GIVES "the_kings_excuse windloop seven_hundred_st", AU_WRIT_TROLL_GOLD 10, AU_WRIT_TROLL_HIGH 5, AU_WRIT_TROLL_LOW 1, AU_WRIT_TROLL_LUCK 100, AU_WRIT_TROLL_RANK 1, AU_WRIT_TROLL_XP 20, AU_WRIT_WAY_TO_THE_OLD_CRYPT "The Way to the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_1 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_1_WHAT "the Old Crypt", AU_WRIT_WAY_TO_THE_OLD_CRYPT_BY ROLF, AU_WRIT_WAY_TO_THE_OLD_CRYPT_EACH 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_GOLD 12, AU_WRIT_WAY_TO_THE_OLD_CRYPT_HIGH 5, AU_WRIT_WAY_TO_THE_OLD_CRYPT_LOW 1, AU_WRIT_WAY_TO_THE_OLD_CRYPT_RANK 0, AU_WRIT_WAY_TO_THE_OLD_CRYPT_XP 25, AU_WRIT_WOLF_PELTS "Wolf Pelts", AU_WRIT_WOLF_PELTS_1 4, AU_WRIT_WOLF_PELTS_1_TAG WOLF_PELTS_IT, AU_WRIT_WOLF_PELTS_1_WHAT "wolf pelts", AU_WRIT_WOLF_PELTS_BY ROLF, AU_WRIT_WOLF_PELTS_EACH 1, AU_WRIT_WOLF_PELTS_GOLD 20, AU_WRIT_WOLF_PELTS_HIGH 5, AU_WRIT_WOLF_PELTS_LOW 1, AU_WRIT_WOLF_PELTS_RANK 0, AU_WRIT_WOLF_PELTS_XP 40
+  module.jrl
+    Categories 0: Name "Goblins of the Old Crypt", Picture 65535, Priority 2, Tag GOBLINS_OF_THE_OLD
+      EntryList 0: ID 10, Text "Captain Rolf in Millbrook pays for this: kill ten goblins in the Old Crypt."
+      EntryList 1: ID 20, Text "It is done: kill ten goblins in the Old Crypt. Captain Rolf pays for it now."
+    Categories 1: Name "Wolf Pelts", Picture 65535, Priority 2, Tag WOLF_PELTS
+      EntryList 0: ID 10, Text "Captain Rolf in Millbrook pays for this: bring Captain Rolf four wolf pelts."
+      EntryList 1: ID 20, Text "It is done: bring Captain Rolf four wolf pelts. Captain Rolf pays for it now."
+    Categories 2: Name "The Way to the Old Crypt", Picture 65535, Priority 2, Tag WAY_TO_THE_OLD_CRYPT
+      EntryList 0: ID 10, Text "Captain Rolf in Millbrook pays for this: go to the Old Crypt."
+      EntryList 1: ID 20, Text "It is done: go to the Old Crypt. Captain Rolf pays for it now."
+    Categories 3: Name "Troll", Picture 65535, Priority 2, Tag TROLL
+      EntryList 0: ID 10, Text "Captain Rolf in Millbrook pays for this: kill the troll."
+      EntryList 1: ID 20, Text "It is done: kill the troll. Captain Rolf pays for it now."
+  oldcrypt.are: "Old Crypt", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, OnEnter au_writ, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 11 1, turned 2
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 14/0 14/0 6/0 0/0 0/3 0/1 0/0 0/2 0/2 0/2
+      | 14/1 33/1 33/0 33/3 15/3 3/3 7/1 14/0 14/0 14/0 6/0 0/2
+      | 6/2 14/2 24/1 33/2 14/3 0/3 14/1 33/2 33/1 33/0 14/3 0/2
+      | 0/0 0/3 6/2 14/2 6/3 0/3 6/2 14/2 14/2 14/2 8/3 0/3
+      | 0/0 0/0 0/0 0/1 0/3 0/1 0/0 0/3 0/1 0/3 3/2 0/3
+      | 0/2 0/3 0/3 0/1 0/2 0/1 0/1 0/3 0/0 0/1 8/1 6/0
+      | 0/3 0/2 0/3 0/0 0/0 0/3 0/3 0/0 0/1 0/2 14/1 14/3
+      | 0/3 0/3 0/0 0/0 0/3 0/2 0/0 0/1 0/2 0/3 14/1 14/3
+      | 0/1 0/2 0/1 0/2 0/3 0/3 0/0 0/0 0/3 0/3 7/2 6/3
+      | 0/3 0/0 0/1 0/3 0/1 0/3 0/1 0/1 0/1 0/3 3/0 0/2
+      | 0/3 0/3 0/2 0/3 0/0 0/0 0/1 0/0 0/1 0/3 3/2 39/2
+      | 0/1 0/3 0/2 0/1 0/3 0/3 0/2 0/3 0/1 0/2 2/0 2/1
+    lights: a is 4 14 3 3
+  oldcrypt.git
+    door nw_door_normal: at 115.0 19.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    encounter AU_AMBUSH_1: at 105.1 81.8
+      fields: Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin", MaxCreatures 3, OnEntered au_ambush, PlayerOnly 1, RecCreatures 3, Reset 1, ResetTime 300, Respawns -1, Tag AU_AMBUSH_1
+      CreatureList 1: Appearance 10, CR 0.25
+      Geometry 1: X 1.50, Y -2.50, Z 0.03
+      Geometry 2: X 1.50, Y 2.50, Z 0.03
+      Geometry 3: X -1.50, Y 2.50, Z 0.03
+      Geometry 4: X -1.50, Y -2.50, Z 0.03
+      SpawnPointList 1: Orientation -2.41, X 97.50, Y 90.36
+      SpawnPointList 2: Orientation -2.86, X 101.79, Y 93.21
+      SpawnPointList 3: Orientation -2.01, X 96.07, Y 86.07
+      VarTable: AU_MADE 1, AU_SAID "another ambush, goblins, for level 3, comes back after 5 minutes"
+    encounter AU_AMBUSH_1: at 105.1 81.8
+      fields: Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin Elite", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, Reset 1, ResetTime 300, Respawns -1, Tag AU_AMBUSH_1
+      CreatureList 1: Appearance 12, CR 3.00
+      Geometry 1: X 1.50, Y -2.50, Z 0.03
+      Geometry 2: X 1.50, Y 2.50, Z 0.03
+      Geometry 3: X -1.50, Y 2.50, Z 0.03
+      Geometry 4: X -1.50, Y -2.50, Z 0.03
+      SpawnPointList 2: Orientation -2.59, X 98.93, Y 91.79
+      VarTable: AU_MADE 1
+    encounter AU_AMBUSH_2: at 114.6 10.4
+      fields: Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 2: Wolf", MaxCreatures 3, OnEntered au_ambush, PlayerOnly 1, RecCreatures 3, Reset 1, ResetTime 600, Respawns -1, Tag AU_AMBUSH_2
+      CreatureList 1: Appearance 24, CR 1.00
+      Geometry 1: X -2.50, Y -6.25, Z 0.03
+      Geometry 2: X 2.50, Y -6.25, Z 0.03
+      Geometry 3: X 2.50, Y 6.25, Z 0.03
+      Geometry 4: X -2.50, Y 6.25, Z 0.03
+      SpawnPointList 1: Orientation -0.98, X 106.07, Y 4.64
+      SpawnPointList 2: Orientation -1.16, X 104.64, Y 6.07
+      SpawnPointList 3: Orientation -0.78, X 108.93, Y 4.64
+      VarTable: AU_MADE 1, AU_SAID "another ambush, three wolves, for level 3, comes back after 10 minutes"
+    encounter AU_AMBUSH_3: at 45.2 105.1
+      fields: Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 3: Troll", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, Reset 1, ResetTime 600, Respawns -1, Tag AU_AMBUSH_3
+      CreatureList 1: Appearance 26, CR 5.00
+      Geometry 1: X 1.90, Y 2.21, Z 0.03
+      Geometry 2: X -2.85, Y 0.63, Z 0.03
+      Geometry 3: X -1.90, Y -2.21, Z 0.03
+      Geometry 4: X 2.85, Y -0.63, Z 0.03
+      SpawnPointList 2: Orientation -0.16, X 43.21, Y 93.21
+      VarTable: AU_MADE 1, AU_SAID "another ambush, a troll, for level 3, comes back after 10 minutes"
+    placeable plc_bones: at 5.6 95.5, 0°
+    placeable plc_bones: at 5.6 114.5, 0°
+    placeable plc_bones: at 15.4 103.9, 323°
+    placeable plc_bones: at 31.9 92.6, 257°
+    placeable plc_bones: at 33.1 112.9, 84°
+    placeable plc_bones: at 69.4 98.9, 279°
+    placeable plc_bones: at 76.1 93.9, 257°
+    placeable plc_bones: at 86.6 101.6, 289°
+    placeable plc_bones: at 104.4 104.5, 0°
+    placeable plc_bones: at 111.1 57.4, 233°
+    placeable plc_bones: at 112.4 51.1, 187°
+    placeable plc_bones: at 114.4 35.5, 0°
+    placeable plc_bones: at 114.1 55.9, 181°
+    placeable plc_bones: at 114.4 64.5, 0°
+    placeable plc_candelabra: at 7.4 102.4, 0°
+    placeable plc_candelabra: at 7.4 107.6, 0°
+    placeable plc_candelabra: at 112.6 62.6, 0°
+    placeable plc_pileskulls: at 29.6 113.6, 337°
+    placeable plc_pileskulls: at 77.6 103.1, 153°
+    placeable plc_pileskulls: at 110.1 38.4, 40°
+    placeable plc_sarco2: at 10.9 101.9, 90°
+    placeable plc_sarco2: at 10.9 103.0, 90°
+    placeable plc_sarco2: at 10.9 107.0, 90°
+    placeable plc_sarco2: at 10.9 108.1, 90°
+    placeable plc_sarco2: at 14.3 101.9, 90°
+    placeable plc_sarco2: at 14.3 103.0, 90°
+    placeable plc_sarco2: at 14.3 107.0, 90°
+    placeable plc_sarco2: at 14.3 108.1, 90°
+    placeable plc_sarco2: at 17.7 101.9, 90°
+    placeable plc_sarco2: at 17.7 103.0, 90°
+    placeable plc_sarco2: at 17.7 107.0, 90°
+    placeable plc_sarco2: at 17.7 108.1, 90°
+    placeable plc_sarco2: at 21.1 101.9, 90°
+    placeable plc_sarco2: at 21.1 103.0, 90°
+    placeable plc_sarco2: at 21.1 107.0, 90°
+    placeable plc_sarco2: at 21.1 108.1, 90°
+    placeable plc_sarco2: at 24.5 101.9, 90°
+    placeable plc_sarco2: at 24.5 103.0, 90°
+    placeable plc_sarco2: at 24.5 107.0, 90°
+    placeable plc_sarco2: at 24.5 108.1, 90°
+    placeable plc_sarco2: at 27.9 101.9, 90°
+    placeable plc_sarco2: at 27.9 103.0, 90°
+    placeable plc_sarco2: at 27.9 107.0, 90°
+    placeable plc_sarco2: at 27.9 108.1, 90°
+    placeable plc_sarco2: at 31.3 101.9, 90°
+    placeable plc_sarco2: at 31.3 103.0, 90°
+    placeable plc_sarco2: at 31.3 107.0, 90°
+    placeable plc_sarco2: at 31.3 108.1, 90°
+    placeable plc_sarco2: at 34.7 101.9, 90°
+    placeable plc_sarco2: at 34.7 103.0, 90°
+    placeable plc_sarco2: at 34.7 107.0, 90°
+    placeable plc_sarco2: at 34.7 108.1, 90°
+    placeable plc_sarco2: at 38.1 101.9, 90°
+    placeable plc_sarco2: at 38.1 103.0, 90°
+    placeable plc_sarco2: at 38.1 107.0, 90°
+    placeable plc_sarco2: at 38.1 108.1, 90°
+    placeable plc_sarco2: at 41.5 101.9, 90°
+    placeable plc_sarco2: at 41.5 103.0, 90°
+    placeable plc_sarco2: at 41.5 107.0, 90°
+    placeable plc_sarco2: at 41.5 108.1, 90°
+    placeable plc_sarco2: at 70.9 91.9, 90°
+    placeable plc_sarco2: at 70.9 93.0, 90°
+    placeable plc_sarco2: at 70.9 97.0, 90°
+    placeable plc_sarco2: at 70.9 98.1, 90°
+    placeable plc_sarco2: at 74.3 91.9, 90°
+    placeable plc_sarco2: at 74.3 93.0, 90°
+    placeable plc_sarco2: at 74.3 97.0, 90°
+    placeable plc_sarco2: at 74.3 98.1, 90°
+    placeable plc_sarco2: at 77.7 91.9, 90°
+    placeable plc_sarco2: at 77.7 93.0, 90°
+    placeable plc_sarco2: at 77.7 97.0, 90°
+    placeable plc_sarco2: at 77.7 98.1, 90°
+    placeable plc_sarco2: at 81.1 91.9, 90°
+    placeable plc_sarco2: at 81.1 93.0, 90°
+    placeable plc_sarco2: at 81.1 97.0, 90°
+    placeable plc_sarco2: at 81.1 98.1, 90°
+    placeable plc_sarco2: at 84.5 91.9, 90°
+    placeable plc_sarco2: at 84.5 93.0, 90°
+    placeable plc_sarco2: at 84.5 97.0, 90°
+    placeable plc_sarco2: at 84.5 98.1, 90°
+    placeable plc_sarco2: at 87.9 91.9, 90°
+    placeable plc_sarco2: at 87.9 93.0, 90°
+    placeable plc_sarco2: at 87.9 97.0, 90°
+    placeable plc_sarco2: at 87.9 98.1, 90°
+    placeable plc_sarco2: at 91.3 91.9, 90°
+    placeable plc_sarco2: at 91.3 93.0, 90°
+    placeable plc_sarco2: at 91.3 97.0, 90°
+    placeable plc_sarco2: at 91.3 98.1, 90°
+    placeable plc_sarco2: at 94.7 91.9, 90°
+    placeable plc_sarco2: at 94.7 93.0, 90°
+    placeable plc_sarco2: at 94.7 97.0, 90°
+    placeable plc_sarco2: at 94.7 98.1, 90°
+    placeable plc_sarco2: at 98.1 91.9, 90°
+    placeable plc_sarco2: at 98.1 93.0, 90°
+    placeable plc_sarco2: at 98.1 97.0, 90°
+    placeable plc_sarco2: at 98.1 98.1, 90°
+    placeable plc_sarco2: at 101.5 91.9, 90°
+    placeable plc_sarco2: at 101.5 93.0, 90°
+    placeable plc_sarco2: at 101.5 97.0, 90°
+    placeable plc_sarco2: at 101.5 98.1, 90°
+    placeable plc_sarco2: at 108.0 38.6, 0°
+    placeable plc_sarco2: at 108.0 42.0, 0°
+    placeable plc_sarco2: at 108.0 45.4, 0°
+    placeable plc_sarco2: at 108.0 48.8, 0°
+    placeable plc_sarco2: at 108.0 52.2, 0°
+    placeable plc_sarco2: at 108.0 55.6, 0°
+    placeable plc_sarco2: at 108.0 59.0, 0°
+    placeable plc_sarco2: at 112.0 38.6, 0°
+    placeable plc_sarco2: at 112.0 42.0, 0°
+    placeable plc_sarco2: at 112.0 45.4, 0°
+    placeable plc_sarco2: at 112.0 48.8, 0°
+    placeable plc_sarco2: at 112.0 52.2, 0°
+    placeable plc_sarco2: at 112.0 55.6, 0°
+    placeable plc_sarco2: at 112.0 59.0, 0°
+    placeable plc_statue1: at 25.6 90.2, 90°
+    placeable plc_statue1: at 85.5 104.4, 0°
+    placeable plc_urn: at 15.0 95.3, 180°, 0.70 times as large
+    placeable plc_urn: at 24.8 114.7, 0°, 0.70 times as large
+    placeable plc_urn: at 35.0 85.3, 180°, 0.70 times as large
+    placeable plc_urn: at 44.7 94.5, 270°, 0.70 times as large
+    placeable plc_urn: at 44.7 110.8, 270°, 0.70 times as large
+    placeable plc_urn: at 83.2 104.7, 0°, 0.70 times as large
+    placeable plc_urn: at 84.2 104.7, 0°, 0.70 times as large
+    placeable plc_urn: at 86.5 104.7, 0°, 0.70 times as large
+    placeable plc_urn: at 104.7 94.5, 270°, 0.70 times as large
+    placeable plc_urn: at 104.7 96.8, 270°, 0.70 times as large
+    placeable plc_urn: at 109.0 64.7, 0°, 0.70 times as large
+    placeable plc_urn: at 111.2 64.7, 0°, 0.70 times as large
+    placeable plc_urn: at 111.8 35.3, 180°, 0.70 times as large
+    placeable plc_urn: at 114.7 50.0, 270°, 0.70 times as large
+    placeable plc_urn: at 114.7 51.2, 270°, 0.70 times as large
+    placeable x0_tomb: at 7.4 105.0, 90°
+    placeable x0_tomb: at 67.9 95.0, 90°
+    placeable x0_tomb: at 110.0 62.6, 0°
+    placeable x3_plc_statuec: at 5.6 104.8, 90°
+    placeable x3_plc_statuec: at 104.4 95.5, 270°
+    placeable x3_plc_statuec: at 110.5 35.6, 180°
+    placeable x3_plc_statuec: at 110.2 64.4, 0°
+    placeable x3_plc_torch003: at 5.4 106.0, 90°
+    placeable x3_plc_torch003: at 15.2 95.4, 180°
+    placeable x3_plc_torch003: at 35.0 85.4, 180°
+    placeable x3_plc_torch003: at 44.6 110.5, 270°
+    placeable x3_plc_torch003: at 47.2 105.6, 0°
+    placeable x3_plc_torch003: at 63.0 105.6, 0°
+    placeable x3_plc_torch003: at 65.4 95.2, 90°
+    placeable x3_plc_torch003: at 85.0 85.4, 180°
+    placeable x3_plc_torch003: at 86.8 104.6, 0°
+    placeable x3_plc_torch003: at 104.4 33.2, 90°
+    placeable x3_plc_torch003: at 104.4 67.2, 90°
+    placeable x3_plc_torch003: at 104.4 83.0, 90°
+    placeable x3_plc_torch003: at 105.4 49.8, 90°
+    placeable x3_plc_torch003: at 111.8 35.4, 180°
+    placeable x3_plc_torch003: at 114.6 50.2, 270°
+  q_t_goblin.utc: Appearance_Type 10, ChallengeRating 0.25, FactionID 1, FirstName "Goblin", Race 6, ScriptDeath au_writ, Tag t_goblin
+    VarTable: AU_WRIT_1 GOBLINS_OF_THE_OLD, AU_WRIT_1_PART 1
+  q_t_goblinelite.utc: Appearance_Type 12, ChallengeRating 3.00, FactionID 1, FirstName "Goblin Elite", Race 6, ScriptDeath au_writ, Tag t_goblinelite
+    VarTable: AU_WRIT_1 GOBLINS_OF_THE_OLD, AU_WRIT_1_PART 1
+  q_t_troll.utc: Appearance_Type 26, ChallengeRating 5.00, FactionID 1, FirstName "Troll", Race 6, ScriptDeath au_writ, Tag t_troll
+    VarTable: AU_WRIT_1 TROLL, AU_WRIT_1_PART 1
+  q_t_wolf.utc: Appearance_Type 24, ChallengeRating 1.00, FactionID 1, FirstName "Wolf", Race 6, Tag t_wolf
+    ItemList 1: Dropable 1, InventoryRes q_wolf_pelt
+  q_wolf_pelt.uti: BaseItem 20, DescIdentified "Wolf Pelt.", Identified 1, LocalizedName "Wolf Pelt", ModelPart1 1, Plot 1, StackSize 1, Tag WOLF_PELTS_IT
+    VarTable: AU_WRIT_1 WOLF_PELTS, AU_WRIT_1_PART 1
+  rolf_talk.dlg
+    | Halt! Who goes there?
+    |   you: Do you have any writs for me? (if au_writ_if by=ROLF)
+    |     I have writs for whoever wants to earn something. Which one is it? (if au_writ_if by=ROLF is=some)
+    |       you: I have killed ten goblins in the Old Crypt. (if au_writ_if by=ROLF is=ready writ=GOBLINS_OF_THE_OLD)
+    |         Well done. Here is what I promised. (do au_writ does=pays writ=GOBLINS_OF_THE_OLD)
+    |           you: Goodbye.
+    |       you: I have brought you four wolf pelts. (if au_writ_if by=ROLF is=ready writ=WOLF_PELTS)
+    |         Well done. Here is what I promised. (do au_writ does=pays writ=WOLF_PELTS)
+    |           you: Goodbye.
+    |       you: I have been to the Old Crypt. (if au_writ_if by=ROLF is=ready writ=WAY_TO_THE_OLD_CRYPT)
+    |         Well done. Here is what I promised. (do au_writ does=pays writ=WAY_TO_THE_OLD_CRYPT)
+    |           you: Goodbye.
+    |       you: I have killed the troll. (if au_writ_if by=ROLF is=ready writ=TROLL)
+    |         Well done. Here is what I promised. (do au_writ does=pays writ=TROLL)
+    |           you: Goodbye.
+    |       you: What is the writ "Goblins of the Old Crypt" about? (if au_writ_if by=ROLF is=free writ=GOBLINS_OF_THE_OLD)
+    |         Kill ten goblins in the Old Crypt. It pays <CUSTOM47110> gold. (if au_writ_if by=ROLF is=told writ=GOBLINS_OF_THE_OLD)
+    |           you: I will do it. (do au_writ does=takes writ=GOBLINS_OF_THE_OLD)
+    |             Good. Come back to me when it is done.
+    |           you: Not now.
+    |       you: What is the writ "Wolf Pelts" about? (if au_writ_if by=ROLF is=free writ=WOLF_PELTS)
+    |         Bring me four wolf pelts. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. (if au_writ_if by=ROLF is=told writ=WOLF_PELTS)
+    |           you: I will do it. (do au_writ does=takes writ=WOLF_PELTS)
+    |             Good. Come back to me when it is done.
+    |           you: Not now.
+    |       you: What is the writ "The Way to the Old Crypt" about? (if au_writ_if by=ROLF is=free writ=WAY_TO_THE_OLD_CRYPT)
+    |         Go to the Old Crypt. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. (if au_writ_if by=ROLF is=told writ=WAY_TO_THE_OLD_CRYPT)
+    |           you: I will do it. (do au_writ does=takes writ=WAY_TO_THE_OLD_CRYPT)
+    |             Good. Come back to me when it is done.
+    |           you: Not now.
+    |       you: What is the writ "Troll" about? (if au_writ_if by=ROLF is=free writ=TROLL)
+    |         Kill the troll. It pays <CUSTOM47110> gold, <CUSTOM47111> XP and a rare ring. (if au_writ_if by=ROLF is=told writ=TROLL)
+    |           you: I will do it. (do au_writ does=takes writ=TROLL)
+    |             Good. Come back to me when it is done.
+    |           you: Not now.
+    |       you: How far am I with "Goblins of the Old Crypt"? (if au_writ_if by=ROLF is=taken writ=GOBLINS_OF_THE_OLD)
+    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=GOBLINS_OF_THE_OLD)
+    |           you: I go on with it.
+    |           you: I give it up. (do au_writ does=drops writ=GOBLINS_OF_THE_OLD)
+    |             As you wish. Somebody else will do it.
+    |       you: How far am I with "Wolf Pelts"? (if au_writ_if by=ROLF is=taken writ=WOLF_PELTS)
+    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=WOLF_PELTS)
+    |           you: I go on with it.
+    |           you: I give it up. (do au_writ does=drops writ=WOLF_PELTS)
+    |             As you wish. Somebody else will do it.
+    |       you: How far am I with "The Way to the Old Crypt"? (if au_writ_if by=ROLF is=taken writ=WAY_TO_THE_OLD_CRYPT)
+    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=WAY_TO_THE_OLD_CRYPT)
+    |           you: I go on with it.
+    |           you: I give it up. (do au_writ does=drops writ=WAY_TO_THE_OLD_CRYPT)
+    |             As you wish. Somebody else will do it.
+    |       you: How far am I with "Troll"? (if au_writ_if by=ROLF is=taken writ=TROLL)
+    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=TROLL)
+    |           you: I go on with it.
+    |           you: I give it up. (do au_writ does=drops writ=TROLL)
+    |             As you wish. Somebody else will do it.
+    |       you: Is there nothing else? (if au_writ_if by=ROLF is=full)
+    |         No more writs for you today. Come back in <CUSTOM47113> hours. (if au_writ_if by=ROLF is=full)
+    |       you: What do you think of me?
+    |         To me you are a Recruit. <CUSTOM47114> more writs done, and you are a Trusted. (if au_writ_if by=ROLF is=rank rank=0)
+    |         To me you are a Trusted. <CUSTOM47114> more writs done, and you are a Captain. (if au_writ_if by=ROLF is=rank rank=1)
+    |         To me you are a Captain. There is nobody I trust more. (if au_writ_if by=ROLF is=rank rank=2)
+    |       you: Goodbye.
+    |     I have nothing for you now. Come back when you have seen more of the world.
+    |   you: A friend.
+  seven_hundred_st.uti: BaseItem 13, Cost 1130, DescIdentified "Dorthe Kettleby was blind and worked at night, so as not to be disturbed by people who wanted to help. This ring took seven hundred strokes. The neighbors counted, and nobody has found the trace of a single one. Dorthe stopped each night before the end and said that something was still missing. One morning the forge was swept and empty, and it lay on the anvil. In Rookery Hill they say that it was not finished, only needed.\n\nNobody has ever taken its owner by surprise, not even with a birthday cake.\n\n<cp¤þ>Rare</c>", Description "There is no mark of a hammer anywhere on it, nor of a mold. One feels looked at by it.", LocalizedName "<cp¤þ>Seven Hundred Strokes</c>", ModelPart1 1, StackSize 1, Tag SEVEN_HUNDRED_STROKES
+    PropertiesList 1: ChanceAppear 100, CostTable 5, CostValue 4, Param1 255, PropertyName 52, Subtype 17
+    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40, Subtype 11
+    PropertiesList 3: ChanceAppear 100, CostTable 5, CostValue 1, Param1 255, PropertyName 52, Subtype 6
+    VarTable: AU_LEVEL 3, AU_RARE_TALE smith, AU_RARE_THEME eye, AU_RARITY 3, AU_RARITY_NAME Rare
+  the_kings_excuse.uti: BaseItem 13, Cost 1130, DescIdentified "Zenobie Pepperell wore the crown of Ryecombe for one afternoon. It was a mistake about a birthmark, and it was cleared up by supper, but this ring had been handed over with great ceremony and nobody dared to ask for it back. Zenobie ran a bakery after that, and kept it next to the flour. Two real kings have come by since to buy it. Both left with bread.\n\nNo dish has ever been poisoned at a table where its owner sat.\n\n<cp¤þ>Rare</c>", Description "A crest was worked into it once. Somebody has turned it into a daisy. Flies do not settle on it.", LocalizedName "<cp¤þ>The King's Excuse</c>", ModelPart1 1, StackSize 1, Tag THE_KING_S_EXCUSE
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40, Subtype 13
+    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 2
+    PropertiesList 3: ChanceAppear 100, Param1 255, PropertyName 83
+    VarTable: AU_LEVEL 3, AU_RARE_TALE king, AU_RARE_THEME venom, AU_RARITY 3, AU_RARITY_NAME Rare
+  windloop.uti: BaseItem 13, Cost 1130, DescIdentified "The flood took Barley Cross in one night, and brought one thing back: this ring, in the fork of a tree, at the height of a church tower. It had belonged to Yestin Longacre, who had been laughed at for building a boat. The new town stands on the hill. Once a year it is carried down to the river and shown to the water, and so far the water has looked away.\n\nDust has never been found on it.\n\n<cp¤þ>Rare</c>", Description "Water runs off it at once, as if it were in a hurry. There is a slight draft around it, from nowhere.", LocalizedName "<cp¤þ>Windloop</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 1
+    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 41, Subtype 3
+    VarTable: AU_LEVEL 3, AU_RARE_TALE river, AU_RARE_THEME wind, AU_RARITY 3, AU_RARITY_NAME Rare

@@ -872,7 +872,7 @@ class OnPaper(unittest.TestCase):
                 module.close()
                 aurora_mcp.session = None  # as the real one does
 
-            def opens(copy):
+            def opens(copy, had=None):
                 aurora_mcp.session = module
                 module.open()
                 return "It is open."
@@ -1066,7 +1066,11 @@ class OnPaper(unittest.TestCase):
                 answer = real(name, values, where)
                 aurora_mcp.hold.begin()
                 return answer
-            with mock.patch.object(aurora_mcp, "made_so", stops), mock.patch.object(aurora_mcp, "at_once", lambda *given: (0, [])), mock.patch.object(aurora_mcp, "ends_here", side_effect=aurora_mcp.Halted("The user stopped you.")), \
+
+            def ends():
+                if aurora_mcp.hold.on:  # as in a call of an agent. Before the user stops it, the step asks for the open module
+                    raise aurora_mcp.Halted("The user stopped you.")
+            with mock.patch.object(aurora_mcp, "made_so", stops), mock.patch.object(aurora_mcp, "at_once", lambda *given: (0, [])), mock.patch.object(aurora_mcp, "ends_here", ends), \
                     mock.patch.object(aurora_mcp, "ended_at", float("-inf")):
                 text = words_of(aurora_mcp.make_it.__wrapped__(number=1, user_said="yes") if hasattr(aurora_mcp.make_it, "__wrapped__") else [aurora_mcp.make_it(number=1, user_said="yes")])
             self.assertIn("It is in on_paper.mod", text)

@@ -5,12 +5,14 @@ call: sculpt(name="a hall with an oak chest with a gold cross on top")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
 accepted: after update 287, 2026-12-26, b7a578bc: the first one
 accepted: after update 288, 2026-12-26, 4e31dfe1: the hall has a room now, for nothing is put into a wall any more
+accepted: after update 383, 2026-12-27, a37be27d: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
+accepted: after update 383, 2026-12-27, da57e727: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
-  - 2: Floor, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
   - Exit 1 at tile (4, 3), turned 2x
   - Doors: in 1 doorways
   - Every room can be reached on foot.
@@ -23,7 +25,7 @@ said 2
   - - body: 1.00 x 0.60 x 0.70 m, its middle at x 0.00, y 0.00, from z 0.00 to 0.70, oak
   - - cross: 0.32 x 0.06 x 0.50 m, its middle at x 0.00, y 0.00, from z 0.70 to 1.20, gold
   - IT IS BROUGHT INTO Hall, nothing more to do for it: Placed in hall and saved, nothing more to do: OK: placeable Oak Chest at (25, 21.8) m.
-  - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 1.20 m, sculpted in 2 steps. Size 1.00 x 0.60 x 1.20 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 210, blueprint oak_chest, container.
+  - Made 'Oak Chest', blueprint oak_chest, a container, 1.00 x 0.60 x 1.20 m, sculpted in 2 steps. Size 1.00 x 0.60 x 1.20 m (wide, deep, tall), 24 triangles. People walk around it. placeables.2da row 222, blueprint oak_chest, container.
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
   - To change it: sculpt with name='Oak Chest' and new steps, then make_thing("sculpted Oak Chest") again.
   - Tell the user in one or two sentences what it is. A change that the user asks for: name='Oak Chest' and only the new steps.
@@ -45,7 +47,7 @@ module
     placeable oak_chest: at 25.0 21.8, 0°
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00
     Mod_HakList: my_things
-  oak_chest.utp: Appearance 210, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
+  oak_chest.utp: Appearance 222, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1
 hak my_things
   oak_chest.dds: 1024 x 1024
     | #7e5832 #7c5631 #7f5932 #7a5430
@@ -56,5 +58,5 @@ hak my_things
     pictures: oak_chest 24 triangles
     movements: damage 0.20 s, dead 0.03 s, default 0.03 s, die 0.25 s
   oak_chest.pwk: 2 triangles, 1.00 x 0.60 x 0.00 m, ground 7 2 triangles
-  placeables.2da: 211 rows
-    row 210, new: Label "Oak Chest", ModelName oak_chest
+  placeables.2da: 223 rows
+    row 222, new: Label "Oak Chest", ModelName oak_chest

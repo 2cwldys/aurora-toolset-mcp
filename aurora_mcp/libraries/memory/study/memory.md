@@ -37,6 +37,16 @@ It answers *"Kept for this module, also for later talks"*, and `story()` then sh
 ### 3. Read the file yourself
 It lies at `workspace/projects/NAME.md`. You may change it, delete it, or write notes of your own into it: the agent finds those too.
 
+```
+### 2026-12-26 18:12 "an old mine with goblins, a chest and two traps"
+- Old Mine, a new area: an old mine with three chambers
+- traps, in Old Mine: two traps before the last chamber
+- loot, in Old Mine: fill the chest for level 5
+- a shop, in Smithy: Hilda sells weapons and armor
+```
+
+Traps, loot, a shop or an ambush stand there by their everyday names, so *"what did we do about the traps?"* finds them.
+
 ## When it goes wrong
 
 - **The story is empty.** Nothing is written down of what was only shown to you, only of what was made.

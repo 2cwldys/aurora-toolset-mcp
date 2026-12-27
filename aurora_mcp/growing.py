@@ -10,6 +10,7 @@ import zlib
 
 from nwn import gff
 
+import gfftree
 from land import AROUND, SIDE_NAMES, SIDES, edge, shape
 from module_check import LISTS, load_gff
 from terrain import TILE, buildings
@@ -270,7 +271,7 @@ def moved(git, east, north, wide, deep):
 
 def written(root, kind):
     out = io.BytesIO()
-    gff.write(out, root, kind)
+    gfftree.write(out, root, kind)
     return out.getvalue()
 
 

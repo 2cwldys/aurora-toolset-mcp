@@ -1,8 +1,10 @@
 // A plan of places, each with the picture of what lies there, such as what somebody has on, laid out as in the game. Python says what lies where and what there is to tell of it (scenes.PLANS).
 // In a wide window they stand around the figure with their names, else the plan is small beside it: look.css decides. A click tells it at once, and the stage shows that thing alone. The plan stays meanwhile, and leads back.
+import { put } from './colored.js';
+
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
-  if (text !== undefined) made.textContent = text;
+  if (text !== undefined) put(made, text);
   return made;
 }
 

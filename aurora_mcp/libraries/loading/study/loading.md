@@ -16,6 +16,7 @@ While an area loads, players see a picture. Without a word it is one of the game
 | *"A loading screen for the Royal Hall"* | A view of the largest room with people |
 | *"Of the throne, with its name"* | It looks at the throne, the name stands in it in the game's letters |
 | *"Closer, and darker"* | Nearer to what matters, less light |
+| *"By night"*, *"at dusk"* | Outside: the same place in the moonlight, or in the last sun |
 | *"In black and white, without people"* | The hall alone, gray |
 | *"Like an old painting"*, *"sepia"* | A different look |
 | *"Give me the game's own again"* | Back to one of the game's pictures |
@@ -43,6 +44,17 @@ loading_screen("Royal Hall", how="black and white, without people")
 <img src="../../../../docs/images/loading_bw.webp" alt="The same throne hall in black and white with nobody in it" width="100%">
 </div>
 
+Outside, the time of day counts, too. Say it as well for a place where it is always day in the game:
+
+```python
+loading_screen("Mill Village", how="by night")
+```
+
+<div align="center">
+<img src="../../../../docs/images/loading_night.webp" alt="Three loading screens of one village with a windmill among trees: by day under a blue sky, at dusk under a violet one, and by night, dark and blue" width="100%">
+<br><sub>By day, at dusk and by night.</sub>
+</div>
+
 Called again, it takes the place of the one before: there is one for each area. It is three times as wide as high.
 
 ### 4. Your own picture, or the game's
@@ -51,7 +63,7 @@ Called again, it takes the place of the one before: there is one for each area. 
 ## When it goes wrong
 
 - **It shows an old state.** While a wish is only shown, the picture is painted anew as things come into the area. After it is made, nothing paints it again by itself: `story()` says which area looks different now, with the call that renews it.
-- **"By night" looks like day.** On a village outside, asking for night changed little or nothing on the preview. Ask for *"darker"*.
+- **"By night" changes nothing.** Inside, the candles burn at any hour. Ask for *"darker"*.
 - **Enemies are not in the picture.** They are left out, or the picture would give them away. *"With the monsters"* shows them.
 - **The hak grows.** Each screen is about three quarters of a megabyte that players load. In a large module paint only the places that matter.
 

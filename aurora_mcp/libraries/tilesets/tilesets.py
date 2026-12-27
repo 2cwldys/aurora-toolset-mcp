@@ -12,6 +12,7 @@ import content
 import modelbook
 import modelbox
 import outside
+import ownlooks
 import tilebook
 import turns
 
@@ -57,12 +58,13 @@ def indoors(design):
 
 
 def make(design, files, repair=True):
-    """-> (folder of the tileset, its .hak, what the checks said)"""
-    sources, said = {name: str(allowed.opened(source)) for name, source in (files or {}).items()}, []
+    """-> (folder of the tileset, its .hak, what the checks said, its own pictures: [(where, picture, is it on the ground)])"""
+    sources = {name: source if ownlooks.OF_GAME.fullmatch(str(source).strip()) else str(allowed.opened(source)) for name, source in (files or {}).items()}
     for path in allowed.named_in(design):
         allowed.opened(path)
     allowed.TEMP.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="tileset_", dir=allowed.TEMP) as folder:
+        design, sources, said, seen = ownlooks.dressed(design, sources, folder)
         for n, (name, source) in enumerate(sources.items()):
             if source.lower().endswith((".glb", ".gltf")):
                 target = Path(folder) / f"{n}.glb"
@@ -75,7 +77,7 @@ def make(design, files, repair=True):
         path.write_text(json.dumps({"design": design, "files": {key: name(source) for key, source in sources.items()}}), encoding="utf-8")
         saved = json.loads(run("save", name(path)).splitlines()[-1])
     run("build", saved["prefix"], "--fast")
-    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"]), *filter(None, [compared(HOME / "tilesets" / saved["id"])])])
+    return HOME / "tilesets" / saved["id"], EXPORT / f"{saved['hak']}.hak", "\n".join([*said, run("verify", saved["prefix"]), *filter(None, [compared(HOME / "tilesets" / saved["id"])])]), seen
 
 
 def compared(folder):

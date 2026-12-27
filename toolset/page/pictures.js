@@ -1,0 +1,137 @@
+// Small pictures beside the rows of the palettes, so that one sees which of five barrels it is. The game has none, so each is taken here, of the very model that will stand in the area. Only what is on
+// the screen gets one, one after the other, and a step in the module goes first
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/loaders/GLTFLoader.js';
+import { Model, material } from '../view/model.js';
+import { placed } from '../view/world.js';
+import { element } from './small.js';
+
+const DOTS = 96; // each way, for screens that show three where others show one
+const AWAY = -1000; // no lamp of the area that is shown reaches so far
+const [SIDE, ABOVE, HIGH] = [30, 17, 38].map(THREE.MathUtils.degToRad); // from there one sees what it is, and how deep it is. The ground is seen from higher up
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+export class Pictures {
+  /** look(key) -> what stands there, as in a scene. busy(): whether a step is at work */
+  constructor(list, look, busy) {
+    Object.assign(this, { list, look, busy, known: new Map(), wanted: new Set(), at: false });
+    this.eye = new IntersectionObserver((those) => {
+      for (const { target, isIntersecting } of those) if (isIntersecting) this.wanted.add(target); else this.wanted.delete(target);
+      this.work();
+    }, { root: list, rootMargin: '100px 0px' });
+  }
+
+  /** The rows are new ones. those: {row: the key of what it shows} */
+  over(those) {
+    this.eye.disconnect();
+    this.wanted.clear();
+    this.those = those;
+    for (const [row, key] of those) if (this.known.has(key)) this.put(row); else this.eye.observe(row);
+  }
+
+  /** What was changed looks different now */
+  forget(keys) {
+    for (const key of keys) this.known.delete(key);
+  }
+
+  put(row) {
+    const seen = this.known.get(this.those.get(row));
+    if (seen) row.querySelector('.sign, .small')?.replaceWith(seen);
+  }
+
+  async work() {
+    if (this.at) return;
+    this.at = true;
+    while (this.wanted.size) {
+      if (this.busy() || document.hidden) { await wait(150); continue; }
+      const [row] = this.wanted;
+      const key = this.those.get(row);
+      if (!this.known.has(key)) this.known.set(key, await this.take(key).catch(() => null)); // without one its sign stays
+      this.wanted.delete(row);
+      if (row.isConnected) this.put(row);
+    }
+    this.at = false;
+  }
+
+  /** -> a picture of it, or null if there is nothing to be seen of it */
+  async take(key) {
+    const those = await this.look(key);
+    const [thing] = those;
+    if (!thing) return null;
+    const made = element('canvas', undefined, { width: DOTS, height: DOTS, className: 'small' });
+    const pen = made.getContext('2d');
+    if (thing.card) {
+      const flat = Object.assign(new Image(), { src: `pictures/${thing.card}` });
+      await flat.decode();
+      const by = Math.min(DOTS / flat.width, DOTS / flat.height);
+      pen.drawImage(flat, (DOTS - flat.width * by) / 2, (DOTS - flat.height * by) / 2, flat.width * by, flat.height * by);
+      return made;
+    }
+    this.loader ??= new GLTFLoader(); // one of its own: what was looked at in passing isn't kept in the memory, as the models of an area are
+    if (key.startsWith('put:ground/')) return this.land(those, pen, made);
+    const { scene, animations } = await this.loader.loadAsync(thing.model);
+    scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
+    const model = new Model(scene, animations);
+    if (thing.start) { model.play(thing.start); model.update(0); } // people stand as they do in the game
+    placed(model.root, { ...thing, at: [AWAY, 0, 0] });
+    pen.drawImage(this.taken(model.root, thing, key.startsWith('put:item/')), 0, 0);
+    model.gone();
+    const dots = pen.getImageData(0, 0, DOTS, DOTS).data;
+    const seen = dots.some((dot, n) => n % 4 === 3 && dot > 60); // some things of the game are there to be used and not to be seen
+    scene.traverse(({ geometry, material: its }) => { geometry?.dispose(); its?.map?.dispose(); its?.dispose?.(); });
+    return seen ? made : null;
+  }
+
+  /** A piece of the ground, or a building of many tiles */
+  async land(those, pen, made) {
+    const all = new THREE.Group();
+    for (const one of those) {
+      const { scene } = await this.loader.loadAsync(one.model);
+      scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
+      placed(scene, { ...one, at: [one.at[0] + AWAY, one.at[1], one.at[2]] });
+      all.add(scene);
+    }
+    pen.drawImage(this.taken(all, {}, false, HIGH), 0, 0);
+    all.removeFromParent();
+    all.traverse(({ geometry, material: its }) => { geometry?.dispose(); its?.map?.dispose(); its?.dispose?.(); });
+    return pen.getImageData(0, 0, DOTS, DOTS).data.some((dot, n) => n % 4 !== 3 && dot > 40) ? made : null; // solid rock is nothing but black
+  }
+
+  /** small: something one takes, and not somebody who wears it. above: from how high up it is seen */
+  taken(root, { looks = 180, start }, small, above = ABOVE) {
+    if (!this.camera) {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      Object.assign(this.renderer, { outputColorSpace: THREE.LinearSRGBColorSpace, toneMapping: THREE.NoToneMapping });
+      this.renderer.setSize(DOTS, DOTS, false);
+      this.camera = new THREE.PerspectiveCamera(20, 1, 0.01, 1000);
+      this.scene = new THREE.Scene();
+      this.sun = new THREE.DirectionalLight(0xffffff, Math.PI * 0.75);
+      this.scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.75), this.sun, this.sun.target);
+    }
+    const { camera, scene, sun, renderer } = this;
+    scene.add(root);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root, true);
+    const { x: wide, y: high, z: deep } = box.getSize(new THREE.Vector3());
+    const thin = high > 2.2 * Math.max(wide, deep);
+    if (thin && start) box.min.y += high * 0.42; // people are known by their head and what they wear
+    const middle = box.getCenter(new THREE.Vector3());
+    const front = THREE.MathUtils.degToRad(looks) + SIDE; // counterclockwise from north, and north is -z
+    const way = new THREE.Vector3(-Math.sin(front) * Math.cos(above), Math.sin(above), -Math.cos(front) * Math.cos(above));
+    camera.position.copy(middle).add(way);
+    camera.lookAt(middle);
+    if (small && !start && Math.max(wide, high, deep) > 2.2 * [wide, high, deep].sort((a, b) => a - b)[1]) camera.rotateZ(Math.PI / 4); // a blade lies across the picture
+    camera.updateMatrixWorld();
+    const back = camera.quaternion.clone().invert();
+    let far = 0.1; // until all corners are in the picture
+    for (let n = 0; n < 8; n += 1) {
+      const corner = new THREE.Vector3(n & 1 ? box.max.x : box.min.x, n & 2 ? box.max.y : box.min.y, n & 4 ? box.max.z : box.min.z).sub(middle).applyQuaternion(back);
+      far = Math.max(far, Math.max(Math.abs(corner.x), Math.abs(corner.y)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) + corner.z);
+    }
+    camera.position.copy(middle).addScaledVector(way, far * 1.02);
+    sun.position.copy(middle).add(new THREE.Vector3().copy(way).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.7).setY(1.1));
+    sun.target.position.copy(middle);
+    renderer.render(scene, camera);
+    return renderer.domElement;
+  }
+}

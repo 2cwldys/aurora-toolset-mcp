@@ -6,6 +6,7 @@ from mcp.server.mcpserver import Image
 
 import hakbox
 import hardplaces
+import ownlooks
 import tilebook
 import tilemix
 import tilesense
@@ -68,7 +69,7 @@ def change_tileset(base: str, hak: str, add: list[Added] | None = None, hide: li
 
 @here.tool(looks=True)
 def study_places(tileset: str, place: str | None = None, wide: int = 1, front: int = 0, behind: int = 0):
-    """The difficult places of a tileset, to set a building into with build_into: in a cliff, against a castle or city wall, at or in the water, over a road or bridge.
+    """The difficult places of a tileset, for build_into: in a cliff, against a castle or city wall, at or in the water, over a road or bridge.
     Without place: every kind it has. With place, such as "cliff", "Goodcastle", "Water beside Grass" or the number of a tile: its heights, its steep face or wall,
     and a .glb of it to model the building around in Blender.
 
@@ -128,10 +129,10 @@ def make_tileset(design: dict[str, Any], files: dict[str, str] | None = None, re
     What you leave out of design comes from a neutral starter, or from the tileset with the same prefix if you change one. Example: {"name": "Red Desert",
     "description": "Sand and ruins", "interior": false, "floorSurface": "Sand", "features": [{"name": "House", "strref": 63344, "size": [1, 1], "parts":
     [{"shape": "model", "file": "art/house.glb"}], "doors": [{"part": 0, "side": "S"}]}]}. Faults of the models are repaired, and materials called game:NAME
-    work here, too."""
-    folder, hak, checks = tilesets.make(design, files, repair)
+    work here, too. So do pictures for the ground and the walls: "textures": {"floor": "cobbles.png", "wall": "game:tcn01_brick03"}, without a seam."""
+    folder, hak, checks, own = tilesets.make(design, files, repair)
     return [f"Made {hak.stem} (tileset {folder.name[:5]}), {hak}\n{checks}\n{'Then' if bench.hurried() else 'Look at the pictures, then'} use_tileset({hak.stem!r}).",
-            *(() if bench.hurried() else (Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder)))]
+            *(() if bench.hurried() else [*([bench.picture(ownlooks.sheet(own))] if own else []), *(Image(data=path.read_bytes(), format="jpeg") for path in tilesets.pictures(folder))])]
 
 
 @here.tool(whole=True, doing="Puts the tileset {name} into the module")

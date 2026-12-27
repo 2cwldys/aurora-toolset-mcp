@@ -56,6 +56,27 @@ def world():
     return paper.World({"tmead.set": MEADOW.encode(), **paper.prints("placeable", {"plc_well": "Well"}), **paper.prints("waypoint", {"nw_waypoint001": "Waypoint"})})
 
 
+# The toolset shows a blueprint in the folder with its PaletteID, and one with the number of no folder nowhere. These are the numbers of the game's own palettes (palette.folders tells what each is called)
+FOLDERS = {"utc": range(5, 51), "utd": range(5, 10), "ute": range(5, 10), "uti": {*range(5, 65)} - {25}, "utm": (5,), "utp": range(5, 23), "uts": (*range(5, 9), 12, 13), "utt": (5, 6, *range(11, 17)), "utw": (5,)}
+# {BaseItem: the folders with the game's own things of that kind}. It has no key (65) of its own: that lies in Miscellaneous > Other, or among the plot items
+LIE = {0: (38, 59), 1: (36, 54, 59), 2: (31, 54, 59), 3: (33, 59), 4: (40, 59), 5: (41, 59), 6: (43, 59), 7: (43, 59), 8: (44, 59), 9: (42,), 10: (51,), 11: (45, 59), 12: (46,), 13: (35, 59), 14: (10,), 15: (23,), 16: (5, 6, 7, 8, 58),
+       17: (9,), 18: (31, 32, 59), 19: (21, 54), 20: (27,), 21: (16, 54), 22: (34, 54), 24: (23, 53, 54, 57, 64), 25: (28,), 26: (15,), 27: (29,), 28: (39, 59), 29: (23, 53, 54), 31: (52,), 32: (46,), 33: (46,), 34: (23,), 35: (40,),
+       36: (19, 53, 54), 37: (41,), 38: (30,), 39: (20,), 40: (47,), 41: (37,), 42: (47,), 44: (48,), 45: (49, 59), 46: (50, 53), 47: (61,), 49: (24,), 50: (46,), 51: (37,), 52: (22, 54), 53: (37, 59), 55: (51, 59), 56: (11,),
+       57: (12, 58, 59), 58: (51, 54, 59), 59: (52, 59), 60: (47,), 61: (62,), 62: (23,), 63: (52,), 64: (20,), 65: (23, 54), 66: (23, 53), 74: (54, 60), 75: (26,), 76: (23,), 77: (54, 57), 78: (17,), 79: (23, 54), 80: (18, 54),
+       81: (52,), 82: (23,), 94: (23,), 95: (51,), 108: (30, 59), 111: (47,)}
+MADE_UP = {("utc", 3)}  # test_smallgame.py: the one folder of its creatures
+
+
+def lost(digest):
+    """[(file, number)] of the blueprints in a kept result that nobody finds where such things lie"""
+    out = []
+    for part in re.split(r"\n(?=  \S)", digest):
+        name, number, base = re.match(r"\s*(\S+\.(ut[a-z]))\b", part), re.search(r"\b(?:Palette)?ID (\d+)", part), re.search(r"\bBaseItem (\d+)", part)
+        if name and number and (name[2], int(number[1])) not in MADE_UP and int(number[1]) not in (LIE.get(int(base[1]), FOLDERS["uti"]) if base else FOLDERS.get(name[2], ())):
+            out.append((name[1], int(number[1])))
+    return out
+
+
 def ask(module, call):
     tool, values = kept.meant(call)
     return "\n".join(map(str, module.call(tool, **values)))
@@ -90,6 +111,13 @@ class Results(unittest.TestCase):
             missing = kept.lacks(name, every)
             self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
 
+    def test_each_blueprint_lies_where_one_looks_for_it(self):
+        """In a folder that there is, and among things of its kind: a key among the bullets is found by nobody, and no other check says so"""
+        self.assertEqual({(case.name, *one) for case in kept.cases() for one in lost(case.digest)}, set(), "the PaletteID is that of another folder. palette.folders(kind, {}) tells their names")
+        for text, said in (("  key.uti: BaseItem 65, PaletteID 29, Plot 1", [("key.uti", 29)]), ("  key.uti: BaseItem 65, PaletteID 23", []), ("  body.utp:\n    fields: Appearance 110, PaletteID 1", [("body.utp", 1)]),
+                           ("  shop.utm: ID 5, ResRef \"shop\"", []), ("  shop.utm: ID 6", [("shop.utm", 6)]), ("  a.utc: Str 8\n  b.utc: PaletteID 60", [("b.utc", 60)]), ("  guard.utc: Str 8", [])):
+            self.assertEqual(lost(f"module\n{text}"), said, text)
+
     def test_a_process_of_its_own_makes_the_same(self):
         case, = kept.cases(["engine/meadow"])
         self.assertEqual(kept.differences(case, kept.elsewhere(case)), [])
@@ -103,7 +131,8 @@ class OnPaper(unittest.TestCase):
             self.assertIn("green.git", module.files())
             self.assertRegex(ask(module, "inspect_module()"), r"new green\.are.*\n1 areas")
             for call, why in (('place(area="Green", things=[{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}])', "No placeable is called 'Dragon'"),
-                              ('write_script(name="hello", code="void main() {}")', "in a window of the toolset .*, and a module on paper has none")):
+                              ('write_script(name="hello", code="void main() {}")', r"The game here has no nwscript\.nss, so no script can be compiled in it"),
+                              ('press_button(text="OK")', r"^This is done in a window of the toolset \(press_button\), and a module on paper has none\. Nothing was done\.")):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
 
@@ -112,12 +141,12 @@ class OnPaper(unittest.TestCase):
         beast = lambda name: paper.prints("creature", {"my_beast": name})["my_beast.utc"]
         make = lambda name: aurora_mcp.into_hak("zz_beasts", {"my_beast.mdl": b"a model"}, [f"Made {name}."], blueprints={"my_beast.utc": beast(name)})
         named = lambda files: next(iter(module_check.load_gff(files["my_beast.utc"])[0]["FirstName"].entries.values()))
-        with paper.opened(world()) as module:
+        with paper.opened(test_smallgame.world()) as module:
             self.assertRegex(make("Beast"), r"^Made Beast\.\n.*zz_beasts\.hak is now one of the haks of the module")
             hak = hakbox.hak_path("zz_beasts")
             self.assertEqual(([*hakbox.contents(hak)], named(module.files())), (["my_beast.mdl"], "Beast"))
-            with self.assertRaisesRegex(ToolError, "my_beast would be changed in a window of the toolset"):  # so it is among those that can be changed
-                ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            self.assertEqual(module.check.fields("my_beast.utc")["Tag"], "BEAST")  # so it is among those that can be changed
             hakbox.write("zz_beasts", {"my_beast.utc": beast("Beast")})  # made before that, so its blueprint lies in the hak. The game would take it when a script brings one in
             make("Larger Beast")
             self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)
@@ -210,7 +239,7 @@ class OnPaper(unittest.TestCase):
         """Some tools read the file of the module, such as the one that prepares a server"""
         with paper.opened(world()) as module:
             ask(module, GREEN)
-            self.assertIn("green.are", paper.read_module(module.module))
+            self.assertIn("green.are", module_check.read_module(module.module))
 
     def test_what_lies_beside_the_server_is_what_the_world_says(self):
         """What somebody fetched on this computer isn't there on another one. In a made-up game it is only there if that says so"""
@@ -307,7 +336,7 @@ class OnPaper(unittest.TestCase):
         with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
             self.assertEqual(turns.game(), "nwmain.exe")
             with paper.opened(world()):
-                self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
+                self.assertEqual((turns.game(), browser.in_the_way(), turns.others(turns.CARD)), ("", "", []))
             self.assertEqual(turns.game(), "nwmain.exe")
 
     def test_a_program_beside_the_server_has_a_stand_in(self):
@@ -397,6 +426,14 @@ class Digests(unittest.TestCase):
         self.assertNotEqual(signed, print_)
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
+
+    def test_which_version_made_a_module_is_no_result(self):
+        """It holds the number of the update and the day, so no result of a tool that changes the module itself could be kept"""
+        mark = gff.Struct(0, Name=gff.CExoString("aurora_mcp"), Type=gff.Dword(3), Value=gff.CExoString(f"{footprint.SIGN.decode()}, update 74 | 2026-12-25"))
+        year = gff.Struct(0, Name=gff.CExoString("Year"), Type=gff.Dword(1), Value=gff.Int(1372))
+        for table, said in (([mark, year], ["  VarTable: Year 1372"]), ([mark], [])):
+            info = packed(gff.Struct(0xFFFFFFFF, Mod_Tag=gff.CExoString("KEEP"), VarTable=gff.List(table)), FileMagic(b"IFO "))
+            self.assertEqual(self.told("module.ifo", info)[1:], said)
 
     def test_who_wears_the_same_in_other_colors_is_told(self):
         """Eight villagers had eight outfits, and their kept result said nothing about the clothes of the men: each was a copy of the first coat by its name"""
@@ -593,12 +630,12 @@ class Keeping(unittest.TestCase):
 
     def test_what_the_user_said_comes_along(self):
         """And what is told of it while all of it is only shown belongs to the result"""
-        bells = lambda one, files, areas: (demands.MISSING, "")
+        bells = lambda one, files, areas: (demands.MISSING, "") if one.words == "a bell" else (demands.THERE, "")  # the meadow is a wish, too
         with mock.patch.multiple(demands, HEARS=(lambda wish, so_far: [demands.Demand("a bell", "thing", how="ring(area=\"AREA\")")],), CHECKS=(bells,)):
             case = self.new(shown_first=True, user="a meadow with a bell")
             self.assertIn("\nuser: a meadow with a bell\n", case.path.read_text("utf-8"))
             self.assertEqual(case.user, kept.read(case.path).user)
-            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: 0 of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
+            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: \d of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
         self.assertEqual(aurora_mcp.told_along(None), ("", ""))  # and is gone afterwards
 
     def drawing(self, here=True, **other):

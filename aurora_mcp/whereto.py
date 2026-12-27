@@ -14,6 +14,9 @@ COUNTS = r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|a 
 LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|those)|and|then|also|please|put|placed?|stands?|standing|sitting|waiting|there|should|who|which|that|is|are|be))+[\s,]*$|[\s,]+$"
 THEY = r"him|her|it|them|that one|this one"
 THERE = "(what stands there)"  # as next_to: whatever is at x, y
+GREEN = (r"(?:(?:village|town|common) green|village common|(?<=\bthe )green)(?=\s*(?:$|[,.;:!?\0]|(?:and|with|near|next|beside|by|at|in|on|under|before|behind|between|from|to|around|who|that|which|while|when|all|"
+         r"until|every|each|together|then|is|are|by day|by night)\b))")  # the open middle of a village, but not "the green dress", and nobody "in green"
+IS_GREEN = re.compile(r"(?:the )?(?:(?:(?:village|town|common) )?green|village common)", re.I)  # the same as all that is said
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
@@ -62,6 +65,12 @@ def no_area(name, shown):
     """What to say if no area is called so: which there are, and how it is made if it shall be a new one"""
     there = ", ".join(f"{seen or code} ({code})" for code, seen in shown.items())
     return f"No area is called {name!r}" + (f". There are: {there[:600]}. If it shall be a new one: " if there else ", for there is none yet. Make it first: ") + f"new_area(name={name!r})"
+
+
+def is_title(words):
+    """Whether these words can only be the name of something: "The Salt Lantern", "Old Crypt". "A salt lantern" and "Lantern" say what it is. "Oak Chest", too, but that is found before anybody asks here"""
+    those = words.split()
+    return len(those) > 1 and not re.search(r"[^\w\s'’-]", words) and those[0].lower() not in ("a", "an", "one", "some") and all(word[0].isupper() or word in ("of", "the", "and", "in", "at", "on") for word in those) and those[-1][0].isupper()
 
 
 def area_called(name, shown):
@@ -131,6 +140,10 @@ def apart(lines, own=None):
     return own.whom(out) if isinstance(own, People) else out
 
 
+ELSE = r"(?:man|woman|boy|girl|child|baby|kid|dog|hound|puppy|wolf|cat|kitten|horse|pony|donkey|mule|bear|hawk|falcon|raven|crow|parrot|rat|goat|pig|cow|ox|sheep|chicken|panther|pet)"  # nobody is that besides a trade
+ALSO = re.compile(rf"{People.NAME},\s*an?\s+(?:[\w'’-]+\s+){{0,2}}?[\w'’-]+\s+and\s+an?\s+(?!(?:[\w'’-]+\s+){{0,3}}?{ELSE}\b)")  # "Marta, a baker and a widow" is one
+
+
 def listed(line, own, goes_on=False):
     """"a chest, a table and a lamp" are three, but "an old man, a farmer" is one, and so is "Tom: a guard and a drunk\"". "A drunk at the bar, a cook at the stove" are two, for each
     has a place of its own"""
@@ -141,7 +154,8 @@ def listed(line, own, goes_on=False):
     joints = ["," if joint.strip() == "," else "with" if joint.strip().lower() == "with" else "and" for joint in parts[1::2]]
     out = parts[:1]
     for n, (joint, between, piece) in enumerate(zip(joints, parts[1::2], parts[2::2])):
-        if (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
+        new = (joint != "," or goes_on or "and" in joints[n:] or all(re.search(OWN_PLACE, one, re.I) for one in (piece, out[-1]))) and not (isinstance(own, People) and ALSO.match(f"{out[-1]}{between}{piece}"))
+        if new and (not named or len(out) > 1 or joint == "with" or re.match(r"(?:his|her|its|their)\s", piece, re.I)) and own(piece, out[-1], joint):
             piece = own.beside(piece, joint) if isinstance(own, People) else piece
             out.append(re.sub(rf"^(?:his|her|its|their)\s+", lambda hit: "" if re.match(rf"(?:{COUNTS})\s", piece[hit.end():], re.I) else "the ", piece, flags=re.I))
         else:
@@ -156,24 +170,35 @@ def plain(name):
 def fits(said, name):
     """Whether "the well" may be the "Stone Well", and "the guards" the "Dwarf Guard" """
     said, name = (re.sub(r"(?<=[^s\W])s\b", "", plain(text)) for text in (said, name))
-    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", ""))
+    return len(said) > 2 and (said == name or name.startswith(f"{said} ") or name.endswith(f" {said}") or said.replace(" ", "") == name.replace(" ", "") or in_short(said, name))
+
+
+def in_short(said, name):
+    """"The smith" is a blacksmith, and "the keeper" keeps an inn. Not every ending says that: a viking is no king"""
+    return said in ("smith", "keeper") and name.endswith(said)
+
+
+OWN_NAME = re.compile(r"(?:[a-z][\w'’-]*\s+){1,4}([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,3})$")  # what somebody is, and then their name
 
 
 def meant_by(said, named):
     """The numbers of those whom these words mean: "king" is King Aldric, too, and "guards" are all of them. named: [the names of each]. Who is called exactly so comes before the others. Of several with
     different names one can't be told"""
+    own = OWN_NAME.match(str(said).strip())
     said = str(said).lower()
     one = re.sub(r"(?<=[^s])s$", "", said)
     if exact := [n for n, names in enumerate(named) if said in names]:
         return exact
     found = [n for n, names in enumerate(named) if any(fits(said, called) or one in plain(called).split() for called in names)]
+    if not found and own:  # "the groom Tomas" is Tomas, and "the brewer Hilda" is Hilda Copperkettle: a second one of the name is never meant
+        found = [n for n, names in enumerate(named) if any(f"{called} ".startswith(f"{own[1].lower()} ") for called in names)]
+        return found if len(found) == 1 else []
     return found if len(found) < 2 or one != said or len({min(named[n]) for n in found}) == 1 else []
 
 
 HOW = "old|young|fat|thin|tall|small|poor|rich|wounded|bald|ugly|handsome|beautiful|pretty|drunk|loyal|brave|angry|sad|happy|wise|proud"  # what somebody may be called besides
 GOES_ON = ((r"wears?|dressed(?=\s+in\b)", "in"), (r"has|have|had|gets?|needs?|carr(?:y|ies)|holds?", "with"), (r"is|are|was|were|should|shall|must|becomes?|looks?|now|also|both|all|in(?=\s+in\b)", ""), (r"says?|dressed|armed", None))  # what is said about them next, and in which words it is a part of a description
 THESE = re.compile(rf"\s*(?:(?:now|also)\s+)?(?:(?:all\s+(?:of\s+)?|(?P<both>both)\s+(?:of\s+)?)?(?:the|his|her|its|their)|(?P<two>both))\s+(?:(?P<many>{COUNTS})\s+)?(?P<how>(?:(?:{HOW})\s+)*)(?P<rest>\S.*)$", re.I)
-
 
 def those_said(line, named):
     """"The old guards in red cloaks", where guards are already -> (the numbers of those who are meant, "old, in red cloaks", or None for the words if it is about one of several and nobody knows
@@ -185,7 +210,9 @@ def those_said(line, named):
     for said, how in ((f"{how} ", ""), ("", how)) if how else (("", ""),):
         for n in range(min(5, len(words)), 0, -1):
             called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
-            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard
+            if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, r"[\ue000-\uf8ff].*", *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard. Such a sign is what they say, see dialogs.MARK
+                continue
+            if rest and rest[0].lower() == "of" and not re.search(r"(?:[^s]s|men)$", called, re.I):  # "the king of the north" is another king, unless one is called so. "The guards of the king" are his guards
                 continue
             called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
             those = meant_by(f"{said}{called}", named)

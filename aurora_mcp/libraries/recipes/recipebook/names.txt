@@ -1,0 +1,217 @@
+# What people call the things of the game, and which rows of its tables they mean. The names that stand in the tables themselves are known already: here is what else is said.
+# [kind: table | column with the label | columns with its names in the game]   "by words" at the end: a name needs only some of its words, "fire traps" are all of them
+# names, that, people, say = labels or numbers of rows, or: where COLUMN is VALUE [and COLUMN is not VALUE]. "something" stands for any value, **** for an empty cell
+# A kind without a table is a list of words, and what the recipes write for each
+
+[item: baseitems | label | Name]
+long sword = longsword
+hand and a half sword = bastardsword
+two bladed sword, double bladed sword = twobladedsword
+mace, light mace = lightmace
+hammer, war hammer = warhammer
+spear, short spear = shortspear
+staff, quarter staff, staves = quarterstaff
+throwing star = shuriken
+healing kit, healing kits, med kit = healerskit
+lock pick, lockpick, thief tools, thieves tool = thievestools
+gauntlet, glove = gloves
+bracer, bracers = bracer
+armor = -
+necklace, amulet = amulet
+bag, box, container = largebox
+grenade, throwable, alchemist fire = grenade
+wand, magic wand = magicwand, crafted_magicwand
+potion = potions, crafted_potion
+potion bottle, empty bottle, bottle = empty_potion
+scroll, spell scroll = spellscroll, crafted_scroll
+coin, gold piece, gold coin = gold
+gem, jewel, precious stone = gem
+sword = shortsword, longsword, bastardsword, greatsword, twobladedsword, katana, rapier, scimitar
+axe = battleaxe, greataxe, handaxe, doubleaxe, dwarvenwaraxe
+bow = longbow, shortbow
+crossbow = lightcrossbow, heavycrossbow
+flail = lightflail, heavyflail
+double weapon, double sided weapon = twobladedsword, diremace, doubleaxe
+throwing weapon, thrown weapon, throwable weapon = dart, shuriken, throwingaxe
+ranged weapon = longbow, shortbow, lightcrossbow, heavycrossbow, sling, dart, shuriken, throwingaxe
+ammunition, ammo, missile = arrow, bolt, bullet
+shield = smallshield, largeshield, towershield
+light weapon, small weapon = where WeaponSize is 2 and NumDice is something
+simple weapon = where ReqFeat0 is 46 and NumDice is something
+martial weapon = where ReqFeat0 is 45 and NumDice is something
+exotic weapon = where ReqFeat0 is 44 and NumDice is something
+weapon = where NumDice is something and WeaponWield is not 9 and label is not DELETED
+melee weapon = where NumDice is something and RangedWeapon is **** and WeaponWield is not 9 and label is not DELETED
+item, everything = where Name is something and label is not DELETED
+
+[armor: armor | | ]
+clothes, clothing, robe, cloth = 0
+padded armor, padded cloth = 1
+leather armor, leather = 2
+studded leather, hide armor, hide = 3
+scale mail, chain shirt = 4
+chainmail, chain mail, breastplate, breast plate = 5
+splint mail, banded mail, splint armor, banded armor = 6
+half plate, half plate armor, half plate mail = 7
+full plate, full plate armor, plate armor, plate mail, full plate mail = 8
+light armor = 1, 2, 3
+medium armor = 4, 5
+heavy armor = 6, 7, 8
+armor, armour, suit of armor = 1, 2, 3, 4, 5, 6, 7, 8
+
+[class: classes | Label | Name, Plural, Lower]
+mage, magician = Wizard
+priest = Cleric
+thief = Rogue
+harper scout, harper = Harper
+red dragon disciple, dragon disciple = Dragon_Disciple
+champion of torm, divine champion, torm champion = Champion_Torm
+class, character, everybody, everyone, anybody, anyone, player character = where PlayerClass is 1
+base class, normal class, basic class = where PlayerClass is 1 and MaxLevel is 0
+prestige class = where PlayerClass is 1 and MaxLevel is not 0
+caster, spellcaster, spell caster, casting class = where PlayerClass is 1 and SpellCaster is 1
+arcane caster = where PlayerClass is 1 and Arcane is 1
+divine caster = where PlayerClass is 1 and SpellCaster is 1 and Arcane is 0
+
+[race: racialtypes | Label | Name, ConverName, NamePlural]
+race, player race, everybody, everyone, anybody, anyone, character, player character = where PlayerRace is 1
+
+[skill: skills | Label | Name]
+pick lock, picking lock, lock picking = OpenLock
+pickpocket, pickpocketing, steal, stealing = PickPocket
+sneaking, sneak = MoveSilently
+hiding = Hide
+healing = Heal
+tumbling = Tumble
+riding = Ride
+spotting = Spot
+listening = Listen
+searching = Search
+taunting = Taunt
+disarm trap, disarming trap, disabling trap, trap disarming = DisableTrap
+setting trap, trap setting = SetTrap
+crafting = CraftArmor, CraftWeapon, CraftTrap
+umd = UseMagicDevice
+skill = where Name is something
+
+[feat: feat | LABEL | FEAT]
+heavy armor proficiency, heavy armor = 2
+light armor proficiency, light armor = 3
+medium armor proficiency, medium armor = 4
+shield proficiency = 32
+martial weapon proficiency, martial weapon = 45
+simple weapon proficiency, simple weapon = 46
+exotic weapon proficiency, exotic weapon = 44
+dev crit, devastating crit, dev critical = Devastating Critical
+overwhelming crit = Overwhelming Critical
+improved crit = Improved Critical
+
+[spell: spells | Label | Name]
+
+[creature: appearance | LABEL | STRING_REF | by words]
+creature, monster = where LABEL is something
+
+[trap: traps | Label | TrapName | by words]
+trap = where Label is something
+
+[poison: poison | Label | Name | by words]
+poison = where Label is something
+
+[disease: disease | Label | Name | by words]
+disease = where Label is something
+
+[domain: domains | Label | Name]
+
+[metamagic: metamagic | Label | Name]
+empowered, empower spell, empowering = Empower
+maximized, maximize spell, maximizing = Maximize
+quickened, quicken spell, quickening = Quicken
+extended, extend spell, extending = Extend
+silenced, silent spell, silent = Silent
+stilled, still spell = Still
+
+[ability]
+strength, str = Str
+dexterity, dex = Dex
+constitution, con = Con
+intelligence, int = Int
+wisdom, wis = Wis
+charisma, cha = Cha
+all abilities, every ability, all ability scores, each ability, all attributes, every attribute = Str, Dex, Con, Int, Wis, Cha
+
+[save]
+fortitude, fort = Fort
+reflex = Ref
+will = Will
+all saves, every save, all saving throws, all three saves = Fort, Ref, Will
+
+
+[allcreatures]
+all creatures, every creature, all monsters, every monster, everything, all of them = all
+
+# Numbers of the rules that stand in ruleset.2da: the first name is the one that people read
+[rule: ruleset | Label]
+attacks of opportunity, attack of opportunity, aoo, aoos = NUM_ATTACKS_OF_OPPORTUNITY
+extra attacks of haste, haste, hasted, extra attack of haste, attacks of haste = HASTED_BONUS_ATTACKS
+armor class of haste, ac of haste, haste ac, haste armor class, ac bonus of haste = HASTE_DODGE_AC_INCREASE_AMOUNT
+armor class of the feat Dodge, dodge, feat dodge = DODGE_AC_BONUS
+armor class of the feat Mobility, mobility = MOBILITY_DODGE_BONUS
+highest dodge armor class, dodge cap, dodge ac cap, cap of dodge ac, max dodge ac, maximum dodge ac = MAX_AC_DODGE_MOD
+ranks of Tumble for one armor class, tumble ranks, tumble, tumble ac = TUMBLE_NUM_RANKS_PER_AC_BONUS
+ranks of Spellcraft for one point on saves, spellcraft ranks, spellcraft = SPELLCRAFT_NUM_RANKS_PER_SAVE_BONUS
+turning undead a day, turn undead, turning undead, turn undead uses, uses of turn undead = TURN_UNDEAD_BASE_USES_PER_DAY
+more turning with the feat Extra Turning, extra turning = FEAT_EXTRA_TURNING_BONUS_TURNS
+difficulty of a devastating critical, devastating critical dc, dc of devastating critical, dev crit dc, dc of dev crit = DEVASTATING_CRITICAL_BASE_DC
+difficulty of a quivering palm, quivering palm dc, dc of quivering palm, quivering palm = QUIVERING_PALM_BASE_DC
+difficulty of a death attack, death attack dc, dc of death attack, death attack = DEATH_ATTACK_BASE_SAVE_DC
+difficulty of a stunning fist, stunning fist dc, dc of stunning fist = STUNNING_FIST_BASE_SAVE_DC
+bonus of Skill Focus, skill focus = SKILL_FOCUS_SKILL_BONUS
+bonus of Epic Skill Focus, epic skill focus = EPIC_SKILL_FOCUS_SKILL_BONUS
+bonus of Spell Focus, spell focus = FEAT_SPELL_FOCUS_BONUS
+bonus of Greater Spell Focus, greater spell focus = FEAT_GREATER_SPELL_FOCUS_BONUS
+bonus of Epic Spell Focus, epic spell focus = FEAT_EPIC_SPELL_FOCUS_BONUS
+bonus of Weapon Focus, weapon focus = WEAPON_FOCUS_BONUS
+bonus of Epic Weapon Focus, epic weapon focus = EPIC_WEAPON_FOCUS_BONUS
+damage of Weapon Specialization, weapon specialization = WEAPON_SPECIALIZATION_BONUS
+damage of Epic Weapon Specialization, epic weapon specialization = EPIC_WEAPON_SPECIALIZATION_BONUS
+hit points of Toughness at each level, toughness = FEAT_TOUGHNESS_HP_BONUS
+bonus of Improved Initiative, improved initiative = IMPROVED_INITIATIVE_BONUS
+bonus of Great Fortitude, great fortitude = GREAT_FORTITUDE_SAVE_BONUS
+bonus of Iron Will, iron will = IRON_WILL_SAVE_BONUS
+bonus of Lightning Reflexes, lightning reflexes = LIGHTNING_REFLEXES_SAVE_BONUS
+attack of Power Attack, power attack penalty = POWER_ATTACK_TO_HIT_MODIFIER
+damage of Power Attack, power attack = POWER_ATTACK_DAMAGE_MODIFIER
+damage of Improved Power Attack, improved power attack = IMPROVED_POWER_ATTACK_DAMAGE_MODIFIER
+armor class of Expertise, expertise = EXPERTISE_AC_BONUS
+armor class of Improved Expertise, improved expertise = IMPROVED_EXPERTISE_AC_BONUS
+attack bonus for flanking, flanking, flank = FLANK_ATTACK_BONUS
+attack bonus against a blind enemy, blind enemy, blind enemies = BLIND_TARGET_BONUS
+chance to miss while blind, blindness, miss chance of blindness = BLIND_MISS_CHANCE
+concealment of invisibility, invisibility, invisible = INVISIBILITY_CONCEALMENT_CHANCE
+penalty of an enemy near for ranged attacks, shooting into melee, firing into melee, ranged attack in melee = RANGED_ATTACK_IN_MELEE_RANGE
+attacks of the feat Cleave, cleave, cleave attacks = NUM_CLEAVE_ATTACKS
+levels for a coup de grace, coup de grace = COUP_DE_GRACE_LEVEL_LIMIT
+strength with a weapon in both hands, two handed strength, strength of two handed weapons, two handed weapon = TWO_HANDED_WEAPON_STRENGTH_MODIFIER
+strength in the other hand, offhand strength, off hand strength = OFFHAND_WEAPON_STRENGTH_MODIFIER
+points between two attacks of a round, points between attacks = MULTIPLE_ATTACKS_BAB_PENALTY_MULTIPLIER
+hardest trap that somebody but a rogue can disarm, traps for non rogues = MAX_NON_ROGUE_DISARM_LEVEL
+difficulty of casting on the defensive, defensive casting, defensive casting dc = DEFENSIVE_CASTING_BASE_DC
+sneak attack distance, distance of sneak attacks, range of sneak attacks = MAX_RANGED_SNEAK_ATTACK_DISTANCE
+
+# How long things of the rules last, in seconds
+[duration: ruleset | Label]
+knockdown, a knockdown, knock down = KNOCKDOWN_EFFECT_DURATION
+stunning fist, a stunning fist = STUNNING_FIST_EFFECT_DURATION
+sap = SAP_EFFECT_DURATION
+called shot, a called shot = CALLED_SHOT_EFFECT_DURATION
+taunt, a taunt, taunting = TAUNT_EFFECT_DURATION
+opening a lock, open lock, picking a lock, picking locks, opening locks = SKILL_OPEN_LOCK_DURATION
+laying a trap, setting a trap, set trap, setting traps = SKILL_SET_TRAP_DURATION
+disarming a trap, disarm trap, disable trap, disarming traps = SKILL_DISABLE_TRAP_DURATION
+
+# How long somebody waits until it works again, in thousandths of a second
+[pause: ruleset | Label]
+taunt, taunting = SKILL_TAUNT_COOLDOWN
+picking a pocket, pick pocket, pickpocketing, stealing = SKILL_PICKPOCKET_COOLDOWN
+animal empathy = SKILL_ANIMAL_EMPATHY_COOLDOWN
+hide in plain sight = SKILL_HIDE_IN_PLAIN_SIGHT_COOLDOWN

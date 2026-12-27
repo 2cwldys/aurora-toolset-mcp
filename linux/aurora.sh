@@ -9,8 +9,10 @@
 #   linux/aurora.sh install-agent    get Ollama and a model for the local agent into local_agent/ollama/ (install-agent NAME: that model)
 #   linux/aurora.sh setup-ollama     get only Ollama
 #   linux/aurora.sh remove-agent     delete both again
+#   linux/aurora.sh extras [NAME]    what can be fetched besides: pictures, voices, moonglow. With a name it asks, then gets it into tools/ (--remove deletes it again)
 #   linux/aurora.sh agent [...]      talk to the local agent
 #   linux/aurora.sh window [...]     the same in your browser, with the living preview beside it
+#   linux/aurora.sh toolset          a toolset of our own in a window: open a module, look at it, change it, check it. Needs Node.js 22
 #   linux/aurora.sh wiki [...]       write the wiki's pages into build/wiki (wiki --check: only look for broken links)
 #
 # The scripts beside the .cmd files do the same: setup.sh, connect.sh, test.sh, local_agent/agent.sh and so on.
@@ -141,7 +143,16 @@ case "$command" in
 		ready
 		if [ $# -eq 0 ]; then set -- --out 'build\wiki' --clean; fi
 		exec "$WINE" "$python" 'docs\make_wiki.py' "$@" ;;
+	extras)
+		[ -f "$python" ] || setup
+		ready
+		exec "$WINE" "$python" 'tools\extras.py' "$@" ;;
 	agent) ready; with_ollama "$WINE" "$python" 'local_agent\agent.py' "$@" ;;
 	window) ready; with_ollama "$WINE" "$python" 'window\window.py' "$@" ;;
-	*) sed -n '2,19p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
+	toolset)
+		[ -f "$python" ] || setup
+		ready; need node
+		[ "$(node -p 'parseInt(process.versions.node)')" -ge 22 ] || die "Node.js 22 or newer is needed. Install it with your package manager."
+		exec node toolset/main.mjs "$@" ;;
+	*) sed -n '2,21p' linux/aurora.sh | sed 's/^# \{0,1\}//' ;;
 esac

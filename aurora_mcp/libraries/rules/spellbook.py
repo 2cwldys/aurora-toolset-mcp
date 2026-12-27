@@ -13,7 +13,7 @@ import palette
 import spellfx
 from levels import Rules
 from module_check import load_gff, packed
-from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart
+from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart, fine_gifts
 
 MARK = "make_rule: "  # stands in the script of a spell made here, before its sentence
 
@@ -75,6 +75,7 @@ class Spell:
     code: str = ""
     notes: list = dataclasses.field(default_factory=list)
     unused: list = dataclasses.field(default_factory=list)
+    empty: bool = False  # no word of the sentence spoke of what it does, how it looks or who casts it: all of it is guessed
 
     @property
     def harms(self):
@@ -189,10 +190,16 @@ def name_in(text):
     return "", text
 
 
+WEAPON = (r"\s*(?:an?|the|two|three|some)?\s*(?:[a-z+\d-]+ ){0,3}?(?:\w*swords?|\w*hammers?|\w*spears?|\w*staff|scimitars?|rapiers?|katanas?|kukris?|kamas?|sickles?|scythes?|halberds?|flails?|clubs?|morningstars?|"
+          r"tridents?|slings?|shields?)\b(?=\s*(?:$|[,;.]|(?:called|named|with|that (?:gives?|has|is|does|deals?|regenerates?))\b))")
+
+
 def is_spell(text, haks=()):
     """Whether a sentence is about a spell, and not about a person, a weapon or a thing"""
     low = name_in(str(text))[1].lower()
     if re.search(r"\b(?:swords?|\w*axes?|\w*bows?|maces?|hammers?|daggers?|staff|spears?|rings? of|amulets?|scrolls?|potions?|wands?|helmets?|cloaks?|traps?)\b(?! of (?:light|fire|ice))", re.sub(r"\b(?:of|like) .*", "", low)):
+        return False
+    if re.match(WEAPON, low) and not re.search(r"\b(?:spell|cantrip)s?\b", low):  # "a longsword called Winterbite, 1d6 cold damage"
         return False
     if hit := re.match(r"\s*(?:a spell |something |one )?(?:like|similar to|a copy of|same as)\s+(?:the spell |a |the )?(.+)", low):
         return any(re.match(rf"{re.escape(name)}(?!\w)", hit[1]) for name in names_of_spells(haks))
@@ -201,6 +208,16 @@ def is_spell(text, haks=()):
     dice, works = re.search(r"\d+d\d+", low), re.search(r"\b(?:damage|heals?|per (?:caster )?level|reflex|will (?:save|half|negates)|fortitude|cone|ball|bolt|ray)\b", low)
     return bool(re.search(r"\b(?:spell|cantrip|incantation)s?\b", low) or dice and works or re.search(r"\b(?:reflex|will|fortitude)\b.{0,12}\b(?:half|negates?|saves?)\b", low)
                 or re.search(r"^\s*(?:an? |the )?(?:\w+ )?(?:curse|blessing|enchantment)\b(?! (?:man|woman|knight|chest))", low))
+
+
+def own_skills(rules):
+    """{name in small letters: row} of the skills that the game doesn't have: own ones, and those of the module's haks"""
+    return {rules.skill(n).lower(): n for n, row in enumerate(rules.rows("skills")) if n >= 28 and row.get("Label")}
+
+
+def says_nothing(text, haks=()):
+    """Whether no word of a sentence without a name in front speaks of a spell, such as "a new icon for the longsword": it would become one that is guessed from beginning to end"""
+    return not name_in(str(text).strip())[0] and understood(text, haks=haks).empty
 
 
 def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=None):
@@ -255,9 +272,10 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
                 if (key, word) not in taken:
                     taken.add((key, word))
                     into.append((key, number, word))
-    each = "|".join([*SKILLS, *ABILITIES, "fortitude|reflex|will"])
+    skills = tuple(re.escape(name) for name in own_skills(rules))
+    each = "|".join([*SKILLS, *skills, *ABILITIES, "fortitude|reflex|will"])
     words.text = re.sub(rf"([+-]\d+) (?:to |on )?((?:{each})(?:\s*(?:,|and|&)\s*(?:and )?(?:{each}))+)(?!\w)", lambda hit: ", ".join(f"{hit[1]} {one}" for one in re.split(r"\s*(?:,|\band\b|&)\s*", hit[2]) if one), words.text)
-    looked_for(FINE, gifts)
+    looked_for(fine_gifts(skills), gifts)
     # what stays behind
     if hit := words.take(rf"(?:and )?(?:leav(?:es?|ing)|leaves behind)\s+(?:behind\s+)?(.*?)\s*(?:on the (?:ground|floor)|behind|on the spot|where it (?:hits|lands)|(?=,|;|\.|$))(?:\s*(?:for\s+{COUNT}\s+(round|turn|minute|second)s?))?"):
         spell.leaves = power_in(hit[1]) or ("smoke" if re.search(spellfx.SMOKE, hit[1]) else "") or "same"
@@ -346,7 +364,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
         if not spell.voice:
             spell.notes.append(f"No sound of the game fits {spell.noise!r}: find_sounds shows what there is")
     SHADE = "|".join(sorted([*spellfx.colors.SHADES, *spellfx.colors.ISH], key=len, reverse=True))
-    COLOR = "|".join(sorted({*spellfx.colors.NAMED} - {"ice", "fire", "flame", "acid", "blood"}, key=len, reverse=True)) + "|grey|golden|silvery|bloody"
+    COLOR = "|".join(sorted({*spellfx.colors.NAMED} - {"ice", "fire", "flame", "acid", "blood"}, key=len, reverse=True)).replace("sky", "(?<!the )sky") + "|grey|golden|silvery|bloody"  # what falls from the sky isn't blue
     if hit := words.take(rf"(?:(?:{SHADE})\s+)*(?:(?:{COLOR}|#[0-9a-f]{{6}})(?:\s+and\s+|[ -]))*(?:{COLOR}|#[0-9a-f]{{6}})"):
         spell.tone, spell.color = hit[0].strip(), spellfx.light(hit[0])
         if spell.color == (70, 20, 110):
@@ -383,6 +401,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
         spell.damage = [(dice, seen if seen in DAMAGE else kind) for dice, kind in spell.damage[:1]] + spell.damage[1:]
     elif spell.copy_of < 0 and not (spell.heal or spell.does or spell.cures or spell.summons or spell.teleports or spell.damage):
         spell.guess = True
+        spell.empty = not (before or spell.levels or spell.level > 0 or spell.school or spell.range or spell.way or spell.power or spell.tone or spell.radius or spell.save or spell.seconds or spell.leaves or spell.noise or spell.who or spell.smoke)
     left = [w for w in re.findall(r"[a-z][a-z'-]+", words.text) if w not in IDLE]
     spell.unused = list(dict.fromkeys(left))
     return completed(spell, rules)

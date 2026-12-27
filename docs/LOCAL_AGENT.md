@@ -23,6 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
+| `setup_stable_diffusion.cmd` | Gets Stable Diffusion onto your computer, the painter for [image help](#image-help-pictures-before-models). The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -80,6 +81,9 @@ Type what you want, as you would to Claude. It shows each step while it works.
 not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
 really ran, and sends it back for what is missing.
 
+**Of a long wish the program does the most itself.** The libraries know many calls from your words alone: which place, who comes and what they do, what lies where. For a wish of 30 words or more the program makes these, one after
+another, all in one preview and for one yes. The model gets only what is left.
+
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
@@ -97,6 +101,8 @@ A quick one, under 4 seconds an answer, just keeps working.
 **See it first:** what is new appears in your browser before anything is made, all of your wish together. Then the program asks once: "Shall I make it as the preview shows it?" Say yes, there or here,
 and it is made. Say what should be different, and only that changes. "Forget it" drops it. Without your yes nothing is made, whatever the model believes. Put numbered tags on the page and say "make my 2nd tag darker": it knows what you mean. More in
 [Using it](USING.md#see-it-before-it-is-made).
+
+**Pictures first:** turn on *image help*, and before something gets a look of its own you see some pictures of it and take one. See [below](#image-help-pictures-before-models).
 
 **Fast mode:** say "quickly", "fast mode" or "autopilot" in your request, or type `/fast` before it. The program itself listens for these words, so it works
 with every model. In one try the 4B opened a module, raised a hill, led a road up to it and placed two things in 27 seconds, against 44 at the
@@ -127,6 +133,64 @@ After a stop, just type how to go on.
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
+## Image help: pictures before models
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, or say what shall be different about it, as often as you want. Then it
+builds after that picture. Claude and the local agent share it.
+
+<div align="center">
+<img src="images/imagine_change.webp" alt="The preview page with three painted hammers side by side. The first is called: as it was. On the other two the head is bigger and the handle longer. Below each two buttons: Take this one, and Change this one" width="85%">
+</div>
+
+**It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
+
+- The switch **Image help** stays at the top of the preview page, also after a no.
+- Or say "turn image help on", or "off".
+- Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
+
+**The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `setup_stable_diffusion.cmd` here in `local_agent`. `install_pictures.cmd` in
+`tools` does the same. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
+
+| Graphics memory | Download |
+|---|---|
+| 4 to 9 GB | 5.3 GB |
+| 10 GB or more | 7.2 GB |
+
+**Nothing has to be hooked up.** The server has a tool for it, `imagine`, and every agent that talks to the server has that tool: the local agent, Claude, and any other program that speaks MCP. The first call after your yes fetches the painter, starts
+it, and ends it again when the pictures are there. An agent that can't see pictures reads what is on yours in words: how high it is for its width, how wide each part is, and its colors.
+
+| | What you do | What the agent does |
+|---|---|---|
+| 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
+| 2 | Not quite right? Write *"the runes in red"* and press **Change this one**, or say *"number 2, but the runes in red"* | `imagine(take=2, different="the runes in red")`: exactly that picture is changed |
+| 3 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 4 | Look at the model beside the picture, say what shall be different, say yes | `make_thing`: a weapon or a shield is built after that very picture. It shows it, and makes it after your yes |
+
+**Your own picture works, too, also without the painter:** put it into the folder `workspace` and say *"a war hammer like hammer.png"*.
+
+Steps 2 and 3 are done by the agent's program itself, before its model begins to think: *"the second one"* and *"number 2, but with red runes"* need no large model. What isn't plain, such as *"the second or the third?"*, the model asks about.
+
+With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
+
+**The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
+Nothing is painted while a game runs.
+
+**It keeps itself up to date.** Once a week it looks for a newer painter, tries it beside the old one, and takes it only if it paints as well. `image updates: off` in `settings.txt` leaves it as it is.
+
+## Natural voices
+Conversations can be spoken aloud ([how](USING.md#voices)). At first the plain voice of Windows does that. With natural voices on, everybody in your module has a voice of their own, with an accent and a temper, made by [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) from a description.
+Claude and the local agent share them, and they speak English.
+
+**They are off until you turn them on,** in the same way as image help: with the card or the switch **Natural voices** on the preview page, with "turn natural voices on", or with `natural voices: on` in `settings.txt`. They are fetched once, 6.4 GB, into
+`tools\actors`, by your agent or with `tools\install_voices.cmd`. Without a graphics card of NVIDIA with 6 GB it takes smaller ones instead: [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), 379 MB, into `tools\voices`.
+
+**They share the graphics card with your model.** While they speak your model leaves it, and it comes back by itself with its next question. The first line takes about half a minute, because the voices are loaded first. After that four lines at once, 19 seconds of speech, took 10 seconds on our computer (RTX 5060 Ti).
+The smaller ones speak on the processor and leave the card alone.
+
+## Real instruments
+Music from your words ([how](USING.md#music-of-your-own)) is computed at first. With the switch **Real instruments** on the preview page, or with "turn real instruments on", recorded ones play it: [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)
+by [S. Christian Collins](http://www.schristiancollins.com), free for any music. They are fetched once, 32 MB, into `tools\instruments`, by your agent or with `tools\install_instruments.cmd`. Claude and the local agent share them, and they use no graphics card.
+
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
 If your local agent is open at the same time, both use one model, so your graphics card holds it only once.
@@ -142,8 +206,8 @@ It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 - It asks you before it closes the toolset, installs custom content or replaces your own module ([`dont_ask.txt`](SAFETY.md) turns only the last one off). It can never use your real mouse.
 - It asks you before it opens a file outside of its own folders, and you answer with a number: 1 only now, 2 always this folder, 3 no. The model can't
   answer that itself. More in [Safety](SAFETY.md).
-- The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet, and [free sounds](USING.md#sounds) or [a question that nothing here answers](USING.md#when-it-is-stuck): then
-  you are asked first.
+- The server and the model run on this computer, and what you say stays on it. The install needs the internet. After it, only [a few things](SAFETY.md#the-internet) go online, such as [free sounds](USING.md#sounds) or
+  [a question that nothing here answers](USING.md#when-it-is-stuck), and you are asked first.
 - Running a model and the game together may be too much for one graphics card.
 
 Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA`. Set the second to `http://127.0.0.1:11434` to

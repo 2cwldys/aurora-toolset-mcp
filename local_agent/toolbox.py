@@ -47,6 +47,11 @@ GROUPS = {
     "checks": Group("look closely at what was saved: fields, creatures, loot, links, ground, where doors can stand",
                     ("read_fields", "verify_field", "verify_object", "verify_creature", "verify_loot", "verify_terrain", "verify_transitions", "inspect_monsters", "list_door_slots"),
                     r"\b(?:verify|double[- ]check|check (?:that|whether|if|the)|is (?:it|everything|all) (?:right|there|correct|saved))\b", ("transitions", "loot", "monsters")),
+    "broken": Group("a module, an area or a door is broken, got lost or can't be opened: what is wrong with it, and mending it", ("triage",),
+                    r"\b(?:(?:modules?|mods?|areas?|maps?|files?|toolset|save)\b[^.!?\n]{0,40}\b(?:broken|broke|corrupt\w*|damaged|crash\w*|messed up|wrecked|disappeared|vanished|(?:is|are|went) (?:gone|missing|lost)|"
+                    r"(?:won'?t|does ?n'?t|do not|does not|can'?t|cannot|can not|no longer) (?:be )?(?:open|load|start|work)\w*)|leads? (?:to )?no(?:where|thing)|"
+                    r"(?:broke|wrecked|messed up|corrupted|lost|can'?t (?:open|load)|cannot (?:open|load)|repair|mend|rescue|recover|restore|fix)\b[^.!?\n]{0,25}\b(?:my|the|this|our) (?:\w+ )?(?:module|mod|area|map|file)\b|"
+                    r"(?:something|everything|anything|what|it) (?:is |'?s |has |went |goes |has gone |got )(?:\w+ )?(?:wrong|broken|lost)|triage|moonglow|crash(?:es|ed|ing)?|(?:is|are) gone(?=\W*$))\b", ("pitfalls",)),
     "tilesets": Group("study tiles, set a building into a cliff, wall or water, change or make a tileset, use one of yours",
                       ("describe_tiles", "original_areas"), r"\btilesets?\b"),
     "looks": Group("the toolset's colors with their numbers, and single pieces of armor", ("color_chart", "armor_pieces", "change_armor"),
@@ -81,6 +86,7 @@ WIDE = 4400        # so many tokens of one group. What is left out is told by na
 LIST = 1200        # so many characters for what all libraries together say about themselves in the list of groups
 RULES = 800        # so many characters of rules from all libraries: they stand in every talk
 PARTS, ALIVE = 4, 2  # so many lines of libraries in one check at the end: more isn't read, and not done
+HANDLESS = "so there is nothing to click"  # so open_module says that the module is open in an editor without windows
 
 
 def for_model(tool, more=False):
@@ -158,7 +164,7 @@ class Toolbox:
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
         self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}
-        self.names, self.open, self.made = set(self.every), [], {}
+        self.names, self.open, self.made, self.handless = set(self.every), [], {}, False
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too
         self.wanted = ""  # the tool that was called last from a closed group: of a large group it comes first
@@ -252,6 +258,11 @@ class Toolbox:
 
     def read(self, name, args, text):
         """So may what a tool answers: a guide, or "Then add_haks([hak])" """
+        if name == "open_module" and self.handless != (HANDLESS in text):  # there the tools for windows would only be refused
+            self.handless = not self.handless
+            self.groups = [group for group, one in self.all.items() if self.names & {*one.tools} and not (self.handless and group == "windows")]
+            self.open = [group for group in self.open if group in self.groups]
+            self.lay_out()
         if name == "guide":
             topic = str(args.get("topic") or args.get("name") or "").strip().lower()
             return self.take_out(*([self.group_of(topic)] if self.group_of(topic) else [group for group in self.groups if topic in self.all[group].guides]))

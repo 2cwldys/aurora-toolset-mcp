@@ -193,7 +193,8 @@ class Compiling(unittest.TestCase):
         """The whole way: compile_script of the server asks this library about a script that the agent changed"""
         bad = "void main()\n{\n    EffectHaste();\n    int n = 0;\n    if (n = 1) return;\n}\n"
         desk = mock.Mock(form=lambda: {"class": "TdlgScriptEditor", "title": "Script Editor"}, tabs=lambda: [], pid=7, compiled=(), fast=True, pasted=False)
-        driver, result = mock.Mock(question=lambda: None, codes={"one": bad}, check=mock.Mock(stale={})), ["0 Errors. Script 'one' compiled successfully", [], ("x",)]
+        driver, result = mock.Mock(question=lambda: None, codes={"one": bad}, check=mock.Mock(stale={}), desktop=desk), ["0 Errors. Script 'one' compiled successfully", [], ("x",)]
+        driver.verdict = lambda *given: aurora_mcp.Driver.verdict(driver, *given)
         with tempfile.TemporaryDirectory() as folder, mock.patch.multiple(aurora_mcp, background=lambda: desk, now=lambda: driver, shown=lambda text, *_: [text], DATA=Path(folder),
                 untouched={"one": "void main()\n{\n    EffectHaste();\n}\n"}), mock.patch.object(aurora_mcp.compiler, "result", lambda *_: tuple(result)):
             told = aurora_mcp.compile_script("one")[0]

@@ -5,6 +5,7 @@ also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 308, 2026-12-26, f8395d9f: the first one
 accepted: after update 308, 2026-12-26, 5143f0dc: the trigger of an ambush says how hard its fight is, so whoever measures the area counts it
+accepted: after update 321, 2026-12-26, 57c16ac1: Those of an encounter look to where the players walk in: the game counts the way of a spawn point from the north
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -65,10 +66,10 @@ module
       Geometry 2: X -0.63, Y -2.85, Z 0.03
       Geometry 3: X 2.21, Y -1.90, Z 0.03
       Geometry 4: X 0.63, Y 2.85, Z 0.03
-      SpawnPointList 1: Orientation 2.85, X 16.07, Y 31.79
-      SpawnPointList 2: Orientation 2.99, X 17.50, Y 33.21
-      SpawnPointList 3: Orientation 2.78, X 17.50, Y 30.36
-      SpawnPointList 4: Orientation 2.94, X 14.64, Y 33.21
+      SpawnPointList 1: Orientation 1.27, X 16.07, Y 31.79
+      SpawnPointList 2: Orientation 1.42, X 17.50, Y 33.21
+      SpawnPointList 3: Orientation 1.20, X 17.50, Y 30.36
+      SpawnPointList 4: Orientation 1.37, X 14.64, Y 33.21
       VarTable: AU_MADE 1, AU_SAID "in room 3, four goblins ambush the party"
     placeable dd_pl_paint1: at 5.3 19.2, 90°
     placeable dd_pl_paint1: at 44.7 30.5, 270°

@@ -7,14 +7,18 @@ import hashlib
 import io
 import json
 import re
+import struct
 import threading
 import time
 
 from nwn import erf, gff
 
 import brief
+import colortext
 import footprint
 import gfftree
+import modfile  # noqa: F401  it mends erf.Reader
+from shelf import Hook
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -22,6 +26,7 @@ LISTS = {
     "TriggerList": "trigger", "Encounter List": "encounter", "List": "item",
 }
 ENTRY_POINT = re.compile(r"\b(void\s+main|int\s+StartingConditional)\s*\(")
+FULL = set()  # names of fields that have 16 letters by themselves, such as ScriptUserDefine, as soon as one was met
 
 
 def normal_code(text):
@@ -76,10 +81,24 @@ def load_gff(data):
 
 
 def packed(fields, kind):
-    """The bytes of such a file"""
+    """The bytes of such a file. The package nwn cuts the name of a field off after 16 letters without a word, and the game looks for it in vain: here that is a ValueError"""
     out = io.BytesIO()
-    gff.write(out, fields, kind)
-    return out.getvalue()
+    gfftree.write(out, fields, kind)
+    data = out.getvalue()
+    at, count = struct.unpack_from("<II", data, 24)  # the names of all fields, each once
+    if full := {name for n in range(count) if (name := data[at + 16 * n:at + 16 * n + 16])[-1]} - FULL:
+        if long := sorted({name for one in structs_in(fields) for name in one if len(name) > 16}):
+            raise ValueError(f"The name of a field has 1 to 16 letters. These don't: {', '.join(long[:8])}")
+        FULL.update(full)
+    return data
+
+
+def structs_in(fields):
+    """The fields of a file, and those of everything in it"""
+    todo = [fields]
+    while todo:
+        yield (one := todo.pop())
+        todo += [part for value in one.values() if isinstance(value, (dict, list)) for part in (value if isinstance(value, list) else [value])]
 
 
 def with_variables(entry, values, gone=lambda name: False):
@@ -96,6 +115,69 @@ def with_variables(entry, values, gone=lambda name: False):
 def variables_of(entry):
     """{name: value} of its local variables"""
     return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
+CHAINS = Hook("module_check.CHAINS", tools=False)  # {script: the variable in which it keeps the one that stood there before it, or {event: variable}}: scripts of libraries that take a place and run the old one first
+
+
+def keeps_in(script, event):
+    """The variable in which this script keeps the one before it, or "" if it runs no other"""
+    found = next((one[script] for one in CHAINS if script in one), "")
+    return found if isinstance(found, str) else found.get(event, "")
+
+
+def scripts_of(entry, event, keeps=None):
+    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work. keeps: who has the variables, if that isn't entry: an area has its
+    scripts in one file and its variables in the other"""
+    out, had, name = [], variables_of(entry if keeps is None else keeps), str(entry.get(event) or "").lower()
+    while name and name not in out:
+        out.append(name)
+        name = str(had.get(keeps_in(name, event)) or "").lower()
+    return out
+
+
+ROW = 6  # The game has room for eight scripts that run one inside another. The last of a row is mostly one of its own, and that runs up to two more: x2_def_spawn, nw_c2_default9, x3_name_gen
+
+
+def fits(row, event, script):
+    """Whether one more script finds room in a row where each runs the one before it. One too many would be left out by the game, and nobody would see which"""
+    if len(row) >= ROW:
+        raise ValueError(f"{len(row)} scripts run one inside another at {event} already ({', '.join(row)}), and the game has room for no more: {script} doesn't fit in. Nothing was changed there. "
+                         "Take one of them off first, or let one script of the user's do what two do now: one that calls several in turn needs only two places.")
+
+
+def set_script(entry, event, script):
+    """Puts a script into an event. One of a library that runs another first stays in front, and this one takes the place of what it ran until now"""
+    front = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
+    if script not in front and front:
+        fits(front, event, script)
+        with_variables(entry, {keeps_in(front[-1], event): script})
+    elif not front:
+        entry[event] = gff.ResRef(script)
+
+
+def in_front(entry, event, script, keeps=None):
+    """Puts a script that runs another first (CHAINS) in front of what runs with an event -> whether it is new there. Where it is in the row already it stays: in front of one that runs it, both would call each other for ever"""
+    if script in (row := scripts_of(entry, event, keeps)):
+        return False
+    if not (name := keeps_in(script, event)):
+        raise ValueError(f"{script} keeps no other script at {event}: its library has to say in module_check.CHAINS in which variable it does. What stood there before would be lost.")
+    fits(row, event, script)
+    with_variables(entry if keeps is None else keeps, {name: row[0] if row else None})
+    entry[event] = gff.ResRef(script)
+    return True
+
+
+def taken_out(entry, event, script, keeps=None):
+    """Takes such a script out of an event, wherever in the row it stands: what it ran is run by the one in front of it now -> whether it was there"""
+    if script not in (row := scripts_of(entry, event, keeps)):
+        return False
+    at = row.index(script)
+    behind = row[at + 1] if at + 1 < len(row) else ""
+    with_variables(entry if keeps is None else keeps, {keeps_in(script, event): None} | ({keeps_in(row[at - 1], event): behind or None} if at else {}))
+    if not at:
+        entry[event] = gff.ResRef(behind)
+    return True
 
 
 def objects_in(git_data):
@@ -187,7 +269,10 @@ class ModuleCheck:
         if name not in files:
             raise ValueError(f"{name} is not in the saved module")
         root, _ = load_gff(files[name])
-        return plain(follow(root, path))
+        if path in LISTS and name.endswith(".git") and path not in root:
+            return []  # an area without a trigger may be saved without the list for them
+        value = follow(root, path)
+        return colortext.own_words(value) if isinstance(value, gff.CExoLocString) and value.entries else plain(value)
 
     def verify_field(self, name, path, expected):
         actual = self.fields(name, path)
@@ -197,7 +282,7 @@ class ModuleCheck:
             except ValueError:
                 same = False
         else:
-            same = str(actual) == str(expected)
+            same = colortext.same(str(expected), str(actual))
         return same, f"{name} {path} is {json.dumps(actual)}" + ("" if same else f", not {expected!r}")
 
     def inspect(self, name=None):
@@ -247,8 +332,8 @@ class ModuleCheck:
         source, compiled = files.get(name + ".nss"), files.get(name + ".ncs")
         if source is None:
             return False, f"{name}.nss is not in the saved module. Was the MODULE saved, not just the script?"
-        text = source.decode("cp1252", "replace")
-        if expected is not None and normal_code(text) != normal_code(expected):
+        text = source.decode(colortext.WHOLE)
+        if expected is not None and normal_code(text) != normal_code(colortext.in_script(expected)):
             return False, f"{name}.nss was saved, but its text differs from what was entered."
         if not ENTRY_POINT.search(without_comments(text)):
             return True, f"{name}.nss is saved. It has no main() or StartingConditional(), so it's an include and compiles to nothing."

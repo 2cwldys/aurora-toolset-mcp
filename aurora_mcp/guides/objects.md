@@ -1,6 +1,8 @@
 # NPCs, placeables, doors, items, waypoints, triggers, encounters, sounds, stores
 **Quickest:** `furnish` for a room and its furniture (guide `rooms`), `place` for many others at once, `set_properties` for what stands there already:
 - `place("millbrook", [{"kind": "placeable", "what": "Bench", "x": 20, "y": 31, "facing": "south"}, {"kind": "creature", "what": "Old Marta", "next_to": "Bench"}])`
+- **The place and the number may stand in the words:** `{"what": "a skeleton chieftain in the last chamber"}`, `{"what": "two barrels in the corner of room 3"}`, `{"what": "a chest beside the well"}`, `{"what": "a torch in each room"}`.
+  x, y and next_to count first. Which room is meant: guide('caves').
 - **facing** is where the front looks: "north" to "northwest", degrees counterclockwise from north (90 is west), or the name of something there. **scale** 1.5 is half as large
   again. **z** lifts it above the ground: 0.94 puts a candle onto a table. **tilt** leans it to its front and to its left, in degrees: [90, 0] is a toppled statue, [0, 90] a barrel
   on its side, [10, 5] a crooked gravestone. It lies on the ground then, not in it.
@@ -17,13 +19,13 @@ Placing step by step
    there instead of hitting it on the map: `choose_item` with the path and right_click_command "Properties", "Adjust Location"
    (exact position and bearing), "Variables", "Copy" or "Remove". Creatures snap to walkable ground.
    The area must be the one in front, or its objects' menus offer only "Focus on Object": `choose_item` the area with count=2 first.
-4. Triggers and encounters are polygons: `click_world` with mode "meters" and outline=true, the corners in order.
-   Choose the blueprint INSIDE the palette folder (Area Transition > New Area Transition), or nothing is drawn.
+4. Triggers are ground: `place` with kind "trigger" lays one (areas guide), `make_encounter` an ambush. By hand both are polygons: `click_world` with mode "meters" and outline=true, the corners in
+   order. Choose the blueprint INSIDE the palette folder (Area Transition > New Area Transition), or nothing is drawn.
 5. `save_module`, then `verify_object`.
 
 Modifying
-- A placed object is a copy. `set_properties` changes only that one. `edit_blueprint` changes the blueprint and all its copies, in the areas and in what people carry,
-  but not those that somebody changed by hand. Ask which is meant if it isn't clear.
+- A placed object is a copy. `set_properties` changes only that one. `edit_blueprint` changes the blueprint and all its copies, in the areas and in what people carry.
+  What somebody gave a copy by hand stays: its tag, its key, how many there are. Ask which is meant if it isn't clear.
 - Properties opens its dialog: name, tag, appearance, stats, classes, feats, inventory, faction, scripts,
   conversation. Use `choose_tab`, `read_form` and `set_field` with the field's label ("Tag", "Hardness"), one tab at a time.
 - Tags: the user needn't think of them. A placed object has its blueprint's tag, so all copies share it. Give everything that a link, key,

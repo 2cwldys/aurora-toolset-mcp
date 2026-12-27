@@ -1,16 +1,21 @@
 // The stage: light, ground, camera, and whatever stands on it. The game counts x to the east, y to the north and z up; here y is up and north is away from you.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
+import { Acting } from './acting.js';
+import { ghostly, pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
-import { eyes, places, standing } from './inside.js';
+import { eyes, moonlit, places, standing, weight } from './inside.js';
 import { Card, Model } from './model.js';
+import { Routes } from './routes.js';
 
 THREE.ColorManagement.enabled = false; // the game multiplies the colors of its pictures as they are
 const strong = Math.PI; // three.js divides by this, the game doesn't
 const EYES = 1.4; // meters over the ground is what a camera behind a player looks at
 const LEVEL = 1.62; // from straight above, in radians: as far as the camera goes down, a little below the horizon
+const [LINE, LETTER] = [17, 6.7]; // dots: a line of the names, and about one letter of them
+const BLACK = new THREE.Color(0, 0, 0);
 export const spot = (x, y, z) => new THREE.Vector3(x, z, -y);
 
 // around: from everywhere; sun: from one side; sky: above and below behind it all; shade: how much of the sun a shadow takes away
@@ -31,7 +36,7 @@ const GRID = `
   }`;
 
 /** Puts a thing where the area's file has it, as large, tilted and moved as in the toolset's window Adjust Location */
-function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, deep, high] = [1, 1, 1], tilt = [0, 0, 0], off = [0, 0, 0] }) {
+export function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, deep, high] = [1, 1, 1], tilt = [0, 0, 0], off = [0, 0, 0] }) {
   const { degToRad } = THREE.MathUtils;
   root.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), degToRad(turn));
   root.position.copy(spot(...off)).applyQuaternion(root.quaternion).add(spot(x, y, z));
@@ -62,7 +67,7 @@ export function namesOf(piece, whole) {
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -90,6 +95,7 @@ export class World {
     this.still = [];
     this.light = 'day';
     this.moving = true;
+    this.aside = 0; // so many pixels at the right are covered, and what is played shall not happen behind them
     this.clock = new THREE.Timer();
     this.onframe = () => {};
     this.ondraw = () => {};
@@ -106,7 +112,7 @@ export class World {
     this.renderer.setSize(wide, high, false);
     this.camera.aspect = wide / Math.max(1, high);
     this.covered = Math.min(high * 0.09, 74); // half of what the tools below cover
-    this.camera.setViewOffset(wide, high, 0, this.covered, wide, high);
+    this.camera.setViewOffset(wide, high, this.aside / 2, this.covered, wide, high);
     this.camera.updateProjectionMatrix();
   }
 
@@ -116,6 +122,8 @@ export class World {
       const model = thing.card ? new Card(thing) : await Model.of(thing.model);
       model.about = thing;
       placed(model.root, thing);
+      if (thing.comes) pale(model.root);
+      else if (thing.clear) ghostly(model.root);
       return model;
     }));
     const [tiles, heaven] = await Promise.all([this.tiles(scene.tiles ?? []), Heaven.of(scene.light)]);
@@ -125,6 +133,7 @@ export class World {
     this.models = wanted;
     this.ground = tiles.group;
     if (tiles.group) this.scene.add(tiles.group);
+    if (scene.lines) this.scene.add((this.routes = new Routes(scene.lines)).group);
     for (const model of [...wanted, ...tiles.models]) {
       if (!tiles.models.includes(model)) this.scene.add(model.root);
       model.root.updateMatrixWorld(true);
@@ -146,6 +155,11 @@ export class World {
 
   /** Each movement from its beginning; the light of a spell in the middle of it, for it is over soon */
   begin() {
+    this.acting = this.about.round ? new Acting(this.models, this.about.round) : null;
+    if (this.acting) {
+      this.acting.at(this.about.magic === true ? 0 : this.about.magic || 0);
+      return;
+    }
     for (const model of this.models) if (model.about.start) model.play(model.about.start);
     const long = this.about.magic === true ? 0.45 : this.about.magic || 0; // or so many seconds after its beginning
     for (const model of this.models) for (let n = 0; long && n < Math.round((long + (model.about.since ?? 0)) / 0.05); n += 1) model.update(0.05);
@@ -191,6 +205,8 @@ export class World {
   clear() {
     for (const model of [...this.models, ...(this.burning ?? [])]) model.gone();
     this.ground?.removeFromParent();
+    this.routes?.gone();
+    this.routes = null;
     this.heaven?.gone();
     this.models = [];
     this.burning = [];
@@ -301,7 +317,7 @@ export class World {
 
   /** The places that one looks at from within, see inside.js */
   get stages() {
-    return this.ground ? places(this.about, this.rooms) : [];
+    return this.ground && !this.about?.lines ? places(this.about, this.rooms) : []; // ways through an area are looked at from above
   }
 
   /** Looks into a room from within, from where one sees most of what it is about: the people, a throne, an altar. wide: the width of the picture / its height, goal: what shall be in its middle */
@@ -312,7 +328,7 @@ export class World {
       const up = new Map(this.about.tiles.flatMap(({ spots }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z])));
       const boxes = this.models.map(({ root }) => { const { x, y, z } = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()); return Number.isFinite(y) ? [Math.max(x, z) / 2, y] : null; });
       const there = standing(this.about.things, boxes, room[2]);
-      const heavy = there.reduce((sum, one) => sum + one[3], 0) || 1;
+      const heavy = weight(there, room[2]);
       const found = eyes(there, room[2].map(([x, y]) => [x, y, up.get(`${x},${y}`) ?? 0]), wide, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), goal).map(({ eye, to, rank }) => {
         const [from, at] = [spot(...eye), spot(...to)];
         return { from, at, rank: rank / heavy - this.blocked(from, at, 9) * 1.5 };
@@ -393,11 +409,12 @@ export class World {
     const up = new THREE.Vector3().crossVectors(to, right);
     const open = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const free = this.camera.view?.enabled ? 1 - 2.5 * this.covered / this.canvas.clientHeight : 0.94; // of the height: the tools stand below
+    const across = this.camera.aspect * (1 - this.aside / this.canvas.clientWidth);
     let away = this.wide * 0.6;
     for (let n = 0; n < 8; n += 1) { // each corner of the box has to be inside of the picture
       const { min, max } = this.box;
       const at = new THREE.Vector3(n & 1 ? max.x : min.x, n & 2 ? max.y : min.y, n & 4 ? max.z : min.z).sub(this.middle);
-      away = Math.max(away, at.dot(to) + Math.max(Math.abs(at.dot(right)) / (open * this.camera.aspect * 0.9), Math.abs(at.dot(up)) / (open * free * 0.94)));
+      away = Math.max(away, at.dot(to) + Math.max(Math.abs(at.dot(right)) / (open * across * 0.9), Math.abs(at.dot(up)) / (open * free * 0.94)));
     }
     this.controls.target.copy(this.middle);
     this.camera.position.copy(this.middle).addScaledVector(to, away * near);
@@ -426,6 +443,7 @@ export class World {
     this.sun.visible = now.sun !== '#000000';
     this.mist = this.about?.eye ? now.fog ?? null : null;
     this.misted = this.within();
+    if (this.about?.tiles && !this.about.inside && !this.misted && !base.torch) this.around.color.setRGB(...moonlit(this.around.color.toArray(), this.sun.color.toArray())); // who walks there has it as dark as it is
     const fog = this.misted ? this.mist : null;
     const soft = this.soft && this.about?.inside ? this.softly() : null;
     this.heaven?.at(name);
@@ -488,12 +506,14 @@ export class World {
     }
     if (this.moving) {
       shared.time.value += passed;
+      this.acting?.update(passed * (this.models[0]?.speed ?? 1));
       for (const model of this.models) model.update(passed);
+      this.routes?.update(passed);
       for (const model of this.burning ?? []) for (const flame of model.flames) flame.update(passed);
     }
     if (this.lamps.length && this.moving) {
       for (const lamp of this.lamps) lamp.update();
-      burning([...this.lamps, ...this.still]);
+      burning([...this.lamps.map((lamp) => (lamp.off ? { ...lamp, color: BLACK } : lamp)), ...this.still]);
     }
     this.news?.frame(passed);
     this.upward();
@@ -532,13 +552,19 @@ export class World {
     return { at: hit.point, up, thing, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part: namesOf(hit.object, this.scene), look: hit.object.material.name };
   }
 
-  /** Where the names stand in a picture of this size */
+  /** Where the names stand in a picture of this size: whole, and of two that would lie on one another the second goes below the first. seen: whether what they are for is in the picture */
   names(wide, high) {
     const at = new THREE.Vector3();
-    return (this.about?.tags ?? []).map(([x, y, z, name]) => {
+    const rows = (this.about?.tags ?? []).map(([x, y, z, name]) => {
       at.copy(spot(x, y, z)).project(this.camera);
-      return { x: (at.x + 1) / 2 * wide, y: (1 - at.y) / 2 * high, name, seen: at.z < 1 };
+      const half = Math.min(name.length * LETTER, wide) / 2;
+      return { x: Math.min(Math.max((at.x + 1) / 2 * wide, half), wide - half), y: (1 - at.y) / 2 * high, name, half, seen: at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1 };
     });
+    rows.forEach((row, n) => {
+      const before = rows.slice(0, n).filter(({ seen }) => seen && row.seen);
+      for (let k = 0; k < n && before.some(({ x, y, half }) => Math.abs(y - row.y) < LINE && Math.abs(x - row.x) < half + row.half); k += 1) row.y += LINE;
+    });
+    return rows;
   }
 
   /** A picture for the agent and for the row of earlier ones. The page may be hidden meanwhile. Where it is dark, a little light is lent. here: as the user sees it now */
@@ -586,7 +612,7 @@ export class World {
     pen.lineWidth = 3.5;
     pen.strokeStyle = 'rgb(12 14 20 / 85%)';
     pen.fillStyle = '#f4ecd8';
-    for (const { x, y, name } of this.names(wide, high)) {
+    for (const { x, y, name } of this.names(wide, high).filter(({ seen }) => seen)) {
       pen.strokeText(name, x, y + 15);
       pen.fillText(name, x, y + 15);
     }

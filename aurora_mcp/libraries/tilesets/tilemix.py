@@ -14,7 +14,9 @@ from nwn.types import FileMagic
 from PIL import Image
 
 import allowed
+import gfftree
 import hakbox
+import ownlooks
 import tilebook
 import tilesets
 from gamemodels import measured, meshes
@@ -105,8 +107,8 @@ def grounds_named(tileset, haks=()):
 # ---- how the ground looks -----------------------------------------------------------
 
 
-def repainted(pictures, haks=()):
-    """{name of a picture of the game: a picture file, or [red, green, blue] to tint it} -> {file: bytes}, under the same names"""
+def repainted(pictures, haks=(), grounds=(), notes=None):
+    """{name of a picture of the game: a picture file, or [red, green, blue] to tint it} -> {file: bytes}, under the same names. grounds: which of them lie on the ground. notes: what was done to theirs is added"""
     out = {}
     for name, new in pictures.items():
         name, there = name.lower(), {}
@@ -119,7 +121,10 @@ def repainted(pictures, haks=()):
             raise ValueError(f"There is no picture {name}. describe_tileset names those of the ground.")
         old = read_picture(*next((data, f".{ending}") for ending, data in there.items()))
         if isinstance(new, str):
-            picture = Image.open(allowed.opened(new)).convert("RGBA")
+            picture, done = ownlooks.in_place_of(old, new, name in grounds, haks)
+            picture = picture.convert("RGBA")
+            if notes is not None:
+                notes.append(f"{name}, from {new}: {done}")
             size = tuple(min(2048, 2 ** max(2, round(math.log2(side)))) for side in picture.size)  # the game wants powers of two
             picture = picture.resize(size, Image.Resampling.LANCZOS)
         else:
@@ -321,7 +326,7 @@ def palette_with(data, new, hide):
             row["LIST"] = gff.List([])
         row["LIST"].append(entry(name, resref))
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(b"ITP "))
+    gfftree.write(out, root, FileMagic(b"ITP "))
     return out.getvalue()
 
 
@@ -490,7 +495,8 @@ def mix(base_name, add=(), hide=(), code=None, title=None, haks=(), pictures=Non
         if had:  # models that were made elsewhere: whatever they need comes along
             files.update({n: d for n, d in source.files.items() if not n.endswith((".set", ".itp", ".2da")) and n not in files})
     if pictures:
-        files.update(painted := repainted(pictures, haks))
+        lies = {look[0] for t in base.terrains if (look := ground_of(base, t.lower(), haks))} if any(isinstance(new, str) for new in pictures.values()) else ()
+        files.update(painted := repainted(pictures, haks, lies, notes))
         notes.append(f"New look: {', '.join(painted)}. Every tileset of the module that uses these pictures gets it")
     hidden = set()
     for what in hide:
@@ -569,5 +575,5 @@ def blank(tileset, width=12, height=12):
     root = gff.Struct(0xFFFFFFFF, Width=gff.Int(width), Height=gff.Int(height), Tile_List=gff.List([
         gff.Struct(1, Tile_ID=gff.Int(looks[0][0]), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(width * height)]))
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(b"ARE "))
+    gfftree.write(out, root, FileMagic(b"ARE "))
     return Land(out.getvalue(), tileset)

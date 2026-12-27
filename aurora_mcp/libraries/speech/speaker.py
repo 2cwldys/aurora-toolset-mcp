@@ -1,5 +1,6 @@
 """The door to whatever speaks. A Speaker gets lines and gives sounds, and nothing else here knows which program that is, so a better one is one more entry in SPEAKERS.
-Until there is one, the voices speak that Windows or Linux has itself: plain ones, but free of any download. Nothing leaves this computer"""
+Natural voices come from Qwen3-TTS on a graphics card of NVIDIA (tools/extra_actors.py), else from Kokoro (tools/extra_voices.py), once the user wants them. Until then the voices speak that Windows or Linux has itself: plain ones, but free of any download. Nothing leaves this
+computer"""
 import array
 import html
 import json
@@ -12,11 +13,19 @@ import tempfile
 from pathlib import Path
 from typing import Callable, NamedTuple
 
+import allowed
+import fetching
 import outside
+import portrait
 import progress
+import settings
+import shelf
 import turns
 import wavebox
 
+SETTING, UPDATES, NET = "natural voices", "voice updates", "actors"
+ACTORS = fetching.Fetched("actors", NET)
+NATURAL = fetching.Fetched("voices", "speaker", UPDATES)  # smaller and calmer, for every computer
 RATE = 22050      # samples a second, as most sounds of the game
 LONGEST = 60.0    # seconds of one line
 LOUD = 0.16       # how loud a line is in the usual way, see wavebox.fitted
@@ -64,6 +73,7 @@ class Speaker(NamedTuple):
     speak: Callable  # ([Line]) -> [wavebox.Sound], in the same order. It leaves the size of the body, the roughness and the loudness to made()
     hear: Callable | None = None  # ([.wav]) -> [what it understands], if it can listen, too
     license: str = ""  # of the program and of its voices
+    acts: bool = False  # it makes a voice from its description, with its age, its body and its mood. So nothing is done to it afterwards, and the user may say anything about it
     size: int = 0      # bytes that have to be fetched for it. Then there() is only true once they lie here, and the user is asked first, with this number: nothing here fetches anything by itself
 
 
@@ -116,6 +126,107 @@ def by_espeak(lines):
     return out
 
 
+def by_kokoro(lines):
+    """Each person has a voice of their own, mixed from two. Who is deep by nature gets deep ones"""
+    voices, wanted = NATURAL.it, []
+    for line in lines:
+        high, fast = tuned(line)
+        voice = voices.mixed(line.voice.sex, line.voice.who, line.voice.born, line.way.name == "whispers")
+        wanted.append({"text": line.text, "voice": voice, "high": high / voices.nature(voice, line.voice.born), "fast": fast})
+    return [wavebox.read(data) for data in voices.speak(wanted)]
+
+
+def by_actors(lines):
+    """Each person goes on in the voice of their first line. Who has none yet says it now, and it is kept (first_lines)"""
+    voices, wanted = {}, []
+    for line in lines:
+        like = line.voice.like
+        voices.setdefault(like.name, {"how": like.how, "said": like.said, "seed": like.seed, "codes": like.codes})
+        wanted.append({"text": line.text, "voice": like.name, "how": portrait.in_mood(like.how, line.way.name)})
+    sounds, voices = ACTORS.it.speak(voices, wanted)
+    for line in lines:
+        first_lines(line.voice.like._replace(codes=voices[line.voice.like.name]["codes"]))
+    return [wavebox.read(data) for data in sounds]
+
+
+def first_lines(like):
+    """Keeps the first line of somebody, or finds it if it has no codes yet -> the Portrait, with codes if there are any. So what was heard in the preview is what goes into the module"""
+    file = shelf.bench.data / "speech" / "voices" / f"{like.name}.txt"
+    if like.codes:
+        if not file.is_file():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(like.kept(), "ascii")
+        return like
+    found = portrait.read(file.read_text("ascii", "replace")) if file.is_file() else None
+    return like._replace(codes=found.codes) if found and found.name == like.name else like
+
+
+def works(those):
+    return settings.of(SETTING) != "off" and those.it.installed() and not those.it.notes().get("fault")
+
+
+def acting():
+    """Whether the lively voices speak: they are here and work, and the user hasn't turned them off"""
+    return works(ACTORS)
+
+
+def natural():
+    """The same for the smaller ones"""
+    return works(NATURAL)
+
+
+def best():
+    """The natural voices that suit this computer"""
+    return NATURAL if ACTORS.it.unfit() or ACTORS.it.notes().get("fault") else ACTORS
+
+
+# ---- natural voices, if the user wants them ----
+told_once = []  # that there are livelier ones
+given_up = []  # why they didn't come in this talk: then the plain one speaks
+
+
+def offered(tool, given):
+    """shelf.Offer.fits: what the card on the page says"""
+    if tool != "give_voice" or not best().lacks() or natural():
+        return ""
+    like = "lively ones, with accents and moods, another one for each person" if best() is ACTORS else "more natural ones, another one for each person"
+    return (f"The plain voice of this computer speaks here. There are {like}, in English. They speak on your own computer, too. For the first time they are fetched: "
+            f"{best().costs()}.{' They look there once a week for newer programs.' if best() is NATURAL else ''}")
+
+
+def wanted(tool, given):
+    """shelf.Offer.then: they said yes on the page. If the card named what is fetched, that was allowed, too"""
+    given_up.clear()
+    if tool and best().lacks():
+        allowed.go_online(best().net, True)
+    return "The user has turned natural voices on. Call give_voice again with the same words: they are fetched then, and speak everything from now on."
+
+
+def lacking():
+    """The user wants the natural voices, and they aren't here yet"""
+    return settings.of(SETTING) == "on" and best().lacks() and not given_up and not natural()  # whoever has the smaller ones keeps them until they say otherwise: the others are 6 GB
+
+
+def livelier():
+    """What to tell somebody whose smaller voices speak although their computer can carry the others, or \"\""""
+    if told_once or not natural() or acting() or not best().lacks():
+        return ""
+    told_once.append(True)
+    return (f"There are livelier voices for this computer, with accents and moods, that each person keeps: {ACTORS.costs()}. If the user wants them, tools\\install_voices.cmd fetches them after their yes")
+
+
+def fetched():
+    """They are fetched beside the talk -> what to say about it"""
+    its = best()
+    if its is NATURAL and allowed.may_go_online(NET):  # that yes named the size of these, too
+        allowed.go_online(its.net)
+    said = its.meanwhile()
+    if said and not its.download:
+        given_up.append(said)
+        return f"{said}\nUntil that works, the plain voice of this computer speaks: call this again with the same words."
+    return said or "The natural voices are here now. Call this again with the same words, and the user hears them."
+
+
 def heard(file, why):
     try:
         return wavebox.read(file.read_bytes())
@@ -123,7 +234,11 @@ def heard(file, why):
         raise RuntimeError(f"The voice of this computer said nothing: {' '.join(str(why).split())[-300:] or 'no file came'}") from None
 
 
-SPEAKERS = [Speaker("Windows", "the plain voices of Windows", lambda: os.name == "nt" and not outside.here() and bool(shutil.which("powershell")), by_windows, windows_hears, "a part of Windows"),
+SPEAKERS = [Speaker("Actors", "lively voices, made on this computer by the model Qwen3-TTS from a description of each person, who keeps theirs", acting, by_actors, None,
+                    "Apache-2.0, with PyTorch under BSD-3-Clause. All of it is fetched after the user's yes", True),
+            Speaker("Kokoro", "natural voices, made on this computer by the small model Kokoro", natural, by_kokoro, None,  # nobody listens: the ear of Windows only knows clear American English, and misses half of what a natural British voice says well
+                    "Apache-2.0, with espeak-ng under GPL-3.0-or-later. All of it is fetched after the user's yes"),
+            Speaker("Windows", "the plain voices of Windows", lambda: os.name == "nt" and not outside.here() and bool(shutil.which("powershell")), by_windows, windows_hears, "a part of Windows"),
             Speaker("espeak", "the plain voices of espeak-ng", lambda: outside.here() and bool(outside.which("espeak-ng", "espeak")), by_espeak, None, "GPL-3.0-or-later, a program of its own that the user installs")]  # the first that is there speaks, so a better one stands in front
 
 
@@ -135,13 +250,20 @@ def now():
     return next((one for one in SPEAKERS if one.there()), None)
 
 
+def name_for(voice):
+    """What the name of a sound goes by besides the words and the numbers of the voice: which program spoke, and with which first line"""
+    return f"Actors {voice.like.name}" if now().acts else now().name
+
+
 def silence():
     """What to tell a user whose computer has no voice"""
     return MUTE + (" On Linux the program espeak-ng brings voices, if the user wants to install it." if os.name != "nt" or outside.here() else "")
 
 
-def made(sound, line):
-    """What a program said, with the body, the roughness and the loudness of this voice: one channel, as loud as all others, without silence at its ends"""
+def made(sound, line, as_it_is=False):
+    """What a program said, with the body, the roughness and the loudness of this voice: one channel, as loud as all others, without silence at its ends. as_it_is: body and roughness are in it already"""
+    if as_it_is:
+        return wavebox.fitted(resampled(sound, RATE), LONGEST, loud=min(0.4, LOUD * line.way.loud))
     large = line.voice.large
     sound = resampled(wavebox.Sound(max(1, round(sound.rate / large)), sound.samples), RATE)  # played slower it is deeper, as from a larger body
     if line.voice.rough:
@@ -170,7 +292,9 @@ def spoken(lines, speaker=None):
     for begin in range(0, len(lines), AT_ONCE):
         progress.say("Lines are spoken", begin, len(lines))
         some = lines[begin:begin + AT_ONCE]
-        out += [wavebox.written(made(sound, line)) for sound, line in zip(speaker.speak(some), some, strict=True)]
+        out += [wavebox.written(made(sound, line, speaker.acts)) for sound, line in zip(speaker.speak(some), some, strict=True)]
+    if speaker.name == "Kokoro":
+        NATURAL.keeps_up()
     return out
 
 

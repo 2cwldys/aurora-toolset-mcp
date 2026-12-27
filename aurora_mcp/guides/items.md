@@ -1,6 +1,7 @@
 # Items, custom gear and merchants
 
 ## Item blueprints
+**A rare or legendary one with a name, a story and magic for its level:** `make_finds`, guide `rarities`.
 **Quickest:** `edit_blueprint` with kind "item": copies or opens one, fills in name, tag, descriptions ("meDescIdentified", "meDescUnidentified") and cost, adds
 and removes effects with their values, and saves. An unknown effect or value changes nothing and lists the right ones. Below: what it all means,
 and the steps by hand for looks and the rest.
@@ -43,7 +44,10 @@ No Blender. The shape is the game's, everything else comes from the words, with 
   for every weapon of the module, also one made by hand: it keeps what it can do. Whoever carries, sells or keeps one has the new look at once. A name somebody gave stays;
   one that came by itself follows the look: "red instead of black" makes a Red Battleaxe of the Black Battleaxe.
 - **Several:** "two red longswords and a blue dagger", or one in each line.
-- **What it can do** is another matter: `edit_blueprint` with effects.
+- **What it can do** goes into the same sentence: `make_thing("a longsword called Winterbite, +2, 1d6 cold damage, 2d6 damage against undead, regenerates 1")`. All bonuses and protection of the guide `properties` work, also a
+  property of the user's own or of their haks by its name ("Bone Splitter", "Elemental Bane fire 1d6"). The answer says what is on it ("Its magic: ..."), and names what the game can't do on such a thing. Cold, fire and the like are
+  seen, too, unless another look is said. Later: `make_thing("+3 and haste", name="Winterbite")`, or `edit_blueprint` with effects and remove_effects, which takes something off.
+  A rare or legendary one whose magic shall be chosen for a level: guide rarities.
 - A new shape needs a model: guide models.
 
 ## Armor is made of pieces
@@ -108,8 +112,9 @@ Check the AC shown on the General tab after every appearance change. Clothing is
 6. Verify the .uti, then the creature's Equip_ItemList.
 
 ## Merchants and stores
+**Quickest:** `make_shop` with the user's own words, "a blacksmith who sells weapons and armor": the keeper, goods for the level of the area, the store, and what opens it. Guide `shops`. Below: what it all means, and the steps by hand.
 A store is a toolset-only object (`"StoreList"` in the .git, blueprint .utm) that a conversation opens. It is invisible to players.
-- Easiest: Wizards > Merchant Wizard. It asks for the store and shopkeeper and writes the conversation and open script.
+- In the toolset: Wizards > Merchant Wizard. It asks for the store and shopkeeper and writes the conversation and open script.
 - By hand: place a store beside an NPC; in the NPC's dialogue give the "show me your wares" reply an Actions Taken script:
   `void main() { OpenStore(GetNearestObjectByTag("MY_STORE"), GetPCSpeaker()); }`
 - Basic tab: Name, Tag, Inventory, Sell Mark Up (MarkUp, player pays this %), Buy Mark Down (MarkDown, store pays this %),
@@ -118,7 +123,7 @@ A store is a toolset-only object (`"StoreList"` in the .git, blueprint .utm) tha
 - Standard general store values: MarkUp 150, MarkDown 35, identify 100, unlimited gold. Keep MarkDown well under MarkUp.
   The BioWare PDF's wording for these two is swapped; go by the dialog labels.
 - Advanced: resref, OnOpenStore, OnStoreClosed, Update instances. Restrictions: "will NOT buy" or "will ONLY buy" item types.
-- Inventory: drag items; tick Infinite for goods that never run out. StoreList struct ids are the panels: 0 armor, 1 misc,
+- Inventory: drag items; tick Infinite for goods that never run out. Without the toolset: `edit_blueprint("my_shop", copy_of="nw_storegen001", values={"Inventory": "Torch (infinite), Longsword x2"})`. StoreList struct ids are the panels: 0 armor, 1 misc,
   2 potions, 3 rings, 4 weapons; items are in each one's ItemList with Infinite.
 - Stores keep their stock during a game, including what players sell to them (unconfirmed).
 

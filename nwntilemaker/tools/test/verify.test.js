@@ -24,7 +24,7 @@ function failuresAfter(edit) {
 
 const replaceIn = (hak, key, from, to) => {
   const text = hak.get(key).toString("latin1");
-  assert.ok(text.includes(from) || from instanceof RegExp, `${from} not in ${key}`);
+  assert.ok(from instanceof RegExp ? from.test(text) : text.includes(from), `${from} not in ${key}`);
   hak.set(key, Buffer.from(text.replace(from, to), "latin1"));
 };
 
@@ -63,6 +63,34 @@ test("catches a passage walled off in the walkmesh", { skip }, () => {
     hak.set(key, Buffer.from(lines.join("\n"), "latin1"));
   });
   assert.ok(failures.some((f) => f.includes("no walkable floor at door")), failures.join("\n"));
+});
+
+test("names the seam of somebody's own picture, and nothing fails for it", { skip }, () => {
+  const { prefix } = tileset.spec;
+  const spec = structuredClone(tileset.spec);
+  spec.textures.floor.file = spec.textures.wall.file = "art/mine.png";
+  const side = 64;
+  const picture = (shade) => {
+    const data = Buffer.alloc(18 + side * side * 3);
+    data[2] = 2;
+    data.writeUInt16LE(side, 12);
+    data.writeUInt16LE(side, 14);
+    data[16] = 24;
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) data.fill(shade(x, y), 18 + (y * side + x) * 3, 21 + (y * side + x) * 3);
+    return data;
+  };
+  const wave = (at, times) => Math.round(128 + 90 * Math.cos(((at + 0.5) / side) * 2 * Math.PI * times));
+  const verified = (floor, wall) => {
+    const hak = readHak(fs.readFileSync(hakFilePath));
+    hak.set(`${prefix}_floor.tga`, picture(floor)).set(`${prefix}_wall.tga`, picture(wall));
+    return verifyHak(hakFile([...hak].map(([key, data]) => ({ name: path.parse(key).name, ext: path.parse(key).ext.slice(1), data }))), spec);
+  };
+  assert.deepEqual(verified((x, y) => (wave(x, 8) + wave(y, 8)) / 2, (x) => wave(x, 1)).notes, []);
+  const seen = verified((x) => wave(x, 1), (x) => x * 4);
+  assert.deepEqual(seen.failures, []);
+  assert.deepEqual(seen.notes.map((n) => n.split(",")[0]), ["textures.floor", "textures.wall"]);
+  assert.match(seen.notes.join("\n"), /turns with its tiles[^]*begins anew/);
+  assert.deepEqual(verifyHak(fs.readFileSync(hakFilePath), tileset.spec).notes, [], "a painted pattern is not looked at");
 });
 
 test("catches a palette without the doorway brush", { skip }, () => {
@@ -367,6 +395,32 @@ test("catches a road that stops being road at a tile edge", { skip: roadSkip }, 
   const sand = 20;
   const failures = failuresIn(streets, (hak, prefix) => changeFaces(hak, `${prefix}_r03_01.wok`, (_, surface) => surface === stone, sand));
   expectFailure(failures, "neighbour edges don't match");
+});
+
+test("catches a road whose soft edge is missing", { skip: roadSkip }, () => {
+  const failures = failuresIn(streets, (hak, prefix) => replaceIn(hak, `${prefix}_r03_01.mdl`, /node trimesh \S+_kitx0e_lo[\s\S]*?endnode\r?\n/, ""));
+  expectFailure(failures, "soft edge that is cut off");
+});
+
+test("catches a picture that covers another size of ground than the design says", { skip: roadSkip }, () => {
+  const spec = structuredClone(streets.spec);
+  spec.crossers[0].texture.meters = 10;
+  const failures = verifyHak(fs.readFileSync(hakPath(streets)), spec).failures;
+  expectFailure(failures, "covers 5.0 m of the ground, not 10");
+});
+
+test("catches a soft edge with nothing under it", { skip: roadSkip }, () => {
+  const failures = failuresIn(streets, (hak, prefix) => replaceIn(hak, `${prefix}_r03_01.mdl`, /node trimesh \S+_floor[\s\S]*?endnode\r?\n/, ""));
+  expectFailure(failures, "nothing under its soft edge");
+});
+
+test("catches a soft edge that ends in a line", { skip: roadSkip }, () => {
+  const failures = failuresIn(streets, (hak, prefix) => {
+    const picture = Buffer.from(hak.get(`${prefix}_x0e.tga`));
+    for (let at = 18 + 3; at < picture.length; at += 4) picture[at] = 255;
+    hak.set(`${prefix}_x0e.tga`, picture);
+  });
+  expectFailure(failures, "ends in a line");
 });
 
 test("catches a road ramp that doesn't connect the levels", { skip: roadSkip }, () => {

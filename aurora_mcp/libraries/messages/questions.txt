@@ -1,0 +1,12 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide messages ~ One call: popup text; message on the screen; text appears and fades; show a line to the player; screen message when entering; text popup library
+guide messages ~ When: text when a chest is opened; message when a monster dies; text at a bridge; show words when somebody walks over a spot
+guide messages ~ Where: floating text over the head; title of a chapter; black screen with text; letter in a window; message in the corner of the screen; text at the top of the screen; server message
+guide messages ~ Chat: does the text also show in the chat; message only in the chat window; not in the chat log
+guide messages ~ How long: how many seconds does a text stay; text disappears too fast
+guide messages ~ Color: colored message on the screen; text that changes its color
+guide messages ~ How often: show it only once; message comes every time; never show it again
+guide messages ~ For whom: message for the whole party; tell all players on the server; everybody reads it
+guide messages ~ Change it: change the text of a message; remove the popup; which messages are there
+guide messages ~ In a talk: show a text on the screen when somebody says a line; popup from a conversation

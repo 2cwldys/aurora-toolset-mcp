@@ -8,9 +8,13 @@ import time
 from pathlib import Path
 
 import allowed
+import colortext
+import compiler
 import copies
+import editors
 import handover
 import health
+import nextdoor
 import online
 import pitfalls
 import popups
@@ -43,9 +47,10 @@ def in_words(name, data):
     return f"{name} {' '.join(value[:40] for value in values if len(value) < 200)}".strip()[:80]
 
 
-class Driver:
+class Driver(editors.Session):
     def __init__(self, desktop, module, data):
-        self.desktop, self.module = desktop, Path(module)
+        self.desktop, self.module, self.data = desktop, Path(module), Path(data)
+        self.written = self.stamp()  # the file as this editor knows it
         self.check, self.memory = ModuleCheck(self.module), Memory(data)
         self.log_file = Path(data) / "actions.jsonl"
         if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
@@ -215,11 +220,7 @@ class Driver:
             self.damaged = f"THE TOOLSET SAVED THE MODULE BROKEN: {'; '.join(sorted(broken)[:6])}." + (
                 f" The disk is full, only {room >> 20} MB are left: the user has to make room first." if room < 2 * self.module.stat().st_size + 2**24 else "")
             raise RuntimeError(self.damaged)
-        self.backups.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(self.module, copies.last_whole(self.module, self.backups))
-        if time.time() - self.backed_up > copies.OFTEN:
-            copies.back_up(self.module, self.backups)
-            self.backed_up = time.time()
+        self.backed_up = copies.keep(self.module, self.backups, self.backed_up)
 
     def saved_at(self):
         return time.strftime("%H:%M:%S", time.localtime(self.last_save))
@@ -236,7 +237,7 @@ class Driver:
         elif name == "scroll":
             desk.scroll(points[0], data["direction"], data["amount"], held)
         elif name == "type":
-            desk.type(data["text"])
+            desk.type(colortext.written(data["text"]))
         elif name == "key":
             if re.sub(r"left|right|\s", "", str(data["keys"]).lower()) == "ctrl+o" and desk.front() == "TfrmFrame":
                 raise ValueError("Opening another module here is locked. Use open_module.")
@@ -302,6 +303,10 @@ class Driver:
             raise RuntimeError("The text read back doesn't match what was entered. The cursor may not be in the code "
                                f"area. Read back {len(got)} characters, starting {got[:120]!r}")
         self.codes[script.lower().removesuffix(".nss")] = code
+
+    def verdict(self, script, within=15):
+        """What the compiler said about this script, see compiler.result"""
+        return compiler.result(self.desktop.pid, script, within, getattr(self.desktop, "compiled", ()))
 
     # ---- the area view -------------------------------------------------
     def set_view(self, corners, size, on_screen=False, lens=None):
@@ -399,6 +404,9 @@ class Driver:
     def save(self, timeout=60):
         if time.time() - self.bare < 20 and not self.areas():  # it would only show the same window again
             return False, popups.advice("A module must have at least one area to be valid.")
+        if theirs := self.written and nextdoor.left(self.data, self.module, self.written, self.stamp()):
+            return False, (f"the user has it open in their own toolset, too, and has changed there: {'; '.join(theirs)[:400]}. The Aurora toolset doesn't know that and would write over it. "
+                           "Call close_toolset(keep_changes=false) and open_module again: then both work on the same files. After that do once more what wasn't saved yet")
         self.check.before_save()
         were = {**self.check.files(), **self.check.took} if self.module.exists() else {}
         unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
@@ -437,7 +445,7 @@ class Driver:
         if (lost := handover.left_out(were, now)) and (folder := handover.folder_of(self.module, now)):
             handover.put(folder, lost)  # nobody can write into the module while it is open. The next save packs what lies there, see Jobs.give_back
         self.owed = lost
-        self.last_save, self.done = time.time(), {}
+        self.last_save, self.done, self.written = time.time(), {}, self.stamp()
         self.pitfalls.helped("closing the message")
         said = "" if self.desktop.takes_mouse else self.desktop.output()
         return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + f"In it: {self.check.changes()}"

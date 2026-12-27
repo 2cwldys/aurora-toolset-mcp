@@ -10,8 +10,9 @@ call: look_up(question="who used the lever")
 call: look_up(question="GetLastUsedBy", where="functions")
 call: look_up(question="make somebody sit down", where="functions")
 call: look_up(question="ActionSit", where="game")
-shows: scripts compiler.AFTER, scripts compiler.HINTS, scripts lookup.FINDS, scripts reference.ALSO, scripts skills.KEEPERS
+shows: scripts compiler.AFTER, scripts compiler.HINTS, scripts lookup.FINDS, scripts lookup.FINDS 2, scripts reference.ALSO, scripts skills.KEEPERS
 accepted: after update 253, 2026-12-25, 7fed83a6: the first one
+accepted: after update 329, 2026-12-26, 30add493: look_up also names the function and the event that belong to the lever, and finds what was learned here in a part of its own
 ---
 said 1
   - NOT COMPILED: 1 Errors. Script 'faster' isn't compiled
@@ -37,7 +38,9 @@ said 6
   - Kept as your own script note 'GetLastUsedBy': look_up(where='functions') shows it from now on.
 said 7
   - - script note OnUsed [look_up("OnUsed", where="functions")]: Runs when somebody uses a placeable. GetLastUsedBy() is who did it, OBJECT_SELF is the placeable. - The placeable must be Useable (and not Static), else it can't be clicked. - GetEnteringObject() and GetPCSpeaker() are invalid here.
+  - - function [look_up("GetLastUsedBy", where="functions")]: object GetLastUsedBy():
   - - script note GetLastUsedBy [look_up("GetLastUsedBy", where="functions")]: It is whoever used the chair or lever that carries this script.
+  - - guide events, Door (.utd) and placeable (.utp) [guide("events")]: OnUsed P: OnUsed; GetLastUsedBy (needs Useable)
   - Not enough? web=true asks the user for the web.
 said 8
   - object GetLastUsedBy()

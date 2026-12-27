@@ -52,7 +52,7 @@ def facts(name, fields, title):
         out["tag"] = tag
     if name.endswith(".dlg"):
         lines = [*fields.get("EntryList", ()), *fields.get("ReplyList", ())]
-        first = next((palette.spoken(fields["EntryList"][int(link["Index"])].get("Text")) for link in fields.get("StartingList", ()) if int(link["Index"]) < len(fields.get("EntryList", ()))), "")
+        first = next((palette.spoken(fields["EntryList"][int(link["Index"])].get("Text"), colors=True) for link in fields.get("StartingList", ()) if int(link["Index"]) < len(fields.get("EntryList", ()))), "")
         out |= {"lines": len(lines), "first": first[:90], "quests": sorted({(str(line["Quest"]), int(line.get("QuestEntry", 0))) for line in lines if line.get("Quest")})}
     if name.endswith(".ute"):
         out["creatures"] = len(fields.get("CreatureList", ()))
@@ -173,7 +173,7 @@ def talk(on, code, ties):
         """-> (its part, the links behind it)"""
         at, back = int(link["Index"]), int(link.get("IsChild", 0))
         line = lines[side][at]
-        text = palette.spoken(line.get("Text"))
+        text = palette.spoken(line.get("Text"), colors=True)
         asks = lambda struct, field, words, given: [(f"{words} {name}{told(struct.get(given, ()))}", f"script:{name}.nss")] if (name := str(struct.get(field) or "").lower()) else []
         marks = asks(link, "Active", "only if", "ConditionParams")
         by = ("You" if side == PLAYER else str(line.get("Speaker") or "") or here) + (f", {choice}" if choice else "")
@@ -251,7 +251,7 @@ def quest(on, tag, ties):
     out = [part(f"Tag {tag}" + (f", worth {worth} experience" if worth else ""), marks=marks_of([(file[:-4], "writes it", file) for file, number in by if number == ""]))]
     for one in sorted(about.get("EntryList", ()), key=lambda one: int(one.get("ID", 0))):
         number = int(one.get("ID", 0))
-        out.append(part(palette.spoken(one.get("Text")) or "(empty)", f"Entry {number}", PLAYER if int(one.get("End", 0)) else NPC,
+        out.append(part(palette.spoken(one.get("Text"), colors=True) or "(empty)", f"Entry {number}", PLAYER if int(one.get("End", 0)) else NPC,
                         [*([("ends the quest", "")] if int(one.get("End", 0)) else []), *marks_of([(", ".join(ties.who(file[:-4])[:2]) or file[:-4], "tells it", file) for file, at in by if at == number])]))
     return out
 

@@ -1,17 +1,19 @@
 """Ambushes, nests and waves of enemies: what this library brings along. ambushes.py reads the sentence, foes.py finds who comes, lairs.py where they hide, waves.py makes it: encounters of the game, or a trigger with the
-script in scripts/. How hard a fight is, it learns from the library "levels" """
+script in scripts/, arrivals.py tells the preview who would come. How hard a fight is, it learns from the library "levels" """
 import re
 
 import ambushes
+import arrivals
 import demands
 import expected
 import foes
 import lairs
 import roomsense
+import scenes
 import waves
 import ways
 import yardstick
-from module_check import load_gff, packed
+from module_check import CHAINS, load_gff, packed
 from shelf import Library, bench
 
 
@@ -108,3 +110,5 @@ def make_encounter(area: str, what: str) -> str:
 
 demands.WHOLE.append(expected.hears)
 demands.CHECKS.append(expected.checks)
+scenes.COMES.append(arrivals.would_come)
+CHAINS.append({waves.SCRIPT: "AU_RINGS_NEXT"})

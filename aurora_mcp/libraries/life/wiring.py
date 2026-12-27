@@ -5,7 +5,7 @@ import re
 from nwn import gff
 
 import reacting
-from module_check import variables_of, with_variables
+from module_check import in_front, taken_out, variables_of, with_variables
 
 FIELDS = {"SEES": "ScriptOnNotice", "SPELL": "ScriptSpellAt", "ATTACKED": "ScriptAttacked", "HURT": "ScriptDamaged", "ROBBED": "ScriptDisturbed", "ROUND": "ScriptEndRound", "TALK": "ScriptDialogue", "DIES": "ScriptDeath"}  # as in main() of au_react
 OWN = re.compile(r"AU_(?:REACTS|REACT_\d+|KEEP|FOOD|OPEN|CLOSED|SHOP|GO|WAIT|THERE|HOURS_\d+|(?:DO|AT|WHERE)_(?:R|H\d+)|WHERE)")
@@ -55,8 +55,7 @@ def off(entry):
     """Takes all of it from somebody -> the variables for on(). Each script is back where it was"""
     had = variables_of(entry)
     for name, field in FIELDS.items():
-        if script_of(entry, field) == "au_react":
-            entry[field] = gff.ResRef(str(had.get(f"AU_NEXT_{name}") or ""))
+        taken_out(entry, field, "au_react")  # another library's may stand in front of it by now, such as a text for when somebody dies
     held = {name: value for name, value in had.items() if OWN.fullmatch(name)}
     gone = {*held, *(f"AU_NEXT_{name}" for name in FIELDS)}
     if script_of(entry, "ScriptHeartbeat") == "au_life" and "AU_DO" not in had:  # nothing but reactions needed that one
@@ -71,15 +70,19 @@ def on(entry, values):
     values = dict(values)
     for name in sorted(events(values)):
         field = FIELDS[name]
-        if had := script_of(entry, field):
-            values[f"AU_NEXT_{name}"] = had
-        entry[field] = gff.ResRef("au_react")
+        in_front(entry, field, "au_react")
     if beats(values) and (had := script_of(entry, "ScriptHeartbeat")) != "au_life":
         if had not in USUAL:
             values["AU_NEXT"] = had
         entry["ScriptHeartbeat"] = gff.ResRef("au_life")
     if values:
         with_variables(entry, values)
+
+
+def watched(entry, tags):
+    """The script and the variables of a chest that these tags watch, or none any more. The script that stood there runs first. One of another library that came in front of it later stays there"""
+    (in_front if tags else taken_out)(entry, "OnOpen", "au_react")
+    with_variables(entry, {f"AU_WATCH_{n}": tag for n, tag in enumerate(tags, 1)}, lambda name: re.fullmatch(r"AU_WATCH_\d+", name))
 
 
 def scripts(entry):
@@ -135,4 +138,4 @@ def seen(entry, line):
 
 
 def where(how, what):
-    return what if what in ("inside", "home") else f"{how or 'at'} the {what}" if what else "where it stands"
+    return what if what in ("inside", "home") else f"in {what}" if what == reacting.SWAP else f"{how or 'at'} the {what}" if what else "where it stands"

@@ -1,6 +1,7 @@
 """Names in a wish: "an inn called The Drowned Rat". For demands.HEARS and demands.CHECKS: the name has to stand somewhere in the module, on a sign, a door, a person, a thing or an area"""
 import re
 
+import colortext
 import creatures
 import demands
 from demands import MISSING, THERE, Demand
@@ -23,7 +24,7 @@ def names_in(files, areas):
         if name.endswith((".utc", ".uti", ".utp", ".utd", ".utm")) or name.endswith((".are", ".git")) and name[:-4] in areas:
             fields = demands.opened(data)
             for one in (fields, *(entry for part in WHERE for entry in fields.get(part, ()))) if name.endswith(".git") else (fields,):
-                yield " ".join((next(iter(one["Name"].entries.values()), "") if hasattr(one.get("Name"), "entries") else "", creatures.called(one))).lower()
+                yield " ".join((colortext.title(one["Name"]) if hasattr(one.get("Name"), "entries") else "", creatures.called(one))).lower()
 
 
 def checks(demand, files, areas):

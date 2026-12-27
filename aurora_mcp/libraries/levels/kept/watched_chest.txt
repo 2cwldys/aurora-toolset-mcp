@@ -1,0 +1,205 @@
+# a hall with a chest that its baker watches: whoever steals from her is attacked by the guards, the chest tells her who opened it and has loot all the same, and at ten the guards change places
+world: test_levels.keep
+call: new_area(name="Counting House", tileset="tkeep", width=4, height=4, rooms="one hall with a long table and a chest")
+call: make_person(who="two guards at the door\nan old baker at the chest\nWhoever steals from the baker is attacked by the guards\nIf somebody opens the chest, the baker yells 'Thief!' and calls the guards\nAt ten the guards change places", area="Counting House")
+call: grade(area="Counting House", what="make better loot, for level 3")
+call: make_person(who="When someone attacks the baker she yells", area="Counting House")
+call: preview(area="Counting House")
+also: shown first, and made after a yes
+shows: equipment wardrobe.CUTS 2, levels grade, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 331, 2026-12-26, 72b6b546: the first one
+accepted: after update 348, 2026-12-26, 53a13a51: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, b5c8cf5b: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+---
+said 1
+  - Made and saved: countinghouse (Counting House), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 35, to 2
+  - 2: Hall, about 3 x 3 tiles, middle at x 25, y 15, to 1
+  - Exit 1 at tile (0, 3), turned 2x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a living room, plain: 1 fireplace, 1 rug, 1 couch, 1 stool, 1 firewood, 1 round table, 14 chairs, 1 bookcase, 1 sideboard, 1 chest, 1 drawers, 2 plants, 3 paintings, 3 torches, 1 long table. Spots: fireplace 35.2, 15; open floor 20 x 7 m around 25, 9.2
+  - Every room can be reached on foot.
+  - Players begin in Counting House at 5.0, 35.0, looking south
+  - 1 door in Counting House leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 4; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. The item palette has nothing that somebody like this mostly wears, so it keeps what its blueprint has on.
+  - Made 'Baker', blueprint baker: Human man, Commoner 1, True Neutral. Chosen or said: head 22; skin fair; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: White Apron and Beige Shirt.
+  - In countinghouse and saved, nothing more to do:
+  - Guard: 2, stand guard at the door, (13.1, 24.8), (15.6, 23.2)
+  - Baker: work at 16.9, 14.5, (16.9, 14.5)
+  - Baker watches the Chest at (15, 14): whoever opens it unseen gets away with it
+  - Guard (2) react: From 10:00 to 22:00: stand in each other's place
+  - Baker reacts: When robbed: calls guard; When their chest is opened: Thief! / calls guard
+  - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
+  - Silent when a player clicks on them: Guard, Baker. Shall they speak? make_person("everybody has something to say", area="countinghouse")
+said 3
+  - Counting House for level 3:
+  - - Chest at 15.4, 14.5: best: 1 of the best list, up to 18 gold
+  - The lists: common pot_20 gem_20 pot_45 gem_45 ...; good arm_220 rin_170 pot_195 swo_145 gem_195 ...; best swo_295 pot_295 arm_245 rin_295 gem_295 .... All containers together: things worth about 287 gold
+said 4
+  - In countinghouse and saved, nothing more to do:
+  - Baker reacts: When attacked: *yells*; and 2 more, as before
+said 5
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, react
+  au_loot.nss: 41 lines
+    | string Drawn(string sList)
+    | {
+    |     int nMany = 1;
+    |     int nAt = FindSubString(sList, " ");
+    |     while (nAt >= 0)
+    |     {
+    |         nMany++;
+    |         nAt = FindSubString(sList, " ", nAt + 1);
+    |     }
+    |     int nFrom = 0;
+    |     int n;
+    |     for (n = Random(nMany); n > 0; n--) nFrom = FindSubString(sList, " ", nFrom) + 1;
+    |     int nTo = FindSubString(sList, " ", nFrom);
+    |     if (nTo < 0) nTo = GetStringLength(sList);
+    |     return GetSubString(sList, nFrom, nTo - nFrom);
+    | }
+    | string Listed(object oSelf, string sKind)
+    | {
+    |     string sOwn = GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind + "_" + IntToString(GetLocalInt(oSelf, "AU_LEVEL")));
+    |     if (sOwn != "") return sOwn;
+    |     return GetLocalString(GetArea(oSelf), "AU_LOOT_" + sKind);
+    | }
+    | void main()
+    | {
+    |     object oSelf = OBJECT_SELF;
+    |     if (GetLocalInt(oSelf, "AU_LOOT_FULL")) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_FULL", TRUE);
+    |     int nAgain = GetLocalInt(oSelf, "AU_LOOT_AGAIN");
+    |     if (nAgain > 0) DelayCommand(IntToFloat(nAgain), DeleteLocalInt(oSelf, "AU_LOOT_FULL"));
+    |     if (GetLocalInt(oSelf, "AU_LOOT_WAS") && GetIsObjectValid(GetFirstItemInInventory(oSelf))) return;
+    |     SetLocalInt(oSelf, "AU_LOOT_WAS", TRUE);
+    |     string sKind = GetStringUpperCase(GetLocalString(oSelf, "AU_LOOT"));
+    |     int n;
+    |     for (n = GetLocalInt(oSelf, "AU_LOOT_MANY"); n > 0; n--)
+    |     {
+    |         CreateItemOnObject(Drawn(Listed(oSelf, sKind)), oSelf);
+    |         if (sKind == "BEST") sKind = "GOOD";
+    |     }
+    |     int nGold = GetLocalInt(oSelf, "AU_LOOT_GOLD");
+    |     if (nGold > 0) CreateItemOnObject("nw_it_gold001", oSelf, nGold / 2 + Random(nGold / 2 + 1));
+    | }
+  baker.utc
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Baker", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 19, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_apron
+    FeatList: 0
+    SkillList
+  countinghouse.are: "Counting House", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 3, turned 2
+    tiles, north on top: number/turns^height
+      | 39/2 0/2 0/1 0/0
+      | 2/0 7/1 14/0 6/0
+      | 0/2 14/1 33/3 14/3
+      | 0/3 6/2 14/2 6/3
+    lights: a is 4 14 3 3
+  countinghouse.git
+    creature baker: at 16.9 14.5, 272°, ScriptAttacked au_react, ScriptDamaged au_react, ScriptDisturbed au_react, ScriptHeartbeat au_life, ScriptSpellAt au_react
+      VarTable: AU_DO work, AU_REACTS 3, AU_REACT_1 "robbed | -> calls guard", AU_REACT_2 "opened | Thief! | -> calls guard", AU_REACT_3 "attacked | *yells*"
+    creature guard: at 13.1 24.8, 270°, ScriptHeartbeat au_life, Tag GUARD_1
+      VarTable: AU_AT_H1 au_spot_1, AU_DO_H1 stand, AU_HOURS_1 10-22, AU_WHERE_H1 "in each other's place"
+    creature guard: at 15.6 23.2, 270°, Appearance_Head 5, Color_Hair 9, ScriptHeartbeat au_life, Tag GUARD_2
+      VarTable: AU_AT_H1 au_spot_2, AU_DO_H1 stand, AU_HOURS_1 10-22, AU_WHERE_H1 "in each other's place"
+    door nw_door_normal: at 5.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 25.0 5.3, 180°
+    placeable plc_bookshelf: at 25.5 24.6, 0°
+    placeable plc_cabinet: at 24.5 5.4, 180°
+    placeable plc_chair: at 19.8 19.0, 107°
+    placeable plc_chair: at 20.4 20.5, 29°
+    placeable plc_chair: at 21.6 18.3, 210°
+    placeable plc_chair: at 22.2 19.8, 290°
+    placeable plc_chair: at 22.9 13.8, 185°
+    placeable plc_chair: at 22.9 16.2, 0°
+    placeable plc_chair: at 24.0 13.8, 176°
+    placeable plc_chair: at 24.0 16.2, 2°
+    placeable plc_chair: at 25.0 13.8, 184°
+    placeable plc_chair: at 25.0 16.2, 356°
+    placeable plc_chair: at 26.0 13.8, 184°
+    placeable plc_chair: at 26.0 16.2, 354°
+    placeable plc_chair: at 27.1 13.8, 177°
+    placeable plc_chair: at 27.1 16.2, 0°
+    placeable plc_chest1: at 15.4 14.5, 90°, OnDeath au_loot, OnOpen au_react
+      VarTable: AU_LEVEL 3, AU_LOOT best, AU_LOOT_GOLD 18, AU_LOOT_MANY 1, AU_NEXT_OPENED au_loot, AU_WATCH_1 BAKER
+    placeable plc_chstdrwrs: at 13.2 25.5, 0°
+    placeable plc_couch: at 31.3 15.0, 90°
+    placeable plc_stool: at 33.1 13.0, 180°
+    placeable plc_woodpile: at 34.5 13.8, 270°
+    placeable tm_pl_btlclear: at 21.0 19.4, 0.9 up, 302°
+    placeable tm_pl_btlgreen: at 22.8 15.0, 0.9 up, 93°
+    placeable tm_pl_btlgreen: at 27.2 15.1, 0.9 up, 19°
+    placeable tm_pl_candle05: at 25.0 14.9, 0.9 up, 12°
+    placeable tm_pl_chswhelyel: at 23.9 14.9, 0.9 up, 185°
+    placeable tm_pl_chswhelyel: at 26.1 15.1, 0.9 up, 174°
+    placeable tm_pl_fireplace2: at 35.2 15.0, 270°, 0.62 times as large
+    placeable tm_pl_mugbrnfl: at 21.2 19.0, 0.9 up, 40°
+    placeable tm_pl_mugbrnfl: at 20.8 19.8, 0.9 up, 8°
+    placeable tm_pl_mugbrnfl: at 23.2 15.4, 0.9 up, 350°
+    placeable tm_pl_mugbrnfl: at 24.2 14.6, 0.9 up, 137°
+    placeable tm_pl_mugbrnfl: at 25.3 15.4, 0.9 up, 230°
+    placeable tm_pl_mugbrnfl: at 26.3 14.6, 0.9 up, 247°
+    placeable tm_pl_mugbrnfl: at 27.4 15.4, 0.9 up, 27°
+    placeable tm_pl_platesteak: at 24.0 15.5, 0.9 up, 311°
+    placeable tm_pl_platesteak: at 25.0 14.5, 0.9 up, 295°
+    placeable tm_pl_platesteak: at 27.1 15.5, 0.9 up, 316°
+    placeable tm_pl_platestew: at 22.9 15.5, 0.9 up, 116°
+    placeable tm_pl_platestew: at 24.0 14.5, 0.9 up, 213°
+    placeable tm_pl_platestew: at 26.0 15.5, 0.9 up, 166°
+    placeable tm_pl_platestew: at 27.1 14.5, 0.9 up, 46°
+    placeable tm_pl_tnkrdpwtfl: at 20.6 19.2, 0.9 up, 285°
+    placeable tm_pl_tnkrdpwtfl: at 21.4 19.6, 0.9 up, 257°
+    placeable tm_pl_tnkrdpwtfl: at 23.2 14.6, 0.9 up, 345°
+    placeable tm_pl_tnkrdpwtfl: at 24.2 15.4, 0.9 up, 326°
+    placeable tm_pl_tnkrdpwtfl: at 25.3 14.6, 0.9 up, 224°
+    placeable tm_pl_tnkrdpwtfl: at 26.3 15.4, 0.9 up, 157°
+    placeable tm_pl_tnkrdpwtfl: at 27.4 14.6, 0.9 up, 358°
+    placeable tm_pl_vasefrngrn: at 34.6 5.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrngrn: at 34.6 24.7, 0°, 0.55 times as large
+    placeable x0_painting: at 13.2 25.6, 0°
+    placeable x0_painting: at 34.7 14.8, 270°
+    placeable x0_plate: at 22.9 14.5, 0.9 up, 30°
+    placeable x0_plate: at 25.0 15.5, 0.9 up, 96°
+    placeable x0_plate: at 26.0 14.5, 0.9 up, 128°
+    placeable x0_ruglarge: at 32.7 15.0, 0°
+    placeable x2_plc_tablernd: at 21.0 19.4, 270°
+    placeable x3_plc_table002: at 25.0 15.0, 0°
+    placeable x3_plc_torch003: at 15.4 14.5, 90°
+    placeable x3_plc_torch003: at 15.6 25.5, 270°
+    placeable x3_plc_torch003: at 34.6 16.2, 270°
+    waypoint nw_waypoint001: at 13.1 24.8, 270°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+    waypoint nw_waypoint001: at 13.1 24.8, 270°, Appearance 1, LocalizedName "Spot", Tag au_spot_2
+      VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 15.6 23.2, 270°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+    waypoint nw_waypoint001: at 15.6 23.2, 270°, Appearance 1, LocalizedName "Spot", Tag au_spot_1
+      VarTable: AU_MADE 1
+  guard.utc
+    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area countinghouse, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 35.00
+  white_apron.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
+page
+  Counting House: 3 creatures, 1 door, 63 placeables
+    Guard: pause1 at 13.1 24.8, looks to 270°
+    Guard: pause1 at 15.6 23.2, looks to 270°
+    Baker: getmid at 16.9 14.5, looks to 272°
+    told of Guard: From 10:00 to 22:00: stand in each other's place
+    told of Guard: From 10:00 to 22:00: stand in each other's place
+    told of Baker: When robbed: calls guard; When their chest is opened: Thief! / calls guard; When attacked: *yells*

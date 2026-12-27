@@ -35,6 +35,9 @@ import footprint
 import ownscripts
 import settings
 
+# Python keeps the last 512 search patterns and reads each older one anew. All libraries together ask for more than that with every sentence, and so half of the time for a person went into it
+re._MAXCACHE, re._MAXCACHE2 = max(20000, getattr(re, "_MAXCACHE", 0)), max(10000, getattr(re, "_MAXCACHE2", 0))
+
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
 bench = SimpleNamespace(data=FOLDER.parent / "agent_data", hurried=lambda: False)
@@ -44,11 +47,12 @@ HOOKS = {}   # name -> Hook
 
 class Hook(list):
     """A list in the engine to which libraries append a function or a tuple of them. What it is called with stands beside each, and all of them in docs/ENGINE.md"""
-    def __init__(self, name, signs=(), tools=True):
+    def __init__(self, name, signs=(), tools=True, within=""):
         """signs: which functions of such a tuple make something, True: the function itself does. They leave the line of their library, see footprint.py; the others only answer.
-        tools: whether the answer of a tool shows it each time. What only the page calls, or what goes on beside the talk, no kept result of a wish can show, and a test of the library has to"""
+        tools: whether the answer of a tool shows it each time. What only the page calls, or what goes on beside the talk, no kept result of a wish can show, and a test of the library has to.
+        within: for a hook in a library, the tool of that library that asks whoever hangs there. Their words and guides bring it to the front, so they need no tool of their own"""
         super().__init__()
-        HOOKS[name], self.signs, self.tools = self, signs, tools
+        HOOKS[name], self.signs, self.tools, self.within = self, signs, tools, within
 
     def append(self, one):
         super().append(one if not self.signs else signed(one) if self.signs is True else one._replace(**{name: signed(do) for name in self.signs if (do := getattr(one, name))}))
@@ -86,6 +90,7 @@ OPENED = Hook("shelf.OPENED", tools=False)  # opened() -> "" or what a talk shou
 TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that a step changes, the tool) -> [what the user should know of them, a line each]: that somebody else works there. Asked at each step, so it is quick
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
+OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 
@@ -101,7 +106,7 @@ class Tool(NamedTuple):
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
     looks: Callable | bool = False  # True: it only looks, such as at a tileset, so a helper may use it, too, see drafts.py. looks(given) -> whether this call only tells something about the module:
-    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
+    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made. None: as without looks
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
@@ -110,6 +115,17 @@ class Tool(NamedTuple):
     instead: Callable | bool = False  # an area has only one of it, such as a light or a picture: called once more for that area while the wish is only shown, it takes the place of the step before.
     # instead(given) -> what there is only one of, if that is no area
     onward: Callable | None = None  # onward(what the step before was called with, given) -> what both together are, for one that goes on from it: "with three moons" says nothing without the sky before
+    goes_by: Callable | None = None  # goes_by(given) -> what it goes by besides its words, such as the voice that speaks here. The same words are a new wish once that is another one, else they are the step that is shown already
+
+
+class Offer(NamedTuple):
+    """Something that a library does only for a user who has turned it on. Its switch stands on the preview page, and once in each talk a small card beside a preview asks about it, see offers.py"""
+    setting: str    # one of the library's own settings, with the choices ask, on and off: "image help"
+    title: str      # of its switch and its card: "Image help"
+    about: str      # what the switch does, in one sentence
+    fits: Callable  # fits(the name of a tool, what it got) -> what the card says about it, or "": it can't help there
+    yes: str        # the first button of the card: "Yes, paint some"
+    then: Callable  # then(the same) -> what the user's agent hears after a yes. ("", {}) if they used the switch and nothing was asked
 
 
 class Made(NamedTuple):
@@ -192,7 +208,9 @@ class Giver(NamedTuple):
     after: Callable | None = None  # after([(file name, that gift, their name, their fields before or None if they are new)], hak) -> [what to say]: what can only be done once they are there,
     # dressed and in their places, such as a picture of them. Asked once for all who were made or changed in a step
     seen: Callable | None = None  # seen(their fields as they would be, that gift, the scenes.Stage): lets the preview of a sentence show what only comes after: changes the fields, adds files to
-    # stage.pictures.files
+    # stage.pictures.files. Asked for everybody, also without a gift
+    needs: Callable | None = None  # needs(their fields) -> {file: bytes} that the module has to have for what stands in them, such as the script of an event. Asked after give, for everybody
+    means: Callable | None = None  # means(line, haks) -> the line with what one of its words stands for, such as the horns of a people. Asked before any library hears it, for the horns may belong to another one
 
 
 class Shape(NamedTuple):
@@ -212,7 +230,7 @@ class Thing(NamedTuple):
     told: str      # what to say
     picture: object = None  # several in one: the first has it
     many: int = 1
-    kind: str = "item"  # or "placeable"
+    kind: str = "item"  # or "placeable", or "waypoint"
     room: float = 0.5   # m from its middle that it needs where it is placed
     film: object = None  # a picture of how it moves
     hint: str = ""      # how to change it, for the end of the answer
@@ -285,6 +303,8 @@ class Maker(NamedTuple):
     # the toolset itself can do it. Without this one, claims is asked
     asked: Callable | None = None  # asked({setting: value} for an item, what is changed or "") -> (those of them that only a new look can give, the sentence for made) or None
     behind: Callable | None = None  # behind(name or "", sentence) -> what it goes by besides these words, such as the steps of a sculpture, or None. When that is another, the same words change what is shown
+    lines: Callable | None = None  # lines(words) -> each thing of it in these words as a line for make_thing, or []: "a note on the map in the hall that says 'Hall', and one in the cellar that says 'Wine'" are two.
+    # A library that has it and no tool also gets its words out of the calls of others, as with Tool.takes
 
 
 class Net(NamedTuple):
@@ -323,15 +343,21 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by))
             return fn
         return add
 
+    def pages(self):
+        """The names of its guides and study pages"""
+        return {*self.guides, *(path.stem for path in (self.folder / "study").glob("*.md"))}
+
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
-        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": self.words, "guides": [*self.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
+        also = [one for one in SHELF.values() if any(HOOKS[hook].within == tool.do.__name__ for hook in one.hung)]
+        words = "|".join(one.words for one in (self, *also) if one.words != "(?!)") or self.words
+        return {"aurora": {"library": self.name, "version": self.version, "what": self.what, "words": words, "guides": [guide for one in (self, *also) for guide in one.guides], "always": tool.always, "parts": self.parts, "alive": self.alive,
                            **{key: value for key, value in (("whole", tool.whole), ("doing", tool.doing), ("less", [*tool.less]), ("rule", self.rule), ("without", tool.without)) if value}}}
 
 
@@ -423,12 +449,32 @@ class Where(dict):
     beside = ""  # what else they say about the mood of the place, which the engine does: "dim light" beside a sky of its own
 
 
+def lines_of(words):
+    """A sentence for make_thing as the library whose work it is would say it, one line for each thing, or these words"""
+    return next((own for maker in MAKERS if maker.lines and (own := maker.lines(words))), [words])
+
+
+def make_thing(**given):
+    """The engine's tool, for a library that has none of its own"""
+    return bench.then("make_thing", **given)
+
+
+def makes(library):
+    """[Tool]: make_thing as if it was the tool of a library that has none and knows its things in the words for others, see Maker.lines"""
+    def tool(maker):
+        def takes(pieces, where):
+            lines = [line for piece in pieces for line in maker.lines(piece)]
+            return {"what": "\n".join(lines), **{key: where[key] for key in ("area", "x", "y", "next_to") if where.get(key) not in (None, "")}} if lines else None
+        return Tool(make_thing, (), False, False, True, "", (), takes=takes)
+    return [tool(maker) for maker in MAKERS if maker.lines and not library.tools and of(maker.made) is library]
+
+
 def shared_out(pieces):
     """Words that the engine could not use go to the library that claims them. pieces: [(words, where)] -> ([(library, its tool, what it is called with, [the words])], [(words, the calls that would do it)]).
     If two claim the same words, none of them guesses. Words that nobody claims come with the call of a library that knows such words, or with none"""
     mine, open_ = {}, []
     for piece, where in ((piece, where if isinstance(where, Where) else Where(where)) for piece, where in pieces):
-        some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
+        some = [(library, tool, given) for library in SHELF.values() for tool in (*library.tools, *makes(library)) if (given := claimed(tool, piece, where))]
         if len(some) == 1:
             library, tool, given = some[0]
             mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given}), len(mine) if where.alone else -1), (library, tool, where, []))[3].append(piece)
@@ -452,7 +498,8 @@ def near_call(library, words):
     if part := next((part for part in library.parts if re.search(part[1], words, re.I)), None):
         return part[2]
     tool = next((tool for tool in library.tools if tool.whole or tool.sees), None)
-    return f"{tool.do.__name__}(the user's words)" if tool and re.search(library.words, words, re.I) else ""
+    name = tool.do.__name__ if tool else next((HOOKS[hook].within for hook in getattr(library, "hung", ()) if HOOKS[hook].within), "")
+    return f"{name}(the user's words)" if name and re.search(library.words, words, re.I) else ""
 
 
 def shown():
@@ -484,7 +531,7 @@ def strongest():
 # In which tools a library works that hangs something there, for who()
 WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
           "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
-          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
+          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.TALKS": "write_conversation", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "lookup.MEETS": "look_up", "reference.ALSO": "look_up", "reference.MEANT": "read_script", "skills.KEEPERS": "save_note",
           "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
 
 
@@ -494,7 +541,7 @@ def who(engine):
              "themselves, within the same call. An answer names what nobody could use after LEFT OVER.", "", "## The engine", ", ".join(engine), "", "## The libraries"]
     for library in SHELF.values():
         tools = [tool.do.__name__ + (" (what stands in the area comes first)" if tool.adds else "") + (" (also gets its words out of other calls)" if tool.takes else "") for tool in library.tools]
-        inside = [*dict.fromkeys(name for hook in library.hung for name in WITHIN.get(hook, "").split(", ") if name)]
+        inside = [*dict.fromkeys(name for hook in library.hung for name in (WITHIN.get(hook) or HOOKS[hook].within).split(", ") if name)]
         lines.append(f"- {library.name}: {library.what}. " + ". ".join([*([f"Tools: {', '.join(tools)}"] if tools else []), *([f"Works by itself within {', '.join(inside)}"] if inside else [])]) + ".")
     return "\n".join([*lines, *(f"- {name} has a fault and was left out: {why}" for name, why in BROKEN.items())])
 

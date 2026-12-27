@@ -38,6 +38,17 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.heard("a captain. The captain tells of a ship that never came back"), [])
         self.assertEqual(self.heard("a village without a road"), [("a village", "area", 1), ("without a road", "area", 0)])
 
+    def test_land_that_is_only_painted_or_a_heap_is_none(self):
+        """A theater with a painted forest was built in a forest, and a cave with a mountain of gold on a mountain"""
+        for wish in ("a painted forest as scenery", "a picture of a lake", "a mountain of gold", "rivers of lava"):
+            self.assertEqual([one.words for one in homes.hears(wish) if one.kind == "area"], [], wish)
+        self.assertEqual([one.words for one in homes.hears("a deep forest and the mountains of the north") if one.kind == "area"][:1], ["a deep forest"])
+
+    def test_land_keeps_the_side_that_was_said(self):
+        """Of "water along the south" the call for the village had only "water" """
+        self.assertEqual([one.words for one in homes.hears("a harbor village with water along the south, hills to the north-east. In the west lies a forest, a river runs from east to west") if one.kind == "area"],
+                         ["a harbor village", "water along the south", "hills to the north-east", "In the west lies a forest", "a river runs from east to west"])
+
     def test_how_it_is_brought(self):
         self.assertEqual(homes.hears("two houses")[0].how, 'place(area="AREA", things=[{"kind": "building", "what": "house"}, {"kind": "building", "what": "house"}])')
 
@@ -51,9 +62,25 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.states("a well"), [(MISSING, "0 of 1 stand there")])
         self.assertEqual(self.states("an inn"), [(MISSING, "0 of 1 stand there")])
 
+    def test_a_village_with_one_house_needs_houses(self):
+        """And not another village: its name was looked for first, and new_area was the advice"""
+        said = demands.checked([one for one in demands.heard("a small village with a well") if one.kind == "area"], self.plan.drv.check.files(), (self.area,))[0]
+        self.assertEqual((said.state, said.why), (demands.WRONG, "only 0 buildings stand there"))
+        self.assertIn('place(area="AREA"', said.how)
+
     def test_others_can_ask_for_a_building(self):
         self.plan.place(self.area, [{"kind": "building", "what": "Temple", "x": 3, "y": 4}])
         self.assertEqual([demands.spot(one)[:2] for _, one in homes.meant_by("the church", self.plan.drv.check.files(), (self.area,))], [(35, 45)])
+
+    def test_a_house_with_a_sign_is_a_warehouse(self):
+        """No tileset has a warehouse, so it was a yard with crates, and nobody who came there knew what it is"""
+        town, shed = demands.Demand("a port", "area", place="Port"), demands.Demand("a warehouse", "room", place="Port", how='furnish(area="AREA", what="a warehouse")')
+        how = homes.settles("", [town, shed])[1].how
+        self.assertRegex(how, r'"what": "house".*, then make_thing\(what="a shop sign", name="Warehouse", .*next_to="house"\), then furnish\(')
+        self.assertEqual(homes.settles("", [town, shed._replace(place="Cellar")])[1].how, shed.how)  # inside it is a room
+        self.assertEqual(self.states("a warehouse"), [(MISSING, "0 of 1 stand there")])
+        with mock.patch.object(homes.creatures, "called", lambda one: "Warehouse"), mock.patch.object(homes.demands, "opened", lambda _: {"Placeable List": [{}]}):
+            self.assertEqual(self.states("a warehouse"), [(THERE, "")])
 
     def test_the_ground(self):
         self.assertEqual(self.states("a river"), [(MISSING, "the ground has none")])

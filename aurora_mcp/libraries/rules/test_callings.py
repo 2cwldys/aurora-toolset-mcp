@@ -29,7 +29,7 @@ CLASSES = """Label Short Name Plural Lower Description Icon HitDie AttackBonusTa
 InvertRestrict Constant PreReqTable MaxLevel XPPenalty ArcSpellLvlMod DivSpellLvlMod EpicLevel Package StatGainTable MemorizesSpells SpellbookRestricted PickDomains PickSchool LearnScroll Arcane ASF SpellcastingAbil SpellTableColumn CLMultiplier
 MinCastingLevel MinAssociateLevel CanCastSpontaneously SkipSpellSelection""".split()
 FEATS = """LABEL FEAT DESCRIPTION ICON MINATTACKBONUS MINSTR MINDEX MININT MINWIS MINCON MINCHA MINSPELLLVL PREREQFEAT1 PREREQFEAT2 GAINMULTIPLE EFFECTSSTACK ALLCLASSESCANUSE CATEGORY MAXCR SPELLID SUCCESSOR CRValue USESPERDAY MASTERFEAT TARGETSELF Constant
-TOOLSCATEGORIES HostileFeat REQSKILL ReqSkillMinRanks REQSKILL2 ReqSkillMinRanks2 MinLevel MinLevelClass MaxLevel MinFortSave PreReqEpic ReqAction""".split()
+TOOLSCATEGORIES HostileFeat OrReqFeat0 OrReqFeat1 OrReqFeat2 OrReqFeat3 OrReqFeat4 REQSKILL ReqSkillMinRanks REQSKILL2 ReqSkillMinRanks2 MinLevel MinLevelClass MaxLevel MinFortSave PreReqEpic ReqAction""".split()
 RACES = """Label Abrev Name ConverName ConverNameLower NamePlural Description Appearance StrAdjust DexAdjust ConAdjust IntAdjust WisAdjust ChaAdjust Favored FeatsTable Biography PlayerRace Constant ExtraFeatsAtFirstLevel ExtraSkillPointsPerLevel
 FavoredEnemyFeat AGE AbilitiesPointBuyNumber NormalFeatEveryNthLevel""".split()
 
@@ -192,6 +192,53 @@ class Feats(Lives):
         self.assertEqual(self.row(made, "feat", 1116)["ALLCLASSESCANUSE"], "0")
         self.assertIn("1116", [row[1] for row in hakbox.Table(made.files["cls_feat_all.2da"]).rows])
 
+    def needs(self, said, *columns):
+        """({column: cell} of a feat that needs this, what the answer says of it)"""
+        made = self.one(f"Iron Hide: a feat, +2 armor, {said}")
+        cells = self.row(made, "feat", 1116)
+        return [cells.get(c) for c in columns], made.made[0].told
+
+    def test_one_feat_of_several_is_enough(self):
+        any_of = [f"OrReqFeat{k}" for k in range(5)]
+        for said, both, either in (("needs Toughness or Iron Will and 5 ranks in Hide", None, ["0", "2", None]), ("needs either Toughness or Iron Will", None, ["0", "2", None]), ("needs Darkvision, and Toughness or Iron Will", "1", ["0", "2", None]),
+                                   ("needs Toughness, Iron Will or Darkvision", None, ["0", "2", "1"]), ("needs one of Toughness, Iron Will and Darkvision", None, ["0", "2", "1"]), ("needs Toughness and Iron Will", "0", [None, None, None])):
+            with self.subTest(said):
+                (first, *those), told = self.needs(said, "PREREQFEAT1", *any_of)
+                self.assertEqual((first, those[:3]), (both, either))
+                self.assertNotIn("NOT", told)
+        self.assertIn("Prerequisite: Toughness or Iron Will, Hide 5", self.needs("needs Toughness or Iron Will and 5 ranks in Hide")[1])
+        made = self.one("Shadow Priest: a prestige class like a cleric, needs Lore 5 and Toughness or Iron Will, d8")
+        asks = [row[:3] for row in hakbox.Table(next(data for name, data in made.files.items() if name.startswith("cls_pres_"))).rows]
+        self.assertEqual(asks, [["Lore", "SKILL", "0"], ["Toughness", "FEATOR", "0"], ["Iron_Will", "FEATOR", "2"]])
+        self.assertIn("Toughness or Iron Will", made.made[0].told)
+
+    def test_what_the_table_has_no_room_for_is_said(self):
+        """A third needed feat or skill was left out without a word: who asked for it thought that it counts"""
+        for said, columns, cells, words in (
+                ("needs Toughness, Iron Will and Darkvision", ("PREREQFEAT1", "PREREQFEAT2", "OrReqFeat0"), ["0", "2", None], "two feats at most, so Toughness and Iron Will are needed, and Darkvision is NOT"),
+                ("needs 3 ranks in Lore, 4 ranks in Hide and 5 ranks in Concentration", ("REQSKILL", "REQSKILL2"), ["0", "1"], "so Lore 3 and Hide 4 are needed, and Concentration 5 is NOT"),
+                ("needs Toughness or Iron Will, and Darkvision or Resist Cold Energy", ("OrReqFeat0", "OrReqFeat1", "OrReqFeat2"), ["0", "2", None], "so Toughness or Iron Will is needed, and Darkvision or Resist Cold Energy is NOT"),
+                ("needs fighter 4 or wizard 4", ("MinLevel",), [None], "the level of one class only"),
+                ("needs a will save of +6", ("MinFortSave",), [None], "for no will save"),
+                ("needs Toughness or strength 15", ("PREREQFEAT1", "MINSTR"), ["0", "15"], "All else that was said is needed together")):
+            with self.subTest(said):
+                self.assertEqual(self.needs(said, *columns)[0], cells)
+                self.assertIn(words, self.needs(said)[1])
+        self.assertIn("so Darkvision is NOT enough", self.needs("needs one of Toughness, Iron Will, Resist Cold Energy, Toughness, Iron Will and Darkvision")[1])
+        for said in ("needs Toughness and Iron Will", "needs fighter 4", "needs Bravery in woods or courage", "needs fighter or wizard", "needs strength 15 and 3 ranks in Lore"):
+            self.assertNotRegex(self.needs(said)[1], "NOT|at most|together|one class only", said)
+        self.assertIn("A class can't ask for a level", self.one("Shadow Priest: a prestige class like a cleric, needs fighter 4, d8").made[0].told)
+
+    def test_a_save_and_the_first_level(self):
+        for said in ("needs a fortitude save of +8", "needs +8 fortitude", "needs base fort save 8", "needs a fortitude save bonus of 8"):
+            self.assertEqual(self.needs(said, "MinFortSave")[0], ["8"], said)
+        for said in ("only at first level", "can only be taken at 1st level", "it can be chosen only at level 1", "at first level only", "only at character creation"):
+            self.assertEqual(self.needs(said, "MaxLevel")[0], ["1"], said)
+        self.assertIn("Prerequisite: Toughness, fortitude save +8, only at 1st level", self.needs("needs Toughness and a fortitude save of +8, only at first level")[1])
+        self.assertEqual(self.needs("needs Toughness, every elf gets it at level 1", "MaxLevel")[0], [None])
+        rows = hakbox.Table(self.one("Iron Hide: a feat, +1/+2 natural armor, only at first level").files["feat.2da"])
+        self.assertEqual([row[rows.column("MaxLevel")] for row in rows.rows[1116:]], ["1", None])  # or nobody could ever take the second step
+
     def test_steps(self):
         made = self.one("Iron Hide: a feat, +1/+2/+4 natural armor, needs Toughness")
         rows = hakbox.Table(made.files["feat.2da"])
@@ -208,6 +255,22 @@ class Feats(Lives):
         self.assertEqual(self.row(made, "masterfeats", 1)["LABEL"], "Dragon_Breath")
         self.assertIn("DAMAGE_TYPE_COLD", made.scripts["ft_dragonbreatc" if "ft_dragonbreatc" in made.scripts else [n for n in made.scripts if n.startswith("ft_")][1]])
         self.assertEqual(len([n for n in made.scripts if n.startswith("ft_")]), 3)
+
+    def test_somebody_has_it(self):
+        """"With the feats Dodge and Moon Step" was a rest that nobody understood, and the answer advised to make a sky"""
+        theirs = hakbox.Table(self.files["feat.2da"])
+        theirs.rows.append([{"LABEL": "MoonStep", "FEAT": str(0x1000000 + 60), "ALLCLASSESCANUSE": "1"}.get(c) for c in theirs.columns])
+        self.files["feat.2da"] = theirs.data()
+        with mock.patch.dict(NAMES, {60: "Moon Step"}):
+            for line, rest, some in (("a wizard with the feat Moon Step", "a wizard", ((1116, "Moon Step"),)), ("a guard with the feats Toughness, iron will and Moon Step, in chainmail", "a guard, in chainmail", ((0, "Toughness"), (2, "iron will"), (1116, "Moon Step"))),
+                                     ("a guard who has the Iron Will feat and a sword", "a guard and a sword", ((2, "Iron Will"),)), ("a guard with Toughness and Iron Will as feats", "a guard", ((0, "Toughness"), (2, "Iron Will"))),
+                                     ("a guard with toughness", "a guard with toughness", None), ("a man known for his feats", "a man known for his feats", None)):
+                with self.subTest(line):
+                    self.assertEqual(callings.heard(line, ()), (rest, some))
+            fields = {"FeatList": [{"Feat": 3}, {"Feat": 0}]}
+            self.assertEqual(callings.give(fields, ((0, "Toughness"), (1116, "moon step")), {}, (), "Mira"), ["Mira has the feats Toughness and Moon Step."])
+            self.assertEqual([int(one["Feat"]) for one in fields["FeatList"]], [3, 0, 1116])
+        self.assertEqual((callings.give({}, None, {}, (), "x"), callings.told(None), callings.told(((0, "Toughness"),))), ([], "", "will have the feat Toughness"))
 
     def test_a_race_or_class_of_the_game_gets_it(self):
         made = self.one("Deep Sight: a feat, darkvision and +2 search, every elf has it, fighters get it at level 3")
@@ -250,6 +313,20 @@ class Races(Lives):
         ancestry.born(one, 30)
         self.assertEqual((int(one["Race"]), [int(f["Feat"]) for f in one["FeatList"]]), (30, [0, 4]))
 
+    def test_what_grows_on_a_people_is_on_everybody_of_it(self):
+        """Horns, tail and beard of a race were "Not used", so nobody of it had them"""
+        made = self.one("a race of emberkin: dark red skin, black ram horns and a long forked tail, +2 charisma")
+        self.assertEqual(made.people, ["a human with dark red skin, black ram horns and a long forked tail"])
+        self.assertNotIn("Not used", made.made[0].told)
+        self.assertIn("SetCreatureTailType", made.made[0].told)
+        self.kept(made)
+        self.assertEqual(ancestry.known_in("an emberkin smith"), "an emberkin smith, black ram horns, a long forked tail")
+        self.assertEqual(ancestry.known_in("an emberkin smith with one broken horn"), "an emberkin smith with one broken horn, a long forked tail")
+        self.assertEqual(ancestry.known_in("a smith"), "a smith")
+        self.assertIn(ancestry.known_in, [giver.means for giver in shelf.GIVERS])
+        plain = self.one("a race of tailors: once a day a tail attack")  # part of something else
+        self.assertNotIn("known by", plain.made[0].told)
+
     def test_people_without_the_games_tables(self):
         """On a computer without the game, such as GitHub's, a sentence about somebody stays as it is"""
         line = "a dwarf smith who knows the woods"
@@ -285,7 +362,7 @@ class Races(Lives):
         with mock.patch.object(shelf, "SHAPES", []):
             made = self.one("a race of lizardfolk: green scales, a long tail, a snout, +2 strength")
         self.assertIn("the bodies of humans", made.made[0].told)
-        self.assertIn("Not used: a long tail", made.made[0].told)
+        self.assertIn("Not used: a snout", made.made[0].told)
         self.assertNotIn("rule_passive", made.scripts)
 
     def test_every_number_can_be_said(self):

@@ -100,6 +100,12 @@ class Air(unittest.TestCase):
         self.assertEqual(state(("land", level(135, "up", "out", [3, 3, 1, 0]))), [THERE])
         self.assertEqual(state(("land", level(135, "up", "out", [3, 0, 0, 3]))), [WRONG])
 
+    def test_wind_is_heard_too(self):
+        """It moved the grass, and nobody heard it"""
+        hows = {one.words: one.how for one in air.hears("A coast in rain, thunder and wind")}
+        self.assertTrue(hows["wind"].endswith(', then make_sound(area="AREA", what="wind, everywhere")'))
+        self.assertNotIn("make_sound", hows["thunder"])
+
 
 if __name__ == "__main__":
     unittest.main()

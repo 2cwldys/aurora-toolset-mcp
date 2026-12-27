@@ -2,7 +2,15 @@
 ## Conversation
 **Quickest:** `write_conversation` takes the whole talk at once, with conditions, actions, their parameters, animations and journal entries, and
 compares it after saving. Write and compile its scripts first (`make_script`). Then `set_properties` on the creature: {"Conversation": "NAME"}.
-What follows is for changing a conversation that is there, and for the rest.
+
+**One line of a talk that is there:** a line is called by its way from the top. "1" is what they say first, "1.2" the second answer to it, "1.2.1" what they say then. `inspect_module` shows the talk.
+`set_properties("conversation > smith > 1.2", {"Text": "No.", "Appears When": "has_ring"})` sets what stands in its tabs: Text, Speaker, Appears When and Its Values ("nGold = 5"), Action and Action
+Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does with a line goes the same way: `{"Add": "Then farewell."}` a new one below it, "Add Before" and "Add After" beside it,
+`{"Move": "up"}`, "down" or below another line, "1.1", `{"Copy To": "2.1"}` with all below it, `{"Leads To": "1.1"}`: it goes on there, as "Paste As Link" does, and `{"Remove": true}`.
+The answer names the way of what is new. The ways of the lines after it can be others then, so do one step after the other. "conversation > smith" alone is the whole talk: `{"Add": "Halt!"}` one more line
+at the top, Normal End and Aborted, Prevent Zoom, `{"Copy To": "New Name"}`, `{"Remove": true}`.
+
+What follows is by hand in the windows of the toolset, and for the rest.
 1. `choose_menu` "conversation editor". The lines are a tree under Root: the NPC speaks first, then player replies, in turn.
 2. Add a line: `choose_item` ["Root"] with right_click_command "#1", `type_text`, `press_button` OK. To add under a line, use that
    line's row instead of Root. A player reply without text shows as "Continue", or ends the talk if nothing follows.
@@ -43,11 +51,19 @@ What follows is for changing a conversation that is there, and for the rest.
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
-`choose_menu` "journal editor". Select Root, press the Add icon at the left, and give the category a Name and a Tag. Select the category
-and add entries: a number (ID), the text, and Finish Category on the last. OK closes and keeps. In scripts:
-AddJournalQuestEntry("tag", number, oPC). Check `read_fields` "module.jrl".
+**A whole quest** with its journal, lines, thing and reward: `make_quest` with the user's own words, guide `quests`. What follows is for the journal alone.
+
+**Quickest:** `write_conversation` enters it: a line with "quest": "The Still Mill" and "quest_entry": "1: The miller asks why his mill stands still." makes the quest, with the tag
+the_still_mill, and its first entry. "2 end: ..." finishes it. Another talk goes on with the same "quest"; only a number means an entry that is there.
+`set_properties("journal > RAT_CELLAR", {"Name": "Rats in the cellar", "XP": 150, "10": "The innkeeper wants the rats gone.", "20 end": "The rats are dead."})`
+makes a quest without a talk, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
+an entry away, `{"Remove": "yes"}` the quest. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.
+Its entries are written by `"quest": "RAT_CELLAR", "quest_entry": 10` in a line of a conversation, without a script. In scripts:
+AddJournalQuestEntry("RAT_CELLAR", 10, oPC). Check `read_fields` "module.jrl". By hand: `choose_menu` "journal editor".
 
 ## Factions
-`choose_menu` "faction editor" > Add Faction: name, parent (it copies the parent's feelings), OK. Creatures are put in it through
-Properties > Advanced > Faction. In an old module the next save may rewrite many blueprints in today's format: that is
-normal, their factions stay the same. Check `read_fields` "repute.fac".
+`set_properties("faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"})` makes a faction that feels like Hostile, but for the commoners. Later without
+Parent: `{"Merchant": 20}` is how both feel about each other, `{"Wolves > Merchant": 20}` only the wolves. From 0 (hostile, up to 10) to 100 (friendly, from 90),
+or those words. Also Name and Global Effect. Creatures are put in it with `{"Faction": "Wolves"}`. PC is the players' own: whoever
+else is in it is their enemy in the game. A friend is a Commoner, a Merchant or a Defender. In an old module the next save may rewrite many blueprints
+in today's format: that is normal, their factions stay the same. Check `read_fields` "repute.fac". By hand: `choose_menu` "faction editor", which alone can take one away.

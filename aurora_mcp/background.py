@@ -18,6 +18,7 @@ import win32gui
 import win32process
 from PIL import Image, ImageChops
 
+import colortext
 import panic
 import pitfalls
 from forms import Forms
@@ -54,6 +55,11 @@ class GuiThreadInfo(ctypes.Structure):
     _fields_ = [("size", wintypes.DWORD), ("flags", wintypes.DWORD), ("active", wintypes.HWND),
                 ("focus", wintypes.HWND), ("capture", wintypes.HWND), ("menu", wintypes.HWND),
                 ("moving", wintypes.HWND), ("caret", wintypes.HWND), ("caret_at", wintypes.RECT)]
+
+
+def words_of(name):
+    """A row of a list as people read it, in small letters. The toolset shows the signs of a color there, <c...>Chest of Embers</c>, and hardly anybody looks for it with them"""
+    return colortext.plain(name).strip().lower()
 
 
 class Scratch:
@@ -729,7 +735,7 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         if not window:
             return []
         tree = next(h for h in self._children(window) if win32gui.GetClassName(h) == "TTreeView")
-        names = [name.lower() for name, _ in self.branch_rows(tree, ["Creatures"])]
+        names = [words_of(name) for name, _ in self.branch_rows(tree, ["Creatures"])]
         post(window, win32con.WM_CLOSE, 0, 0)
         for _ in range(40):
             if not win32gui.IsWindow(window) or not win32gui.IsWindowVisible(window):
@@ -933,10 +939,11 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
         with Scratch(self.pid) as memory:
             level = [([], 0)]
             for name in path:
-                level = [(names + [n], row) for names, item in level for n, row in self.children_of(hwnd, item, memory)
-                         if n.lower() == name.strip().lower()
+                rows = [(names + [n], row) for names, item in level for n, row in self.children_of(hwnd, item, memory)]
+                level = [(names, row) for names, row in rows if (n := names[-1]).lower() == name.strip().lower()
                          or n.lower().removesuffix("[end dialogue]") == name.strip().lower().removesuffix("[end dialogue]")
                          or name.endswith("*") and n.lower().startswith(name[:-1].lower())]
+                level = level or [(names, row) for names, row in rows if words_of(names[-1]) == words_of(name)]
                 if not level:
                     return []
             return level
@@ -1012,9 +1019,9 @@ class BackgroundWindow(Forms, Tables, FileWindow, ToolsetWindow):
             if kind.endswith("ListBox") and len(path) == 1 and (at := self.lines_with(hwnd, path[0])):  # the list of voices has 5000 rows
                 hits += [(hwnd, kind, [path[0]], index) for index in at]
                 continue
-            for names, item in self.list_rows(hwnd):
-                if [n.lower() for n in names][-len(wanted):] == wanted:
-                    hits.append((hwnd, kind, names, item))
+            rows = self.list_rows(hwnd)
+            hits += ([(hwnd, kind, names, item) for names, item in rows if [n.lower() for n in names][-len(wanted):] == wanted]
+                     or [(hwnd, kind, names, item) for names, item in rows if [words_of(n) for n in names[-len(wanted):]] == [words_of(n) for n in path]])
         whole = [h for h in hits if len(h[2]) == len(wanted)]
         hits = whole or hits
         if not hits:

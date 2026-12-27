@@ -22,7 +22,7 @@ This is an MCP engine first. What it knows to make stands on top of it, as libra
 - **Library:** knowledge of what to make, such as rooms, people, clothes, monsters, tilesets or sounds, with its own words, tables, recipes, guide and tests.
 
 A library uses the engine. The engine never imports a library: let the library register itself, or hand over what is needed as an argument. No engine file breaks this
-rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: about 35 engine files, among them `jobs`, `meant` and `tilebook`, import each other in a circle.
+rule any more, and `aurora_mcp/test_layers.py` fails when one does. Still open: many engine files, among them `jobs`, `meant` and `tilebook`, use each other in a circle, mostly through imports inside functions.
 
 **The engine comes first, then the libraries,** and both hand over, so neither Claude nor a local model has to know who does what:
 
@@ -76,7 +76,7 @@ It also finds what comes in with a merged branch that is older than the newest n
 - For something nobody notices, put `Patch-Notes: skip <the reason>` on a line of its own in the commit message.
 
 ## Tests
-`test.cmd` runs everything, several files at the same time; with names, only those: `test.cmd Tests.test_transitions`. They never open the toolset. Add a test
+`test.cmd` runs everything, several files at the same time; with names, only those: `test.cmd Tests.test_transitions`. On GitHub four computers share them: `--part 1/4`. They never open the toolset. Add a test
 for each fault you fix. A new file `test_x.py` beside the others is found by itself. It may lean on nothing that another one does at the same time: no fixed port, no file in this folder.
 
 **What is tested stays tested.** The more there is, the more a new thing can break. So a push is refused, here and on GitHub, if
@@ -100,9 +100,14 @@ Before a push it also knows your user name, your computer's name and your own li
 | `look FILE ...` | Looks at files before you add them |
 | `history` | Everything that was ever committed |
 
+On GitHub a workflow of its own (`security.yml`, the badge "secret scan" in the README) runs `history` over everything that was ever published, on each push, each pull request and once a week.
+There [gitleaks](https://github.com/gitleaks/gitleaks) looks as well, a program of others that knows the keys of many services.
+
+[ClamAV](https://www.clamav.net) looks for viruses in every file (`clamav.yml`, the badge "ClamAV"), just as often. First it has to find a harmless test file, so a scanner without signatures can't say "clean".
+
 It only hints at what it found, since GitHub's logs are public. Is something meant to be public? A line in `workflow_harness\public_on_purpose.txt` says what and why.
 
-GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
+GitHub runs them too, on each push (`.github\workflows`): setup, compiling and tests on Windows, the docs, the shell scripts, package checksums and the secret scan on Linux, the tests under Wine, the security scan of everything that was ever committed, and CodeQL. After each change of the wiki, also by hand, it compares each of its pages with the docs (`wiki.yml`).
 There is no game there, only what is committed, and under Wine the names and programs of Linux.
 
 **Some tests need the installed game,** and are skipped without it. Others only look for it and do something else then, as for everybody who uses the tool. GitHub can't run them like that, so the harness
@@ -133,6 +138,11 @@ job does ever reads them, so a new page of the wiki doesn't start the long tests
 
 **After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
 game: tests that say so (`self.skipTest("A game runs, ...")`) turn nothing red. They are noted as owed, and are done first as soon as no game runs.
+
+**A new workflow needs no word to the harness.** It reads every file in `.github\workflows`, and what a new one runs is tried here from then on, if three things are true: the step calls a program of this project
+(`python3 tools/x.py`, `node x.js`, `bash -n x.sh`), its job says `permissions: contents: read` and nothing else, and it runs with a push or a pull request. What only GitHub can do, such as an action of
+somebody else, stands at the end of the answer with the reason, and turns nothing red. The secret scan of all that was ever published takes minutes, so it only runs here again when its rules have changed. What is new is
+looked at each time.
 
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.

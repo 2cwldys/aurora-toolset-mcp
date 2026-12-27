@@ -1,8 +1,10 @@
 """Tests of rooms with depth and furniture: what belongs where, rooms that are there already, and finished areas that are given to the toolset. The rooms are those of the
 pretend cave of test_insides.py, and every piece of furniture is a made-up box: neither the game nor the toolset is needed."""
 import io
+import itertools
 import math
 import random
+import re
 import sys
 import tempfile
 import unittest
@@ -251,6 +253,25 @@ class Furnishing(unittest.TestCase):
         self.assertFalse({"rug", "round rug", "runner"} & {thing.role for thing in things})
         self.assertTrue(any(thing.role == "chest" for thing in things))
 
+    def test_a_number_that_was_said_holds(self):
+        """A treasury brings chests by itself: "three chests" were over twenty"""
+        for words, roles, many in (("a treasury with three chests", ("chest",), 3), ("a treasury with three chests in the corner", ("chest",), 3), ("a guest room with two beds", ("bed", "large bed", "bunk"), 2), ("a royal bedroom with one bed", ("bed", "large bed", "bunk"), 1),
+                                   ("a royal throne room with one throne, two statues beside the throne", ("statue", "great statue"), 2), ("a crypt with three coffins", ("coffin",), 3), ("a library with 6 bookcases", ("bookcase",), 6), ("a tavern with ten stools", ("stool",), 10),
+                                   ("a tavern with two round tables and a pair of barrels", ("round table", "long table", "table"), 2), ("a tavern with two round tables and a pair of barrels", ("barrel", "barrels", "keg"), 2), ("a study with one chair", ("chair",), 1),
+                                   ("a dining hall with two long tables with six chairs", ("chair",), 6), ("a dining hall with two long tables with six chairs", ("long table",), 2), ("a storage room with exactly 4 crates", ("crate",), 4)):
+            with self.subTest(words=words, roles=roles):
+                _, _, layout, said = self.hall(words)
+                self.assertEqual((sum(thing.role in roles for thing in layout.things), "NO ROOM" in said), (many, False), said)
+                self.well(layout)
+        for words, role, more in (("a treasury", "chest", 6), ("a treasury with a chest", "chest", 6), ("a treasury with a few chests", "chest", 6), ("a throne room with one throne", "statue", 2)):  # no number, or that of another thing
+            self.assertGreaterEqual(sum(thing.role == role for thing in self.hall(words)[2].things), more, words)
+        plan, area, layout, _ = self.hall("a treasury with two chests, two statues")
+        self.assertGreater(sum(thing.role not in ("chest", "statue") for thing in layout.things), 12)  # it stays a treasury
+        for words, others in (("a tavern with ten stools", "stool"), ("a crypt with four chambers, three coffins", "coffin")):  # said of all the place: in the room that it is about, and in no other
+            layouts = [layout for (_, n), layout in self.planned(words)[0].layouts.items()]
+            many = [sum(thing.role == others for thing in layout.things) for layout in layouts]
+            self.assertEqual((sorted(many)[:-1], max(many), layouts[many.index(max(many))].kind), ([0] * (len(many) - 1), 10 if others == "stool" else 3, "tavern" if others == "stool" else "crypt"), words)
+
     def test_words_for_furniture(self):
         roles = lambda words: [(ask.role, ask.more, ask.where) for ask in furniture.asked(words)]
         self.assertEqual(roles("a long table"), [("long table", False, "")])
@@ -282,6 +303,15 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(set(interiors.recipes(goal("Crypt"), "Tomb of the Kings").values()), {interiors.crypt})
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
 
+    def test_what_is_said_of_one_place_is_that_ones(self):
+        """The smithy of a village with a temple was furnished as "a smithy, holy\""""
+        goal = lambda said, interior=False, whole=(): SimpleNamespace(set=SimpleNamespace(interior=interior), said=said, kinds={1: rooms.Kind("a smithy", whole=whole)})
+        for said, style in (("a village with a road, a bridge over a stream, an inn, a temple and a smithy", "plain"), ("a village with an inn, temple and smithy", "plain"),
+                            ("a holy village with a smithy", "holy"), ("a temple in the woods with a well", "holy"), ("a village with a smithy, all shabby", "poor")):
+            self.assertEqual(furniture.style_of(interiors.of_all(goal(said))), style, said)
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a keep with a chapel and a kitchen", "a keep")))), "plain")
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a holy keep with a kitchen", "a holy keep")))), "holy")
+
     # ---- rooms that are there already -------------------------------------------------------------------------------
     def test_what_the_user_calls_a_room_counts_first(self):
         """In a castle a prison lies on ground that is called "Guard room\""""
@@ -311,7 +341,8 @@ class Furnishing(unittest.TestCase):
             others = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one is not thing and not one.piece.flat and one.low < 1.2))
             self.assertLessEqual(back, layout.room.high.keys() - others, words)
             placed = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"]
-            self.assertEqual([layout.store.standing(one)[1] for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02], [role], words)
+            it, = [one for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02]
+            self.assertEqual((layout.store.standing(it)[1], next(iter(it["LocName"].entries.values()))), (role, role.capitalize()), words)  # and who points at it reads "Bar"
 
     def test_a_bar_without_room_behind_it_comes_all_the_same(self):
         _, _, layout, _ = self.hall("a tavern")
@@ -331,6 +362,33 @@ class Furnishing(unittest.TestCase):
         self.assertGreaterEqual(len(tables), 3)
         self.assertTrue(all(any(thing.up > 0.3 and math.dist((thing.x, thing.y), (table.x, table.y)) < 1.2 for thing in layout.things if thing is not table) for table in tables))
 
+    def test_what_is_asked_for_at_a_spot_stands_there(self):
+        """Somebody clicks where a table with two stools shall be. The spot only said in which room: the table stood at its other end, and the stools somewhere else"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks, at=None: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, at=at)
+        room = put(("chest", 1, "")).room
+        middles = [room.spot(cell) for cell, far in sorted(room.away.items()) if far > 2.5]
+        for spot in (middles[0], middles[len(middles) // 2], middles[-1]):
+            with self.subTest(spot=spot):
+                far = lambda thing: math.dist((thing.x, thing.y), spot)
+                made = put(("round table", 1, ""), ("stool", 2, ""), at=spot).new
+                self.assertLess(max(far(thing) for thing in made if thing.role == "round table"), 1)
+                self.assertLess(max(far(thing) for thing in made if thing.role == "stool"), 2.5)
+                self.assertLess(far(put(("chest", 1, ""), at=spot).new[0]), 1)
+
+    def test_stools_dont_stay_without_their_table(self):
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks)
+        roles = lambda made: sorted(thing.role for thing in made.new if not thing.up)  # without the cups on it
+        self.assertEqual(roles(put(("round table", 1, ""), ("stool", 2, ""))), ["round table", "stool", "stool"])
+        with mock.patch.object(interiors.Layout, "round", lambda *_, **__: None):  # there is no room for it
+            for asks in ((("round table", 1, ""), ("stool", 2, "")), (("round table", 1, ""), ("stool", 2, "beside round table"))):
+                made = put(*asks, ("chest", 1, ""))
+                self.assertEqual((roles(made), sorted(role for role, *_ in made.missing)), (["chest"], ["round table", "stool"]))
+            self.assertEqual(roles(put(("stool", 2, ""))), ["stool", "stool"])  # who asks for nothing but stools gets them
+
     def test_several_of_a_thing_are_named_right(self):
         """An answer had told of "2 dummys" and "5 trophys" """
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])
@@ -347,10 +405,28 @@ class Furnishing(unittest.TestCase):
             self.assertEqual(len(tops), len(layout.room.tiles))
             self.assertTrue(all(math.isclose(high, 0.9) and (wide, deep) == (1.0, 1.0) for _, _, high, wide, deep in tops))
             empty = arrange.Layout(layout.room, "plain", random.Random(1), layout.store)
-            self.assertGreater(empty.own_tables(), 0)
+            many = empty.own_tables()
+            self.assertGreater(many, 0)
+            self.assertLess(sum(one.role == "stool" for one in empty.things), 4 * many)  # an inn of 3 x 2 tiles had 61 stools, four at each, and the answer named three tables
+            _, _, layout, said = self.hall("a tavern with four tables, a pair of kegs")
+            own = int(re.search(r"stools[^\n]*, with seats at (\d+) tables? of the tileset", said)[1])
+            self.assertEqual(own + sum(one.role == "round table" for one in layout.things), 4, said)  # those of the tileset count
         self.assertTrue({"stool", "candle"} <= {one.role for one in empty.things})
+        for n in range(4):
+            layout = self.hall(f"a tavern, plan {n + 1}")[2]
+            self.assertLessEqual(sum(one.role == "round table" for one in layout.things), 4 + len(layout.room.tiles) // 2)
         with mock.patch.object(space, "flats", lambda model, haks=(): table), mock.patch.object(space, "seats", lambda model, haks=(): [(2.5, 1.5, 0.45, 0)]):
             self.assertEqual(layout.room.tabletops(), [])  # who sits there needs no other seat
+
+    def test_food_finds_its_table(self):
+        """"Food" and "wine" went into the room that has no table, and there was no room for them, though the table stood next door"""
+        plan, area, _ = self.planned("two chambers, empty")
+        self.assertIn("No table was there, so one came along", plan.fitted_out(area, "food"))
+        plan, area, _ = self.planned("two chambers, empty")
+        for n in [n for n, tiles in plan.shaped.rooms.items() if len(tiles) > 3]:
+            plan, area, _ = self.planned("two chambers, empty")
+            plan.fitted_out(area, "a table", str(n))
+            self.assertRegex(plan.fitted_out(area, "wine")[0], rf"room {n} of .* 1 bottle", n)
 
     def test_what_comes_later_leaves_the_way_to_the_altar_free(self):
         """A dining table stood across the aisle of a chapel, for that was the largest open floor"""
@@ -509,6 +585,54 @@ class Furnishing(unittest.TestCase):
             said = "\n".join(plan.fitted_out(area, "a statue beside the throne", where))
             self.assertIn(f"room {two} of Test", said)
             self.assertEqual(f"In room {two}, for there is the throne" in said, bool(where))
+
+    def test_who_sits_in_the_second_row_has_room_for_their_knees(self):
+        """Two benches of a wedding stood half a meter apart, both looking the same way, so that the guests sat in one another"""
+        _, _, layout, _ = self.hall()
+        for style in ("plain", "rich"):
+            empty = arrange.Layout(layout.room, style, random.Random(1), layout.store)
+            benches = empty.near("bench", 6, 0, 4, 0)
+            self.assertEqual(len(benches), 4)
+            for one, other in itertools.combinations(benches, 2):
+                aside = abs(one.x - other.x) if one.turn % 180 < 1 else abs(one.y - other.y)
+                self.assertTrue(aside >= one.piece.wide - 0.1 or math.dist((one.x, one.y), (other.x, other.y)) >= 0.9, (style, one, other))
+
+    def test_a_room_keeps_the_name_of_the_wish(self):
+        """The hall of the chief was called "Floor", and lay before the guard room that it should lie behind"""
+        for words in ("a guard room and the hall of the chief behind it", "a guard room, two cells, the hall of the chief behind the guard room"):
+            plan, area, said = self.planned(words, 16, 14)
+            names = {n: roomsense.name_in(kind.called) for n, kind in plan.shaped.kinds.items()}
+            room = {name: n for n, name in names.items()}
+            self.assertLess(room["guard room"], room["hall of the chief"], said)
+            self.assertIn(": Hall of the chief, about", "\n".join(said))
+            self.assertNotIn("NOT where", "\n".join(said))
+        self.assertEqual([one["said"] for one in rooms.Wish("a lair, their chief in the chief's hall, a hall of the chief", plan.shaped.set, 200).rooms if "chief" in one["said"]], ["a hall of the chief"])  # one hall, and not two
+
+    def test_a_room_that_is_there_gets_a_name(self):
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        one, two = sorted((n for n, (tiles, _) in plan.rooms_in(area).items() if len(tiles) > 3))[:2]
+        self.assertIn("is called 'hall of the chief' now", plan.fitted_out(area, "the hall of the chief", str(two))[0])
+        plan.fitted_out(area, "a throne room", str(one))
+        which = plan.room_meant(area)
+        self.assertEqual([which(words)[0] for words in ("the chief's hall", "the throne room")], [[two], [one]])
+        plan.fitted_out(area, "a guard room", str(one), True)  # another room now
+        self.assertEqual(plan.room_meant(area)("the guard room")[0], [one])
+        with self.assertRaisesRegex(ValueError, "No furniture and no kind of room"):
+            plan.fitted_out(area, "a hall of the chief", "")  # which one?
+
+    def test_the_room_may_stand_in_the_same_words(self):
+        """"A bed in the last chamber" went into the largest room, and nothing said so"""
+        plan, area, _ = self.planned("two large chambers, empty", 16, 12)
+        which = plan.room_meant(area)
+        first, last = (f"room {which(f'the {one} chamber')[0][0]}" for one in ("first", "last"))
+        for words, those in (("a bed in the last chamber", [("a bed", last)]), ("two beds and a chest in room 1", [("two beds and a chest", "room 1")]), ("a chest in the corner of the first chamber", [("a chest", f"in the corner of {first}")]),
+                             ("a bed in the first chamber, a chest in the last chamber", [("a bed", first), ("a chest", last)]), ("two statues beside the throne", []), ("a bed in the ninth room", [("a bed in ", "the ninth room")])):
+            self.assertEqual(housing.in_rooms(words, which), those, words)
+        self.assertIn(f"{last} of", "\n".join(plan.fitted_out(area, "a bed in the last chamber")))
+        said = "\n".join(plan.fitted_out(area, "a chest in the first chamber, a table in the last chamber"))
+        self.assertTrue(f"{first} of" in said and f"{last} of" in said, said)
+        with self.assertRaisesRegex(ValueError, "no ninth room"):
+            plan.fitted_out(area, "a bed in the ninth room")
 
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:

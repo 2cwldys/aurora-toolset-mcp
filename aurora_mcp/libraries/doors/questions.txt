@@ -1,0 +1,14 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide doors ~ finds that door, makes a new one: door of my own; other look for a door; nicer front door; replace a door; the door looks boring
+guide doors ~ Which door: change the door to the cellar; change all doors at once
+guide doors ~ How it looks: round door; hobbit door; portcullis; vault door; curtain as a door; bookcase that hides a passage; door with runes; stained glass door; name on the door; sign on the door; spider web in the doorway
+guide doors ~ How it opens: door that slides aside; door that sinks into the ground; drawbridge; magic barrier that fades away
+guide doors ~ its key lies in the desk: the innkeeper has the key; key in the desk
+guide doors ~ Trap: trap on a door
+guide doors ~ The door has the old look in the game: my new door looks like the old one in the game
+guide doors ~ hang only in doorways: door without a building; gate that stands free
+
+lesson doors: own door; round door; portcullis; vault door
+
+about make_door: round green door; portcullis; bookcase with a hidden passage; iron door with runes; red curtain in the doorway; rolling stone before the tomb; other door for the tavern; name on a door; make the door bigger; door of black iron

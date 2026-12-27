@@ -15,6 +15,7 @@ A guard who turns on the player after an insult: temporary enemy, then attack.
 - ChangeToStandardFaction works on NPCs only.
 - Changing to hostile makes it hostile to everyone, not to one player: SetIsTemporaryEnemy for that.
 - ActionAttack on a friend needs the reputation first.
+- Between two players SetPCDislike and SetPCLike count for both at once. Whether they are hostile tells GetIsReactionTypeHostile: GetIsEnemy knows only faction and reputation.
 
 ## Example
 ```nss

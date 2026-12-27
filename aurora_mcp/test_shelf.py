@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import test_harness as base  # first: it keeps the tests away from the user's own files
+from PIL import Image
 
 import allowed
 import aurora_mcp
@@ -104,6 +105,18 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_a_library_without_a_tool_gets_its_words_too(self):
+        """What its maker can make in a longer sentence comes to make_thing, each thing with a line of its own"""
+        lines = lambda words: [f"a {one} lantern" for one in re.findall(r"(\w+) lanterns?", words)]
+        shelf.SHELF["lamps"] = lamps = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[])
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(None, None), shelf.Maker(None, lines, lines=lines)]), mock.patch.object(shelf, "of", lambda fn: lamps if fn is lines else None):
+            hall = {"area": "Hall", "next_to": "", "x": 0, "room": "last"}
+            (library, tool, given, words), = shelf.shared_out([("a red lantern and a blue lantern", hall), ("a green lantern", hall), ("a duck", hall)])[0]
+            self.assertEqual((library.name, tool.do.__name__, given, words), ("lamps", "make_thing", {"what": "a red lantern\na blue lantern\na green lantern", "area": "Hall", "x": 0}, ["a red lantern and a blue lantern", "a green lantern"]))
+            self.assertEqual([shelf.lines_of(words) for words in ("a red lantern and a blue lantern", "a duck")], [["a red lantern", "a blue lantern"], ["a duck"]])
+            lamps.tools.append(tool._replace(takes=None))  # one with a tool says there what it takes
+            self.assertEqual(shelf.shared_out([("a red lantern", hall)])[0], [])
+
     def test_somebody_in_the_words_for_a_place_is_named_with_the_call(self):
         """ "An old miner in the first chamber" were words that no tool knows"""
         with mock.patch.multiple(aurora_mcp, session=SimpleNamespace(), own_files=dict, module_haks=list, are_people=lambda own, haks: lambda words: "miner" in words):
@@ -178,6 +191,19 @@ class Shelf(unittest.TestCase):
         self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
         self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
 
+    def test_a_library_without_a_tool_answers_through_that_of_another(self):
+        """It hangs itself up in a hook of that library"""
+        self.addCleanup(shelf.HOOKS.pop, "lanterns.LASTS")
+        self.library("lamps", lanterns="import shelf\nLASTS = shelf.Hook('lanterns.LASTS', within='make_lantern')\ndef lit(what, data):\n    return what\n")
+        self.library("wicks", "import lanterns\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'how long they burn: ask make_lantern', words=r'\\bburns?\\b', needs=('lamps',))\n"
+                              "def lasts(what):\n    return 'an hour'\nlanterns.LASTS.append(lasts)\n")
+        (self.dir / "wicks/guides/wax.md").write_text("<!-- wiki: W | Wax | How long | The whole module -->\n# Wax\n", "utf-8")
+        lamps, wicks = shelf.load(self.dir).values()
+        sheet = lamps.sheet(lamps.tools[0])["aurora"]
+        self.assertEqual((bool(re.search(sheet["words"], "how long does it burn?")), sheet["guides"], sheet["library"]), (True, ["wax"], "lamps"), "whoever asks for it gets that tool in front, and its guide")
+        self.assertEqual(shelf.near_call(wicks, "how long does it burn?"), "make_lantern(the user's words)")
+        self.assertIn("- wicks: how long they burn: ask make_lantern. Works by itself within make_lantern.", shelf.who([]))
+
     def test_what_a_library_needs_comes_first(self):
         hook = shelf.Hook("test.HOOK")
         self.addCleanup(shelf.HOOKS.pop, "test.HOOK")
@@ -222,6 +248,15 @@ class Shelf(unittest.TestCase):
         hook[1]()
         self.assertEqual([one.split()[0] for one in footprint.worked], ["a_lamps"])  # += signs as append does. What wishes hung up like that left no trace
 
+    def test_a_search_pattern_is_read_once(self):
+        """Python forgets all but the last 512, and all libraries together ask for more than that with each sentence"""
+        many = [rf"a{number}b+" for number in range(3000)]
+        for pattern in many:
+            re.search(pattern, "x")
+        with mock.patch.object(re._compiler, "compile", side_effect=AssertionError("read anew")):
+            for pattern in many:
+                re.search(pattern, "x")
+
     def test_a_library_adds_materials_and_fine_words(self):
         """Its own words count before those of the engine, and all is as before without it"""
         bone, before = paintbox.Material("dragon ?bone|oak", "tdt01_bone01", "polished", (10, 200, 30)), paintbox.materials_in("an old oak box of dragon bone")
@@ -233,6 +268,17 @@ class Shelf(unittest.TestCase):
         with mock.patch.object(wardrobe, "FINE", []):
             self.assertEqual(wardrobe.fine("royal robes"), "royal robes")
         self.assertEqual(wardrobe.fine("royal robes"), "purple robes with gold trim")
+
+    def test_birch_wood_is_birch(self):
+        """The last word won, so everything of birch wood, walnut wood or gold metal was plain brown wood or gray metal"""
+        self.addCleanup(paintbox.made_of.cache_clear)
+        self.enterContext(mock.patch.object(paintbox, "opened", lambda name: Image.new("RGB", (8, 8), (len(name) * 5, sum(map(ord, name)) % 200, 90))))  # GitHub has no game
+        paintbox.made_of.cache_clear()
+        for sort, some in (("wood", ("birch", "pine", "walnut", "mahogany", "ebony", "dark oak")), ("metal", ("brass", "gold", "copper", "black iron")), ("stone", ("marble", "granite", "white marble"))):
+            for one in some:
+                with self.subTest(material=one):
+                    self.assertEqual(paintbox.stuff(f"{one} {sort}").mean, paintbox.stuff(one).mean)
+                    self.assertEqual([said for _, _, said in paintbox.materials_in(f"a table of old {one} {sort} and glass")], [f"old {one} {sort}", "glass"])
 
     def test_a_fault_in_one_stops_nobody(self):
         self.library("a_syntax", "here = = 1")
@@ -488,6 +534,13 @@ class Server(unittest.TestCase):
         self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
         self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
 
+    def test_what_a_word_stands_for_is_there_before_any_library_hears_the_line(self):
+        """The horns of a people came into the line after the library for horns had heard it"""
+        horns = shelf.Giver(lambda line, haks: (line.replace(", horns", ""), "horns" in line), None, None)
+        people = shelf.Giver(lambda line, haks: (line, None), None, None, means=lambda line, haks: line + ", horns" * ("emberkin" in line))
+        with mock.patch.object(shelf, "GIVERS", [horns, people]):
+            self.assertEqual(aurora_mcp.gifts_in(["an emberkin smith", "a smith"], ()), (["an emberkin smith", "a smith"], [(True, None), (False, None)]))
+
     def test_the_next_copies_of_somebody_can_have_a_face_of_their_own(self):
         """A library says what the next copy has of its own. Without one, all are as their blueprint"""
         folk = shelf.Folk(*[None] * 5, lambda fields, nth, haks, files: {"Appearance_Head": fields["Appearance_Head"] + nth} if nth else {})
@@ -520,7 +573,8 @@ class Server(unittest.TestCase):
     def test_a_wish_is_counted_with_what_is_only_shown(self):
         """What the user has not said yes to yet is a part of the answer to their wish, and without their words nothing is counted"""
         ledger, before = aurora_mcp.demands.Ledger(), {"hall.git": b"1", "hall.are": b"1"}
-        seen = lambda one, files, areas: (aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None
+        tables = []  # a rule of the game is in one that goes into a hak
+        seen = lambda one, files, areas: tables.append([name for name in files if name.startswith("base")]) or ((aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None)
         hears = lambda wish, so_far: [aurora_mcp.demands.Demand("a bell", "thing")] if "a bell" in wish else []
         with mock.patch.multiple(aurora_mcp.demands, HEARS=(hears,), CHECKS=(seen,)), mock.patch.multiple(aurora_mcp, ledger=ledger, calling=("", ""), told_once=("", 0), own_files=lambda: before, its_module=lambda: "a", open_wish=lambda: None):
             aurora_mcp.count_again()
@@ -528,12 +582,12 @@ class Server(unittest.TestCase):
             aurora_mcp.calling = "a bell", "a-client"
             aurora_mcp.count_again()
             self.assertEqual(ledger.some[0].state, aurora_mcp.demands.OPEN)
-            aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"})
+            aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, files={"baseitems.2da": b"3", "base.mdl": b"4"})
             aurora_mcp.count_again()
-            self.assertEqual((ledger.some[0].state, ledger.some[0].area), (aurora_mcp.demands.THERE, "hall"))
+            self.assertEqual((ledger.some[0].state, ledger.some[0].area, tables), (aurora_mcp.demands.THERE, "hall", [[], ["baseitems.2da"]]))
             aurora_mcp.calling, aurora_mcp.told_once = ("", "a-client"), ("a bell", 4)  # an agent that told the words itself, while preview 4 was open
             for number, many in ((4, 1), (5, 0)):
-                aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, number=number)
+                aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, files={}, number=number)
                 self.assertEqual(len(aurora_mcp.count_again()), many)
 
     def test_what_libraries_know_of_a_module_is_told_when_it_opens(self):
@@ -596,11 +650,28 @@ class Server(unittest.TestCase):
         with mock.patch.dict(os.environ), paper.opened(test_smallgame.world()) as module, mock.patch.object(shelf, "GIVERS", [scar]):
             module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
             module.call("preview", what="King Aldric: a king with a scar\na cook")
-            self.assertEqual((asked, seen), ([], [("King Aldric", "deep")]))
+            self.assertEqual((asked, seen), ([], [("King Aldric", "deep"), ("Cook", None)]))
             self.assertIn("A scar for each.", str(module.call("make_person", who="King Aldric: a king with a scar\na cook", area="Hall")))
             module.call("make_person", who="red hair", name="King Aldric")
         self.assertEqual(asked, [([("king_aldric", "deep", "King Aldric", None), ("cook", None, "Cook", None)], ["cook", "king_aldric"], "my_things"),
                                  ([("king_aldric", None, "King Aldric", "King Aldric")], ["cook", "king_aldric"], "my_things")])
+
+    def test_what_a_library_writes_into_somebody_brings_its_files_and_reaches_who_stands_there(self):
+        """A script in an event is nothing without its file. And who stood in the area already was brought up to date before the libraries had their turn: the blueprint had the script, and the one that players meet had not"""
+        def give(fields, gift, files, haks, title):
+            if gift:
+                fields["ScriptSpawn"] = gff.ResRef("zz_deep")
+            return []
+        scar = shelf.Giver(lambda line, haks: (line.replace(" with a scar", ""), "deep" if "scar" in line else None), give, lambda gift: "",
+                           needs=lambda fields: {"zz_deep.nss": b"void main() {}", "zz_deep.ncs": b"NCS V1.0"} if str(fields.get("ScriptSpawn")) == "zz_deep" else {})
+        with mock.patch.dict(os.environ), paper.opened(test_smallgame.world()) as module, mock.patch.object(shelf, "GIVERS", [scar]):
+            module.call("new_area", name="Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+            module.call("make_person", who="a cook", area="Hall")
+            self.assertNotIn("zz_deep.ncs", aurora_mcp.own_files())
+            module.call("make_person", who="red hair with a scar", name="Cook")
+            files = aurora_mcp.own_files()
+        there = [str(one["ScriptSpawn"]) for one in module_check.load_gff(files["hall.git"])[0]["Creature List"]]
+        self.assertEqual((str(module_check.load_gff(files["cook.utc"])[0]["ScriptSpawn"]), there, files.get("zz_deep.ncs")), ("zz_deep", ["zz_deep"], b"NCS V1.0"))
 
     def test_the_file_for_the_user_explains_every_permission(self):
         with tempfile.TemporaryDirectory(dir=base.HOME) as folder, mock.patch.object(allowed, "FILE", Path(folder) / "permissions.txt"), mock.patch.object(allowed, "WORKSPACE", Path(folder) / "w"):

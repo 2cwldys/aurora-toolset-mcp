@@ -10,9 +10,11 @@ an upright one for phones. A light runs through each in the order in which thing
 A chart is boxes with their middle, and ways between their sides: "agent.r" is the middle of the right side, "mcp.r-14" is 14 higher (on top and bottom: further left).
 In a page: <picture><source media="(max-width: 600px)" srcset="images/flow_work_tall.svg"><img src="images/flow_work.svg" alt="..." width="100%"></picture>
 The one with the shelf, "One engine, many libraries", is drawn by shelf(): a new library that comes along gets a book in BOOKS.
+The one with bars, how large the game's own places are, is drawn by sizes(), from the numbers of the library scaling.
 Python 3 standard library only.
 """
 import argparse
+import json
 import math
 import re
 import sys
@@ -46,6 +48,19 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
           "over": ("🌙", "It is over", "for good, or not")}
+SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The goods", "game, haks, your own"), "level": ("⚖️", "The level", "nothing too dear"), "store": ("🏪", "The store", "beside its keeper"), "click": ("🪙", "A player", "clicks, or asks")}
+GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
+         "own": ("📝", "A new one", "only for what is missing")}
+QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
+WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("⚔️", "They do it", "4 / 10 goblins"), "paid": ("💰", "They are paid", "by level and rank"), "rank": ("🎖️", "They rise", "more to do, better pay")}
+RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
+DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("⏳", "They wait", "as long as you said"), "wake": ("🌅", "They wake up", "where you said, and pay"),
+         "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
+PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
+GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
+GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
+GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
+              "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -58,8 +73,13 @@ DRIVE = {"agent": ("\U0001f916", "The agent", "asks for a step"), "guard": ("\U0
 FILES = {"plan": ("\U0001f4cb", "A planned area", "as fields in memory"), "over": ("\U0001f91d", "handover.py", "gives it over"), "toolset": ("\U0001f3f0", "Aurora toolset", "imports and saves"),
          "mod": ("\U0001f4e6", "NAME_agent.mod", "areas, blueprints"), "read": ("\U0001f50e", "module_check.py", "only reads"), "hak": ("\U0001f392", "Our own hak", "tables, models, texts")}
 
+EDITORS = {"you": ("\U0001f4ac", "Your words", "and your yes"), "engine": ("\u2699\ufe0f", "The engine", "plans on files"), "aurora": ("\U0001f3f0", "Aurora toolset", "in its windows"),
+           "files": ("\U0001f4c4", "Editor for files", "no window"), "mod": ("\U0001f4e6", "NAME_agent.mod", "the same file"), "check": ("\U0001f50e", "Our check", "reads it back"),
+           "moon": ("\U0001f319", "Moonglow", "if you have it")}
 PAGE = {"tool": ("\U0001f527", "A tool", "has a scene"), "browser": ("\U0001f40d", "browser.py", "writes it down"), "server": ("\U0001f6aa", "server.mjs", "this computer only"),
         "page": ("\U0001f440", "Your page", "shows it"), "files": ("\U0001f5c2\ufe0f", "Scene files", "and models")}
+ASSETS = {"words": ("\U0001f4ac", "Your words", "become a scene"), "find": ("\U0001f50e", "found_file", "as the game does"), "game": ("\U0001f3f0", "Your game", "and haks"), "glb": ("\U0001f9f1", "A .glb", "made once"),
+          "kept": ("\U0001f5c2\ufe0f", "On your disk", "for next time"), "server": ("\U0001f6aa", "Small server", "this computer"), "draw": ("\U0001f440", "three.js", "draws it")}
 TURN = {"ask": ("\U0001f9f1", "Heavy work", "Blender, tests"), "ticket": ("\U0001f3ab", "A ticket", "first come"), "place": ("\U0001fa91", "A place", "limits.ini"), "run": ("\u2699\ufe0f", "It runs", "within its share"),
         "done": ("\u2705", "Done", "place is free"), "game": ("\U0001f3ae", "A game runs", "")}
 SMALL = {"wish": ("\U0001f4ac", "Your words", ""), "box": ("\U0001f9f0", "toolbox.py", "picks few tools"), "model": ("\U0001f319", "The model", "on your PC"), "calls": ("\U0001fa79", "calls.py", "mends slips"),
@@ -79,6 +99,10 @@ NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U00
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
 SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
+ASK = {"ask": ("\U0001f64b", "You ask", "a tavren in the woods"), "mean": ("\U0001f50e", "It understands", "tavern, inn, forest"), "all": ("\U0001f4da", "All that is known", "6,000 passages"), "told": ("\U0001f4cc", "The best four", "and what opens them"),
+       "web": ("\U0001f310", "The web", "only after your yes")}
+BROKEN = {"look": ("\U0001f50d", "It looks", "and changes nothing"), "say": ("\U0001f4ac", "You are told", "what it costs"), "yes": ("\u2705", "Your yes", "all, or some of it"), "mend": ("\U0001f527", "Mended", "in a second file"),
+          "again": ("\U0001f440", "Looked at again", "worse? Thrown away"), "copy": ("\U0001f4e6", "Your copy", "with a backup")}
 HELPER = {"you": ("\U0001f9d9", "Claude", "plans the whole"), "task": ("\U0001f91d", "helper", "one small job"), "local": ("\U0001f4bb", "Local model", "on your computer"), "look": ("\U0001f440", "You look", "a draft only")}
 TANK = {"ask": ("\U0001f4ac", "think_tank", "about what"), "roles": ("\U0001f3ad", "Four short rounds", "four roles"), "best": ("\U0001f3c6", "The best three", "with a reason"), "you": ("\u2702\ufe0f", "You pick", "or join them")}
 STORY = {"wish": ("\U0001f4ac", "A wish", "in your words"), "file": ("\U0001f4d6", "A story file", "one per module"), "next": ("\U0001f319", "Next talk", "goes on there")}
@@ -151,6 +175,61 @@ CHARTS = {
                        ("walk.r", "first.l", "", "over"), ("first.r", "dead.l", "", "over"), ("dead.r", "next.l", "", "over"), ("next.r", "over.l", "", "over"), ("over.t", "walk.t", "ten minutes later, or every night", (422, 50, "middle"))]),
                    "tall": ((360, 600), {"walk": (180, 54, 184, 80), "first": (180, 172, 160, 80), "dead": (180, 290, 172, 80), "next": (180, 408, 176, 80), "over": (180, 538, 150, 84)}, [
                        ("walk.b", "first.t", "", "right"), ("first.b", "dead.t", "", "right"), ("dead.b", "next.t", "", "right"), ("next.b", "over.t", "", "right"), ("over.r", "walk.r", "some|time|later", (314, 214, "start"))])}),
+    "shop": (SHOP, "You say who sells what. The goods are looked for in the game, the haks and your own module, and those that are too dear for the level of the area are left out. What remains goes into a store beside its keeper, "
+             "and a player opens it with a click or a question. Say more, and the same store is changed", {
+                 "": ((830, 236), {"say": (90, 128, 152, 88), "look": (262, 128, 152, 88), "level": (430, 128, 140, 88), "store": (596, 128, 144, 88), "click": (754, 128, 128, 88)}, [
+                     ("say.r", "look.l", "", "over"), ("look.r", "level.l", "", "over"), ("level.r", "store.l", "", "over"), ("store.r", "click.l", "", "over"), ("store.t", "say.t", "say more, and the same store is changed", (343, 50, "middle"))]),
+                 "tall": ((360, 600), {"say": (180, 54, 170, 80), "look": (180, 172, 176, 80), "level": (180, 290, 160, 80), "store": (180, 408, 164, 80), "click": (180, 538, 150, 84)}, [
+                     ("say.b", "look.t", "", "right"), ("look.b", "level.t", "", "right"), ("level.b", "store.t", "", "right"), ("store.b", "click.t", "", "right"), ("store.r", "say.r", "say|more", (314, 214, "start"))])}),
+    "quest": (QUEST, "Marta asks for her ring. After a yes it stands in the journal, and once the ring is found the journal tells that, too. Then Marta thanks and pays once. After a no she asks again the next time, and whoever found the "
+                     "ring before she asked is thanked at once", {
+                         "": ((830, 240), {"ask": (106, 132, 184, 88), "yes": (316, 132, 156, 88), "find": (520, 132, 168, 88), "back": (728, 132, 160, 88)}, [
+                             ("ask.r", "yes.l", "", "over"), ("yes.r", "find.l", "", "over"), ("find.r", "back.l", "", "over"), ("ask.t-40", "ask.t+40", "no: another time", (106, 54, "middle")), ("ask.b", "back.b", "found before she asked", (417, 224, "middle"))]),
+                         "tall": ((360, 540), {"ask": (150, 70, 200, 80), "yes": (150, 200, 170, 80), "find": (150, 330, 180, 80), "back": (150, 460, 170, 84)}, [
+                             ("ask.b", "yes.t", "", "right"), ("yes.b", "find.t", "", "right"), ("find.b", "back.t", "", "right"), ("ask.r", "back.r", "found|before|she asked", (290, 256, "start"))])}),
+    "writ": (WRIT, "Players take a writ, do what it asks for, and are paid. With each one they rise in the eyes of whoever hands them out, who has more for them then and pays better. And they can take the same one again, as often in a day "
+                   "as you say", {
+                       "": ((830, 220), {"take": (102, 82, 180, 88), "work": (316, 82, 156, 88), "paid": (520, 82, 160, 88), "rank": (730, 82, 176, 88)}, [
+                           ("take.r", "work.l", "", "over"), ("work.r", "paid.l", "", "over"), ("paid.r", "rank.l", "", "over"), ("rank.b", "take.b", "and again, three times a day or as often as you say", (416, 196, "middle"))]),
+                       "tall": ((360, 540), {"take": (146, 62, 190, 80), "work": (146, 196, 170, 80), "paid": (146, 330, 170, 80), "rank": (146, 464, 186, 84)}, [
+                           ("take.b", "work.t", "", "right"), ("work.b", "paid.t", "", "right"), ("paid.b", "rank.t", "", "right"), ("rank.r", "take.r", "and again,|as often|as you say", (276, 250, "start"))])}),
+    "rare": (RARE, "A player opens a chest. In one of four cases a find lies in it, besides what the chest holds anyway. First the rarity is drawn, then one of the finds of that rarity, and nobody finds the same one twice", {
+        "": ((830, 220), {"open": (100, 82, 160, 88), "luck": (314, 82, 168, 88), "tier": (532, 82, 176, 88), "find": (738, 82, 164, 88)}, [
+            ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
+        "tall": ((360, 540), {"open": (140, 62, 170, 80), "luck": (140, 196, 176, 80), "tier": (140, 330, 186, 80), "find": (140, 464, 176, 84)}, [
+            ("open.b", "luck.t", "", "right"), ("luck.b", "tier.t", "yes", "right"), ("tier.b", "find.t", "", "right"), ("luck.r", "open.r", "no: only|what it|holds|anyway", (284, 100, "start"))])}),
+    "dying": (DYING, "A player dies. Either they wait as long as you said, press Respawn, wake up where you said, and pay for it. Or a friend picks up the body and carries it to the priest, who raises them there for gold", {
+        "": ((830, 300), {"dies": (120, 150, 190, 88), "wait": (410, 82, 186, 88), "wake": (706, 82, 206, 88), "carry": (410, 226, 176, 88), "raise": (706, 226, 196, 88)}, [
+            ("dies.t", "wait.l", "alone", "over"), ("wait.r", "wake.l", "", "over"), ("dies.b", "carry.l", "with help", "under"), ("carry.r", "raise.l", "", "over")]),
+        "tall": ((360, 500), {"dies": (180, 62, 190, 80), "wait": (92, 220, 164, 80), "wake": (92, 400, 170, 96), "carry": (270, 220, 160, 80), "raise": (270, 400, 164, 96)}, [
+            ("dies.b-30", "wait.t", "", "right"), ("wait.b", "wake.t", "", "right"), ("dies.b+30", "carry.t", "", "right"), ("carry.b", "raise.t", "", "right")])}),
+    "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
+        "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
+            ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"read": (146, 62, 204, 80), "say": (146, 196, 186, 80), "set": (146, 330, 194, 80), "look": (146, 464, 186, 84)}, [
+            ("read.b", "say.t", "", "right"), ("say.b", "set.t", "", "right"), ("set.b", "look.t", "", "right"), ("look.r", "say.r", "and the|next one", (284, 316, "start"))])}),
+    "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
+        "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
+            ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"open": (146, 62, 204, 80), "area": (146, 196, 186, 80), "ready": (146, 330, 194, 80), "parts": (146, 464, 186, 84)}, [
+            ("open.b", "area.t", "", "right"), ("area.b", "ready.t", "", "right"), ("ready.b", "parts.t", "", "right"), ("parts.r", "area.r", "and the|next area", (284, 316, "start"))])}),
+    "giga_hour": (GIGA_HOUR, "Each hour of the game the gods gain power, players get hungry, thirsty and tired, empty areas are cleaned, and the time is saved. Then the next hour", {
+        "": ((850, 220), {"gods": (104, 82, 176, 88), "body": (320, 82, 206, 88), "clean": (534, 82, 176, 88), "save": (746, 82, 176, 88)}, [
+            ("gods.r", "body.l", "", "over"), ("body.r", "clean.l", "", "over"), ("clean.r", "save.l", "", "over"), ("save.b", "gods.b", "the next hour of the game", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"gods": (146, 62, 186, 80), "body": (146, 196, 210, 80), "clean": (146, 330, 186, 80), "save": (146, 464, 186, 84)}, [
+            ("gods.b", "body.t", "", "right"), ("body.b", "clean.t", "", "right"), ("clean.b", "save.t", "", "right"), ("save.r", "gods.r", "the next|hour", (290, 256, "start"))])}),
+    "giga_death": (GIGA_DEATH, "A player dies. If their god hears them, they stand up again where they fell. If not, they come to the area of the dead, and their body with their gold stays behind. The soul gate brings them back to the "
+                   "tombstone that they used last, and costs experience once more", {
+        "": ((850, 330), {"dies": (116, 230, 196, 88), "god": (330, 82, 176, 88), "up": (560, 82, 186, 88), "dead": (330, 230, 196, 88), "gate": (546, 230, 206, 88), "stone": (752, 230, 180, 88)}, [
+            ("dies.t", "god.l", "heard", "over"), ("god.r", "up.l", "", "over"), ("dies.r", "dead.l", "", "over"), ("dead.r", "gate.l", "", "over"), ("gate.r", "stone.l", "", "over")]),
+        "tall": ((360, 640), {"dies": (180, 62, 196, 80), "god": (270, 210, 160, 80), "up": (270, 350, 164, 80), "dead": (92, 210, 170, 96), "gate": (92, 380, 170, 96), "stone": (92, 550, 170, 96)}, [
+            ("dies.b+30", "god.t", "heard", "right"), ("god.b", "up.t", "", "right"), ("dies.b-30", "dead.t", "", "right"), ("dead.b", "gate.t", "", "right"), ("gate.b", "stone.t", "", "right")])}),
+    "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
+                     "new script is written", {
+                         "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
+                             ("wish.r", "look.l", "", "over"), ("look.r", "fit.l", "found", "over"), ("fit.r", "hang.l", "", "over"), ("look.b", "own.l", "the game has none", (300, 252, "middle")), ("own.r", "hang.b", "", "right")]),
+                         "tall": ((360, 640), {"wish": (120, 50, 150, 80), "look": (120, 176, 184, 84), "fit": (120, 318, 150, 84), "hang": (120, 460, 164, 84), "own": (232, 584, 210, 84)}, [
+                             ("wish.b", "look.t", "", "right"), ("look.b", "fit.t", "found", "right"), ("fit.b", "hang.t", "", "right"), ("look.r", "own.t+40", "the game|has none", (292, 330, "middle")), ("own.t-66", "hang.b+46", "", "right")])}),
     "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
         "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
@@ -194,6 +273,14 @@ CHARTS = {
                       ("plan.r", "over.l", "", "over"), ("over.r", "toolset.l", "", "over"), ("toolset.r", "mod.l", "saves", "over"), ("mod.b", "read.t", "is read", "right"), ("hak.t", "toolset.b", "used by", "right")]),
                   "tall": ((360, 650), {"plan": (112, 50, 170, 80), "over": (112, 172, 156, 80), "toolset": (112, 294, 164, 80), "mod": (112, 428, 180, 80), "read": (112, 572, 180, 80), "hak": (284, 172, 140, 90)}, [
                       ("plan.b", "over.t", "", "right"), ("over.b", "toolset.t", "", "right"), ("toolset.b", "mod.t", "saves", "right"), ("mod.b", "read.t", "is read", "right"), ("hak.b", "toolset.r", "used by", (300, 280, "start"))])}),
+    "editors": (EDITORS, "Your words go to the engine, which plans on files. After your yes one of two hands brings it into the module: the Aurora toolset in its windows, or the editor for files without any. "
+                "Both write the same file. Our own check reads it back, and Moonglow looks at it, too, if you have it", {
+                    "": ((830, 306), {"you": (76, 152, 128, 88), "engine": (238, 152, 136, 88), "aurora": (400, 58, 156, 80), "files": (400, 246, 164, 80), "mod": (572, 152, 164, 88), "check": (746, 58, 140, 80), "moon": (746, 246, 140, 80)}, [
+                        ("you.r", "engine.l", "", "over"), ("engine.t", "aurora.l", "", "over"), ("engine.b", "files.l", "", "over"), ("aurora.r", "mod.t", "", "over"), ("files.r", "mod.b", "", "over"),
+                        ("mod.r-14", "check.l", "", "over"), ("mod.r+14", "moon.l", "", "over")]),
+                    "tall": ((360, 640), {"you": (180, 50, 140, 76), "engine": (180, 166, 144, 80), "aurora": (92, 286, 156, 80), "files": (268, 286, 164, 80), "mod": (180, 420, 176, 80), "check": (92, 562, 144, 80), "moon": (268, 562, 144, 80)}, [
+                        ("you.b", "engine.t", "", "right"), ("engine.l", "aurora.t", "", "right"), ("engine.r", "files.t", "", "right"), ("aurora.b", "mod.l", "", "right"), ("files.b", "mod.r", "", "right"),
+                        ("mod.b-14", "check.t", "", "right"), ("mod.b+14", "moon.t", "", "right")])}),
     "page": (PAGE, "A tool hands a scene to browser.py, which writes it into files and tells the small server which one to show. The server gives the page to your browser, on this computer only. What you say and tag on "
              "the page goes back the same way", {
                  "": ((830, 300), {"tool": (72, 74, 108, 88), "browser": (262, 74, 150, 88), "server": (500, 74, 156, 88), "page": (744, 74, 134, 88), "files": (380, 232, 144, 84)}, [
@@ -202,6 +289,12 @@ CHARTS = {
                  "tall": ((360, 650), {"tool": (130, 50, 130, 80), "browser": (130, 184, 160, 84), "server": (130, 354, 164, 84), "page": (130, 530, 150, 84), "files": (300, 270, 110, 80)}, [
                      ("tool.b", "browser.t", "", "right"), ("browser.b", "server.t", "show|this", "left"), ("server.b", "page.t", "the scene", "right"), ("page.l", "server.l", "words,|tags", (16, 440, "start")),
                      ("server.l-20", "browser.l", "you|said", (14, 262, "start")), ("browser.r", "files.t", "writes", (262, 172, "start")), ("files.b", "server.r", "read", (296, 350, "start"))])}),
+    "assets": (ASSETS, "Your words become a scene. Each file that it names is looked for as the game would do it, in your haks and your game, which are only read. Each model is turned into a .glb once and kept on your disk. A small server on this "
+               "computer hands it to the page, where three.js draws it, in the browser or in the toolset's window", {
+                 "": ((830, 300), {"words": (84, 74, 132, 88), "find": (288, 74, 148, 88), "glb": (494, 74, 132, 88), "kept": (726, 74, 150, 88), "game": (288, 232, 132, 84), "server": (726, 232, 150, 84), "draw": (494, 232, 132, 84)}, [
+                     ("words.r", "find.l", "", "over"), ("find.r", "glb.l", "", "over"), ("glb.r", "kept.l", "", "over"), ("game.t", "find.b", "only read", "right"), ("kept.b", "server.t", "", "right"), ("server.l", "draw.r", "", "over")]),
+                 "tall": ((360, 800), {"words": (130, 50, 150, 80), "find": (130, 180, 150, 84), "game": (298, 180, 108, 84), "glb": (130, 314, 130, 80), "kept": (130, 444, 150, 84), "server": (130, 578, 150, 84), "draw": (130, 720, 150, 84)}, [
+                     ("words.b", "find.t", "", "right"), ("game.l", "find.r", "", "over"), ("find.b", "glb.t", "", "right"), ("glb.b", "kept.t", "", "right"), ("kept.b", "server.t", "", "right"), ("server.b", "draw.t", "", "right")])}),
     "turn": (TURN, "Heavy work takes a ticket and waits in line until a place of its kind is free. Then it runs within its share of the processor, and gives the place to the next one. Blender and some other work say no while a game runs", {
                  "": ((830, 300), {"ask": (82, 74, 130, 88), "ticket": (272, 74, 122, 88), "place": (464, 74, 122, 88), "run": (706, 74, 150, 88), "done": (706, 232, 150, 84), "game": (82, 232, 130, 84)}, [
                      ("ask.r", "ticket.l", "", "over"), ("ticket.r", "place.l", "waits", "over"), ("place.r", "run.l", "its turn", "over"), ("run.b", "done.t", "", "right"), ("done.l", "place.b", "for the next", (560, 254, "middle")),
@@ -250,9 +343,19 @@ CHARTS = {
                         ("one.r", "ask.l", "", "over"), ("ask.r", "call.l", "yes", "over"), ("ask.b", "on.t", "no", "right")]),
                     "tall": ((360, 470), {"one": (115, 62, 160, 92), "ask": (115, 214, 160, 92), "call": (115, 392, 160, 92), "on": (295, 214, 110, 92)}, [
                         ("one.b", "ask.t", "", "right"), ("ask.b", "call.t", "yes", "right"), ("ask.r", "on.l", "no", "over")])}),
+    "broken": (BROKEN, 'A look that changes nothing, then you are told what is broken and what mending it costs. After your yes it is mended in a second file, which is looked at again and only then takes the place of the copy', {
+                    "": ((830, 300), {"look": (110, 80, 170, 92), "say": (370, 80, 170, 92), "yes": (630, 80, 170, 92), "mend": (630, 232, 170, 92), "again": (370, 232, 180, 92), "copy": (110, 232, 170, 92)}, [
+                        ("look.r", "say.l", "", "over"), ("say.r", "yes.l", "", "over"), ("yes.b", "mend.t", "", "right"), ("mend.l", "again.r", "", "over"), ("again.l", "copy.r", "", "over")]),
+                    "tall": ((360, 816), {"look": (180, 62, 190, 92), "say": (180, 200, 190, 92), "yes": (180, 338, 190, 92), "mend": (180, 476, 190, 92), "again": (180, 614, 190, 92), "copy": (180, 752, 190, 92)}, [
+                        ("look.b", "say.t", "", "right"), ("say.b", "yes.t", "", "right"), ("yes.b", "mend.t", "", "right"), ("mend.b", "again.t", "", "right"), ("again.b", "copy.t", "", "right")])}),
     "slips": (SLIP, 'A call that was refused and the call that worked afterwards are written down without your names, and when the same goes wrong again the answer says what helped', {
                     "": ((830, 160), {"wrong": (110, 80, 160, 92), "right": (313, 80, 160, 92), "note": (516, 80, 160, 92), "told": (719, 80, 160, 92)}, [("wrong.r", "right.l", "", "over"), ("right.r", "note.l", "", "over"), ("note.r", "told.l", "", "over")]),
                     "tall": ((360, 540), {"wrong": (180, 62, 170, 92), "right": (180, 200, 170, 92), "note": (180, 338, 170, 92), "told": (180, 476, 170, 92)}, [("wrong.b", "right.t", "", "right"), ("right.b", "note.t", "", "right"), ("note.b", "told.t", "", "right")])}),
+    "ask": (ASK, 'A question in plain words, with slips and all, is understood, compared with all that is known here, and the few passages that answer it come back. Only if nothing fits, and after your yes, the web is asked', {
+                    "": ((830, 300), {"ask": (110, 80, 172, 92), "mean": (313, 80, 160, 92), "all": (516, 80, 160, 92), "told": (719, 80, 166, 92), "web": (516, 232, 166, 92)}, [
+                        ("ask.r", "mean.l", "", "over"), ("mean.r", "all.l", "", "over"), ("all.r", "told.l", "", "over"), ("all.b", "web.t", "nothing fits", "right")]),
+                    "tall": ((360, 640), {"ask": (124, 62, 180, 92), "mean": (124, 214, 170, 92), "all": (124, 366, 170, 92), "told": (124, 540, 170, 92), "web": (298, 366, 116, 92)}, [
+                        ("ask.b", "mean.t", "", "right"), ("mean.b", "all.t", "", "right"), ("all.b", "told.t", "", "right"), ("all.r", "web.l", "", "over")])}),
     "helper": (HELPER, 'Claude gives one small job to the local model on your computer, and what it makes is a draft that you look at', {
                     "": ((830, 160), {"you": (110, 80, 160, 92), "task": (313, 80, 160, 92), "local": (516, 80, 160, 92), "look": (719, 80, 160, 92)}, [("you.r", "task.l", "", "over"), ("task.r", "local.l", "", "over"), ("local.r", "look.l", "", "over")]),
                     "tall": ((360, 540), {"you": (180, 62, 170, 92), "task": (180, 200, 170, 92), "local": (180, 338, 170, 92), "look": (180, 476, 170, 92)}, [("you.b", "task.t", "", "right"), ("task.b", "local.t", "", "right"), ("local.b", "look.t", "", "right")])}),
@@ -396,6 +499,36 @@ def shelf(form):
     return canvas(w, h, SHELF, "".join(out))
 
 
+MEASURES = IMAGES.parents[1] / "aurora_mcp" / "libraries" / "scaling" / "measures.json"
+PLACES = (("house", "Houses, inns"), ("castle", "Castles"), ("ruins", "Ruins"), ("crypt", "Crypts"), ("cave", "Caves, mines"), ("dungeon", "Dungeons"), ("wild", "Forests, roads"), ("town", "Towns"))
+PANELS = (("side", "Size: tiles of 10 m a side", 15, 5), ("fights", "Fights", 15, 5), ("chests", "Chests, barrels, crates", 35, 10))
+
+
+def sizes(form):
+    """How large the game's own places are, and what is in them: for each kind a bar in which half of them lie, and a dot for the one in the middle"""
+    its, tall = json.loads(MEASURES.read_text("utf-8"))["kinds"], form == "tall"
+    w, left, step, wide = (360, 116, 22, 204) if tall else (830, 124, 25, 196)
+    high = step * len(PLACES)
+    out, spots = [], [(left, 98 + i * (high + 62)) for i in range(3)] if tall else [(left + i * (wide + 36), 98) for i in range(3)]
+    plain = lambda x, y, words, anchor="middle", more="": f'<text x="{x:g}" y="{y:g}" class="s" style="text-anchor:{anchor}{more}">{escape(words)}</text>'
+    out.append(f'<text x="{w / 2:g}" y="30" class="t" style="font-size:{18 if tall else 20}px">How large the game\'s own places are</text>')
+    about = ("Half of them lie within the bar. The dot", "and the number are the one in the middle") if tall else ("Half of them lie within the bar. The dot and the number are the one in the middle",)
+    out += [plain(w / 2, 49 + 15 * i, line) for i, line in enumerate(about)]
+    for n, ((x0, y0), (key, title, most, tick)) in enumerate(zip(spots, PANELS)):
+        at = lambda value: x0 + wide * value / most
+        out.append(plain(x0, y0 - 12, title, "start", ";font-weight:600"))
+        out += [f'<path d="M{at(value):g} {y0}V{y0 + high}" stroke="#dfe6f7" stroke-opacity="{.4 if not value else .14}" stroke-width="1"/>' + plain(at(value), y0 + high + 15, str(value), more=";font-size:11px;fill-opacity:.75")
+                for value in range(0, most + 1, tick)]
+        for row, (kind, name) in enumerate(PLACES):
+            y, (low, middle, top) = y0 + step * (row + .5), its[kind][key]
+            if tall or not n:
+                out.append(plain(x0 - 10, y + 4, name, "end"))
+            out.append(f'<rect x="{at(low):g}" y="{y - 5:g}" width="{at(top) - at(low):g}" height="10" rx="4" fill="#c99a3b"/><circle cx="{at(middle):g}" cy="{y:g}" r="5" fill="#fff6d8" stroke="#141b3a" stroke-width="2"/>'
+                       + plain(at(top) + 9, y + 4, str(middle), "start", ";font-weight:600"))
+    return canvas(w, spots[-1][1] + high + 28, "How large the game's own places are, how many fights and how many containers they have. " + ". ".join(
+        f"{name}: {its[kind]['side'][1]} tiles a side, {its[kind]['fights'][1]} fights, {its[kind]['chests'][1]} containers" for kind, name in PLACES), "".join(out))
+
+
 def drawn(name, form):
     """One chart as .svg"""
     texts, about, forms = CHARTS[name]
@@ -443,7 +576,7 @@ def canvas(w, h, about, inside):
 def pictures():
     """{file name: svg}"""
     return {f"flow_{name}{'_' if form else ''}{form}.svg": drawn(name, form) for name, (_, _, forms) in CHARTS.items() for form in forms} | {
-        f"flow_engine{end}.svg": shelf(form) for end, form in (("", ""), ("_tall", "tall"))}
+        f"flow_engine{end}.svg": shelf(form) for end, form in (("", ""), ("_tall", "tall"))} | {f"flow_sizes{end}.svg": sizes(form) for end, form in (("", ""), ("_tall", "tall")) if MEASURES.is_file()}
 
 
 def wrong():
@@ -458,7 +591,7 @@ def main():
     parser = argparse.ArgumentParser(description="Draws the flow charts of the README and the docs")
     parser.add_argument("--check", action="store_true", help="draw nothing, only say what is old or missing")
     if parser.parse_args().check:
-        print("\n".join(faults := wrong()) or f"{len(CHARTS) + 1} charts, all in order")
+        print("\n".join(faults := wrong()) or f"{len(CHARTS) + 1 + MEASURES.is_file()} charts, all in order")
         return 1 if faults else 0
     wanted = pictures()
     for name, text in wanted.items():

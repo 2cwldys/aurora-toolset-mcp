@@ -7,7 +7,8 @@ import re
 
 ENGINE, LIBRARIES = 48_000, 8_000  # characters, together what a talk may cost before anything is done
 MOST = 170  # so long is the beginning of a short text
-CLOSER = (MOST, 130, 100, 75)  # and so long while there are too many tools even for that
+CLOSER = (MOST, 130, 100, 75, 60)  # and so long while there are too many tools even for that
+BARE = 0  # the last step cuts no words any more. A tool only stops saying its own name once more behind them, and what it needs, which its arguments say as well: a third of what is left
 
 
 def cost(tool):
@@ -28,20 +29,38 @@ def first_of(text, most=MOST):
     whole = next((at for at, sign in ends if sign == "."), len(text))
     if whole > most:
         whole = next((at for signs in (";:", ",") for at, sign in reversed(ends) if sign in signs and 30 < at <= most), None) or text[:most].rfind(" ")
+        whole = next((a for a, b in apart if a < whole < b), 0) or whole  # rather without an example than with half of it
     return text[:whole].rstrip(" .,;:") + "."
 
 
 def brief(tool, most=MOST, text=""):
     """The short text. A single argument isn't named: the tool's own form asks for it. text: the whole one, if the tool has a short one already"""
     needs = tool.parameters.get("required") or ()
-    return " ".join(filter(None, (first_of(text or tool.description, most), f"Needs {', '.join(needs)}." if len(needs) > 1 else "", f"Rest: guide('{tool.name}').")))
+    rest = "Rest: guide." if most == BARE else f"Rest: guide('{tool.name}')."
+    return " ".join(filter(None, (first_of(text or tool.description, most or CLOSER[-1]), f"Needs {', '.join(needs)}." if len(needs) > 1 and most != BARE else "", rest)))
+
+
+def bare(form):
+    """The arguments of a tool without what each is if nobody says it: that they needn't be said stands there anyway, for only the others are "required". Nor what may stand in an object whose names are free, such as {"art/house.glb":
+    "house.glb"}: that it is one says "object". The whole text of the tool tells both"""
+    return {**form, "properties": {name: free({key: value for key, value in one.items() if key != "default"}) for name, one in form["properties"].items()}} if "properties" in form else form
+
+
+def free(one):
+    """An argument, and all that lies in it, without what the values of free names are"""
+    if isinstance(one, list):
+        return [free(each) for each in one]
+    if not isinstance(one, dict):
+        return one
+    names = one.get("properties")
+    return {key: {name: free(each) for name, each in names.items()} if value is names else free(value) for key, value in one.items() if key != "additionalProperties" or not isinstance(value, dict)}
 
 
 def fitted(tools, last=(), room=LIBRARIES, taken=0):
     """Shortens texts of these tools, the longest first, until all fit into the room, and closer in each round -> {name: its text before}. last: names of those whose turn comes after the others,
     taken: characters of the room that are used already"""
     before, spent = {}, taken + sum(map(cost, tools))
-    for most in CLOSER:
+    for most in (*CLOSER, BARE):
         for tool in sorted(tools, key=lambda one: (one.name in last, -len(one.description), one.name)):
             if spent <= room:
                 return before
@@ -49,4 +68,10 @@ def fitted(tools, last=(), room=LIBRARIES, taken=0):
                 spent -= len(tool.description) - len(short)
                 before.setdefault(tool.name, tool.description)
                 tool.description = short
+    for tool in sorted(tools, key=lambda one: (one.name in last, -cost(one), one.name)):  # the very last step
+        if spent <= room:
+            break
+        spent -= cost(tool)
+        tool.parameters = bare(tool.parameters)
+        spent += cost(tool)
     return before

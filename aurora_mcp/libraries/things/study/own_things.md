@@ -120,6 +120,7 @@ Blender builds it on your computer, and no window opens. It begins with the near
 |---|---|
 | *"The stump shall be half as large again"* | Only the stump grows. The raven goes up with it |
 | *"Take that back"* | It is as it was before |
+| *"An archway on the left side of the tower"* | It opens to the left, leans as the wall does, and stands on the ground, so that somebody can walk in. A small one stays up in the wall, as a window |
 | *"Put it beside the fire"* | It stands in your area. You see it there first, as always |
 
 What could not be made stands in the answer, with the reason.
@@ -152,7 +153,7 @@ To build in the right size, ask for a model of the game to put beside yours: *"G
 
 | What you see | Why | What helps |
 |---|---|---|
-| *"No shape is known in ..."*, and a long list | There is no such shape. Nothing was made | Take the nearest one from the list, or say what it is put together from |
+| *"No shape is known in ..."*, and a long list | There is no such shape. Nothing was made | Take the nearest one from the list, or say what it is put together from. A lion or an angel is formed from scratch: see [Something that has no ready shape](#something-that-has-no-ready-shape) |
 | *"I did not use these words: ..."* | They mean nothing to the tool | Say them another way: *"0.5 m wide"* instead of *"slender"* |
 | There are two chests now | The second time it got another name, or none | Say the name that it has. Take the other one away |
 | A line that says it changes a thing in another module, too | Both modules use the same hak, and the thing has the same name there | If only this module is meant, give it a new name |
@@ -163,6 +164,7 @@ To build in the right size, ask for a model of the game to put beside yours: *"G
 ## Small things
 
 - **It lies on its side:** *"Lay the statue down."* It lies on the ground then, and not in it.
+- **Which wood, which metal:** *birch wood*, *walnut wood*, *old oak*, *gold metal*, *black iron*, *white marble*. Each has a look of its own. Without a word it is what such a thing is made of in the game.
 - **On a table, on an altar:** say what it stands on. Small things beside somebody at a table go onto that table by themselves.
 - **"Next to", "in the corner", "against the wall":** it gets a free spot there and looks into the room.
 - **Weapons, shields, armor and clothes** are made by the same kind of sentence: *"a black battleaxe with gold trim and a purplish red glow"*.

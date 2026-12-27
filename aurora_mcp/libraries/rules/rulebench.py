@@ -8,8 +8,10 @@ import hakbox
 import spellfx
 
 PASSIVE = "rule_passive"  # the script that gives what works all the time, and those that call it
-EVENTS = {"rule_on_enter": ("Mod_OnClientEntr", "GetEnteringObject()", ""), "rule_on_level": ("Mod_OnPlrLvlUp", "GetPCLevellingUp()", ""), "rule_on_respawn": ("Mod_OnSpawnBtnDn", "GetLastRespawnButtonPresser()", ""),
-          "rule_on_rest": ("Mod_OnPlrRest", "GetLastPCRested()", "GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED")}
+PUT_ON = "prop_put_on"    # and the one that gives a thing what its own properties do, of the library weapons
+EVENTS = {"rule_on_enter": ("Mod_OnClientEntr", "GetEnteringObject()", "", PASSIVE), "rule_on_level": ("Mod_OnPlrLvlUp", "GetPCLevellingUp()", "", PASSIVE), "rule_on_respawn": ("Mod_OnSpawnBtnDn", "GetLastRespawnButtonPresser()", "", PASSIVE),
+          "rule_on_rest": ("Mod_OnPlrRest", "GetLastPCRested()", "GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED", PASSIVE), "prop_on_equip": ("Mod_OnPlrEqItm", "GetPCItemLastEquipped()", "", PUT_ON)}
+WHY = {PASSIVE: "own feats that work all the time", PUT_ON: "what own properties of things do"}
 
 
 class Bench(NamedTuple):
@@ -158,10 +160,12 @@ void Scale(int nFeat, float fSize)
 '''
 
 
-def event_scripts(info):
-    """What the events of the module have to call -> ({script: text}, {field of module.ifo: script}). info: the fields of module.ifo. What was called before still is"""
+def event_scripts(info, scripts):
+    """What the events of the module have to call for these scripts -> ({script: text}, {field of module.ifo: script}). info: the fields of module.ifo. What was called before still is"""
     out, fields = {}, {}
-    for name, (field, who, only) in EVENTS.items():
+    for name, (field, who, only, does) in EVENTS.items():
+        if does not in scripts:
+            continue
         before = str(info.get(field) or "").lower()
         if before == name:
             continue
@@ -170,10 +174,11 @@ def event_scripts(info):
         if only:
             lines.append(f"    if ({only})")
             deep = "        "
-        lines.append(f'{deep}DelayCommand(1.0, ExecuteScript("{PASSIVE}", {who}));')
-        out[name] = f"// {field[4:]}: own feats that work all the time, see {PASSIVE}. make_rule wrote it.\nvoid main()\n{{\n" + "\n".join(lines) + "\n}\n"
+        lines.append(f'{deep}DelayCommand(1.0, ExecuteScript("{does}", {who}));' if does == PASSIVE else f'{deep}ExecuteScript("{does}", {who});')
+        out[name] = f"// {field[4:]}: {WHY[does]}, see {does}. make_rule wrote it.\nvoid main()\n{{\n" + "\n".join(lines) + "\n}\n"
         fields[field] = name
-    out[SPAWN] = f"// OnSpawn of creatures: as usual, and then own feats that work all the time, see {PASSIVE}. make_rule wrote it.\nvoid main()\n{{\n    ExecuteScript(\"{USUAL_SPAWN}\", OBJECT_SELF);\n    DelayCommand(1.0, ExecuteScript(\"{PASSIVE}\", OBJECT_SELF));\n}}\n"
+    if PASSIVE in scripts:
+        out[SPAWN] = f"// OnSpawn of creatures: as usual, and then own feats that work all the time, see {PASSIVE}. make_rule wrote it.\nvoid main()\n{{\n    ExecuteScript(\"{USUAL_SPAWN}\", OBJECT_SELF);\n    DelayCommand(1.0, ExecuteScript(\"{PASSIVE}\", OBJECT_SELF));\n}}\n"
     return out, fields
 
 

@@ -30,6 +30,8 @@ The picture above is the page itself, with a tavern that somebody asked for in o
 
 **Mouse:** drag with the left button to look around, with the right one to move, and turn the wheel to come closer to what is under the pointer.
 
+**By night** an area under the open sky gets a little moonlight when you look at it from above, so that you can see what you say yes to. Fly down into it, or take the torch, and it is as dark as in the game.
+
 **Keys:** `/` opens the list, `1` to `4` are the lights, `G` sets tags, `F` follows, `T` turns, `P` puts a person beside it, `W` shows the shape, `B` compares with how it was, `R` goes back to the start, and the space bar pauses a movement.
 
 ## Say it like this
@@ -106,6 +108,7 @@ Say *"I'm on my phone"*. Then no page opens at your PC. You get a picture after 
 
 ## Small things
 
+- [Our own toolset](toolset.md) is open? Then the page appears in there, over the area, with everything on it. Close that window, and it opens in the browser again.
 - *Don't open the browser* keeps only the address, *no preview page* takes page and question away for good. Both stand in `settings.txt` beside `setup.cmd`, and can be taken back there.
 - Earlier versions wait in the corner. Click one to look at it again, and say so if you like it better.
 - `Person` puts somebody of your size beside a thing. That is the quickest way to see that a door is too low.

@@ -73,6 +73,9 @@ def shape_of(model, haks=()):
 tilebook.forget += [shape_of]
 
 
+UNSEEN = (-0.5, -0.5, 0.0, 0.5, 0.5, 1.0), ()  # the size of what is asked for by name and has no faces, only threads or clouds: a web, smoke
+
+
 class Store:
     """The pieces of a module and its haks. files: {name: bytes} of its own blueprints"""
     def __init__(self, haks=(), files=None):
@@ -85,11 +88,11 @@ class Store:
     def __call__(self, code, scale=1.0):
         """The piece of a blueprint. scale: it is made so many times as large"""
         if (code, scale) not in self.known:
-            self.known[code, scale] = self.of_model(code, walk.model_of(self.fields(code), self.haks), scale)
+            self.known[code, scale] = self.of_model(code, walk.model_of(self.fields(code), self.haks), scale, UNSEEN)
         return self.known[code, scale]
 
-    def of_model(self, code, model, scale):
-        found = shape_of(model, self.haks)
+    def of_model(self, code, model, scale, else_=None):
+        found = shape_of(model, self.haks) or else_
         if not found:
             raise ValueError(f"Nothing is seen of {code}")
         (x1, y1, z1, x2, y2, z2), tops = found
@@ -182,6 +185,7 @@ ROLES = {
     "brazier": {"*": ("plc_brazier",), "royal": ("x3_plc_brazier",), "rich": ("x3_plc_brazier",)},
     "statue": {"*": ("x3_plc_statuec", "plc_statue1"), "royal": ("x3_plc_statuec",), "dark": ("nw_stat_garg",), "drow": ("nw_stat_garg",), "dwarf": ("tm_pl_statdwarfl@0.7",), "elf": ("x2_plc_statue_la",), "holy": ("x2_plc_statue_f", "x3_plc_statuec")},
     "plant": {"*": ("tm_pl_vasefrngrn@0.55", "plc_pottedplant@0.7"), "royal": ("tm_pl_vasefrnblu@0.55",), "dark": ("plc_urn@0.7",), "drow": ("plc_urn@0.7",), "dwarf": ("plc_urn@0.7",), "poor": ("plc_barrel",)},
+    "flower bed": {"*": ("tm_pl_fwrred01", "tm_pl_fwrdaisy01", "tm_pl_fwryello01", "tm_pl_fwrpurp01")},
     "flowers": {"*": ("x0_vaseflower@0.45",), "royal": ("tm_pl_vasefwrblu@0.45",), "dark": ("tm_pl_candle05",)},
     "rug": {"*": ("x0_ruglarge",), "royal": ("x0_rugoriental",), "rich": ("x0_rugoriental", "tm_pl_rugorigrn1"), "dark": ("tm_pl_rugoriprp1",), "drow": ("tm_pl_rugoriprp1",), "elf": ("tm_pl_rugorigrn1",), "wild": ("x0_bearskinrug1",), "holy": ("tm_pl_rugoriblu1",)},
     "round rug": {"*": ("x0_roundrugorien",)},
@@ -211,6 +215,8 @@ ROLES = {
     "skull pole": {"*": ("x0_skullpole",)}, "wagon wheel": {"*": ("plc_wagonwheel",)}, "great statue": {"*": ("x2_plc_statue_h",), "elf": ("x2_plc_statue_la",), "dwarf": ("tm_pl_statdwarfl",), "dark": ("x3_plc_gg001",)},
     "fish": {"*": ("tm_pl_rackfish01",)}, "vat": {"*": ("tm_pl_vatch@0.7",)}, "scroll": {"*": ("x2_plc_book2@0.6",)}, "crystal": {"*": ("x2_plc_crystal",)}, "fountain": {"*": ("plc_fountain",)},
     "crystal ball": {"*": ("x2_plc_cball",)}, "bones": {"*": ("plc_bones",)}, "skulls": {"*": ("plc_pileskulls",)}, "web": {"*": ("x2_plc_web",)},
+    "corpse": {"*": ("plc_corpse1", "plc_corpse2")}, "egg": {"*": ("nw_plc_trogegg",)}, "nest": {"*": ("tm_pl_nestlgmt",)}, "nest with eggs": {"*": ("tm_pl_nestlgegg",)}, "bear skin": {"*": ("x0_bearskinrug1",)}, "chandelier": {"*": ("x0_chandelier",)},
+    "smoke": {"*": ("tm_pl_smoke_plum",)}, "pyre": {"*": ("plc_plaguepyre",)},
 }
 
 
@@ -220,16 +226,18 @@ CALLED = {
     "side table": "side ?tables?", "sideboard": "sideboards?|cupboards?|cabinets?|buffets?", "wardrobe": "wardrobes?|armoires?", "night table": "night ?(?:tables?|stands?)|bedside tables?", "drawers": "(?:chests? of )?drawers|dressers?|commodes?",
     "bookcase": "book ?(?:cases?|shel(?:f|ves))|shel(?:f|ves)", "desk": "desks?|writing tables?", "large bed": "(?:large|big|great|double|four ?poster|canopy|royal|king ?size(?:d)?) beds?", "bunk": "bunks?(?: beds?)?",
     "fireplace": "fire ?places?|hearths?|chimneys?", "campfire": "camp ?fires?|bon ?fires?|fire ?pits?", "banner": "banners?|flags?|tapestr(?:y|ies)", "great banner": "(?:great|large|big|huge) (?:banners?|flags?)",
-    "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?|chandeliers?",
-    "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
-    "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|roasts?|turkeys?|meals?",
-    "bottle": "bottles?|wine", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
+    "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?",
+    "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flower bed": "flower ?beds?|(?:beds|fields?) of (?:\\w+ )?(?:flowers|roses|tulips|lilies)", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
+    "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|cakes?|roasts?|turkeys?|meals?",
+    "bottle": "bottles?|wine|potions?|elixirs?", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
     "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?",
     "shield rack": "(?:shields?|armou?r) ?(?:racks?|stands?)", "lances": "lances?|spears?|pole ?arms?|halberds?", "dummy": "(?:training |combat )?dumm(?:y|ies)", "target": "(?:archery )?targets?", "trough": "(?:water ?)?troughs?", "sawhorse": "saw ?horses?",
-    "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus|potions?", "glass": "flasks?|vials?|test ?tubes?|beakers?",
+    "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus", "glass": "flasks?|vials?|test ?tubes?|beakers?",
     "lute": "lutes?|mandolins?", "loom": "looms?|spinning wheels?", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
-    "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:piles? of )?(?:gold|coins)|riches|jewels?",
-    "bedroll": "bed ?rolls?|sleeping ?bags?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?|corpses?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
+    "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:(?:piles?|heaps?|mounds?|mountains?) of )?(?:gold|coins)|(?:dragon )?hoards?|riches|jewels?",
+    "corpse": "corpses?|dead bod(?:y|ies)", "forge": "forges?|furnaces?|smelters?|kilns?", "nest with eggs": "nests? (?:with|full of) (?:\\w+ )?eggs", "pyre": "(?:funeral )?pyres?", "smoke": "(?:plumes? of )?smoke",
+    "bear skin": "(?:bear|wolf|deer|animal|fox|fur) ?(?:skins?|hides?|pelts?)(?: rugs?)?|fur rugs?|(?<!the )skins(?= on the floor)",
+    "bedroll": "bed ?rolls?|sleeping ?bags?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
 CALLED = {role: CALLED.get(role, f"{role}s?") for role in ROLES}
 # what a style has and a plain room doesn't
 STYLE_OF = {style: {code.partition("@")[0] for styles in ROLES.values() for code in styles.get(style, ())} - {code.partition("@")[0] for styles in ROLES.values() for code in styles["*"]}
@@ -263,8 +271,8 @@ def spans(text, more=None):
     for role, said in {**CALLED, **(more or {})}.items():
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
-    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too
-        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
     return sorted(kept)
 
@@ -333,3 +341,13 @@ def ready_made(sentence, placeables=()):
 ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great banner",), "chair": ("armchair", "throne", "stool"), "table": ("long table", "round table", "side table"), "bed": ("large bed", "bunk"), "statue": ("great statue",),
          "barrel": ("barrels", "keg"), "bench": ("pew",), "pew": ("bench",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
 SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what
+BY_NAME = ("rug", "banner", "table", "bed", "barrel", "statue")  # whose others in ALIKE are called the same: a bunk is a bed, but a throne is no chair and a coffin no tomb
+
+
+class Only(int):
+    """How many of a thing there shall be, as a number that was said: "three chests" are three, whatever a treasury brings by itself. "Some" and "a chest" say none"""
+
+
+def same(role):
+    """The roles that a number for this one counts"""
+    return {role, *(ALIKE.get(role, ()) if role in BY_NAME else ())}

@@ -11,9 +11,11 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 
 import aurora_mcp  # noqa: E402
 import casting  # noqa: E402
+import colortext  # noqa: E402
 import dialogs  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
+import portrait  # noqa: E402
 import saying  # noqa: E402
 import shelf  # noqa: E402
 import shelving  # noqa: E402
@@ -22,6 +24,9 @@ import speech  # noqa: E402
 import test_smallgame  # noqa: E402
 import trips  # noqa: E402
 import wavebox  # noqa: E402
+
+REAL = {one.name: one for one in speaker.SPEAKERS}
+
 
 def by_tone(lines):
     """A tone as long as the text, as high as the voice: for tests, the same on every computer"""
@@ -36,6 +41,63 @@ def by_tone(lines):
 TONE = speaker.Speaker("tone", "a tone in place of a voice", lambda: True, by_tone)
 
 
+class Kokoro:
+    """What tools/extra_voices.py would do"""
+    title, mixed, nature = "The speaker", staticmethod(lambda sex, who, born, whispers: {f"{sex} {who} {born} {whispers}": 1.0}), staticmethod(lambda voice, born: 0.9 if born < 0.95 else 1.0)
+
+    def __init__(self):
+        self.here, self.fails, self.kept, self.wanted = False, "", {}, []
+
+    def installed(self):
+        return self.here
+
+    def unfit(self):
+        return ""
+
+    def to_download(self):
+        return 379_000_000
+
+    def costs(self):
+        return "379 MB from files.pythonhosted.org and huggingface.co"
+
+    def install(self, tells):
+        if self.fails:
+            raise ValueError(self.fails)
+        self.here = True
+
+    def notes(self):
+        return self.kept
+
+    def is_due(self):
+        return False
+
+    def speak(self, lines):
+        self.wanted += lines
+        return [wavebox.written(wavebox.Sound(24000, array.array("h", [900, -900] * 12000))) for _ in lines]
+
+
+class NoCard:
+    """The lively voices on a computer whose graphics card can't carry them"""
+    installed, unfit = staticmethod(lambda: False), staticmethod(lambda: "no card")
+    notes = staticmethod(dict)
+
+
+class Actors(Kokoro):
+    """What tools/extra_actors.py would do: a first line becomes codes, and who has codes keeps them"""
+    title = "The voice actors"
+
+    def __init__(self):
+        super().__init__()
+        self.here, self.voices = True, []
+
+    def costs(self):
+        return "6.4 GB from download-r2.pytorch.org, files.pythonhosted.org and huggingface.co"
+
+    def speak(self, voices, lines):
+        self.voices.append(voices)
+        return super().speak(lines), {name: one | {"codes": one["codes"] or f"codes {len(self.voices)}"} for name, one in voices.items()}
+
+
 def world():
     """The small game, where a tone speaks"""
     return test_smallgame.world()._replace(instead=((speaker, "SPEAKERS", [TONE]),))
@@ -48,6 +110,11 @@ class Words(unittest.TestCase):
                                 ("*He says nothing.*", "", ""), ("*laughs*", "", ""), ("*laughs* Good one!", "Good one!", "cheerful"), ("Ha! *laughs*", "Ha!", "cheerful"), ("...", "", ""), ("<CUSTOM1001>", "", ""), ("I saw <StartHighlight>the ring</Start> there.", "I saw the ring there.", "")):
             said = saying.said(line)
             self.assertEqual((said.text, said.way.name), (text, how), line)
+        for line, text, how in (("<emote>laughs</emote> Mind the <red>forge</red>, <FirstName>.", "Mind the forge.", "cheerful"), ("<emote>*bows*</emote> My lord.", "My lord.", ""), ("<whisper>Come closer.</whisper>", "Come closer.", "whispers"),
+                                ("<shout>To arms!</shout>", "To arms!", "shouts"), ("Hand me the <c\xfe  >sword</c>.", "Hand me the sword.", "")):  # in color, as words and as the game has them
+            for written in (line, colortext.written(line), colortext.within(line)):
+                said = saying.said(written)
+                self.assertEqual((said.text, said.way.name), (text, how), written)
         self.assertEqual(saying.said("Good day, <FirstName>!").lost, ("<FirstName>",))
         self.assertEqual(saying.said("Xvim is near. Xvimites, too.", {"Xvim": "Zvim"}).text, "Zvim is near. Xvimites, too.")
         self.assertEqual(saying.said("[whispers] Go.", way=saying.way_of("shouts")).way.name, "shouts")
@@ -57,11 +124,14 @@ class Words(unittest.TestCase):
                 ("the king and his servants", ["king", "servants"], [], 0, ""), ("Give the king and his servants a voice", ["king", "servants"], [], 0, ""), ("Give Marta and a guard an old, hoarse voice", ["Marta", "guard"], ["old", "gruff"], 0, ""), ("let me hear what the guard says", ["guard"], [], 0, ""),
                 ("Marta sounds older", ["Marta"], ["older"], 0, ""),
                 ("Marta: old, hoarse", ["Marta"], ["old", "gruff"], 0, ""), ("the second voice for Marta", ["Marta"], [], 2, ""), ("voice 3 for Old Tom", ["Old Tom"], [], 3, ""), ("Marta: another voice", ["Marta"], [], -1, ""),
-                ("everybody", [], [], 0, ""), ("the guard whispers 'Halt!'", ["guard"], [], 0, "Halt!"), ("Marta: silent", ["Marta"], [], 0, "")):
+                ("everybody", [], [], 0, ""), ("the guard whispers 'Halt!'", ["guard"], [], 0, "Halt!"), ("Marta: silent", ["Marta"], [], 0, ""),
+                ("Ysolde: an old man, deep, slow", ["Ysolde"], ["old", "deep", "slow", "man"], 0, ""), ("Marta: slower", ["Marta"], ["slower"], 0, ""), ("Marta sounds sad and speaks slowly", ["Marta"], ["slow"], 0, "")):
             order, unknown = speech.understood(sentence)
             self.assertEqual((order.who, [one.name for one in order.traits], order.number, order.line, unknown), (who, traits, number, line, []), sentence)
         self.assertEqual((speech.understood("the guard whispers 'Halt!'")[0].way.name, speech.understood("Marta: silent")[0].silent), ("whispers", True))
         self.assertEqual(speech.understood("Marta: old and purple")[1], ["purple"])
+        for sentence, way in (("Ysolde: an old man, deep, slow", None), ("Marta: slower", None), ("Marta sounds sad and speaks slowly", "sad"), ("Marta says 'Go away' slowly", "slowly"), ("Marta: tired", "tired")):
+            self.assertEqual(getattr(speech.understood(sentence)[0].way, "name", None), way, sentence)
 
     def test_what_is_kept_of_a_voice(self):
         traits = lambda words: casting.heard(words)[0]
@@ -102,6 +172,25 @@ class Sounds(unittest.TestCase):
             self.assertTrue(one.license and one.about, one.name)
             self.assertFalse(one.size and "ask" not in one.about, f"{one.name} has to be fetched, so what the user hears about it says that they are asked")
 
+    def test_what_was_spoken_before_keeps_its_name(self):
+        """A .wav is called after the voice, among others. A new field of it would have renamed all that users have in their haks"""
+        self.assertEqual(repr(casting.Voice("woman", 1.05, 0.95, 1.0, 0.2, 3, "abc", 1.1)), "Voice(sex='woman', high=1.05, large=0.95, fast=1.0, rough=0.2, number=3)")
+
+    def test_who_gets_deeper_stays_the_same_person(self):
+        dwarf, deeper, other = casting.voice("Tom", "", race=0, sex=0), casting.voice("Tom", "deeper 1", race=0, sex=0), casting.voice("Tom", "2", race=0, sex=0)
+        self.assertEqual((dwarf.who, dwarf.born), (deeper.who, deeper.born))
+        self.assertLess(deeper.high, dwarf.high)
+        self.assertLess(dwarf.born, 1)
+        self.assertNotEqual(dwarf.who, other.who)  # "another voice" is another one
+
+    def test_what_kokoro_is_told(self):
+        kokoro = Kokoro()
+        with mock.patch.object(speaker.NATURAL, "extra", kokoro):
+            sounds = speaker.by_kokoro([speaker.Line("Little people.", casting.Voice(high=0.8, large=1.25, who="grom", born=0.8), saying.USUAL), speaker.Line("Hush.", casting.Voice("woman", who="sera"), saying.way_of("whispers"))])
+        self.assertEqual([one["voice"] for one in kokoro.wanted], [{"man grom 0.8 False": 1.0}, {"woman sera 1.0 True": 1.0}])
+        self.assertAlmostEqual(kokoro.wanted[0]["high"], 0.8 * 1.25 / 0.9)  # his voice is deep already, and his large body makes it deeper afterwards
+        self.assertEqual({one.rate for one in sounds}, {24000})
+
     def test_what_windows_is_told(self):
         """One start for all lines, and no text of a user becomes a part of the program"""
         calls = []
@@ -127,6 +216,35 @@ class Sounds(unittest.TestCase):
             self.assertEqual(speaker.unclear([(text, b"1"), ("Nobody enters the castle after dark.", b"2"), ("Halt!", b"3")]), ["Nobody enters the castle after dark."])
         with mock.patch.object(speaker, "SPEAKERS", [ear._replace(hear=lambda sounds: [])]):  # a Windows without one for English
             self.assertEqual(speaker.unclear([(text, b"1")]), [])
+
+
+class Portraits(unittest.TestCase):
+    """What a voice is like, in words"""
+    def test_everybody_is_somebody_else_and_stays_so(self):
+        one = lambda name, about="", race=6, sex=0, kept="1": casting.voice(name, kept, about, race, sex).like
+        self.assertEqual(one("Grom", race=0), one("Grom", race=0))
+        self.assertEqual(len({(like.how, like.seed) for like in (one(f"Guard {n}") for n in range(40))}), 40)
+        self.assertIn("Female, a hearty dwarf with a thick Glaswegian Scottish accent, low, full voice", one("Helga", race=0, sex=1).how)
+        self.assertIn("a child of about ten years", one("Tim", "a little boy who says 'Hello!'").how)
+        self.assertTrue(one("Bess", "a plump cook who says 'Eat!'").how.endswith("That is a plump cook."))
+        self.assertEqual({*portrait.TRAITS, *portrait.KINDS, *portrait.STEPS, "man", "woman"}, {trait.name for trait in casting.TRAITS})  # none without words
+        self.assertEqual({*portrait.MOODS}, {way.name for _, way in saying.WAYS})
+
+    def test_whatever_stands_in_a_module_does_no_harm(self):
+        like = portrait.Portrait("a dwarf", "Halt!", 3, "1", "codes")
+        self.assertEqual(portrait.read(like.kept()), like)
+        for text in ("", "no", "AAAA", like._replace(codes="").kept(), like._replace(seed="3").kept(), like.kept()[:-6]):
+            self.assertIsNone(portrait.read(text), text)
+
+    def test_the_newest_words_of_the_user_stay(self):
+        kept = casting.merged("dwarf 2", [], 0, "with a French accent")
+        self.assertEqual(kept, "dwarf 2 ~ with a French accent")
+        kept = casting.merged(kept, casting.heard("deeper")[0], 0, "as if he had a cold")
+        self.assertEqual(kept, "dwarf deeper 2 ~ with a French accent; as if he had a cold")
+        self.assertEqual(casting.told(kept, casting.voice("Grom", kept)), "voice 2: a man's, dwarf, deeper, with a French accent; as if he had a cold")
+        for n in range(40):
+            kept = casting.merged(kept, [], 0, f"wish {n}")
+        self.assertTrue(kept.endswith("wish 39") and len(kept) < 330)
 
 
 class InAModule(unittest.TestCase):
@@ -173,6 +291,20 @@ class InAModule(unittest.TestCase):
         self.assertEqual(speech.loose(module.files()), ["new lines that nobody has spoken yet: 2 of King Aldric: give_voice(\"King Aldric\")"])
         self.said(module, "give_voice", who="the king")
         self.assertEqual(self.lines(module, "king_aldric")["Kneel!"].sound, whispered.sound)
+
+    def test_a_line_that_says_how_it_is_meant_stays_so(self):
+        """"Ysolde: an old man, deep, slow" made each line a tired one, and [whispers] and [laughs] were lost. So did "a cheerful cook": what is said of a whole voice counts for the lines that say nothing themselves"""
+        module = self.opened()
+        self.said(module, "make_person", who="Bess: a cook who says 'Eat!'", area="Royal Hall", x=20, y=20)
+        talk = next(name[:-4] for name in module.files() if name.endswith(".dlg"))
+        self.said(module, "write_conversation", name=talk, lines=[{"text": "Eat!", "replies": [{"text": "Why?", "replies": ["[whispers] It is poison.", "*laughs* It is soup."]}]}], speaker="Bess")
+        for words, plain, tells in (("Bess: old, deep, slow", "", ""), ("Bess: tired", "tired", "each line tired, but not the 2 that say themselves how they are meant")):
+            with mock.patch.object(speaker, "spoken", wraps=speaker.spoken) as spoken:
+                told = self.said(module, "give_voice", who=words)
+            self.assertEqual({line.text: line.way.name for call in spoken.call_args_list for line in call.args[0]} | {"It is poison.": "whispers", "It is soup.": "cheerful"}, {"Eat!": plain, "It is poison.": "whispers", "It is soup.": "cheerful"}, words)
+            self.assertIn(tells, told)
+            self.assertEqual("each line" in told, bool(plain), told)
+        self.assertEqual([line.note for line in self.lines(module, talk).values() if line.text != "Why?"], ["[voice: tired]", "", ""])
 
     def test_a_computer_without_a_voice_goes_on_without_sound(self):
         module = self.opened(looks_first=True)
@@ -229,6 +361,109 @@ class InAModule(unittest.TestCase):
         with mock.patch.object(speaker, "spoken", side_effect=AssertionError("spoken again")):
             module.yes()
         self.assertEqual(module.haks()["my_things"][f"{dialogs.said_in(module.files()[talk])[0].sound}.wav"], heard[1])
+
+    def test_natural_voices_come_once_the_user_wants_them(self):
+        """Until then the plain voice speaks. Then they are fetched, and heard before anything is made"""
+        module, kokoro = self.opened(looks_first=True), Kokoro()
+        self.enterContext(mock.patch.object(speaker.ACTORS, "extra", NoCard))
+        self.said(module, "make_person", who="Bess: a cook who says 'Eat!'", area="Royal Hall", x=20, y=20)
+        module.yes()
+        self.enterContext(mock.patch.multiple(speaker.NATURAL, extra=kokoro, download=None))
+        self.enterContext(mock.patch.object(speaker, "given_up", []))
+        self.enterContext(mock.patch.object(speaker, "SPEAKERS", [REAL["Kokoro"]._replace( there=speaker.natural, speak=speaker.by_kokoro), TONE]))
+        self.enterContext(mock.patch.object(speaker.allowed, "online", lambda what: None))
+        self.assertEqual((speaker.now().name, speaker.lacking()), ("tone", False))
+        self.assertIn("The plain voice of this computer speaks here.", speaker.offered("give_voice", {"who": "Bess"}))
+        self.assertIn("379 MB from files.pythonhosted.org and huggingface.co", speaker.offered("give_voice", {"who": "Bess"}))
+        self.assertEqual(speaker.offered("make_thing", {"what": "a lamp"}), "")
+        speaker.os.environ["AURORA_NATURAL_VOICES"] = "on"  # paper.opened puts it back
+        kokoro.fails = "huggingface.co does not answer"
+        self.assertIn("The speaker isn't ready: huggingface.co does not answer\nUntil that works, the plain voice of this computer speaks", self.said(module, "give_voice", who="Bess"))
+        self.assertIn("NOTHING WAS MADE YET", self.said(module, "give_voice", who="Bess"))  # and so it does
+        self.assertEqual(kokoro.wanted, [])
+        kokoro.fails = ""
+        speaker.given_up.clear()
+        self.assertIn("The natural voices are here now. Call this again", self.said(module, "give_voice", who="Bess"))
+        self.assertIn("NOTHING WAS MADE YET", self.said(module, "give_voice", who="Bess"))
+        self.assertEqual(({one["text"] for one in kokoro.wanted}, speaker.offered("give_voice", {})), ({"Eat!"}, ""))
+        kokoro.kept = {"fault": "DLL load failed"}  # they are here and don't work: nobody has to be silent for that
+        self.assertEqual(speaker.now().name, "tone")
+        kokoro.kept = {}
+        speaker.os.environ["AURORA_NATURAL_VOICES"] = "off"
+        self.assertEqual(speaker.now().name, "tone")
+
+    def test_a_yes_on_the_card_is_a_yes_to_what_it_names(self):
+        allowed, kokoro = [], Kokoro()
+        with mock.patch.object(speaker.allowed, "go_online", lambda *given: allowed.append(given)), mock.patch.object(speaker.NATURAL, "extra", kokoro), mock.patch.object(speaker.ACTORS, "extra", NoCard), mock.patch.object(speaker, "given_up", ["no network"]):
+            self.assertIn("Call give_voice again with the same words", speaker.wanted("give_voice", {"who": "Bess"}))
+            self.assertEqual((allowed, speaker.given_up), ([("speaker", True)], []))
+            speaker.wanted("", {})  # the switch alone names no size, so they are asked for that when it is needed
+            self.assertEqual(len(allowed), 1)
+
+    def acted(self):
+        """A module with a dwarf in it, on a computer with the lively voices -> (module, the voices)"""
+        module, actors = self.opened(), Actors()
+        self.said(module, "make_person", who="Grom: an old dwarf who says 'Halt! Who goes there?'", area="Royal Hall", x=20, y=20)
+        self.enterContext(mock.patch.object(speaker.ACTORS, "extra", actors))
+        self.enterContext(mock.patch.object(speaker, "SPEAKERS", [REAL["Actors"]._replace(there=lambda: True), TONE]))
+        return module, actors
+
+    def kept_first(self, module):
+        return portrait.read(str(module_check.variables_of(module_check.load_gff(module.files()["grom.utc"])[0]).get(speech.FIRST, "")))
+
+    def test_whoever_comes_back_later_gets_the_same_voice(self):
+        """The owner: three lines of one dwarf mustn't sound like three people. The first line lies with the person, so another computer goes on from it, too"""
+        module, actors = self.acted()
+        self.said(module, "give_voice", who="Grom")
+        first = self.kept_first(module)
+        self.assertEqual((first.codes, first.said), ("codes 1", portrait.KINDS["dwarf"][1]))
+        self.assertIn("Male, a hearty dwarf with a thick Glaswegian Scottish accent", first.how)
+        self.assertIn("very old", first.how)
+        self.assertTrue(first.how.endswith("That is an old dwarf."), first.how)
+        # another computer: nothing is left there of what was spoken before, and he has more to say
+        for file in (speech.folder() / "voices").iterdir():
+            file.unlink()
+        self.said(module, "write_conversation", name="grom", lines=[{"text": "[whispers] The king is dead."}, {"text": "Halt! Who goes there?"}], speaker="Grom")
+        self.said(module, "give_voice", who="Grom")
+        self.assertEqual([one["codes"] for one in actors.voices[-1].values()], ["codes 1"])
+        self.assertEqual(self.kept_first(module), first)
+        self.assertIn("whispers now", next(one["how"] for one in actors.wanted if one["text"] == "The king is dead."))
+
+    def test_a_voice_is_adjusted_until_the_user_likes_it(self):
+        """In any words, which only these voices understand. Each time that is another first line, and who takes the old one again gets the old one"""
+        module, actors = self.acted()
+        self.said(module, "give_voice", who="Grom")
+        first, sound = self.kept_first(module), self.lines(module, "grom")["Halt! Who goes there?"].sound
+        told = self.said(module, "give_voice", who="Grom: with a Norwegian accent, much more tired of life")
+        self.assertNotIn("NOT KNOWN", told)
+        second = self.kept_first(module)
+        self.assertIn("Most important: with a Norwegian accent, much more tired of life.", second.how)
+        self.assertNotEqual((second.codes, self.lines(module, "grom")["Halt! Who goes there?"].sound), (first.codes, sound))
+        self.said(module, "give_voice", who="Grom: deeper")  # what was said before stays
+        third = self.kept_first(module)
+        self.assertTrue("Norwegian" in third.how and "clearly deeper than usual" in third.how, third.how)
+        self.said(module, "give_voice", who="Grom: another voice")
+        self.assertNotEqual(self.kept_first(module).seed, third.seed)
+        self.assertEqual(len({one for voices in actors.voices for one in voices}), 4)
+
+    def test_what_was_heard_in_the_preview_is_what_goes_in(self):
+        module, actors = self.acted()
+        heard = speech.sound_of(speech.Plan("Grom").lines)
+        self.said(module, "give_voice", who="Grom")
+        self.assertEqual((self.kept_first(module).codes, len(actors.voices), {*heard}), ("codes 1", 1, {self.lines(module, "grom")["Halt! Who goes there?"].sound}))
+
+    def test_whoever_has_the_smaller_voices_keeps_them_and_hears_once_of_the_others(self):
+        """6 GB never come by themselves, not even for somebody who has said yes to 380 MB"""
+        small, large = Kokoro(), Actors()
+        small.here, large.here = True, False
+        with mock.patch.object(speaker.NATURAL, "extra", small), mock.patch.object(speaker.ACTORS, "extra", large), mock.patch.object(speaker, "told_once", []), mock.patch.object(speaker, "SPEAKERS", [*REAL.values()]), mock.patch.dict(speaker.os.environ, AURORA_NATURAL_VOICES="on"):
+            self.assertEqual((speaker.now().name, speaker.lacking(), speaker.offered("give_voice", {})), ("Kokoro", False, ""))
+            self.assertIn("6.4 GB", speaker.livelier())
+            self.assertEqual(speaker.livelier(), "")
+            large.here = True
+            self.assertEqual(speaker.now().name, "Actors")
+            large.kept = {"fault": "the driver is too old"}
+            self.assertEqual((speaker.now().name, speaker.best()), ("Kokoro", speaker.NATURAL))
 
     def test_nothing_is_missing(self):
         self.assertEqual(shelving.check("speech"), [])

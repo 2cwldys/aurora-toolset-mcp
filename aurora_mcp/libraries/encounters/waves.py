@@ -17,7 +17,7 @@ import rising
 import walk
 import whole
 import yardstick
-from module_check import variables_of, with_variables
+from module_check import in_front, taken_out, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG = Path(__file__).with_name("scripts"), "au_ambush", "AU_AMBUSH_"
 FULL = 8        # an encounter of the game makes no more than so many
@@ -88,8 +88,8 @@ def taken_away(root, old):
         left = [word for tag, n in zip(words[::2], words[1::2]) if tag != f"{TAG}{old.number}" for word in (tag, n)]
         if left != words:
             if not left:
-                for field in [name for name, value in one.items() if str(value) == SCRIPT and name != "Tag"]:
-                    one[field] = gff.ResRef(str(variables_of(one).get("AU_RINGS_NEXT", "")))
+                for field, _ in EVENTS.values():
+                    taken_out(one, field, SCRIPT)
             with_variables(one, {"AU_RINGS": " ".join(left) or None} | ({} if left else {"AU_RINGS_NEXT": None}))
             freed.append(yardstick.name_of(one))
     return freed
@@ -133,7 +133,34 @@ def meant(root, words, place, spot_of):
 def names(text):
     """The words in it that can tell one ambush from another"""
     return {word.rstrip("s") for word in re.findall(r"[a-z]{4,}", text.lower())} - {"ambush", "ambushe", "encounter", "that", "with", "from", "thi", "there", "area", "make", "comes", "come", "back", "after", "when", "only", "night", "level", "more",
-                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they"}
+                                                                                     "hard", "harder", "easier", "minute", "second", "every", "never", "than", "once", "dead", "move", "remove", "delete", "ones", "fight", "wave", "nest", "they", "both", "side", "behind", "left", "right", "front"}
+
+
+def came(old, kind):
+    """Who comes in an ambush by the names that they have, for each group of its trigger, or all of them for its encounters -> [Counter]"""
+    head = next(one for one in old.those if "AU_SAID" in variables_of(one))
+    if "CreatureList" in head:
+        rows = [[(str(one["CreatureList"][0].get("ResRef", "")), int(one.get("MaxCreatures", 1))) for one in old.those if one.get("CreatureList")]]
+    else:
+        own = variables_of(head)
+        rows = [[(code, int(many or 1)) for code, _, many in (part.partition("*") for part in str(own.get(f"AU_WHO_{n}", "")).split())] for n in range(1, int(own.get("AU_GROUPS", 0)) + 1)]
+    out = [collections.Counter() for _ in rows]
+    for names_, row in zip(out, rows):
+        for code, many in row:
+            names_[(kind.of[code.lower()]["path"] if code.lower() in kind.of else [code])[-1]] += many
+    return out
+
+
+def by_name(old, kind):
+    """All that was said of an ambush, and by what names they came where the words were others: "undead" are "3 skeleton and 1 skeleton mage" in the picture, and whoever sees that speaks of the mage -> [sentences]"""
+    said, those = old.said.split(NEXT), came(old, kind)
+    groups = ambushes.all_of(said).groups or (ambushes.Group(),)
+    for n, names_ in enumerate(those if len(those) == len(groups) else ()):
+        one, sentence = groups[n], " and ".join(f"{many} {name.lower()}" for name, many in names_.items())
+        whom = f"the {one.who}" if one.who else "them"
+        if names_ and not one.boss and ambushes.which(groups, whom) == [n] and not (len(names_) == 1 and ambushes.alike(one.who, sentence)) and not ambushes.BOSS.search(sentence) and re.fullmatch(r"[\w' -]+", sentence):
+            said.append(f"make {whom} {sentence}")
+    return said
 
 
 def listed(root, title):
@@ -158,6 +185,11 @@ def put(entry, x, y, z):
     return entry
 
 
+def from_north(turn):
+    """The way somebody looks as an encounter has it: counted from the north, against the clock, while waypoints, creatures and the mathematics count from the east"""
+    return math.remainder(turn - math.pi / 2, 2 * math.pi)
+
+
 def encounter(number, foe, many, strip, spots, again):
     empty = {name: gff.ResRef("") for name in ("OnExit", "OnExhausted", "OnHeartbeat", "OnUserDefined", "TemplateResRef")}
     return put(gff.Struct(7, **empty, Tag=gff.CExoString(f"{TAG}{number}"), LocalizedName=whole.words(f"Ambush {number}: {foe.name}"), Active=gff.Byte(1), Difficulty=gff.Int(2), DifficultyIndex=gff.Int(2), Faction=gff.Dword(1),
@@ -165,7 +197,7 @@ def encounter(number, foe, many, strip, spots, again):
                           Reset=gff.Byte(bool(again)), ResetTime=gff.Int(again or 60), Respawns=gff.Int(-1 if again else 0), SpawnOption=gff.Int(0 if again else 1),  # as the game's own have it
                           CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(foe.looks), CR=gff.Float(foe.cr), ResRef=gff.ResRef(foe.code), SingleSpawn=gff.Byte(0))]),
                           Geometry=gff.List([gff.Struct(1, X=gff.Float(a), Y=gff.Float(b), Z=gff.Float(0.025)) for a, b in strip.corners]),
-                          SpawnPointList=gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(z), Orientation=gff.Float(turn)) for x, y, z, turn in spots])), strip.x, strip.y, strip.z)
+                          SpawnPointList=gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(z), Orientation=gff.Float(from_north(turn))) for x, y, z, turn in spots])), strip.x, strip.y, strip.z)
 
 
 def trigger(number, strip, variables):
@@ -266,9 +298,8 @@ def rings(root, thing, how, tag, n):
     if how == "taken" and not int(thing.get("HasInventory", 0)):
         how = "used"
     field, own = EVENTS[how][0], variables_of(thing)
-    before = str(thing.get(field) or "")
-    thing[field] = gff.ResRef(SCRIPT)
-    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()} | ({"AU_RINGS_NEXT": before} if before and before != SCRIPT else {}))
+    in_front(thing, field, SCRIPT)
+    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()})
     if int(thing.get("Static", 0)) or not int(thing.get("Useable", 1)) and field != "OnDeath":
         needs(root, thing, Static=0, Useable=1)
         return [f"{yardstick.name_of(thing)} can be used now. It couldn't before."]
@@ -279,7 +310,7 @@ def rings(root, thing, how, tag, n):
 def places(said, lairs_):
     """The strip that somebody walks into: where they said, else at what it is about"""
     if not said.place:
-        about = [said.until, *(group.what for group in said.groups), *(group.where for group in said.groups if not re.search(r"\bsides\b", group.where))]
+        about = [said.until, *(group.what for group in said.groups), *(thing for group in said.groups if (thing := ambushes.apart(group.where)[0]) and not re.search(r"\bsides\b", thing))]
         for one in filter(None, about):
             name = lairs.LEAD.match(one)["name"]
             try:
@@ -357,26 +388,39 @@ def made(site, words):
     if ASKS.search(words):
         return listed(site.root, site.title)
     said, there = ambushes.read(words), ours(site.root)
-    moved, without = ambushes.MOVED.match(words), ambushes.WITHOUT.match(words)
+    moved, without = ambushes.moves(words), ambushes.WITHOUT.match(words)
     if said.gone:
         where = hit[0] if (hit := re.search(rf"\b(?:{ambushes.AT})\s+.+$", said.gone, re.I)) else ""
         those, sure = meant(site.root, said.gone, where, spot_of)
-        if not (without and len(those) == 1 and len(ambushes.all_of(those[0].said.split(NEXT)).groups) > 1):  # else it is about some of those who come
+        if not (without and len(those) == 1 and len(ambushes.all_of(by_name(those[0], site.folk.kind)).groups) > 1):  # else it is about some of those who come
             if not those or len(those) > 1 and not sure or not sure and names(said.gone):
                 raise ValueError(f"\"{said.gone}\"{': which one?' if those and not names(said.gone) else ' is no ambush of ours.'} {' '.join(listed(site.root, site.title)[:12])} Nothing was changed.")
             freed = [name for old in those for name in taken_away(site.root, old)]
             given_back(site.root)
             return [f"Gone from {site.title}: {'; '.join(f'the ambush at {one.spot[0]:.0f}, {one.spot[1]:.0f} m ({one.said.split(NEXT)[0]})' for one in those)}." + (f" {' and '.join(freed)} called them, and does only what it did before." if freed else "")]
-    old, sentences = None, [words]
-    first = next(iter(ambushes.read(words, True).groups), ambushes.Group())
-    more = moved or without or ambushes.INSTEAD.match(words) or ambushes.FOLLOWS.search(words) or first.when in ("dead", "after") or not any(group.who or group.boss for group in said.groups)  # "when all are dead" is about others
-    if more and there and not ANOTHER.search(words):
-        those, sure = meant(site.root, moved["which"] if moved else words, "" if moved or said.gone else said.place, spot_of)
+    old, sentences, same, fresh = None, [words], False, ANOTHER.search(words)
+    talks = {number: one.said.split(NEXT) for number, one in there.items() if not fresh}
+    theirs = [number for number, talk in talks.items() if ambushes.about(ambushes.all_of(talk), words)]
+    if talks and not (theirs or moved):
+        named_ = {number: by_name(there[number], site.folk.kind) for number in talks}
+        if theirs := [number for number, talk in named_.items() if talk != talks[number] and ambushes.about(ambushes.all_of(talk), words)]:
+            talks = named_
+        elif who := without["who"] if without else ambushes.nobody(words):
+            everybody = "; ".join(f"in ambush {number}, {', '.join(f'{many} x {name}' for name, many in sum(came(old, site.folk.kind), collections.Counter()).items())}" for number, old in there.items())
+            raise ValueError(f"Nobody in an ambush of {site.title} is called {who}. Those who come: {everybody}. Nothing was changed.")
+    first = next(iter(ambushes.read(words, True).groups), ambushes.Group())  # "when all are dead" is about others
+    more = moved or theirs or ambushes.FOLLOWS.search(words) or any(pattern.match(words) for pattern in ambushes.HOW_MANY[:2]) or first.when in ("dead", "after") or not any(group.who or group.boss for group in said.groups)
+    if more and there and not fresh:
+        from_there = re.match(rf"(?:{ambushes.FROM})\b", said.place, re.I) and not ambushes.A_SCENE.search(words)  # "from behind the crates" says where they come from, not which ambush it is
+        those, sure = meant(site.root, moved[0] if moved else words, "" if moved or said.gone or from_there else said.place, spot_of)
+        if theirs:  # "the archers stand at the altar" is about those who have archers, not about the ambush at the altar
+            those = [one for one in those if one.number in theirs] or [there[number] for number in theirs]
         if those:
             old = those[-1]  # of several the newest
-            before = ambushes.all_of(old.said.split(NEXT))
+            before = ambushes.all_of(talks[old.number])
             said = ambushes.on_top(before, words)
-            sentences = [*old.said.split(NEXT)] + [words] * (said._replace(lost=()) != before._replace(lost=()))
+            same = said._replace(lost=()) == before._replace(lost=())
+            sentences = old.said.split(NEXT) if same else [*talks[old.number], words]
     if ambushes.SOURCE.search(said.until):  # "a spider every ten seconds until the nest is destroyed": they crawl out of it
         said = said._replace(groups=tuple(group._replace(where=group.where or f"out of {said.until}") for group in said.groups))
     if not said.groups:
@@ -384,6 +428,8 @@ def made(site, words):
             raise ValueError(f"There is no ambush in {site.title} yet that this could be about. Say who comes and where: \"an ambush at the bridge: four bandits, two archers behind the rocks\". Nothing was changed.")
         said = said._replace(groups=(ambushes.Group(),))  # whoever fights there already
     strip = places(said, lairs_)
+    if fresh and not said.place and there and min(math.dist(one.spot, (strip.x, strip.y)) for one in there.values()) < lairs.ALONE:  # two in one spot are one fight, and nobody has said that they want that
+        strip = lairs_.elsewhere([one.spot for one in there.values()])
     if instead := None if old or ANOTHER.search(words) else min((one for one in there.values() if math.dist(one.spot, (strip.x, strip.y)) <= SAME), key=lambda one: math.dist(one.spot, (strip.x, strip.y)), default=None):
         old = instead
     if old:
@@ -405,6 +451,8 @@ def made(site, words):
     told += several(site, said, strip)
     if instead:
         told.append(f"It takes the place of the one that was there: \"{instead.said.split(NEXT)[0]}\". Say \"another ambush\" to have both.")
+    if same and not said.lost:
+        told.insert(0, "Nothing of it is different now: it was so before, or an ambush can't do what these words say.")
     return answer(site, said, bands, strip, dens, level, why, number, old, simple) + told + not_used(said)
 
 
@@ -451,6 +499,8 @@ def answer(site, said, bands, strip, dens, level, why, number, old, simple):
         where = band.group.where.lower()
         lines.append(f"- {when_of(band.group, n, bands[:n]).capitalize()}: {who}{', the leader' if band.boss else ''}, {'from the same place' if where in shown else dens[where].told}" + (f". The first one calls \"{band.group.says}\"" if band.group.says else ""))
         shown.add(where)
+    if any(ambushes.apart(band.group.where)[1] in lairs.TURNED for band in bands):
+        lines.append("Ahead, behind, left and right are as players see it who come from where the area begins.")
     lines.append(how_hard(said, bands, level))
     if said.every:
         lines.append(f"They come once more every {span(said.every)}, never more than {said.most} at once" + (f", until {said.until} is gone." if said.until else ", as long as players are near."))

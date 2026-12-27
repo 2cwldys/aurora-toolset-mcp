@@ -67,22 +67,37 @@ class Deeds(unittest.TestCase):
         self.assertEqual(self.heard("Six guests sit at the long table, and a cook works at the stove"), [("sit at the long table", "doing", "Six guests"), ("works at the stove", "doing", "a cook")])
         self.assertEqual(self.heard("Four guards: two at the door, two beside the throne"), [("two at the door", "doing", "Four guards"), ("two beside the throne", "doing", "Four guards")])
         self.assertEqual(self.heard("A thief kneels before the king"), [("kneels before the king", "doing", "A thief")])
+        self.assertEqual(self.heard("Four guests lie in the beds"), [("lie in the beds", "doing", "Four guests")])
+        self.assertEqual(self.heard("A gravedigger digs a grave, and a boy hides behind the altar"), [("digs a grave", "doing", "A gravedigger"), ("hides behind the altar", "doing", "a boy")])
+        self.assertEqual(self.states("A gravedigger digs a grave", area(somebody("Gravedigger", 1, 1, AU_DO="work"))), [THERE])
         self.assertEqual(self.heard("a dining hall with a long table"), [])
+
+    def test_who_gives_a_quest_does_nothing_besides(self):
+        wish = "An old woman begs the player to find her lost son and pays 100 gold for it"
+        self.assertEqual([one.kind for one in demands.heard(wish) if one.words.startswith("begs the player")], ["quest"])
+        self.assertIn(("begs for water", "doing", "An old woman"), self.heard("An old woman begs for water"))
 
     def test_what_they_have_to_say(self):
         self.assertEqual(self.heard("A harbor master in a hat. A cook. The harbor master tells of a ship that never came back"), [("The harbor master tells of a ship that never came back", "talk", "A harbor master")])
         self.assertEqual(self.heard("two maids. Everybody has something to say"), [("Everybody has something to say", "talk", "everybody")])
         self.assertEqual(self.heard("A king and a thief. The player may speak for him"), [("The player may speak for him", "talk", "a thief")])
 
+    def test_who_sits_is_who_was_named_last(self):
+        self.assertEqual(self.heard("A priest teaches four monks who sit on benches"), [("sit on benches", "doing", "four monks")])
+
+    def test_he_and_she_tell(self):
+        for said, who in (("he", "an old miner"), ("she", "a queen")):
+            self.assertEqual(self.heard(f"an old miner and a queen. When it rains, {said} tells of the flood"), [("tells of the flood", "talk", who)])
+
     def test_him_is_who_was_spoken_of(self):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]
-        self.assertEqual(how, ['make_person(area="AREA", who="the queen sits beside the king")'])
+        self.assertEqual(how, ['make_person(area="AREA", who="The queen sits beside the king")'])
         for x, state in ((3, THERE), (30, WRONG)):
             self.assertEqual(self.states("A king. The queen sits beside him", area(somebody("King Harald", 1, 1, "sit"), somebody("The Queen", x, 1, "sit"))), [state])
 
     def test_another_way_brings_the_place_first(self):
         how = next(one.how for one in demands.heard("Four guards: two beside the throne") if one.kind == "doing").split("\n")
-        self.assertEqual(how, ['make_person(area="AREA", who="two of the guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then ' + how[0]])
+        self.assertEqual(how, ['make_person(area="AREA", who="two guards\\ntwo guards stand beside the throne")', 'furnish(area="AREA", what="a throne") if it isn\'t there yet, then make_person(area="AREA", who="two of the guards stand beside the throne")'])
 
     def test_whether_they_do_it_and_there(self):
         wish, table = "two guests sit at the long table", thing("Long Table", 5, 5)
@@ -98,6 +113,16 @@ class Deeds(unittest.TestCase):
         four = [somebody("Guard", x, 1) for x in (1, 2, 20, 21)]
         self.assertEqual(self.states("Four guards: two beside the throne", area(thing("Throne", 1, 1), *four)), [THERE])
         self.assertEqual(self.states("Four guards: three beside the throne", area(thing("Throne", 1, 1), *four)), [WRONG])
+
+    def test_a_deed_of_some_of_them_is_not_everybodys(self):
+        wish = "Six guards live here, two sit at the long table"
+        self.assertEqual(self.heard(wish), [("two sit at the long table", "doing", "Six guards")])
+        table, six = thing("Long Table", 5, 5), [somebody("Guard", 5 if n < 2 else 25, 6 + n % 2, "sit" if n < 2 else "stand") for n in range(6)]
+        self.assertEqual(self.states(wish, area(table, *six)), [THERE])
+        self.assertEqual(self.states(wish.replace("two", "three"), area(table, *six)), [WRONG])
+
+    def test_somebody_beside_somebody_is_said_with_him(self):
+        self.assertEqual(self.heard("Two farmers stand in front of a priest"), [("stand in front of a priest", "doing", "Two farmers")])
 
     def test_the_games_own_walk(self):
         self.assertEqual(self.states("a guard patrols", area(somebody("Guard", 1, 1), points=("WP_GUARD_01", "WP_GUARD_02"))), [THERE])

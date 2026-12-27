@@ -1,0 +1,284 @@
+// The middle: the area in 3D, or a blueprint, or what there is to read. The world itself is the one of the preview page
+import * as THREE from 'three';
+import { News } from '../view/news.js';
+import { read as leaf } from '../view/reading.js';
+import { World, spot } from '../view/world.js';
+import { $, KINDS, element, read, sign } from './small.js';
+
+const GOLD = new THREE.Color('#ffd27a');
+const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
+const AROUND = [0, 30, -30, 60, -60, 95, -95, 135, -135, 180]; // degrees from straight before a thing
+const DOWN = [20, 30, 44, 60, 74];
+const SEEN = 5.5; // meters above and below it that one sees at least, so that one knows where it stands
+const GRID = [-0.8, -0.4, 0, 0.4, 0.8].flatMap((x) => [-0.9, -0.5, -0.1, 0.3, 0.7].map((y) => new THREE.Vector2(x, y)));
+const { degToRad } = THREE.MathUtils;
+const EDGE = { trigger: '#79b8ff', encounter: '#ff8f79' };
+
+export class Middle {
+  /** chosen(key): something in the picture was clicked */
+  constructor(chosen) {
+    this.chosen = chosen;
+    this.world = new World($('view'));
+    const lit = this.world.lit.bind(this.world);
+    this.world.lit = (name) => this.bright(name, lit);
+    this.news = new News(this.world);
+    this.frame = new THREE.Box3Helper(new THREE.Box3(), GOLD);
+    Object.assign(this.frame.material, { depthTest: false, transparent: true, opacity: 0.9 });
+    this.frame.renderOrder = 5;
+    this.lines = new THREE.Group();
+    this.ring = new THREE.Group(); // around the feet of somebody, for a box would be as wide as they hold their axe
+    for (const [depthTest, opacity] of [[true, 0.95], [false, 0.35]]) this.ring.add(new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity, depthTest, depthWrite: false })));
+    this.lamp = new THREE.DirectionalLight(0xffffff, this.world.sun.intensity * 0.5); // goes along with the eye
+    this.lamp.target.position.set(0, 0, -1);
+    this.world.camera.add(this.lamp, this.lamp.target);
+    this.world.scene.add(this.world.camera, this.frame, this.ring, this.lines);
+    this.clear();
+    this.world.onframe = () => this.follow();
+    new ResizeObserver(() => this.world.fit()).observe($('stage'));
+    this.hands();
+  }
+
+  clear() {
+    Object.assign(this, { light: this.light ?? 'work', key: '', scene: '', things: [], marks: [], signs: [], picked: '' });
+    this.frame.visible = this.ring.visible = false;
+    this.lines.clear();
+    $('signs').replaceChildren();
+  }
+
+  /** Shows an area or a blueprint. If it looks as before, nothing is drawn anew */
+  async show(key) {
+    const look = await read('look', key);
+    const flew = this.key === key && this.news.flight; // something was changed while the camera was still on its way to it
+    $('read').hidden = true;
+    $('tools').hidden = false;
+    const had = this.key === key && this.scene ? new Set(this.world.models.map(({ about }) => JSON.stringify(about))) : null;
+    if (this.scene !== look.scene) {
+      const scene = await fetch(`scenes/${look.scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+      await this.world.show(scene);
+      this.about = scene;
+      if (this.key !== key) { this.home(key); this.lit(this.light); }
+      this.news.clear();
+    }
+    const area = key.startsWith('area:') ? key.slice(5) : '';
+    Object.assign(this, { key, scene: look.scene, area, marks: look.marks ?? [], things: (look.things ?? []).map(([at, kind, n]) => ({ at, key: `thing:${area}/${kind}/${n}` })) });
+    this.fresh = had ? this.things.filter(({ at }) => !had.has(JSON.stringify(this.world.models[at].about))).map((one) => one.key) : []; // new, or not as it was
+    $('title').textContent = this.about.title;
+    $('said').textContent = (this.about.facts ?? []).slice(0, 2).map(([name, words]) => `${name}: ${words}`).join(' \u00b7 ');
+    this.draw();
+    this.choose(this.picked, Boolean(flew));
+    document.documentElement.dataset.shown = key;
+  }
+
+  /** What is read and not looked at */
+  async page(key, go) {
+    const { title, parts } = await read('page', key);
+    this.sheet(key, title);
+    leaf($('read'), parts, () => true, go);
+    document.documentElement.dataset.shown = key;
+  }
+
+  /** The place for what has no look */
+  sheet(key, title, words = '') {
+    this.key = key;
+    $('title').textContent = title;
+    $('said').textContent = words;
+    $('does').hidden = true; // who was chosen before stands in no conversation
+    $('tools').hidden = true;
+    $('read').hidden = false;
+  }
+
+  /** Signs for what has no model, and lines around what is a piece of ground */
+  draw() {
+    this.lines.clear();
+    this.signs = this.marks.map((mark) => {
+      const key = `thing:${this.area}/${mark.kind}/${mark.n}`;
+      if (mark.round) {
+        const corners = mark.round.map(([x, y, z]) => spot(x, y, z + 0.06));
+        const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: EDGE[mark.kind] ?? '#ffffff', transparent: true, opacity: 0.85 }));
+        this.lines.add(line);
+      }
+      const button = element('button', undefined, { type: 'button', title: `${KINDS[mark.kind][0]}: ${mark.name}` });
+      button.setAttribute('aria-label', button.title);
+      button.append(sign(mark.kind));
+      button.addEventListener('click', () => this.chosen(key));
+      const middle = mark.round ? mark.round.reduce((all, [x, y, z]) => all.add(spot(x, y, z)), new THREE.Vector3()).divideScalar(mark.round.length) : spot(...mark.at);
+      return { key, button, at: middle.setY(middle.y + 0.1) };
+    });
+    $('signs').replaceChildren(...this.signs.map(({ button }) => button));
+  }
+
+  /** The signs go along with the camera */
+  follow() {
+    if (!this.signs.length || !$('read').hidden) return;
+    const { clientWidth: wide, clientHeight: high } = $('view');
+    const at = new THREE.Vector3();
+    for (const one of this.signs) {
+      at.copy(one.at).project(this.world.camera);
+      const seen = at.z < 1 && Math.abs(at.x) < 1.05 && Math.abs(at.y) < 1.05;
+      one.button.style.display = seen ? '' : 'none';
+      if (seen) one.button.style.transform = `translate(${((at.x + 1) / 2) * wide}px, ${((1 - at.y) / 2) * high}px)`;
+    }
+  }
+
+  /** A frame around it. go: the camera flies there if one doesn't see it well */
+  choose(key, go = false) {
+    this.picked = key;
+    for (const one of this.signs) one.button.setAttribute('aria-pressed', one.key === key);
+    const thing = this.things.find((one) => one.key === key);
+    const mark = this.signs.find((one) => one.key === key);
+    const somebody = key.split('/')[1] === 'creature';
+    this.frame.visible = Boolean(thing) && !somebody;
+    this.ring.visible = Boolean(thing) && somebody;
+    this.goal = null;
+    $('does').hidden = !thing && !mark;
+    $('does').dataset.kind = key.split('/')[1] ?? '';
+    if (thing) {
+      const { root, about } = this.world.models[thing.at];
+      const box = new THREE.Box3().setFromObject(root);
+      const { x, y, z } = box.getSize(new THREE.Vector3());
+      const wide = Math.max(0.42, Math.min(x, z) / 2);
+      this.frame.box.copy(box).expandByScalar(0.04);
+      this.ring.position.copy(root.position).setY(root.position.y + 0.04);
+      this.ring.scale.setScalar(wide);
+      const middle = somebody ? root.position.clone().setY((box.min.y + box.max.y) / 2) : box.getCenter(new THREE.Vector3());
+      this.goal = { middle, size: somebody ? Math.max(y / 2, wide) : box.getSize(new THREE.Vector3()).length() / 2, high: y / 2, looks: about.looks, root };
+    } else if (mark) this.goal = { middle: mark.at.clone(), size: 1.6, high: 0.2 };
+    if (go) this.near();
+  }
+
+  /** Light around what an agent has just made, and the camera goes there -> whether something of it is in this picture */
+  glow(keys) {
+    if (!$('read').hidden) return false;
+    const mine = new Set(keys);
+    const middle = (round) => [0, 1, 2].map((n) => round.reduce((all, one) => all + one[n], 0) / round.length);
+    const marks = [...this.things.filter(({ key }) => mine.has(key)).map(({ at }) => [at, 0, 0, 0]),
+      ...this.marks.filter(({ kind, n }) => mine.has(`thing:${this.area}/${kind}/${n}`)).map(({ at, round }) => [-1, ...(round ? middle(round) : at)])];
+    this.news.show({ marks });
+    this.news.go();
+    return marks.length > 0;
+  }
+
+  near() {
+    if (!this.goal) return;
+    const { camera, controls } = this.world;
+    const way = camera.position.clone().sub(controls.target);
+    const from = { middle: controls.target.clone(), turn: Math.atan2(way.x, way.z), tilt: Math.atan2(way.y, Math.hypot(way.x, way.z)), away: way.length() };
+    const to = this.seat(this.goal, from.turn);
+    to.turn = from.turn + Math.atan2(Math.sin(to.turn - from.turn), Math.cos(to.turn - from.turn)); // the short way around
+    this.news.flight = { from, to, share: 0 };
+  }
+
+  /** From where one sees it well: from before it and a little above, if nothing is between and no leaves or walls fill the picture. Else from the next best side, and at last from high up */
+  seat({ middle, size, high, looks, root }, now) {
+    const { ground, camera, controls, models } = this.world;
+    const front = looks === undefined ? now : degToRad(looks) + Math.PI;
+    const away = Math.max(Math.max(size * 1.7, SEEN) / Math.tan(degToRad(camera.fov / 2)) / Math.min(1, camera.aspect), controls.minDistance * 1.02);
+    const seats = AROUND.flatMap((side) => DOWN.map((down) => ({ side, down, cost: Math.abs(side) / 180 * 0.35 + Math.abs(down - 24) / 90 * 0.5 }))).sort((one, other) => one.cost - other.cost);
+    const spots = [0.85, 0, -0.7].map((share) => middle.clone().setY(middle.y + high * share)); // the head, the middle, the feet
+    const eye = camera.clone(false);
+    eye.clearViewOffset();
+    const ray = new THREE.Raycaster();
+    const others = models.map((one) => one.root).filter((one) => one !== root);
+    const floor = middle.y - high + 0.4; // what is lower than that hides nobody
+    const hits = (far, those) => { ray.far = far; return those.some((one) => one && ray.intersectObject(one, true).some(({ point }) => point.y > floor)) ? 1 : 0; };
+    let best = null;
+    for (const { side, down, cost } of seats) {
+      if (best && cost >= best.cost) break; // no other can be better
+      const [turn, tilt] = [front + degToRad(side), degToRad(down)];
+      eye.position.set(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)).multiplyScalar(away).add(middle);
+      eye.lookAt(middle);
+      eye.updateMatrixWorld();
+      let bad = cost;
+      for (const at of spots) {
+        const line = at.clone().sub(eye.position);
+        const far = line.length() - 0.15;
+        ray.set(eye.position, line.normalize());
+        bad += hits(far, [ground, ...others]) * 0.6;
+      }
+      for (const at of GRID) {
+        if (best && bad >= best.cost) break;
+        ray.setFromCamera(at, eye);
+        bad += (hits(away * 0.72, [ground]) * 1.6) / GRID.length;
+      }
+      if (!best || bad < best.cost) best = { turn, tilt, cost: bad };
+    }
+    return { middle, away, turn: best.turn, tilt: best.tilt };
+  }
+
+  /** All of it: an area as on a map, seen from the south and from high up, for the window is higher than wide */
+  home(key = this.key) {
+    this.news.flight = null;
+    this.world.view(key.startsWith('area:') ? FROM : undefined);
+  }
+
+  /** The light to work in: even, from above and from the eye, with no fog and no shadows. The others are what players see */
+  bright(name, lit) {
+    const { world } = this;
+    const work = name === 'work';
+    lit(work ? 'day' : name);
+    world.light = name;
+    world.sun.castShadow = !work;
+    this.lamp.visible = work;
+    if (!work) return;
+    Object.assign(world, { mist: null, misted: false });
+    world.scene.fog = null;
+    world.camera.far = (world.wide ?? 1) * 60 + 200;
+    world.camera.updateProjectionMatrix();
+    world.around.color.set('#c0c4cc');
+    world.sun.color.set('#949086');
+    world.sun.visible = true;
+    world.sun.position.copy(world.sun.target.position).add(new THREE.Vector3(0.25, 1, 0.45).multiplyScalar((world.wide ?? 1) * 4 + 1));
+    world.sky(['#3b4454', '#22262f']);
+  }
+
+  lit(name) {
+    this.light = name;
+    this.world.lit(name);
+    for (const button of document.querySelectorAll('#tools [data-light]')) button.setAttribute('aria-pressed', button.dataset.light === name);
+  }
+
+  /** What an engine's tool calls the thing with this key: "hall > placeable/3" */
+  said(key) {
+    const [area, kind, n] = key.slice(key.indexOf(':') + 1).split('/');
+    return `${area} > ${kind}/${n}`;
+  }
+
+  /** The thing under the mouse, or nothing */
+  thingAt(event) {
+    const view = $('view');
+    const hit = this.world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2);
+    return hit && this.things.find(({ at }) => at === hit.thing);
+  }
+
+  hands() {
+    const view = $('view');
+    let down = null;
+    view.addEventListener('pointerdown', (event) => { down = [event.clientX, event.clientY]; this.news.flight = null; });
+    view.addEventListener('wheel', () => { this.news.flight = null; }, { passive: true });
+    view.addEventListener('pointerup', (event) => {
+      if (!down || event.button || document.documentElement.dataset.held || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
+      const thing = this.thingAt(event);
+      if (thing) this.chosen(thing.key);
+      else if (this.area) this.chosen(`area:${this.area}`);
+    });
+    let asked = 0;
+    view.addEventListener('pointermove', (event) => {
+      cancelAnimationFrame(asked);
+      if (event.buttons) { $('name').hidden = true; return; }
+      asked = requestAnimationFrame(() => {
+        if (document.documentElement.dataset.held) return;
+        const thing = this.thingAt(event);
+        const name = thing && this.world.models[thing.at].about.name;
+        $('name').hidden = !name;
+        view.style.cursor = name ? 'pointer' : '';
+        if (!name) return;
+        $('name').textContent = name;
+        Object.assign($('name').style, { left: `${event.offsetX}px`, top: `${event.offsetY}px` });
+      });
+    });
+    view.addEventListener('pointerleave', () => { $('name').hidden = true; });
+    for (const button of document.querySelectorAll('#tools [data-light]')) button.addEventListener('click', () => this.lit(button.dataset.light));
+    $('near').addEventListener('click', () => this.near());
+    $('home').addEventListener('click', () => this.home());
+  }
+}

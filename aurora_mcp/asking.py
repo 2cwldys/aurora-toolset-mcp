@@ -1,0 +1,411 @@
+"""The settings of one thing, as a window asks for them: aurora://settings/KEY and aurora://choices/NAME of panels.py. What there is to set in each window says fieldbook.py, by the names that the toolset
+gives it. Here come those of a person that creatures.py writes, the dyes, where something stands, the quests and the factions, and what is shown of a thing but can't be set here yet.
+
+    settings("thing:harbor/placeable/12", session, haks)
+      -> {"title", "kind", "tool": "set_properties", "given": {"what": "harbor > placeable/12"}, "tabs": [{"name", "fields": [{"label", "kind", "now", ...}]}], "notes": [lines]}
+
+A window calls the tool with what is given and {"values": {label: what somebody chose}}: the same call as an agent's, with the same checks. The kinds of fields are those of fieldbook.Asks, and besides
+    dye     the number of one of the game's 176 colors
+    said    only to be read. "note" says why
+"title" is what a window writes beside the field if that isn't its label. A long list is only named with "from", and choices() gives it once. Here nothing is changed. Engine."""
+import functools
+import math
+import re
+
+from nwn.gff import Byte, Dword, Int, Word
+
+import books
+import colors
+import colortext
+import compiler
+import creatures
+import fieldbook
+import itemeffects
+import levels
+import palette
+import plans
+import reckoning
+import talkbook
+import tilebook
+import wardrobe
+import whole
+from fieldbook import Asks
+from jobs import FLAT, SAVED
+from land import Land
+from module_check import LISTS, load_gff
+from scenes import adjusted
+
+FEW = 12  # so many choices come along with a field
+ROWS = {kind: name for name, kind in LISTS.items()}  # "placeable": "Placeable List"
+KINDS = {"utc": "creature", "uti": "item", "utp": "placeable", "utd": "door", "utm": "merchant", "utw": "waypoint", "uts": "sound", "utt": "trigger", "ute": "encounter"}
+MADE_BY_TOOL = ("creature", "door", "item", "merchant", "placeable", "sound", "waypoint")  # whose blueprints edit_blueprint takes
+DYED, BODY = ({layer: SAVED[layer] for layer in those} for those in (colors.WORN, colors.BODY))
+GENDERS = ("Male", "Female", "Both", "Other", "None")
+READ_ONLY = "To be read only for now. An agent changes it, or the toolset's own window."
+
+
+def number(low, high, step=1, now=fieldbook.whole_number):
+    return Asks("number", now, {"low": low, "high": high, "step": step})
+
+
+def names(list_of, now):
+    """A list whose choices are the names themselves"""
+    return Asks("list", now, {"rows": lambda on: [(name, [name]) for name in list_of(on)]})
+
+
+def said(words, note=READ_ONLY):
+    """What is only read. words(fields, on) -> lines"""
+    return Asks("said", lambda fields, _, on: "\n".join(words(fields, on)), {"note": note})
+
+
+rules = functools.lru_cache(maxsize=4)(lambda haks: levels.Rules(haks))  # they remember the tables that they have read
+
+
+def alignment(fields, _, on):
+    at = int(fields.get("LawfulChaotic", 50)), int(fields.get("GoodEvil", 50))
+    return min(rules(on.haks).alignments([]).items(), key=lambda pair: math.dist(pair[1], at))[0]
+
+
+def classes(fields, _, on):
+    return ", ".join(f"{palette.text_of(int(rules(on.haks).rows('classes')[int(one['Class'])]['Name']))} {int(one['ClassLevel'])}" for one in fields.get("ClassList", ()))
+
+
+def feats(fields, on):
+    return sorted(rules(on.haks).feat(int(one["Feat"])) for one in fields.get("FeatList", ()))
+
+
+def spells(fields, on):
+    """What somebody can cast: like a spell, by heart and prepared"""
+    rows = rules(on.haks).rows("spells")
+    called = lambda one: palette.text_of(int(rows[int(one["Spell"])]["Name"])) or str(rows[int(one["Spell"])]["Label"])
+    out = [f"{name} (level {int(one['SpellCasterLevel'])})" for one in fields.get("SpecAbilityList", ()) for name in (called(one),)]
+    for one in fields.get("ClassList", ()):
+        for high in range(10):
+            for name in ("KnownList", "MemorizedList"):
+                if those := one.get(f"{name}{high}"):
+                    out.append(f"Level {high}: " + ", ".join(sorted({called(spell) for spell in those})))
+    return out
+
+
+def worn(fields, on):
+    slots, find = {number: slot for slot, (_, number) in wardrobe.SLOTS.items()}, whole.finder(on.files, on.haks)
+    out = []
+    for one in fields.get("Equip_ItemList", ()):
+        code = str(one.get("EquippedRes") or one.get("TemplateResRef") or "").lower()
+        item = one if "BaseItem" in one else find(f"{code}.uti")
+        out.append(f"{slots.get(one.struct_id, 'somewhere').capitalize()}: {creatures.called(item) or code if item is not None else f'{code}, which is in no file'}")
+    return out
+
+
+PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
+    "Basic": {
+        "Race": ("Race", Asks("list", lambda fields, field, on: levels.race_name(int(fields.get(field, 6)), rules(on.haks)),
+                              {"table": "races", "rows": lambda on: [(name, [name]) for n, row in enumerate(rules(on.haks).rows("racialtypes")) if row.get("Label") for name in (levels.race_name(n, rules(on.haks)),)]})),
+        "Gender": ("Gender", names(lambda on: GENDERS, lambda fields, field, _: GENDERS[min(int(fields.get(field, 0)), 4)])),
+        "Faction": ("FactionID", names(lambda on: creatures.factions(on.files)[1:], lambda fields, field, on: dict(enumerate(creatures.factions(on.files))).get(int(fields.get(field, 0)), ""))),
+        "Alignment": ("", names(lambda on: rules(on.haks).alignments([]), alignment)),
+        "Portrait": ("PortraitId", fieldbook.picture.asks),
+        "Sound Set": ("SoundSetFile", fieldbook.row(Word, "soundset", "STRREF", "LABEL").asks),
+        "Conversation": ("Conversation", fieldbook.talk.asks),
+        "Category": ("PaletteID", fieldbook.folder("creature").asks)},
+    "Appearance": {
+        "Appearance": ("Appearance_Type", fieldbook.row(Word, "appearance", "STRING_REF", "LABEL").asks), "Phenotype": ("Phenotype", fieldbook.row(Int, "phenotype", "Name", "Label").asks),
+        "Wings": ("Wings_New", fieldbook.row(Dword, "wingmodel", "LABEL").asks), "Tail": ("Tail_New", fieldbook.row(Dword, "tailmodel", "LABEL").asks)},
+    "Statistics": {name: (field, number(1, 250)) for field, name in levels.SCORES.items()},
+    "Classes": {"Classes": ("ClassList", Asks("text", classes, {"note": "Such as \"Fighter 6, Blackguard 4\". Hit points, skills, feats and spells follow."}))},
+    "Feats and Spells": {"Feats": ("FeatList", said(feats)), "Spells": ("", said(spells))},
+    "Inventory": {"Wears": ("Equip_ItemList", said(worn))}}
+PARTS = tuple("Head,Neck,Torso,Belt,Pelvis,Left Shoulder,Left Bicep,Left Forearm,Left Hand,Left Thigh,Left Shin,Left Foot,Right Shoulder,Right Bicep,Right Forearm,Right Hand,Right Thigh,Right Shin,Right Foot".split(","))
+TABS = {"creature": ("Basic", "Appearance", "Statistics", "Classes", "Skills", "Feats and Spells", "Inventory", "Scripts", "Advanced", "Comments")}  # the others stay as fieldbook has them
+
+
+def dye(layer, field):
+    return field, Asks("dye", fieldbook.whole_number, {"table": f"colors of {layer}"})
+
+
+def person(fields, on):
+    """{tab: {label: (field, Asks)}} of somebody, with what depends on their body and on the haks"""
+    out = {tab: dict(those) for tab, those in PERSON.items()}
+    if wardrobe.body(fields, {}, on.haks)[1]:  # only a body that is made of parts has those
+        out["Appearance"] |= {layer: dye(layer, field) for layer, field in BODY.items()}
+        out["Appearance"] |= {part: (creatures.PARTS[creatures.plain(part)], number(0, 65535, now=lambda fields, field, _: fieldbook.shaped(fields, field))) for part in PARTS}
+    else:
+        del out["Appearance"]["Wings"], out["Appearance"]["Tail"]
+    rank = lambda n: number(0, 127, now=lambda fields, *_: int(those[n]["Rank"]) if n < len(those := fields.get("SkillList", ())) else 0)
+    out["Skills"] = {rules(on.haks).skill(n): ("SkillList", rank(n)) for n, row in enumerate(rules(on.haks).rows("skills")) if str(row.get("Name")).isdigit()}
+    return out
+
+
+def made_of(label, fields, haks):
+    """Whether an item has this piece: a sword has a top, a middle and a bottom, a ring one picture, and only armor has a neck"""
+    model = wardrobe.kind_of(fields, haks)[1]
+    return model == (wardrobe.THREE if label.split()[0] in ("Top", "Middle", "Bottom") else wardrobe.ARMOR) if label != "Appearance" else model not in (wardrobe.THREE, wardrobe.ARMOR)
+
+
+def item(fields, on):
+    out = {"Properties": {"Properties": ("PropertiesList", said(lambda fields, on: itemeffects.Effects(fields, reckoning.Book(on.haks)).told()))}}
+    if wardrobe.kind_of(fields, on.haks)[1] in (wardrobe.LAYERED, wardrobe.ARMOR):
+        out["Appearance"] = {layer: dye(layer, field) for layer, field in DYED.items()}
+    return out
+
+
+def stands(kind, area, files, haks):
+    """Where a thing stands in its area. Height counts from the ground"""
+    x, y = ((lambda fields, _, on, side=side: round(float(fields.get(f"{side}Position", fields.get(side, 0)) or 0), 2)) for side in "XY")
+    wide, deep = (int(load_gff(files[f"{area}.are"])[0].get(side, 1)) * 10 for side in ("Width", "Height"))
+    out = {"X": ("", number(0, wide, 0.1, x)), "Y": ("", number(0, deep, 0.1, y))}
+    if kind not in FLAT:
+        def turn(fields, *_):
+            at = math.degrees(float(fields["Bearing"])) if "Bearing" in fields else math.degrees(math.atan2(-float(fields.get("XOrientation", 0)), float(fields.get("YOrientation", 1))))
+            return round((at - (180 if kind == "placeable" else 0)) % 360, 1) % 360
+        plan = plans.Plan(files, haks)
+        high = lambda fields, _, on: round(float(fields.get("ZPosition", fields.get("Z", 0)) or 0) - plan.on_ground(area, x(fields, _, on), y(fields, _, on)), 2)
+        out |= {"Z": ("", number(-100, 100, 0.1, high)), "Facing": ("", number(0, 360, 5, turn))}
+    if kind in ("creature", "placeable", "door"):
+        out["Scale"] = "", number(0.1, 10, 0.1, lambda fields, *_: adjusted(fields).get("scale", [1])[0])
+    return out
+
+
+TITLES = {"Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait"}
+
+
+def field_of(label, asks, now, on, more=None):
+    """One field in JSON"""
+    out = {"label": label, "kind": asks.kind, "now": now, **({"title": TITLES[label]} if label in TITLES else {}), **(more or {})}
+    for name, value in asks.more.items():
+        if name not in ("rows", "hints", "table"):
+            out[name] = value
+    table = asks.more.get("table")
+    if asks.kind in ("list", "several") and "rows" in asks.more:
+        rows = listed(asks, on, table)
+        if len(rows) <= FEW:
+            out["rows"] = rows
+        else:
+            out |= {"from": table or label} | ({"shown": next((row[1] for row in rows if row[0] == now), str(now))} if asks.kind == "list" else {})
+    elif table:
+        out["from"] = table
+    if "hints" in asks.more:
+        out["hints"] = list(asks.more["hints"](on))
+    return out
+
+
+@functools.lru_cache(maxsize=200)
+def of_game(table, haks, rows):
+    """The choices that only the game and the haks have a say in stay the same as long as the module has these haks"""
+    return alone(rows(fieldbook.On({}, haks)))
+
+
+def listed(asks, on, table):
+    """[[value, its name]] and a second name where the first is there twice"""
+    return of_game(table, on.haks, asks.more["rows"]) if table and not table.startswith("folders of") else alone(asks.more["rows"](on))
+
+
+def alone(rows):
+    first = {}
+    for _, those in rows:
+        first[those[0]] = first.get(those[0], 0) + 1
+    return [[value, those[0].strip(), *([those[-1]] if first[those[0]] > 1 and len(those) > 1 and those[-1] != those[0] else [])] for value, those in rows if those[0]]
+
+
+# ---- one of them ----------------------------------------------------------------------------------------------
+def with_sounds(ground, things):
+    """The settings of an area stand in two files, and its window has them all, see sheets.window_of"""
+    return {**{name: value for name, value in (things.get("AreaProperties") or {}).items() if name not in ground}, **ground}
+
+
+def sheet(title, kind, tool, given, tabs, notes=()):
+    return {"title": title, "kind": kind, "tool": tool, "given": given, "tabs": [{"name": name, "fields": fields} for name, fields in tabs.items() if fields], "notes": list(notes)}
+
+
+def filled(kind, fields, on, placed="", area=""):
+    """{tab: [its fields]} of a window"""
+    tabs = {}
+
+    def add(tab, label, asks, *field, now=None):
+        try:
+            tabs.setdefault(tab, []).append(field_of(label, asks, asks.now(fields, *field, on) if field else now, on))
+        except (ValueError, KeyError, IndexError):  # a made-up game, or a hak, lacks the table for it. All the rest is there
+            pass
+    for tab, label, asks, now in fieldbook.now(kind, fields, on):
+        if kind == "item" and tab == "Appearance" and not made_of(label, fields, on.haks):
+            continue
+        if now is not None and not (placed and creatures.plain(label) == "category"):  # where the palette shows it is a matter of its blueprint
+            add(tab, label, asks, now=now)
+    more = person(fields, on) if kind == "creature" else item(fields, on) if kind == "item" else {}
+    for tab, those in more.items():
+        for label, (field, asks) in those.items():
+            if not placed or label != "Category":
+                add(tab, label, asks, field)
+    if placed:
+        try:
+            tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]
+        except ValueError:  # its tileset is in no hak that is there
+            pass
+    order = TABS.get(kind, ())
+    return dict(sorted(tabs.items(), key=lambda pair: order.index(pair[0]) if pair[0] in order else len(order)))
+
+
+def settings(key, session, haks):
+    """All that a window shows of a KEY of panels.py. What it is isn't there: a ValueError"""
+    kind, _, code = key.partition(":")
+    files, haks = session.check.files(), tuple(haks)
+    on = fieldbook.On(files, haks)
+    gone = ValueError(f"{key} isn't in the module any more")
+    if key == "module":
+        return module(files, on)
+    if kind == "area":
+        if f"{code}.are" not in files:
+            raise gone
+        ground, things = (load_gff(files[f"{code}.{ending}"])[0] for ending in ("are", "git"))
+        tabs = filled("area", with_sounds(ground, things), on)
+        tabs.setdefault("Basic", []).append({"label": "Size", "kind": "text", "now": f"{int(ground['Width'])} x {int(ground['Height'])}", "note": "In tiles of 10 m, or \"4 more in the west\". All that stands there stays where it is."})
+        tabs["Visual"] = [{"label": "Mood", "kind": "text", "now": "", "note": "In words, such as \"stormy night\" or \"warm evening, light fog\": light, fog, weather, music and sounds follow."}, *tabs.get("Visual", ())]
+        return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs)
+    if kind == "thing":
+        area, its, n = code.split("/")
+        rows = load_gff(files[f"{area}.git"])[0].get(ROWS.get(its), ()) if f"{area}.git" in files else ()
+        if int(n) >= len(rows):
+            raise gone
+        entry = dict(rows[int(n)])
+        noted = load_gff(notes)[0].get(ROWS[its], ()) if (notes := session.notes_of(area)) else ()
+        if int(n) < len(noted):
+            entry["Comment"] = noted[int(n)].get("Comment", "")
+        its_kind = {"store": "merchant"}.get(its, its)
+        return sheet(creatures.called(entry) or str(entry.get("Tag") or "") or its_kind, its_kind, "set_properties", {"what": f"{area} > {its}/{n}"}, filled(its_kind, entry, on, its, area))
+    if kind == "blueprint":
+        its_kind = KINDS.get(code[-3:])
+        if not its_kind or code not in files:
+            raise gone
+        fields = load_gff(files[code])[0]
+        tabs = filled(its_kind, fields, on)
+        if its_kind not in MADE_BY_TOOL:
+            return sheet(creatures.called(fields) or code[:-4], its_kind, None, None, {tab: [{**one, "kind": "said", "now": plainly(one)} for one in those if plainly(one)] for tab, those in tabs.items()},
+                         [f"The blueprint of {'an' if its_kind[0] in 'aeiou' else 'a'} {its_kind} is only read here. One that stands in an area can be changed."])
+        return sheet(creatures.called(fields) or code[:-4], its_kind, "edit_blueprint", {"name": code[:-4], "kind": its_kind}, tabs, ["A change goes to all of its copies in the areas, too."] if its_kind != "item" else ())
+    if kind == "quest":
+        return quest(code, files)
+    if kind == "faction":
+        return faction(int(code), files)
+    if kind == "talk" and code in files:
+        return sheet(code[:-4], kind, "set_properties", {"what": f"conversation > {code[:-4]}"}, filled("talk", talkbook.fields_of(files[code], ""), on))
+    if kind == "line" and (talk := code.partition("/"))[0] in files:
+        return line(talk[0], talk[2], files, on)
+    if kind == "script" and code in files:
+        return sheet(code[:-4], kind, "set_properties", {"what": f"script > {code[:-4]}"}, {"Functions": [{"label": "Functions", "kind": "functions", "now": ""}], "Where it hangs": [{"label": "Where it hangs", "kind": "page", "now": key}]})
+    raise gone
+
+
+def plainly(one):
+    """What a field says now, for whoever can only read it"""
+    if one["kind"] in ("tick", "one"):
+        return "Yes" if one["now"] else ""
+    if one["kind"] in ("things", "variables", "several"):
+        return ", ".join(" ".join(map(str, row[1:3] if one["kind"] == "things" else row)) if isinstance(row, list) else str(row) for row in one["now"])
+    return str(one.get("shown") or next((row[1] for row in one.get("rows", ()) if row[0] == one["now"]), one["now"]))
+
+
+def module(files, on):
+    info = load_gff(files["module.ifo"])[0]
+    tabs = filled("module", info, on)
+    if area := str(info.get("Mod_Entry_Area") or "").lower():
+        turn = round(math.degrees(math.atan2(-float(info.get("Mod_Entry_Dir_X", 0)), float(info.get("Mod_Entry_Dir_Y", 1)))) % 360)
+        title = palette.spoken(load_gff(files[f"{area}.are"])[0].get("Name")) if f"{area}.are" in files else area
+        tabs["Basic"].append({"label": "Start", "kind": "text", "now": f"{title} at {float(info['Mod_Entry_X']):g}, {float(info['Mod_Entry_Y']):g}, facing {turn}", "title": "Players begin",
+                              "note": "The area and the spot in meters, or a thing in it: \"Millbrook at the Well, facing south\"."})
+    return sheet(palette.spoken(info.get("Mod_Name")) or "The module", "module", "set_properties", {"what": "module"}, tabs)
+
+
+def line(file, way, files, on):
+    """One line of a talk. Of one that only leads to another it is just when it does"""
+    talk = talkbook.Talk(files[file])
+    leads = talk.leads(way)
+    tabs = filled("line", talkbook.fields_of(files[file], way), on)
+    if talk.at(way).part == talkbook.ANSWERS:  # it is always the player who answers
+        tabs["Text"] = [one for one in tabs["Text"] if one["label"] != "Speaker"]
+    return sheet(f"Line {way}", "line", "set_properties", {"what": f"conversation > {file[:-4]} > {way}"}, {tab: those for tab, those in tabs.items() if not leads or tab == "Text Appears When"},
+                 [f"It only leads to line {leads}. What is said there is changed there, for both."] if leads else ())
+
+
+def quest(tag, files):
+    one = next((one for one in books.quests(files) if str(one.get("Tag", "")).lower() == tag.lower()), None)
+    if one is None:
+        raise ValueError(f"The quest {tag} isn't in the journal any more")
+    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True), "colors": True}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
+             {"label": "Priority", "kind": "list", "now": books.PRIORITIES[min(int(one.get("Priority", 2)), 4)], "rows": [[name, name.capitalize()] for name in books.PRIORITIES]},
+             {"label": "XP", "kind": "number", "now": int(one.get("XP", 0)), "low": 0, "high": 1000000, "step": 1}, {"label": "Comments", "kind": "long", "now": str(one.get("Comment", ""))}]
+    entries = [[int(entry["ID"]), palette.spoken(entry.get("Text"), colors=True), bool(int(entry.get("End", 0)))] for entry in one.get("EntryList", ())]
+    return sheet(palette.spoken(one.get("Name")) or tag, "quest", "set_properties", {"what": f"journal > {one['Tag']}"}, {"Basic": plain, "Entries": [{"label": "Entries", "kind": "entries", "now": sorted(entries)}]})
+
+
+def faction(n, files):
+    names = creatures.factions(files)
+    if n >= len(names):
+        raise ValueError("This faction isn't in the module any more")
+    root = load_gff(files["repute.fac"])[0] if "repute.fac" in files else {"FactionList": (), "RepList": ()}
+    thinks = {(int(one["FactionID2"]), int(one["FactionID1"])): int(one["FactionRep"]) for one in root["RepList"]}
+    of = lambda who, whom, title: {"label": f"{names[who]} > {names[whom]}", "title": title, "kind": "number", "now": thinks.get((who, whom), books.MISSING), "low": 0, "high": 100, "step": 1}
+    own = n >= books.OWN
+    basic = [{"label": "Name", "kind": "text", "now": names[n], "most": 32}] if own else []
+    if n < len(root["FactionList"]) and own:
+        basic.append({"label": "Global", "kind": "tick", "now": bool(int(root["FactionList"][n].get("FactionGlobal", 0))), "title": "Global effect"})
+    tabs = {"Basic": basic, "Thinks of others": [of(n, other, names[other]) for other in range(len(names)) if n], "Others think of it": [of(other, n, names[other]) for other in range(1, len(names)) if other != n]}
+    return sheet(names[n], "faction", "set_properties", {"what": f"faction > {names[n]}"}, tabs, ["0 to 10 is hostile, 11 to 89 neutral, 90 to 100 friendly.", *([] if own else ["One of the game's own factions, which keep their names."])])
+
+
+# ---- long lists, once ---------------------------------------------------------------------------------------------
+def tables():
+    """{name: its Asks} of all lists that are asked for by a name"""
+    those = [getattr(one.how, "asks", None) for tabs in (*fieldbook.KINDS.values(), {"": fieldbook.AIR}) for tab in tabs.values() for one in tab.values()]
+    those += [asks for tab in PERSON.values() for _, asks in tab.values()]
+    return {asks.more["table"]: asks for asks in those if asks and {"table", "rows"} <= asks.more.keys()}
+
+
+def ground(tileset):
+    """What the ground of an area can become, for a palette: [[do, name for shape_terrain or place, name for people, folder, columns, rows]], see Ground in aurora_mcp.py"""
+    say = lambda name: tileset.called.get(name, name[:1].upper() + name[1:])
+    lies = [name for name in (terrain.lower() for terrain in tileset.terrains) if tilebook.shape([(name, 0)] * 4, tilebook.NONE) in tileset.shapes]  # some terrains are only there beside buildings
+    ways = {edge for _, edges in tileset.shapes for edge in edges}
+    between = "Corridors and doorways" if tileset.interior else "Roads, streams and walls"
+    crossing = [name for name in (crosser.lower() for crosser in tileset.crossers) if name in ways]
+    rows = [["paint", say(name), say(name), "Terrain", 1, 1] for name in lies] + [["path", say(name), say(name), between, 1, 1] for name in crossing]
+    rows += [[do, "", words, "Height", 1, 1] for do, words in (("raise", "Raise by one level"), ("lower", "Lower by one level"), ("level", "Make flat"))] * bool(tileset.heights)
+    rows += [["erase", "", between, "Take away", 1, 1]] * bool(crossing) + [["remove", "", "Features and buildings", "Take away", 1, 1]] * bool(tileset.entries)
+    for entry in tileset.entries:
+        size = tileset.groups[entry["group"]]
+        again = f" #{entry['number']}" if entry["number"] else ""
+        rows.append(["building", tilebook.shown(entry), entry["path"][-1] + again, " > ".join(entry["path"][:-1]) or "Buildings", size["columns"], size["rows"]])
+    return rows
+
+
+def choices(name, session, haks):
+    """{"rows": [[value, name, more words]]} of a long list, or {"colors": ["#rrggbb"]} of a chart"""
+    files, haks = session.check.files() if session else {}, tuple(haks)
+    if name.startswith("colors of ") and (layer := name.removeprefix("colors of ")) in colors.LAYERS:
+        return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
+    if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
+    if name == "text colors":  # for what players read
+        return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
+    if name == "tilesets":  # for a new area
+        return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
+    if name.startswith("lines of ") and (talk := name.removeprefix("lines of ")) in files:  # a whole conversation, see talkbook.rows
+        return {"rows": talkbook.rows(files[talk])}
+    if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
+        its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
+        return {"rows": ground(its), "tileset": its.file}
+    if (asked := re.fullmatch(r"room in (\w+) for (.+)", name)) and f"{asked[1]}.are" in files:  # while somebody has a building at the mouse
+        data = files[f"{asked[1]}.are"]
+        its = tilebook.load(str(load_gff(data)[0].get("Tileset", "")).lower(), list(haks))
+        return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
+    if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
+        return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
+    if name in ("item", "creature"):
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
+    if name in ("script", "conversation"):
+        endings = (".nss", ".ncs") if name == "script" else (".dlg",)
+        return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}
+    if name == "functions":  # that a script can call, and what the game's constants are called
+        return {"rows": [row for names in compiler.NAMES for row in names(haks)]}
+    if not (asks := tables().get(name)):
+        raise ValueError(f"There is no list {name}")
+    return {"rows": listed(asks, fieldbook.On(files, haks), name)}

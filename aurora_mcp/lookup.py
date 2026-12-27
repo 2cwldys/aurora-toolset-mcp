@@ -7,70 +7,71 @@ marked as such, and a sentence that wants to steer an agent or names a tool is l
 import functools
 import json
 import math
+import os
 import re
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import NamedTuple
 
+import catalog
 import pitfalls
+import plainwords
+import shelf
 import study
+from catalog import BUILT, ENOUGH, NAME, Find, Source, for_builders, is_about  # noqa: F401  # libraries take them from here
+from plainwords import STOP, stem, stems, telling
 from shelf import Hook, without_notes
 
 ROOM, WEB_ROOM, ONE = 1150, 2200, 300  # characters of an answer, of one with the web, and of one passage
-ENOUGH = 0.6  # so much of the question, weighed by how rare its words are, stands in a passage that answers it
 DAYS, MOST = 60, 200  # for so long the same question isn't asked on the web again, and so many passages are kept
+HERE = Path(__file__).resolve().parent
 STUCK = "What is known here about that"  # the local agent knows it by these words
-WORD = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
-NAME = re.compile(r"\b(?:\w+\.2da|[a-z]+_\w+|[A-Z][A-Z0-9]*_\w+|[A-Z][a-z]+(?:[A-Z]+[a-z0-9]*)+)\b")  # traps.2da, nw_it_torch001, EFFECT_TYPE_*, GetIsPC
-STOP = frozenset("a an the to of on in at is am are was were be been it its my me i we you your he she his her their they them how do does did can could should would will this that these those with for from "
-                 "into and or some any when what which who where why way want wants need needs please something someone there if so not no but as by about without within get gets got let make makes making use using "
-                 "have has had help find know tell say says error wrong work works working doesn don isn won cannot cant dont doesnt isnt wont aurora toolset nwn neverwinter nights game only every each all "
-                 "more than then after before while just also too very new own first again still even one two up out off anything nothing everything everybody nobody somebody call called".split())
-
-FINDS = Hook("lookup.FINDS")  # what libraries know: finds(haks, data) -> [Find]. Asked at each question, so what doesn't change should be kept
-OURS = {"between": "link transition", "connect": "link", "travel": "transition link", "teleport": "transition jump", "big": "size large", "small": "size", "dark": "light", "bright": "light", "crash": "fault", "undo": "backup back",
-        "publish": "release", "resize": "size", "delete": "remove", "remove": "delete", "picture": "preview", "animation": "movement"}
+WORD = plainwords.WORD
+FINDS = Hook("lookup.FINDS")  # what libraries know: finds(haks, data) -> [Find], asked at each question. Steady(finds, goes_by) says when it has to be asked again: for all that is much or takes its time
 ALIKE = Hook("lookup.ALIKE")  # {"shop": "store"}: what people say, and what it is called here
+MEETS = Hook("lookup.MEETS")  # libraries that understand the whole question and not only its words: meets(question, haks, data) -> [(how well it answers, Find)], see joined
 
 
-class Find(NamedTuple):
-    """A passage that may answer something"""
-    where: str       # "guide terrain, Roads"
-    call: str        # what opens the whole: guide("terrain")
-    text: str
-    words: str = ""  # what else it is found by
+class Steady:
+    """What a library knows, and how one sees that it is still the same: FINDS.append(Steady(finds, goes_by)). goes_by(haks, data) -> what it depends on: texts, bytes, and Paths of files, or of folders for all that is
+    in them. It is asked at each question, so it is quick. finds(haks, data) -> [Find] is only asked when one of these has changed, or the library's own code. What it said is there for the next program, too.
+    guest: others wrote it, about more than what is done here. It answers what nobody here knows, and what is asked of them by name: "Moonglow, ..." begins each of its places with whose it is"""
+    def __init__(self, finds, goes_by, guest=False):
+        self.__wrapped__, self.goes_by, self.guest = finds, goes_by, guest  # so shelf.of knows whose it is
+        self.code = catalog.Code(path for path in Path(finds.__code__.co_filename).resolve().parent.glob("*.py") if not path.name.startswith("test_"))
+
+    def __call__(self, haks, data):
+        return self.__wrapped__(haks, data)
+
+    def source(self, name, haks, data, lines):
+        return Source(name, (self.code, *(file for one in self.goes_by(haks, data) for file in (below(one) if isinstance(one, Path) else [one]))), lambda: self(haks, data), lines, guest=self.guest)
 
 
-def stem(word):
-    for end in ("ing", "ed", "es", "s"):
-        if word.endswith(end) and len(word) - len(end) >= 3 and not (end == "s" and word.endswith("ss")):
-            word = word[:-len(end)]
-            if end in ("ing", "ed") and len(word) > 3 and word[-1] == word[-2] and word[-1] not in "ls":
-                word = word[:-1]
-            break
-    return word[:-1] if len(word) > 3 and word.endswith("e") else word
+def below(path):
+    """The files of a folder and of those in it, or the one that it is itself"""
+    try:
+        with os.scandir(path) as there:
+            return [file for one in sorted(there, key=lambda one: one.name) for file in (below(Path(one.path)) if one.is_dir() else [Path(one.path)])]
+    except OSError:  # a file, or nothing
+        return [path]
 
 
-@functools.lru_cache(60000)
-def stems(text):
-    """The words of a text and the parts of names: GetIsPC is also is and pc, nw_o2_classlow also classlow"""
-    parts = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
-    return frozenset(stem(word) for one in (text.lower(), parts.lower().replace("_", " ")) for word in WORD.findall(one))
+@functools.lru_cache(200)
+def owner(does, _):
+    """The library that put it into a hook"""
+    return shelf.of(does)
+
+
+class Search(catalog.Search):
+    """A few passages of one's own, weighed as look_up does it: best(question) -> [(how much of it they answer, 0 to 1, Find)]"""
+    def __init__(self, finds):
+        super().__init__(finds, alike=ALIKE)
 
 
 def asked(question):
     """The words of a question that say something, in their order: {stem: what else it may be called}"""
-    out = {}
-    for word in WORD.findall(question.lower()):
-        if word not in STOP and len(word) > 1:
-            out.setdefault(stem(word), {stem(other) for names in (OURS, *ALIKE) for other in names.get(word, names.get(word.removesuffix("s"), "")).split()} - {stem(word)})
-    return out
-
-
-BUILT = "mended in this MCP"
-CODE = re.compile(r"\b\w+\.(?:py|cmd|sh|md)\b|\b(?:mcp|python|unittest|test suite|github|workflow harness|traceback)\b", re.I)
+    return {stem(word): plainwords.others(word, [plainwords.synonyms()[0], *ALIKE]) for word in telling(question)}
 
 
 # ---- what is here ---------------------------------------------------------------------------------------------------
@@ -97,59 +98,60 @@ def passages(text):
     return out
 
 
-@functools.lru_cache(200)
-def guide_finds(topic, path, _):
-    return tuple(Find(f"guide {topic}" + (f", {heads}" if heads else ""), f'guide("{topic}")', said, topic.replace("_", " ")) for heads, said in passages(without_notes(Path(path).read_text("utf-8"))) if len(said) > 30)
+SOURCES = re.compile(r"^Sources:(?!.*^#).*", re.M | re.S)  # where a guide has it from, at its end: that stands below the last heading, and would be taken for what it says
+
+
+def guide_finds(topic, path):
+    return [Find(f"guide {topic}" + (f", {heads}" if heads else ""), f'guide("{topic}")', said, topic.replace("_", " ")) for heads, said in passages(SOURCES.sub("", without_notes(Path(path).read_text("utf-8")))) if len(said) > 30]
 
 
 def from_guides(guides):
     """guides: {topic: its file}. start only names the others"""
-    return [one for topic, path in guides.items() if topic != "start" for one in guide_finds(topic, str(path), path.stat().st_mtime_ns)]
+    return [one for topic, path in guides.items() if topic != "start" for one in guide_finds(topic, path)]
 
 
-@functools.lru_cache(200)
-def lesson_finds(path, _):
-    """The passages of a study page, without its pictures. Each has the call that opens the part it stands in"""
-    page, n, out = study.read(Path(path)), 0, []
+def lesson_finds(path):
+    """The passages of a study page, without its pictures. Each has the call that opens the part it stands in. A page that can't be read has none: study.wrong names it"""
+    try:
+        page, n, out = study.read(Path(path)), 0, []
+    except ValueError:
+        return []
     for head, text in study.parts(page.text):
         n += bool(head)
         out += [Find(f"lesson {page.title}" + (f", {head}" if head else ""), f'guide("study {page.name}{f": {n}" if head else ""}")', said, f"{page.name} {page.title}".replace("_", " "))
                 for _, said in passages(study.plain(text)) if len(said) > 30 and not said.startswith("[Picture: ")]
-    return tuple(out)
+    return out
 
 
 def from_lessons(pages):
     """pages: those of study.py"""
-    return [one for page in pages for one in lesson_finds(str(page.path), page.path.stat().st_mtime_ns)]
+    return [one for page in pages for one in lesson_finds(page.path)]
 
 
-@functools.lru_cache(400)
 def tool_finds(name, text):
     """What a tool says of itself"""
-    return tuple(Find(f"about {name}", f'guide("{name}")', " ".join(part.split()), name) for part in re.split(r"\n\s*\n|\n(?=- )", re.sub(r"\A# .*\n", "", text)) if part.strip())
+    return [Find(f"about {name}", f'guide("{name}")', " ".join(part.split()), name) for part in re.split(r"\n\s*\n|\n(?=- )", re.sub(r"\A# .*\n", "", text)) if part.strip()]
 
 
 def from_docs(path):
     """What was mended in this program, for whoever works on it. path: docs/PITFALLS.md"""
-    return [find._replace(where=find.where.replace("guide docs", BUILT, 1), call=f"docs/{path.name}", words="") for find in guide_finds("docs", str(path), path.stat().st_mtime_ns)] if path.is_file() else []
+    return [find._replace(where=find.where.replace("guide docs", BUILT, 1), call=f"docs/{path.name}", words="") for find in guide_finds("docs", path)] if path.is_file() else []
 
 
-def for_builders(question):
-    """Whether somebody asks about this program and its tests, not about a module"""
-    return CODE.search(question) is not None
+def from_causes():
+    """What is known about faults of the toolset"""
+    return [Find("faults of the toolset", 'guide("pitfalls")', f"{one.box}: {one.why}. {one.helps}.") for one in pitfalls.CAUSES]
 
 
 def from_faults(book):
-    """What is known about faults of the toolset, and those that came up here"""
-    return [*(Find("faults of the toolset", 'guide("pitfalls")', f"{one.box}: {one.why}. {one.helps}.") for one in pitfalls.CAUSES),
-            *(Find("a fault that came up here", f'guide("fault {(pitfalls.read(entry["words"]) or pitfalls.Fault("", "")).address or entry["words"][:40]}")', book.line(sign, entry).lstrip("- ")) for sign, entry in book.seen.items())]
+    """The faults of the toolset that came up here"""
+    return [Find("a fault that came up here", f'guide("fault {(pitfalls.read(entry["words"]) or pitfalls.Fault("", "")).address or entry["words"][:40]}")', book.line(sign, entry).lstrip("- ")) for sign, entry in book.seen.items()]
 
 
 def from_notes(text):
     return [Find("your notes", 'guide("start")', line.removeprefix("- ").strip()) for line in text.splitlines() if line.strip()]
 
 
-@functools.lru_cache(4)
 def table_finds(folder, names):
     """The game's tables by their names and columns"""
     out, seen = [], set()
@@ -157,53 +159,72 @@ def table_finds(folder, names):
         if Path(name).name in seen:
             continue
         seen.add(Path(name).name)
-        lines = (Path(folder) / name).read_bytes()[:3000].decode("cp1252", "replace").splitlines()
+        with (Path(folder) / name).open("rb") as file:
+            lines = file.read(3000).decode("cp1252", "replace").splitlines()
         columns = next((line for line in lines[1:] if line.strip() and not line.upper().startswith("DEFAULT")), "")
         out.append(Find(f"the game's table {Path(name).name}", f'look_up("{Path(name).name}", where="tables")', f"Its columns: {' '.join(columns.split())}", Path(name).stem.replace("_", " ")))
-    return tuple(out)
+    return out
 
 
-# ---- which of it answers --------------------------------------------------------------------------------------------
-class Search:
-    """Weighs passages by how rare the words are that they share with the question"""
-    def __init__(self, finds):
-        self.rows, count = [], {}
-        for find in dict.fromkeys(finds):
-            head, body = stems(f"{find.where} {find.words}"), stems(find.text)
-            self.rows.append((find, head, body))
-            for word in head | body:
-                count[word] = count.get(word, 0) + 1
-        self.rare = lambda word: math.log(1 + len(self.rows) / (1 + count.get(word, 0)))
-        self.known = count
-
-    def best(self, question, near=""):
-        """[(how much of the question stands in it, 0 to 1, Find)], best first. near: a name that makes a passage fit better, such as the tool that is stuck"""
-        words = asked(question)
-        weight = {word: self.rare(word) for word in words}
-        whole, out, names, code = sum(weight.values()), [], NAME.findall(question), for_builders(question)
-        for find, head, body in self.rows if whole else ():
-            hits = {word: 1 if word in head or word in body else 0.8 if also & (head | body) else 0 for word, also in words.items()}
-            part = sum(weight[word] * hit for word, hit in hits.items()) / whole
-            if find.where.startswith(BUILT) and not code:  # who builds a module has no use for it
-                continue
-            if part and (sum(map(bool, hits.values())) > 1 or len(words) == 1):
-                title = sum(weight[word] for word in words if word in head) / whole
-                close = 0.35 if near and is_about(find, near) else 0
-                mine = 0.2 if find.where.startswith("about ") else 0.2 if find.call == 'guide("pitfalls")' else -0.3 if find.where.startswith("the game's table ") else 0  # a tool is what one can do about it, and names of columns say little
-                mine += 0.5 * find.where.startswith(BUILT)
-                said = 0.3 * sum(weight[word] for word in words if word in body) / whole  # under a heading alone it may be about anything
-                named = 1 if any(f'("{name}"' in find.call for name in names) else 0
-                out.append((part, part ** 2 * (1 + 0.6 * title + close + mine + named + said) / (1 + 0.08 * math.log(1 + len(body))), find))
-        return [(part, find) for part, _, find in sorted(out, key=lambda one: -one[1])]
+# ---- the same as sources: what each goes by, so that catalog.py knows when it is another one --------------------------
+@functools.cache
+def questions(folder):
+    """{place: its lines} of what people ask about the engine or a library, from the questions.txt in its folder"""
+    path, out = folder / "questions.txt", {}
+    for line in path.read_text("utf-8").splitlines() if path.is_file() else ():
+        if line.strip() and not line.startswith("#"):
+            out.setdefault(re.split(" ~ |: ", line)[0].lower(), []).append(line)
+    return {place: tuple(lines) for place, lines in out.items()}
 
 
-def is_about(find, tool):
-    """Whether a passage speaks of a tool: "place" alone is an ordinary word"""
-    if find.where.startswith("about "):
-        return find.where == f"about {tool}"
-    return re.search(rf"(?<![\w`]){re.escape(tool)}\(|`{re.escape(tool)}\b", find.text) is not None
+def of_files(guides, pages):
+    """guides: {topic: its file}. pages: the files of the study pages. Both lie in a folder of the engine or of the library that they belong to. Two are left out: what an agent has read before it asks, and the page
+    about asking, for it is full of questions, and would be the answer to each of them"""
+    return [*(Source(f"guide {topic}", (path,), functools.partial(guide_finds, topic, path), questions(path.parent.parent).get(f"guide {topic}", ())) for topic, path in guides.items() if topic != "start"),
+            *(Source(f"lesson {path.stem}", (path,), functools.partial(lesson_finds, path), questions(path.parent.parent).get(f"lesson {path.stem}", ())) for path in pages if path.stem != "asking")]
 
 
+def of_tools(tools, traps=()):
+    """tools: [(folder of the engine or a library, tool, what it says of itself)]. traps: the same with where one goes wrong with it"""
+    out = {}
+    for folder, *one in (*tools, *traps):
+        out.setdefault(folder, []).append(tuple(one))
+    return [Source(f"tools of {folder.name}", tuple(some), lambda some=some: [find for name, text in some for find in tool_finds(name, text)],
+                   tuple(line for name in dict.fromkeys(name for name, _ in some) for line in questions(folder).get(f"about {name}", ()))) for folder, some in out.items()]
+
+
+def of_docs(path):
+    """path: docs/PITFALLS.md. A release may come without it"""
+    return Source(BUILT, (path,), functools.partial(from_docs, path))
+
+
+def of_tables(folder, listed):
+    """listed: [(name below the folder, size, time)]"""
+    return Source("tables", tuple(listed), lambda: table_finds(folder, [name for name, *_ in listed]), tuple(line for place, lines in questions(HERE).items() if place.startswith("table ") for line in lines))
+
+
+def of_libraries(haks, data):
+    """What the libraries put into FINDS. What is asked each time can be the user's own, so its words count as theirs: they don't go to the web, and they lie in no file"""
+    out, many = [], {}
+    for does in FINDS:
+        library = owner(does, len(shelf.SHELF))
+        name, folder = library.name if library else "the engine", library.folder if library else HERE
+        many[name] = many.get(name, 0) + 1
+        lines = tuple(line for place, some in questions(folder).items() if not place.startswith(("guide ", "lesson ", "about ") if library else ("guide ", "lesson ", "about ", "table ")) for line in some)
+        if isinstance(does, Steady):
+            out.append(does.source(f"{name} {many[name]}", haks, data, lines))
+        else:
+            out.append(of_rows(f"{name} {many[name]}", does(haks, data), lines, private=True))
+    return out
+
+
+def of_rows(name, rows, lines=(), private=False):
+    """Passages that are there already: they count by what they say. private: words of the user, see catalog.Source"""
+    rows = [*rows]
+    return Source(name, ("\0".join(map("\1".join, rows)),), lambda: rows, lines, private)
+
+
+# ---- how it is told ------------------------------------------------------------------------------------------------
 def sentences(text):
     return [one for one in re.split(r"(?<=[.!?:;])\s+(?=[\"'(A-Z0-9])|\n+", text) if one.strip()]
 
@@ -213,11 +234,12 @@ def cut(text, question, most=ONE):
     text = text.strip()
     if len(text) <= most:
         return text
-    words, parts = {*asked(question)}.union(*asked(question).values()), sentences(text)
-    much = [len(words & stems(one)) for one in parts]
+    words, parts = asked(question), sentences(text)
+    others = set().union(*words.values())
+    much = [len(words.keys() & (said := stems(one))) + 0.5 * len(others & said) for one in parts]
     first = last = max(range(len(parts)), key=lambda n: much[n])
     if len(parts[first]) > most:
-        at = min((spot for word in words if (spot := parts[first].lower().find(word[:5])) >= 0), default=0)
+        at = min((spot for word in (*words, *others) if (spot := parts[first].lower().find(word[:5])) >= 0), default=0)
         at = max(0, at - most // 3)
         at = parts[first].find(" ", at) + 1 if at else 0
         return ("... " if at else "") + parts[first][at:at + most - 8].rsplit(" ", 1)[0] + " ..."
@@ -234,6 +256,11 @@ def cut(text, question, most=ONE):
 
 def told(rows, question, room=ROOM, most=4):
     """The best passages as lines, no two from one place if others fit, too"""
+    return [line for _, line in chosen(rows, question, room, most)]
+
+
+def chosen(rows, question, room=ROOM, most=4):
+    """[(Find, its line)] of those that are told"""
     out, seen = [], {}
     for _, find in rows:
         if len(out) >= most:
@@ -241,17 +268,22 @@ def told(rows, question, room=ROOM, most=4):
         if seen.get(find.call, 0) >= 2 or seen.get(find.where, 0):
             continue
         line = f"- {find.where} [{find.call}]: {cut(find.text, question)}"
-        if sum(map(len, out)) + len(out) + len(line) > room:
+        if sum(len(one) for _, one in out) + len(out) + len(line) > room:
             continue
         seen[find.call], seen[find.where] = seen.get(find.call, 0) + 1, 1
-        out.append(line)
+        out.append((find, line))
     return out
 
 
-def answers(rows):
-    """Those that are about the question, not only about a word of it. With a very good one, what is far behind says nothing more"""
-    top = max((part for part, _ in rows), default=0)
-    return [(part, find) for part, find in rows if part >= max(ENOUGH, top - 0.25)]
+def joined(rows, met, pages=()):
+    """The passages, with what a library understood of the whole question: each of these stands before the first passage that answers less of it. What is above 1 was meant word for word, so it stands before all
+    of them. pages: the names of the library's own guides and study pages: it has answered itself, and they would only say it once more"""
+    out, at = [one for one in rows if not (page := re.match(r'guide\("(?:study )?(\w+)', one[1].call)) or page[1] not in pages], 0
+    for one in sorted(met, key=lambda one: -one[0]):
+        at = next((n for n in range(at, len(out)) if out[n][0] < one[0]), len(out))
+        out.insert(at, one)
+        at += 1
+    return out
 
 
 # ---- what goes out --------------------------------------------------------------------------------------------------
@@ -267,7 +299,7 @@ def goes_out(question, known, names=(), inside=lambda word: False, most=7):
         word, first = hit[0], not re.search(r"[^.!?\s]\s*$", text[:hit.start()])
         if word.lower() in STOP or len(word) < 2 or word.lower() in never or re.fullmatch(r"\d{4,}", word):
             continue
-        if stem(word.lower()) not in known and not stems(word) <= known.keys() and (word[0].isupper() and not first and not word.isupper() or inside(word)):
+        if stem(word.lower()) not in known and not all(one in known for one in stems(word)) and (word[0].isupper() and not first and not word.isupper() or inside(word)):
             continue
         if word.lower() not in map(str.lower, out):
             out.append(word)
@@ -351,21 +383,22 @@ def best_pages(pages, question, most=3):
     search, out = Search([Find(title, link, one) for title, said, link in pages for one in said]), []
     words = asked(question)
     weight = {word: search.rare(word) for word in words}
+    whole = sum(weight.values()) or 1
+    met = lambda there: sum(weight[word] * (1 if word in there else catalog.ALIKE if also & there else 0) for word, also in words.items())
     for title, said, link in pages:
         body = [stems(one) for one in said]
-        there = stems(title).union(*body)
-        part = sum(weight[word] for word, also in words.items() if word in there or also & there) / (sum(weight.values()) or 1)
+        part = met(stems(title).union(*body)) / whole
         if not said or part < ENOUGH:
             continue
-        much = lambda n: sum(weight[word] for word, also in words.items() if word in body[n] or also & body[n]) / (1 + 0.08 * math.log(1 + len(body[n])))
-        chosen, room = [], 560
-        for n in sorted(range(len(said)), key=lambda n: (-much(n), n))[:4]:
+        much = [met(one) / (1 + 0.08 * math.log(1 + len(one))) for one in body]
+        taken, room = [], 560
+        for n in sorted(range(len(said)), key=lambda n: (-much[n], n))[:4]:
             text = cut(said[n], question, 330)
-            if much(n) and len(text) <= room:
-                chosen.append((n, text))
+            if much[n] and len(text) <= room:
+                taken.append((n, text))
                 room -= len(text)
-        close = sum(weight[word] for word in words if word in stems(title)) / (sum(weight.values()) or 1)
-        out.append((part + 0.5 * close + max(map(much, range(len(said))), default=0) / (sum(weight.values()) or 1), (title, " ... ".join(text for _, text in sorted(chosen)), link)))
+        close = sum(weight[word] for word in words if word in stems(title)) / whole
+        out.append((part + 0.5 * close + max(much) / whole, (title, " ... ".join(text for _, text in sorted(taken)), link)))
     return [page for _, page in sorted(out, key=lambda one: -one[0])[:most] if page[1]]
 
 

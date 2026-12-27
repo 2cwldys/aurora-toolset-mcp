@@ -214,6 +214,7 @@ class Running(WithFolder):
         self.assertIsNone(program.poll())
         program.kill()
         self.assertEqual(self.left(), [])
+        self.assertIsNotNone(program.poll())  # its folder is gone, and whoever waits for it now would wait in vain
         time.sleep(2.2)
         self.assertFalse((self.home / "late").exists())
 
@@ -245,7 +246,7 @@ class Using(WithFolder):
             return "fine"
         self.answers = answers
         with mock.patch.object(tilesets, "HOME", self.home), mock.patch.object(outside.allowed, "TEMP", self.home / "temp"), mock.patch.object(outside.allowed, "opened", lambda path: Path(path)):
-            folder, hak, said = tilesets.make({"name": "x"}, {"art/house.png": str(self.home / "art/house.png")})
+            folder, hak, said, _ = tilesets.make({"name": "x"}, {"art/house.png": str(self.home / "art/house.png")})
         self.assertEqual([call[:3] for call in self.calls], [["/usr/bin/node", "/linux/tileforge.js", what] for what in ("save", "build", "verify")])
         self.assertEqual(self.calls[0][3], "/linux/design.json")
         self.assertEqual(seen, [{"design": {"name": "x"}, "files": {"art/house.png": "/linux/house.png"}}])

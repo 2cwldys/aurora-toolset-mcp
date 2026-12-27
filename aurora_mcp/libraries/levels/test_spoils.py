@@ -41,6 +41,7 @@ class Spoils(unittest.TestCase):
     def test_the_words_for_it(self):
         self.assertEqual(self.heard("An old mine for a party of level 5. Six traps, and five chests with loot that fits, the best one at the end"),
                          [("for a party of level 5", "loot", 1), ("Six traps", "trap", 6), ("loot that fits", "loot", 1), ("the best one", "loot", 1)])
+        self.assertEqual(self.heard("A cave for a level 5 party of four"), [("for a level 5 party of four", "loot", 1)])
         self.assertEqual(self.heard("a crypt without traps"), [("without traps", "trap", 0)])
         self.assertEqual(self.heard("a trap door"), [])
 
@@ -55,7 +56,7 @@ class Spoils(unittest.TestCase):
 
     def test_an_item_of_their_own(self):
         """It has to be in the module, to have magic, and somebody has to have it"""
-        self.assertEqual(self.heard("the best one with the ogre: a magic hammer of our own called Deepsong"), [("the best one", "loot", 1), ("a magic hammer of our own", "loot", 1)])
+        self.assertEqual(self.heard("the best one with the ogre: a magic hammer of our own called Deepsong"), [("the best one", "loot", 1), ("a magic hammer of our own called Deepsong", "loot", 1)])
         self.assertEqual(self.heard("a smith with a hammer, a ring of candles"), [])
         def uti(*magic):
             out = io.BytesIO()
@@ -66,11 +67,35 @@ class Spoils(unittest.TestCase):
             for files, state in ((filled | uti(6), THERE), (filled | uti(), MISSING), (area(chest()) | uti(6), MISSING)):
                 self.assertEqual(self.states("a magic hammer of our own", files)[0][0], state)
 
+    def test_an_item_with_magic_has_a_call_that_is_ready(self):
+        """The hint said "its name" and effects=[...]: whoever has to guess the words of an effect makes none"""
+        how = lambda wish: next(one.how for one in demands.heard(wish) if one.kind == "loot")
+        self.assertEqual(how("Among the bones glows a magic sword."), 'make_thing(what="a sword", name="Magic Sword", area="AREA"), then edit_blueprint(name="Magic Sword", kind="item", effects=[{"effect": "Enhancement Bonus", "value": "+1"}])')
+        self.assertEqual(how("There lies a helmet that sees the invisible."), 'make_thing(what="a steel helmet", name="Helmet That Sees The Invisible", area="AREA"), then edit_blueprint(name="Helmet That Sees The Invisible", kind="item", effects=[{"effect": "True Seeing"}])')
+        self.assertIn('{"effect": "Damage Resistance > Fire", "value": "Resist 10/-"}', how("There lies a shield against fire."))
+        self.assertIn('make_thing(what="a hammer", name="Deepsong"', how("There lies a magic hammer of our own called Deepsong."))
+        self.assertIn("make_thing(what=\"a ring\", name=\"its name\")", how("There lies a magic ring."))  # which make_thing can't lay down
+        self.assertEqual(self.heard("two guards with shields against the wall"), [])
+
     def test_loot_and_its_level(self):
         good = area(chest(AU_LOOT="good", AU_LEVEL=5), chest(AU_LOOT="best", AU_LEVEL=5))
         self.assertEqual(self.states("loot for level 5, the best one at the end", good), [(THERE, "")] * 3)
         self.assertEqual(self.states("for level 8", good), [(WRONG, "made for level 5")])
         self.assertEqual([state for state, _ in self.states("loot for level 5, the best one at the end", area(chest()))], [MISSING] * 3)
+
+    def test_whoever_fights_there_shall_fit_the_level_too(self):
+        """Without previews the goblins stay as the palette has them, for nobody can tell who is new. So the review says it, and with which words they are changed, too"""
+        foe = lambda name, cr, x: gff.Struct(4, FirstName=creatures.text(name), FactionID=gff.Word(1), ChallengeRating=gff.Float(cr), XPosition=gff.Float(x), YPosition=gff.Float(5.0))
+        root = demands.opened(area(chest(AU_LOOT="good", AU_LEVEL=5))["mine.git"])
+        for crs, state, why in (((0.25, 0.25), WRONG, 'its fights suit level 1. To make them fit, too, say so in what: "also the Goblin and the Goblin Chief". Leave out whoever is the user\'s own work'), ((4.0, 6.0), THERE, "")):
+            root["Creature List"] = gff.List([foe("Goblin", crs[0], 5.0), foe("Goblin Chief", crs[1], 60.0)])
+            out = io.BytesIO()
+            gff.write(out, root, b"GIT ")
+            self.assertEqual(self.states("a mine for level 5", {"mine.git": out.getvalue()}), [(state, why)])
+        root["Placeable List"] = gff.List([])
+        out = io.BytesIO()
+        gff.write(out, root, b"GIT ")
+        self.assertEqual(self.states("a mine for level 9", {"mine.git": out.getvalue()})[0][0], MISSING)
 
 
 if __name__ == "__main__":

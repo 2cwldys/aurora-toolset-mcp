@@ -413,6 +413,24 @@ class Sounds(unittest.TestCase):
         self.assertEqual([int(fields[key]) for key in ("Times", "Volume", "MaxDistance", "Interval", "Positional")], [2, 75, 8, 25000, 1])
         self.assertTrue(said.startswith("Changed 'Crows', sound crows"))
 
+    def test_only_a_sound_with_one_channel_comes_from_a_spot(self):
+        """An old crypt whispered with one of the game's that has two, and Moonglow said that nobody hears it there"""
+        wide = file_of(array.array("h", (value for one in tone(long=0.5) for value in (one, one // 2))), channels=2)
+        self.assertEqual([wavebox.channels(data) for data in (wide, file_of(tone()), packed(tone()), b"ID3\3\0\0\0\0\0\2..\xff\xfb\x90\x44", b"BMU V1.0\xff\xfb\x90\xc4", b"RIFF", b"")], [2, 1, 1, 2, 1, 0, 0])
+        with mock.patch.object(gamesounds, "data_of", lambda name, haks=(): wide):
+            fields, files, said, first = self.made("ghosts whisper, heard 10 m far")
+            self.assertEqual(([str(one["Sound"]) for one in fields["Sounds"]], [*files], int(fields["Positional"])), (["whisper"], ["whisper.wav"], 1))
+            self.assertEqual((wavebox.channels(files["whisper.wav"]), round(wavebox.seconds(wavebox.read(files["whisper.wav"])), 1)), (1, 0.5))
+            self.assertIn("as_hr_ghost1 has two channels, and only a sound with one comes from a spot, so a copy with one is played", said)
+            fields, files, said, own = self.made("crows, everywhere")
+            self.assertEqual((files, "channels" in said), ({}, False), "Everywhere it may have two")
+            fields, files, said, _ = self.made("heard 8 m far", own=own, title="Crows")
+            self.assertEqual([[str(one["Sound"]) for one in fields["Sounds"]], sorted(files)], [["crows_1", "crows_2"], ["crows_1.wav", "crows_2.wav"]], "And if it gets a spot later, it is looked at again")
+            with mock.patch.object(wavebox, "read", side_effect=wavebox.NoSound("Windows can't read it")):
+                fields, files, said, _ = self.made("ghosts whisper, heard 10 m far")
+                self.assertEqual((files, int(fields["Positional"])), ({}, 0))
+                self.assertRegex(said, "heard everywhere in the area; .*not from its spot, for .*Windows can't read it")
+
     def test_a_list_of_sounds_is_several_sounds(self):
         """A model wished for seagulls, waves and a horn in one sentence, and a beggar called out for all three"""
         there = {"seagulls": "gull", "waves": "surf", "horn": "horn", "bell": "bell", "door": "door", "creaking": "creak", "glasses": "clink"}
@@ -422,6 +440,11 @@ class Sounds(unittest.TestCase):
                                 ("a door, creaking in the wind", 1), ("a bell, a zither", 1), ("a bell and a horn", 1)):
                 self.assertEqual(len(ambience.several(said)), parts, said)
             self.assertEqual(ambience.several("seagulls, a zither, waves"), ["seagulls, a zither", "waves"])
+            # where it comes from is none: the example of make_sound itself, "a waterfall, heard 30 m far, next to the mill", made a turning mill as well
+            for said, parts in (("waves, heard 30 m far, next to the door", ["waves, heard 30 m far, next to the door"]), ("a bell, in the tower, a horn, at the old door", ["a bell, in the tower", "a horn, at the old door"]),
+                                ("from the tower a bell, in the yard a horn", ["from the tower a bell", "in the yard a horn"]), ("a bell, at the door seagulls calling", ["a bell", "at the door seagulls calling"]),
+                                ("near the door, a bell, behind the building, a horn", ["near the door, a bell", "behind the building, a horn"]), ("a bell, a horn, near the door", ["a bell", "a horn, near the door"])):
+                self.assertEqual(ambience.several(said), parts, said)
 
     def test_of_several_sounds_the_one_that_is_there(self):
         """Small models put a whole evening into one call"""

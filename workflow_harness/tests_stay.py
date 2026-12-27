@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
-PARTS = ("aurora_mcp/", "local_agent/", "window/", "workflow_harness/", "patchnotes/", "nwntilemaker/tools/")
+PARTS = ("aurora_mcp/", "local_agent/", "tools/", "toolset/", "window/", "workflow_harness/", "patchnotes/", "nwntilemaker/tools/")
 SELF = "workflow_harness/tests_stay.py"
 SAYS = re.compile(r"^Tests:\s*(\S.*)$", re.M | re.I)
 PAGE, COUNTED = "docs/QUALITY.md", re.compile(r"(?<=-->\n)[^<]*(?=<!-- /counted -->)")

@@ -1,5 +1,6 @@
 """Tests of tools and nature in a wish. The areas are made up, neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -51,11 +52,43 @@ class Wished(unittest.TestCase):
         self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0), ("Rusty Pickaxe", 0), ("Shovel", 0))), [("picks", THERE), ("a shovel", THERE)])
         self.assertEqual(self.states("picks and a shovel", area(("Pickaxe", 0))), [("picks", MISSING), ("a shovel", MISSING)])
 
+    def with_a_place(self, wish):
+        """Somebody else has heard the first two words as the place"""
+        words = " ".join(wish.split()[:2])
+        with mock.patch.object(demands, "HEARS", [lambda wish, so_far=(): [demands.Demand(words, "area", start=0)], wished.hears]):
+            return demands.heard(wish)
+
+    def test_what_a_list_names_and_nobody_knows_is_made(self):
+        wish = "a loft with looms, a dye vat and two spindles: ropes and a pulley"
+        self.assertEqual([(one.words, one.many) for one in self.with_a_place(wish) if one.kind == "thing"], [("looms", 2), ("a dye vat", 1), ("two spindles", 2), ("ropes", 2), ("a pulley", 1)])
+        self.assertEqual(next(one.how for one in self.with_a_place(wish) if one.kind == "thing"), 'make_thing(what="looms", area="AREA")')
+        some = demands.checked(self.with_a_place("a loft with a loom and two spindles"), area(("Oak Loom", 0), ("Spindle", 0)), ("mine",))
+        self.assertEqual([(one.words, one.state) for one in some if one.kind == "thing"], [("a loom", THERE), ("two spindles", MISSING)])
+
+    def test_what_is_no_thing_is_not_made(self):
+        for wish in ("a cellar with a story", "a yard with three entrances", "a fair with the best of all", "a tower with his books", "a den with three ways out", "a cart with a trader", "a house with a secret"):
+            self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing"], [], wish)
+
+    def test_what_they_do_is_no_thing(self):
+        """Verbs of a list were made: "one shovels coal" brought a shovel, and "tastes" and "walks" a thing of that name"""
+        for wish in ("a brewery: one shovels coal, one tastes the beer", "a mill: a man walks to and fro, and a boy shouts", "a yard: he rows the boat"):
+            self.assertEqual([one.words for one in self.with_a_place(wish) if one.kind == "thing" and re.search("shovel|taste|walk|shout|row", one.words)], [], wish)
+
     def test_what_glows_gives_light(self):
         wish = "glowing mushrooms"
         self.assertEqual(self.states(wish, area(("Mushroom", 1), ("Mushroom", 0))), [("glowing", THERE), ("mushrooms", THERE)])
         self.assertEqual(self.states(wish, area(("Mushroom", 0), ("Mushroom", 0))), [("glowing", WRONG), ("mushrooms", THERE)])
         self.assertEqual(self.states(wish, area()), [("glowing", MISSING), ("mushrooms", MISSING)])
+
+
+    def test_places_measures_and_people_in_a_list_are_no_things(self):
+        for wish in ("a hall: two breweries", "a hall: pillars twenty meters apart", "Ten nuns live there: three write, two brew beer"):
+            self.assertFalse([one.words for one in demands.heard(wish) if one.kind == "thing" and "pillar" not in one.words], wish)
+
+
+    def test_what_stands_or_lies_somewhere_is_a_thing_without_a_list_too(self):
+        for wish, things in (("On three pedestals stand a jeweled crown and a ledger.", ["three pedestals", "a jeweled crown", "a ledger"]), ("A broken staff lies there.", ["A broken staff"]), ("An army lies before the gate.", []), ("a room with a stage", ["a stage"])):
+            self.assertEqual(sorted(one.words for one in wished.hears(wish, (demands.Demand("x", "mood"),)) if one.kind == "thing"), sorted(things), wish)
 
 
 if __name__ == "__main__":

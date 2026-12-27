@@ -3,12 +3,53 @@
 
 A **hak** is a box of files: tilesets, models, pictures, tables of the game's rules. Big packs, such as CEP, are haks. You can also make your own.
 
+<div align="center">
+<img src="../../docs/images/haks_lamp.webp" alt="A tall iron street lamp with a green light beside a well on a village square" width="80%">
+</div>
+
+This lamp is in no copy of the game. It was made from one sentence, *"a tall street lamp of iron with a green light"*, and it lives in a hak called `my_lamps`, which the module now uses.
+
 ## Say it like this
 
-- *"I downloaded this pack, put it in my module."*
-- *"Why does this creature look wrong?"*
-- *"Join my two placeable tables into one."*
-- *"How did that module do its lever door? Take it over."*
+| You say | What comes out |
+|---|---|
+| *"I downloaded this pack, put it in my module."* | The pack is copied into the game's folders and added to the module |
+| *"Why does this creature look wrong?"* | What is missing, broken or hidden by another hak, by name |
+| *"Join my two placeable tables into one."* | A new hak that holds the rows of both, on top of the others |
+| *"How did that module do its lever door? Take it over."* | The lever and its script, shown first, with who made them |
+
+## What you make yourself does not fight
+
+<div align="center">
+<img src="../../docs/images/haks_altar.webp" alt="A mossy stone altar with blue runes that glow, standing on grass" width="62%">
+</div>
+
+This altar went into a second hak, after the lamp. Both haks now have `placeables.2da`, the table that says which placeables there are, and the game reads only one of them. The second was given the lamp's row as well, so both things are there. `check_haks()` notes that the table of the first hak has no effect. Here that note can be left as it is.
+
+## Two boxes that were made apart
+
+Another evening a friend hands you a hak of lamps. It was made without yours, and both have `placeables.2da`:
+
+```
+my_lamps wins over your_lamps: placeables.2da
+Tables don't add up, so rows are lost. merge_2da(...) for: placeables.2da
+```
+
+Join them, and put the result on top:
+
+```python
+merge_2da(["placeables"], "both_lamps")
+add_haks(["both_lamps"], on_top=True)
+```
+
+`merge_2da` tells you if the two used one number for two things:
+
+```
+CLASH in row 1000: my_lamps (My_Lamp) wins over your_lamps. Both use the same number
+for different things: what the other one placed looks wrong. One of them needs new numbers.
+```
+
+After it, `check_haks()` says *"both_lamps wins over my_lamps, your_lamps"*.
 
 ## Step by step
 
@@ -35,6 +76,8 @@ The answer is *"Added and saved"*. `verify_custom_content` then says whether the
 ### 3. Find the trouble
 `check_haks()` names what is missing or broken and what fights. Two tables of the same name read like this: *"my_lamps wins over your_lamps: placeables.2da. Tables don't add up, so rows are lost."*
 
+It also holds each table against the game's own. A pack from before an update of the game hides every row that came with it: *"placeables.2da ends at row 480, and the game's own at 16499"*, and `merge_2da(["placeables"], "my_merged")` puts both together. Two new rows with one name are told, and so is a row that stands where the game's next update may put something of its own.
+
 ### 4. Join them
 
 <div align="center">
@@ -44,20 +87,23 @@ The answer is *"Added and saved"*. `verify_custom_content` then says whether the
 </picture>
 </div>
 
-```python
-merge_2da(["placeables"], "both_lamps")
-add_haks(["both_lamps"], on_top=True)
-```
-
-Where both used the same row for different things, the answer says **CLASH**: one of the two needs a new row (`change_2da` with `"row": "new"`), and what was placed needs the new number.
+Where both used the same row for different things, the answer says **CLASH**, and what one of the two had placed looks wrong. It happens when two tables were changed before either hak was in the module: both take the same next number. So add your first hak with `add_haks` before you change the table for the second. The second then starts from the first and takes the number after it.
 
 ### 5. Learn from others' work
-`store("add", "Chapter1")` puts a module, hak or table into an index without opening it, `store("look", "lever opens door")` finds things by words, and `store("take", "Chapter1 > Old Mill")` brings them over with all they need. It is shown first. What others made stays theirs: before you publish your module, ask them.
+`store("add", "Chapter1")` puts a module, hak or table into an index without opening it in the toolset. Chapter1 is the game's own first chapter, and reading it takes a few seconds:
+
+```
+In the store: Chapter1, 21.4 MB: 2202 placeables, 1952 scripts, 1123 sounds, 740 creatures, 574 doors ...
+```
+
+Then ask with words. `store("look", "lever opens door")` finds levers, the script that opens the nearest door and the talk that goes with one. Each hit has a number, and `store("take", "149")` brings that lever over with its script. It is shown first, together with who made it. What others made stays theirs: before you publish your module, ask them.
 
 ## When it goes wrong
 
 - **Something is white, black or invisible.** A picture, a model or its table row is missing. `check_haks()` names it.
 - **The new row does nothing.** A higher hak has the same table and hides yours. Put yours on top, or merge.
+- **"placeables.2da is in none of them: there is nothing to merge".** No hak of the module has that table yet, for instance because what you made is only shown so far. Say yes first, or add the haks.
+- **"Not in the game's hak folder".** The hak you want to add does not exist yet, or lies somewhere else. `install_custom_content` brings it in.
 - **A pack is not in the list.** It is usually in the wrong folder: `list_custom_content` shows what is installed.
 - **Your blueprint change has no effect in the game.** A hak with the same file wins over the module. `check_haks()` says LOOK then.
 

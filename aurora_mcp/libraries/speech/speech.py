@@ -5,10 +5,12 @@ import re
 from typing import NamedTuple
 
 import casting
+import colortext
 import creatures
 import demands
 import dialogs
 import hakbox
+import portrait
 import saying
 import speaker
 import stage
@@ -16,6 +18,7 @@ import wavebox
 from module_check import load_gff, packed, variables_of, with_variables
 from shelf import bench
 
+FIRST = "AU_VOICE_FIRST"  # the first line of somebody (portrait.Portrait.kept), beside HAS: with it they sound the same for whoever goes on with the module, on any computer
 HAS, NOTE = "AU_VOICE", re.compile(r"\s*\[voice: ([\w ]+)\]")
 EVERY = r"(?:every ?(?:body|one)|all(?: of them| (?:the )?people)?|they|them)(?: (?:here|there))?"
 VERB = r"sounds?|speaks?|says?|talks?|gets?|has|have|is|are|with|shall|should|need|needs|wants?|whispers?|shouts?|mutters?|never"
@@ -33,6 +36,7 @@ class Order(NamedTuple):
     line: str     # only this line is meant
     silent: bool
     again: bool   # also where the user has a sound of their own
+    own: str = ""  # what was said about the voice, in the user's words
 
 
 class Person(NamedTuple):
@@ -73,9 +77,10 @@ def understood(sentence):
     names = [name for name in names if name]
     if len(names) == 1 and re.fullmatch(EVERY, names[0], re.I) or not names and re.search(r"\w", sentence):
         names = []
-    way = saying.way_of(tail)
-    traits, number, unknown = casting.heard(tail if not way else re.sub("|".join(pattern for pattern, _ in saying.WAYS), " ", tail, flags=re.I))
-    return Order(names, traits, number, way, next(filter(None, quoted.groups()), "") if quoted else "", silent, again), unknown
+    ways = saying.WAYS if quoted else saying.OF_ALL
+    way = saying.way_of(tail, ways)
+    traits, number, unknown = casting.heard(tail if not way else re.sub("|".join(pattern for pattern, _ in ways), " ", tail, flags=re.I))
+    return Order(names, traits, number, way, next(filter(None, quoted.groups()), "") if quoted else "", silent, again, re.sub(r"^(?:to be|be|sounds?|speaks?|talks?|is|has|gets?|should|shall|needs?)\b\s*", "", " ".join(tail.replace("~", " ").split()).strip(" .,!;:"), flags=re.I)), unknown
 
 
 # ---- who that is ---------------------------------------------------------------------------------------------------------------------------
@@ -123,12 +128,12 @@ def of(one, files):
 class Plan:
     """All that one call does, before anything is spoken"""
     def __init__(self, who, area=""):
-        self.files, self.told, self.lines, self.sounds, self.notes, self.voices, self.kept = bench.own_files(), [], [], {}, {}, {}, {}
+        self.files, self.told, self.lines, self.sounds, self.notes, self.voices, self.kept, self.likes = bench.own_files(), [], [], {}, {}, {}, {}, {}
         if not self.files:
             bench.now()  # it says that no module is open
         self.names, areas = said_so(), [name[:-4] for name in self.files if name.endswith(".are")]
         if area:
-            area = next((code for code in areas if area.lower() in (code, str(load_gff(self.files[f"{code}.are"])[0]["Name"].entries.get(0, "")).lower())), "") or self.no_area(area, areas)
+            area = next((code for code in areas if area.lower() in (code, colortext.title(load_gff(self.files[f"{code}.are"])[0]["Name"]).lower())), "") or self.no_area(area, areas)
         everybody, owners = people(self.files, area), people(self.files)
         for sentence in filter(str.strip, re.split(r"[\n;]+", who)):
             if hit := SAY.fullmatch(sentence):
@@ -139,6 +144,10 @@ class Plan:
                         self.speaks(one, Order([], [], 0, None, "", False, False), owners)
                 continue
             order, unknown = understood(sentence)
+            if unknown and speaker.now().acts and not order.line:  # it understands whatever is said about a voice. "Tired of life" is no mood then
+                unknown, order = [], order._replace(way=None)
+            else:
+                order = order._replace(own="")
             if unknown:
                 self.told.append(f"NOT KNOWN of a voice: {', '.join(unknown)}")
             those = everybody if not order.who else []
@@ -158,14 +167,14 @@ class Plan:
     def speaks(self, one, order, owners):
         """What somebody says, with their voice"""
         had, about = self.kept.get(one.code) or of(one, self.files)[0], of(one, self.files)[1]
-        kept = casting.merged(had, order.traits, order.number)
-        if order.way and not order.line:
-            self.told.append(f"{one.title}: each line {order.way.name}")
+        kept = casting.merged(had, order.traits, order.number, order.own)
         voice = fitting(one, kept, about)
+        self.likes[one.code] = voice.like
         if one.code and not order.silent:
             self.kept[one.code] = kept
         self.voices[one.title, one.talk] = "" if order.silent else casting.told(kept, voice)
         tag, wanted, theirs, hits = str(one.fields.get("Tag", "")).lower(), " ".join(order.line.lower().split()).strip(" .!?"), 0, 0
+        for_all, own = order.way if not order.line else None, 0  # own: lines that say themselves how they are meant, which counts more than what is said of all
         others = {str(other.fields.get("Tag", "")).lower() for other in owners} - {tag}
         for line in dialogs.said_in(self.files[f"{one.talk}.dlg"]):
             if line.speaker and line.speaker.lower() != tag and line.speaker.lower() in others or wanted and wanted not in line.text.lower():
@@ -178,15 +187,19 @@ class Plan:
             if order.silent:
                 self.sounds[spot] = ""
                 continue
-            note = order.way.name if order.way else (self.notes[spot] if spot in self.notes else (NOTE.search(line.note) or ["", ""])[1])
+            keeps = bool(for_all and saying.of_itself(line.text))
+            own += keeps
+            note = "" if keeps else order.way.name if order.way else (self.notes[spot] if spot in self.notes else (NOTE.search(line.note) or ["", ""])[1])
             spoken = saying.said(line.text, self.names, saying.way_of(note) if note else None)
             if spoken.lost:
                 self.told.append(f"{one.title}: {', '.join(spoken.lost)} in {line.text[:40]!r} can't be spoken, for only the game knows it. The text on the screen stays")
             if not spoken.text:
                 continue
-            name = dialogs.sound_name(one.talk, spoken.text, voice, spoken.way, speaker.now().name)
+            name = dialogs.sound_name(one.talk, spoken.text, voice, spoken.way, speaker.name_for(voice))
             self.sounds[spot], self.notes[spot] = name, note
             self.lines = [had for had in self.lines if (had.who.talk, had.number) != spot] + [Line(one, line.number, line.text, spoken, name, note, voice)]
+        if for_all:
+            self.told.append(f"{one.title}: each line {for_all.name}" + (f", but not the {own if own > 1 else 'one'} that {'say themselves how they are' if own > 1 else 'says itself how it is'} meant" if own else ""))
         if theirs:
             self.told.append(f"{one.title}: {theirs} line{'s have a sound' if theirs > 1 else ' has a sound'} of the user's own, which stays. \"... instead of their own\" replaces it")
         if not hits:
@@ -205,8 +218,10 @@ class Plan:
                 out[f"{talk}.dlg"] = dialogs.sounding(data, sounds, comments)
         for code, kept in self.kept.items():
             fields, kind = load_gff(self.files[f"{code}.utc"])
-            if variables_of(fields).get(HAS) != kept:
-                with_variables(fields, {HAS: kept})
+            first = speaker.first_lines(self.likes[code]) if speaker.now().acts else None
+            new = {HAS: kept} | ({FIRST: first.kept()} if first and first.codes else {})
+            if any(variables_of(fields).get(name) != value for name, value in new.items()):
+                with_variables(fields, new)
                 out[f"{code}.utc"] = packed(fields, kind)
         return out
 
@@ -260,16 +275,18 @@ def others(plan):
         if (key := (line.who.title, line.who.talk)) not in met:
             met.add(key)
             about = of(line.who, plan.files)[1]
-            for number in range(1, casting.MANY + 1):
+            for number in range(1, casting.MANY + 1) if not speaker.now().acts or len(met) <= 2 else ():  # each of those voices takes a while there
                 if number != line.voice.number:
                     kept = casting.merged(plan.kept.get(line.who.code, ""), [], number)
                     voice = fitting(line.who, kept, about)
-                    out.append(line._replace(voice=voice, name=dialogs.sound_name(line.who.talk, line.spoken.text, voice, line.spoken.way, speaker.now().name)))
+                    out.append(line._replace(voice=voice, name=dialogs.sound_name(line.who.talk, line.spoken.text, voice, line.spoken.way, speaker.name_for(voice))))
     return out
 
 
 def given(who, area="", hak="my_things"):
     """The tool -> what to say"""
+    if speaker.lacking():
+        return speaker.fetched()
     if not speaker.now():
         return speaker.silence()
     plan = Plan(who, area)
@@ -286,7 +303,7 @@ def given(who, area="", hak="my_things"):
     if new:
         long = sum(wavebox.seconds(wavebox.read(data)) for data in new.values())
         said.append(f"{len(new)} new in {hak}, {long:.1f} seconds, {sum(map(len, new.values())) / 1e6:.1f} MB, spoken by {speaker.now().about}")
-        said += hard(plan.lines, sounds, before)
+        said += [*hard(plan.lines, sounds, before), *filter(None, [speaker.livelier()])]
     return "\n".join([*said, *plan.told, *filter(None, [bench.brought_in(hak, new, changed)])])
 
 
@@ -314,14 +331,17 @@ def aloud(code, fields, lines):
         return {}
     who, names = Person(creatures.called(fields) or code, code, fields, code), said_so()
     voice = fitting(who, kept, str(fields.get("Comment", "")))
-    spoken = [Line(who, n, line, its, dialogs.sound_name(code, its.text, voice, its.way, one.name), "", voice) for n, line in enumerate(lines) if (its := saying.said(line, names)).text]
+    spoken = [Line(who, n, line, its, dialogs.sound_name(code, its.text, voice, its.way, speaker.name_for(voice)), "", voice) for n, line in enumerate(lines) if (its := saying.said(line, names)).text]
     sounds = sound_of(spoken)
     return {line.text: (line.name, sounds[line.name]) for line in spoken}
 
 
 def fitting(who, kept, about):
-    """The casting.Voice of a Person"""
-    return casting.voice(who.title, kept, about, int(who.fields.get("Race", 6)), int(who.fields["Gender"]) if "Gender" in who.fields else None)
+    """The casting.Voice of a Person. Who has said their first line keeps that voice, whatever else changes, until the user wants another one"""
+    voice = casting.voice(who.title, kept, about, int(who.fields.get("Race", 6)), int(who.fields["Gender"]) if "Gender" in who.fields else None)
+    if (had := portrait.read(str(variables_of(who.fields).get(FIRST, "")))) and had.of == voice.like.of:
+        return voice._replace(like=had)
+    return voice._replace(like=speaker.first_lines(voice.like))
 
 
 def loose(files):

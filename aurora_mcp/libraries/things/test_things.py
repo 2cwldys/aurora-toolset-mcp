@@ -25,6 +25,7 @@ import shapebox  # noqa: E402
 import test_smallgame  # noqa: E402
 import workshop  # noqa: E402
 import worlds  # noqa: E402
+from PIL import Image, ImageChops, ImageFilter, ImageStat  # noqa: E402
 from hakbox import Table  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
 from test_guests import hall, nobody_opened_one  # noqa: E402
@@ -60,6 +61,7 @@ class Things(base.WithToolset):
                                      ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
                 wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
                 self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
+            self.assertEqual([(wish.patterns, wish.light, wish.lit) for wish in map(maker.understood, ("a stone altar with runes that glow blue", "a stone altar with runes carved into its top with a blue glow"))], [(("runes",), "glowing blue light", ("runes",))] * 2)
             self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
             self.assertEqual(maker.understood("a barrel with loot").use, "container")
             self.assertEqual([maker.understood(s).shape for s in ("a pickaxe", "a rusty pick", "a shovel", "gold ore", "pick a nice chest")], ["pickaxe", "pickaxe", "shovel", "ore", "chest"])
@@ -74,8 +76,20 @@ class Things(base.WithToolset):
     def test_where_a_thing_is_does_not_make_it_another_one(self):
         self.assertEqual([maker.understood(text).shape for text in ("a crate that fell open near the dock", "a barrel next to a table", "a chest behind the altar", "a table near the entrance")],
                          ["open box", "barrel", "chest", "table"])
+        self.assertEqual([maker.understood(text).shape for text in ("a chest at the wall", "a lamp at the gate")], ["chest", "lantern"])  # they were a wall and a gate
         with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
             maker.understood("a fishing net hanging from a post")
+
+    def test_a_stone_lion_is_no_stone(self):
+        """It became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
+        for sentence in ("a stone lion", "a huge stone lion with golden eyes", "a stone angel at the gate"):
+            with self.assertRaisesRegex(ValueError, "No shape is known in"):
+                maker.understood(sentence)
+        for sentence, name in (("a mossy stone", "boulder"), ("a large stone with runes", "boulder"), ("a stone in the ground", "boulder"), ("a stone, 2 m high", "boulder"), ("a flat stone to sit on", "boulder"), ("a stone wall", "wall")):
+            self.assertEqual(maker.understood(sentence).shape, name, sentence)
+        for there in (True, False):  # nobody hears of a tool that isn't there
+            with mock.patch.dict(maker.shelf.SHELF, {"sculpting": None} if there else {}, clear=True):
+                self.assertEqual("sculpt('a stone lion')" in maker.unknown("a stone lion"), there)
 
     def test_what_is_written_on_a_thing(self):
         pictures, swatches, *_ = self.materials()
@@ -102,6 +116,29 @@ class Things(base.WithToolset):
             left, top, right, low = tall.letters.getbbox()
             self.assertGreater(low - top, 3 * (right - left))  # it runs upwards on what is narrow
             self.assertIsNotNone(dark)
+
+    def test_words_are_read_on_any_board_and_in_the_shade(self):
+        """Dark letters stood on a dark board: nobody could read the sign of an inn. The letters are at least four and a half times as bright (what is asked of web pages) as what is around them, or the other way round"""
+        light = lambda page, where: sum(part * (value / 255) ** 2.2 for part, value in zip((0.2126, 0.7152, 0.0722), ImageStat.Stat(page, where).mean)) + 0.05
+        relief = paintbox.Relief(1.2, 0.42, 300)
+        relief.text = "Greenhill Inn"
+        paintbox.lettered(relief, 0.25, False)
+        letters = relief.letters.crop((relief.pad, relief.pad, relief.size[0] - relief.pad, relief.size[1] - relief.pad)).resize((360, 126), Image.Resampling.BOX)
+        inside, near = letters.point(lambda v: 255 * (v > 200)), ImageChops.subtract(letters.filter(ImageFilter.MaxFilter(7)).point(lambda v: 255 * (v > 40)), letters.point(lambda v: 255 * (v > 20)))
+        for kind in ("wood", "stone", "metal", "cloth"):
+            for gray in (20, 60, 90, 95, 104, 106, 130, 160, 200, 235):
+                board = paintbox.Stuff("a board", Image.new("RGB", (32, 32), (gray, round(gray * 0.9), round(gray * 0.8))), 1.0, kind)
+                page, _ = paintbox.painted(1.2, 0.42, 300, board, ("text",), text="Greenhill Inn")
+                one, other = light(page, inside), light(page, near)
+                self.assertGreater(max(one, other) / min(one, other), 4.5, f"{kind} {gray}")
+
+    def test_a_picture_of_the_game_is_found_by_its_whole_name(self):
+        """Its line was taken for a space: game:tcn01_wood05 was looked for as tcn01"""
+        with mock.patch.object(paintbox, "opened", return_value=Image.new("RGB", (8, 8), "#806040")) as opened:
+            paintbox.made_of.cache_clear()
+            self.assertEqual(paintbox.stuff("old game:tcn01_wood05").wear, 1.7)
+            paintbox.made_of.cache_clear()
+        opened.assert_called_once_with("tcn01_wood05")
 
     def test_sentences_become_things(self):
         table = "2DA V2.0\n\n Label StrRef ModelName LightColor LightOffsetX LightOffsetY LightOffsetZ SoundAppType Static\n0 Chest 5645 PLC_A01 **** **** **** **** 1 1\n"

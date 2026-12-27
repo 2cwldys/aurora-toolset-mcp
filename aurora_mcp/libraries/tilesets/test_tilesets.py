@@ -253,13 +253,13 @@ class Tilesets(base.WithToolset):
         with mock.patch.object(tilesets, "run", run), mock.patch.object(tilesets, "node_there", lambda: "node.exe"), mock.patch.object(modelbox, "game", lambda: {"tcn01_wood04.dds": gamepictures.dds(grain)}), \
                 mock.patch.object(modelbox, "repeats", lambda name: 2.0):
             design = {"name": "X", "interior": False}
-            _, _, said = tilesets.make(design, {"art/tower.glb": str(path), "art/floor.png": str(HOME / "floor.png")})
+            _, _, said, own = tilesets.make(design, {"art/tower.glb": str(path), "art/floor.png": str(HOME / "floor.png")})
             self.assertEqual(seen["design"], design)
             self.assertEqual(self.outward(seen["art/tower.glb"]), 1)
             self.assertEqual(seen["art/tower.glb"][0].material.picture.getpixel((5, 5)), Image.open(io.BytesIO(modelbox.tga(gamepictures.read_picture(gamepictures.dds(grain), ".dds")))).convert("RGBA").getpixel((5, 5)))
             self.assertIn("art/tower.glb: Repaired: 12 triangles", said)
             self.assertFalse(Path(seen["files"]["art/tower.glb"]).exists())  # it was only for the tile maker
-            _, _, said = tilesets.make(design, {"art/tower.glb": str(path)}, repair=False)
+            _, _, said, _ = tilesets.make(design, {"art/tower.glb": str(path)}, repair=False)
             self.assertEqual((self.outward(seen["art/tower.glb"]), said), (0, "ok"))
             self.assertIsNotNone(seen["art/tower.glb"][0].material.picture)  # the game's picture comes along anyway
         self.assertTrue(tilesets.indoors({}))

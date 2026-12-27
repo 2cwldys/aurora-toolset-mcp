@@ -1,4 +1,5 @@
 """Tests of the library encounters: who comes for which words and which level, what is written into an area, and the tool itself in a small made-up game. The words are in test_ambushes.py, the script in test_waves.py"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ import test_harness as base  # noqa: E402  (first: it keeps the tests away from 
 from nwn import gff  # noqa: E402
 
 import ambushes  # noqa: E402
+import arrivals  # noqa: E402
 import demands  # noqa: E402
 import expected  # noqa: E402
 import foes  # noqa: E402
@@ -23,7 +25,7 @@ import trips  # noqa: E402
 import waves  # noqa: E402
 import whole  # noqa: E402
 import yardstick  # noqa: E402
-from module_check import load_gff, variables_of  # noqa: E402
+from module_check import load_gff, variables_of, with_variables  # noqa: E402
 
 nothing = 0xFFFFFFFF
 # (folder of the palette, name, challenge), as the game sorts them
@@ -65,6 +67,13 @@ def world():
     return test_smallgame.world().with_files(tiles | bestiary() | paper.prints("waypoint", {"nw_waypoint001": "Waypoint"}))
 
 
+def bodies():
+    """The same game, in which each of them has a body that can be drawn: that of the wolf in the last row of the small game's own table"""
+    rows = world().files["appearance.2da"].decode("latin-1").rstrip().splitlines()
+    first, _, body = rows[-1].partition(" ")
+    return world().with_files({"appearance.2da": "\n".join([*rows, *(f"{n} {body}" for n in range(int(first) + 1, 10 + len(BEASTS))), ""]).encode("latin-1")})
+
+
 def encounters_takes(pieces, area):
     where = shelf.Where({"area": area})
     where.tool = "make_person"
@@ -87,6 +96,21 @@ class Who(unittest.TestCase):
                             ("two trolls", ["2 Troll"]), ("goblin mages, two of them", ["2 Goblin Shaman"]), ("four bandits, two archers behind the rocks", ["4 Bandit", "2 Bandit Archer"])):
             self.assertEqual(self.come(words)[0], come, words)
         self.assertEqual(self.come("reinforcements when they raise the alarm", 3, ROWS[4:6])[0][0].split()[-1] in ("Bandit", "Archer"), True)  # more of those who fight there
+
+    def test_a_calling_is_one_of_their_own_people(self):
+        """The palette of the game is deeper than the small one: under "Monsters" stand goblins and satyrs, zombies and beholders. "Archers" after goblins were satyrs there, and a necromancer after zombies could be a beholder"""
+        deep = [(("Monsters", "Humanoid", "Goblin"), "Goblin", 0.25), (("Monsters", "Humanoid", "Fey"), "Satyr Archer", 4), (("Monsters", "Undead", "Zombie"), "Zombie", 1), (("Monsters", "Undead", "Skeleton"), "Skeleton Mage", 4), (("Monsters", "Aberrations"), "Beholder Mage", 15),
+                (("Monsters", "Animals", "Canine"), "Wolf", 1), (("NPCs", "Humans"), "Bandit", 0.5), (("NPCs", "Humans"), "Bandit Archer", 0.5), (("NPCs", "Humans"), "Bandit Mage", 4), (("NPCs", "Elves"), "Drow", 1), (("NPCs", "Elves"), "Elf Ranger", 4)]
+        folk = foes.Folk({}, (), yardstick.Yard(get=bestiary().get), [{"path": [*path, name], "resref": code_of(name), "tab": "Standard", "cr": cr} for path, name, cr in deep])
+        for words, come in (("four goblins, two archers", ["4 Goblin", "2 Goblin"]), ("two zombies and a necromancer", ["2 Zombie", "1 Skeleton Mage"]), ("two wolves and a mage", ["2 Wolf", "1 Bandit Mage"]), ("two bandits, two archers", ["2 Bandit", "2 Bandit Archer"]), ("two drow, two archers", ["2 Drow", "2 Drow"])):
+            bands, told = foes.gather(ambushes.read(words), folk)
+            self.assertEqual([" + ".join(f"{many} {foe.name}" for foe, many in band.some) for band in bands], come, words)
+        self.assertIn("make_person(who=\"a goblin archer with a short bow and arrows\"), then here \"make them goblin archers\".", foes.gather(ambushes.read("four goblins, two archers"), folk)[1][0])
+
+    def test_a_leader_stays_when_some_of_them_come_from_elsewhere(self):
+        """One from the left and one from the right are two, and their leader is measured by both. By one of them he was too strong, and somebody else led them"""
+        self.assertEqual(self.come("two zombies, and when all are dead their leader comes")[0], ["2 Zombie", "1 Zombie Lord"])
+        self.assertEqual(self.come("one zombie from the left and one from the right, and when all are dead their leader comes")[0], ["1 Zombie", "1 Zombie", "1 Zombie Lord"])
 
     def test_a_level_chooses_who_and_how_many(self):
         """A number that was said stays, and who comes then is as strong as the level can stand"""
@@ -139,6 +163,15 @@ class Written(unittest.TestCase):
             self.assertEqual(", ".join(f"{field} {type(value).__name__}" for field, value in sorted(one.items())), self.SHAPES[name], name)
 
 
+    def test_whoever_comes_looks_to_the_players(self):
+        """An encounter counts the way of its spawn points from the north, a waypoint from the east. Both counted from the east, so those of an encounter looked past the players"""
+        strip, west = lairs.Strip(5.0, 5.0, 0.0, ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0)), ((5.0, 5.0),), ""), (15.0, 5.0, 0.0, math.pi)  # they stand in the east of it
+        point = waves.encounter(1, foes.Foe("wolf", "Wolf", 1.0, 7, True), 1, strip, [west], 0)["SpawnPointList"][0]
+        mark = waves.waypoint("DEN", "Here", *west)
+        self.assertAlmostEqual(float(point["Orientation"]), math.pi / 2, 5)
+        self.assertEqual((round(float(mark["XOrientation"])), round(float(mark["YOrientation"]))), (-1, 0))
+
+
 class Tool(unittest.TestCase):
     """The tool in the small game, from the preview to the yes"""
     def say(self, module, what, area="Keep"):
@@ -146,6 +179,22 @@ class Tool(unittest.TestCase):
 
     def root(self, module):
         return load_gff(module.files()["keep.git"])[0]
+
+    def test_one_more_ambush_has_a_spot_of_its_own(self):
+        """Both lay where the way is narrowest, so whoever walked in had two fights at once, which nobody had asked for"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="four chambers in a row")
+            for words in ("an ambush: four goblins", "another ambush: two wolves"):
+                self.say(module, words)
+            spots = {str(one["CreatureList"][0]["ResRef"]): yardstick.spot(one) for one in self.root(module)["Encounter List"]}
+            self.assertEqual(sorted(spots), ["t_goblin", "t_wolf"])
+            self.assertGreater(math.dist(*spots.values()), 10)
+            before = self.root(module)["Encounter List"][0]
+            self.say(module, "another ambush in the second chamber: two skeletons")
+            self.say(module, "another ambush in the second chamber: one skeleton")  # who names a place gets it, however full it is
+            root = self.root(module)
+            bones = [yardstick.spot(one) for one in root["Encounter List"] if str(one["CreatureList"][0]["ResRef"]) == "t_skeleton"]
+            self.assertEqual((len(bones), math.dist(*bones) < 1, yardstick.spot(root["Encounter List"][0])), (2, True, yardstick.spot(before)))
 
     def test_an_ambush_is_shown_made_changed_and_removed(self):
         with paper.opened(world(), looks_first=True) as module:
@@ -159,6 +208,9 @@ class Tool(unittest.TestCase):
             made = self.root(module)["Encounter List"]
             self.assertEqual({str(one["CreatureList"][0]["ResRef"]): 0 for one in made}, {"t_goblin": 0, "t_wolf": 0})  # nothing that the game's encounters can't do: no trigger
             self.assertEqual(sum(int(one["MaxCreatures"]) for one in made), 6)
+            for one, point in [(one, point) for one in made for point in one["SpawnPointList"]]:
+                turn, (x, y) = float(point["Orientation"]), yardstick.spot(one)
+                self.assertGreater((x - float(point["X"])) * -math.sin(turn) + (y - float(point["Y"])) * math.cos(turn), 0)  # each of them looks to where the players walk in
             self.assertFalse(self.root(module).get("TriggerList"))
             self.assertIn(f"is a fight for level {yardstick.level_there(self.root(module), module.files())}, ", said)  # and whoever asks grade is told the same
             said = self.say(module, "only at night, and when all are dead a troll comes")
@@ -189,6 +241,22 @@ class Tool(unittest.TestCase):
             self.assertEqual([(str(one["OnOpen"]), variables_of(one)["AU_RINGS"], variables_of(one)["AU_RINGS_NEXT"]) for one in rings], [("au_ambush", "AU_AMBUSH_1 1", "my_own")])
             self.assertIn("plc_chest1 called them, and does only what it did before", self.say(module, "remove the ambush at the chest"))
             self.assertEqual({(str(one["OnOpen"]), "AU_RINGS" in variables_of(one)) for one in chests()}, {("my_own", False)})
+
+    def test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle(self):
+        """Who watches a chest came in front of the first ambush, the second one in front of that, and in the game each of both scripts would have run the other for ever"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers, a chest in the last one")
+            chest = lambda: next(one for one in self.root(module)["Placeable List"] if "AU_WATCH_1" in variables_of(one))
+            self.say(module, "when somebody opens the chest, two zombies come from both sides")
+            root = self.root(module)
+            for one in root["Placeable List"]:
+                if "AU_RINGS" in variables_of(one):
+                    one["OnOpen"] = gff.ResRef("au_react")
+                    with_variables(one, {"AU_NEXT_OPENED": "au_ambush", "AU_WATCH_1": "BAKER"})
+            module.take({"keep.git": base.as_gff(root, b"GIT ")})
+            self.say(module, "another ambush: when somebody opens the chest, a zombie comes from the entrance")
+            had = variables_of(chest())
+            self.assertEqual((str(chest()["OnOpen"]), len(str(had["AU_RINGS"]).split()), had["AU_NEXT_OPENED"], had.get("AU_RINGS_NEXT")), ("au_react", 4, "au_ambush", None))
 
     def test_of_several_chests_one_is_meant(self):
         with paper.opened(world()) as module:
@@ -255,6 +323,47 @@ class Tool(unittest.TestCase):
             self.assertRegex(self.say(module, "two wolves in the first and in the last chamber"), r"(?s)ambush 1 in room 2.*ambush 2 in room 4")
             self.assertRegex(self.say(module, "a zombie at the chest in each chamber"), r"(?s)at the chest in room 4.*NOT DONE for one of these rooms: No chest stands in room 2")
 
+    def test_who_comes_can_be_changed_and_no_second_ambush_is_made(self):
+        """ "The goblins should be wolves" made one more ambush. What is said of them is about whoever has them, wherever another ambush lies"""
+        def there():
+            return {number: [dict(some) for some in waves.came(old, kind)] for number, old in waves.ours(self.root(module)).items()}
+        kind = mock.Mock(of={row["resref"]: row for row in ROWS})
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+            self.say(module, "an ambush in the second chamber: four goblins, and when all are dead a troll comes")
+            self.say(module, "another ambush at the chest: two bandits")
+            for words, first, second in (("the goblins should be wolves", [{"Wolf": 4}, {"Troll": 1}], [{"Bandit": 2}]), ("a zombie instead of the troll", [{"Wolf": 4}, {"Zombie": 1}], [{"Bandit": 2}]), ("only one bandit", [{"Wolf": 4}, {"Zombie": 1}], [{"Bandit": 1}]),
+                                         ("two more wolves", [{"Wolf": 6}, {"Zombie": 1}], [{"Bandit": 1}])):
+                said = self.say(module, words)
+                self.assertEqual((there(), "Changed in Keep: ambush" in said), ({1: first, 2: second}, True), words)
+            self.assertRegex(self.say(module, "the wolves come from the chest"), r"Changed in Keep: ambush 1 in room \d.*\n- At once: 6 x Wolf \(1\), from the chest, ")  # though the other one lies there
+            self.assertIn("Nothing of it is different now", self.say(module, "the wolves come first"))
+            with self.assertRaisesRegex(Exception, "Nobody in an ambush of Keep is called dragons. Those who come: in ambush 1, 6 x Wolf, 1 x Zombie; in ambush 2, 1 x Bandit. Nothing was changed."):
+                self.say(module, "the dragons should be wolves")
+            self.assertEqual(there(), {1: [{"Wolf": 6}, {"Zombie": 1}], 2: [{"Bandit": 1}]})
+
+    def test_they_can_be_called_what_the_preview_calls_them(self):
+        """ "Undead" came out as skeletons and a zombie, the preview said so, and nobody called zombie was known to the ambush"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row")
+            who = lambda said: [row.partition(": ")[2].partition(", ")[0] for row in said.splitlines() if row.startswith("- ")]
+            self.assertEqual(who(self.say(module, "an ambush of six undead for level 5 in the second chamber")), ["4 x Skeleton (0.5) and 2 x Zombie (1)"])
+            self.assertEqual(who(self.say(module, "the zombies should be trolls")), ["4 x Skeleton (0.5)", "2 x Troll (5)"])
+            self.assertEqual(who(self.say(module, "remove the skeletons")), ["2 x Troll (5)"])
+
+    def test_where_they_come_from_is_said_alone(self):
+        """ "From both sides", said of an ambush that was there, looked for a thing called "both sides" and changed nothing"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")
+            self.assertRegex(self.say(module, "an ambush in the second chamber by four goblins"), r"New in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin ")
+            self.assertRegex(self.say(module, "from both sides, please"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 4 x Goblin .*, from both sides, ")
+            said = self.say(module, "two of them from behind, the others from the front")
+            self.assertRegex(said, r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 2 x Goblin .*, from the front, .*\n- With them: 2 x Goblin .*, from behind, ")
+            self.assertIn("Ahead, behind, left and right are as players see it who come from where the area begins.", said)
+            ahead, behind = [math.degrees(math.atan2(one["Y"] - part["YPosition"], one["X"] - part["XPosition"])) for part in self.root(module)["Encounter List"] for one in part["SpawnPointList"][:1]]
+            self.assertGreater(abs((ahead - behind + 180) % 360 - 180), 90, (ahead, behind))
+            self.assertRegex(self.say(module, "and when the goblins are dead a troll comes"), r"Changed in Keep: ambush 1 in room \d, .*\n- At once: 2 x Goblin .*\n- With them: 2 x Goblin .*\n- When all before them are dead: 1 x Troll ")
+
     def test_nothing_is_changed_when_something_is_missing(self):
         with paper.opened(world()) as module:
             module.call("new_area", name="Keep", tileset="Keep", rooms="two chambers")
@@ -266,6 +375,74 @@ class Tool(unittest.TestCase):
                     said = str(err)
                 self.assertIn(why, said)
                 self.assertEqual(module.files(), before)
+
+
+class Shown(unittest.TestCase):
+    """Who would come, for the preview: it is read from the area as it is saved"""
+    def words(self, root):
+        """{when they come: who}, and the spots"""
+        coming = arrivals.would_come(root)
+        told = {}
+        for code, *_, words in coming:
+            told.setdefault(words, []).append(code)
+        return told, coming
+
+    def root(self, module, *sentences):
+        module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+        for what in sentences:
+            module.call("make_encounter", area="Keep", what=what)
+        return load_gff(module.files()["keep.git"])[0]
+
+    def test_all_at_once(self):
+        with paper.opened(world()) as module:
+            root = self.root(module, "an ambush in the second chamber: four goblins, two wolves from both sides")
+            told, coming = self.words(root)
+            self.assertEqual(told, {"Ambush 1, at once": ["t_goblin"] * 4 + ["t_wolf"] * 2})
+            self.assertEqual(len({(x, y) for _, x, y, *_ in coming}), 6)
+            begins = yardstick.spot(root["Encounter List"][0])
+            for _, x, y, _, turn, _ in coming:  # each looks to where the players walk in, as it is written, see from_north
+                self.assertGreater((begins[0] - x) * -math.sin(math.radians(turn)) + (begins[1] - y) * math.cos(math.radians(turn)), 0)
+
+    def test_one_after_the_other(self):
+        with paper.opened(world()) as module:
+            root = self.root(module, "an ambush in the second chamber: three zombies, 20 seconds later two skeletons, and when all are dead a troll, only at night",
+                             "another ambush in the last chamber: when somebody opens the chest, two wolves come", "another ambush at the way in: a wolf every ten seconds, never more than three")
+            told, coming = self.words(root)
+            self.assertEqual(told, {"Ambush 1, at once, only at night": ["t_zombie"] * 3, "Ambush 1, 20 seconds later": ["t_skeleton"] * 2, "Ambush 1, when all before them are dead": ["t_troll"], "Ambush 2, when somebody opens the plc_chest1": ["t_wolf"] * 2,
+                                    "Ambush 3, at once and every 10 seconds": ["t_wolf"]})
+            marks = {(round(float(one["XPosition"]), 2), round(float(one["YPosition"]), 2)): one for one in root["WaypointList"]}
+            for code, x, y, _, turn, _ in coming:
+                near, mark = min((math.dist((x, y), at), at) for at in marks)
+                self.assertLess(near, 6 * arrivals.BEFORE, code)
+                if near < 0.1:  # they look as the waypoint does
+                    self.assertAlmostEqual(-math.sin(math.radians(turn)), float(marks[mark]["XOrientation"]), 2)
+                    self.assertAlmostEqual(math.cos(math.radians(turn)), float(marks[mark]["YOrientation"]), 2)
+            self.assertEqual(len({(round(x, 1), round(y, 1)) for _, x, y, *_ in coming}), len(coming))  # nobody stands in somebody else
+
+    def test_encounters_made_in_the_toolset(self):
+        """The game draws by lot who of the list comes, and how many: each of them is shown once, and the words say so"""
+        spots = lambda *some: gff.List([gff.Struct(2, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0), Orientation=gff.Float(turn)) for x, y, turn in some])
+        who = lambda *codes: gff.List([gff.Struct(0, ResRef=gff.ResRef(code), Appearance=gff.Int(1), CR=gff.Float(1), SingleSpawn=gff.Byte(0)) for code in codes])
+        own = lambda **more: gff.Struct(7, LocalizedName=whole.words("Goblins"), Tag=gff.CExoString("GOBS"), XPosition=gff.Float(5), YPosition=gff.Float(5), ZPosition=gff.Float(0), MaxCreatures=gff.Int(4), **more)
+        come = lambda one: arrivals.would_come(gff.Struct(nothing, **{"Encounter List": gff.List([one])}))
+        words = "Goblins, up to 4, such as"
+        self.assertEqual(come(own(CreatureList=who("NW_Goblina", "nw_wolf"), SpawnPointList=spots((1, 1, math.pi / 2)))), [("nw_goblina", 1, 1, 0, 90, words), ("nw_wolf", 1 - arrivals.BEFORE, 1, 0, 90, words)])
+        self.assertEqual([one[0] for one in come(own(CreatureList=who("nw_wolf"), SpawnPointList=spots((1, 1, 0), (2, 1, 0), (3, 1, 0))))], ["nw_wolf"] * 3)
+        self.assertEqual(come(own(CreatureList=who("nw_wolf"))), [("nw_wolf", 5, 5, 0, 0, "Goblins, up to 4, from somewhere out of sight, such as")])  # without a spawn point the game looks for one itself
+        self.assertEqual(come(own(SpawnPointList=spots((1, 1, 0)))), [])
+        off, on = own(CreatureList=who("nw_wolf"), SpawnPointList=spots((1, 1, 0)), Active=gff.Byte(0)), own(CreatureList=who("nw_troll"), SpawnPointList=spots((9, 9, 0)), Active=gff.Byte(1))
+        self.assertEqual([(one[0], one[-1]) for one in arrivals.would_come(gff.Struct(nothing, **{"Encounter List": gff.List([off, on])}))], [("nw_troll", words), ("nw_wolf", "Goblins, up to 4, switched off so far, such as")])
+        self.assertEqual(arrivals.would_come(gff.Struct(nothing)), [])
+
+    def test_the_preview_shows_them(self):
+        with paper.opened(bodies(), looks_first=True) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")
+            module.call("make_encounter", area="Keep", what="an ambush in the second chamber: four goblins")
+            scene = module.on_page()[-1]
+            self.assertEqual([words for *_, words in scene["tags"]], ["Ambush 1, at once: 4 × Goblin"])
+            self.assertIn(["Pale: not there yet", "Ambush 1, at once: 4 × Goblin"], scene["facts"])
+            self.assertEqual([(thing["is"], thing["comes"]) for thing in scene["things"] if thing.get("comes")], [(["coming", "t_goblin", ""], "Ambush 1, at once")] * 4)
+            self.assertFalse(scene.get("notes"))
 
 
 class Wished(unittest.TestCase):

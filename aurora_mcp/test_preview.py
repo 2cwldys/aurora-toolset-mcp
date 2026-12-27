@@ -4,6 +4,7 @@ import contextlib
 import functools
 import http.client
 import io
+import itertools
 import json
 import math
 import os
@@ -194,7 +195,7 @@ class Tried(unittest.TestCase):
         self.folder, self.game = self.dir / "stage", {"wall.tga": picture(), "ttr01__ref01.tga": picture(color=(200, 200, 220)), "surfacemat.2da": KINDS}
         for name in (modulus for modulus in ("stage", "walk", "plans", "tilebook", "hakbox", "jobs") if hasattr(sys.modules[modulus], "found_file")):
             self.enterContext(mock.patch.object(sys.modules[name], "found_file", self.found))
-        for cached in (walk.solid, walk.floor, walk.footprint):
+        for cached in (walk.solid, walk.floor, walk.sheet, walk.footprint):
             cached.cache_clear()
             self.addCleanup(cached.cache_clear)
         self.enterContext(mock.patch.object(scenes.Stage, "person", lambda on: "models/somebody.glb"))
@@ -240,6 +241,35 @@ class Told(Tried):
 
 
 class Models(Tried):
+    def test_a_model_that_was_changed_in_override_is_drawn_anew(self):
+        """A model is made ready once and kept by its name. Haks were asked for their date, the single files of the user were not"""
+        override = self.dir / "override"
+        override.mkdir()
+        self.enterContext(mock.patch.object(terrain, "loose_folders", lambda: [override, self.dir / "nowhere"]))
+        self.enterContext(mock.patch.dict(terrain.loose, {"seen": -9.0, "sign": ()}))
+        files, (small, large) = override / "crate.mdl", (model("crate", box("wood", (0, 0, 0), (wide, wide, 1))) for wide in (1, 3))
+
+        def drawn(data):
+            files.write_bytes(data)
+            os.utime(files, (1_000_000_000 + len(seen), 1_000_000_000 + len(seen)))
+            self.game["crate.mdl"], terrain.loose["seen"] = data, time.monotonic() - 3  # more than two seconds later
+            seen.append(self.stage().model("crate"))
+            return seen[-1]
+
+        seen, listed = [], mock.Mock()
+        self.enterContext(mock.patch.object(terrain, "game_files", listed))
+        first = drawn(small)
+        self.assertEqual(self.stage().model("crate"), first)  # nothing has changed: the kept one
+        again = listed.cache_clear.call_count
+        second = drawn(large)
+        self.assertNotEqual(first[0], second[0])
+        self.assertGreater(second[1]["size"][1][0], first[1]["size"][1][0] * 2)
+        self.assertGreater(listed.cache_clear.call_count, again)  # and a new file is found, not only a changed one
+        files.unlink()
+        terrain.loose["seen"] = time.monotonic() - 3
+        gone = terrain.loose_sign()
+        self.assertEqual([one[1] for one in gone], [0])
+
     def test_a_picture_is_laid_on_as_the_game_does(self):
         half = [0, 255] * 8
         self.game |= {"holes.tga": picture(half), "glass.tga": picture([90, 140] * 8), "metal.tga": picture([90, 140] * 8), "fire.tga": picture([90, 140] * 8), "fire.txi": b"blending additive\r\n",
@@ -360,6 +390,18 @@ class Models(Tried):
         self.assertEqual([node.name for node in modeltext.read(file).nodes if stage.is_seen(node)], ["a"])
         self.assertEqual((stage.sized(modeltext.read(file))[1], len(gamemodels.meshes(file))), ((5, 5, 1), 12))
 
+    def test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model(self):
+        """A sling of the game and the skin in it have the same name. The preview took the place of the one for that of the other and drew it a meter away: alone one saw an empty picture"""
+        skin = box("SLING", (0, 0, 0), (1, 1, 1))
+        skin.kind, skin.values["position"], skin.tables["weights"] = "skin", [3, 0, 8], [["bone", 1.0]] * len(skin.tables["verts"])
+        sling = modeltext.read(model("sling", dummy("bone", None, (0, 0, 0.5)), skin))
+        held = modeltext.read(model("body", dummy("rhand", None, (2, 0, 0))))
+        stage.joined(held, sling, "rhand")
+        for whole in (sling, held):
+            what, numbers = told(stage.exported(whole, self.pictures()))
+            [bind] = numbers(what["skins"][0]["inverseBindMatrices"])
+            self.assertEqual([round(v, 3) for v in bind[12:15]], [3, 0, 7.5])  # from its bone, wherever that is held
+
     def test_what_is_joined_moves_with_its_joint(self):
         body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))
         sword = modeltext.read(model("sword", box("blade", (0, 0, 0), (0.1, 0.1, 1))))
@@ -450,15 +492,18 @@ class Figures(Tried):
         """All boots had the same picture, and an amulet was as wide as it is tall: only one file was looked for, and nobody asked how many squares it takes"""
         page = lambda color, *box, size=(64, 128): modelbox.tga((made := Image.new("RGBA", size), made.paste(color, box))[0])
         self.game |= {"iit_boots_b_003.tga": page((200, 0, 0, 255), 0, 40, 64, 64), "iit_boots_m_004.tga": page((0, 200, 0, 255), 0, 20, 64, 44), "iit_boots_t_005.tga": page((0, 0, 200, 255), 0, 0, 64, 24),
-                      "iit_boots.tga": page((9, 9, 9, 255), 0, 0, 64, 64), "iit_neck_007.tga": page((200, 200, 0, 255), 0, 0, 32, 64, size=(64, 64)), "iit_bag.tga": page((90, 60, 0, 255), 0, 0, 64, 64, size=(64, 64))}
+                      "iit_boots.tga": page((9, 9, 9, 255), 0, 0, 64, 64), "iit_neck_007.tga": page((200, 200, 0, 255), 0, 0, 32, 64, size=(64, 64)), "iit_bag.tga": page((90, 60, 0, 255), 0, 0, 64, 64, size=(64, 64)),
+                      "icloak_m_254.tga": page((120, 0, 0, 255), 0, 0, 64, 96)}
         items = {n: {"label": label, "ItemClass": kind, "ModelType": made, "InvSlotWidth": wide, "InvSlotHeight": high, "DefaultIcon": "iIT_Bag"} for n, (label, kind, made, wide, high) in enumerate(
-            (("boots", "it_boots", "2", "2", "2"), ("amulet", "it_neck", "0", "1", "2"), ("largebox", "it_box", "0", "2", "2")))}
+            (("boots", "it_boots", "2", "2", "2"), ("amulet", "it_neck", "0", "1", "2"), ("largebox", "it_box", "0", "2", "2"), ("cloak", "cloak", "1", "2", "3")))}
         self.enterContext(mock.patch.object(wardrobe, "base_items", lambda haks=(): items))
         thing = lambda kind, **parts: {"BaseItem": gff.Int(kind)} | {name: gff.Byte(n) for name, n in parts.items()}
         boots, amulet, bag = (doll.lying(one, self.on) for one in (thing(0, ModelPart1=3, ModelPart2=4, ModelPart3=5), thing(1, ModelPart1=7), thing(2, ModelPart1=9)))
         self.assertEqual((boots.size, [boots.getpixel((30, y))[:3] for y in (10, 22, 42, 60)]), ((64, 64), [(0, 0, 200), (0, 0, 200), (0, 200, 0), (200, 0, 0)]))  # the top lies over the rest
         self.assertEqual((amulet.size, bag.getpixel((5, 5))[:3]), ((32, 64), (90, 60, 0)))  # what has no picture of its own shows that of its kind
         self.assertIsNone(doll.lying({"BaseItem": gff.Int(77)}, self.on))
+        with mock.patch.object(self.on, "row", lambda table, row: {"ICON": "254"} if (table, row) == ("cloakmodel", 17) else {}, create=True):  # every cloak of an own shape was the same dark one in all lists
+            self.assertEqual(doll.lying(thing(3, ModelPart1=17), self.on).getpixel((30, 30))[:3], (120, 0, 0))
         card = self.stage().carried(thing(1, ModelPart1=7), "Amulet").thing
         self.assertEqual((card["wide"], card["high"], (self.folder / "pictures" / card["card"]).is_file()), (0.2, 0.4, True))
 
@@ -557,6 +602,32 @@ class Scenes(Tried):
             on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
             self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
+    def test_who_is_not_there_yet_is_shown_pale(self):
+        """The page showed the place of an ambush, and nobody saw before the yes who will come out of the dark. Whoever stands there and looks sees none of them, for they aren't there"""
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), "goblin.utc": base.template("UTC ", FirstName="Goblin", Appearance_Type=gff.Word(1)), "king.utc": base.template("UTC ", FirstName="Old King", Appearance_Type=gff.Word(1))}
+        coming = [("goblin", 2, 3, 0, 90, "Ambush 1, at once"), ("goblin", 4, 3, 0, 90, "Ambush 1, at once"), ("king", 3, 4, 0.5, -30, "Ambush 1, 20 seconds later"), ("goblin", 15, 5, 0, 0, "Ambush 1, at once"), ("kraken", 15, 6, 0, 0, "Ambush 1, at once")]
+        self.enterContext(mock.patch.object(scenes, "COMES", [lambda git: coming if git.get("TriggerList") else []]))
+        on, tileset = self.stage(), terrain.Tileset(base.SET)
+        on.creature = lambda fields, name="", moves=None, start="": scenes.Piece({"model": f"models/{name}.glb", "name": name, "turn": 180, "looks": 180}, (0, 0, 0), (1, 1, 2), [], [])
+        tileset.file, tileset.title = "ttest", "Test"
+        are = {"Width": 2, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(2)])}
+        drawn = lambda git, *given, **more: self.scene(on.area("yard", "Yard", are, git, tileset, *given, **more))
+        scene = drawn({"TriggerList": [gff.Struct(1)]})
+        later = [thing for thing in scene["things"] if thing.get("comes")]
+        self.assertEqual([(thing["is"], thing["at"], thing["turn"], thing["looks"]) for thing in later], [(["coming", "goblin", ""], [2, 3, 0], 90, 90), (["coming", "goblin", ""], [4, 3, 0], 90, 90), (["coming", "king", ""], [3, 4, 0.5], -30, 330),
+                                                                                                          (["coming", "goblin", ""], [15, 5, 0], 0, 0)])
+        self.assertEqual(scene["tags"], [[3, 3, 0, "Ambush 1, at once: 2 × Goblin"], [3, 4, 0.5, "Ambush 1, 20 seconds later: Old King"], [15, 5.5, 0, "Ambush 1, at once: Goblin, kraken"]])  # those far apart have words of their own
+        self.assertEqual(scene["facts"][2:], [["Pale: not there yet", "Ambush 1, at once: 3 × Goblin, kraken"], ["", "Ambush 1, 20 seconds later: Old King"]])
+        self.assertEqual(scene["notes"], ["kraken, who would come: no creature has that name"])
+        self.assertEqual(digests.on_page(scene), ["Yard: 4 who will come", "  Goblin, Ambush 1, at once: at 2.0 3.0, looks to 90°", "  Goblin, Ambush 1, at once: at 4.0 3.0, looks to 90°", "  Old King, Ambush 1, 20 seconds later: at 3.0 4.0, looks to 330°",
+                                                  "  Goblin, Ambush 1, at once: at 15.0 5.0, looks to 0°", "  told there: kraken, who would come: no creature has that name"])
+        for other in (drawn({}), drawn({"TriggerList": [gff.Struct(1)]}, coming=False), drawn({"TriggerList": [gff.Struct(1)]}, (4, 5, 0, 90), 24)):
+            self.assertEqual(([thing for thing in other.get("things", ()) if thing.get("comes")], "tags" in other, len(other["facts"])), ([], False, 2))
+        coming[:] = [("goblin", n % 5, 5, 0, 0, "Ambush 1, at once") for n in range(scenes.CROWD + 6)] + [("king", 18, 5, 0, 0, "Ambush 1, 20 seconds later")]
+        scene = drawn({"TriggerList": [gff.Struct(1)]})  # one of the game's own areas would bring 288
+        self.assertEqual((sum("comes" in thing for thing in scene["things"]), [words for *_, words in scene["tags"]]), (scenes.CROWD, [f"Ambush 1, at once: {scenes.CROWD + 6} × Goblin"]))
+        self.assertEqual([words for _, words in scene["facts"][3:]], ["Ambush 1, 20 seconds later: Old King", "7 of them are not drawn"])
+
     def test_an_area_has_the_sky_that_a_player_sees(self):
         """The page drew none, so nobody saw before the yes what hangs over an area, or that it is black behind the last tile"""
         self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), **{f"sky_{time}.mdl": model(f"sky_{time}", box("dome", (-9, -9, 0), (9, 9, 9))) for time in ("day", "dusk", "night")}}
@@ -654,7 +725,7 @@ class Plans(Planned):
         with mock.patch.object(plans, "door_slots", lambda *_: slots):
             self.plan.place(area, [{"what": "Hut", "x": 1, "y": 1}])
         door, = self.placed(area, "Door List")
-        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, 3.14, 1, "Mill Door"))
+        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, -3.14, 1, "Mill Door"))  # half a turn: 241 of 259 such doors in two campaigns of the game have the minus
 
     def test_the_ground_of_a_turned_tile_is_as_high_as_it_looks(self):
         self.game["t.wok"] = FLOOR.format(up=2, kind=7).encode()  # its west is flat, its east goes up to 2 m and nobody walks there
@@ -713,6 +784,56 @@ class Pages(Tried):
         finally:
             line.close()
 
+    def test_a_picture_is_there_as_a_whole_or_not_at_all(self):
+        """Two pages drew the same one, and whoever read it while the second one was written got an empty file"""
+        looks = b"\xff\xd8" + b"x" * 3_000_000
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda: self.assertEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                draw()
+                shot, read = self.folder / "shots" / "one-1.jpg", []
+                pages = [threading.Thread(target=lambda: [draw() for _ in range(12)]) for _ in range(2)]
+                for page in pages:
+                    page.start()
+                while any(page.is_alive() for page in pages):
+                    with contextlib.suppress(PermissionError):  # Windows, in the moment in which one takes the place of the other
+                        read.append(len(shot.read_bytes()))
+                self.assertEqual(({*read}, [one.name for one in shot.parent.iterdir()]), ({len(looks)}, ["one-1.jpg"]))
+
+    def test_a_picture_waits_for_somebody_who_reads_it_again_and_again(self):
+        """After a hundred tries it was written over the old one, and whoever read it just then got an empty file"""
+        path, tries, put = self.folder / "one-1.jpg", [], os.replace
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"old")
+
+        def busy(new, old):
+            tries.append(path.read_bytes())
+            if len(tries) < 300:
+                raise PermissionError(13, "somebody reads it")
+            put(new, old)
+        with mock.patch.object(pageserver.os, "replace", busy):
+            pageserver.whole(path, b"new")
+        self.assertEqual((path.read_bytes(), {*tries}, len(tries), [one.name for one in self.folder.glob("*.part")]), (b"new", {b"old"}, 300, []))
+
+    def test_the_first_page_that_draws_a_scene_counts(self):
+        """The agent read its picture while a second page wrote the same one, and got nothing"""
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda scene, looks: self.assertEqual(self.ask(port, f"/{secret}/picture/{scene}", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                shown = lambda: (server.stdin.write(b'{"show": "one-1"}\n'), server.stdin.flush(), next(one for one in iter(news.readline, b"") if b'"one-1"' in one))
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+                self.addCleanup(line.close)
+                line.request("GET", f"/{secret}/news")
+                news = line.getresponse()
+                for scene, looks, stays in (("", b"", None), ("one-1", b"first", b"first"), ("one-1", b"second", b"first"), ("two-1", b"other", b"first"), ("", b"", b"first"), ("one-1", b"third", b"third")):
+                    draw(scene, looks) if scene else shown()
+                    if stays:
+                        self.assertEqual((self.folder / "shots" / "one-1.jpg").read_bytes(), stays, (scene, looks))
+                heard = [one["scene"] for one in map(json.loads, itertools.islice(lines, 4)) if one.get("picture")]
+                self.assertEqual(heard, ["one-1", "two-1", "one-1"])
+
     def test_only_who_knows_the_address_sees_anything(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -740,6 +861,14 @@ class Pages(Tried):
                                      ("https://evil.example", "DENY", "'none'"), ("http://127.0.0.1:8123 *", "DENY", "'none'"), ("*", "DENY", "'none'"), ("http://127.0.0.1:1; script-src *", "DENY", "'none'")):
                 with self.subTest(command[-1][-12:], frame=frame), self.running(command, PREVIEW_FRAME=frame) as (server, url, lines):
                     self.assertEqual(self.front(url)[1:], (kept, who))
+            with self.subTest("one that was opened later", command=command[-1][-12:]), self.running(command) as (server, url, lines):
+                for frame, who in (("https://evil.example", "'none'"), ("http://127.0.0.1:8123", "http://127.0.0.1:8123"), ("http://127.0.0.1:1; script-src *", "http://127.0.0.1:8123")):
+                    server.stdin.write(json.dumps({"frame": frame}).encode() + b"\n")
+                    server.stdin.flush()
+                    until = time.monotonic() + (10 if frame.endswith("8123") else 0.3)
+                    while self.front(url)[2] != who and time.monotonic() < until:
+                        time.sleep(0.02)
+                    self.assertEqual(self.front(url)[1:], ("DENY" if who == "'none'" else None, who))
 
     def test_the_page_may_lie_in_another_folder(self):
         other = self.dir / "other_page"
@@ -788,7 +917,7 @@ class Pages(Tried):
 
     def test_in_a_frame_the_window_has_title_and_line(self):
         page = HERE / "page"
-        self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window\) document\.documentElement\.classList\.add\('framed'\);""")
+        self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window && location\.hash !== '#whole'\) document\.documentElement\.classList\.add\('framed'\);""")
         self.assertIn(".framed :is(#say, #title, #said) { display: none; }", (page / "look.css").read_text("utf-8"))
         script = (page / "page.js").read_text("utf-8")  # what covers a third of the picture there waits behind a button, and nowhere else
         self.assertEqual(re.findall(r"^if \((.*?)\) fold\(true\);$", script, re.M), ["document.documentElement.classList.contains('framed')"])
@@ -863,6 +992,28 @@ class Pages(Tried):
                 last = opens()
                 tells({"show": "two"})
                 self.assertEqual([last(), last()], [{"show": "one-1"}, {"show": "two"}])
+                on, off = ([{"name": "lamp help", "title": "Lamp help", "on": state, "about": "Lamps come along."}] for state in (True, False))
+                tells({"switches": off})  # what the user can turn on is always in sight, also on a page that opens later, and as it stands by then
+                tells({"switches": on})
+                self.assertEqual([last(), last(), opens()()], [{"switches": off}, {"switches": on}, {"show": "two"}])
+                newest = opens()
+                self.assertEqual([newest(), newest()], [{"show": "two"}, {"switches": on}])
+
+    def test_a_page_that_nobody_sees_is_told_all_and_counts_for_nothing(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                heard = []
+                for how, pages in (("?unseen", 0), ("", 1)):
+                    line = self.enterContext(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news{how}")
+                    heard.append(line.getresponse())
+                    self.assertEqual(json.loads(next(lines)), {"pages": pages}, how)
+                    if how:
+                        self.assertEqual(json.loads(next(lines)), {"came": True})  # so it is only slow, if its picture takes long
+                server.stdin.write(b'{"show": "one-1"}\n')
+                server.stdin.flush()
+                self.assertEqual([json.loads(news.readline()[6:]) for news in heard], [{"show": "one-1"}] * 2)
 
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
@@ -893,17 +1044,20 @@ class Pages(Tried):
                 self.assertEqual(server.wait(120), 0)
                 line.close()
 
-    def reader(self, url, draws=True, says=None):
+    UNSEEN = staticmethod(lambda code=None, **more: mock.Mock(**{"poll.return_value": code}, **more))  # stands for a browser without a window that runs, or that has ended with a code
+
+    def reader(self, url, draws=True, says=None, waits=0):
         """Acts as an open page: draws what it shall show"""
-        port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+        port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
 
         def read():
             line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
-                line.request("GET", f"/{secret}/news")
+                line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
                 while text := news.readline():
                     if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
+                        time.sleep(waits)
                         place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
                         self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
                         if says:
@@ -932,7 +1086,7 @@ class Pages(Tried):
 
     def test_it_does_not_open_over_a_game(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or mock.Mock())
+        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or self.UNSEEN())
         with mock.patch.object(browser, "in_the_way", lambda: "a game is running"), mock.patch.object(browser, "hidden", hidden):
             shot, said = page.show("a-1")
         self.assertEqual(shot.read_bytes(), b"drawn a-1")
@@ -941,14 +1095,83 @@ class Pages(Tried):
 
     def test_an_unseen_browser_that_never_came_is_started_again(self):
         page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
-        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or mock.Mock()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN()
         with mock.patch.object(browser, "hidden", hidden):
             self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
 
+    def test_the_next_one_starts_once_the_one_before_it_is_gone(self):
+        """That still had their folder for a moment. The next one ended at once for it, and its picture was waited for in vain: three of twenty"""
+        page, did = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        hidden = lambda url, folder, gently: did.append("starts") or self.reader(url) or self.UNSEEN(kill=lambda: did.append("ends"), wait=lambda seconds: did.append("is gone"))
+        with mock.patch.object(browser, "hidden", hidden):
+            for name in ("a-1", "a-2"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual(did, ["starts", "ends", "is gone"] * 2)
+
+    def test_nobody_waits_for_a_browser_that_has_ended(self):
+        page, came, begun = self.browser(opens=lambda url: self.fail("it opened a window")), [], time.time()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN(21 if len(came) == 1 else None)
+        with mock.patch.object(browser, "hidden", hidden):
+            self.assertEqual(page.show("a-1", 60, how="address")[0].read_bytes(), b"drawn a-1")
+        self.assertEqual(len(came), 2)
+        self.assertLess(time.time() - begun, 40)
+
+    def test_a_browser_that_runs_and_never_comes_makes_room_for_another(self):
+        """It was waited for until the time was over, and the picture was missing. One that came and draws slowly keeps its time"""
+        page, came, ended = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
+
+        def hidden(url, folder, gently):
+            came.append(url)
+            if len(came) > 1:
+                self.reader(url)
+            return self.UNSEEN(kill=lambda n=len(came): ended.append(n))
+        with mock.patch.object(browser, "hidden", hidden), mock.patch.object(browser, "COMING", 2):
+            self.assertEqual(page.show("a-1", 60, how="off")[0].read_bytes(), b"drawn a-1")
+            self.assertEqual((len(came), ended), (2, [1, 2]))
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url, waits=4) or self.UNSEEN()), mock.patch.object(browser, "COMING", 2):
+            self.assertEqual(page.show("a-2", 60, how="off")[0].read_bytes(), b"drawn a-2")
+        self.assertEqual(len(came), 3)
+
+    def test_a_page_that_is_closed_meanwhile_is_not_waited_for(self):
+        """It was still open when the picture was asked for, so nobody else drew it"""
+        page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        page.start()
+        line, begun = http.client.HTTPConnection(page.url.split("/")[2], timeout=60), time.time()
+        line.request("GET", f"/{page.url.split('/')[3]}/news")
+        news = line.getresponse()
+        while not page.pages and time.time() < begun + 20:
+            time.sleep(0.02)
+        self.assertEqual(page.pages, 1)
+        threading.Timer(0.5, lambda: (news.close(), line.close())).start()
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
+            self.assertEqual(page.show("a-1", 60)[0].read_bytes(), b"drawn a-1")
+        self.assertEqual((came, page.pages), ([f"{page.url}?unseen"], 0))
+        self.assertLess(time.time() - begun, 40)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows keeps a file that somebody has open")
+    def test_two_browsers_never_have_the_same_folder(self):
+        """Two agents of one user draw at the same moment"""
+        own = self.folder / "hidden"
+        own.mkdir(parents=True)
+        self.assertEqual(browser.free(self.folder), own)
+        with open(own / "lockfile", "wb"):  # so Chrome and Edge do it while they run
+            self.assertEqual(browser.free(self.folder).name, "hidden_2")
+        self.assertEqual(browser.free(self.folder), own)
+
+    def test_a_browser_that_nobody_sees_is_no_open_page(self):
+        """Its line stays for some seconds after it was ended. While that counted as an open page no new browser was started, so each third picture was waited for in vain"""
+        page, came, counted = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
+        hears = page.hears
+        page.hears = lambda what, ready: counted.append(what.get("pages", 0)) or hears(what, ready)
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
+            for name in ("a-1", "a-2", "a-3"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual((came, set(counted), page.is_open), ([f"{page.url}?unseen"] * 3, {0}, False))
+
     def test_it_can_stay_closed(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or mock.Mock()):
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or self.UNSEEN()):
             self.assertEqual(page.show("a-1", how="off")[1], "")
         page.close()
         with mock.patch.object(browser, "hidden", lambda *_, **__: None):
@@ -1070,6 +1293,15 @@ class Pages(Tried):
             with self.assertRaises(PermissionError):
                 stage.keep(self.dir / "two.json", "c")
         self.assertEqual([file.name for file in self.dir.glob("*.json*")], ["one.json"])
+
+    def test_a_file_that_windows_refuses_for_a_moment_is_read_a_moment_later(self):
+        path, refused = self.dir / "one.json", PermissionError(13, "Permission denied")
+        self.assertEqual(stage.kept(path), "")
+        path.write_text("{}")
+        with mock.patch.object(Path, "read_text", side_effect=[refused, refused, "{}"]), mock.patch.object(stage.time, "sleep"):
+            self.assertEqual(stage.kept(path), "{}")
+        with mock.patch.object(Path, "read_text", side_effect=refused), mock.patch.object(stage.time, "sleep"), self.assertRaises(PermissionError):
+            stage.kept(path)
 
     def test_old_scenes_go_with_all_that_only_they_need(self):
         for name in ("scenes", "models", "pictures", "shots", "things"):
@@ -1195,10 +1427,13 @@ class Pages(Tried):
             const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
             const [{{ eye: [x, y] }}] = eyes(there, floor);
             const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle])); }})"""
+            const later = standing([{{ is: ['coming', 'orc', ''], name: 'Orc', at: [25, 45, 0], looks: 90 }}, {{ is: ['creature', 'elf', ''], name: 'Elf', at: [15, 45, 0], looks: 90 }}], [[0.4, 2], [0.4, 1.8]], {json.dumps(tiles)});
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes(standing(undefined, [], {json.dumps(tiles)}), floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
+                later.map((one) => one[3] / later[1][3]), later[0][4]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
-        many, best, bare, lit, past, candle = json.loads(got.stdout)
+        many, best, bare, lit, past, candle, worth, looks = json.loads(got.stdout)
+        self.assertEqual((worth, looks), ([0.5, 1], 90))  # who comes later is seen from the front, too, but whoever stands there counts more
         self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
         x, y, up = best["eye"]
         self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
@@ -1210,6 +1445,33 @@ class Pages(Tried):
         self.assertLess(aside(best["eye"]), 0.01)
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_night_can_be_read_from_above(self):
+        """A village at "rainy, night" has no light from all sides, so whoever looked at it from above saw a black plate"""
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ moonlit }}) => console.log(JSON.stringify(
+            [[[0, 0, 0], [0.5, 0.5, 0.5]], [[0.2, 0.2, 0.4], [1, 1, 1]], [[0.8, 0.8, 0.8], [0, 0, 0]]].map((one) => moonlit(...one)))))"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        night, day, bright = json.loads(got.stdout)
+        self.assertTrue(night[2] > night[1] > night[0] > 0.2, night)  # blue
+        self.assertEqual((day, bright), ([0.2, 0.2, 0.4], [0.8, 0.8, 0.8]))  # nothing is lent to a day, nor to who has enough
+        self.assertIn("!this.misted && !base.torch) this.around.color.setRGB(...moonlit(", (HERE / "page" / "world.js").read_text("utf-8"))  # who walks in it has it as dark as it is, and with a torch, too
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):
+        """There and back, 1.75 meters a second, with a second of rest at each station"""
+        text = (HERE / "page" / "routes.js").read_text("utf-8")
+        own = "".join(re.search(rf"(?ms)^  {name}\([a-z, ]*\) \{{.*?^  \}}\r?\n", text)[0] for name in ("walker", "update"))
+        numbers = re.search(r"(?m)^const \[PACE, WAITS\] = .*?;", text)[0]
+        asks = f"""class Spot {{ constructor(x, y, z) {{ Object.assign(this, {{ x, y, z }}); }} clone() {{ return new Spot(this.x, this.y, this.z); }} distanceTo(other) {{ return Math.hypot(this.x - other.x, this.z - other.z); }}
+                lerp(other, part) {{ this.x += (other.x - this.x) * part; return this; }} }}
+            const [THREE, PALE, spot] = [{{ SphereGeometry: class {{}} }}, '', ([x, y, z]) => new Spot(x, z, -y)]; {numbers}
+            const one = new (class {{ {own} put() {{ const mark = {{ position: {{ set: (x) => {{ mark.x = x; }} }} }}; return mark; }} }})();
+            one.walkers = [one.walker([[[0, 0, 0], [7, 0, 0]], [[7, 0, 0], [10.5, 0, 0]]], '')];
+            console.log(JSON.stringify([0, 0.5, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1].map((step) => {{ one.update(step); return Math.round(one.walkers[0].marks[0].x * 100) / 100; }})));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [0, 0, 3.5, 7, 7, 8.75, 10.5, 10.5, 8.75, 7, 7, 3.5, 0, 0]))
 
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
@@ -1482,6 +1744,15 @@ class Flags(Tried):
         self.assertEqual(self.read(area="", what="a guard at tag 1")["what"], "a guard at 17.2, 4.1")
         self.assertEqual(self.read(what="tag 1", values={"Facing": "east"})["what"], "hall > RUG at 18, 5")
 
+    def test_a_tag_on_who_is_not_there_yet_is_that_spot(self):
+        """No tool finds somebody who only comes later, but the ground where they will be is there"""
+        troll = {"model": "t", "name": "Troll", "at": [18, 5, 0], "is": ["coming", "nw_troll", ""], "looks": 180, "comes": "Ambush 1, when all before them are dead"}
+        self.kept(self.HALL | {"things": [*self.HALL["things"], troll], "flags": [flag(1, (18.2, 5.1, 1.9), thing=4, words="stronger"), flag(2, (17.5, 5, 0))]})
+        self.assertEqual([self.read(people, area="hall", next_to="tag 1")["next_to"] for people in (False, True)], ["18, 5"] * 2)
+        said, ground = flags.told(flags.found(self.stage)[0])
+        self.assertRegex(said, r'^Tag 1, the user wrote "stronger": .*Troll \(nw_troll\), who isn\'t there yet: Ambush 1, when all before them are dead, 1\.90 m up\. Shown in room \d.* at 18\.0, 5\.0 m\. No tool finds anybody there: change what brings them\.$')
+        self.assertNotIn("Troll", ground)
+
     def test_a_building_goes_by_tiles(self):
         self.assertEqual(self.read(area="hall", things=[{"what": "Hut", "next_to": "tag 5", "turns": 1}])["things"], [{"what": "Hut", "turns": 1, "x": 2, "y": 0}])  # a building stands on whole tiles
 
@@ -1605,11 +1876,11 @@ class Tools(Tried):
     def test_the_first_line_names_the_hak_that_was_written(self):
         self.assertEqual([aurora_mcp.goes_into([step]) for step in (["make_person", {"hak": "Mine.hak"}], ["make_person", {}], ["make_rule", {}], ["new_area", {}], ["make_item", {}])], [["mine"], ["my_things"], ["my_things"], [], []])
         make = lambda what, hak, **_: aurora_mcp.brought_in(hak, {"b.mdl": b"2"}) and "Made the box"
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(aurora_mcp, "where_it_is", lambda: "zz.mod"), mock.patch.object(
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(
                 aurora_mcp, "follow_along", lambda _: None), mock.patch.object(hakbox, "write", lambda hak, *_, **__: (self.dir / f"{hak}.hak", True)):
             for number in (1, 2):
                 self.recipes.add(number, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
-                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
+                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz_own.hak, and no module has it yet: say which one shall have it."])
 
     def test_nothing_is_written_while_it_is_only_tried(self):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}

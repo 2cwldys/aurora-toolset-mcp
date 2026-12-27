@@ -1,4 +1,6 @@
 """What the engine asks this library: which rooms belong into a new place, what lies behind a door, and furniture for the rooms of an area. The knowledge stands in insides.py, rooms.py and interiors.py"""
+import contextlib
+import math
 import re
 
 import furniture
@@ -14,6 +16,15 @@ from module_check import load_gff
 from nwn import gff
 from rooms import SQUARE
 from terrain import TILE
+
+
+def space(work, name, kind, rooms, width, height):
+    """How many tiles a side the rooms of an inside need. One of the game is as large as they are, one from a hak has its usual size if they fit into it"""
+    if not insides.roofed(kind):
+        with contextlib.suppress(ValueError):
+            work.tried(name, kind, width, height, [{"do": "rooms", "what": rooms}])
+            return max(width, height)
+    return work.roomy(name, kind, rooms)
 
 
 def left_open(work, name, tileset, width, height, rooms, mood):
@@ -32,10 +43,13 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         rooms, width, height = usual, width or wide, height or deep
     elif not (width and height):
         words = f"{name} {rooms} {mood}"
+        under = insides.roofed(kind) or bool(getattr(work.set(kind), "interior", False))  # the list knows only those of the game, and a hak brings its own castles
         sized = lambda words: next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 0)
         side = sized(words) or not insides.roofed(kind) and sized(world.size()) or 12
         side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
-        side = work.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
+        if not under and len([part for part in re.split(r",|\band\b", rooms) if part.strip()]) > 3 and not SQUARE.search(words.lower()):  # an inn, a cave, a road and a river need open ground
+            side, rooms = max(side, 16 if not sized(words) else 0), rooms if re.search(r"\b(?:clearings?|meadows?|glades?)\b", rooms, re.I) or kind in ("tcn01", "tno01") else f"a large clearing, {rooms}"
+        side = space(work, name, kind, rooms, width or side, height or side) if rooms and under else side
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
     return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
@@ -80,20 +94,23 @@ def furnished(plan, area, goal):
     """Furniture into the rooms of a plan, each in the way its words ask for. Ready-made ones have their own. -> [what is told about each]"""
     name, mood, kept, store = plan.shown(area), goal.mood or "", plan.drv.check.kept, furniture.Store(plan.haks(), plan.drv.check.kept)
     recipes = interiors.recipes(goal, name)
-    recipes |= {n: False for n, kind in goal.kinds.items() if kind.asks and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
-    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes)))
+    asks, none = interiors.shared_out(goal, recipes, name)
+    recipes |= {n: False for n, those in asks.items() if those and n not in recipes}  # nothing but what was named: the room is ready-made, or shall stay empty else
+    grown = {n for n, those in asks.items() if recipes.get(n) is False and not goal.set.interior and all(role in interiors.LYING for role, *_ in those)}  # rocks lie among the bushes that the ground has
+    plan.bared(area, goal, set().union(*(goal.rooms[n] for n in recipes.keys() - grown)))
     if not recipes:
         return []
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
     ground, out = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), []
     for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
-        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.for_all(goal)} {mood}", store, first or None, asks=goal.kinds[n].asks, recipe=recipe):
+        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
             left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)
             what = f"is furnished as {placed.article(made.kind)}, {made.style}" if recipe else "has what was named for it"
-            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
+            own = f", with seats at {placed.counted('table', made.own)} of the tileset" if made.own else ""
+            out.append(f"Room {n} {what}: {placed.in_words(made.new) or 'nothing'}{own}" + (f". NO ROOM was left for {left}" if left else "") + f". Spots: {placed.spots(made)}")
     return out
 
 
@@ -119,10 +136,32 @@ def stands(plan, area, data, n, code, many, lies=""):
     return [(one["x"], one["y"], (one["turn"] + 180) % 360) for one in new], placed.written(data, new, store) if new else data
 
 
+def in_rooms(words, meant):
+    """"A bed in the first chamber, a chest in the corner of the last one" -> [("a bed", "room 1"), ("a chest", "in the corner of room 5")], or [] if no room is named. meant: see roomsense.meant"""
+    said, those = roomsense.numbered(words, meant)
+    if not those and not re.search(r"\broom \d", said):
+        return []
+    if lost := next((name for name, its in those.items() if not its), ""):  # the one who looks for it says that it isn't there
+        return [(words.replace(name, "", 1), name) for name in [lost]]
+    out = []
+    for part in re.split(r"(?<=\d)\s*(?:[,;]\s*(?:and\s+)?|\band\s+)(?=[^\W\d])", said):
+        if not (hit := re.search(rf"(?P<lies>\s*\b(?:in|inside|into|within|at|on|along|by|near|against)\s+(?:(?!\b(?:in|at|on|along|by|near|against)\s)[^,.;])*?)?(?P<room>\broom \d+(?:[+&]\d+)*)", part)):
+            return []
+        lies = (hit["lies"] or "").strip()
+        out.append((f"{part[:hit.start()]}{part[hit.end():]}".strip(), hit["room"] if re.fullmatch(r"(?:in|inside|into|within|at)?", lies) else f"{lies} {hit['room']}"))
+    return out
+
+
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
+    if not where and len(those := in_rooms(words, plan.room_meant(area))) > 1:
+        return [line for what, room in those for line in fitted_out(plan, area, what, room, anew)]
+    words, where = those[0] if not where and those else (words, where)
     recipe, asks, lost = interiors.wished(words, plan.blueprints("placeable"))
+    if not recipe and not asks and (name := roomsense.name_in(words)) and where and (n := plan.room_called(area, where)[0]):  # nobody knows what stands in "the hall of the chief", but one of the rooms may be it
+        plan.name_room(area, n, name)
+        return [f"Room {n} is called {name!r} now, so whoever is wanted \"in the {name}\" gets there. Say what shall stand in it, such as \"a throne and two braziers\", or what kind of room it is"]
     if not recipe and not asks:
         raise ValueError(f"No furniture and no kind of room is known in {words!r}. Say it such as \"a kitchen\", \"two bookcases and a desk in the corner\". Names in the palette work, too: find_blueprints. "
                          f"make_thing makes what nobody has. Nothing was changed.")
@@ -145,12 +184,22 @@ def fitted_out(plan, area, words, where="", anew=False):
 
 
 def into_room(plan, area, words, where, anew, recipe, asks, lost):
+    """One room of those above. It gets the name in these words if it has none, or if all in it is new"""
     kept = plan.drv.check.kept
     store, goal, name = furniture.Store(plan.haks(), kept), plan.land(area), plan.shown(area)
     n, tiles, near = plan.room_called(area, where, recipe, anew)
     there = placed.standing(kept[f"{area}.git"], walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), store)[0]
     inside = lambda x, y, tiles: (int(x // TILE), int(y // TILE)) in tiles
-    out, those = [], [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
+    if not goal.set.interior:  # nobody puts vases on a lawn
+        asks = [("flower bed" if role == "flowers" and not its else role, many, its) for role, many, its in asks]
+    along = []
+    if not where and not recipe and asks and all(role in interiors.ON_TOP for role, many, _ in asks if many):  # food, wine and candles stand on a table, wherever it is
+        tables = [thing for thing in there if thing.piece.top and not thing.up and thing.role in interiors.TOPS]
+        if tables and not any(inside(thing.x, thing.y, tiles) for thing in tables):
+            n, tiles, _ = plan.room_called(area, f"{tables[-1].x}, {tables[-1].y}")
+        elif not tables:
+            asks, along = [("table", 1, ""), *asks], ["No table was there, so one came along"]
+    out, those = along, [thing for thing in there if not recipe and interiors.near_it(thing, asks)]
     if those and not any(inside(thing.x, thing.y, tiles) for thing in those):  # "two statues beside the throne": in the room where the throne is, whatever number was given
         n, tiles, near = plan.room_called(area, f"{those[0].x}, {those[0].y}")
         out += [f"In room {n}, for there is the {those[0].role}"] * bool(where)
@@ -169,17 +218,21 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost):
     doors = [spot_of(door)[:2] for door in load_gff(kept[f"{area}.git"])[0].get("Door List", [])]
     ground = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks())
     there, busy = placed.standing(kept[f"{area}.git"], ground, store)
-    made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy)
+    made = interiors.furnish(ground, tiles, doors, words, name, "", store, near, asks=asks, recipe=recipe or False, there=there, busy=busy, at=None if recipe else near)
     if not made:
-        raise ValueError(f"There is too little open floor in room {n} of {name}. Nothing was changed.")
+        raise ValueError(f"There is too little open floor {f'in room {n}' if n else 'around that spot'} of {name}. Nothing was changed.")
     if not made.new:
         if have := made.had or [thing for thing in there if made.room.cell(thing.x, thing.y) in made.room.high and thing.role in {role for role, *_ in made.missing}]:
             return [f"OK, nothing to do: room {n} of {name} has that already, {', '.join(f'{thing.role} at {thing.x:.1f}, {thing.y:.1f}' for thing in have[:4])}. Nothing was changed; anew=true furnishes it afresh."]
         raise ValueError(f"No room is left in room {n} of {name} for {', '.join(role.partition('=')[0] for role, *_ in made.missing) or words}, for the ways to the doors, an altar and a throne stay free. Take another room, or anew=true: it takes away ALL that stands there. Nothing was changed.")
     plan.layouts[area, n] = made
     kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store, made.gone)
+    if recipe and n and (called := roomsense.name_in(words)) and (anew or n not in getattr(plan.as_told(area), "names", {})):
+        plan.name_room(area, n, called)
     middle = tuple((sum(v) / len(tiles) + 0.5) * TILE for v in zip(*tiles))
     out.insert(0, f"OK, saved: {f'room {n} of ' if n else ''}{name}, middle at x {middle[0]:.0f}, y {middle[1]:.0f}, has {'now' if anew else 'more'}, {made.style}: {placed.in_words(made.new)}. Spots: {placed.spots(made)}")
+    if near and not recipe and (far := min(math.dist((thing.x, thing.y), near) for thing in made.new)) > 2.5:
+        out.append(f"NO ROOM right at {near[0]:g}, {near[1]:g}: it stands {far:.0f} m from there")
     if made.gone:
         out.append(f"Made way for it: {placed.in_words(made.gone)}")
     if made.missing:

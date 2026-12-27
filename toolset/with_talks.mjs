@@ -1,0 +1,111 @@
+// A conversation by hand: begun with its first line, typed on line by line, moved, copied, led on, taken away and played through, with the buttons and with the keys. In a real browser without a window,
+// see test_by_hand.py
+import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { atHand } from './at_hand.mjs';
+
+const url = process.argv[5];
+
+drive(async ({ call, run, shot }) => {
+  const { until, calm, worked, press, begin } = atHand({ call, run, shot }, 'with_talks');
+  const lines = () => run("return [...document.querySelectorAll('#read .line')].map((one) => [one.dataset.way, one.querySelector('span').innerText, ...[...one.querySelectorAll('.notes > *')].map((note) => note.innerText)].join(' | '))");
+  const state = async () => ({ lines: await lines(), at: await run("return document.documentElement.dataset.shown"), undo: await run("return $('undo').disabled ? '' : $('undo').title"),
+    told: await run("return $('notice').classList.contains('on') ? $('notice').textContent : ''") });
+  const button = (words) => run(`const one = [...document.querySelectorAll('#read .acts button')].find((one) => one.innerText === '${words}'); if (!one) throw new Error('no button ${words}'); one.click()`);
+  const keys = async (key, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, modifiers }); };
+  const choose = async (way) => {
+    await run(`document.querySelector('#read [data-way="${way}"] span').click()`);
+    await until(`document.documentElement.dataset.shown.endsWith('/${way}') && document.querySelector('#right h2')?.innerText === 'Line ${way}'`);
+    await calm();
+  };
+  /** Types a new line where the page has opened one, and Enter makes it */
+  const say = async (words) => {
+    await until("document.activeElement?.closest('.line.new')");
+    await call('Input.insertText', { text: words });
+    await worked(() => run("document.activeElement.closest('form').requestSubmit()"));
+  };
+  const out = {};
+
+  await begin(url);
+  await run(`document.querySelector('#tree [data-key="in:hall/creature"]').click()`);
+  await run(`document.querySelector('#tree [data-key="thing:hall/creature/0"]').click()`);
+  await calm();
+  await run(`document.querySelector('#tree [data-key="talks"] .add').click()`);
+  await until("$('ask').open && document.querySelector('#ask [name=text]')");
+  out.asked = await run("return [...document.querySelectorAll('#ask [name]')].map((one) => one.value)");
+  await run("document.querySelector('#ask [name=name]').value = 'The bed'; document.querySelector('#ask [name=text]').value = 'Welcome! A bed?'");
+  await worked(() => run("document.querySelector('#ask .first').click()"));
+  await until("document.documentElement.dataset.shown === 'talk:the_bed.dlg'");
+  await calm();
+  out.begun = await state();
+
+  await choose('1');
+  await button('Add an answer');
+  await say('Yes.');
+  out.answer = await state();
+  await keys('Insert'); // the new one is chosen, so the next goes below it
+  await say('Sleep well.');
+  await run("$('read').focus()");
+  await keys('ArrowUp');
+  await until("document.documentElement.dataset.shown.endsWith('/1.1')");
+  await calm();
+  await keys('Insert', 8);
+  await say('No.');
+  out.typed = await state();
+  await shot('with_talks_lines');
+
+  await worked(() => button('Up'));
+  out.up = await state();
+  await choose('1.2');
+  await run("$('read').focus()");
+  await keys('c', 2);
+  await choose('1.1');
+  await worked(() => keys('v', 2)); // beside it, for both are of the player
+  out.copied = await state();
+  await worked(() => keys('Delete'));
+  out.less = await state();
+  await choose('1.2.1');
+  out.link = await run("return [...document.querySelectorAll('#read .acts button')].map((one) => one.innerText)");
+  out.far = await run(`const bar = document.querySelector('#read .acts'), play = [...bar.children].at(-1), off = []; // however wide the window is, and wherever the row breaks
+    for (let width = 300; width < 900; width += 20) { bar.style.width = width + 'px'; off.push(Math.round(bar.getBoundingClientRect().right - play.getBoundingClientRect().right)); }
+    bar.style.width = ''; return [play.innerText, ...new Set(off)]`);
+  await button('Copy');
+  await choose('1.1');
+  await worked(() => button('Paste as link'));
+  out.linked = await state();
+  await choose('1.1.1');
+  out.only = await run("return [[...document.querySelectorAll('#right .tabs button')].map((one) => one.innerText), document.querySelector('#right .word')?.innerText]");
+
+  await choose('1.2.1');
+  await run("const box = document.querySelector('#right [data-label=Text]'); box.focus(); box.value = '<gold>Sleep</gold> well!'");
+  await worked(() => run("document.activeElement.blur()"));
+  out.words = { ...await state(), color: await run("return getComputedStyle(document.querySelector('#read [data-way=\"1.2.1\"] .colored')).color") };
+
+  await run("$('read').focus()");
+  await choose('1');
+  await button('Play');
+  const stage = () => run("return [...document.querySelectorAll('#read .play > *:not(ol), #read .play li')].map((one) => one.innerText)");
+  out.play = [await stage()];
+  await shot('with_talks_play');
+  await keys('1');
+  out.play.push(await stage());
+  await keys('Escape');
+  await until("document.querySelector('#read .talk')");
+  await calm();
+  out.after = await state();
+
+  await run(`document.querySelector('#tree [data-key="talk:the_bed.dlg"]').click()`);
+  await until("document.querySelector('#right h2')?.innerText === 'the_bed' && document.querySelector('#right .acts')");
+  await worked(() => run("[...document.querySelectorAll('#right .acts button')].find((one) => one.innerText === 'Take away').click()"));
+  out.gone = { at: await run("return document.documentElement.dataset.shown"), left: await run("return document.querySelector('#tree [data-key=\"talk:the_bed.dlg\"]') === null"), told: (await state()).told };
+
+  await run("document.querySelector('#tree [data-key=quests] .add').click()");
+  await until("$('ask').open && document.querySelector('#ask [name=text]')");
+  await run("document.querySelector('#ask [name=name]').value = 'The empty mill'; document.querySelector('#ask [name=text]').value = 'Find the miller.'");
+  await worked(() => run("document.querySelector('#ask .first').click()"));
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Entries').click()");
+  out.quest = { at: await run("return document.documentElement.dataset.shown"), entry: await run("return document.querySelector('#right .entry textarea')?.value ?? document.querySelector('#right h2').innerText") };
+
+  for (let n = 0; n < 12 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
+  out.undone = await run("return $('undo').disabled");
+  return out;
+});

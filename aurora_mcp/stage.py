@@ -59,6 +59,22 @@ def keep(path, data, same=True, tries=20):
         time.sleep(0.01)
 
 
+def patient(read, tries=100):
+    """What read() gives. While somebody puts a file in its place, or a virus scanner looks at it, Windows refuses it for a moment. tries: as with keep"""
+    for left in range(tries, -1, -1):
+        try:
+            return read()
+        except PermissionError:
+            if not left:
+                raise
+        time.sleep(0.01)
+
+
+def kept(path):
+    """The text of such a file, or "" if there is none"""
+    return patient(lambda: path.read_text("utf-8")) if path.exists() else ""
+
+
 def saved(picture, path, kind, **more):
     """The same for a picture"""
     out = io.BytesIO()
@@ -69,7 +85,7 @@ def saved(picture, path, kind, **more):
 def named_in(path):
     """The pictures that a .glb of this page needs, or None if the file was cut off. Those of flames and of what mirrors stand in extras, by their name alone:
     without them tidying took them away after an hour, and every light and mirror stayed dark"""
-    with Path(path).open("rb") as file:
+    with patient(lambda: Path(path).open("rb")) as file:
         head = struct.unpack("<5I", file.read(20).ljust(20, b"\0"))
         words = file.read(head[3])  # what a .glb says about itself comes first
         whole = file.seek(0, 2) == head[2]
@@ -121,7 +137,7 @@ class Pictures:
         around = re.search(r"(?m)^\s*(?:envmaptexture|bumpyshinytexture)\s+(\S+)", notes)
         code = hashlib.sha1(b"|".join((VERSION, data, notes.encode("latin1"), repr((ending, hint, bool(mirrors), sorted((dyes or {}).items()))).encode()))).hexdigest()[:20]
         about = self.folder / f"{code}.json"
-        said = json.loads(about.read_text("utf-8")) if about.exists() else {}
+        said = json.loads(kept(about) or "{}")
         if not said or not all((self.folder / said[key]).exists() for key in ("file", "mirror") if key in said):
             said = self._written(code, name, ending, data, hint, bool(around or mirrors), dyes, "blending additive" in " ".join(notes.split()))
             keep(about, json.dumps(said))
@@ -340,7 +356,7 @@ def exported(model, pictures, moves=(), mirrors="", dyes=None, still=False, ther
             new["mesh"] = out.mesh(node.name, [(spots, normals, laid, faces, out.material(node, mirrors, getattr(node, "dyes", dyes)), more)])
     places = whole_places(model)
     for new, node, _, bones in skins:
-        stood, theirs = getattr(node, "stood", (places[node.name.lower()], places))  # as it was made, whatever body wears it now
+        stood, theirs = getattr(node, "stood", (whole_place(node, places), places))  # as it was made, whatever body wears it now
         named, first, joints, turned = getattr(node, "named", {}), model.nodes[0].name.lower(), [], []
         for bone in bones:
             joints.append(number_of.get(named.get(bone, bone), 1))
@@ -377,11 +393,16 @@ def whole_places(model):
     """{node: (spot, turn)} in the whole model, as it stands without any movement"""
     out = {}
     for node in model.nodes:
-        spot, turn = node.place
-        if above := out.get((node.parent or "").lower()):
-            spot, turn = tuple(a + b for a, b in zip(above[0], rotated(spot, above[1]))), product(above[1], turn)
-        out.setdefault(node.name.lower(), (spot, turn))
+        out.setdefault(node.name.lower(), whole_place(node, out))
     return out
+
+
+def whole_place(node, places):
+    """Where one node is, if places knows the one it hangs on. By its own name one may find another: the skin of a sling is called like the sling"""
+    spot, turn = node.place
+    if above := places.get((node.parent or "").lower()):
+        spot, turn = tuple(a + b for a, b in zip(above[0], rotated(spot, above[1]))), product(above[1], turn)
+    return spot, turn
 
 
 def matrix(spot, turn):
@@ -431,7 +452,7 @@ def together(out, model, mirrors, dyes):
     ways, places, groups = model.ways(), whole_places(model), {}
     for node in model.nodes:
         if node.kind in ("light", "emitter"):
-            spot, turn = places[node.name.lower()]
+            spot, turn = whole_place(node, places)
             out.what["nodes"].append({"name": node.name, "translation": list(spot), "rotation": list(turn),
                                       "extras": {"light": plain_values(node, LIGHT)} if node.kind == "light" else {"flame": flame(node, out.pictures)}})
             out.what["nodes"][0]["children"].append(len(out.what["nodes"]) - 1)
@@ -532,7 +553,7 @@ def joined(base, other, joint=None, dyes=None, skip=None, scale=1.0):
             new.parent = parent
             names[name] = new.name
         if new.kind == "skin" and "weights" in new.tables:
-            new.stood = places[name], {str(bone).lower(): places[str(bone).lower()] for row in node.tables["weights"] for bone in row[::2] if str(bone).lower() in places}
+            new.stood = whole_place(node, places), {str(bone).lower(): places[str(bone).lower()] for row in node.tables["weights"] for bone in row[::2] if str(bone).lower() in places}
         base.nodes.append(new)
         here[new.name.lower()] = new
     for node in base.nodes:

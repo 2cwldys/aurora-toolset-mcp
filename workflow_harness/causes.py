@@ -38,6 +38,8 @@ CAUSES = [
           'runtime\\python.exe workflow_harness\\harness.py speed measures it here. Is there a good reason? Say it on a line of its own in the message of a commit: "Slower: the lamps cast shadows now".', "Yes. A hall: planned, furnished and made: 1.50 s, was 1.00 s (+50 %)"),
     Cause(r"Something doesn't work any more\.", "A wish that the version before could make ends with an error now.", "Call the same tool in a module on paper: workflow_harness/speed.py has its values, and aurora_mcp/paper.py says how.",
           "Something doesn't work any more. A winding cave with a lake: ValueError: no lake"),
+    Cause(r"No signatures: ", "The virus scanner got no signatures, so it looked at nothing.", "The words behind it are freshclam's own. On Ubuntu it may only use /etc/clamav and /var/lib/clamav (AppArmor). If its server "
+          "refuses, run the job again later.", "No signatures: ERROR: Can't open/parse the config file"),
     Cause(r"no kept result shows its", "A library has something new, and nobody would notice when it breaks.",
           "Keep the result of a wish that needs it: the message has the command. Then read the file that it made: is all of it right?", "no kept result shows its jobs.MORE (add), so nobody would notice when it breaks."),
     Cause(r"test_the_tools_cost_little|\d+ not less than 56000", "The texts of all tools together got too long, and every talk pays for them before anything is done.",
@@ -48,7 +50,7 @@ CAUSES = [
     Cause(r"nothing came for \d+ s|The page crashed|The browser ended by itself|The browser didn't start", "A browser without a window never answered, or crashed, and the second one that was tried as well.",
           "The words before it say what was waited for, and in the brackets stand the browser and what it said last. Was it the same place twice? Then that is what this browser can't do any more: try it in the same version.",
           "Input.dispatchTouchEvent {\"type\":\"touchStart\"}: nothing came for 45 s (Edg/159.0.4402.78: DevTools listening on ws://127.0.0.1:5/)"),
-    Cause(r"is run by nobody", "A test file lies where nobody looks for one.", "Put it beside the other tests: aurora_mcp, a library's own folder, local_agent, window or workflow_harness.",
+    Cause(r"is run by nobody", "A test file lies where nobody looks for one.", "Put it beside the other tests: aurora_mcp, a library's own folder, local_agent, tools, toolset, window or workflow_harness.",
           "tools/lamps/test_oil.py is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder"),
     Cause(r"That file belongs to the engine, which works without any library", "The engine leans on a library: without that one nothing would work any more.",
           "Let the library hang itself up in one of the hooks of docs/ENGINE.md, or hand over what the engine needs as an argument. Is the file only about one theme? Then move it into aurora_mcp/libraries/NAME/.",

@@ -1,0 +1,81 @@
+# a module that is built with Gigaschatten: what it has, a workstation with what one has to know of it, and what is wrong with its areas and events
+world: test_gigaschatten.world
+call: new_area(name="Inn", tileset="Keep", rooms="a bedroom")
+call: use_ready_part(what="what does this module have?")
+call: use_ready_part(what="put a workstation in Inn")
+call: use_ready_part(what="look over what is set up")
+also: shown first, and made after a yes
+shows: gigaschatten readyparts.KITS, life jobs.FINISHES, persistent use_ready_part, rooms shelf.PLANNERS
+accepted: after update 383, 2026-12-27, ead18c1b: the first one
+---
+said 1
+  - Made and saved: inn (Inn), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 5, to 2
+  - 2: Bedroom, about 2 x 2 tiles, middle at x 20, y 20, to 1
+  - Exit 1 at tile (0, 0)
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a bedroom, plain: 1 large bed, 2 night tables, 1 chest, 1 rug, 1 wardrobe, 1 desk, 1 chair, 1 drawers, 2 plants, 3 paintings, 3 torches. Spots: large bed 23.8, 20; desk 20.2, 15.6; open floor 6 x 7 m around 18.5, 20.5
+  - Every room can be reached on foot.
+  - Players begin in Inn at 5.0, 5.0, looking north
+  - 1 door in Inn leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Gigaschatten: a whole persistent world to build in, made by Gigaschatten, with additions by Mithreas. Begin with its module and add your areas: its own areas for the server, the dead, the inventory and the recipes stay in it. Each new area needs the two scripts that the others have ("make the area ... ready") and a tag of its own
+  - This module brings along 8 ready parts:
+  - - places to craft (1): Workstation: Glass
+  - - homes that players rent (1): Cottage
+  - - chests that keep what is in them (1): Sea Chest
+  - - places where one gathers something (2): Vein (Salt), Vein (Tin)
+  - - ways to another place (1): Smugglers' Hole
+  - - settings for a whole area (1): Rain
+  - - others: Cottage Sign
+  - Ask about one of them, or say what shall be made of it and where.
+said 3
+  - Workstation: Glass at (20, 20) in Inn.
+  - Six crafts, each with a workstation of its own. The recipes are made in the game, in the area for it, and the book tells players what can be made of what.
+  - Mind: A number says which craft a workstation is for: take the one for the craft, and leave the number.
+said 4
+  - WRONG: The module runs nothing at OnClientLeave, OnHeartbeat. Its systems need all of these events: take the scripts from the module that you began with.
+module
+  au_barred.nss: as in libraries/life/scripts
+  inn.are: "Inn", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 0 0, turned 0
+    tiles, north on top: number/turns^height
+      | 0/3 0/1 0/2 0/1 0/3 0/3 0/2 0/3 0/1 0/0 0/0 0/3
+      | 0/0 0/3 0/2 0/3 0/3 0/2 0/2 0/2 0/2 0/0 0/3 0/0
+      | 0/2 0/0 0/1 0/2 0/0 0/3 0/2 0/0 0/2 0/1 0/1 0/3
+      | 0/1 0/1 0/3 0/0 0/1 0/2 0/3 0/1 0/1 0/2 0/0 0/1
+      | 0/2 0/2 0/1 0/2 0/1 0/3 0/2 0/2 0/3 0/2 0/3 0/1
+      | 0/3 0/3 0/3 0/0 0/0 0/1 0/3 0/3 0/2 0/3 0/2 0/3
+      | 0/3 0/3 0/0 0/0 0/1 0/3 0/2 0/2 0/1 0/1 0/1 0/1
+      | 0/2 0/0 0/3 0/0 0/1 0/3 0/2 0/2 0/2 0/1 0/1 0/1
+      | 0/2 0/2 0/1 0/2 0/3 0/2 0/3 0/2 0/3 0/1 0/1 0/0
+      | 0/2 6/1 6/0 0/2 0/2 0/2 0/0 0/3 0/1 0/3 0/3 0/0
+      | 2/3 8/2 6/3 0/2 0/2 0/0 0/2 0/0 0/3 0/0 0/3 0/0
+      | 39/0 0/2 0/2 0/1 0/2 0/3 0/3 0/0 0/2 0/2 0/1 0/2
+    lights: a is 4 14 3 3
+  inn.git
+    door nw_door_normal: at 5.0 1.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable bay_glass: at 20.0 20.0, 0°
+    placeable dd_pl_paint1: at 15.4 20.8, 90°
+    placeable dd_pl_paint1: at 20.5 24.6, 0°
+    placeable plc_armoire: at 20.0 24.5, 0°
+    placeable plc_box1: at 24.5 18.9, 270°, 0.80 times as large
+    placeable plc_box1: at 24.5 21.1, 270°, 0.80 times as large
+    placeable plc_chair: at 20.2 16.5, 0°
+    placeable plc_chest1: at 22.0 20.0, 270°
+    placeable plc_chstdrwrs: at 13.5 14.5, 180°
+    placeable plc_desk: at 20.2 15.6, 180°
+    placeable tm_pl_candle05: at 19.6 15.6, 0.9 up, 93°
+    placeable tm_pl_vasefrngrn: at 24.6 15.3, 0°, 0.55 times as large
+    placeable tm_pl_vasefrngrn: at 24.6 24.7, 0°, 0.55 times as large
+    placeable x0_beddouble: at 23.8 20.0, 270°
+    placeable x0_painting: at 13.0 14.4, 180°
+    placeable x0_ruglarge: at 22.6 20.0, 0°
+    placeable x3_plc_torch003: at 13.0 15.6, 0°
+    placeable x3_plc_torch003: at 15.4 19.8, 90°
+    placeable x3_plc_torch003: at 24.6 19.5, 270°
+  module.ifo: Mod_Entry_Area inn, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 5.00, Mod_Entry_Y 5.00

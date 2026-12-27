@@ -1,0 +1,59 @@
+# Is there a virus in anything that somebody gets from here? ClamAV looks into every file of this repository, with the signatures of today. First it has to find a harmless test file that every
+# virus scanner knows: so a scanner without signatures can't say "all clean". Once a week also without a change, for new signatures. They are kept from day to day, so only what is new is fetched.
+name: ClamAV
+on:
+  push:
+    branches: [main, "try/**"]
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 4"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clamav-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  files:
+    # covers: everything
+    name: No virus in any file
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: ClamAV
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clamav > /dev/null
+          sudo systemctl stop clamav-freshclam || true
+          echo "day=$(date -u +%F)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ~/signatures
+          key: clamav-${{ env.day }}
+          restore-keys: clamav-
+      - name: The signatures of today
+        run: |
+          # freshclam may only read and write its own folders on Ubuntu (AppArmor), so the kept signatures go there and back.
+          set -o pipefail
+          mkdir -p ~/signatures
+          sudo cp -r ~/signatures/. /var/lib/clamav/
+          sudo chown -R clamav:clamav /var/lib/clamav
+          for wait in 20 60 0; do
+            sudo freshclam --stdout 2>&1 | tee "$RUNNER_TEMP/freshclam.txt" && break
+            sleep "$wait"
+          done
+          ls /var/lib/clamav/main.c?d /var/lib/clamav/daily.c?d || { echo "::error::No signatures: $(tail -n 3 "$RUNNER_TEMP/freshclam.txt" | tr '\n' ' ')"; exit 1; }
+          sudo cp /var/lib/clamav/*.c?d ~/signatures/
+          sudo chown -R "$(id -un)" ~/signatures
+      - name: It finds the test file
+        run: |
+          mkdir "$RUNNER_TEMP/trial"
+          printf '%s%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$RUNNER_TEMP/trial/test.txt"
+          found=0
+          clamscan --database="$HOME/signatures" --no-summary "$RUNNER_TEMP/trial" || found=$?
+          test "$found" = 1
+      - name: Every file
+        run: clamscan --database="$HOME/signatures" --recursive --infected --max-filesize=400M --max-scansize=1000M --exclude-dir='/\.git$' .

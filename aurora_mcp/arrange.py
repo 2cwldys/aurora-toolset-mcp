@@ -11,6 +11,7 @@ DOOR_WIDE, DOOR_DEEP = 1.5, 2.6  # meters to each side of the middle of a doorwa
 WAY_WIDE = 0.8  # to each side of the way from door to door
 SEATED = 0.45  # from the edge of a table to the middle of a seat at it
 SERVED = {"bar": 1.1, "counter": 1.1}  # meters at the back of it that stay free, for whoever serves there
+BEHIND = {**SERVED, "bench": 0.6, "pew": 0.6}  # and between two rows, for the knees of those who sit in the second one
 MOST = 240  # things in a room, so that the game runs well, and for each of its tiles
 EACH = 24
 SIDES = ("left", "right", "head", "entry")
@@ -82,7 +83,7 @@ class Layout:
         self.formal = style in ("royal", "rich", "holy", "dark", "drow", "elf")  # there everything has its opposite
         self.things, self.taken, self.rugs, self.aisle, self.tables, self.rounds, self.most = [], set(), set(), set(), [], [], len(there) + min(MOST, 40 + EACH * len(room.tiles))
         self.frame, self.ways, self.walls, self.old, self.gone = room.frame(), self.free_ways(), self.bays(), len(there), []  # gone: those of there that made way
-        self.had = []  # those of there that are what was asked for
+        self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
             self.ways |= cells(x, y, wide, wide)
         for thing in there:
@@ -226,6 +227,14 @@ class Layout:
     def piece(self, role, number=None):
         return self.store(*furniture.pick(role, self.style, self.deal, number))
 
+    def left(self, role):
+        """How many more of these may come before a number is reached that somebody said"""
+        return min((many - sum(thing.role in those for thing in self.new) - self.own * ("table" in those) for those, many in self.only if role in those), default=self.most)
+
+    def takes(self, role):
+        """Whether one more of these may come"""
+        return len(self.things) < self.most and self.left(role) > 0
+
     def put(self, piece, x, y, turn, role, up=0.0, more=0.0, floor=None):
         """Puts a piece there, whatever there is. up: meters above the floor. more: meters around it that are taken, too"""
         thing = Thing(piece, role, x, y, self.up(x, y) if floor is None else floor, up, turn % 360)
@@ -243,7 +252,7 @@ class Layout:
         piece, way = self.piece(role, number), math.radians(turn)
         far = (piece.deep + behind) / 2
         back = cells(x - far * math.sin(way), y + far * math.cos(way), piece.wide, behind, turn) if behind else set()
-        if len(self.things) < self.most and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)):
+        if self.takes(role) and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)):
             self.ways |= back
             return self.put(piece, x, y, turn, role)
 
@@ -256,7 +265,7 @@ class Layout:
         """Stands pieces with their backs to the walls, in a formal room opposite of each other. before: so many meters in front of them are free. near: a spot (u, v) of the
         frame they shall be close to -> [things]"""
         out = []
-        for n in range(many):
+        for n in range(min(many, max(0, self.left(role)))):
             piece, best = self.piece(role, number if number is not None else n // 2 if self.formal else None), None
             for bays in (lambda: self.walls, lambda: self.wavy(piece.wide)) if len(self.things) < self.most else ():  # first where the wall is straight
                 for bay in bays() if best is None else ():
@@ -308,7 +317,7 @@ class Layout:
     def hang(self, role, walls=SIDES, many=99, apart=3.0, near=None, number=None):
         """Hangs pieces on the walls, over what is lower than they are, away from the doorways -> [things]"""
         out = []
-        for n in range(many):
+        for n in range(min(many, max(0, self.left(role)))):
             piece, best = self.piece(role, number if number is not None else n // 2 if self.formal else None), None
             others = self.beside(piece, role, apart)
             for bay in self.walls if len(self.things) < self.most else ():
@@ -349,16 +358,18 @@ class Layout:
         for x, y, right, up in sorted(spots, key=lambda spot: self.frame.of(*spot[:2])[0], reverse=True):
             piece = self.piece(role, number)
             x, y = x - right * (piece.wide / 2 + 0.15), y - up * (piece.deep / 2 + 0.15)
-            if len(out) < many and len(self.things) < self.most and self.free(cells(x, y, piece.wide, piece.deep), at_wall=True):
+            if len(out) < many and self.takes(role) and self.free(cells(x, y, piece.wide, piece.deep), at_wall=True):
                 out.append(self.put(piece, x, y, 0, role))
         return out
 
     # ---- on the floor ------------------------------------------------------------------------------------
     def heap(self, roles, many, near=None, walls=SIDES):
         """Things close together at a wall, as somebody has put them down there. near: a spot (u, v) of the frame -> [things]"""
-        out = self.at_wall(roles[0], walls, 1, before=0.3, near=near or (self.deal.uniform(0, self.frame.long), self.deal.choice((-1, 1)) * self.frame.broad / 2))
-        while out and len(out) < many:
-            role = self.deal.choice(roles)
+        out, may = [], [role for role in roles if self.left(role) > 0]
+        if may:
+            out = self.at_wall(may[0], walls, 1, before=0.3, near=near or (self.deal.uniform(0, self.frame.long), self.deal.choice((-1, 1)) * self.frame.broad / 2))
+        while out and len(out) < many and (may := [role for role in may if self.left(role) > 0]):
+            role = self.deal.choice(may)
             piece, best = self.piece(role), None
             if role == "crate" and piece.wide < 0.9 and self.deal.random() < 0.5 and (under := [thing for thing in out if thing.role == "crate" and thing.up == 0 and thing.piece.wide >= piece.wide and not any(
                     other.up and math.dist(other[2:4], thing[2:4]) < 0.3 for other in out)]):
@@ -394,7 +405,7 @@ class Layout:
         side of the middle line. across: so many on each side at most -> [things]"""
         out, piece = [], self.piece(role, 0)
         many = int((last - first) / apart + 1e-6) + 1 if last >= first else 0
-        for n in range(many):
+        for n in range(many) if self.left(role) >= self.most else reversed(range(many)):  # "four pews": those before the altar
             for side in (-1, 1):
                 for k in range(min(across, max(0, int((self.frame.broad / 2 - aisle - 0.2) / (piece.wide + 0.15))))):
                     spot = self.frame.at((first + last) / 2 + (n - (many - 1) / 2) * apart, side * (aisle + (k + 0.5) * (piece.wide + 0.15)))
@@ -434,7 +445,7 @@ class Layout:
                         out.append(thing)
                         break
         spots = self.around(u, v, far=far) if len(out) < many else ()
-        for behind in dict.fromkeys((SERVED.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
+        for behind in dict.fromkeys((BEHIND.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
             for spot in spots:
                 if len(out) >= many:
                     break
@@ -448,7 +459,7 @@ class Layout:
         far, turn = thing.piece.deep / 2 + SEATED + (piece.box[1] + piece.box[4]) / 2 + out, math.radians(thing.turn)
         x, y = thing.x - side * far * math.sin(turn), thing.y + side * far * math.cos(turn)
         those = cells(x, y, piece.wide, piece.deep * 0.7, thing.turn)
-        return self.put(piece, x, y, thing.turn + (0 if side > 0 else 180), role) if those <= self.room.high.keys() and not those & self.taken and len(self.things) < self.most else None
+        return self.put(piece, x, y, thing.turn + (0 if side > 0 else 180), role) if those <= self.room.high.keys() and not those & self.taken and self.takes(role) else None
 
     def seats(self, thing, role, many):
         """Chairs or stools at a table, bar or desk that stands there already: where one sits at it, its middle first, then at the ends -> [things]"""
@@ -461,7 +472,7 @@ class Layout:
             x, y = thing.x + a * math.cos(turn) - b * math.sin(turn), thing.y + a * math.sin(turn) + b * math.cos(turn)
             way = math.degrees(math.atan2(-(x - thing.x), y - thing.y)) if not side else math.degrees(turn) + (0 if side > 0 else 180)
             those = cells(x, y, piece.wide * 0.8, piece.deep * 0.7, way)
-            if len(out) < many and len(self.things) < self.most and those <= self.room.high.keys() and not those & (self.taken | self.ways):
+            if len(out) < many and self.takes(role) and those <= self.room.high.keys() and not those & (self.taken | self.ways):
                 out.append(self.put(piece, x, y, way, role))
         return out
 
@@ -494,31 +505,32 @@ class Layout:
         """What a room is about: as near to this spot of the frame as there is room -> it or None"""
         return next(iter(self.near(role, u, v, 1, turn, more=more)), None)
 
-    def own_tables(self, chair="stool", many=4):
-        """The tables that the tileset has put into the room get seats and something to drink -> how many"""
-        done = 0
+    def own_tables(self, chair="stool"):
+        """The tables that the tileset has put into the room get two to four seats each and something to drink -> how many"""
         for x, y, high, wide, deep in self.room.tabletops():
-            seat, out = self.piece(chair, 0), 0
-            for n, (side, way) in enumerate((((1, 0), 270), ((-1, 0), 90), ((0, 1), 0), ((0, -1), 180))[:many]):
+            seat, out, many = self.piece(chair, 0), 0, 4 if self.formal else self.deal.choice((2, 3, 3, 4))
+            for n, (side, way) in enumerate((((1, 0), 270), ((-1, 0), 90), ((0, 1), 0), ((0, -1), 180))):
                 far = (wide if side[0] else deep) / 2 + SEATED
                 a, b, turn = x + side[0] * far, y + side[1] * far, way + (0 if self.formal else self.deal.uniform(-12, 12))
-                if len(self.things) < self.most - 2 and self.free(cells(a, b, seat.wide, seat.deep * 0.8, turn)):
+                if out < many and len(self.things) < self.most - 2 and self.takes(chair) and self.free(cells(a, b, seat.wide, seat.deep * 0.8, turn)):
                     self.put(seat, a, b, turn, chair)
                     out += 1
             if out:
-                done += 1
+                self.own += 1
                 near = min(self.room.high, key=lambda cell: math.dist(self.room.spot(cell), (x, y)))
                 for n, role in enumerate(("candle", "cup", "bottle")[:1 + min(out, 2)]):
+                    if self.left(role) < 1:
+                        continue
                     piece = self.piece(role)
                     self.put(piece, x + (0, 0.22, -0.2)[n], y + (0, 0.12, 0.16)[n], self.deal.uniform(0, 360), role, high - piece.box[2], floor=self.room.high[near])
-        return done
+        return self.own
 
     def round(self, u, v, seats=4, role="round table", chair="chair", far=None, rug=None):
         """A small table with chairs around it, set for those who sit there -> it or None"""
         piece, seat, (x, y) = self.piece(role), self.piece(chair, 0), self.frame.at(u, v)
         half = max(piece.wide, piece.deep) / 2
-        out = 2 * (half + SEATED + 0.5)
-        if len(self.things) + seats + 1 > self.most or not self.free(around := cells(x, y, out, out)):
+        out, seats, asked = 2 * (half + SEATED + 0.5), min(seats, max(0, self.left(chair))), seats
+        if asked and not seats or not self.takes(role) or len(self.things) + seats + 1 > self.most or not self.free(around := cells(x, y, out, out)):  # nobody needs a table without seats
             return None
         if rug:
             self.rug(u, v, rug)
@@ -536,7 +548,7 @@ class Layout:
         piece, (x, y) = self.piece(role), self.frame.at(u, v)
         turn = self.frame.way(along) + (0 if piece.deep >= piece.wide else 90)
         those = cells(x, y, piece.wide - 0.3, piece.deep - 0.3, turn)
-        if those <= self.room.high.keys() and self.level(those) and not those & self.rugs:
+        if self.left(role) > 0 and those <= self.room.high.keys() and self.level(those) and not those & self.rugs:
             return self.put(piece, x, y, turn, role)
 
     def on(self, thing, role, a=0.0, b=0.0, turn=None, number=None):
@@ -545,7 +557,7 @@ class Layout:
         if thing.piece.deep > thing.piece.wide:
             a, b = -b, a
         cos, sin = math.cos(math.radians(thing.turn)), math.sin(math.radians(thing.turn))
-        if len(self.things) < self.most:
+        if self.takes(role):
             return self.put(piece, thing.x + a * cos - b * sin, thing.y + a * sin + b * cos, self.deal.uniform(0, 360) if turn is None else turn, role, high - piece.box[2], floor=thing.floor)
 
     def fits_table(self, u, v, role="long table"):
@@ -566,6 +578,10 @@ class Layout:
         seat = self.piece(chair)
         pitch = seat.wide + 0.05 if seat.wide > 1.2 else max(0.95, seat.wide + (0.3 if self.formal else 0.2))
         many = max(1, int((long + (0.7 if seat.wide > 1.2 else -0.1)) / pitch))
+        few = (left := max(0, self.left(chair))) < (many * len(sides) + len(ends) if guests is None else guests)
+        if few and not left and not head or not self.takes(role):  # nobody needs a table without seats
+            return None
+        guests = left if few else guests
         if guests is not None:
             ends = (1, -1)[:max(0, guests - many * len(sides))]
         out, middle = half + SEATED + 0.55, sum(sides) / 2 * (SEATED + 0.55) / 2  # the seats need room, too

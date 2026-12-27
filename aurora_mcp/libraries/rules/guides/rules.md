@@ -1,5 +1,5 @@
-<!-- wiki: 👑 | Own races, classes and feats | Every level planned, compared with the game's own | Rules and magic -->
-# Races, classes and feats of your own
+<!-- wiki: 👑 | Own races, classes, feats and skills | Every level planned, compared with the game's own | Rules and magic -->
+# Races, classes, feats and skills of your own
 
 `preview("a storm knight: a class like a fighter with lightning powers, d10, only lawful")` shows every level from 1 to 40, all powers in words, the text that players read, and a comparison with the
 game's own class. Show it to the user, change the sentence until it is right, and after their yes `make_it`, or `make_rule` with the same sentence. Several things: one in each line. A spell, a feat and a
@@ -20,6 +20,7 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 - **Body and age:** "small" or "large" is the size for the rules, "20% smaller" how it is drawn. "age 60", "32 points to buy abilities", "a feat every 2 levels", "2 extra skill points".
 - Rangers can choose it as their favored enemy. Players find it when they make a character. They choose the color of their skin themselves.
 - `make_person("a frost dwarf smith")` makes one, with the skin that was said.
+- **Horns, tail, wings, beard, hair:** "a race of emberkin: dark red skin, black ram horns, a forked tail". Everybody whom `make_person` makes of it has them, unless their own sentence says otherwise. A player's character gets tail and wings only from a script (`SetCreatureTailType`, `SetCreatureWingType`).
 
 ## A class
 - **Name first**, then the class of the game it is like. What isn't said stays as there: "Hexer: a class like a sorcerer, d6, 4 skill points, skills lore and hide, middle attack, good fortitude and will saves".
@@ -35,16 +36,36 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 
 ## A feat
 "Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, reflex half, needs Toughness and 5 ranks in Concentration", "Iron Hide: a feat, +2 armor, only for wizards". Everybody can choose it at a new level who has what it needs.
-- **Needs:** abilities, feats, ranks of skills, an attack bonus, spells of a level, "needs fighter 4", "epic". The game can't ask for a race or for the level of a character as a whole: the answer says so.
+- **Needs:** abilities, two feats, ranks in two skills, "needs Dodge or Mobility" (one of up to five is enough), an attack bonus, "a fortitude save of +8", spells of a level, "needs fighter 4", "epic", "only at first level".
+  What the game's table has no room for is named in the answer before anything is made: a third needed feat or skill, a second "this or that", the level of two classes, a race, the level of a character as a whole. Read those lines to the user.
+- **Once each:** one takes a feat one time. What the running game does with one of yours that is taken several times isn't known here, so it isn't offered.
+- **Weapon Focus** and the like belong to a kind of weapon (baseitems.2da). A new kind of weapon isn't made here, so no such feat is, either.
 - **In steps:** "Iron Hide: a feat, +1/+2/+4 natural armor", "2d6 fire damage, in 3 steps". Each step asks for the one before and takes its place.
 - **A choice:** "Drake Breath: a feat, 3/day a cone of a choice of fire, cold or acid, 4d6 damage" makes one feat of each kind behind one name, as with Weapon Focus.
 - **For the races and classes of the game:** "every elf has it", "fighters get it at level 3".
+- **A person has it:** `make_person("a level 4 fighter with the feats Iron Hide, Dodge and Weapon Focus in longsword")`, with the word "feat". Feats of the game and of the user's haks, too. Nobody asks whether they could have chosen it.
+
+## A skill
+"a skill called Herbalism that druids and rangers can learn, based on wisdom, it lets one find healing herbs", "a new skill Sailing", "Cooking: a skill for everybody, two points for wizards". It gets its row, its text, a small picture
+and its line in the skill table of each class.
+- **Who learns it:** "for druids and rangers" means nobody else. "druids and rangers, two points for all others", "for all but wizards". Classes that are made in the same call can be named, too. Nobody said it: all, for one point a rank.
+- **Ability and training:** "based on wisdom", "only with training" (without a rank nobody can try it), "armor hinders it".
+- **What it does** isn't in the game: a skill is a number, and something has to ask for it. So make at least one thing that does:
+  - **A person has it:** `make_person("a level 6 druid with 8 ranks in Herbalism")`, "skilled in Lore". `edit_blueprint(values={"Herbalism": 9})`. Works for the game's skills, too.
+  - **A feat needs it or raises it:** "Herb Lore: a feat, +3 to Herbalism, needs 4 ranks in Herbalism" is its Skill Focus.
+  - **An item gives it:** `edit_blueprint(kind="item", ..., effects=[{"effect": "Skill Bonus > Herbalism", "value": "+4"}])`.
+  - **A talk asks for it:** the script `skill_check` with `{"skill": "Herbalism", "dc": 15}`. Put it on an answer of the NPC, with an answer for failure behind it. On a line of the player it rolls each time that line is shown.
+  - **A thing asks for it:** the script `skill_use` as OnUsed: `set_properties(what="Fenbrook > HERBS", values={"OnUsed": "skill_use", "Useable": True, "Static": False, "Variables": "SKILL = Herbalism, DC = 15, GIVES = nw_it_medkit001"})`.
+    GIVES is the file name of an item. More: SAYS and FAILS (what they read, in quotes), AGAIN (minutes until the next try, 10 if nothing is said).
+  - **An own script asks for it:** `GetIsSkillSuccessful(oPC, 28, 15)` rolls d20 + ranks + ability. SKILL_HERBALISM is no word of the game: use the number that the answer gave.
+- `make_rule` brings both scripts along; they find every skill by its name.
+- Not tried in the running game: what characters that exist already see of a new skill. Say so, and test it with one before players do.
 
 ## Change it
 Say the whole sentence again with the change, under the same name: the row stays, so characters who have it keep it. Take none out again that somebody has.
 
 ## What is written
-All in the hak, behind the rows of the game: classes, racialtypes, feat, spells, packages, portraits, and the cls_ and race_feat_ tables of its own, icons; the names in the .tlk of the hak, which the module then uses.
+All in the hak, behind the rows of the game: classes, racialtypes, feat, skills with the cls_skill_ tables, spells, packages, portraits, and the cls_ and race_feat_ tables of its own, icons; the names in the .tlk of the hak, which the module then uses.
 What works all the time has no words in the game's tables, so the script `rule_passive` gives it: to players when they enter, rest, gain a level or come back to life. The scripts that these events of the module had before are
 still called. Creatures from `make_person` get it by the OnSpawn `rule_on_spawn`. For the hak in another module, export these scripts, too, with `make_hak("rules.erf", files=["rule_passive", "rule_on_enter", ...])`.
 

@@ -37,6 +37,8 @@ BEARDS = {"beard", "moustache", "goatee", "sideburns", "stubble"}
 SHAPES = {"long", "ponytail", "topknot", "bun", "braids", "dreadlocks", "curly"}  # hair that one misses if the head has none of it
 STYLES = {"short", "medium", "long", "ponytail", "topknot", "bun", "braids", "dreadlocks", "curly", "spiky", "messy", "bob", "slicked", "receding", "bowl", "straight", "mohawk"}
 
+SHADES = {"blond", "gray", "white", "red", "black", "brown", "purple"}  # of hair
+
 # {race and sex: "name in portraits.2da without them: words|..."}; roles first, then how they look
 PORTRAITS = {
     "hu_m": "01 guard knight fighter helmet gray|02 noble bard merchant young brown|03 fighter ranger old gray long|04 ranger archer brown|05 cleric monk commoner old bald|06 rogue noble moustache goatee black|"
@@ -70,7 +72,7 @@ PORTRAITS = {
             "08 druid ranger ponytail brown",
     "or_m": "01 noble commoner innkeeper hat|02 guard fighter black|03 rogue commoner fighter brown|04 barbarian helmet horns|05 fighter barbarian helmet horns|07 noble sorcerer cleric black|08 commoner fighter bald",
     "or_f": "01 barbarian fighter long brown|02 druid cleric barbarian horns|03 rogue commoner black|04 fighter ranger commoner brown|05 sorcerer bard druid red"}
-NAMED = {"drow m": "drowmale_", "drow f": "drowfem_", "duergar m": "duergmale_", "duergar f": "duergfem_", "beggar f": "villager4_", "innkeeper m human": "durnan_", "knight m human": "truesilver_", "jester m": "jester_"}
+NAMED = {"drow m": "drowmale_", "drow f": "drowfem_", "duergar m": "duergmale_", "duergar f": "duergfem_", "beggar f": "villager4_", "ghost m": "drowghost_", "innkeeper m human": "durnan_", "knight m human": "truesilver_", "jester m": "jester_"}
 OF_RACE = {"human": "hu", "elf": "el", "half-elf": "hu", "dwarf": "dw", "gnome": "gn", "halfling": "ha", "half-orc": "or"}
 # which words of the game's list of voices fit a role, the best first
 SPEAKS = {"guard": "guard officer", "fighter": "fighter warrior guard veteran joe", "knight": "paladin officer guard", "gladiator": "warrior fighter", "blackguard": "blackguard villain fighter", "paladin": "paladin guard",
@@ -134,15 +136,31 @@ def forget(path=None):
     portraits.cache_clear()
 
 
-def portrait(race, female, wanted, seed="", haks=()):
-    """(number, name) in portraits.2da of the picture that fits best. race: such as "human" or "drow", wanted: {word: weight}"""
+def kin(race, female):
+    """How the names of their portraits begin"""
+    return f"{OF_RACE.get(race, 'hu')}_{'f' if female else 'm'}"
+
+
+def shown(number, haks=()):
+    """("dw_m", the words for it: {"smith", "bald", "beard", "gray"}) of a portrait of the game. None: it is no such one, so somebody has painted it or brought it along"""
+    name = next((name for name, n in portraits(tuple(haks)).items() if n == number), "")
+    start, _, key = name.strip("_").rpartition("_")
+    return (start, words) if start in PORTRAITS and (words := table_of(PORTRAITS[start]).get(key)) else None
+
+
+def portrait(race, female, wanted, seed="", haks=(), said=()):
+    """(number, name) in portraits.2da of the picture that fits best. race: such as "human" or "drow", wanted: {word: weight}. said: how somebody shall look, such as {"red", "beard"}. That is
+    seen first, so it weighs more than a trade, and a picture with hair of another color shows somebody else"""
+    said, wanted = set(said), {**wanted, **dict.fromkeys(said, 3.0)}
+    others = SHADES - said - ({"gray", "white"} if said & {"gray", "white"} else set()) if said & SHADES else set()  # a white beard is nearer to a gray one than none
     names = portraits(tuple(haks))
     sex = "f" if female else "m"
     for word in sorted(wanted, key=wanted.get, reverse=True):
         if (name := NAMED.get(f"{word} {sex} {race}") or NAMED.get(f"{word} {sex}")) in names:
             return names[name], name
-    start = f"{OF_RACE.get(race, 'hu')}_{sex}"
-    marks = {f"{start}_{key}_": points(words, wanted, ("ears",) if race == "half-elf" else ()) for key, words in table_of(PORTRAITS[start]).items()}
+    start = kin(race, female)
+    marks = {f"{start}_{key}_": points(words, wanted, ("ears",) if race == "half-elf" else ()) - 4.0 * len(words & others)
+             - 3.0 * ({"wizard", "hat"} <= words and "wizard" not in wanted) for key, words in table_of(PORTRAITS[start]).items()}  # no king with stars on a pointed hat
     name = pick({key: mark for key, mark in marks.items() if key in names}, seed)
     return (names[name], name) if name else (None, "")
 
@@ -161,12 +179,14 @@ def voices(race, female, roles, haks=()):
     cell = lambda row, name: str(row[table.column(name)] or "")
     race, found, marks = race.replace("half-elf", "elf"), {}, {}
     for n, row in enumerate(table.rows):
-        if cell(row, "TYPE") != "3" or cell(row, "GENDER") != str(int(bool(female))) or not cell(row, "STRREF").isdigit():
+        if cell(row, "TYPE") != "3" or not cell(row, "STRREF").isdigit():
             continue
         text = text_of(int(cell(row, "STRREF")))
         words = [w.strip() for w in re.split(r"[,\s]+", text.lower())]
         if "," not in text or words[0] not in ("human", "elf", "dwarf", "gnome", "halfling", "half-orc", "child"):
             continue  # one of the persons of its story
+        if bool(female) != next((word == "female" for word in words if word in ("female", "male")), cell(row, "GENDER") == "1"):  # "Halfling, Female, Typical" has the number of the men in the game's own table
+            continue
         found[n], marks[n] = text, (9.0 if words[0] == race else 0.0 if words[0] == "human" else -6.0) - (8.0 if re.search(SHY, text, re.I) and not {"beggar", "drunk", "child"} & set(roles) else 0.0)
         for place, role in enumerate(roles):
             fits = SPEAKS.get(role, "").split()

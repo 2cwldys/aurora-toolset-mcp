@@ -3,6 +3,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
@@ -20,6 +21,64 @@ class Ground:
 
     def stands(self, x, y):
         return 0 < x < 30 and 0 < y < 30 and not self.wall(x, y)
+
+
+def strips(*some):
+    """The walk map of a tile in strips that lie side by side: (left, right, how high, its kind of ground)"""
+    spots = [(x, y, up) for left, right, up, _ in some for x, y in ((left, -5), (right, -5), (right, 5), (left, 5))]
+    faces = [f"{4 * n} {4 * n + a} {4 * n + b} 1 0 0 0 {kind}" for n, (*_, kind) in enumerate(some) for a, b in ((1, 2), (2, 3))]
+    return "\n".join(["position 0 0 0", "orientation 0 0 0 0", f"verts {len(spots)}", *(f"{x} {y} {up}" for x, y, up in spots), f"faces {len(faces)}", *faces, ""]).encode()
+
+
+def seen(half):
+    """The model of a tile with a stream along its middle: one sees its water 1 m under the grass, 2 * half wide"""
+    return f"""newmodel brook
+beginmodelgeom brook
+node dummy brook
+  parent NULL
+endnode
+node trimesh water
+  parent brook
+  position 0 0 -1
+  bitmap my_water01
+  verts 4
+    {-half} -5 0
+    {half} -5 0
+    {half} 5 0
+    {-half} 5 0
+  faces 2
+    0 1 2 1 0 0 0 1
+    0 2 3 1 0 0 0 1
+endnode
+endmodelgeom brook
+donemodel brook
+""".encode()
+
+
+class Water(unittest.TestCase):
+    """Who stands next to it"""
+    GRASS, DIRT, WATER = 3, 1, 6
+
+    def test_nobody_stands_in_it_if_dry_ground_is_near(self):
+        """"A fisherman next to the stream" stood in it up to the shins. One can wade through it, so its ground was like any other. And at its edge the walk map says "dirt", a hand under the water that one sees"""
+        bank = (-5, -3, -0.2, self.GRASS), (-3, -2, -1.1, self.DIRT), (-2, 2, -1.3, self.WATER), (2, 3, -1.1, self.DIRT), (3, 5, -0.2, self.GRASS)
+        files = {"brook.wok": strips(*bank), "brook.mdl": seen(3), "lake.wok": strips((-5, 5, -1.3, self.WATER)), "lake.mdl": seen(5), "field.wok": strips((-5, 5, 0, self.GRASS))}
+
+        def found_file(name, haks=()):
+            if name not in files:
+                raise ValueError(name)
+            return files[name], "here"
+        with mock.patch.multiple(walk, found_file=found_file, water=lambda: {self.WATER}, solid=lambda: {7}):
+            self.addCleanup(walk.forget)
+            for model, dry in (("brook", True), ("lake", False)):  # beside a tile that is all water there is no dry ground near enough
+                with self.subTest(model):
+                    walk.forget()
+                    ground = walk.Walk.__new__(walk.Walk)
+                    ground.width, ground.height, ground.set, ground.haks, ground.things, ground.people, ground.small = 3, 3, mock.Mock(models={0: model, 1: "field"}), (), [], [], []
+                    ground.tiles = [(0, 0)] * 9 if not dry else [(0, 0)] * 4 + [(0, 1)] + [(1, 0)] * 4  # the one in the middle is turned
+                    self.assertEqual([ground.wet(*spot) for spot in ((5, 5), (7.5, 5), (9, 5), (15, 12.5), (-3, 5))], [True, True, not dry, True, False])
+                    spots = ground.beside((5, 5, 0, (-0.5, -0.5, 0.5, 0.5)), many=2)
+                    self.assertEqual(([ground.wet(*spot) for spot in spots], len(set(spots))), ([not dry] * 2, 2))
 
 
 class Ways(unittest.TestCase):

@@ -1,0 +1,159 @@
+# The front door of a keep becomes a round green one, locked, and the cook has its key. Then it gets a trap and says something, and a gate of its own is made without a place
+world: test_doors.world
+call: new_area(name="Old Keep", tileset="tkeep", width=6, height=6, rooms="a kitchen and a crypt. The front door is a round green door with a brass knob, locked")
+call: make_person(who="a fat cook", area="Old Keep")
+call: make_door(what="the cook has the brass key to the front door, and it is trapped", area="Old Keep")
+call: make_door(what="the front door says \"Come back tomorrow\" when it is locked, and nobody can break it", area="Old Keep")
+call: make_door(what="Old Gate: a portcullis of black iron")
+call: make_thing(what="an oak door with iron bands")
+also: shown first, and made after a yes
+shows: doors make_door, doors shelf.MAKERS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 383, 2026-12-27, 39a62691: the first one
+accepted: after update 383, 2026-12-27, 9ea812da: the key lies in the palette under Miscellaneous > Other, no longer under Bullets
+accepted: after update 394, 2026-12-27, 95a62be9: the frame of a round door is a flat ring as deep as the wall since be3f29cb, with half as many faces as the round one before
+---
+said 1
+  - Made and saved: oldkeep (Old Keep), Keep, 6 x 6 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 25, y 55, to 2
+  - 2: Crypt, about 2 x 2 tiles, middle at x 10, y 40, to 1, 3
+  - 3: Kitchen, about 3 x 2 tiles, middle at x 45, y 10, to 2
+  - Exit 1 at tile (2, 5), turned 3x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as a crypt, plain: 1 tomb, 2 standing lights, 2 coffins, 2 statues, 5 urns, 5 bones, 1 skulls, 5 torches. Spots: tomb 7.4, 40; open floor 2 x 10 m around 13.5, 40
+  - Room 3 is furnished as a kitchen, plain: 1 stove, 1 cauldron, 1 table, 2 sideboards, 1 side table, 2 kegs, 3 barrels, 2 sacks, 1 crate, 3 pots, 1 firewood, 1 meat, 4 torches. Spots: stove 54.5, 10; open floor 10 x 6 m around 49.1, 9
+  - Every room can be reached on foot.
+  - Players begin in Old Keep at 25.0, 55.0, looking east
+  - 1 door in Old Keep leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (21.0, 55.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+  - Library doors took 'The front door is a round green door with a brass knob, locked', with make_door:
+  - Round Green Door at (21, 55) of the exit: a round door in a wall, green wood and brass, with knob. It swings open to both sides, 2.04 x 2.97 m. Locked, difficulty 20 for lock picks, and no key opens it. It leads nowhere yet: new_area(name="...", inside_of="Old Keep > nw_door_normal at 21, 55") builds what is behind it.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+said 2
+  - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
+  - In oldkeep and saved, nothing more to do:
+  - Cook: work at the stove, (53.6, 10.0)
+  - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
+said 3
+  - Round Green Door at (21, 55) of the exit: Locked, difficulty 20 for lock picks. Trapped: a minor spike trap, 7 harm on average, to find 10, to undo 22, for level 3.
+  - Brass Key (item key_brass) opens it, and Cook has it.
+said 4
+  - Round Green Door at (21, 55) of the exit: Locked, difficulty 20 for lock picks. Whoever can't open it reads: "Come back tomorrow". Nobody can break it.
+said 5
+  - Made 'Old Gate', blueprint old_gate: a portcullis, black iron. It rises, 2.04 x 2.97 m.
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - It hangs nowhere yet: the same call with area, and with the door that is meant, such as "for the front door", hangs it, as large as that doorway.
+  picture: 690 x 244
+    | #3b3546 #373344 #383243 #462c44
+    | #592d4c #4b304a #4c304a #4a324a
+    | #5c2b4c #3c3648 #3a3748 #343a48
+    | #4b3049 #323845 #323845 #333946
+refused 6
+  - ValueError: A door isn't placed like a thing, it hangs in a doorway: make_door(what="an oak door with iron bands", area="AREA") makes it as large as that and hangs it there. In what say which one is meant, such as "for the front door". Nothing was changed.
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  cook.utc
+    fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Cook", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, Phenotype 2, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: white_apron
+    FeatList: 0
+    SkillList
+  green_door.utd: CloseLockDC 20, CurrentHP 20, GenericType 1, GenericType_New 1, HP 20, Hardness 5, LocName "Round Green Door", OpenLockDC 20
+  key_brass.uti: BaseItem 65, Identified 1, LocalizedName "Brass Key", ModelPart1 21, ModelPart2 21, ModelPart3 21, PaletteID 23, Plot 1, StackSize 1
+  module.ifo: Mod_Entry_Area oldkeep, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 25.00, Mod_Entry_Y 55.00
+    Mod_HakList: my_things
+  old_gate.utd: CloseLockDC 25, CurrentHP 60, GenericType 2, GenericType_New 2, HP 60, Hardness 10, LocName "Old Gate", OpenLockDC 25
+  oldkeep.are: "Old Keep", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 2 5, turned 3
+    tiles, north on top: number/turns^height
+      | 0/0 0/0 39/3 2/2 0/0 0/2
+      | 6/1 8/0 3/1 2/1 0/1 0/3
+      | 6/2 8/3 0/2 0/1 0/3 0/0
+      | 0/1 3/2 0/1 0/3 0/3 0/0
+      | 0/3 2/0 3/3 7/1 14/0 6/0
+      | 0/2 0/0 0/0 6/2 14/2 6/3
+    lights: a is 4 14 3 3
+  oldkeep.git
+    creature cook: at 53.6 10.0, 270°, ScriptHeartbeat au_life
+      ItemList 1
+        fields: BaseItem 65, Identified 1, LocalizedName "Brass Key", Plot 1, StackSize 1, Tag key_brass, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        Model: Part1 21, Part2 21, Part3 21
+      VarTable: AU_DO work
+    door green_door: at 21.0 55.0, 270°, DisarmDC 22, KeyName key_brass, Lockable 1, Locked 1, OnFailToOpen au_barred, Plot 1, Tag nw_door_normal, TrapDetectDC 10, TrapFlag 1
+      VarTable: AU_TEXT "Come back tomorrow", AU_TRAP 3
+    placeable plc_barrel: at 35.5 11.0, 90°
+    placeable plc_barrel: at 54.6 12.8, 275°
+    placeable plc_bones: at 5.6 35.5, 0°
+    placeable plc_bones: at 5.6 44.5, 0°
+    placeable plc_bones: at 9.9 38.6, 202°
+    placeable plc_bones: at 10.6 43.1, 274°
+    placeable plc_bones: at 11.9 39.4, 89°
+    placeable plc_box4: at 35.2 5.6, 80°
+    placeable plc_cabinet: at 33.2 15.6, 0°
+    placeable plc_cabinet: at 35.5 9.5, 90°
+    placeable plc_candelabra: at 7.4 37.4, 0°
+    placeable plc_candelabra: at 7.4 42.6, 0°
+    placeable plc_keg: at 54.3 11.8, 270°
+    placeable plc_keg: at 53.8 12.4, 259°
+    placeable plc_pileskulls: at 6.9 35.9, 142°
+    placeable plc_sacks: at 35.5 6.5, 90°
+    placeable plc_sacks: at 36.1 5.6, 97°
+    placeable plc_sarco2: at 11.2 38.0, 90°
+    placeable plc_sarco2: at 11.2 42.0, 90°
+    placeable plc_statue1: at 9.8 35.6, 180°
+    placeable plc_table: at 43.0 10.0, 0°
+    placeable plc_table: at 45.5 14.3, 0°
+    placeable plc_urn: at 5.3 39.0, 90°, 0.70 times as large
+    placeable plc_urn: at 8.2 35.3, 180°, 0.70 times as large
+    placeable plc_urn: at 8.0 44.7, 0°, 0.70 times as large
+    placeable plc_urn: at 9.0 44.7, 0°, 0.70 times as large
+    placeable plc_urn: at 10.5 44.7, 0°, 0.70 times as large
+    placeable plc_woodoven: at 54.5 10.0, 270°
+    placeable plc_woodpile: at 54.5 9.0, 270°
+    placeable tm_pl_candle05: at 42.3 10.1, 0.9 up, 28°
+    placeable tm_pl_candle05: at 43.7 9.9, 0.9 up, 195°
+    placeable tm_pl_meatrack1: at 44.8 5.3, 180°, 0.60 times as large
+    placeable tm_pl_potclaymed: at 53.1 5.6, 274°
+    placeable x0_cauldron: at 49.4 12.5, 0°, 0.70 times as large
+    placeable x0_tomb: at 7.4 40.0, 90°
+    placeable x3_plc_barrel1: at 35.5 8.5, 90°
+    placeable x3_plc_jars001: at 53.8 5.2, 266°
+    placeable x3_plc_jars001: at 54.5 5.5, 270°
+    placeable x3_plc_statuec: at 5.6 40.0, 90°
+    placeable x3_plc_torch003: at 5.4 41.2, 90°
+    placeable x3_plc_torch003: at 9.2 44.6, 0°
+    placeable x3_plc_torch003: at 14.4 32.5, 90°
+    placeable x3_plc_torch003: at 14.4 45.5, 90°
+    placeable x3_plc_torch003: at 14.6 40.0, 270°
+    placeable x3_plc_torch003: at 32.5 14.4, 180°
+    placeable x3_plc_torch003: at 45.0 5.4, 180°
+    placeable x3_plc_torch003: at 45.8 14.6, 0°
+    placeable x3_plc_torch003: at 54.6 10.0, 270°
+  white_apron.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 1, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "White Apron and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
+hak my_things
+  genericdoors.2da: 3 rows
+    row 1, new: Label "Round Green Door", ModelName green_door, BlockSight 1, VisibleModel 1
+    row 2, new: Label "Old Gate", ModelName old_gate, BlockSight 0, VisibleModel 1
+  green_door.dds: 16 x 16
+    | #524d94 #524d94 #524d94 #524d94
+    | #524d94 #524d94 #524d94 #524d94
+    | #524d94 #524d94 #524d94 #524d94
+    | #524d94 #524d94 #524d94 #524d94
+  green_door.dwk: 8 triangles, 2.14 x 0.30 x 2.97 m, ground 7 8 triangles
+  green_door.mdl: 2052 triangles, 2.20 x 0.36 x 3.11 m
+    pictures: green_door 2048 triangles, null 4 triangles
+    movements: closed 0.03 s, closing1 0.70 s, closing2 0.70 s, dead 0.03 s, die 0.70 s, opened1 0.03 s, opened2 0.03 s, opening1 1.00 s, opening2 1.00 s, trans 0.03 s
+  old_gate.dds: 16 x 16
+    | #ff0473 #ff0473 #ff0473 #ff0473
+    | #ff0473 #ff0473 #ff0473 #ff0473
+    | #ff0473 #ff0473 #ff0473 #ff0473
+    | #ff0473 #ff0473 #ff0473 #ff0473
+  old_gate.dwk: 8 triangles, 2.14 x 0.30 x 2.97 m, ground 7 8 triangles
+  old_gate.mdl: 2236 triangles, 2.04 x 0.13 x 2.97 m
+    pictures: null 4 triangles, old_gate 2232 triangles
+    movements: closed 0.03 s, closing1 0.70 s, closing2 0.70 s, dead 0.03 s, die 0.70 s, opened1 0.03 s, opened2 0.03 s, opening1 1.00 s, opening2 1.00 s, trans 0.03 s

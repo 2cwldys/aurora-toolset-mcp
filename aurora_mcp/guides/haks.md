@@ -18,13 +18,15 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 - `list_custom_content`: installed haks, and which the module uses, in which order.
 - `look_in_hak(hak)`: its tilesets, which rows its tables change or add, which files of the game it replaces, and what it fights over with the
   module's other haks. `contains` finds single files.
-- `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one.
+- `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one. A table that is shorter than the game's is from before an update and
+  hides what came with it: `merge_2da([table], "my_merged")` puts both together, also if only one hak has it.
 - `study_2da("spells")`: what a table is for, what each column means and points to, usual values, and which tables use its rows. `study_2da("spells", "Fireball")`
   explains one row in words, with its texts, files and links. **Do both before you change a table you don't know by heart.**
 - `read_2da(table, contains, rows, columns)`: the table as the game would use it, where it is from, and a CONFLICT if several haks have it.
 Look a row up before you use its number: numbers from memory are often wrong, and CEP and other packs add thousands of rows.
 
 ## Change a table
+**A number the game has already**, such as how many arrows stack, a price, a hit die or the experience? No table by hand: `make_rule("arrows stack to 500")`, guide `tweaks`. Else:
 1. `study_2da(table)`, then `study_2da(table, row)` for the row, or for one like the row you want.
 2. `change_2da(table, changes, hak)` starts from the version the module uses now, so the rows of its other haks stay in. For a new thing use
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.
@@ -33,7 +35,7 @@ Look a row up before you use its number: numbers from memory are often wrong, an
 - Keep a hak under 2 GB: the toolset doesn't read further (https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits).
 - Rows go by their place in the table. Never take one out or move one: everything that uses the later ones would change. New rows go
   where the game keeps room for users (placeables from 1000, appearance from 1000), else to the end.
-- A spell, feat, class or race of your own needs none of this: `make_rule` writes all of it from a sentence (guides spells and rules).
+- A spell, feat, skill, class or race of your own needs none of this: `make_rule` writes all of it from a sentence (guides spells and rules).
 - **One thing often needs several tables.** A spell on scrolls: spells and iprp_spells. A feat of a class: feat and its cls_feat_ table. A new kind of
   item: baseitems and a column of itemprops. `study_2da` says "Its rows are used by".
 - Text the players see is often a number (a strref) for the game's list of texts. New texts need a .tlk: `make_rule` makes one for its own. Many tables

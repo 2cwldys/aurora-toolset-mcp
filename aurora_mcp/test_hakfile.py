@@ -16,6 +16,7 @@ import rulebook
 import stage
 import terrain
 from hakfile import Hak
+from test_smallgame import table
 
 
 def written(path, **files):
@@ -66,6 +67,20 @@ class Looking(unittest.TestCase):
         with self.assertRaises(ValueError):
             "lamp.2da" in hak
 
+    def test_a_table_is_only_taken_apart_once(self):
+        """And whoever changes theirs changes nobody else's"""
+        table = lambda *rows: "\r\n".join(["2DA V2.0", "", " Label Glow", *(f"{n} {row}" for n, row in enumerate(rows))]).encode()
+        written(self.path, lamp=table("Oil 3", "Wax ****"), post=b"two")
+        hakbox.apart.cache_clear()
+        self.addCleanup(hakbox.apart.cache_clear)
+        first = hakbox.read_table("lamp", ("lamps",))[0]
+        first.rows[0][1], first.columns[0] = "9", "Name"
+        first.rows.append(["Gas", "7"])
+        again = hakbox.read_table("lamp", ("lamps",))[0]
+        self.assertEqual((again.columns, again.rows, hakbox.apart.cache_info().misses), (["Label", "Glow"], [["Oil", "3"], ["Wax", None]], 1))
+        written(self.path, lamp=table("Oil 4"), post=b"two")
+        self.assertEqual(hakbox.read_table("lamp", ("lamps",))[0].rows, [["Oil", "4"]])
+
     def test_nobody_finds_it_in_use(self):
         """Windows lets nobody replace a file that somebody has open, and a preview reads haks all the time"""
         pictures, hak, shelf = stage.Pictures(self.folder / "page", {}, ("lamps",)), Hak(self.path), Hak(self.path)
@@ -85,6 +100,25 @@ class Looking(unittest.TestCase):
         self.assertEqual(len(Hak(self.folder / "gone.hak").in_memory()), 0)
         with mock.patch.object(rulebook, "base", dict), mock.patch.object(Hak, "__getitem__", side_effect=AssertionError("one after the other")), mock.patch.object(rulebook.Shelf, "get", return_value=None):
             self.assertIn("lamps.hak: 2 files", rulebook.check(rulebook.Shelf(("lamps",)), "lamps"))
+
+    def test_what_an_older_table_lost_and_where_new_rows_stand(self):
+        """The check said "Nothing is broken" of a table from before an update of the game, which hides all that came with it"""
+        game = {"lamps.2da": table("LABEL Glow Heat", "Lantern 1 1", "Torch 2 1", "**** **** ****", "Candle 1 0", *["USER **** ****"] * 56, "Beacon 9 9")}
+        written(self.folder / "old.hak", lamps=table("LABEL Glow", "Lantern 1", "Torch 2", "Torch 3"))
+        written(self.folder / "own.hak", lamps=table("LABEL Glow Heat", "**** **** ****", "Torch 2 1", "**** **** ****", "Candle 1 0", "Flare 3 3", *["USER **** ****"] * 55, "Beacon 9 9"))
+        with mock.patch.object(rulebook, "base", lambda: game):
+            shelf = rulebook.Shelf(("old",))
+            said = rulebook.check(shelf, "old")
+            for part in ("BROKEN: lamps.2da ends at row 2, and the game's own at 60. 2 rows are gone with that (Candle, Beacon)", 'merge_2da(["lamps"], "my_merged")', "Note: lamps.2da was made for an older game, it has no column Heat",
+                         "rows 1-2 are all called Torch", "row 2 (Torch) stands where the next update of the game may put something of its own. It keeps 4 to 59 free"):
+                self.assertIn(part, said)
+            whole = rulebook.merged(shelf, "lamps", shelf.haks)[0]  # and what it says to do works
+            self.assertEqual([whole.rows[n] for n in (0, 2, 3, 60)], [["Lantern", "1", "1"], ["Torch", "3", None], ["Candle", "1", "0"], ["Beacon", "9", "9"]])
+            said = rulebook.check(rulebook.Shelf(("own",)), "own")
+            self.assertIn("nothing stands in row 0, where the game has Lantern", said)
+            self.assertNotRegex(said, "BROKEN|called Flare|may put something")  # row 4 is one of those that are kept free
+            with self.assertRaisesRegex(ValueError, "nothing to merge"):
+                rulebook.merged(rulebook.Shelf(("own",)), "lamps", ("own",))
 
     def test_only_so_many_lists_are_kept(self):
         with mock.patch.object(hakfile, "MOST", 2):

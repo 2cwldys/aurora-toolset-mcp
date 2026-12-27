@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: F401  must come before nwn.environ is used
@@ -21,6 +22,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 from PIL import Image
 
+import aurora_mcp
 import furniture
 import gamemodels
 import gamesounds
@@ -35,6 +37,7 @@ import outside
 import paintbox
 import paper
 import skeletons
+import tilebook
 import walk
 import wavebox
 import whole
@@ -281,8 +284,15 @@ FUNCTIONS = {
         "SignalEvent(object,event) SoundObjectPlay(object) SpeakString(string,int=TALKVOLUME_TALK) "
         "ActionAttack(object,int=FALSE) ActionForceFollowObject(object,float=0.0f) ActionMoveAwayFromObject(object,int=FALSE,float=40.0f) DeleteLocalObject(object,string) "
         "OpenStore(object,object,int=0,int=0) SetCampaignInt(string,string,int,object=OBJECT_INVALID) SetIsTemporaryEnemy(object,object=OBJECT_SELF,int=FALSE,float=180.0f) "
-        "SetItemStackSize(object,int) ChangeToStandardFaction(object,int)",
-    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
+        "SetItemStackSize(object,int) ChangeToStandardFaction(object,int) SpeakOneLinerConversation(string='',object=OBJECT_INVALID) "
+        "BlackScreen(object) FadeFromBlack(object,float=0.01f) PostString(object,string,int=0,int=0,int=SCREEN_ANCHOR_TOP_LEFT,float=10.0f,int=2147418367,int=2147418367,int=0,string='') "
+        "SendMessageToPC(object,string) ActionOpenDoor(object,int=FALSE) AddHenchman(object,object=OBJECT_SELF) AddJournalQuestEntry(string,int,object,int=TRUE,int=FALSE,int=FALSE) "
+        "FadeToBlack(object,float=0.01f) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
+        "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
+        "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
+        "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
+    "int": "GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
+        "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCalendarMonth() GetCalendarYear() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
         "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "
@@ -290,9 +300,11 @@ FUNCTIONS = {
         "IsInConversation(object) Random(int) "
         "GetAlignmentGoodEvil(object) GetAlignmentLawChaos(object) GetBaseItemType(object) GetCampaignInt(string,string,object=OBJECT_INVALID) GetClassByPosition(int,object=OBJECT_SELF) "
         "GetCurrentlyRunningEvent(int=TRUE) GetInventoryDisturbType(object=OBJECT_SELF) GetIsDM(object) GetIsEnemy(object,object=OBJECT_SELF) GetIsFriend(object,object=OBJECT_SELF) "
-        "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
-        "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF)",
-    "object": "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
+        "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
+        "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
+        "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
+    "object": "GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
+        "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
         "GetNearestCreature(int,int,object=OBJECT_SELF,int=1,int=-1,int=-1,int=-1,int=-1) GetNearestObjectByTag(string,object=OBJECT_SELF,int=1) "
@@ -300,8 +312,11 @@ FUNCTIONS = {
         "GetNextObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetObjectByTag(string,int=0) GetPCLevellingUp() GetSittingCreature(object) "
         "GetSpellTargetObject() "
         "GetAreaFromLocation(location) GetInventoryDisturbItem(object=OBJECT_SELF) GetItemInSlot(int,object=OBJECT_SELF) GetLastAttacker(object=OBJECT_SELF) "
-        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() "
-        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF) CreateObject(int,string,location,int=FALSE,string='')",
+        "GetLastDamager(object=OBJECT_SELF) GetLastDisturbed(object=OBJECT_SELF) GetLastKiller() GetLastOpenedBy() GetLastPerceived() GetLastSpeaker() GetLastSpellCaster() GetPCSpeaker() "
+        "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF) CreateObject(int,string,location,int=FALSE,string='') "
+        "GetExitingObject() GetFirstPC() GetMaster(object=OBJECT_SELF) GetNextPC() GetFirstFactionMember(object,int=TRUE) GetHenchman(object=OBJECT_SELF,int=1) GetModule() "
+        "GetModuleItemAcquired() GetModuleItemAcquiredBy() GetNextFactionMember(object,int=TRUE) GetWaypointByTag(string)",
+    "json": "JsonArray() JsonArrayInsert(json,json,int=-1) JsonObjectSet(json,string,json) JsonParse(string) JsonString(string)",
     "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
         "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
@@ -316,13 +331,14 @@ FUNCTIONS = {
     "event": "EventSpellCastAt(object,int,int=TRUE)",
     "string": "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
         "GetSubString(string,int,int) IntToString(int) "
-        "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object)",
+        "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object) GetScriptParam(string) GetEventScript(object,int) "
+        "GetCampaignString(string,string,object=OBJECT_INVALID) GetModuleName() GetPCPublicCDKey(object,int=FALSE)",
     "float": "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
         "IntToFloat(int) RoundsToSeconds(int) "
         "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
         "TurnsToSeconds(int) "
-        "GetDistanceBetween(object,object)",
-    "location": "GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
+        "GetDistanceBetween(object,object) StringToFloat(string)",
+    "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
 NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
            "ANIMATION_FIREFORGET_DODGE_SIDE=114 ANIMATION_FIREFORGET_DRINK=113 ANIMATION_FIREFORGET_GREETING=107 ANIMATION_FIREFORGET_HEAD_TURN_LEFT=100 ANIMATION_FIREFORGET_PAUSE_BORED=103 "
@@ -334,18 +350,23 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "DAMAGE_POWER_NORMAL=0 DAMAGE_POWER_PLUS_THREE=3 DAMAGE_TYPE_ACID=16 DAMAGE_TYPE_COLD=32 DAMAGE_TYPE_DIVINE=64 DAMAGE_TYPE_ELECTRICAL=128 DAMAGE_TYPE_FIRE=256 DAMAGE_TYPE_MAGICAL=8 "
            "DAMAGE_TYPE_NEGATIVE=512 DAMAGE_TYPE_POSITIVE=1024 DISEASE_SLIMY_DOOM=9 DURATION_TYPE_INSTANT=0 DURATION_TYPE_PERMANENT=2 DURATION_TYPE_TEMPORARY=1 FALSE=0 GENDER_FEMALE=1 "
            "INVISIBILITY_TYPE_NORMAL=1 METAMAGIC_EMPOWER=1 METAMAGIC_EXTEND=2 METAMAGIC_MAXIMIZE=4 METAMAGIC_NONE=0 MISS_CHANCE_TYPE_NORMAL=0 OBJECT_TYPE_CREATURE=1 OBJECT_TYPE_DOOR=8 "
-           "OBJECT_TYPE_PLACEABLE=64 OBJECT_TYPE_WAYPOINT=32 OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT=0 OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE=0 OBJECT_VISUAL_TRANSFORM_LERP_NONE=0 "
+           "OBJECT_TYPE_PLACEABLE=64 OBJECT_TYPE_STORE=128 OBJECT_TYPE_WAYPOINT=32 OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT=0 OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE=0 OBJECT_VISUAL_TRANSFORM_LERP_NONE=0 "
            "OBJECT_VISUAL_TRANSFORM_SCALE=10 OBJECT_VISUAL_TRANSFORM_TRANSLATE_Z=33 PERSISTENT_ZONE_ACTIVE=0 PLAYER_CHAR_IS_PC=1 RACIAL_TYPE_UNDEAD=24 REST_EVENTTYPE_REST_FINISHED=2 SAVING_THROW_ALL=0 "
            "SAVING_THROW_TYPE_ALL=0 SAVING_THROW_TYPE_COLD=12 SAVING_THROW_TYPE_ELECTRICITY=8 SAVING_THROW_TYPE_FIRE=7 SAVING_THROW_TYPE_NONE=0 SAVING_THROW_TYPE_POSITIVE=9 SAVING_THROW_WILL=3 "
-           "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
+           "SHAPE_SPELLCONE=3 SHAPE_SPELLCYLINDER=0 SHAPE_SPHERE=4 TALKVOLUME_TALK=0 TRUE=1 VFX_DUR_GHOST_TRANSPARENT=424 VFX_FNF_DISPEL=19 VFX_IMP_DISPEL=52 VFX_IMP_HEALING_S=69 VFX_IMP_SLEEP=94 VFX_IMP_SUNSTRIKE=98 "
            "VFX_IMP_UNSUMMON=99 VFX_NONE=-1 VOICE_CHAT_CHEER=44 VOICE_CHAT_HELLO=34 VOICE_CHAT_LAUGH=42 "
            "ACTION_FOLLOW=35 ALIGNMENT_CHAOTIC=3 ALIGNMENT_EVIL=5 ALIGNMENT_GOOD=4 ALIGNMENT_LAWFUL=2 BASE_ITEM_TORCH=15 CLASS_TYPE_INVALID=255 CREATURE_TYPE_IS_ALIVE=4 "
            "EVENT_SCRIPT_CREATURE_ON_DAMAGED=5004 EVENT_SCRIPT_CREATURE_ON_DEATH=5010 EVENT_SCRIPT_CREATURE_ON_DIALOGUE=5007 EVENT_SCRIPT_CREATURE_ON_DISTURBED=5005 "
-           "EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
+           "EVENT_SCRIPT_PLACEABLE_ON_OPEN=9008 EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND=5006 EVENT_SCRIPT_CREATURE_ON_HEARTBEAT=5000 EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED=5003 EVENT_SCRIPT_CREATURE_ON_NOTICE=5001 "
            "EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT=5002 GENDER_MALE=0 INVENTORY_DISTURB_TYPE_ADDED=0 INVENTORY_SLOT_RIGHTHAND=4 OBJECT_TYPE_ITEM=2 TALKVOLUME_SILENT_TALK=3 WEATHER_RAIN=1 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
            "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
-           "STANDARD_FACTION_HOSTILE=0")
+           "STANDARD_FACTION_HOSTILE=0 EVENT_SCRIPT_AREA_ON_ENTER=4002 EVENT_SCRIPT_AREA_ON_EXIT=4003 EVENT_SCRIPT_DOOR_ON_DEATH=10003 EVENT_SCRIPT_DOOR_ON_OPEN=10000 "
+           "EVENT_SCRIPT_PLACEABLE_ON_DEATH=9002 EVENT_SCRIPT_PLACEABLE_ON_USED=9012 EVENT_SCRIPT_TRIGGER_ON_OBJECT_EXIT=7002 SCREEN_ANCHOR_CENTER=4 SCREEN_ANCHOR_TOP_LEFT=0 "
+           "FADE_SPEED_SLOW=0.003f EVENT_SCRIPT_CREATURE_ON_BLOCKED_BY_DOOR=5012 EVENT_SCRIPT_MODULE_ON_ACQUIRE_ITEM=3007 EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER=3004 "
+           "EFFECT_TYPE_ABILITY_DECREASE=39 EFFECT_TYPE_CURSE=33 EFFECT_TYPE_DISEASE=32 EFFECT_TYPE_NEGATIVELEVEL=61 EFFECT_TYPE_POISON=31 EVENT_SCRIPT_MODULE_ON_ACTIVATE_ITEM=3006 "
+           "EVENT_SCRIPT_MODULE_ON_CLIENT_EXIT=3005 EVENT_SCRIPT_MODULE_ON_LOSE_ITEM=3008 EVENT_SCRIPT_MODULE_ON_PLAYER_DEATH=3009 EVENT_SCRIPT_MODULE_ON_RESPAWN_BUTTON_PRESSED=3011 "
+           "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()
@@ -362,7 +383,7 @@ def functions():
         for name, takes in re.findall(r"(\w+)\((.*?)\)", those):
             what = [re.sub(r"^(\w+)", rf"\1 x{n}", one) for n, one in enumerate(re.split(r",(?![^\[]*\])", takes)) if one]
             rows.append(f"{kind} {name}({', '.join(what)});".replace("''", '""'))
-    return {"nwscript.nss": "\n".join([f"#define ENGINE_NUM_STRUCTURES {len(kinds)}", *(f"#define ENGINE_STRUCTURE_{n} {kind}" for n, kind in enumerate(kinds)), *(f"int {one};" for one in NUMBERS.split()), "", *rows, ""]).encode()}
+    return {"nwscript.nss": "\n".join([f"#define ENGINE_NUM_STRUCTURES {len(kinds)}", *(f"#define ENGINE_STRUCTURE_{n} {kind}" for n, kind in enumerate(kinds)), *(f"{'float' if '.' in one else 'int'} {one};" for one in NUMBERS.split()), "", *rows, ""]).encode()}
 
 
 # ---- its people ---------------------------------------------------------------------------------
@@ -624,6 +645,32 @@ class Small(unittest.TestCase):
             if role in SIZES:
                 self.assertEqual([round(max(v) - min(v), 2) for v in zip(*spots)], [*SIZES[role]], code)
 
+    def test_a_sentence_reads_no_tileset_that_it_does_not_name(self):
+        """The real game has three dozen, and each sentence for a preview used to read them all, to find out whether it is the name of one: three seconds, every time"""
+        read, real = [], tilebook.read
+        with mock.patch.object(tilebook, "read", lambda name, *given: read.append(name) or real(name, *given)), paper.opened(world(), looks_first=True) as module:
+            tilebook._load.cache_clear()
+            module.call("preview", what="a black wooden box")
+            self.assertEqual(read, [])
+            title = tilebook.title("tkeep")
+            self.assertIn(title, module.call("preview", what=title.lower())[0])
+            self.assertEqual({*read}, {"tkeep"})
+
+    def test_a_name_that_nobody_knows_is_no_thing_to_make(self):
+        """preview("The Salt Lantern") drew a lantern when no area was called so (yet), and the user's yes made it"""
+        with paper.opened(world(), looks_first=True) as module:
+            module.call("new_area", name="Old Keep", tileset="tkeep", width=4, height=4)
+            before = aurora_mcp.open_wish().steps[:]
+            for what in ("The Salt Chest", "Salt Chest", "The Salt Chest > way in", "The Drunken Guard"):
+                with self.assertRaisesRegex(Exception, "No area is called 'The Salt Chest'|No area is called 'Salt Chest'|No area is called 'The Drunken Guard'") as error:
+                    module.call("preview", what=what)
+                self.assertIn("There are: Old Keep (oldkeep)", str(error.exception))
+            self.assertEqual(aurora_mcp.open_wish().steps, before)
+            module.call("preview", what="The Old Keep")
+            self.assertIn("oldkeep", module.scenes[-1])
+            module.call("preview", what="a black wooden box")  # says what it is
+            self.assertEqual(len(aurora_mcp.open_wish().steps), len(before) + 1)
+
     def test_a_game_like_it_leaves_it_as_it_is(self):
         """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""
         before = dict(world().files)
@@ -647,9 +694,12 @@ class Small(unittest.TestCase):
 
     def test_every_script_of_ours_compiles_with_its_functions(self):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
-        ours = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
+        every = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
+        shared = {path.name: path.read_bytes() for path in every if path.stem.endswith("_inc")}  # what several scripts of a library have in common: it does nothing by itself, and those that name it are compiled with it
+        ours = [path for path in every if path.name not in shared]
         self.assertGreater(len(ours), 3)
-        with paper.opened(world()) as module:
+        self.assertFalse([name for name in shared if not any(f'#include "{name[:-4]}"' in path.read_text("cp1252") for path in ours)])
+        with paper.opened(world().with_files(shared)) as module:
             for path in ours:
                 said, lines, _ = module.compiled(path.stem, path.read_text("cp1252"))
                 self.assertIn("0 Errors", said, f"{path.name}: {lines}. Does it use something of the game for the first time? Then add that to NUMBERS or FUNCTIONS above")

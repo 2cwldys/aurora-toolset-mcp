@@ -1,0 +1,26 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide tilesets ~ First see whether an existing one: new tileset; own tileset; landscape that the game does not have; own buildings for a tileset
+guide tilesets ~ A few new buildings: change a tileset; add a building to a tileset; other ground picture; green snow; repaint the grass
+guide tilesets ~ A finished house can't be pushed: house in a cliff; gate in the city wall; harbor; pier; bridge over the water; tower on the castle wall; balcony; house at the lake
+guide tilesets ~ A finished house can't be pushed: lodge at the waterfall
+guide tilesets ~ study_places(base): what does the cliff look like for my building
+guide tilesets ~ The tile maker: tileset from nothing; make my own tileset; alien world
+guide tilesets ~ textures`: floor, wall: walls and floor of my tileset; colors of a tileset
+guide tilesets ~ A picture instead of a pattern: my photo as the floor; own floor texture; own picture for a road; picture as the ground; cobbles from a picture
+guide tilesets ~ Large shapes: one sees the same stone again and again; the floor repeats too much; lava floor
+guide tilesets ~ Where a road or another ground ends: soft edge of a road; the road looks cut off; road blends into the grass
+guide tilesets ~ heights: cliffs and stairs in my own tileset
+guide tilesets ~ model the building: building from blender; my own house model; own building model for a tileset; own castle
+guide tilesets ~ A doorway is a real hole: door in my own building
+guide tilesets ~ How large is usual: how high are walls
+
+lesson tilesets: change a tileset; own tileset; house in a cliff
+
+about build_into: gate in the cliff; house in the city wall; harbor building; put my building into the rock; cave door of my own; gate in the mountain; dwarven hall in the rock; tower on the city wall
+about build_into: boathouse at the lake; house on a bridge; cave with my own entrance; temple cut into the cliff
+about change_tileset: other color for the grass; add buildings to a tileset; change a tileset; remove buildings from the palette; winter version of a tileset; pink grass; the grass is too green
+about change_tileset: snow on the roofs; my own house in the village tileset; other roof color; fewer trees in the tileset; darker walls
+about make_tileset: own tileset; tileset from nothing; new kind of landscape; alien landscape
+about study_places: where in a cliff can a building stand; difficult place of a tileset
+about use_tileset: use my new tileset; put the tileset into the module

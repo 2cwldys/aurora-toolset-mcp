@@ -1,0 +1,11 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide loading ~ While an area loads: loading picture; loading screen; picture before the area starts; own load screen; splash screen; picture during the loading time
+guide loading ~ From a picture: my own picture as a loading screen
+guide loading ~ of the throne: what is seen on the loading screen
+guide loading ~ like an old painting: loading screen in black and white; sepia
+
+lesson loading: loading screen
+
+about loading_screen: own loading screen; picture while loading; loading picture for the castle; picture between two areas; the loading picture is boring; own image while it loads
+about loading_screen: show the castle before one enters

@@ -1,0 +1,346 @@
+// What one does in the picture with the mouse: put something there, move it, turn it. It follows the mouse at once, and is written into the module when one lets it go: one step for Undo
+import * as THREE from 'three';
+import { Card, Model } from '../view/model.js';
+import { placed } from '../view/world.js';
+import { Ground } from './ground.js';
+import { $, element, lookOf, notice, read } from './small.js';
+
+const STEP = 15; // degrees for each press of a key
+const LATER = 700; // milliseconds after the last of them, until all together are one step
+const UP = new THREE.Vector3(0, 1, 0);
+const { degToRad } = THREE.MathUtils;
+const round = (value) => Math.round(value * 100) / 100;
+
+export class Hands {
+  /** does(tool, given, words): a step in the module -> whether it was done */
+  constructor(middle, does) {
+    Object.assign(this, { middle, does, held: null, drag: null, turned: 0, facing: 180 });
+    this.ghost = new THREE.Group();
+    this.ghost.visible = false;
+    middle.world.scene.add(this.ghost);
+    this.ground = new Ground(middle.world);
+    this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
+    this.ray = new THREE.Raycaster();
+    const stage = $('stage');
+    stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
+    stage.addEventListener('pointermove', (event) => this.over(event), true);
+    stage.addEventListener('pointerup', (event) => this.up(event), true);
+    stage.addEventListener('contextmenu', (event) => {
+      if (!this.held) return;
+      event.preventDefault();
+      if (this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) this.free(); // else they have turned the picture with it
+    });
+  }
+
+  // ---- where the mouse is ----------------------------------------------------------------
+  /** The spot on the ground below the mouse: what looks up there, so a wall gives the floor behind it only if nothing else is there */
+  spot(event) {
+    const { left, top, width, height } = $('view').getBoundingClientRect();
+    const { world } = this.middle;
+    if (!world.ground) return null;
+    this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
+    const hits = this.ray.intersectObject(world.ground, true).filter(({ face }) => face);
+    return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;
+  }
+
+  /** The same for somebody who paints: the solid rock of a cave isn't drawn, and there most new rooms begin */
+  land(event) {
+    const spot = this.spot(event);
+    if (spot) return spot;
+    const [wide, high] = this.size(this.middle.area).map((side) => side * 10);
+    const at = this.ray.ray.intersectPlane(new THREE.Plane(UP, 0), new THREE.Vector3());
+    return at && at.x > -5 && at.x < wide + 5 && -at.z > -5 && -at.z < high + 5 ? at : null;
+  }
+
+  says(event, words) {
+    const { left, top } = $('stage').getBoundingClientRect();
+    $('name').hidden = false;
+    $('name').textContent = words;
+    this.mouse = event;
+    const { offsetWidth: wide, offsetHeight: high } = $('name'), x = event.clientX - left, y = event.clientY - top;
+    const beside = x + wide + 20 > $('stage').clientWidth, above = y + high + 20 > $('stage').clientHeight; // at the edge it would be cut off, so it changes to the other side of the mouse
+    Object.assign($('name').style, { left: `${beside ? Math.max(0, x - wide - 24) : x}px`, top: `${above ? y - high - 28 : y}px` });
+  }
+
+  /** One line about what the mouse does now. "[,]" in it is drawn as a key */
+  hints(words) {
+    $('hint').replaceChildren(...words.split(/\[(.)\]/).map((part, n) => (n % 2 ? element('kbd', part) : part)));
+    $('hint').hidden = false;
+  }
+
+  // ---- something new ---------------------------------------------------------------------
+  /** From now on it hangs at the mouse. one: {kind, code, title} of a palette, or {key, kind, title, things} of what stands there and shall be there twice */
+  async take(one) {
+    this.empty();
+    if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
+    this.held = one;
+    if (one.kind === 'ground') { await this.brush(one); return; }
+    this.hints(one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : one.kind === 'sound' ? '' : ' The keys [,] and [.] turn it.'} Esc ends it.`);
+    document.documentElement.dataset.held = one.key;
+    const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
+    if (this.held !== one) return;
+    const models = await Promise.all(things.map(async (thing) => {
+      const model = thing.card ? new Card(thing) : await Model.of(thing.model);
+      placed(model.root, thing);
+      if (thing.start) { model.play(thing.start); model.update(0); } // people stand as they do in the game
+      return [model.root, thing];
+    }));
+    if (this.held !== one) return;
+    const ring = this.middle.ring.clone();
+    ring.position.set(0, 0.04, 0);
+    ring.visible = true;
+    ring.scale.setScalar(0.5);
+    this.ghost.clear();
+    this.ghost.add(ring, ...models.map(([root]) => root));
+    this.looks = models.find(([, thing]) => thing.looks !== undefined)?.[1].looks ?? 180;
+    if (one.key.startsWith('thing:') && models.length) this.facing = Math.round(this.looks + 360) % 360; // it looks where the other one looks
+    if (models.length) {
+      const { x, z } = new THREE.Box3().setFromObject(this.ghost).getSize(new THREE.Vector3());
+      ring.scale.setScalar(Math.max(0.42, Math.min(x, z) / 2));
+    }
+    this.ghost.rotation.y = degToRad(this.facing - this.looks);
+    if (this.at) this.ghost.position.copy(this.at);
+    this.ghost.visible = Boolean(this.at);
+    document.documentElement.dataset.inhand = one.key;
+  }
+
+  /** Something for the ground: it isn't put somewhere once, one paints with it until Esc. So the left button paints, and the right one turns the picture */
+  async brush(one) {
+    const { ground, middle } = this;
+    ground.take(one, () => this.size(middle.area), async () => new Set((await read('choices', `room in ${middle.area} for ${one.what}`)).rows.map(String)));
+    const how = { building: 'Click where it shall stand. The keys [,] and [.] turn it.', remove: 'Click on what shall go.', erase: 'Click or drag over what shall go.', path: 'Drag the way it shall go.' }[one.do] ?? 'Click or drag. With Shift it is all between.';
+    this.hints(`${how} The right button turns the picture, Esc ends it.`);
+    middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+    document.documentElement.dataset.held = one.key;
+    if (one.do === 'building') {
+      const models = await Promise.all((await lookOf('ground', one.look).catch(() => [])).map(async (thing) => { // then the marked tiles have to do
+        const { root } = await Model.of(thing.model);
+        placed(root, thing);
+        return root;
+      }));
+      if (this.held !== one) return;
+      ground.stands(models);
+      await ground.asking;
+      if (this.held !== one) return;
+    }
+    document.documentElement.dataset.inhand = one.key;
+  }
+
+  like(key) {
+    const thing = this.middle.things.find((one) => one.key === key);
+    return thing ? [{ ...this.middle.world.models[thing.at].about, at: [0, 0, 0] }] : [];
+  }
+
+  free() {
+    this.empty();
+    this.freed?.();
+  }
+
+  empty() {
+    this.held = null;
+    this.ghost.visible = false;
+    this.ghost.clear();
+    this.ground.clear();
+    this.middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+    this.middle.world.controls.enabled = true;
+    $('hint').hidden = $('name').hidden = true;
+    delete document.documentElement.dataset.held;
+    delete document.documentElement.dataset.inhand;
+  }
+
+  async put(at) {
+    const { kind, code, key, title, what } = this.held;
+    const [x, y] = [round(at.x), round(-at.z)];
+    if (kind === 'wish') { const wish = this.held; this.free(); await this.wished(wish, x, y); return; }
+    const facing = ['sound', 'door', 'item'].includes(kind) ? {} : { facing: this.facing };
+    if (key.startsWith('thing:')) await this.does('set_properties', { what, values: { 'Copy To': `${this.middle.area} at ${x}, ${y}`, ...(kind === 'sound' ? {} : { Facing: this.facing }) } }, `Another ${title}`, true);
+    else await this.does('place', { area: this.middle.area, things: [{ kind, what: code, x, y, ...facing }] }, `${title} put there`, true);
+  }
+
+  // ---- what stands there already -----------------------------------------------------------
+  /** What of the chosen thing can be moved: its model, or its sign */
+  chosen() {
+    const { picked, things, signs, world } = this.middle;
+    const thing = things.find(({ key }) => key === picked);
+    const mark = signs.find(({ key }) => key === picked);
+    return thing ? { key: picked, root: world.models[thing.at].root, name: world.models[thing.at].about.name } : mark ? { key: picked, mark, name: mark.button.title } : null;
+  }
+
+  down(event) {
+    this.flush();
+    this.from = [event.clientX, event.clientY];
+    if (event.button || !this.middle.area || !$('read').hidden || event.target.closest('#tools, #does')) return;
+    if (this.held?.kind === 'ground') {
+      const spot = this.land(event);
+      if (!spot) return;
+      this.ground.begin(spot);
+      this.middle.world.controls.enabled = false;
+      event.target.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    if (this.held) return;
+    const one = this.chosen();
+    const on = one?.mark ? event.target.closest('button') === one.mark.button : one && event.target === $('view') && this.middle.thingAt(event)?.key === one.key;
+    const spot = on && this.spot(event);
+    if (!spot || one.key.split('/')[1] === 'door') return; // a door stays in its doorway
+    const at = one.mark ? one.mark.at : one.root.position;
+    this.drag = { ...one, was: at.clone(), by: at.clone().sub(spot).setY(0), high: at.y - spot.y, moved: false };
+    this.middle.world.controls.enabled = false;
+    event.target.setPointerCapture?.(event.pointerId);
+  }
+
+  over(event) {
+    if (this.held?.kind === 'ground') {
+      const spot = (!event.buttons || this.ground.first) && this.land(event);
+      if (event.buttons && !this.ground.first) return; // they turn the picture
+      event.stopPropagation();
+      if (!spot) {
+        if (!this.ground.first) { this.ground.draw([]); this.ground.at = null; }
+        $('name').hidden = true;
+        return;
+      }
+      if (this.ground.first) this.ground.drag(spot, event.shiftKey);
+      this.says(event, this.ground.over(spot));
+    } else if (this.held) {
+      if (event.buttons) return;
+      const spot = this.spot(event);
+      event.stopPropagation();
+      this.at = spot;
+      this.ghost.visible = Boolean(spot);
+      if (!spot) { if (event.target.closest('#view, #signs')) this.says(event, 'There is no ground'); return; } // it doesn't stay behind, as if a click put it there
+      this.ghost.position.copy(spot);
+      this.says(event, `${this.held.title}: ${spot.x.toFixed(1)}, ${(-spot.z).toFixed(1)}`);
+    } else if (this.drag) {
+      if (!this.drag.moved && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) return;
+      const spot = this.spot(event);
+      if (!spot) return;
+      this.drag.moved = true;
+      const at = spot.clone().add(this.drag.by);
+      this.ray.set(at.clone().setY(at.y + 3), UP.clone().negate());
+      const floor = this.ray.intersectObject(this.middle.world.ground, true)[0]?.point.y ?? spot.y;
+      at.y = floor + this.drag.high;
+      if (this.drag.mark) this.drag.mark.at.copy(at); else this.drag.root.position.copy(at);
+      this.middle.choose(this.drag.key);
+      this.says(event, `${at.x.toFixed(1)}, ${(-at.z).toFixed(1)}`);
+      event.stopPropagation();
+    }
+  }
+
+  async up(event) {
+    if (event.button) return;
+    if (this.held?.kind === 'ground') { await this.painted(); return; }
+    const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
+    if (this.held) {
+      const spot = still && !event.target.closest('#tools, #does') && this.spot(event);
+      if (spot) await this.put(spot); // the camera hears of it, too: one that never does takes every later move for a turn
+      return;
+    }
+    const { drag } = this;
+    if (!drag) return;
+    this.stop();
+    if (!drag.moved) return; // it was a click, and that goes its usual way
+    const at = drag.mark ? drag.mark.at : drag.root.position;
+    const done = await this.does('set_properties', { what: this.middle.said(drag.key), values: { X: round(at.x), Y: round(-at.z) } }, `${drag.name} moved to ${round(at.x)}, ${round(-at.z)}`);
+    if (!done) this.back(drag);
+  }
+
+  async painted() {
+    this.middle.world.controls.enabled = true;
+    if (!this.ground.first) return;
+    try { await this.does(...this.ground.end(this.middle.area)); } finally { this.ground.faded(); }
+  }
+
+  stop() {
+    this.drag = null;
+    this.middle.world.controls.enabled = true;
+    $('name').hidden = true;
+  }
+
+  back({ key, mark, root, was }) {
+    if (mark) mark.at.copy(was); else root.position.copy(was);
+    this.middle.choose(key);
+  }
+
+  /** by: degrees, counterclockwise as seen from above. Several presses are one step */
+  turn(by) {
+    if (this.held?.kind === 'ground') {
+      this.ground.turn(Math.sign(by));
+      return;
+    }
+    if (this.held) {
+      this.facing = (this.facing + by + 360) % 360;
+      this.ghost.rotation.y = degToRad(this.facing - this.looks);
+      return;
+    }
+    const one = this.chosen();
+    if (!one || ['door', 'sound', 'trigger', 'encounter'].includes(one.key.split('/')[1])) return;
+    if (this.turns && this.turns.key !== one.key) this.flush();
+    this.turns ??= { ...one, by: 0, quaternion: one.root?.quaternion.clone() };
+    this.turns.by += by;
+    one.root?.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(UP, degToRad(by)));
+    this.middle.choose(one.key);
+    clearTimeout(this.later);
+    this.later = setTimeout(() => this.flush(), LATER);
+  }
+
+  /** Writes what was turned by now */
+  async flush() {
+    clearTimeout(this.later);
+    const { turns } = this;
+    this.turns = null;
+    if (!turns || !(turns.by % 360)) return;
+    const about = await read('settings', turns.key);
+    const now = about.tabs.flatMap(({ fields }) => fields).find(({ name, label }) => (name ?? label) === 'Facing')?.now ?? 0;
+    const facing = (((now + turns.by) % 360) + 360) % 360;
+    if (!await this.does('set_properties', { what: this.middle.said(turns.key), values: { Facing: facing } }, `${turns.name} turned to ${facing} degrees`) && turns.root) turns.root.quaternion.copy(turns.quaternion);
+  }
+
+  /** Whether the key was for what is in the hand or chosen */
+  key(event) {
+    if (event.key === 'Escape') {
+      if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.held) this.free();
+      else if (this.drag) { this.back(this.drag); this.stop(); } else return false;
+      return true;
+    }
+    const by = { ',': STEP, '.': -STEP }[event.key];
+    if (by && (this.held || this.chosen())) { this.turn(by); return true; }
+    if (event.ctrlKey && event.key.toLowerCase() === 'v' && this.kept) { this.copy(this.kept); return true; }
+    const one = this.chosen();
+    if (!one) return false;
+    if (event.key === 'Delete') { this.away(); return true; }
+    const held = event.ctrlKey && event.key.toLowerCase();
+    if (held === 'c') { this.kept = this.asked(one); notice(`${one.name}: Ctrl+V puts another one like it somewhere, also in another area`); return true; }
+    if (held === 'd') { this.copy(); return true; }
+    return false;
+  }
+
+  away() {
+    const one = this.chosen();
+    if (one) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
+  }
+
+  /** What take() wants to know of a thing that stands there. Its look is kept with it, for in another area nobody could ask for that. what: found by its tag and its spot, because its number is that of
+      another one as soon as something before it is taken away */
+  asked(one) {
+    const { x, z } = one.root?.position ?? one.mark.at;
+    const { tag, title } = this.called?.(one.key) ?? {};
+    const area = this.middle.said(one.key).split(' > ')[0];
+    return { key: one.key, kind: one.key.split('/')[1], title: one.name, things: this.like(one.key), what: tag || title ? `${area} > ${tag || title} at ${round(x)}, ${round(-z)}` : this.middle.said(one.key) };
+  }
+
+  copy(one = this.chosen() && this.asked(this.chosen())) {
+    if (one && one.kind !== 'door') this.take(one).catch((err) => notice(err.message, { bad: true }));
+  }
+
+  /** The row of buttons for what is chosen */
+  buttons() {
+    const row = $('does');
+    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(STEP)], ['right', 'Turn right', '.', () => this.turn(-STEP)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['away', 'Take away', 'Delete', () => this.away()]]) {
+      const button = document.createElement('button');
+      Object.assign(button, { type: 'button', textContent: words, title: `${words} (${title})` });
+      button.dataset.does = name;
+      button.addEventListener('click', run);
+      row.append(button);
+    }
+  }
+}

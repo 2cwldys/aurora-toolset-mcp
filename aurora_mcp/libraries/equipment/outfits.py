@@ -27,12 +27,13 @@ class Sort(NamedTuple):
     parts: tuple = ()  # of SEEN: what of the armor others see in its place
 
 
+SASH = r"sash(?:es)?"  # a belt of cloth
 THINGS = {
     "helmet": Sort(r"(?:great ?|war ?)?helm(?:et)?s?|sallets?|armets?|bascinets?", "head", "helmet"),
     "boots": Sort(r"boots?|shoes?|sabatons?|sandals?|slippers?|footwear", "boots", "boots", ("shin", "foot")),
     "gloves": Sort(r"gloves?|gauntlets?|mittens?", "arms", "gloves", ("hand",)),
     "bracers": Sort(r"bracers?|vambraces?|wrist ?guards?|arm ?guards?|bracelets?", "arms", "bracer", ("fore",)),
-    "belt": Sort(r"belts?|girdles?", "belt", "belt", ("belt",)),
+    "belt": Sort(rf"belts?|girdles?|{SASH}", "belt", "belt", ("belt",)),
     "ring": Sort(r"(?:signet |seal |finger )?rings?|signets?", "left ring", "ring"),
     "amulet": Sort(r"amulets?|necklaces?|pendants?|medallions?|talismans?|lockets?|torcs?|periapts?|scarabs?|(?:un)?holy symbols?", "neck", "amulet"),
 }
@@ -172,6 +173,7 @@ def palette_thing(words, rows):
 def thing(words, rows=()):
     """-> a Want for "clawed black gauntlets" or "an amulet like a sun", None if the words are about something else. rows: the items of the palette"""
     text = re.sub(LEAD, "", " ".join(words.lower().replace("’", "'").split()).strip(" .!?"))
+    text = re.sub(rf"(?<=\w)( (?:{THINGS['belt'].words})) (?:(?:tied|wrapped|wound|slung) )?(?:a?round|about|at|on|over) (?:the|his|her|its|their) (?:waist|hips?|belly)$", r"\1", text)  # where else
     low, model = forge.without(text)
     if hit := re.fullmatch(rf"(.+?) (?:on|at|around|of) (?:the|his|her|its|their|both|all)(?: the| his| her| its| their)? ({'|'.join(THINGS[what].words for what in ornaments.EXTRAS if what != 'belt')})", low):  # "claws on the gloves"
         what = next(what for what in ornaments.EXTRAS if re.fullmatch(THINGS[what].words, hit[2]))
@@ -323,6 +325,9 @@ def alone(order, want):
             tone = want.color or colors["Leather 2" if sort == "metal" else "Leather 1"]
             colors = armory.palette("leather", "", {most: tone, other: "tan" if "fur" in want.more else "very dark brown" if "brown" in tone else "dark brown", "Metal 2": trim})
             look = forms.Look("leather", extras=look.extras, glow=look.glow)
+    elif re.fullmatch(SASH, want.noun):
+        look = look._replace(forms=look.forms | {"belt": "sash"}, covers=look.covers | {"belt": "cloth"})
+        colors |= {"Cloth 1": want.color, "Cloth 2": want.color} if want.color else {}
     elif want.what == "belt":
         if look.form("belt") == "sash" or look.cover("belt")[0] == "cloth" and not re.search(r"\b(?:cloth|silk|wool|linen|velvet)", want.said):
             look = look._replace(forms=look.forms | {"belt": "belt"}, covers=look.covers | {"belt": "leather"})

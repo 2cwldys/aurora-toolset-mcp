@@ -26,9 +26,12 @@ All of it also for one room or some of them: "make this fit for level 5, but the
 
 ## Loot
 grade(area, "make this fit for a level 5 party of four") or "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes".
+- One chest by its words: grade(area, "a locked chest holds gold, gems and a letter that says that the mill burns tonight; the miller has the key"), or "a chest beside the troll holds a magic sword called Frostbite". No level is needed for that.
 - The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
-  players can open draws from one of them when it is opened or smashed (script au_loot). Behind a lock, far from the entrance, and rather a chest than a barrel: better. One best, one good one for
-  two players, small things in all others. "richer", "poorer", "only once".
+  players can open draws from one of them when it is opened or smashed (script au_loot). The better ones lie beside the chief, or whoever is much stronger than the rest, else far from the entrance, behind
+  a lock, and rather in a chest than in a barrel. One best, one good one for two players, small things in all others. "richer", "poorer", "only once".
+- For fewer of them: "loot for level 5, only in the ten best places", "in one in five", "not in every coffin". The best places come first, and each part of the area gets something. With "only" or "not every"
+  the others are empty then, also of the game's own treasure. Players look into each one, so tell the user how many are empty: the answer says it.
 - The answer is a table of all containers and what becomes of them. In one that holds things put in by hand too dear ones are taken out, by name, the others stay, and the list comes on top. One with
   a script of its own always stays.
 - They change the lists by hand: right click on the area, Properties, Variables: AU_LOOT_GOOD and so on, blueprints with a space between two.
@@ -45,8 +48,13 @@ grade(area, "three traps in the corridor and one on the chest, for level 5, no g
 - "make this fit for level 5" sets no new ones. A kind that is too strong for the level is refused, and the answer says from which level on it fits.
 
 ## Fights
-"make this fit for level 5" and "stronger monsters, for level 8" look at the encounters, too. Whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same
-folder of the palette. Who stands somewhere is never changed, only named: a boss may be meant that way.
+"make this fit for level 5" and "stronger monsters, for level 8" look at everybody who fights the player.
+- **Who came with the same wish** gets levels until the fight is fair, or somebody stronger of the same sort from the palette takes the place: a Goblin becomes a Goblin Elite. Whoever bears a weapon
+  learns to fight, a wolf gets more of its own. A leader gets a fight that is a little harder. Put them in before or after grade, as you like: in one wish it is done once more behind them.
+- **Who stood there before** stays, and the answer names them: they may be the user's own work. "make this fit for level 5, also the goblins and the chief" changes them, too. Without previews each call is
+  a wish of its own and nobody can tell who is new, so name in what whom you have just placed.
+- A level that somebody was given by name stays ("a level 3 goblin"), and so does "leave the chief as it is".
+- Encounters: whoever in a list is far too weak or too strong makes room for others of the same race who fight players, first from the same folder of the palette.
 
 ## What the user made by hand
 "Tell the user: made by hand, and changed by this" names all of it, before anything is made: read it to them. What they want left alone goes into the same call: "make this fit for level 5, but leave the

@@ -5,8 +5,11 @@ import re
 import unicodedata
 
 import furniture
+import naming
+import outlines
 import shelf
 import tilebook
+import whereto
 import worlds
 
 # What the palette has under another name, or not first
@@ -101,11 +104,11 @@ def told(what, row, others):
     return f"{str(what)!r}: took {row['path'][-1]} ({row['resref']})." + (f" There are also: {', '.join(names)}." if names else "")
 
 
-def file_name(title, taken=()):
-    """A file name of at most 16 letters for a title, one that is not taken: "King Nobleman of the North" is king_nobleman_of"""
+def file_name(title, taken=(), most=16):
+    """A file name of at most 16 letters for a title, one that is not taken: "King Nobleman of the North" is king_nobleman_of. most: a tag may be longer"""
     bare = unicodedata.normalize("NFKD", str(title).strip().lower().replace("ß", "ss").replace("'", "").replace("’", "")).encode("ascii", "ignore").decode()
-    plain = re.sub(r"\W+|_+", "_", bare).strip("_")[:16].rstrip("_") or "new"
-    return next(name for n in range(1, 999) if (name := plain if n == 1 else f"{plain[:16 - len(str(n))].rstrip('_')}{n}") not in taken)
+    plain = re.sub(r"\W+|_+", "_", bare).strip("_")[:most].rstrip("_") or "new"
+    return next(name for n in range(1, 999) if (name := plain if n == 1 else f"{plain[:most - len(str(n))].rstrip('_')}{n}") not in taken)
 
 
 def worn(values, wears=()):
@@ -113,7 +116,7 @@ def worn(values, wears=()):
     rest, puts = {}, [wears] if isinstance(wears, str) else list(wears or ())
     for name, value in (values or {}).items():
         key, said = " ".join(name.lower().replace("_", " ").split()), " ".join(str(value).split())
-        if WORN.fullmatch(key):
+        if WORN.fullmatch(key) and not said.isdigit():  # "Left Hand": 3 is the shape of the hand itself
             several = key.startswith(("equip", "gear", "wear"))
             for one in [part.strip() for part in said.split(",") if not NOTHING.fullmatch(part.strip())] if several else [said]:
                 noun = "" if key.endswith("hand") or several or key.startswith(("main", "off")) or key.rstrip("s") == "weapon" else key
@@ -163,6 +166,8 @@ class Sorting:
 
     def kind_of(self, what, kind):
         """-> (kind, the name to place it by), or ("somebody", "") for whom the palette doesn't have"""
+        if kind == "trigger" or not kind and words(what) in outlines.NAMES:  # it may be called whatever one likes, see Plan.outlined
+            return "trigger", what
         if kind in (None, "", "building"):
             if self.is_building(what, kind == "building"):
                 return "building", what
@@ -173,11 +178,12 @@ class Sorting:
             if kind == "building":
                 return kind, what
         if kind == "creature":
-            if row := self.exact(kind, what):
-                return kind, row["resref"]
+            own = self.beast(what)
+            if row := self.exact(kind, what) or own and re.match(r"(?:an?|the|one)\s", what.strip(), re.I):
+                return kind, (own or row)["resref"]
             if any(words(row["path"][-1]) == words(what.split(">")[-1]) for row in self.rows(kind)):  # the game has two ogres that are called just the same: one of them is meant, and nobody new
                 return kind, self.taken(kind, what)
-            return ("somebody", "") if self.is_somebody(what) else (kind, self.taken(kind, what))
+            return ("somebody", "") if own or self.is_somebody(what) else (kind, self.taken(kind, what))  # several of them
         row, others = piece(self.rows(kind), what, self.style, bool(self.land.set.interior), self.best)
         if not row:
             other = self.job.right_kind(kind, what)
@@ -191,8 +197,15 @@ class Sorting:
             self.said[told(what, row, others)] = None
         return kind, row["resref"]
 
+    def beast(self, what):
+        """The creature of the palette that has just this name, "skeleton" of "three skeletons", if no placeable has it, too. Something alike isn't meant then: three skeletons were a heap of bones, and a cow was the sign of an inn"""
+        bare = naming.singular(re.sub(rf"^(?:{whereto.COUNTS}|an?|the)\s+", "", what.strip(), flags=re.I))
+        return None if ">" in what or self.exact("placeable", bare) or self.exact("placeable", what) else self.exact("creature", bare)
+
     def others(self, what):
         """The kind of a thing that is no building of this tileset, or "" """
+        if self.beast(what):
+            return "creature"
         if any(row["resref"].lower() == what.lower() for row in self.rows("placeable")) or (code := suited(what, self.style, bool(self.land.set.interior))) and not code.startswith(("nw_door", "nw_way")):
             return "placeable"
         if code:
@@ -226,7 +239,7 @@ class Sorting:
                 lost.append((asked, "It is made, but the palette doesn't list it yet. open_module reads the palettes anew, then place it by this name"))
             elif kind == "somebody":
                 somebody.append(asked)
-            elif kind != "building" and not asked.get("next_to") and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
+            elif kind != "building" and not asked.get("next_to") and not (kind == "trigger" and asked.get("corners")) and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
                 lost.append((asked, "It needs a place: x and y in meters, or next_to" + (
                     f". furnish({self.job.shown(self.area)!r}, {what!r}) finds one by itself" if self.land.set.interior and kind == "placeable" else "")))
             else:
