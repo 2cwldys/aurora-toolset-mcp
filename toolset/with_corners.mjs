@@ -53,11 +53,11 @@ drive(async ({ call, run, shot }) => {
   await worked(() => click(a));
   out.trigger = await state();
 
-  await run("performance.clearResourceTimings(); dispatchEvent(new PointerEvent('pointerdown'))"); // somebody holds a button down and turns the picture
+  await run("performance.clearResourceTimings(); document.querySelector('#right').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); // somebody holds a button down and turns the picture
   await take('wolves', 'put:encounter/nw_wolves');
   await sleep(1500);
   out.ahead.held = await asked('encounter:nw_wolves');
-  await run("dispatchEvent(new PointerEvent('pointerup'))");
+  await run("document.querySelector('#right').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))");
   await until("document.documentElement.dataset.ahead === 'area:hall encounter:nw_wolves'");
   Object.assign(out.ahead, { wolves: await asked('encounter:nw_wolves'), again: await asked('area:hall') });
   await slowly([a, c, b]);
