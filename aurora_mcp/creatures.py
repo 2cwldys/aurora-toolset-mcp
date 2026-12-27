@@ -48,13 +48,14 @@ def of_module(files):
 def picture_row(wish, haks=()):
     """(number, row as {column: text}) of a portrait by its name, with or without "po_", or its number. "none" is the first row, which has no picture: a door has that"""
     table = hakbox.read_table("portraits", haks)[0]
-    rows, name = [dict(zip(table.columns, (str(cell or "") for cell in row))) for row in table.rows], str(wish).strip().lower().removeprefix("po_")
-    number = int(name) if name.isdigit() and int(name) < len(rows) else next((n for n, row in enumerate(rows) if name and row["BaseResRef"].lower().rstrip("_") == name.rstrip("_")), None)
-    if name in ("", "0", "none", "no portrait") and rows and not rows[0]["BaseResRef"]:
-        return 0, rows[0]
-    if number is None or not rows[number]["BaseResRef"]:
+    rows, name, file = table.rows, str(wish).strip().lower().removeprefix("po_"), table.columns.index("BaseResRef")
+    told = lambda number: (number, dict(zip(table.columns, (str(cell or "") for cell in rows[number]))))
+    number = int(name) if name.isdigit() and int(name) < len(rows) else next((n for n, row in enumerate(rows) if name and str(row[file] or "").lower().rstrip("_") == name.rstrip("_")), None)
+    if name in ("", "0", "none", "no portrait") and rows and not rows[0][file]:
+        return told(0)
+    if number is None or not rows[number][file]:
         raise ValueError(f"There is no portrait {wish!r}. read_2da('portraits') lists them, such as hu_m_01_. Nothing was changed.")
-    return number, rows[number]
+    return told(number)
 
 
 def voice_row(wish, haks=()):

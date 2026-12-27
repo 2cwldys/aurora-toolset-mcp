@@ -1702,9 +1702,10 @@ class Thing(TypedDict):
     x: NotRequired[float]
     y: NotRequired[float]
     next_to: NotRequired[str]
-    kind: NotRequired[Literal["building", "creature", "door", "item", "merchant", "placeable", "sound", "trigger", "waypoint"]]
+    kind: NotRequired[Literal["building", "creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"]]
     size: NotRequired[list[float]]  # trigger: meters [from west to east, from south to north] around x and y, or around next_to
     corners: NotRequired[list]  # trigger of another shape: [[x, y], ...]. Without what they are in the schema: each talk pays for it, and a wrong one is told
+    spawns: NotRequired[list]  # encounter: [[x, y], ...] or [[x, y, where they look]], where its creatures appear
     turns: NotRequired[Literal[0, 1, 2, 3]]
     tag: NotRequired[str]
     prepare: NotRequired[bool]  # building: raise or paint the ground there first, if it needs a slope or another terrain
@@ -1723,12 +1724,14 @@ def jobs():
 
 @tool
 def place(area: str, things: list[Thing]):
-    """QUICKEST way to put things into an area, saved and checked. kind "building" (the default) is any feature or group of the
-    tileset: x and y are TILES from the southwest, turns rotates it by quarters counterclockwise. All others, from the palette: METERS (a tile is 10 m), or next_to names
+    """Puts things into an area and checks them. kind "building" (the default) is any feature or group of the
+    tileset: x and y are TILES from the southwest, turns: quarters counterclockwise. All others, from the palette: METERS (a tile is 10 m), or next_to names
     something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway.
 
     A trigger is a piece of ground: whoever walks in sets off its script (set_properties, OnEnter) or comes to another area (link_areas). what: any name for it. size: meters from west to east and from
-    south to north, around x and y or next_to. Another shape: corners [[x, y], ...] instead. {"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}"""
+    south to north, around x and y or next_to. Another shape: corners [[x, y], ...] instead. {"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}
+    An encounter of the palette is laid the same way: its creatures come when somebody walks in. spawns [[x, y], ...]: where they appear, out of sight if you can. The one farthest from whoever walks in
+    counts. Without them it is one spot in the middle."""
     work = jobs()
     things, wheres, said = where_said(work, area, things)
     if not things:
@@ -1836,6 +1839,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
 
     {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
     A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
+    A trigger or an encounter: {"Corners": "10, 10; 20, 10; 10, 16"} draws its outline anew, {"Spawns": "30, 30; 12, 32"} says where the creatures of an encounter appear.
     A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:

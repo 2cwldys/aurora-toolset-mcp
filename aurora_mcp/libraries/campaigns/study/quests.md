@@ -1,13 +1,19 @@
-<!-- study: feature | 📜 | Quests | Say who asks for what, where it is and what they pay. The journal, the lines, the ring and the reward come of one sentence | quests, make_quest | quest_crypt.svg -->
+<!-- study: feature | 📜 | Quests | Say who asks for what, where it is and what they pay. The journal, the lines, the ring and the reward come of one sentence | quests, make_quest | quest_village.webp -->
 # Quests
 
 *"Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp."* Then Marta asks every player for help, the ring lies in the farthest room of the crypt, the journal knows how far somebody is, and Marta pays when she has it back. Once, and not twice.
 
 <div align="center">
-<img src="../../../../docs/images/quest_crypt.svg" alt="The Old Crypt from above: a dotted line leads from the stairs, 1, through three rooms to a coffin in the room farthest away, 2, where the ring lies" width="70%">
+<img src="../../../../docs/images/quest_village.webp" alt="A village green: a young woman in a blue dress, a chest, a bench and a well with a rope" width="90%">
 </div>
 
-This is a crypt made from the words *"a crypt with four rooms"*. Players come down the stairs at 1. The ring went by itself to 2, the hiding place with the longest way to it.
+This is Marta in Millbrook. The chest is there because of another sentence, *"Marta has lost her locket at the well"*: it was put by the well, with the locket in it.
+
+<div align="center">
+<img src="../../../../docs/images/quest_ring.webp" alt="A crypt chamber with rows of stone coffins and a dark sarcophagus. At the wall stand three men with swords and a small goblin" width="90%">
+</div>
+
+And this is the far end of the Old Crypt, where the first ring lies in one of the stone coffins. It went by itself to the hiding place with the longest way to it. The goblin chief and the three pirates at the wall came with later sentences: they are the ones who have to die in them.
 
 By hand such a quest is a journal, a conversation with five beginnings, a ring, a chest, and three or four scripts that have to agree about one number. Here it is one sentence, and all of it can be opened and changed in the toolset afterwards.
 
@@ -32,7 +38,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 <details>
 <summary><b>What else can be said in it?</b></summary>
 
-- **The reward:** *"for 200 gold and 300 xp"*, *"gives a healing potion as a reward"*, *"for nothing"*. Gold and experience are for each player of the party, a thing is for whoever speaks. You say nothing about it? Then it fits the level of the area, and the answer tells how much it is.
+- **The reward:** *"for 200 gold and 300 xp"*, *"gives a healing potion as a reward"*, *"for nothing"*. A potion or a scroll is no stronger than the level's usual gold would buy, so name it if you want a certain one. Gold and experience are for each player of the party, a thing is for whoever speaks. You say nothing about it? Then it fits the level of the area, and the answer tells how much it is.
 - **A name:** *a quest "The Lost Ring": Marta ...*
 - **What they say:** *asks: "Please find my ring!"*, *waits: "No ring yet?"*, *thanks: "Bless you!"*, *later: "Hello again."*
 - **The journal:** *journal: "Marta misses her ring."*, *journal when done: "I have it."*, *journal at the end: "She is happy."*
@@ -41,7 +47,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 
 </details>
 
-**Call a place by its whole name.** An area called *Old Crypt* is *"the Old Crypt"*, not just *"the crypt"*.
+**The end of a name is enough.** *"In the crypt"* means your area *Old Crypt*, if no other area ends in *crypt*. With two crypts, say which one.
 
 A job that can be done again and again is no quest: that is a [writ](../../writs/study/writs.md).
 
@@ -113,11 +119,10 @@ You can play it as often as you like. Who plays alone and begins a module once m
 |---|---|---|
 | "Nobody is called Berta" | A name alone says nothing about how she looks | *"Berta, a stout innkeeper in blue"* first, then the quest |
 | "It isn't clear who asks for it" | The sentence has nobody who wants something | Who, what, where: *"the hunter wants ten wolf pelts"* |
-| "No area is called 'Blue Tower'" | A place in the sentence has to be the whole name of an area | Make the area, call it by its whole name, or leave the place out |
+| "No area is called 'Blue Tower'" | A place in the sentence has to be an area: its name, or the end of it that no other area has | Make the area, say the whole name, or leave the place out |
 | "No module is called 'Dragon Keep'" | The module that came before has to lie in the game's folder `modules` | Put it there, or say the whole path |
-| "LIES NOWHERE" before you have said yes | The list looks at what is made, and nothing is yet | Say yes, then ask for the list |
 | "No way leads into Old Crypt yet" | The ring lies somewhere, but not for sure at the far end | Link the areas, then say the same quest again |
-| "LIES NOWHERE" after you have made it | Somebody took the chest away, with the ring in it | Say the quest again |
+| The list says "LIES NOWHERE" | Somebody took the chest away, with the ring in it | Say the quest again |
 | "is no enemy of players, so they have to strike first" | A friendly person shall die | Make an enemy of them, or leave it as a hard choice |
 | Marta says nothing at a click | She is hostile, or somebody fights beside her | See *"faction"* in her properties |
 

@@ -62,7 +62,7 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 
 ## When it goes wrong
 - **"It isn't clear who asks for it".** Say it in this order: who, wants what, where.
-- **"No area is called ...".** The place in the sentence has to be the title of an area. A room or a chest isn't enough: leave it out.
+- **"No area is called ...".** The place in the sentence has to be the title of an area, or the end of it that only one title has ("in the crypt" for Old Crypt). A room or a chest isn't enough: leave it out.
 - **"LIES NOWHERE" or "NOBODY COUNTS"** in the list: somebody took the chest or the goblins away. Say the quest again.
 - **Nothing is said at a click.** A creature that is hostile to players doesn't talk.
 - **A server that runs for weeks:** the ring lies there once, for one party. The game forgets how far somebody is when it is closed, unless they load a saved game or it is kept for good, see above.

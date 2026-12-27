@@ -93,6 +93,8 @@ SCRIPTS = {"want": ("\U0001f4ac", "Your wish", "in words"), "write": ("\U0001f4d
 
 HAKWINS = {"top": ("\U0001f4e6", "Top hak", "of the list"), "low": ("\U0001f4e6", "Lower haks", "in their order"), "module": ("\U0001f4dc", "The module", "itself"), "game": ("\U0001f3f0", "The game", "its own files")}
 MERGE = {"one": ("\U0001f4e6", "my_lamps", "placeables.2da"), "two": ("\U0001f4e6", "your_lamps", "placeables.2da"), "merge": ("\U0001f9f5", "merge_2da", "rows of both"), "both": ("\U0001f451", "both_lamps", "goes on top")}
+FRIENDS = {"say": ("\U0001f4ac", "Your sentence", "friends shall play"), "folder": ("\U0001f4e6", "The folder", "packed, read back"), "web": ("\U0001f310", "Your web space", "hands out the files"), "game": ("\U0001f9dd", "Their game", "gets what it lacks"),
+           "server": ("\U0001f3f0", "Your server", "runs the module")}
 RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
 
 NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U0001f427", "nwnx_server", "reads the module"), "folder": ("\U0001f4c2", "A server folder", "module and settings"), "start": ("\u25b6\ufe0f", "Start on Linux", "after your yes")}
@@ -330,6 +332,11 @@ CHARTS = {
     "release": (RELEASE, 'A module is saved, its haks are checked, then make_release writes a folder and a zip with the module and its haks, and somebody tries it in a clean game', {
                     "": ((830, 160), {"save": (110, 80, 150, 92), "check": (315, 80, 150, 92), "make": (520, 80, 150, 92), "try": (725, 80, 150, 92)}, [("save.r", "check.l", "", "over"), ("check.r", "make.l", "", "over"), ("make.r", "try.l", "", "over")]),
                     "tall": ((360, 540), {"save": (180, 62, 170, 92), "check": (180, 200, 170, 92), "make": (180, 338, 170, 92), "try": (180, 476, 170, 92)}, [("save.b", "check.t", "", "right"), ("check.b", "make.t", "", "right"), ("make.b", "try.t", "", "right")])}),
+    "friends": (FRIENDS, "Your sentence becomes a folder with the packed files of your haks. You put it on your web space. Whoever joins your server is told the address by it, and their game gets what it lacks from there", {
+                    "": ((830, 300), {"say": (110, 80, 150, 92), "folder": (315, 80, 150, 92), "web": (520, 80, 150, 92), "game": (725, 80, 150, 92), "server": (725, 232, 150, 92)}, [
+                        ("say.r", "folder.l", "", "over"), ("folder.r", "web.l", "", "over"), ("web.r", "game.l", "", "over"), ("server.t", "game.b", "address", "right")]),
+                    "tall": ((360, 540), {"say": (115, 62, 160, 92), "folder": (115, 200, 160, 92), "web": (115, 338, 160, 92), "game": (115, 476, 160, 92), "server": (290, 338, 130, 92)}, [
+                        ("say.b", "folder.t", "", "right"), ("folder.b", "web.t", "", "right"), ("web.b", "game.t", "", "right"), ("server.b", "game.r", "address", (290, 440, "middle"))])}),
     "merge": (MERGE, "Two haks that both change the same table: merge_2da puts the rows of both into one table in a new hak, which goes on top of the module's list", {
                     "": ((830, 300), {"one": (130, 70, 170, 90), "two": (130, 230, 170, 90), "merge": (420, 150, 150, 90), "both": (700, 150, 170, 90)}, [
                         ("one.r", "merge.l-16", "", "over"), ("two.r", "merge.l+16", "", "over"), ("merge.r", "both.l", "", "over")]),

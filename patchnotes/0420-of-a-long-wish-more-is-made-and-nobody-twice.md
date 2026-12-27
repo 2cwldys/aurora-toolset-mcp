@@ -38,3 +38,4 @@ Ten new wishes of about 35 details each were built with the tools alone and noth
 - "Marta, a stout innkeeper, serves behind the bar" is called Marta, and what she tells later is hers
 - What somebody only knows of or tells of isn't built: a monk who knows of a hidden door needs no door
 - Of "Marta, a stout woman" both are one person in the list of a wish, and nothing of it is left over
+- The local agent keeps the sounds in front of it, also beside five new libraries

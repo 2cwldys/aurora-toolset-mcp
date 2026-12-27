@@ -7,8 +7,10 @@ guide sharing ~ both changed: we both changed the same area; conflict between tw
 guide sharing ~ Who works where: who works on which area; do not get in each other's way; reserve an area
 guide sharing ~ It is a list and no lock: github; shared folder; cloud
 guide sharing ~ comes from another module: take an area from a different module
+guide sharing ~ Friends who only play it: play online with friends; nwsync; deltapatcher; which line does the server need
 
 lesson together: two builders; send and take in work; conflicts between friends
 
 about share_work: my friend builds, too; send my part to my friend; take in the work of my friend; build together; combine our work; who works on what; my friend made the forest and I made the city
+about play_with_friends: let my friends play this; nwsync; my friends should get the haks by themselves; test with my friends online; my friend can't join, the haks are missing; host it for my group; deltapatcher
 about share_work: put both parts together; send him what I did; he sent me his part; we work at the same time; who does what

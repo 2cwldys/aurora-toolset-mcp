@@ -1163,7 +1163,7 @@ class Jobs:
         return objects_in(self.drv.check.files()[f"{area}.git"])
 
     def outlined(self, area, thing):
-        """A trigger, which is an outline on the ground. It comes in with the file of its area, so nothing that stands there is in the way of a click -> (what is told about it, whether it is there)"""
+        """A trigger or an encounter, which is an outline on the ground. It comes in with the file of its area, so nothing that stands there is in the way of a click -> (what is told about it, whether it is there)"""
         plan = self.plan()
         text, there = plan.outlined(area, thing)
         self.notes += plan.notes + self.brought(plan, area)
@@ -1171,7 +1171,7 @@ class Jobs:
 
     def place_one(self, area, thing):
         kind = thing.get("kind", "building")
-        if kind == "trigger":
+        if kind in outlines.KINDS:
             return self.outlined(area, thing)
         beside, *spot, up = whereto.handle(thing.get("next_to") or "") if kind != "building" else ("", None, None, 0)
         if beside and (up_there := self.set_on(area, thing["next_to"], thing["what"], thing.get("x"), thing.get("y")) if kind == "placeable" else None):
@@ -2371,6 +2371,17 @@ class Jobs:
                         return done + self.properties(f"{to} > {kind}/{n}", rest, wears)
                     except Exception:  # half a step is none: a setting was refused, and the other one doesn't stay behind
                         self.while_closed({name: before[name] for name in (f"{to}.git", f"{to}.gic") if name in before})
+                        raise
+                self.saved()
+                return done
+            if lies := {name: next((key for key in values if plain(key) in names), None) for name, names in (("corners", pieces.ROUND), ("spawns", pieces.COME)) if any(plain(key) in names for key in values)}:
+                before = dict(self.drv.check.files())
+                done, n = pieces.drawn_anew(self, area, kind, listed, entry, creatures.called(entry) or str(entry.get("Tag", "")), **{name: values[key] for name, key in lies.items()})
+                if rest := {name: value for name, value in values.items() if name not in lies.values()}:
+                    try:
+                        return done + self.properties(f"{area} > {kind}/{n}", rest, wears)
+                    except Exception:
+                        self.while_closed({name: before[name] for name in (f"{area}.git", f"{area}.gic") if name in before})
                         raise
                 self.saved()
                 return done

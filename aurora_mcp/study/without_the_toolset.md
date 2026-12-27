@@ -65,6 +65,18 @@ Afterwards both files were compared field by field, and nothing was lost.
 | Your own hand in between | You build in the same window | Close the module here first, then open it in any toolset |
 | Your copy, the backups, *"as it was 20 minutes ago"* | the same | the same |
 
+**A whole village, piece by piece** (2026-12-27, in fast mode, on a computer that was busy with other things). This is what the tools take. How long your agent thinks in between comes on top.
+
+| What you say | Takes |
+|---|---|
+| "A village with a road, a bridge over a stream, an inn, a temple and a smithy" | 1.6 seconds |
+| "Hilda, a dwarven blacksmith with a red braid; three villagers who chat; a guard on the bridge" | 3 seconds |
+| "The inside of the inn: a tavern with a bar, a kitchen and three guest rooms" | half a second |
+| "Osric, an innkeeper; four guests who drink; a bard with a lute" | 1.3 to 1.5 seconds |
+| "A longsword with runes that glow blue" | a third of a second |
+
+The second village of a talk is there in 5 seconds instead of 6.5: by then the tables of your game are at hand. A script is compiled in about a hundredth of a second.
+
 ## What it can't do
 
 It has no windows to show you. Whatever takes a click there is refused, and the agent is told which tool does it instead.

@@ -124,10 +124,6 @@ Above what the game has, below what was painted after it: *"a chest of black iro
 *"A floor of old gray cobbles with moss"*, *"grass with clover"*, *"lava"*, *"walls of rough sandstone"*: these are no things but surfaces. They are painted flat, straight from above or from the front, and they go on at their edges: laid side by side
 nobody sees where one ends. The page shows each of them three times three, as it will lie in your area. Then your agent makes a tileset with them.
 
-<div align="center">
-<img src="../../../../docs/images/tiles_painted.webp" alt="At the left four painted squares: gray cobbles with moss, grass with clover, dark lava with glowing cracks, a wall of sandstone. At the right a small area made of them: a cobbled road through the meadow, a field of lava, and a hut with walls of that sandstone" width="100%">
-</div>
-
 - **One picture covers 5 x 5 meters.** Say how large a stone is if it matters: *"slabs as wide as a man is tall"*.
 - **The best ground has nothing special in it.** A flower or a big stone comes again every five meters, and the eye finds it. A picture that is all large bright shapes, such as the cracks of lava, is laid out over ten meters by itself.
 - **How it is laid**, and the same with a photo or a picture of the game: [Tilesets of your own](../../tilesets/study/tilesets.md).

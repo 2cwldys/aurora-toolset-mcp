@@ -1321,8 +1321,8 @@ class Sentence:
 def heads_there(body, haks=()):
     """The numbers of the heads that this body has, also those of the haks"""
     from tilebook import base as game
-    names = hakbox.all_names(*haks).union(game())
-    return frozenset(int(m[1]) for n in names if (m := re.fullmatch(rf"{body}_head(\d{{3}})\.mdl", n)))
+    begin = f"{body}_head"
+    return frozenset(int(n[-7:-4]) for names in (hakbox.all_names(*haks), game()) for n in names if n.startswith(begin) and re.fullmatch(r"\d{3}\.mdl", n[len(begin):]))
 
 
 BODIES = ("Dwarf", "Elf", "Gnome", "Halfling", "Half-Elf", "Half-Orc", "Human")  # the first rows of appearance.2da, which are made of parts

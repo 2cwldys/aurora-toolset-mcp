@@ -8,12 +8,14 @@ from nwn.types import Gender, GenderedLanguage, Language
 
 import creatures
 import meant
+import outlines
 import release
 import whereto
 import whole
 from module_check import load_gff, packed
 
-GONE, LIKE = ("remove", "takeaway", "delete"), ("copyto", "copy", "copyat")  # what the setting may be called, without its spaces
+GONE, LIKE = ("remove", "takeaway", "delete"), ("copyto", "copy", "copyat")
+ROUND, COME = ("corners", "outline", "polygon"), ("spawns", "spawnpoints")  # what the setting may be called, without its spaces
 
 
 def listed(files, area, listed_in):
@@ -186,3 +188,23 @@ def another(work, area, kind, listed_in, entry, title, where):
     new = also(files, to, listed_in, moved(entry, x, y, work.on_ground(to, x, y) + (up or high)))
     work.while_closed(new)
     return [f"Another {title} stands in {work.shown(to)} at {x:.4g}, {y:.4g}"], to, len(listed(new, to, listed_in)[2]) - 1
+
+
+def drawn_anew(work, area, kind, listed_in, entry, title, corners=None, spawns=None):
+    """A trigger or an encounter gets another outline, or its creatures appear elsewhere. All else of it stays, and what leads to it finds it still -> (what to say, its number)"""
+    if kind not in outlines.KINDS or spawns is not None and kind != "encounter":
+        raise ValueError(f"{'Only an encounter has spots where creatures appear' if kind in outlines.KINDS else f'A {kind} has no outline. A trigger and an encounter have one'}. Nothing was changed.")
+    files, size, ground = work.drv.check.files(), [side * 10 for side in work.land(area).size], work.ground(area)
+    free = lambda *spot: ground.stands(*spot) is not False
+    points = outlines.corners({"corners": outlines.told(corners)}, *size) if corners is not None else outlines.of(entry)
+    spots = outlines.appear(outlines.told(spawns), points, free, *size) if spawns is not None else None
+    lies = outlines.written({}, points, lambda x, y: work.on_ground(area, x, y), spots if kind == "trigger" else spots or ())
+    root, form, rows = listed(files, area, listed_in)
+    n, new = rows.index(entry), copy.deepcopy(entry)
+    names = [*(["XPosition", "YPosition", "ZPosition", "Geometry"] if corners is not None else []), *(["SpawnPointList"] if spots else [])]
+    new.update({name: lies[name] for name in names})
+    rows[n] = new
+    root[listed_in] = gff.List(rows)
+    work.while_closed(files_with(files, area, root, form))
+    work.notes += outlines.doubts(str(entry.get("Tag", "")), points, spots, free)
+    return [f"{title} has {len(points)} corners now" if corners is not None else f"The creatures of {title} appear at {' or '.join(f'{x:g}, {y:g}' for x, y, _ in spots)}"], n

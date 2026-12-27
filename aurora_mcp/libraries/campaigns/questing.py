@@ -401,14 +401,23 @@ def taken_out(module, tag):
                         speaks(module, one, "")
                         module.changed.add(f"{area}.git")
     for area in module.titles:
-        if tag.encode() not in module.files[f"{area}.git"]:
+        had = module.git(area)
+        if tag.encode() not in module.files[f"{area}.git"] and not any(tag_of(module.files, it) == tag for one in had.get("Placeable List") or () for it in one.get("ItemList") or ()):
             continue
         root = module.git(area, changes=True)
         for one in (*(root.get("Creature List") or ()), *(root.get("Placeable List") or ()), root):
             forget(one, tag)
             if one is not root and (lies := one.get("ItemList")):
-                left = [it for it in lies if str(it.get("Tag", "")) != tag]
+                left = [it for it in lies if tag_of(module.files, it) != tag]
                 one["ItemList"] = lies if len(left) == len(lies) else gff.List(left)
+
+
+def tag_of(files, item):
+    """The tag of a thing in a chest or on a creature. What was put there in a preview only names its blueprint"""
+    if tag := str(item.get("Tag", "")):
+        return tag
+    name = f"{str(item.get('InventoryRes') or '').lower()}.uti"
+    return str(load_gff(files[name])[0].get("Tag", "")) if name in files else ""
 
 
 def forget(entry, tag):
@@ -633,7 +642,8 @@ def reward(words, wares, level):
     some = sorted(goods.those_of(kind, wares), key=lambda ware: ware.price) if kind and (kind.title or kind.codes) else []
     if not some:
         raise ValueError(f"The game has no {words!r}, so nobody can give it. make_thing or edit_blueprint makes one of this name first, or name another reward. Nothing was changed.")
-    fits = [ware for ware in some if ware.price <= 500 * level * level] or some[:1]
+    used_up = all(re.search(r"\b(?:Potions|Scrolls)\b", ware.path) for ware in some)  # drunk or read once: no more than the quest would pay in gold
+    fits = [ware for ware in some if ware.price <= (50 * level if used_up else 500 * level * level)] or some[:1]
     return fits[-1].code, fits[-1].name
 
 
@@ -729,8 +739,8 @@ def listed(module):
     for tag, title, quest in (row for row in known(files) if row[0] not in ago):
         speaks = {talk for talk, data in talks.items() if any(str(line.get("quest")) == tag or line["do_values"].get("quest") == tag for line in dialogs.every(dialogs.lines_in(data)))} if any(tag.encode() in data for data in talks.values()) else set()
         who = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles for one in module.those(code) if str(one.get("Conversation") or "").lower() in speaks]
-        lies = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles if tag.encode() in files[f"{code}.git"] for one in (*module.those(code), *(module.git(code).get("Placeable List") or ()))
-                if any(str(it.get("Tag", "")) == tag for it in one.get("ItemList") or ())]
+        lies = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles for one in (*module.those(code), *(module.git(code).get("Placeable List") or ()))
+                if any(tag_of(files, it) == tag for it in one.get("ItemList") or ())]
         dies = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles for one in module.those(code) if tag in variables_of(one).values()]
         wrong = [] if who else ["NOBODY IN THE MODULE SPEAKS OF IT, so it never begins"]
         if quest and quest.goal in ("fetch", "gather") and not lies:

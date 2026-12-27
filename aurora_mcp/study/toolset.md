@@ -22,6 +22,7 @@ Here you say nothing, you click. This is what is there today:
 | Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the palette: choose water, trees, a hill, a road or a mill, and paint with the mouse |
+| Lay a trigger or an encounter | *Triggers* or *Encounters* in the palette, then a click for each corner |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
@@ -59,7 +60,7 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- draw a trigger or an encounter. Your agent lays both from your words, and those that are there can be moved, copied and changed,
+- choose several things at once,
 - make a blueprint out of one that is there. What is new comes from your own words,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
 
@@ -71,7 +72,7 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 <img src="../../docs/images/toolset_palette.webp" alt="At the left the palette with the word barrel in its search: ten barrels with small pictures, upright, lying, stacked and broken. In the middle a storeroom, and three barrels stand there in a row, the last one in a frame. Below are the buttons Turn left, Turn right, Copy and Take away" width="100%">
 </div>
 
-1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
+1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants, sounds, triggers and encounters, in the folders you know from the Aurora toolset.
 2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
 3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
 4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
@@ -79,6 +80,23 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Draw a trigger or an encounter
+
+Both are a piece of ground, and something happens when somebody walks in. A trigger runs a script or leads to another area. An encounter calls creatures.
+
+<div align="center">
+<img src="../../docs/images/toolset_corners.webp" alt="Gull Harbor in the window of the toolset. A frame of four corners lies on the grass by the water, with crossed swords in its middle: an encounter called Goblin Group. Two squares, one left and one right of it, show where its goblins appear. On the right side stands its Creature List with six kinds of goblins" width="100%">
+</div>
+
+1. **Choose one** in the palette, below *Triggers* or *Encounters*.
+2. **Click its corners**, one after the other. It is done with a click on the first one, a double click or Enter. Backspace takes the last corner back.
+3. **An encounter asks once more:** click where its creatures shall appear, as many spots as you like, then Enter. Choose them out of sight. The game takes the one that is farthest from whoever walks in. Without a click it is one spot in the middle.
+4. **Say what it does** at the right: the script of a trigger below *Scripts*, who comes below *Creature List*.
+
+If the edges cross each other, you read it while you draw. *Draw it anew*, below the picture, gives one that is there another outline. All else of it stays. With an encounter, Enter at once keeps the outline and only asks for the spots.
+
+If you would rather not draw, say it to your agent: `four goblins ambush the party at the bridge`.
 
 ## Shape the ground
 

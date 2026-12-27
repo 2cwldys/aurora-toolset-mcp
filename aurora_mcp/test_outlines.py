@@ -1,4 +1,4 @@
-"""Tests of triggers: outlines.py, and how they are laid on the ground and linked by plans.py and jobs.py. None of them needs the game"""
+"""Tests of triggers and encounters: outlines.py, and how they are laid on the ground and linked by plans.py and jobs.py. None of them needs the game"""
 import math
 import sys
 import unittest
@@ -229,7 +229,7 @@ class OnThePage(Laid):
         self.assertEqual(len(changes.News([one._replace(outline=())]).for_page([], 5)["marks"][0]), 4, "All else is marked as before")
 
 
-class ShownFirst(Linked):
+class AfterAYes:
     """All of it once more as most people have it: it is shown, and made after one yes"""
     looks_first = True
 
@@ -240,6 +240,89 @@ class ShownFirst(Linked):
     def call(self, tool, /, **values):
         said = super().call(tool, **values)
         return "\n".join((said, *(one for one in self.module.yes() if isinstance(one, str))))
+
+
+class ShownFirst(AfterAYes, Linked):
+    pass
+
+
+class Encounters(Laid):
+    """One of the palette is laid as a trigger is, and its creatures come where one says"""
+    def setUp(self):
+        wolf = gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))])
+        more = paper.prints("encounter", {"nw_wolves": "Wolves", "nw_nobody": "Nobody Yet"}, MaxCreatures=gff.Int(3), RecCreatures=gff.Int(2))
+        full = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), RecCreatures=gff.Int(2), CreatureList=wolf)
+        with mock.patch(f"{__name__}.triggers", lambda had=triggers: had() | more | {"nw_wolves.ute": full["nw_wolves.ute"]}):
+            super().setUp()
+
+    def lay(self, what="Wolves", **thing):
+        return super().lay(kind="encounter", what=what, **thing)
+
+    def there(self, area="hall", rows="Encounter List"):
+        return super().there(area, rows)
+
+    def test_it_is_written_as_the_toolset_has_it(self):
+        said = self.lay(corners=[[10, 10], [20, 10], [10, 16]], spawns=[[13.33, 30], [12, 32, 90]])
+        self.assertIn("encounter E_WOLVES around", said)
+        self.assertIn("they appear at 13.33, 30 or 12, 32", said)
+        one, = self.there()
+        self.lay("nw_wolves", x=30, y=30)
+        self.assertEqual(self.there()[1]["Tag"], "E_WOLVES2", "called after its name, also when the window gives its file")
+        self.assertEqual((one["Tag"], one["TemplateResRef"], one["MaxCreatures"], one["CreatureList"][0]["ResRef"]), ("E_WOLVES", "nw_wolves", 3, "nw_wolf"))
+        self.assertEqual([(point["X"], point["Y"]) for point in one["Geometry"]], [(0, 0), (10, 0), (0, 6)], "counted from its first corner")
+        self.assertEqual([(round(spot["X"], 2), spot["Y"]) for spot in one["SpawnPointList"]], [(13.33, 30), (12, 32)], "and these from the corner of the area")
+        self.assertAlmostEqual(abs(one["SpawnPointList"][0]["Orientation"]), math.pi, places=2, msg="it looks south, to the outline")
+        self.assertAlmostEqual(one["SpawnPointList"][1]["Orientation"], math.pi / 2, places=5)
+        self.assertNotIn("PointX", one["Geometry"][0])
+
+    def test_without_a_spot_they_come_in_the_middle_where_one_can_stand(self):
+        self.lay(x=20, y=14, size=[6, 4])
+        self.assertEqual([(spot["X"], spot["Y"]) for spot in self.there()[0]["SpawnPointList"]], [(20, 14)])
+        bent = [(0, 0), (9, 0), (9, 1), (1, 1), (1, 9), (0, 9)]  # its middle lies outside of it
+        (x, y, _), = outlines.appear(None, bent, lambda x, y: x > 2, 40, 40)
+        self.assertTrue(outlines.holds(bent, x, y) and x > 2, (x, y))
+
+    def test_who_does_not_come_is_said(self):
+        self.assertIn("LOOK: nobody comes in E_NOBODY_YET yet. set_properties('Hall > E_NOBODY_YET', {\"Creatures\": ", self.lay("Nobody Yet", x=20, y=14))
+        self.assertNotIn("nobody comes", self.lay(x=30, y=14))
+        with mock.patch("walk.Walk.stands", return_value=False):
+            self.assertIn("LOOK: nobody can stand at 5, 5, where creatures of E_WOLVES2 shall appear", self.lay(x=12, y=14, spawns=[[5, 5]]))
+
+    def test_one_that_can_not_be_changes_nothing(self):
+        for why, thing in (("The palette has no encounter 'Wolfes'. There are: wolves", {"what": "Wolfes"}), ("nobody can appear at 60, 3", {"spawns": [[60, 3]]})):
+            with self.subTest(why=why), self.assertRaisesRegex(aurora_mcp.ToolError, why):
+                self.lay(x=20, y=14, **thing)
+        self.assertEqual(len(self.there()), 0)
+
+    def test_it_is_drawn_anew_and_all_else_of_it_stays(self):
+        self.lay(x=20, y=14, size=[6, 4], tag="E_PACK", spawns=[[30, 30]])
+        was, = self.there()
+        self.assertIn("Wolves has 3 corners now", self.call("set_properties", what="Hall > E_PACK", values={"Corners": "10, 10; 20, 10; 10, 16"}))
+        now, = self.there()
+        self.assertEqual((outlines.of(now), now["XPosition"]), ([(10, 10), (20, 10), (10, 16)], 10))
+        self.assertEqual({name: value for name, value in now.items() if name not in ("XPosition", "YPosition", "ZPosition", "Geometry")}, {name: value for name, value in was.items() if name not in ("XPosition", "YPosition", "ZPosition", "Geometry")})
+        self.assertIn("The creatures of Wolves appear at 12, 32", self.call("set_properties", what="Hall > E_PACK", values={"Spawns": "12, 32", "Maximum Creatures": 5}))
+        now, = self.there()
+        self.assertEqual(([(spot["X"], spot["Y"]) for spot in now["SpawnPointList"]], outlines.of(now)[0], now["MaxCreatures"]), ([(12, 32)], (10, 10), 5))
+
+    def test_what_can_not_be_drawn_anew_says_why_and_stays(self):
+        self.lay(x=20, y=14, tag="E_PACK")
+        self.call("place", area="Hall", things=[{"kind": "trigger", "what": "trigger", "x": 30, "y": 14, "tag": "T_ONE"}, {"kind": "placeable", "what": "Chest", "x": 25, "y": 25}])
+        before = self.module.check.kept["hall.git"]
+        for thing, values, why in (("E_PACK", {"Corners": "10, 10; 20, 10"}, "three corners at least"), ("E_PACK", {"Corners": "north"}, "are no spots"), ("T_ONE", {"Spawns": "10, 10"}, "Only an encounter has"),
+                                   ("placeable/0", {"Corners": "1, 1; 5, 1; 5, 5"}, "A placeable has no outline"), ("E_PACK", {"Corners": "1, 1; 9, 1; 9, 9", "Wings": 3}, "Wings")):
+            with self.subTest(why=why), self.assertRaisesRegex(aurora_mcp.ToolError, why):
+                self.call("set_properties", what=f"Hall > {thing}", values=values)
+            self.assertEqual(self.module.check.kept["hall.git"], before)
+
+    def test_the_page_is_told_where_it_lies(self):
+        self.lay(x=20, y=14, size=[6, 4])
+        one, = [one for one in changes.things_in(load_gff(self.module.check.kept["hall.git"])[0]) if one.kind == "encounter"]
+        self.assertEqual([corner[:2] for corner in one.outline], [(17, 12), (23, 12), (23, 16), (17, 16)])
+
+
+class EncountersShownFirst(AfterAYes, Encounters):
+    pass
 
 
 class InTheToolset(unittest.TestCase):

@@ -2,6 +2,9 @@
 
 **Quickest:** `make_encounter` with the user's own words, "four goblins ambush the party at the bridge": it finds the spot, who comes, from where, and how hard it is, also waves, nests and "only at night" (guide `ambushes`).
 
+**One of the palette:** `place("Old Road", [{"kind": "encounter", "what": "Goblins", "corners": [[20, 10], [30, 10], [30, 16], [20, 16]], "spawns": [[40, 30], [12, 32]]}])`. Or `size` around x and y.
+Without spawns they appear in the middle of it. Later: `set_properties("Old Road > E_GOBLINS", {"Spawns": "40, 30; 12, 32"})`, `{"Corners": "20, 10; 30, 10; 30, 16"}`, `{"Creatures": "Goblin, Goblin"}`.
+
 ## Make one by hand
 Choose an encounter in the palette (or Wizards > Encounter Wizard), then `click_world` with mode "meters" and outline=true. Draw it across the
 path, so players are inside it before they see the spawn points. The first corner is the object's location.

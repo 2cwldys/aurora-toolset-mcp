@@ -13,19 +13,19 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet, triggers drawn with the mouse and encounters drawn with the mouse.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet and choosing several things at once.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 59 %.** 140 of 266 things, 37 partly, 89 not yet. Of what the Aurora toolset has it is 67 %, and of what Moonglow has 60 %.
+**By hand: 60 %.** 143 of 266 things, 37 partly, 86 not yet. Of what the Aurora toolset has it is 68 %, and of what Moonglow has 61 %.
 
-**By an agent: 86 %.** 185 of 233 things, 32 partly, 16 not yet.
+**By an agent: 86 %.** 186 of 233 things, 32 partly, 15 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 52 % | 88 % |
+| What stands in an area | 35 | 61 % | 91 % |
 | The ground | 17 | 64 % | 73 % |
 | Settings windows | 76 | 87 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -98,9 +98,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
-| Draw a trigger | palette, corners | palette, corners | not yet | yes | `place` with a size or with corners |
-| Draw an encounter | palette, corners | palette, corners | not yet | yes | `make_encounter` |
-| Change the outline of one | right click > Redraw Polygon | Reshaping | not yet | not yet | |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
 | Snap to a grid or an angle | - | Placing | not yet | - | |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
@@ -117,6 +114,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Draw a trigger | palette, corners | palette, corners | yes | yes | `corners.js: Corners`, `place` with a size or with corners |
+| Draw an encounter | palette, corners | palette, corners | yes | yes | with the spots where its creatures appear: `corners.js: Corners`, `place`, `make_encounter` |
+| Change the outline of one | right click > Redraw Polygon | Reshaping | yes | yes | `hands.js: anew`, `set_properties` |
 | Place a creature | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `make_person` |
 | Place a placeable | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `furnish` |
 | Place a door | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
@@ -348,7 +348,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
-| Content for players over NWSync | - | Build > Publish to NWSync | not yet | not yet | |
+| Content for players over NWSync | - | Build > Publish to NWSync | not yet | partly | `play_with_friends` writes the folder and reads it back; sending it, and cleaning it up, is left to the user |
 | In one area | Build > Verify Area | Build > Verify Module | partly | yes | the check looks at all of them: `check.js: look`, `review_area` |
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |

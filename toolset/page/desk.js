@@ -63,7 +63,7 @@ async function choose(key, go = false) {
   else if (how === 'script') await code(key);
   else if (how) {
     if (middle.key !== what) {
-      if (hands?.held?.kind === 'ground') hands.free(); // another place has another ground
+      if (hands?.held?.kind === 'ground' || hands?.corners.one) hands.free(); // another place has another ground
       await during('Drawing. The first time a place takes a moment', middle.show(what));
       if (!$('palette').hidden) await palette.ground(middle.area);
     }
