@@ -10,6 +10,7 @@ A window calls the tool with what is given and {"values": {label: what somebody 
 "title" is what a window writes beside the field if that isn't its label. A long list is only named with "from", and choices() gives it once. Here nothing is changed. Engine."""
 import functools
 import math
+import re
 
 from nwn.gff import Byte, Dword, Int, Word
 
@@ -27,6 +28,7 @@ import wardrobe
 import whole
 from fieldbook import Asks
 from jobs import FLAT, SAVED
+from land import Land
 from module_check import LISTS, load_gff
 from scenes import adjusted
 
@@ -340,6 +342,23 @@ def tables():
     return {asks.more["table"]: asks for asks in those if asks and {"table", "rows"} <= asks.more.keys()}
 
 
+def ground(tileset):
+    """What the ground of an area can become, for a palette: [[do, name for shape_terrain or place, name for people, folder, columns, rows]], see Ground in aurora_mcp.py"""
+    say = lambda name: tileset.called.get(name, name[:1].upper() + name[1:])
+    lies = [name for name in (terrain.lower() for terrain in tileset.terrains) if tilebook.shape([(name, 0)] * 4, tilebook.NONE) in tileset.shapes]  # some terrains are only there beside buildings
+    ways = {edge for _, edges in tileset.shapes for edge in edges}
+    between = "Corridors and doorways" if tileset.interior else "Roads, streams and walls"
+    crossing = [name for name in (crosser.lower() for crosser in tileset.crossers) if name in ways]
+    rows = [["paint", say(name), say(name), "Terrain", 1, 1] for name in lies] + [["path", say(name), say(name), between, 1, 1] for name in crossing]
+    rows += [[do, "", words, "Height", 1, 1] for do, words in (("raise", "Raise by one level"), ("lower", "Lower by one level"), ("level", "Make flat"))] * bool(tileset.heights)
+    rows += [["erase", "", between, "Take away", 1, 1]] * bool(crossing) + [["remove", "", "Features and buildings", "Take away", 1, 1]] * bool(tileset.entries)
+    for entry in tileset.entries:
+        size = tileset.groups[entry["group"]]
+        again = f" #{entry['number']}" if entry["number"] else ""
+        rows.append(["building", tilebook.shown(entry), entry["path"][-1] + again, " > ".join(entry["path"][:-1]) or "Buildings", size["columns"], size["rows"]])
+    return rows
+
+
 def choices(name, session, haks):
     """{"rows": [[value, name, more words]]} of a long list, or {"colors": ["#rrggbb"]} of a chart"""
     files, haks = session.check.files() if session else {}, tuple(haks)
@@ -349,6 +368,13 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
+    if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
+        its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
+        return {"rows": ground(its), "tileset": its.file}
+    if (asked := re.fullmatch(r"room in (\w+) for (.+)", name)) and f"{asked[1]}.are" in files:  # while somebody has a building at the mouse
+        data = files[f"{asked[1]}.are"]
+        its = tilebook.load(str(load_gff(data)[0].get("Tileset", "")).lower(), list(haks))
+        return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

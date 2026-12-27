@@ -520,6 +520,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
+  the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
@@ -1252,6 +1254,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
   did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:
   `test_two_that_run_what_was_there_before_never_run_each_other`.
+- **"A farmer with a red sash" had red trousers and no sash** (`outfits.py`, `dressing.py`): "sash" was one more word for cloth, so its color went to the next cloth there was, and nobody said that
+  anything was missing. It is a belt of cloth now, on clothes of the game as well. A robe of an own shape keeps its own, with the long ends. Test:
+  `test_outfits.OnPaper.test_a_red_sash_is_seen_on_clothes_of_the_game`
+- **"A bow on his back and a dagger at his belt" was refused** (`people.py`): the game shows weapons only in hands, and a bow takes both. One is in the hand now, the other in the pack, and the answer
+  says why. Test: `test_people.People.test_a_weapon_on_the_back_is_in_the_hand_or_in_the_pack_and_it_is_said`
+- **A portrait showed a gray beard after "a red beard"** (`faces.py`, `people.py`): only somebody new was looked at for a portrait, and what was said of hair and beard weighed less than the trade. It
+  weighs most now, and a change takes another picture if the old one contradicts it. One that somebody painted or brought along stays. Test:
+  `test_people.People.test_a_portrait_shows_the_hair_and_the_beard_that_were_said`
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
@@ -1467,6 +1477,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:
+  `test_furnishing.Furnishing.test_stools_dont_stay_without_their_table`
 - **An old crypt that nobody hears whispering** (`libraries/sounds/ambience.py`): the whisper that was placed beside the tomb, `al_pl_whispers`, has two channels, and the game only plays a sound with
   one from a spot. [Moonglow](https://github.com/jadzziaa/moonglow-toolset) said so. Counted in the game's own modules: 27,047 sounds with a spot have one channel, a single one has two. Whichever is
   chosen for a spot and has two gets a copy with one (`ambience.one_channel`), and if nobody here can read it, it is heard in the whole area and the answer says why. `checkup.py` names those that are
@@ -1802,6 +1814,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
+  as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
+- **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go
+  away with the ground now. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
+- **One could not paint a new room into a cave** (`toolset/page/hands.js`): the solid rock of a cave isn't drawn, so the mouse found no ground there, and just there new rooms begin. Who paints finds
+  the plane at height 0 now, within the area, and thin lines show where the tiles are. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
 - **What was said in words after a yes was made without being shown** (`aurora_mcp.py`): for an agent one yes counts for the whole wish, and its next calls join what is still shown. In the window each
   sentence is a wish of its own: a table brought somebody along whom they had looked at and not wanted. Only a change to the one that they see joins it. Test:
   `test_panels.Hand.test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own`
