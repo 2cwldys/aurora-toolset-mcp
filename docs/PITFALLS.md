@@ -528,6 +528,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Never" was read as if it stood nowhere** (`gamesearch.py`): "this npc must never die" was answered with the script by which he attacks. Words that say nothing alone are left out, and these were
+  among them. A sentence that denies something now fits a fifth less to one that doesn't. Test: `test_what_is_denied_is_not_what_is_wanted`.
+- **Whoever understands whole sentences answers too many of them** (`gameanswers.py`, `lookup.py`): "the toolset crashed, is my work lost" got a script that leaves loot behind, before every guide. The
+  library was sure as soon as something happens in a sentence. Now each of its answers stands before the first passage of the guides that answers less of the question, and each doubt makes it count
+  less. Test: `test_what_a_library_understands_of_the_whole_question_stands_where_it_answers_best`.
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing

@@ -46,6 +46,8 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
          "all": ("🏰", "Better for all", "small models and large")}
 AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
           "over": ("🌙", "It is over", "for good, or not")}
+GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
+         "own": ("📝", "A new one", "only for what is missing")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -151,6 +153,12 @@ CHARTS = {
                        ("walk.r", "first.l", "", "over"), ("first.r", "dead.l", "", "over"), ("dead.r", "next.l", "", "over"), ("next.r", "over.l", "", "over"), ("over.t", "walk.t", "ten minutes later, or every night", (422, 50, "middle"))]),
                    "tall": ((360, 600), {"walk": (180, 54, 184, 80), "first": (180, 172, 160, 80), "dead": (180, 290, 172, 80), "next": (180, 408, 176, 80), "over": (180, 538, 150, 84)}, [
                        ("walk.b", "first.t", "", "right"), ("first.b", "dead.t", "", "right"), ("dead.b", "next.t", "", "right"), ("next.b", "over.t", "", "right"), ("over.r", "walk.r", "some|time|later", (314, 214, "start"))])}),
+    "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
+                     "new script is written", {
+                         "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
+                             ("wish.r", "look.l", "", "over"), ("look.r", "fit.l", "found", "over"), ("fit.r", "hang.l", "", "over"), ("look.b", "own.l", "the game has none", (300, 252, "middle")), ("own.r", "hang.b", "", "right")]),
+                         "tall": ((360, 640), {"wish": (120, 50, 150, 80), "look": (120, 176, 184, 84), "fit": (120, 318, 150, 84), "hang": (120, 460, 164, 84), "own": (232, 584, 210, 84)}, [
+                             ("wish.b", "look.t", "", "right"), ("look.b", "fit.t", "found", "right"), ("fit.b", "hang.t", "", "right"), ("look.r", "own.t+40", "the game|has none", (292, 330, "middle")), ("own.t-66", "hang.b+46", "", "right")])}),
     "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
         "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),

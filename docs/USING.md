@@ -422,6 +422,22 @@ Say who lies in wait. The rest is worked out from your area: the spot where ever
 It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
 [Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
 
+## The game's own scripts
+The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
+
+<div align="center">
+<img src="images/game_scripts_inn.svg" alt="An inn from above with seven numbers: the innkeeper, a stool, a chair, a torch, a trap door, a chest and barrels" width="70%">
+</div>
+
+- **What happens:** "the innkeeper opens his shop in the talk", "the players can sit on the stools", "the torch burns only at night", "rats come out of the barrels".
+- **Who hears a line:** "only elves", "only if he has 100 gold", "only at the first meeting", "only once".
+- **How creatures behave:** "an old man sits on this chair from the start", "the monster blows up when it dies", "everybody goes home at night".
+- **Treasure and traps:** "treasure in the chest that fits the level", "a campfire that burns whoever stands in it".
+- **What the game has nothing for** is said, too: "a lever opens the door at the end of the hall". Then your agent writes the script.
+
+When you ask for the first time, the scripts of your own game are read. That takes a few seconds, and never again until the game gets an update.
+[The game's own scripts](../aurora_mcp/libraries/gamescripts/study/game_scripts.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 

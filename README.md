@@ -138,6 +138,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
+| 🗝️&nbsp;**The&nbsp;game's&nbsp;own&nbsp;scripts** | [Say what shall happen](docs/USING.md#the-games-own-scripts), and the one of its 4,000 scripts that does it is found and hung up |
 | 🔎&nbsp;**The&nbsp;game&nbsp;as&nbsp;an&nbsp;example** | Searches the game's own scripts and tables to see how something was done |
 | 📊&nbsp;**Haks&nbsp;and&nbsp;2da&nbsp;tables** | Explains any table in plain words, finds what is broken, joins tables that fight, packs your own |
 | 🪄&nbsp;**Things** | *"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light |

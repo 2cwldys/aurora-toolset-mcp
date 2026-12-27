@@ -1,0 +1,308 @@
+# Things, doors and ways. How a note is written: see gamenotes.py. Our own words about the game's scripts, never their text
+
+= x2_plc_used_sit x0_o2_use_chair
+does: whoever uses it sits down on it, if nobody sits there
+hang: thing OnUsed {"Useable": true}
+but: for a person who sits there by herself take nw_c2_sitting
+code: ActionSit GetSittingCreature
+say: the player can sit on the chair
+say: use the bench to take a seat
+say: players use the chairs
+say: click on the throne and sit down
+say: a stool the players can sit on
+say: sit on the throne with a click
+say: the bench can be used to rest
+
+= x2_am_sit
+does: whoever uses it sits down on it
+hang: thing OnUsed {"Useable": true}
+but: it doesn't look whether somebody sits there already, x2_plc_used_sit does
+code: ActionSit
+say: sit on it when it is used
+
+= x2_plc_used_act
+does: each use moves it to its other position: a lever up and down, a lamp or a machine on and off
+hang: thing OnUsed {"Useable": true}
+needs: a thing that has this movement, such as a floor lever
+but: nothing else happens by it. What the lever does, is a script of your own
+code: ANIMATION_PLACEABLE_ACTIVATE X2_L_PLC_ACTIVATED_STATE
+say: a lever that only moves when it is pulled
+say: switch the thing on and off by using it
+say: the lever goes up and down
+say: turn the machine on and off by hand
+say: a switch that clicks but does nothing else
+say: the wheel turns when i use it
+
+= x2_plc_used_opn
+does: each use opens or shuts it, only to look at
+hang: thing OnUsed {"Useable": true}
+needs: a thing without an inventory that can open, such as a book or a sarcophagus
+code: ANIMATION_PLACEABLE_OPEN X2_L_PLC_OPEN_STATE
+say: the lid opens and closes when i use it
+say: open and close the sarcophagus by clicking, without an inventory
+say: a book that opens when you click on it
+say: the coffin lid moves when it is clicked
+say: a cupboard to open and shut
+
+= x2_plc_used_pray
+does: whoever uses it kneels down in front of it and prays, until he moves on
+hang: thing OnUsed {"Useable": true}
+code: ANIMATION_LOOPING_MEDITATE
+say: the player prays at the altar
+say: kneel in front of the statue when using it
+say: a shrine where players can pray
+say: worship the god at his statue
+say: kneel at the altar
+
+= nw_02_onoff
+does: whoever uses it lights it or puts it out, with real light around it
+hang: thing OnUsed {"Useable": true}
+needs: a lamp, candle, torch or brazier that can burn
+code: NW_L_AMION EffectVisualEffect
+say: a lamp that can be switched on and off
+say: light the candle by clicking on it
+say: put out the brazier and light it again
+say: the fire in the fireplace can be lit and put out
+say: a lantern to turn on and off
+say: use the campfire to light it
+
+= pus_tm_candle
+does: whoever uses it lights it or puts it out, with a small orange light
+hang: thing OnUsed {"Useable": true}
+needs: a candle or lamp that can burn
+code: TM_LIGHT_ON
+say: a candle to light and blow out
+
+= nw_o2_torchonoff
+does: lights it at night and puts it out by day, by itself
+hang: thing OnHeartbeat
+needs: a torch, lamp or brazier that can burn
+code: GetIsNight NW_L_AMION
+say: torches burn only at night
+say: the street lamps are lit at night and go out in the morning
+say: lights that go on when it gets dark
+say: the lanterns go on by themselves in the evening
+say: lights are off during the day
+say: lamps that burn at night only
+
+= nw_g0_convplac x2_use_placeable x0_startconv
+does: whoever uses it begins a talk with it
+hang: thing OnUsed {"Useable": true}
+needs: its Conversation, and no inventory
+code: ActionStartConversation
+say: a statue that talks when you click on it
+say: start a conversation with an object
+say: talk with the mirror
+say: a dialog starts when i use the painting
+say: the well speaks to whoever uses it
+say: use the altar to get a menu of choices
+say: a notice board that opens a conversation
+
+= x0_speakoneliner
+does: whoever uses it reads the one sentence of its own conversation above it, without a window
+hang: thing OnUsed {"Useable": true}
+needs: a Conversation of a single line
+code: SpeakOneLinerConversation
+say: a sign that shows its text when it is used
+say: read the inscription on the gravestone
+say: the plaque says something when i click on it
+say: a book that shows one line of text
+say: reading the poster shows a sentence
+say: a signpost with words on it
+
+= x1_tracks_used
+does: the player who uses it says one sentence, a hint about what he sees
+hang: thing OnUsed {"Useable": true}
+needs: a conversation of one line, named like the thing's tag, at most 16 letters
+code: SpeakOneLinerConversation GetTag
+say: the player comments on what he looks at
+say: my character says something about the tracks he looks at
+say: looking at the bloodstain my character says what he thinks
+
+= x1_tracks_trig
+does: the player says one sentence when he steps in, once each
+hang: trigger OnEnter
+needs: a conversation of one line, named like the trigger's tag, at most 16 letters
+code: SpeakOneLinerConversation DO_ONCE
+say: my character thinks aloud when he enters this spot, once
+say: the player says a line when he walks in there
+say: show a text once when the player enters the trigger
+say: a hint appears the first time i walk in
+
+= nw_o2_trapdoor
+does: the first use opens it, the next one takes the player and all his companions down to another place
+hang: thing OnUsed {"Useable": true, "Variable Destination": "WAYPOINT"}
+needs: a waypoint, a door or a thing where they arrive: its tag stands in the variable Destination
+code: Destination ActionJumpToObject
+say: a trap door that leads down into the cellar
+say: use the thing and arrive somewhere else
+say: teleport the player and his party to a tag
+say: jump to a waypoint by using it
+say: climb down through the hatch
+say: open the manhole and go down
+say: a well that leads underground
+
+= x0_o2_use_portal
+does: takes whoever uses it and all his companions to another place
+hang: thing OnUsed {"Useable": true}
+needs: a waypoint with the tag DST_ and the tag of the portal where they arrive. With a key: its tag as the portal's trap key
+code: UseSecretTransport
+say: a portal that teleports to another place
+say: step through the magic gate and arrive elsewhere
+say: teleport the party to a waypoint
+say: use the crystal to be teleported
+say: a teleporter
+say: the magic circle brings the group to the tower
+
+= x0_o2_use_tdoor x0_o2_use_wdoor
+does: the first use opens it, the second takes the player and his companions through
+hang: thing OnUsed {"Useable": true}
+needs: a waypoint with the tag DST_ and the tag of the thing where they arrive
+but: x0_o2_use_wdoor is the same for a door in a wall
+code: UseSecretTransport
+say: a hatch in the floor that takes you below
+say: a floor hatch that opens first and then lets me down
+
+= nw_o2_detectdoor nw_o2_dtwalldoor
+does: a secret door appears for whoever comes near and searches well enough
+hang: thing OnHeartbeat
+needs: an Invisible Object where the door shall appear: its Reflex save is the distance in meters, its Will save how hard the door is to find; and a waypoint DST_ + its tag where the door leads
+code: GetReflexSavingThrow GetWillSavingThrow NW_PL_HIDDENDR01
+say: a hidden door that shows itself to somebody with a good search
+say: a secret door that has to be found
+say: a door nobody sees until he searches
+say: a hidden passage in the wall
+say: rogues find the concealed door
+
+= nw_o2_dttrapdoor
+does: a secret trap door appears for whoever comes near and searches well enough
+hang: thing OnHeartbeat
+needs: an Invisible Object where the hatch shall appear: its Reflex save is the distance in meters, its Will save how hard the hatch is to find; and a waypoint DST_ + its tag where it leads
+code: GetReflexSavingThrow GetWillSavingThrow NW_PL_HIDDENDR03
+say: a hidden hatch in the floor
+say: a trap door under the rug that is only found by searching
+
+= x2_hb_secretdoor
+does: a secret door that is found by whoever searches nearby and leads both ways
+hang: thing OnHeartbeat
+needs: x2_ud_secretdoor at its OnUserDefined; two of them with the same tag but for its last letter, a and b, one on each side
+but: see also x0_o2_sec_door1, which needs only a trigger
+code: X2_L_DOOR_DO_CREATE_ONCE
+say: a secret door to use from both sides
+
+= x0_o2_sec_{what}
+what: door1=door door2=door door3=door tdoor1=trap~door tdoor2=trap~door portal=portal grate1=grate grate2=grate trlow=chest|chest:~with~poor~treasure trmed=chest|chest:~with~medium~treasure trhigh=chest|chest:~with~rich~treasure truniq=chest|chest:~with~a~unique~treasure mark=mark~on~the~floor design=pattern~on~the~floor
+does: a hidden {what} appears when somebody who searches well enough steps in
+hang: trigger OnEnter
+needs: the trigger's Key Tag = how hard to find it (15); waypoint LOC_ + the trigger's tag where it appears; for a door or portal waypoint DST_ + the trigger's tag where one arrives
+code: RevealSecretItem|DetectSecretItem
+say: a secret {what} that must be found
+say: hidden {what} behind the wall, found by searching
+
+= x0_o2_sec_track
+does: rangers find tracks here: the better the ranger, the easier
+hang: trigger OnEnter
+needs: the trigger's Key Tag = how hard to find it; waypoint LOC_ + the trigger's tag where they appear
+code: CLASS_TYPE_RANGER
+say: a ranger finds tracks on the ground
+say: footprints that only rangers see
+
+= x0_o2_sec_reset
+does: what was found is hidden again after 20 seconds and can be found anew
+hang: trigger OnUserDefined
+needs: a trigger with one of x0_o2_sec_*
+code: ResetSecretItem
+say: the secret door is hidden again after a while
+say: hide the secret again after someone found it
+
+= x0_o2_pickup
+does: whoever uses it picks it up: the thing is gone and he has an item
+hang: thing OnUsed {"Useable": true}
+needs: an item whose resref is that of the thing with _i at its end
+code: CreateItemOnObject DestroyObject
+say: pick up the object from the ground and get it as an item
+say: the thing on the table can be taken along
+say: take the vase with me by clicking on it
+say: a flower that can be picked
+say: collect the gem from the floor
+
+= nw_o2_itemstolen
+does: whoever opens it is attacked by all of its faction who are near
+hang: thing OnOpen
+needs: the guards' faction as the faction of the thing
+code: AdjustReputation|SetIsTemporaryEnemy GetFactionEqual
+say: guards attack the thief when he opens the chest
+say: they get hostile when somebody steals from the box
+say: nobody may take something out of this chest without a fight
+say: stealing from the shop makes the guards angry
+say: if i open the strongbox everyone attacks me
+say: the owner gets mad when i loot his house
+say: the watch comes when somebody takes something
+
+= nw_o2_gargoyle
+does: a statue comes alive as a gargoyle when a player gets within 10 meters
+hang: thing OnHeartbeat
+code: NW_GARGOYLE
+say: a statue turns into a gargoyle when somebody comes close
+say: the stone figure awakes and attacks
+say: a statue that becomes a monster when i go past
+
+= nw_o2_skeleton
+does: a pile of bones rises as a skeleton when a player gets within 10 meters
+hang: thing OnHeartbeat
+code: NW_SKELWARR01
+say: bones rise as a skeleton when a player comes near
+say: a skeleton stands up from the pile of bones
+say: a heap of bones that becomes an undead warrior
+say: bones that stand up and fight
+
+= nw_o2_zombie
+does: a corpse rises as a zombie when a player gets within 10 meters
+hang: thing OnHeartbeat
+code: NW_ZOMBWARR01
+say: a corpse gets up as a zombie when somebody approaches
+say: the dead rise from the ground as zombies
+say: the bodies on the graveyard get up
+say: a dead body that attacks when i come near
+
+= x0_o2_tf_{who}
+who: skele=skeleton skwar=skeleton~warrior skchf=skeleton~chieftain skmge=skeleton~mage skprs=skeleton~priest skdev=skeletal~devourer mummy=mummy mumft=mummy~fighter mumcl=mummy~cleric mumbs=greater~mummy zomb1=zombie zomb2=zombie zwar1=zombie~warrior zwar2=zombie~warrior zombs=zombie~lord ztyra=tyrantfog~zombie ghoul=ghoul ghlrd=ghoul~lord ghbos=ghoul~ravager ghast=ghast vamp=vampire vwar=vampire~warrior vrogu=vampire~rogue vmage=vampire~mage vprst=vampire~priest lich=lich licbs=lich~lord wight=wight wrait=wraith spect=spectre shadw=shadow shfie=shadow~fiend allip=allip bodak=bodak mohrg=mohrg reven=revenant dkght=doom~knight spgia=giant~spider spdir=dire~spider sppha=phase~spider spswd=sword~spider spqun=spider~queen spwra=wraith~spider dryad=dryad
+does: when a player steps in, the nearest thing with the trigger's tag turns into a {who}
+hang: trigger OnEnter
+needs: a thing (bones, coffin, statue) and the trigger share one tag; one trigger for each
+code: TransformObjectToCreature
+say: a {who} rises from the coffin when somebody steps in
+say: the {who} awakes when the player comes near
+say: bones become a {who} as soon as somebody walks in
+say: turn the statue into a {who}
+
+= nw_g0_convdoor
+does: a locked door begins a talk with whoever tries to open it
+hang: door OnFailToOpen
+needs: the door locked, with a Conversation
+code: ActionStartConversation
+say: a door that talks when it is locked
+say: somebody behind the locked door answers
+say: knock at the locked door and somebody speaks
+say: the gate asks what i want when it is locked
+
+= nw_g0_tranpconly x3_g0_tranpconly
+does: only players and their companions go through to the next area, monsters stay behind
+hang: door OnAreaTransitionClick
+needs: a door or transition that is linked. Take the one with x3_ when riders shall come through
+code: GetIsPC
+say: monsters can't follow through the transition
+say: the monsters can't follow me through the door
+say: only players may pass into the next area
+say: monsters must not chase us into the next area
+say: enemies must stay in their area
+say: keep the monsters from using the door
+
+= x2_o2_dead x2_door_death
+does: a box or barrel leaves parts for crafting when somebody smashes it who knows a craft: rank 6 in Craft Weapon or Craft Armor
+hang: thing OnDeath
+but: x2_door_death is the same for doors
+code: GetLastKiller
+say: drops crafting parts when it is destroyed
+say: smashed doors yield crafting material
+say: break the crate and get materials

@@ -15,6 +15,14 @@ A script that compiles is not yet a script that works. It only runs when it is s
 
 ## How it works
 
+**Look first.** The game has thousands of scripts that have worked for years. Say what shall happen, and one that does it already is named, with the call that hangs it up:
+
+```python
+look_up("the merchant opens his shop in the talk")
+```
+
+Only what the game has nothing for has to be written.
+
 **Write.** `make_script` puts in all of the code, compiles, saves and compares.
 
 ```python

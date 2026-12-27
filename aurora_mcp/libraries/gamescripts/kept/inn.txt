@@ -1,0 +1,28 @@
+# What happens in an inn, asked in plain words: the game's script for it with the call that hangs it up, what the game has none for, and the one that somebody means read by its words
+world: test_gamescripts.small
+call: look_up(question="Which script makes an innkeeper open the shop?")
+call: look_up(question="only elves see this line, and it gives me 100 gold")
+call: look_up(question="a lever opens the door at the end of the hall")
+call: look_up(question="a torch that burns only at night", where="game")
+call: read_script(name="the player can sit on the stool")
+shows: gamescripts lookup.MEETS, gamescripts reference.ALSO, gamescripts reference.MEANT
+accepted: after update 329, 2026-12-26, 1880d75d: the first one
+accepted: after update 329, 2026-12-26, def9e2c2: its own pages no longer say once more what it answered itself
+---
+said 1
+  - - the game's script x0_d1_stor_open [write_conversation(NAME, [{"text": "..", "do": "x0_d1_stor_open"}])]: Opens the nearest shop, with prices that depend on the player's Appraise skill. Needs: a merchant's store, placed near the speaker. But: better prices: x1_openstorefav. The same or nearly: x1_openstore, x2_am_store.
+  - Not enough? web=true asks the user for the web.
+said 2
+  - - the game's script xp1_pciself [write_conversation(NAME, [{"text": "..", "if": "xp1_pciself", "do": "nw_d1_gv100gp"}])]: True when the player is an elf. Of its kind: xp1_pcisbarbar (barbarian), xp1_pcisbard (bard), xp1_pciscleric (cleric).
+  - - the game's script nw_d1_gv100gp [the same call]: Gives the player 100 gold. But: only this one player. The whole party: nw_d1_j_story03. Another amount: write_script with GiveGoldToCreature. The same or nearly: nw_d1_j_adv100gp.
+  - - guide recipes [guide("recipes")]: ... DestroyObject(oTail); SetLocalInt(oPC, "Q_RATS", 2); AddJournalQuestEntry("rats", 2, oPC); GiveGoldToCreature(oPC, 100); GiveXPToCreature(oPC, 250); } Locals on a PC do not survive a server restart; a persistent world needs campaign variables or SQL (nwscript.md).
+  - Not enough? web=true asks the user for the web.
+said 3
+  - - the game's own scripts [look_up("doors", where="functions")]: None of them can open, close, lock or unlock a door or a chest from somewhere else. This leads to what a script of your own needs for it.
+  - Not enough? web=true asks the user for the web.
+said 4
+  - - the game's script nw_o2_torchonoff [set_properties("AREA > TAG", {"OnHeartbeat": "nw_o2_torchonoff"})]: Lights it at night and puts it out by day, by itself. Needs: a torch, lamp or brazier that can burn.
+said 5
+  - - the game's script x2_plc_used_sit [set_properties("AREA > TAG", {"OnUsed": "x2_plc_used_sit", "Useable": true})]: Whoever uses it sits down on it, if nobody sits there. But: for a person who sits there by herself take nw_c2_sitting. The same or nearly: x0_o2_use_chair.
+  - x2_plc_used_sit, 1 lines, from the base game. From line 1 to the end.
+  - 1 // ActionSit GetSittingCreature
