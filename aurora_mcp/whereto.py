@@ -67,6 +67,12 @@ def no_area(name, shown):
     return f"No area is called {name!r}" + (f". There are: {there[:600]}. If it shall be a new one: " if there else ", for there is none yet. Make it first: ") + f"new_area(name={name!r})"
 
 
+def is_title(words):
+    """Whether these words can only be the name of something: "The Salt Lantern", "Old Crypt". "A salt lantern" and "Lantern" say what it is. "Oak Chest", too, but that is found before anybody asks here"""
+    those = words.split()
+    return len(those) > 1 and not re.search(r"[^\w\s'’-]", words) and those[0].lower() not in ("a", "an", "one", "some") and all(word[0].isupper() or word in ("of", "the", "and", "in", "at", "on") for word in those) and those[-1][0].isupper()
+
+
 def area_called(name, shown):
     """The file name of an area, from it or from the name people see, however it is written: "Goblin Meadow", "the goblin_meadow". None if no area or several are
     called so. shown: {file name: the name people see}"""

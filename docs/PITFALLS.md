@@ -743,6 +743,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **The name of an area that isn't there was a thing to make** (`aurora_mcp.seen_words`, `whereto.is_title`): preview("The Salt Lantern") drew a lantern when no area was called so yet, it joined the
+  wish, and the yes made it. Words that can only be a name, with a capital in front of each, are found or refused: the error lists the areas and says how a new thing is meant. "The Drunken Sailor" was
+  a sailor in the same way. Test: `test_a_name_that_nobody_knows_is_no_thing_to_make`.
 - **Verbs of a list were things to make** (`wished.DOES`): "one shovels coal" brought a shovel, "a man walks to and fro" a thing of that name. Test: `test_what_they_do_is_no_thing`.
 - **A hint with gaps is a call that nobody makes** (`spoils.brought`): for "a magic sword" the list said `name="its name"` and `effects=[...]`, and whoever has no model to guess the words of an effect
   made none. Where make_thing lays the item down, the call is ready, with an effect that its words name ("sees the invisible", "against fire"), or +1. Test:

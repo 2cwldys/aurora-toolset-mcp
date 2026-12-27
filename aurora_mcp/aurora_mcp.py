@@ -4795,7 +4795,8 @@ def seen_words(lines, name, tileset, more):
     if tileset or not lines or len(lines) == 1 and not name:
         one = lines[0] if lines else tileset
         plan = plans.Plan(own, haks)
-        if lines and not tileset and one.lower() in (*plan.drv.areas(), *(plan.shown(a).lower() for a in plan.drv.areas())):
+        titles = {code: plan.shown(code) for code in plan.drv.areas()} if lines and not tileset else {}
+        if whereto.area_called(one.partition(" > ")[0], titles) if whereto.is_title(one.partition(" > ")[0]) else one.lower() in (*titles, *map(str.lower, titles.values())):
             return seen_area(one, "", None, None, None)
         found = tileset_by(tileset) if tileset else tileset_named(one) if re.fullmatch(r"[a-z]\w{2,15}", one.lower()) and one.lower() in tilebook.every(haks) else next(
             (tileset_named(file) for file in tilebook.every(haks) if tilebook.title(file, haks).lower() == one.lower()), None) if len(one) > 3 else None
@@ -4820,6 +4821,8 @@ def seen_words(lines, name, tileset, more):
         return *one.sees(**(values := {"what": "\n".join(sentences), "name": name, "hak": hak})), [[one.do.__name__, values]]
     changed = bool(name and name.lower() in {str(v) for e in creatures.of_module(own).values() for v in plans.names_of(e)})  # what is said is about somebody who is there
     who, things = [line for line in sentences if changed or somebody(line)], [line for line in sentences if not changed and not somebody(line)]
+    if len(lines) == 1 and not changed and not name and whereto.is_title(one := lines[0].partition(" > ")[0]) and (things or who and one.startswith("The ")):  # "The Salt Lantern" was a lantern, and the yes made it
+        raise ToolError(whereto.no_area(one, titles) + f". Nothing and nobody else is called so. If a new thing or somebody new is meant, say what it is: what=\"a ...\", name={one!r}. Nothing was shown")
     if who:
         others, said = seen_people("\n".join(who), name, hak)
         folk, text = folk + others, text + said

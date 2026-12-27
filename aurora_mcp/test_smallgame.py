@@ -22,6 +22,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 from PIL import Image
 
+import aurora_mcp
 import furniture
 import gamemodels
 import gamesounds
@@ -647,6 +648,21 @@ class Small(unittest.TestCase):
             title = tilebook.title("tkeep")
             self.assertIn(title, module.call("preview", what=title.lower())[0])
             self.assertEqual({*read}, {"tkeep"})
+
+    def test_a_name_that_nobody_knows_is_no_thing_to_make(self):
+        """preview("The Salt Lantern") drew a lantern when no area was called so (yet), and the user's yes made it"""
+        with paper.opened(world(), looks_first=True) as module:
+            module.call("new_area", name="Old Keep", tileset="tkeep", width=4, height=4)
+            before = aurora_mcp.open_wish().steps[:]
+            for what in ("The Salt Chest", "Salt Chest", "The Salt Chest > way in", "The Drunken Guard"):
+                with self.assertRaisesRegex(Exception, "No area is called 'The Salt Chest'|No area is called 'Salt Chest'|No area is called 'The Drunken Guard'") as error:
+                    module.call("preview", what=what)
+                self.assertIn("There are: Old Keep (oldkeep)", str(error.exception))
+            self.assertEqual(aurora_mcp.open_wish().steps, before)
+            module.call("preview", what="The Old Keep")
+            self.assertIn("oldkeep", module.scenes[-1])
+            module.call("preview", what="a black wooden box")  # says what it is
+            self.assertEqual(len(aurora_mcp.open_wish().steps), len(before) + 1)
 
     def test_a_game_like_it_leaves_it_as_it_is(self):
         """It is made only once for all tests. One that put its own tables in there changed what came out in the next"""
