@@ -22,13 +22,15 @@ drive(async ({ call, run, shot }) => {
   out.map = await map();
 
   const [left, top, wide, high] = await run("const at = $('view').getBoundingClientRect(); return [at.left, at.top, at.width, at.height]");
-  /** Takes it and finds out where which corner or tile is */
+  /** Takes it from the palette into the hand */
   const take = async (words) => {
     await run(`$('search').value = '${words}'; $('search').dispatchEvent(new Event('input'))`);
     await run("[...document.querySelectorAll('#palette .row')].find((one) => one.dataset.key.startsWith('put:ground/')).click()");
     await until("document.documentElement.dataset.inhand");
+  };
+  /** Where which corner or tile is. The camera stays, so once for the corners and once for the tiles is enough: it asks at 290 places */
+  const scan = async () => {
     const spots = {};
-    Object.assign(out, { full: {}, free: {} });
     for (let v = 0.15; v < 0.95; v += 0.05) for (let u = 0.05; u < 0.95; u += 0.05) {
       const at = [Math.round(left + wide * u), Math.round(top + high * v)];
       await mouse('mouseMoved', at);
@@ -37,7 +39,6 @@ drive(async ({ call, run, shot }) => {
       if (sides[4] < at[0]) out.beside += 1;
       const cell = words.match(/(\d+, \d+)(\. It has no room here)?$/);
       if (cell) spots[cell[1]] = at;
-      if (cell) (cell[2] ? out.full : out.free)[cell[1]] = at;
     }
     return spots;
   };
@@ -50,11 +51,13 @@ drive(async ({ call, run, shot }) => {
     out[name] = { ...await state(), map: await map() };
   };
 
-  let spots = await take('water');
+  await take('water');
+  let spots = await scan();
   out.corners = Object.keys(spots);
   out.hint = await run("return $('hint').innerText");
   await stroke('pool', [spots['1, 1'], spots['2, 2']], 8);
-  spots = await take('corridor');
+  await take('corridor');
+  spots = await scan();
   out.tiles = Object.keys(spots);
   await stroke('wrong', [spots['1, 1'], spots['2, 1']]);
   await stroke('way', [spots['4, 0'], spots['5, 0']]);
@@ -70,14 +73,18 @@ drive(async ({ call, run, shot }) => {
   out.empty = await state();
 
   await take('stairs');
-  out.room = [Object.keys(out.free), Object.keys(out.full)];
-  const there = out.free[out.room[0][0]];
+  out.room = [[], []];
+  for (const [cell, at] of Object.entries(spots)) {
+    await mouse('mouseMoved', at);
+    out.room[(await says()).endsWith('It has no room here') ? 1 : 0].push(cell);
+  }
+  const there = spots[out.room[0][0]];
   await stroke('stairs', [there]);
   await stroke('twice', [there]);
   out.red = await run("return $('notice').classList.contains('bad')");
-  spots = await take('features and');
+  await take('features and');
   await stroke('gone', [spots[out.room[0][0]]]);
-  spots = await take('corridors');
+  await take('corridors');
   await stroke('rubbed', [spots['4, 0'], spots['5, 0']]);
   await press('Escape');
 
