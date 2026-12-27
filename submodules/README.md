@@ -11,6 +11,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
 | [moonglow-toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help | Another toolset for the same modules, written from nothing, for Linux, Windows and macOS. The agent reads what its makers found out about the game and the Aurora toolset | GPLv3 |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
+| [deltapatcher](https://github.com/2cwldys/deltapatcher) by 2cwldys, who also makes this project | Brings a folder to your testers and players, and later only what changed in it | MIT |
 
 ## The game's scripts and tables
 
@@ -41,6 +42,18 @@ Ask for example: *"What does Moonglow say about haks over 2 GB?"* or *"Does the 
 It is kept at its newest state: GitHub looks every day whether its makers have changed something. In your copy `git pull` and `git submodule update --depth 1 submodules/moonglow-toolset` bring that.<br>
 Its program is something else: `tools\install_moonglow.cmd` fetches it, and it looks over a module of yours. See [Things to fetch besides](../aurora_mcp/study/extras.md). To build modules through Moonglow as well is planned.
 
+## DeltaPatcher, if NWSync isn't for you
+
+```text
+git submodule update --init --depth 1 submodules/deltapatcher
+```
+
+About 5 MB, the source. The finished program is on [its page](https://github.com/2cwldys/deltapatcher/releases/latest), for Windows, Linux and macOS.
+
+**NWSync comes first.** It is built into the game: whoever joins your server gets your haks by themselves, and has nothing to install. Use it if you can.<br>
+**DeltaPatcher is the second way,** if you don't want NWSync or can't get it to work. You publish a folder with your files, on your own server or any web host. Your testers choose the `development` folder
+beside their `modules` folder as the place to put them, and from then on each update brings only what changed. The game takes what lies in `development` before anything else.
+
 ## What the licenses ask
 
 **NWNEEGameData has no license.** The files belong to the makers of Neverwinter Nights, BioWare and Beamdog. Finaldeath offers them
@@ -54,6 +67,8 @@ If you pass on NWNX itself, changed or not, pass on its source and this license 
 Parts it brings along have licenses of their own, among them MIT and BSD: see the license file in each folder.
 
 **moonglow-toolset: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. An answer that comes from it names its makers.
+
+**deltapatcher: MIT License.** Nothing of it is copied into this repository. What it brings along has licenses of its own: see the files `LICENSE…` in its folder.
 
 **nwnexplorer: Copyright (c) 2002-2003, Edward T. Smith. Copyright (c) 2003, The Open Knights Consortium. All rights reserved.** Its `COPYING` allows use, change
 and redistribution if you:
