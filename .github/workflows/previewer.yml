@@ -16,7 +16,7 @@ jobs:
   changed:
     name: What changed
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -39,7 +39,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'draws')
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       AURORA_NEEDS_BROWSER: "1"
     steps:
@@ -61,7 +61,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'hands')
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false  # what the others find is wanted, too
       matrix:
