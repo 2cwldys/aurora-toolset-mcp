@@ -163,8 +163,8 @@ class Page(unittest.TestCase):
     def test_a_slow_browser_still_finds_it(self):
         """On a busy computer the browser took more than half a minute to start, and the toolset had ended by then. Only once somebody was there, and went, it ends that soon"""
         with self.running(TOOLSET_ALONE="0.3"):
-            with self.assertRaises(subprocess.TimeoutExpired):
-                self.process.wait(2)
+            time.sleep(2)
+            self.assertIsNone(self.process.poll(), "it waits for its first page")
             line = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
             line.request("GET", f"/{self.word}/news")
             line.getresponse().close()
