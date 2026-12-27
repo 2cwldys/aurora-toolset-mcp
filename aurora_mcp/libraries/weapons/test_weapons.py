@@ -256,10 +256,22 @@ class Weapons(base.WithToolset):
             self.assertEqual({row[0] > 0 for row in runes.tables["verts"]}, {True, False})  # on both sides
             self.assertTrue(all(0.01 < abs(row[0]) < 0.0125 and abs(row[2]) < 0.15 for row in runes.tables["verts"]), "they lie on the blade")
             page = gamepictures.read_picture(files["runed_battlea_r.dds"], "x.dds")
-            self.assertEqual(page.getchannel("A").getextrema(), (0, 255))
+            self.assertEqual((page.getchannel("A").getextrema(), max(page.getpixel((0, 0))[:3]) < 20, gamepictures.is_light(files["runed_battlea_r.txi"])), ((255, 255), True, True))  # light alone: nothing on a weapon is see-through
+            page = gamepictures.see_through(page)
             red, _, blue = ImageStat.Stat(page.convert("RGB"), page.getchannel("A").point(lambda v: 255 if v > 200 else 0)).mean
             self.assertGreater(blue, 1.5 * red)
             self.assertIn("glowing runes blue", smithy.told_of(made))
+            glow = smithy.rune_picture(None, (60, 90, 255)).getchannel("A")
+            cells = [glow.crop((64 * n, 128 * k, 64 * n + 64, 128 * k + 128)) for n in range(8) for k in range(2)]
+            self.assertLess(max(max(one.crop(edge).getextrema()[1] for edge in ((0, 0, 64, 1), (0, 127, 64, 128), (0, 0, 1, 128), (63, 0, 64, 128))) for one in cells), 12)  # it fades before the edge: one saw a row of squares
+            files, item, made = forge("a battleaxe with golden runes")  # they don't shine: with a picture that is clear around them they lay on black squares in the toolset
+            runes = next(n for n in modeltext.read(files["waxbt_t_015.mdl"]).nodes if n.name.endswith("_runes"))
+            page = gamepictures.read_picture(files["runed_battlea_r.dds"], "x.dds")
+            self.assertEqual((runes.values["transparencyhint"], runes.values["selfillumcolor"], page.getchannel("A").getextrema(), "runed_battlea_r.txi" in files), ([0], [0, 0, 0], (255, 255), False))
+            spots, faces = runes.tables["verts"], runes.tables["faces"]
+            out = lambda a, b, c: ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) * a[0]
+            self.assertTrue(faces and all(out(*(spots[n] for n in face[:3])) > 0 for face in faces), "each strip of metal looks away from the blade")
+            self.assertEqual({row[0] > 0 for row in spots}, {True, False})
             ring = smithy.rune_spots({(i, k): 0.1 for i in range(-60, 60) for k in range(-50, 50) if abs(i) + abs(k) > 12}, True)
             self.assertEqual((len(ring), len({round(y, 2) for y, *_ in ring})), (8, 5))  # around the middle of a shield
             self.assertEqual(smithy.rune_spots({(i, 0): 0.0 for i in range(20)}), [])  # no room

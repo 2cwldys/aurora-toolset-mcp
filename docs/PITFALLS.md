@@ -396,6 +396,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Silver runes lie on black squares in the toolset** (`smithy.strips`): the same as with those that glow, and light is no way out for what does not shine. Each stroke of a rune is a strip of metal
+  on the blade now, over a wider dark one, as if it was cut in. That needs no clear spots at all.
 - **The front of a hammer with glowing runes is black in the toolset, and in the preview it was right** (`gamepictures.glow`): the runes lay on it as a second picture that was clear between them. On
   what somebody wears or holds, how clear a spot is says how much it mirrors, and the toolset shows the black that lies under it. None of the 2,700 weapons and shields of the game that were looked at
   has a clear picture. What shines is written as the game writes its own light now: black where nothing is, with `blending additive` in its .txi.

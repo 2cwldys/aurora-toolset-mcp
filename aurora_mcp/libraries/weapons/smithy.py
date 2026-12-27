@@ -24,7 +24,7 @@ from module_check import load_gff
 from nwn import gff
 from terrain import found_file
 from tilebook import base as game
-from gamepictures import dds, read_picture
+from gamepictures import dds, glow, read_picture
 from shelf import Maker, Thing, bench
 from gear import FIELDS, SHEET, color_of, faces_of, opened, painted_nodes, shares, there
 
@@ -626,8 +626,15 @@ def rune_spots(cells, shield=False, step=0.004):
 RUNE_PAGE = (8, 2)  # so many runes stand on their picture
 
 
+GROOVE = 24, 22, 24  # around a rune that is cut in
+
+
 def rune_picture(look, light, height=128):
-    """16 runes side by side with a see-through ground. look: their material, light: the color in which they shine, or None"""
+    """16 runes side by side that shine in this color. Of those that don't only what they are made of, and at its right how dark it is around them: see strokes"""
+    if not light:
+        page = Image.new("RGB", (height, height // 2), GROOVE)
+        page.paste(paintbox.tinted(paintbox.laid(look, (height // 2, height // 2), 500, "h", 3).convert("RGB"), look.mean, 1.0))
+        return page
     (across, down), wide = RUNE_PAGE, height // 2
     mask = Image.new("L", (across * wide * 2, down * height * 2))
     pen, unit = ImageDraw.Draw(mask), height * 2 / 5.6
@@ -640,15 +647,33 @@ def rune_picture(look, light, height=128):
             for x, y in ends:
                 pen.ellipse((x - unit * 0.21, y - unit * 0.21, x + unit * 0.21, y + unit * 0.21), fill=255)
     mask = mask.resize((across * wide, down * height), Image.Resampling.LANCZOS)
-    if light:
-        core = mask.filter(ImageFilter.GaussianBlur(height / 60))
-        page = Image.composite(Image.new("RGB", mask.size, tuple(round(150 + 0.41 * c) for c in light)), Image.new("RGB", mask.size, tuple(light)), core.point(lambda v: max(0, v - 90)))
-        halo = mask.filter(ImageFilter.GaussianBlur(height / 14)).point(lambda v: min(150, v * 2))
-        return Image.merge("RGBA", (*page.split(), ImageChops.lighter(mask, halo)))
-    page = paintbox.tinted(paintbox.laid(look, mask.size, 500, "h", 3).convert("RGB"), look.mean, 1.0)
-    dark = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))  # a dark rim: they are cut in
-    page = Image.composite(page, Image.new("RGB", mask.size, (24, 22, 24)), mask)
-    return Image.merge("RGBA", (*page.split(), dark))
+    core = mask.filter(ImageFilter.GaussianBlur(height / 60))
+    page = Image.composite(Image.new("RGB", mask.size, tuple(round(150 + 0.41 * c) for c in light)), Image.new("RGB", mask.size, tuple(light)), core.point(lambda v: max(0, v - 90)))
+    halo, within = mask.filter(ImageFilter.GaussianBlur(height / 14)).point(lambda v: min(150, v * 2)), Image.new("L", mask.size)
+    for n in range(across * down):  # it ends before the edge of its rune does, or one sees a row of squares on the blade
+        x, y, rim = n % across * wide, n // across * height, height // 10
+        ImageDraw.Draw(within).rectangle((x + rim, y + rim, x + wide - 1 - rim, y + height - 1 - rim), fill=255)
+    halo = ImageChops.multiply(halo, within.filter(ImageFilter.BoxBlur(rim - 1)))
+    return Image.merge("RGBA", (*page.split(), ImageChops.lighter(mask, halo)))
+
+
+def strokes(n, tall):
+    """[(where it begins, where it ends)] of the strokes of a rune, each (up, aside) in meters from its middle, as rune_picture draws them"""
+    unit = tall / 5.6
+    return [tuple(((q - 2) * unit, (p - 1) * 0.8 * unit) for p, q in ((a, b), (c, d))) for a, b, c, d in (map(int, stroke) for stroke in paintbox.RUNES[n % len(paintbox.RUNES)].split())]
+
+
+def strips(n, tall):
+    """[(its corners as (up, aside), how far above the blade, where each lies on rune_picture)] of the strips of metal that a rune is made of, two corners after each other from one end to the other. First come wider
+    and dark ones: it is cut in. A picture that is clear around the runes would be black there, see gamepictures.glow"""
+    out = []
+    for half, above, dark in ((0.36 * tall / 5.6, 0.001, True), (0.21 * tall / 5.6, 0.0022, False)):
+        for (a, b), (c, d) in strokes(n, tall):
+            long = math.hypot(c - a, d - b)
+            up, aside, many = (c - a) / long, (d - b) / long, max(1, round(4 * long / tall))  # in pieces, for a blade is no table
+            ways = [(-half + (long + 2 * half) * k / many, way) for k in range(many + 1) for way in (-half, half)]
+            out.append(([(a + up * far - aside * way, b + aside * far + up * way) for far, way in ways], above, [(0.75, 0.5) if dark else (0.03 + 0.44 * (far + half) / (long + 2 * half), 0.5 + 0.8 * way / tall) for far, way in ways]))
+    return out
 
 
 def runed(model, code, which, light, shield=False, first=0):
@@ -658,18 +683,27 @@ def runed(model, code, which, light, shield=False, first=0):
         fronts = [{}, fronts[1]]
     spots = rune_spots(fronts[0] or fronts[1], shield)
     node = modeltext.Node("trimesh", f"{model.name[:24]}_runes", model.name)
-    node.values |= {"diffuse": [1, 1, 1], "ambient": [1, 1, 1], "specular": [0, 0, 0], "shininess": [1], "render": [1], "shadow": [0], "transparencyhint": [1], "bitmap": [f"{code}_r"],
+    node.values |= {"diffuse": [1, 1, 1], "ambient": [1, 1, 1], "specular": [0, 0, 0], "shininess": [1], "render": [1], "shadow": [0], "transparencyhint": [int(bool(light))], "bitmap": [f"{code}_r"],
                     "selfillumcolor": [1, 1, 1] if light else [0, 0, 0]}
     corners, laid, faces = [], [], []
     for side, cells in zip((1, -1), fronts):
         for n, (y, z, tall) in enumerate(spots if cells else ()):
             column, row, start = (n + first) % across, (n + first) // across % down, len(corners)
             near = [up for (i, k), up in cells.items() if abs(i * step - y) < tall / 2 and abs(k * step - z) < tall / 4]
+            high = lambda at: max((cells[key] for key in ((round(at[0] / step) + i, round(at[1] / step) + k) for i in (-1, 0, 1) for k in (-1, 0, 1)) if key in cells), default=min(near, default=0))
+            for some, above, places in () if light else strips((n + first) % (across * down), tall):
+                start = len(corners)
+                for (up, aside), (u, v) in zip(some, places):
+                    at = y + up, z - side * aside
+                    corners.append([round(side * (high(at) + above), 5), round(at[0], 5), round(at[1], 5)])
+                    laid.append([u, v, 0])
+                faces += [[*face, 1, *face, 0] for p in range(start, len(corners) - 2, 2) for face in ([p, p + 1, p + 3], [p, p + 3, p + 2])]
+            if not light:
+                continue
             for b in range(3):
                 for a in range(3):
                     at = y + (b / 2 - 0.5) * tall, z + (a / 2 - 0.5) * tall / 2
-                    up = max((cells[key] for key in ((round(at[0] / step) + i, round(at[1] / step) + k) for i in (-1, 0, 1) for k in (-1, 0, 1)) if key in cells), default=min(near, default=0))
-                    corners.append([round(side * (up + 0.0012), 5), round(at[0], 5), round(at[1], 5)])
+                    corners.append([round(side * (high(at) + 0.0012), 5), round(at[0], 5), round(at[1], 5)])
                     laid.append([(column + (a / 2 if side < 0 else 1 - a / 2)) / across, 1 - (row + 1 - b / 2) / down, 0])
             for b in range(2):
                 for a in range(2):
@@ -785,7 +819,9 @@ def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", 
             which = [role_of(field, wooden, shield, name == "Top") == "main" for field in FIELDS]
             main = {field for field, ok in zip(FIELDS, which) if ok}
             if runed(model, code, lambda node: [picture_was.get(id(node), SHEET) != SHEET or field in main for field, _ in faces_of(node)], in_runes, shield, 8 if name == "Bottom" else 0):
-                files.setdefault(f"{code}_r.dds", dds(rune_picture(stuff(looks["runes"], "runes"), in_runes)))
+                if f"{code}_r.dds" not in files:
+                    page = rune_picture(stuff(looks["runes"], "runes"), in_runes)
+                    files |= {f"{code}_r.{ending}": data for ending, data in (glow(page) if in_runes else {"dds": dds(page)}).items()}
         files[f"{stem}_{new:03}.mdl"] = modeltext.write(renamed(model, f"{stem}_{new:03}"))
         gray = "trim" if wooden else max((r for r in roles if r not in ("trim", "gem")), key=lambda r: sum(v for k, v in has.items() if what_is(k) == r), default="main")
         look = icon(source, mine, gray, shines, haks, wooden) if name else front(f"{stem}_{new:03}", source, files, haks)
@@ -1305,7 +1341,7 @@ def shown(files, code, haks=(), size=(300, 420)):
     """How the item looks from its flat side, with its glow, and its picture for the inventory"""
     item = load_gff(files[f"{code}.uti"])[0]
     cls = str(wardrobe.base_items(haks)[int(item["BaseItem"])]["ItemClass"]).lower()
-    more, dull, shining, icons, light = {n: d for n, d in files.items() if n.endswith((".mdl", ".dds", ".tga"))}, [], [], None, None
+    more, dull, shining, icons, light = {n: d for n, d in files.items() if n.endswith((".mdl", ".dds", ".tga", ".txi"))}, [], [], None, None
     for stem, number in parts_of(cls, item, haks).values():
         name = f"{stem}_{number:03}"
         for lit_ones in (False, True) if f"{name}.mdl" in more or there(f"{name}.mdl", haks) else ():
