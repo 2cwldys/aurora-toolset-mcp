@@ -166,6 +166,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"Nothing was changed", and yet a chest was there** (`questing.py`): a quest needs people and a chest before its lines can be written, and only then was a reward found that the game doesn't have.
+  Now all that could be refused is looked at before the first of them is made. Whoever calls other tools for a wish does all their own refusing first. Test: `test_those_of_an_encounter_count`.
 - **IndexError after the first step was taken out** (`aurora_mcp.py`): all others stood in that area, so no step was left to be shown. The preview is gone then, and the answer says why. Test:
   test_nothing_is_left_without_the_area
 - **A talk without anybody who says it** (`aurora_mcp.py`): Marta was taken out of the wish, and her talk stayed in it. It goes with her now, and the answer says so. Test:
@@ -367,6 +369,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **No result of a tool that changes the module itself could be kept** (`digests.py`): `module.ifo` has a variable with the number of the update and the day, so it was another one each day. A digest
+  leaves that variable out. Test: `test_which_version_made_a_module_is_no_result`.
 - **A test looked at the page while the browser went to another one** (`phone_browser.mjs`): for a moment there is no document at all, and "Cannot read properties of null" ended the test. While it
   waits for something, a question that can't be answered yet is "not yet". Test: test_who_was_asked_can_look_first
 - **A module that was open in the toolset was refused where the toolset's program isn't found** (`aurora_mcp.py`): which editor is taken was asked first, and only then whether the module is open
@@ -711,6 +715,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   belongs to them. Test: `test_so_many_chambers_are_counted`.
 - **"Three chambers": there is no area called Chambers** (`demands.py`): a wish that begins with a number of rooms has that as its first place, and since a place is looked for by its name, an area of
   that name was missed. A number of rooms is no name, so somebody has to look at them. Test: `test_a_place_that_no_library_knows_is_known_by_its_name`.
+- **A quest that was said in one sentence was built by hand all the same** (`libraries/wishes/telling.py`, `libraries/campaigns/questasked.py`): two libraries knew a way for the quest of a wish, and
+  the later one replaced the call of the first with two scripts and a talk. A demand that has a whole call keeps it now, and what is still to be said stands as `what=...` in a call, so no program
+  brings it as it is. Test: `test_a_quest_in_a_whole_wish`.
+- **A quest inside of a whole wish was taken to pieces** (`questasked.py`): of "a quest: the innkeeper wants the rats in the cellar dead" came an innkeeper, rats and a cellar, each to be built. A
+  quest goes to the end of its sentence, with what they say in quotes behind it, and is one thing. Test: `test_a_quest_in_a_whole_wish`.
 - **The list of the preview had the barrels as missing in the village** (`demands.py`): what no other place is named for belongs to the first one. It is looked for in all areas that were made for the
   wish. Test: test_what_was_made_for_another_place_of_the_wish_counts
 - **What somebody shouts became a text on the screen** (`libraries/messages/noticed.py`): "... 'You feel a cold breath.' appears, and a guard shouts 'Halt!'" has two pairs of quotes. A sentence is cut
@@ -1206,6 +1215,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Berta, a baker, and two guards sweep the floor" made Berta alone** (`people/people.py`): a piece of a list counted as somebody only if it ended with what they are, and here it ends with what they
   do. The guards were told as clothes that nobody could make. Now what several do together goes to each of them, and ", and a guard on the bridge" is somebody of their own. "Tom, a guard and a drunk"
   stays one. Test: test_what_a_name_and_others_do_together
+- **A new conversation, and the quest was gone** (`library.py` of campaigns): the lines of a quest stand in the conversation of whoever asks for it, so another one took them away. Whoever writes a
+  conversation goes through `jobs.TALKS`, and there the lines come into the new one. Test: `test_one_after_the_other_and_a_conversation_of_the_user`.
+- **A hunt for people whom nobody has to fight** (`questing.py`): whoever was made from words that the game doesn't know as a monster came as a peaceful commoner, so nobody attacked. Made for a hunt
+  they are enemies, they and their blueprint. Whoever stood there before stays as they are, and the answer says that players have to strike first. Test: `test_somebody_has_to_die`.
 - **Nobody noticed an opened chest** (`life/responding.py`, `au_react.nss`): the game tells a person what is taken out of their own pockets, and of a chest beside them it tells only the chest. So the
   script stands in the OnOpen of the chest and tells those whose tags it has, if they see or hear who it was; what stood there before runs first. Test: test_an_opened_chest_tells_who_watches_it
 - **"Calls the guards when robbed" did nothing at the theft** (`life/reacting.py`): "robbed" without a word before it was taken for somebody who has robbed her before, so she only called when the
@@ -1433,6 +1446,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A chest is opened, and the game hangs or shows nothing** (`libraries/messages/scripts/au_show.nss`): a text was put on the chest, and later an ambush. Each script keeps what hung there before and
   starts it first, so the two called each other for ever. While the other one runs, `AU_SHOWING` stands on the thing, and the text's script ends at once if it is called again. Whoever writes a script
   that starts what was there before needs such a guard. Test: test_two_scripts_that_call_each_other_come_to_an_end
+- **The picture stayed dark when the next module was not there** (`libraries/campaigns/scripts/au_quest.nss`): it is made dark before the module changes, and nothing tells a script that there is no
+  such file. What runs ten seconds later can only run where the module didn't change, so it makes the picture bright again and names the file. Test: `test_nobody_stays_in_the_dark`.
+- **An old saved game, or a new game with the same character, had quests that were already over** (`libraries/campaigns/scripts/au_quest.nss`): the campaign database knows what a character did last,
+  not what is so in the game that was loaded. Now a saved game says it itself and corrects the database. Who plays alone begins the quests of a module anew, except those that the module before knows,
+  and only a server always believes the database. Test: `test_the_story_goes_on_in_the_next_module`.
+- **Whoever asked for something stood in the wrong area** (`questing.py`): somebody new went into the first area by the alphabet, once into the very place to which they shall be brought. Now they come
+  to where most other people are, and never to where it shall be done. Test: `test_somebody_new_lives_among_others`.
+- **The ring lay near the stairs, and not at the far end** (`questing.py`): in an area that no way leads into yet nobody knows where players come in, and `ways.Ways` then begins in a corner
+  (`guessed`). Whoever hides something by the way to it says so, and once the areas are linked the same quest hides it anew. Test: `test_something_is_found`.
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
 - **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along

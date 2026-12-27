@@ -29,6 +29,8 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | together/royal_hall | new_area, make_person, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 2 / 1 | 1 / 1 / 1 |  |  | 61 / 62 / 61 | 906 / 728 / 612 |
 | together/what_was_asked_for | new_area, furnish, make_person x 2 |  | 1 / 1 / 1 | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 155 / 158 / 155 | 703 / 725 / 571 |
 | together/wizard_and_staff | new_area, make_thing, make_person | 1 / 2 / 1 | 2 / 3 / 2 | 1 / 2 / 1 | 1 / 1 / 1 | 2 / 2 / 2 |  | 130 / 126 / 126 | 520 / 558 / 460 |
+| campaigns/lost_ring | new_area x 2, make_person, make_quest x 3, write_conversation, review_area |  | 1 / 1 / 1 | 5 / 6 / 5 | 4 / 4 / 4 | 1 / 1 / 1 | 1 / 1 / 1 | 292 / 197 / 243 | 2863 / 1749 / 2037 |
+| campaigns/next_module | new_area, make_person, make_quest x 3 |  | 1 / 1 / 1 | 3 / 3 / 3 | 2 / 2 / 2 |  |  | 109 / 60 / 62 | 1505 / 923 / 1061 |
 | encounters/at_once | new_area, make_encounter x 3, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 2 / 2 / 2 | 705 / 804 / 593 |
 | encounters/called | new_area, make_encounter x 3 |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 533 / 609 / 425 |
 | encounters/on_the_page | new_area, make_encounter x 2, preview |  | 1 / 1 / 1 |  |  |  |  | 2 / 2 / 2 | 611 / 672 / 530 |

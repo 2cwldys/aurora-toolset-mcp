@@ -399,6 +399,14 @@ class Digests(unittest.TestCase):
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
 
+    def test_which_version_made_a_module_is_no_result(self):
+        """It holds the number of the update and the day, so no result of a tool that changes the module itself could be kept"""
+        mark = gff.Struct(0, Name=gff.CExoString("aurora_mcp"), Type=gff.Dword(3), Value=gff.CExoString("Aurora toolset MCP, update 74 | 2026-12-25"))
+        year = gff.Struct(0, Name=gff.CExoString("Year"), Type=gff.Dword(1), Value=gff.Int(1372))
+        for table, said in (([mark, year], ["  VarTable: Year 1372"]), ([mark], [])):
+            info = packed(gff.Struct(0xFFFFFFFF, Mod_Tag=gff.CExoString("KEEP"), VarTable=gff.List(table)), FileMagic(b"IFO "))
+            self.assertEqual(self.told("module.ifo", info)[1:], said)
+
     def test_who_wears_the_same_in_other_colors_is_told(self):
         """Eight villagers had eight outfits, and their kept result said nothing about the clothes of the men: each was a copy of the first coat by its name"""
         coat = {"LocalizedName": whole.words("Brown Coat"), "Cloth1Color": gff.Byte(5), "Leather1Color": gff.Byte(3), "ArmorPart_Torso": gff.Byte(1)}

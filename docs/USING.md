@@ -455,6 +455,21 @@ It is made of encounters, triggers and waypoints, as you would draw them, so you
 
 [Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
 
+## Quests
+Say who asks for what, where it is, and what they pay. That is the whole quest: the journal, the lines, the ring in the farthest room of the crypt, and the reward, once.
+
+> Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp
+
+- **Find and bring back:** "the priest wants the holy book back", "the smith needs five iron ingots from the mine".
+- **Fight:** "the captain wants the goblin chief dead", "all wolves in the forest dead". Whoever isn't there yet is made.
+- **People:** "bring a letter to Rolf", "find her daughter and bring her home", "escort the merchant to Fort Elm", "talk to the hermit".
+- **Your own words:** asks: "Please find my ring!" thanks: "Bless you!" What you leave out is there in plain words.
+- **One after the other:** "only after The Lost Ring".
+- **A campaign of several modules:** "the story goes on in the module Storm Coast, after The Dragon". The next module knows what was done in this one.
+- **Change it:** "the quest The Lost Ring pays 300 gold", "remove the quest The Lost Ring", "which quests are there?".
+
+[Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
+
 ## The game's own scripts
 The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
 

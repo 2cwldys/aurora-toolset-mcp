@@ -1,0 +1,3 @@
+# Each .ncs was compiled from the source with this hash, see test_quests.py. After a change of the source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_quests.py checks that wherever the game is installed
+au_quest 6c4d3c6cb343bfb25c3b01cc838db88a56886071f776c845dde950dc4b6c453b
+au_quest_if 5265da39dacbdb9c29a14703c63a82298d1550387ec31686f1427c3c40aff7aa

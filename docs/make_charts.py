@@ -51,6 +51,7 @@ AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first":
 SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The goods", "game, haks, your own"), "level": ("⚖️", "The level", "nothing too dear"), "store": ("🏪", "The store", "beside its keeper"), "click": ("🪙", "A player", "clicks, or asks")}
 GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
          "own": ("📝", "A new one", "only for what is missing")}
+QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -166,6 +167,12 @@ CHARTS = {
                      ("say.r", "look.l", "", "over"), ("look.r", "level.l", "", "over"), ("level.r", "store.l", "", "over"), ("store.r", "click.l", "", "over"), ("store.t", "say.t", "say more, and the same store is changed", (343, 50, "middle"))]),
                  "tall": ((360, 600), {"say": (180, 54, 170, 80), "look": (180, 172, 176, 80), "level": (180, 290, 160, 80), "store": (180, 408, 164, 80), "click": (180, 538, 150, 84)}, [
                      ("say.b", "look.t", "", "right"), ("look.b", "level.t", "", "right"), ("level.b", "store.t", "", "right"), ("store.b", "click.t", "", "right"), ("store.r", "say.r", "say|more", (314, 214, "start"))])}),
+    "quest": (QUEST, "Marta asks for her ring. After a yes it stands in the journal, and once the ring is found the journal tells that, too. Then Marta thanks and pays once. After a no she asks again the next time, and whoever found the "
+                     "ring before she asked is thanked at once", {
+                         "": ((830, 240), {"ask": (106, 132, 184, 88), "yes": (316, 132, 156, 88), "find": (520, 132, 168, 88), "back": (728, 132, 160, 88)}, [
+                             ("ask.r", "yes.l", "", "over"), ("yes.r", "find.l", "", "over"), ("find.r", "back.l", "", "over"), ("ask.t-40", "ask.t+40", "no: another time", (106, 54, "middle")), ("ask.b", "back.b", "found before she asked", (417, 224, "middle"))]),
+                         "tall": ((360, 540), {"ask": (150, 70, 200, 80), "yes": (150, 200, 170, 80), "find": (150, 330, 180, 80), "back": (150, 460, 170, 84)}, [
+                             ("ask.b", "yes.t", "", "right"), ("yes.b", "find.t", "", "right"), ("find.b", "back.t", "", "right"), ("ask.r", "back.r", "found|before|she asked", (290, 256, "start"))])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
