@@ -4,9 +4,13 @@ guide rarities ~ One call: create rare items; unique items; remarkable names for
 guide rarities ~ Which things: only rings; rare armor; jewelry with a name
 guide rarities ~ its magic is about: sword of frost; item against fire; ring for a wizard; what can the item do
 guide rarities ~ How strong: is the item too strong; balanced magic items; how much may a magic item be worth; power of a rare item
+guide rarities ~ What it shall not be: rare finds but no weapons; no glowing swords among the finds
+guide rarities ~ For certain, in one chest: this chest always holds the legendary ring; put a certain find into one chest
+guide rarities ~ Several areas: rare finds in the chests of two areas; all chests of the module hand out finds
 guide rarities ~ Own words: write my own story for the sword; own name for the item; text before identification; unidentified description
 guide rarities ~ Where players come upon them: rare drops; random loot with a chance; rare loot in chests; drop rate; how often is a rare item found
 guide rarities ~ The rarities of a server: item rarity; rarity tiers; colors of rarities; own rarities for my server; common uncommon rare epic legendary; change the drop chance; rename a rarity
+guide rarities ~ another story: make the find stronger; rename the find; another story for my sword
 guide rarities ~ Tag all items: rarity tags for my items; mark existing items; sort my items by rarity
 guide rarities ~ For scripts of a server: read the rarity in a script; rarity variable
 guide rarities ~ Nobody finds anything: no rare items in the chests; chest is empty
