@@ -780,7 +780,7 @@ The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natur
 
 ### Voices for conversations
 
-*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to open it here on GitHub, then listen or download:
+*"Give the king and his servants a voice."* Each person gets a voice of their own that fits who they are. Click one to open it here on GitHub, then listen or download:
 
 <div align="center">
 
