@@ -287,6 +287,7 @@ class Asked(unittest.TestCase):
             self.assertEqual(offered("do it for every player")[0], [])
 
     def test_no_line_of_the_game_stands_in_this_library(self):
+        """Its study page is looked at by test_docs.py, with all others: a job of the code isn't run again when only a page changes"""
         try:
             files = tilebook.shipped()
         except Exception:  # its folder is unknown
@@ -294,7 +295,7 @@ class Asked(unittest.TestCase):
         if not files:
             self.skipTest("needs the installed game")
         words = lambda line: " ".join(re.findall(r"[a-z0-9]+", line.lower()))
-        ours = {words(re.sub(r"^\w+: ", "", line)) for path in [*HERE.glob("gamebook/*.txt"), *HERE.glob("*.txt"), *HERE.glob("*/*.md")] for line in path.read_text("utf-8").splitlines()}
+        ours = {words(re.sub(r"^\w+: ", "", line)) for path in [*HERE.glob("gamebook/*.txt"), *HERE.glob("*.txt"), *HERE.glob("guides/*.md")] for line in path.read_text("utf-8").splitlines()}
         ours = {line for line in ours if line.count(" ") > 5}
         same = {line for name in files if name.endswith(".nss") for line in map(words, files[name].decode("cp1252", "replace").splitlines()) if line in ours}
         self.assertEqual(same, set())

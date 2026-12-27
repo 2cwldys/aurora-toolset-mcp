@@ -283,6 +283,20 @@ class Study(unittest.TestCase):
             self.assertIn("still names lamps, but it has a page now", wrong(good, "light\nlamps\n"))
             self.assertIn("still names oil, but nothing is called so", wrong(good, "light\noil\n"))
 
+    def test_no_page_has_a_line_of_the_games_own_scripts(self):
+        """They belong to the makers of the game. We say in our own words what they do"""
+        sys.path[:0] = [str(ROOT / "aurora_mcp")]
+        import find_game  # noqa: F401  it tells by the environment where the game is
+        if not os.environ.get("NWN_ROOT"):
+            self.skipTest("needs the installed game")
+        import tilebook
+        words = lambda line: " ".join(re.findall(r"[a-z0-9]+", line.lower()))
+        ours = {said for page in study.pages().values() for line in page.text.splitlines() if (said := words(line)).count(" ") > 5}
+        files = tilebook.shipped()
+        theirs = {said for name in files if name.endswith(".nss") for line in files[name].decode("cp1252", "replace").splitlines() if line.count(" ") > 5 and (said := words(line)) in ours}
+        self.assertGreater(len(ours), 1000)
+        self.assertEqual(theirs, set())
+
     def test_what_a_lesson_teaches_comes_out(self):
         """Each lesson is played call by call, as an agent would do it. Its last look at the wish has to find what the page says"""
         sys.path[:0] = [str(ROOT / "aurora_mcp")]

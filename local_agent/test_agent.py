@@ -2211,7 +2211,7 @@ class Parity(unittest.TestCase):
         box.all["boats"] = box.all["boats"]._replace(words=r"\b(?:boats?|harbou?rs?|candles?)\b")
         box.all["kites"] = box.all["kites"]._replace(words=r"\w+")  # one that is written too greedily
         box.all["bells"] = box.all["bells"]._replace(words=r"\bquests?\b|")
-        for words, groups in (("a harbor with two boats and a candle in each window", ["candles", "boats"]), ("a quest about a lost ring", ["windows", "bells"]), ("a hall with a king on his throne and four guards", ["kites"])):
+        for words, groups in (("a harbor with two boats and a candle in each window", ["candles", "boats"]), ("a quest about a lost ring", ["bells", "campaigns"]), ("a hall with a king on his throne and four guards", ["kites"])):
             box.close()
             self.assertEqual(box.heard(words), groups, words)
         parts = [("a boat", re.compile("boats?"), {"boat_0"}, "boat_0"), ("a rowing boat", re.compile("rowing boats?"), {"row"}, "row"), *((f"part {n}", re.compile(f"thing{n}"), {f"t{n}"}, f"t{n}") for n in range(9))]
@@ -2242,7 +2242,7 @@ class Parity(unittest.TestCase):
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
-                             ("a merchant who sells swords", "windows shops"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
+                             ("a merchant who sells swords", "windows shops"), ("a quest about a lost ring", "windows campaigns"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("take the Old Mill from Chapter1 over into my module", "scripts"), ("bring the inn out of my old module", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
                              ("my module won't open", "broken"), ("something is broken", "broken"), ("the cellar is gone!", "broken"), ("the door leads nowhere", "broken"), ("can you fix my mod?", "broken"),
                              ("a broken bridge over the river", None), ("a thief who broke into the house", None), ("a damaged ship at the harbor", None), ("the king lost his crown", None), ("save my module", None),
