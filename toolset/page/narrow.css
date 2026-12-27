@@ -102,4 +102,6 @@
   body #notice, body:has(:is(#found, #shown):not([hidden])) #notice { z-index: 5; top: 58px; bottom: auto; width: max-content; max-width: calc(100vw - 16px); } /* below there are the buttons */
   dialog, dialog:is(.wide, .form, .hand) { max-width: calc(100vw - 16px); padding: 16px 14px; }
   dialog .answers { flex-wrap: wrap; }
+  dialog.form form { grid-template-columns: minmax(0, 1fr); }
+  #ask select { max-width: calc(100% - 4px); } /* a list is as wide as its longest answer, also when nobody sees that one */
 }

@@ -2399,6 +2399,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A form of a narrow window went sideways** (`toolset/page/narrow.css`): a list to choose from is as wide as its longest answer, also when that one isn't seen, and a column of a grid grows with it.
+  So the column is `minmax(0, 1fr)` there, and a list never wider than the form. Test: `test_a_phone_has_the_bar_the_windows_and_the_sets`.
 - **A window that was narrow for a moment came back with thin lists** (`toolset/page/sides.js`): the list at the left was 200 pixels wide in place of 296, for its width is never more than 45 percent
   of the window, and only that smaller number was kept. What somebody wants and what fits just now are two numbers: the first one is kept, and with each new size of the window it is asked again what
   fits. Test: `test_a_phone_can_do_what_the_wide_window_can`.

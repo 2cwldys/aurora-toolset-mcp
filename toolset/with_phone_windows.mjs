@@ -91,7 +91,7 @@ drive(async ({ call, run, shot }) => {
   const buttons = () => run("return [...$('fingers').querySelectorAll('button')].filter((one) => one.checkVisibility()).map((one) => one.innerText)");
   out.way = { buttons: await buttons(), hint: await run("return $('hint').innerText"), said: [] };
   const [x, y, w, h] = await run("const { left, top, width, height } = $('view').getBoundingClientRect(); return [left, top, width, height]");
-  for (const [u, v] of [[0.35, 0.5], [0.6, 0.48], [0.58, 0.58]]) { await touch([Math.round(x + w * u), Math.round(y + h * v)]); await sleep(450); out.way.said.push(await said()); }
+  for (const [u, v] of [[0.35, 0.5], [0.6, 0.48], [0.38, 0.56]]) { await touch([Math.round(x + w * u), Math.round(y + h * v)]); await sleep(450); out.way.said.push(await said()); }
   await measured('way');
   await tap('#fingers [data-does=back]');
   out.way.said.push(await said());
@@ -109,6 +109,7 @@ drive(async ({ call, run, shot }) => {
 
   // to listen
   await run("window.heard = 0; HTMLMediaElement.prototype.play = function () { window.heard += 1; return Promise.resolve(); }; HTMLMediaElement.prototype.pause = () => {}");
+  await to('middle');
   await tap('#kit [data-kit=sound]');
   await until("document.querySelector('#palette .row .hear')");
   await calm();
