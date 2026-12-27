@@ -3,11 +3,14 @@
     own        this program: checkup.py looks at each file, gameplay.py at the ways between the areas and at what lies in chests
     moonglow   the Moonglow toolset, a program of other people, if somebody has fetched it (tools/extra_moonglow.py). Not a line of what it says comes from here
 
+    second_opinion(the file, the same)   of("moonglow") for an answer in words, which can't wait for minutes
     of("own", the file, {name: bytes} of what is in it)
       -> {"who", "title", "there": whether it can be asked on this computer, "costs": else what it would download, "found": [{"words", "key", "hint": it may be meant so}]}
 
 A click on what was found goes to "key" (see panels.py). It is found by the names that the sentence uses itself, so that works whoever says it. Nothing is changed here. Engine."""
 import re
+import threading
+from concurrent import futures
 
 import checkup
 import fetching
@@ -16,6 +19,7 @@ import panels
 from module_check import LISTS
 
 MOST = 300  # so many are given
+WAITS = 40  # seconds that an answer in words waits for Moonglow. A large module with large haks may take it longer
 READ = {"dlg": "talk", "nss": "script", "ncs": "script"}  # the others are blueprints
 FILE = re.compile(r"[\w-]+\.(?:dlg|nss|ncs|ut[cipdmwste])\b")
 second = fetching.Fetched("moonglow", net="")  # its script is only opened once somebody asks for it, and nothing is fetched here
@@ -55,10 +59,33 @@ def own(module, files, **how):
 
 
 def moonglow(module, files):
-    said = second.it.verify(module)
+    try:
+        said = second.it.verify(module)
+    except Exception as err:  # its script has an error of its own, a Problem, which nobody who asks here knows
+        raise RuntimeError(f"Moonglow couldn't look at it: {err}") from err
     found = [(one["message"], exactly(one["resource"], one.get("at"), files), one["severity"] != "error") for one in said.get("findings", ())]
     found = [(words if key else f"{one['resource']}: {words}", key, hint) for (words, key, hint), one in zip(found, said.get("findings", ()))]
     return found + [(f"{one['target']} is missing", exactly(one["from"], one.get("path"), files), one["severity"] != "error") for one in said.get("missing", ())]
+
+
+asked = {}  # {(a module, when it was written): what Moonglow will say to it}
+
+
+def second_opinion(module, files):
+    """What of("moonglow") gives, or None while it still reads. It goes on meanwhile, and whoever asks again gets it"""
+    def runs():
+        try:
+            future.set_result(of("moonglow", module, files))
+        except Exception as err:  # it is raised where somebody waits for it
+            future.set_exception(err)
+
+    if not (future := asked.get(key := (module, module.stat().st_mtime_ns))):
+        future = asked[key] = futures.Future()
+        threading.Thread(target=runs, daemon=True).start()
+    if not futures.wait([future], WAITS).done:
+        return None
+    del asked[key]  # its haks may be others next time
+    return future.result()
 
 
 READERS = {"own": ("This toolset", lambda: True, own), "moonglow": ("Moonglow", lambda: second.it.installed(), moonglow)}

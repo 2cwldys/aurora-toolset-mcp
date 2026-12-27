@@ -2,8 +2,10 @@
 import ast
 import re
 import sys
+import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,10 +24,21 @@ import test_checkup  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import triage  # noqa: E402
+import whatswrong  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
 
 HOME = Path(__file__).resolve().parent
 OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
+
+
+def setUpModule():
+    """Nobody here starts Moonglow, also where it is installed"""
+    unittest.enterModuleContext(mock.patch.object(whatswrong.second, "extra", SimpleNamespace(installed=lambda: False, unfit=lambda: "It is of no use in a test.")))
+
+
+def moonglow(**says):
+    """It is here, and says this"""
+    return mock.patch.object(whatswrong.second, "extra", SimpleNamespace(installed=lambda: True, verify=mock.Mock(**says)))
 
 
 class Triage(unittest.TestCase):
@@ -373,6 +386,35 @@ class Triage(unittest.TestCase):
         told = self.look(steps=[(0, "an old one"), (4e9, "A cellar with a lever")]).told()
         self.assertRegex(told, r"takes back the whole area cellar, .*the script lever.*so these steps: A cellar with a lever$|takes back the whole area cellar, .*the script lever, so these steps: A cellar with a lever\n")
 
+    def test_another_toolset_says_what_it_thinks_if_it_is_here(self):
+        """"Check it with Moonglow": each line names the thing, and what may be meant so is a hint"""
+        self.put(self.files)
+        with moonglow(return_value={"findings": [{"severity": "warning", "resource": "other.2da", "at": "", "message": "row 12 has no model"}, {"severity": "error", "resource": "hall.git", "at": "Door List[0]", "message": "it has no tag"}]}):
+            head, fault, hint = self.look().second()
+        self.assertTrue(head.startswith("MOONGLOW, another toolset, has read the same file: 1 fault and 1 hint. A hint may be meant so."), head)
+        self.assertRegex(fault, r"^  Fault: the door \S.*: It has no tag \(it stands at .* in hall\)$")
+        self.assertEqual(hint, "  Hint: Other.2da: row 12 has no model")
+        with moonglow(return_value={}):
+            self.assertEqual(self.look().second(), ["MOONGLOW, another toolset, has read the same file: nothing wrong."])
+        with moonglow(side_effect=Exception("its answer has no end")):
+            self.assertEqual(self.look().second(), ["MOONGLOW, another toolset, was asked, too. Moonglow couldn't look at it: its answer has no end"])
+
+    def test_nobody_waits_for_minutes_until_the_other_toolset_has_read_it(self):
+        self.put(self.files)
+        goes = threading.Event()
+        with moonglow(side_effect=lambda module: goes.wait(20) and {}) as there, mock.patch.object(whatswrong, "WAITS", 0.05):
+            self.assertIn("is still reading the same file", self.look().second()[0])
+            goes.set()
+            with mock.patch.object(whatswrong, "WAITS", 20):
+                self.assertIn("nothing wrong", self.look().second()[0])
+            self.assertEqual((there.verify.call_count, whatswrong.asked), (1, {}))
+
+    def test_the_other_toolset_is_offered_once_and_never_fetched(self):
+        self.put(self.files)
+        with mock.patch.object(whatswrong.second, "extra", SimpleNamespace(installed=lambda: False, unfit=lambda: "", costs=lambda: "63 MB from github.com")), mock.patch.object(triage, "offered", set()):
+            self.assertRegex(self.look().second()[0], r"it isn't here \(63 MB from github.com\)\. If the user wants one, they start tools\\install_moonglow\.cmd\. Offer it once\.")
+            self.assertEqual(self.look().second(), [])
+
     def test_every_sentence_of_the_checkup_has_its_place(self):
         """A new check there needs a row in triage.RULES: else nobody knows how bad it is and what mends it"""
         said = []
@@ -432,6 +474,11 @@ class Tool(unittest.TestCase):
         self.assertIn("The user has it in their own module, too.", self.call())
         self.own.write_bytes(self.own.read_bytes()[:50])
         self.assertRegex(self.call(), r"inn.mod: changed since the copy was made, .* It is broken, too: its beginning is no module's\. So that didn't begin here\.")
+
+    def test_the_other_toolset_stands_in_the_answer(self):
+        with moonglow(return_value={}) as there:
+            self.assertIn("\nMOONGLOW, another toolset, has read the same file: nothing wrong.", self.call(module="inn"))
+        self.assertEqual(there.verify.call_args, mock.call(self.own))
 
     def test_a_number_means_what_was_told(self):
         """The user says yes to what they were told, whatever has become of the list since then"""

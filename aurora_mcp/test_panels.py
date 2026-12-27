@@ -381,6 +381,9 @@ class Checked(Window):
         there = SimpleNamespace(installed=lambda: True, verify=lambda module: said if module == self.file else None)
         with mock.patch.object(whatswrong.second, "extra", there):
             self.assertEqual(self.finds("moonglow"), {("It has no tag", "thing:hall/placeable/1", True), ("Other.2da: row 12 has no model", "", False), ("Nw_c2_default9.ncs is missing", "blueprint:ada.utc", False)})
+        there.verify = mock.Mock(side_effect=type("Problem", (Exception,), {})("its answer has no end"))
+        with mock.patch.object(whatswrong.second, "extra", there):
+            self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"trouble": "Moonglow couldn't look at it: its answer has no end"})
         gone = SimpleNamespace(installed=lambda: False, unfit=lambda: "", costs=lambda: "63 MB from github.com")
         with mock.patch.object(whatswrong.second, "extra", gone):
             self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"who": "moonglow", "title": "Moonglow", "there": False, "costs": "63 MB from github.com", "many": 0, "found": []})
