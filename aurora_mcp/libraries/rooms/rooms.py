@@ -68,7 +68,8 @@ THROUGH = re.compile(r"\b(?:pass(?! (?:through|by|over|along|under|near|the)\b)|
 TREES = re.compile(r"(?:(?:and|some|many|few|an?|the|tall|old|dark|high|dense|thick|bare|snow ?covered|snowy|green|huge|big|large|ancient|gnarled|scattered|lone) )*(?:(?:pine|fir|oak|birch|beech|spruce|willow|elm|maple|cedar|larch|leaf|conifer) ?)?"
                    r"(?:trees?|pines?|firs?|spruces?|conifers?|oaks?|birch(?:es)?|beech(?:es)?|willows?|elms?|maples?|cedars?|larch(?:es)?|evergreens?|undergrowth|thickets?|woods?)(?: (?:all )?(?:around(?: it)?|everywhere|on (?:both|all) sides))?")
 ACROSS, BESIDE = {"north": "south", "south": "north", "east": "west", "west": "east"}, {"north": "east", "east": "north", "south": "west", "west": "south"}
-GAPS = {"water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?", "lava": r"lava|magma|fire"}
+GAPS = {"lava": r"lava|magma|(?:lakes?|rivers?|streams?|pools?|sea|pits?) of fire",  # before the water: "a river of lava" is none. And "a hall with a big fire" has a fireplace
+        "water": rf"water|lakes?|rivers?|streams?|brooks?|creeks?|canals?|ponds?|pools?|flooded|sea|shore|{HARBOR}", "chasm": r"chasms?|abyss|gorges?|ravines?|canyons?", "pit": r"pits?|holes?|drops?"}
 NATURAL = re.compile(r"\b(caves?|caverns?|mines?|underdark|natural|grotto|forest|rural|jungle|tropical|beholder)\b", re.I)
 # what a ground is called by its makers: what people say to a room with it
 FLOORS = {"kitchen": "kitchens?", "inn": "taprooms?|taverns?|inn|bars?|pubs?|common ?rooms?", "livingroom": "living ?rooms?|parlou?rs?|sitting ?rooms?", "shop": "shops?|stores?|store ?fronts?", "jail": "jails?|prisons?|dungeons?",
@@ -228,6 +229,10 @@ def set_pieces(tileset, solid):
     return None, []
 
 
+BURNS = r"(?:burn|roar|crackle|blaze|flicker)s?"
+A_FIRE = re.compile(rf"\b(?P<where>(?:where|in which) )?(?:{BURNS} )?(?:an?|one|the) (?:(?:big|large|great|huge|small|warm|open|roaring|blazing|crackling|log|cooking|merry) )?fire\b(?! ?(?:places?|pits?|wood|light|traps?|elementals?|giants?|beetles?|gods?)\b)(?: {BURNS}\b)?")
+
+
 class Wish:
     """What the words ask for"""
     def __init__(self, words, tileset, tiles):
@@ -260,6 +265,7 @@ class Wish:
         self.wide = 0.56 if "underdark" in tileset.title.lower() and not self.over else 0  # there it is more: the caverns grow until only walls are left between them
         built = re.search(r"\b(built|regular|rectangular)\b", text)
         self.natural = not built and bool(NATURAL.search(f"{tileset.title} {text}")) and not any(n in self.floors for n in ("livingroom", "rich"))
+        text = A_FIRE.sub(lambda hit: ("with " if hit["where"] else "") + ("a campfire" if self.natural else "a fireplace"), text)
         self.maze, self.line = bool(re.search(r"\b(maze|labyrinth\w*|winding|twisting|twisted)\b", text)), bool(re.search(r"\b(linear|in a row|one after (?:the )?(?:other|another)|chain)\b", text))
         self.loops = 0 if self.line else 0.6 if re.search(r"\b(loops?|maze|labyrinth\w*|circles?)\b", text) else 0.15 if self.natural else 0.3
         self.bridge, self.tracks = bool(re.search(r"\bbridges?\b", text)), bool(re.search(r"\b(tracks?|rails?|carts?)\b", text))
@@ -542,7 +548,7 @@ class Wish:
             called = re.sub(r"(?<!rrack)(?<=[a-z]{3})s$", "", re.sub(r"ies$", "y", asked[0])).strip().capitalize() if asked else None
             called = f"Hidden {called.lower()}" if called and HIDDEN.search(part) else called
             self.add([{"cell": cell[n % len(cell)], "called": called, "said": part} if cell else {"size": size, "ground": ground or self.floor(part), "called": called if ground or kind else None, "said": part, "kind": kind and kind[0]}
-                      for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40))], among, at)
+                      for n in range(min(many(part, (asked or ROOM.search(part) or [""])[0]), 40))], among, at, after)
         elif whole and CAMP.search(part):  # "a goblin camp" is all of it: they live in the largest clearing
             self.people += [part] * somebody(part)
         elif not WHOLE.search(part) and re.search(r"[a-z]{4,}", part) and not LAYOUT.search(part) and not (whole and self.outside and (WILD.search(part) or any(said.search(part) for said, _ in SCENES))):  # what of it this tileset
@@ -610,7 +616,7 @@ class Wish:
         if at := re.search(rf"\b(?:{GAPS[kind]})\b(?:\s+[a-z]+)?\s+(?:along|in|to|on|at)\s+(?:the\s+)?(?:(?:far|whole)\s+)?({A_SIDE})|\b(?:along|in|to|on|at)\s+the\s+(?:(?:far|whole)\s+)?({A_SIDE})\w*\s+(?:[a-z]+\s+){{0,4}}?(?:{GAPS[kind]})\b", part):
             self.lies = tuple(re.findall(r"north|south|east|west", at[1] or at[2]))
         share = 0.2 if re.search(r"\bharbou?r", part) else 0.05 if re.search(r"\b(pools?|ponds?|small|holes?|little)\b", part) else 0.2 if re.search(r"\b(large|big|huge|vast|flooded|great|deep)\b", part) else 0.11
-        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else part
+        self.gap = ground, max(share, self.gap[1] if self.gap else 0), None if self.gaps.get(kind) and not (self.outside and LED["stream"][0].search(part)) else re.sub(rf"^{BY}(?={GAPS['lava']})", "", part)
         beside = [n for n in self.floors if all(((a, 0), (b, 0), (c, 0), (d, 0)) in {corners for corners, _ in self.set.shapes} for a, b, c, d in ((n, n, ground, ground), (n, self.solid, ground, ground)))]
         self.floors = [*beside, *(n for n in self.floors if n not in beside)] if beside else self.floors  # in ruins only the open squares may lie at a chasm
 

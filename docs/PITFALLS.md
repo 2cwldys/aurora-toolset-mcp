@@ -1563,6 +1563,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A hall with a big fire" is refused: the house has no lava** (`GAPS` and `A_FIRE` in `libraries/rooms/rooms.py`): words for one ground can stand in words for another: "fire" among the words for lava refused "a hall with a big fire" in every house, and in a cave "a fire in the middle"
+  became a lake. The other way round "a river of lava" was heard as a river, for water came first in the list, and the answer didn't say that the tileset has no lava. The narrow word comes before the
+  wide one, a thing is a thing and no ground (a fireplace in a house, a campfire in a cave), and what stands in for something is told with "instead of".
+  Test: `test_a_fire_is_no_lava`.
 - **The review misses a sword that lies in the grass, and it is made again and again** (`checks` in `libraries/levels/stash.py`): it looked for what is named only in chests. What lies on the ground is
   in the `List` of the .git. Test: `test_what_lies_on_the_ground_is_there`.
 - **The cellar under the tavern was a room of the village** (`sites.sites`): "under the tavern there is a cellar with four barrels" was skipped when a later sentence began with "In the cellar", for

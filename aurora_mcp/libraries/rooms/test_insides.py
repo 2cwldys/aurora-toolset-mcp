@@ -207,6 +207,17 @@ class Insides(unittest.TestCase):
                     self.assertGreater(way * (sum(at[axis] for at in lake) / len(lake) - 8), 2 if way else -1, words)
         self.assertEqual(rooms.Wish("a clearing in the north with a camp, a lake", ford(), 100).lies, ())  # the clearing lies there
 
+    def test_a_fire_is_no_lava(self):
+        """Any fire was lava: "a hall with a big fire" was refused in a house, and in a cave the fire in the middle became a lake. "A river of lava" was water, and nobody said so"""
+        house = pretend("tinns", [(corners, (None,) * 4, ()) for corners in itertools.product(("Wall", "Floor"), repeat=4)], terrains=("Wall", "Floor"))
+        for words, there in (("a hall with a big fire, a kitchen", {0: ["fireplace"]}), ("a hall, a kitchen where a fire burns", {1: ["fireplace"]}), ("a hall with a fire pit, a kitchen", {0: ["campfire"]})):
+            wish = rooms.Wish(words, house, 100)
+            self.assertEqual((wish.gap, {n: [name for name, *_ in those] for n, those in wish.asks.items()}), (None, there), words)
+        for words, wet, instead in (("a cave with a fire in the middle", False, None), ("a cave where a fire burns", False, None), ("a cave with a river of lava", True, "a river of lava"), ("a cave with a lake of fire", True, "a lake of fire"),
+                                    ("a cave by a lake of lava", True, "lava"), ("a cave with a lake", True, None)):
+            wish = rooms.Wish(words, cave()[0], 100)
+            self.assertEqual((bool(wish.gap), wish.gap[2] if wish.gap else None), (wet, instead), words)
+
     def test_a_camp_and_a_lake_lie_where_they_were_said_for(self):
         """A camp in the last clearing lay in the first one, and the way out got the cages. "A clearing with a camp" had one, and was told as not understood. "A clearing by a lake" had no lake, and nobody said so"""
         import interiors
