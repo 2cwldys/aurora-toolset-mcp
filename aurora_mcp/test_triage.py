@@ -244,7 +244,8 @@ class Triage(unittest.TestCase):
         """The palette still knows it. It is not enough to take it out of there: the user would miss their guard"""
         without = {name: data for name, data in self.files.items() if name != "guard.utc"}
         self.put(without)
-        _, files = self.mends("the palette of creatures lists guard", which="all", says="guard gets a blueprint again, as the one that stands in hall")
+        said, files = self.mends("the palette of creatures lists guard", which="all", says="guard gets a blueprint again, as the one that stands in hall")
+        self.assertNotIn("No blueprint is changed", str(said))
         self.assertEqual(files["creaturepalcus.itp"], self.files["creaturepalcus.itp"])
         self.anew()
         self.put(without)

@@ -482,7 +482,7 @@ class Remedies:
                 back[code] = had[1], f"{code} comes back from {had[0].said}"
             elif ending in ("utc", "utp") and (stands := self.standing(code)):
                 back[code] = stands[0][::2], f"{code} gets a blueprint again, as the one that stands in {stands[0][0]}"
-        return one._replace(about=(kind, {f"{code}.{ending}": what for code, (what, _) in back.items()}), says="; ".join([said for _, said in back.values()] + [one.says]))
+        return one._replace(about=(kind, {f"{code}.{ending}": what for code, (what, _) in back.items()}), says="; ".join([said for _, said in back.values()] + [one.says.partition(". ")[0] if back else one.says]))  # "no blueprint is changed" beside one that comes back confuses
 
     def standing(self, code):
         """[(area, its entry, the name of the list)] of the creatures and placeables that have this blueprint"""
