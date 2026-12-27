@@ -11,6 +11,7 @@ call: preview(area="Smithy")
 also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, shops jobs.TALKS, shops make_shop, shops scenes.TELLS
 accepted: after update 321, 2026-12-26, f007a530: the first one
+accepted: after update 348, 2026-12-26, b54aae32: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: smithy (Smithy), Keep, 6 x 6 tiles
@@ -81,7 +82,7 @@ module
     each: barred, life, react
   au_shop.nss: as in libraries/shops/scripts
   blacksmith.utc
-    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, Conversation smith_talk, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Blacksmith", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation smith_talk, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Blacksmith", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 5, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -95,7 +96,7 @@ module
     fields: BaseItem 2, Cloth1Color 174, Cloth2Color 21, Identified 1, Leather1Color 3, Leather2Color 3, LocalizedName "Leather Apron and Gray Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
     ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
   merchant.utc
-    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 3, FirstName "Merchant", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 3, FirstName "Merchant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

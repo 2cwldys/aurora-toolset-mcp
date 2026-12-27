@@ -6,6 +6,7 @@ shows: bodies shelf.GIVERS, equipment shelf.GIVERS 2, people shelf.FOLK, rooms s
 accepted: after update 253, 2026-12-25, fe54d128: the first one
 accepted: after update 288, 2026-12-26, f154ee77: a hall without rooms says that it has no floor yet
 accepted: after update 321, 2026-12-26, 1fa5996d: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, f3c24640: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
@@ -37,15 +38,29 @@ module
     fields: BaseItem 16, Cloth1Color 45, Cloth2Color 37, Cost 150, DescIdentified "Spiked Black Plate.", Description "Spiked Black Plate.", Identified 1, Leather1Color 23, Leather2Color 45, LocalizedName "Spiked Black Plate", Metal1Color 2, PaletteID 7, StackSize 1
     ArmorPart: Belt 180, LBicep 180, LFArm 180, LFoot 180, LHand 180, LShin 180, LShoul 180, LThigh 180, Neck 180, Pelvis 180, RBicep 180, RFArm 180, RFoot 180, RHand 180, RShin 180, RShoul 180, RThigh 180, Torso 180
   zarra.utc
-    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 16, ChallengeRating 5.00, Con 14, CurrentHitPoints 21, Dex 14, Disarmable 1, FactionID 2, FirstName "Zarra", Gender 1, GoodEvil 50, HitPoints 21, Int 12, Interruptable 1, LawfulChaotic 50, MaxHitPoints 45, PaletteID 44, PerceptionRange 11, PortraitId 949, Race 6, SoundSetFile 151, StartingPackage 9, Str 10, Subrace Tiefling, Tail_New 491, WalkRate 7, Wis 10
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 18, ChallengeRating 6.00, Con 14, CurrentHitPoints 21, DecayTime 5000, Dex 14, Disarmable 1, FactionID 2, FirstName "Zarra", Gender 1, GoodEvil 50, HitPoints 21, Int 12, Interruptable 1, LawfulChaotic 50, MaxHitPoints 45, PaletteID 44, PerceptionRange 11, PortraitId 949, Race 6, SoundSetFile 151, StartingPackage 9, Str 10, Subrace Tiefling, Tail_New 491, WalkRate 7, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 12, Skin 102, Tattoo1 1, Tattoo2 1
     Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
     ClassList 2: Class 9, ClassLevel 8
-      KnownList3 3: Spell 58, SpellFlags 1
+      KnownList0 1: Spell 37, SpellFlags 1
+      KnownList0 2: Spell 100, SpellFlags 1
+      KnownList0 3: Spell 144, SpellFlags 1
+      KnownList0 4: Spell 151, SpellFlags 1
+      KnownList1 1: Spell 86, SpellFlags 1
+      KnownList1 2: Spell 102, SpellFlags 1
+      KnownList1 3: Spell 107, SpellFlags 1
+      KnownList1 4: Spell 165, SpellFlags 1
+      KnownList1 5: Spell 174, SpellFlags 1
+      KnownList2 1: Spell 120, SpellFlags 1
+      KnownList2 2: Spell 115, SpellFlags 1
+      KnownList2 3: Spell 175, SpellFlags 1
+      KnownList3 1: Spell 21, SpellFlags 1
+      KnownList3 2: Spell 58, SpellFlags 1
+      KnownList4 3: Spell 172, SpellFlags 1
     Equip_ItemList: spikedb_plate, glowing_axe
-    FeatList: 258, 40, 46, 303, 2, 45, 944, 946
-    SkillList: 7 is 2, 18 is 2
+    FeatList: 2, 258, 303, 40, 45, 46, 944, 946
+    SkillList: 1 is 7, 4 is 7, 7 is 9, 16 is 7, 18 is 2
 hak my_things
   glowing_axe_1.dds: 512 x 512, ~23 % see-through
     | #d15387 #c6ba54 #965b40 #712d48

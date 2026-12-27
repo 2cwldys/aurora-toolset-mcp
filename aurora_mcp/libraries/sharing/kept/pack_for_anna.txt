@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, sharing shar
 accepted: after update 288, 2026-12-26, 57b03586: the first one
 accepted: after update 321, 2026-12-26, a7e1bb0f: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, 355a1655: whoever was told no direction looks to where players come from, and no longer always north
+accepted: after update 348, 2026-12-26, a0dbfb71: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: harbor (Harbor), Keep, 5 x 5 tiles
@@ -46,7 +47,7 @@ module
   hilda.dlg
     | No ship leaves!
   hilda.utc
-    fields: Appearance_Head 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, Conversation hilda, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Hilda", Gender 1, GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, SoundSetFile 2, Str 10, Wis 10
+    fields: Appearance_Head 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation hilda, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Hilda", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
