@@ -1500,7 +1500,7 @@ def triage(module: str = "", mend: str = "") -> str:
     Lost parts come from the latest save that has them whole, and only those: everything else stays as it is now. The answer also says what going back to an earlier save would lose.
     It finds what stands in the files. A script that does the wrong thing, or a story that can't go on, only shows in the running game."""
     file, own = of_which(module)
-    told, opened = looked_into.get(str(file), ()), session and session.module == file
+    told, opened = looked_into.get(str(file), ()), session if session and session.module == file else None
     if not mend or str(file) not in looked_into:
         case = case_of(file, own)
         looked_into[str(file)] = case.faults
@@ -1525,7 +1525,7 @@ def triage(module: str = "", mend: str = "") -> str:
         raise ToolError(f"{str(err).rstrip('.')}. Nothing was changed.") from None
     finally:
         if opened:
-            open_again(file)
+            open_again(file, opened)  # all steps before it can still be undone, and this one, too
     looked_into[str(file)] = case_of(file, own).faults if written else case.faults
     return f"{said}\n{f'{file.name} is open again.' if opened else f'open_module("{Original(file, DATA, OPT_OUT).original.stem}") opens it.'}"
 
@@ -6449,6 +6449,9 @@ def its_faults(who: str) -> str:
             if session is None:
                 raise ToolError("No module is open.")
             file, files = session.module, dict(session.check.files())
+        if who == "own":  # what triage says, and a number that is clicked there means what it stood for here
+            looked_into[str(file)] = (case := case_of(file, None)).faults
+            return json.dumps(remedies.for_people(case), ensure_ascii=False)
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
     except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
         return json.dumps({"trouble": str(err)}, ensure_ascii=False)

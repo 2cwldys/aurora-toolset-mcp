@@ -282,9 +282,8 @@ class Case:
             path = self.written(Path(folder) / self.module.name) if self.first else self.module
             found = whatswrong.own(path, self.files, game=self.game)
         remedies = Remedies(self)
-        many = Counter(words for words, *_ in found)
-        for words, key in dict.fromkeys((words, key) for words, key, _ in found if "no file can be called so" not in words):
-            self.faults += [one._replace(words=f"{one.words}, {many[words]} times") if many[words] > 1 else one for one in remedies.of(words, key)]
+        for (words, key), times in Counter((words, key) for words, key, _ in found if "no file can be called so" not in words).items():  # two empty chests are two faults, and each of them is there once
+            self.faults += [one._replace(words=f"{one.words}, {times} times") if times > 1 else one for one in remedies.of(words, key)]
 
     # ---- in words ----------------------------------------------------------------------------------
     def where(self, one):
@@ -312,7 +311,7 @@ class Case:
                 if alike[one.rule or n] > LIKE:
                     continue
                 does = f"triage(mend=\"{n}\"){'' if one.safe else ', by its number alone'}: {one.says}" if one.how else one.says
-                out += [f"  {n}. {spelled(one.words)}{self.where(one)}{' The user has it in their own module, too.' if place_of(one) in self.theirs else ''}", *([f"     Mend: {does}"] if does else [])]
+                out += [f"  {n}. {spelled(one.words)}{self.where(one)}{'. The user has it in their own module, too.' if place_of(one) in self.theirs else ''}", *([f"     Mend: {does}"] if does else [])]
             for rule, many in alike.items():
                 if many > LIKE and (rest := [(n, one) for n, one in those if one.rule == rule][LIKE:]):
                     out.append(f"  and {len(rest)} more like {next(n for n, one in those if one.rule == rule)}: {listed([n for n, _ in rest])} ({', '.join(one.about[0] if one.about and isinstance(one.about[0], str) else one.words[:40] for _, one in rest[:8])}{' ...' * (len(rest) > 8)})")
@@ -731,6 +730,23 @@ class Bench(byfiles.Open):
         tree = load_gff(self.check.kept[name])[0].get("MAIN", gff.List()) if name in self.check.kept else self.folders(name[:-10])
         numbered = [entry for entries in byfiles.lists_of(tree) for entry in entries if "RESREF" not in entry and "ID" in entry]
         return next((int(one["ID"]) for one in numbered if any(str(row.get("RESREF", "")).lower() == file[:-4] for row in one.get("LIST", ()))), min((int(one["ID"]) for one in numbered), default=0))
+
+
+CALL = re.compile(r"\b[a-z\d]+(?:_[a-z\d]+)+\b|\w\(")
+
+
+def for_people(case):
+    """The same for somebody who clicks, in the window of our own toolset: each fault with its number, where it is and what mends it, in the words that an agent reads. Of what only a tool can do they
+    don't read, for nobody there types a call"""
+    out, said = [], lambda says: " ".join(some for some in re.split(r"(?<=[.;]) ", says) if not CALL.search(some))
+    for n, one in enumerate(case.faults[:3 * MOST], 1):
+        words = spelled(one.words)
+        out.append({"n": n, "words": words[0].upper() + words[1:], "key": one.key, "hint": one.grade == ODD, "head": HEADS[one.grade].capitalize()})
+        if one.how:
+            out[-1] |= {"mend": said(one.says) or "it is put right", "safe": one.safe}
+        elif tip := said(one.says):
+            out[-1]["tip"] = tip
+    return {"who": "own", "title": "This toolset", "there": True, "costs": "", "many": len(case.faults), "found": out, "all": sum(bool(one.how) and one.safe for one in case.faults)}
 
 
 def meant(case, which):

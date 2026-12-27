@@ -1814,6 +1814,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Two empty chests were each said to be empty "2 times"** (`triage.py`): faults were counted by their words, but each thing has a line of its own. They are counted by their words and by what they
+  are about now. Test: `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
+- **After a mend nothing of before could be undone** (`triage()` in `aurora_mcp.py`): it opened the module anew and gave no word of the steps before, so the row of Undo began with the mend. It hands
+  them over now, and a mend is one step among them. Whatever opens a module anew that is open already has to say what was open: `open_again(file, had)`. Test:
+  `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
 - **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
   as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
 - **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go

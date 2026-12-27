@@ -362,7 +362,7 @@ class Checked(Window):
     """What is wrong, and where a click on it goes"""
     def setUp(self):
         super().setUp()
-        self.enterContext(mock.patch.object(checkup, "wrong", lambda module, wrong=checkup.wrong: wrong(module, game=False)))  # the made-up game has hardly anything that a module names
+        self.enterContext(mock.patch.object(checkup, "wrong", lambda module, game=True, wrong=checkup.wrong: wrong(module, game=False)))  # the made-up game has hardly anything that a module names
 
     def finds(self, who="own"):
         said = reads(aurora_mcp.its_faults, who)
@@ -374,9 +374,31 @@ class Checked(Window):
         self.assertIn(doubt, self.finds())
         self.change("thing:hall/placeable/0", {"Has Inventory": False})
         self.assertNotIn(doubt, self.finds())
-        with mock.patch.object(byfiles.Open, "freed", lambda self: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
+        with mock.patch.object(byfiles.Open, "freed", lambda self, before=None: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
             self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
         self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
+
+    def test_it_says_what_triage_says_and_a_click_mends_it(self):
+        """The same words as an agent reads, without the calls that only an agent can make, and one step of Undo"""
+        self.enterContext(mock.patch.object(byfiles.Open, "freed", lambda self, before=None: []))
+        self.enterContext(mock.patch.multiple(aurora_mcp, open_module=OPEN, close_toolset=CLOSE))  # it is closed while the file is mended
+        where = lambda: [round(float(load_gff(read_module(self.file)["hall.git"])[0]["Creature List"][0][side]), 2) for side in ("XPosition", "YPosition")]
+        self.change("thing:hall/placeable/0", {"Name": "The old chest"})
+        self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
+        said = reads(aurora_mcp.its_faults, "own")
+        one = next(one for one in said["found"] if "where nobody can walk" in one["words"])
+        self.assertEqual((one["head"], one["safe"], one["mend"], said["all"]), ("What players would run into", True, "they go to the nearest spot where somebody can stand", 1))
+        told = called("triage")
+        self.assertIn(f"{one['n']}. {one['words']}", told)
+        self.assertNotIn(" times", told)  # each of the two chests is there once, and has a line of its own
+        self.assertNotRegex(told, r"[^.] The user has it in their own")
+        self.assertFalse([some for some in said["found"] if re.search(r"\w\(|[a-z]_[a-z]+", f"{some.get('mend', '')}{some.get('tip', '')}")])
+        self.assertIn("MENDED: ", called("triage", by_hand(f"Mend: {one['words']}"), mend=str(one["n"])))
+        self.assertNotEqual(where(), [0.5, 0.5])
+        self.assertNotIn("nobody can walk", str(self.finds()))
+        self.assertIn("Undone: Mend: ", OPEN("yard", back_to="undo")[0])
+        self.assertEqual(where(), [0.5, 0.5])
+        self.assertIn("Undone: ", OPEN("yard", back_to="undo")[0])  # and what was done before it, too
 
     def test_a_sentence_leads_to_what_it_names(self):
         files = aurora_mcp.session.check.files()
@@ -411,7 +433,7 @@ class Checked(Window):
             other.join(60)
             return {"found": []}
         with mock.patch.object(whatswrong, "of", looks):
-            reads(aurora_mcp.its_faults, "own")
+            reads(aurora_mcp.its_faults, "moonglow")
         self.assertEqual(len(seen), 1)
 
 
