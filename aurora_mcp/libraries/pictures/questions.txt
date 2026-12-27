@@ -3,10 +3,11 @@
 guide pictures ~ paints three pictures: sketch before building; concept art; show me how it could look; draw it first; picture of an idea; paint a design; drawing
 guide pictures ~ Image help is off: turn on image help; no pictures please; picture generator
 guide pictures ~ Paint others: I do not like the pictures; other picture
+guide pictures ~ What a floor, a wall or a road is made of: ground after my words; painted ground; texture for a wall; cobbles with moss; make a texture
 guide pictures ~ graphics card: does my graphics card work for pictures; how much memory for pictures
 guide pictures ~ Build after it: build it like in the picture; make it from this photo; from an image to a model
 
 lesson pictures: picture before a model; sketch; paint
 
 about imagine: draw it first; show me a picture of the idea; sketch; concept art; paint it; how could it look; draw me a dragon gate; how might that look; give me three designs; make a picture first
-about imagine: I cannot imagine it; painting of the city; design for my sword; mood picture
+about imagine: I cannot imagine it; painting of the city; design for my sword; mood picture; paint the ground of a cave; texture of a stone wall

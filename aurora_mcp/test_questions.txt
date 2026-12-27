@@ -208,6 +208,7 @@ the model is grey without a picture | guide models ~ Gray parts | guide models ~
 my own sword model | about make_item | guide models ~ Weapons | guide models ~ Items
 new tileset from nothing | about make_tileset | guide tilesets ~ nothing | lesson tilesets
 my own photo as the floor of a tileset | about make_tileset | guide tilesets | about change_tileset | lesson tilesets
+paint me a floor with moss | about imagine | guide pictures | lesson pictures
 the road looks cut off at the grass | guide tilesets | lesson tilesets
 a gate in a cliff | about build_into | guide tilesets ~ Difficult places | about study_places | guide caves ~ cave wall | lesson tilesets
 textures are blurry | about sharpen_textures | lesson textures | guide models ~ blurry

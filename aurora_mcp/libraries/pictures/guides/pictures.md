@@ -36,9 +36,11 @@ After a no you never ask again, and go on without.
    - Colors, gems and ornaments are those of the picture. The answer says NOT DONE for them, and the call that changes the picture first.
    - A picture file of the user's: `make_thing(["a war hammer like hammer.png"])`, for one in the folder `workspace` of this project. One that lies elsewhere has to be named with its whole path, and in a folder that you may read. No painter is needed for that.
    - "Without the picture" in the words gives one of the game's own shapes.
-5. **All else** you build after it with `sculpt`, `make_thing`, `make_armor`, `make_monster`, `build_into` or `new_area`. First the largest shape with these proportions, then the parts, then the colors. Say in the words for that tool what the
+5. **What a floor, a wall or a road is made of:** `imagine("a floor of old gray cobbles with moss")`, `imagine("walls of rough sandstone")`, `imagine("lava")`. It is painted flat and goes on at its edges. The page shows each one three times three, as it
+   will lie there. The answer names the call for `make_tileset` and `change_tileset`. For the ground take one that is the same all over: a flower or a big stone comes again every 5 m.
+6. **All else** you build after it with `sculpt`, `make_thing`, `make_armor`, `make_monster`, `build_into` or `new_area`. First the largest shape with these proportions, then the parts, then the colors. Say in the words for that tool what the
    picture shows and the user's words don't.
-6. Look at the picture and the model side by side, and **say what differs before the user does**. The page shows both for a weapon. Never call it the same if you haven't compared them.
+7. Look at the picture and the model side by side, and **say what differs before the user does**. The page shows both for a weapon. Never call it the same if you haven't compared them.
 
 ## What to know
 - The picture is a sketch. Its text is never right, a hand may have six fingers, and it knows nothing of the rules of the game. The user's words come first, then the picture.

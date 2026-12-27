@@ -530,6 +530,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A floor was painted as a room with a floor** (`wording.py`): "a floor of wet cobbles" went to the painter like any thing, so there were walls around it, light from one side, and stones that get
+  smaller toward the back. What floors, walls and roads are made of is a kind of its own now: flat, seen straight on, without an end, and the painter gets its switch `--circular`. Tests:
+  test_a_surface_is_asked_for_flat_and_without_an_end, test_a_surface_is_shown_as_it_will_lie_there
 - **A chess board was cut at its edge and got half squares** (`surfaces.py`, `woven`): its last row is another one than its first, as between any two of its squares, and that was measured as a seam.
   What comes again across and along goes on by itself. Test: test_squares_that_end_at_the_edge_are_no_seam
 - **From above, a plaza showed dark diamonds in rows** (`surfaces.py`, `calmed`): its picture had no seam, but more joints here than there, so it was darker over a meter or two, again and again every

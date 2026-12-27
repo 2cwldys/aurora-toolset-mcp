@@ -41,7 +41,7 @@ def sword():
 class Smith(test_imagined.Painter):
     """What the painter would do: it paints that sword, however it is asked"""
 
-    def paint(self, words, into, many=3, like=(), shape="square"):
+    def paint(self, words, into, many=3, like=(), shape="square", repeats=False):
         self.painted.append((words, many, [Path(one).name for one in like], shape))
         into.mkdir(parents=True, exist_ok=True)
         for n in range(many):

@@ -16,6 +16,8 @@ class Kind(NamedTuple):
 
 # The first that fits counts. A helmet stands before the armor, for it hides the face: nobody's likeness is painted
 KINDS = (
+    Kind("surface", r"surfaces?|textures?|floors?|flooring|(?<!burial )grounds?|paving|pavements?|cobble(?:stone)?s?|flagstones?|brickwork|masonry|shingles|roof ?tiles|thatch|wallpaper|wainscot(?:t?ing)?|lava|mud|gravel|moss|grass|turf|snow|sand|soil|dirt",
+         "one bare surface and nothing else, straight on from the front like a flat scan, filling the whole picture from edge to edge", alone=False, parts="its colors, and how large one stone or board is on it"),
     Kind("helmet", r"helm(?:et)?s?|hoods? of mail|great ?helms?", "a closed helmet that covers the whole face, alone, turned a little to the side", parts="crest, visor, rim, neck guard"),
     Kind("shield", r"shields?|bucklers?", "the shield alone, upright, straight from the front like a coat of arms, both halves alike, hanging in the air, so that it throws no shadow", parts="outline, boss, rim, emblem"),
     Kind("armor", r"armou?rs?|(?:chain|scale|plate|splint|banded|studded)(?: ?mail)?|breastplates?|cuirass(?:es)?|robes?|gowns?|dress(?:es)?|coats?|tunics?|cloaks?|capes?|vestments?|uniforms?|outfits?|clothes|clothing|garments?|boots?|gauntlets?|gloves?|belts?",
@@ -95,12 +97,15 @@ PLACES = {
     r"rural|village|farm": "farmland, low stone walls, thatch and timber",
     r"city|town": "a medieval town, cobbled street, half-timbered houses, slate roofs"}
 
+METERS = 5  # so much of a floor or a wall one picture covers: that is how the tile maker lays them
 LOOKS = "In the style of a high fantasy role-playing game of the early 2000s: sturdy simple shapes that can be built from few polygons, painted surfaces with worn edges, nothing modern."
 # How the words of a weapon tell carved.py and reshaped.py what its parts are. The last one that is said counts: "an axe hammer" is a hammer
 CARVED = ((r"shields?|bucklers?", "shield"), (r"(?:long|short|war|hunting|recurve|composite)? ?bows?", "bow"), (r"\w*hammers?|mauls?|mallets?", "hammer"), (r"\w*axes?|hatchets?|tomahawks?", "axe"), (r"maces?|morning ?stars?|flails?|clubs?|cudgels?", "mace"),
           (r"halberds?|glaives?|scythes?|\w*spears?|javelins?|lances?|tridents?|pikes?|pole ?arms?", "pole"), (r"(?:quarter ?)?sta(?:ff|ves)|scept(?:er|re)s?|wands?|rods?", "staff"),
           (r"\w*swords?|\w*blades?|daggers?|dirks?|\w*kni(?:fe|ves)|scimitars?|sab(?:er|re)s?|katanas?|rapiers?|kukris?|kamas?|sickles?|cutlass(?:es)?|falchions?|stilettos?", "blade"))
 
+FLAT = ("Seamless game texture seen straight {1}, flat even light, no shadows, no perspective, no border, fills the whole picture, hand painted fantasy game style, detailed. The same everywhere, nothing on it stands out. "
+        "The picture covers {0} x {0} meters.")
 PLAIN = "Plain light gray background, soft even light, nothing else in the picture, no text."
 OPEN = "No people, no text."
 NEVER = re.compile(r"\b(?:nudes?|naked|topless|undressed|unclothed|erotic\w*|sex(?:y|ual\w*)?|porn\w*|lingerie|fetish\w*|genital\w*|nipples?|breasts?)\b", re.I)
@@ -122,8 +127,12 @@ def head_of(words):
 
 def kind_of(words):
     """The Kind that is meant"""
+    if fits(r"as (?:a|the) (?:surface|texture)|(?:surface|texture)s? (?:of|for) (?:a |an |the |my )?(?:\w+ )?(?:floor|wall|ground|road|street|roof|ceiling|plaza|path)s?", words):
+        return KINDS[0]     # "mossy bricks, as the surface of a wall" is no building
+    if fits(r"^\W*(?:an? |the |some )?(?:\w+ ){0,2}walls? (?:of|made of) (?:\w+[ -]){0,3}(?:\w*stones?|\w*bricks?|plaster|stucco|clay|mud|logs?|planks|boards|timber|wood|marble|slate|rock|ice|bones?|skulls?|metal|iron|coral)(?! \w*(?:wall|gate|tower))\b(?!.*\b(?:gates?|doors?|towers?|around|between)\b)", words):
+        return KINDS[0]     # nor are "walls of rough sandstone"
     for some in (head_of(words), words):
-        ends = [(last_of(kind.words, some), -n, kind) for n, kind in enumerate(KINDS)]
+        ends = [(last_of(kind.words, some), -n, kind) for n, kind in enumerate(KINDS) if n or some != words or some == head_of(words)]  # a statue covered with moss is no moss
         if (best := max(ends))[0] >= 0:
             return best[2]
     return KINDS[-1]
@@ -133,6 +142,16 @@ def carved_as(what):
     """How carved.py builds a thing with this name: "blade", "hammer" and so on, or "" for what isn't built after its outline"""
     where, kind = max((last_of(pattern, head_of(what)), kind) for pattern, kind in CARVED)
     return kind if where >= 0 else ""
+
+
+def is_surface(what):
+    """Whether it is what floors, walls and roads of a tileset are made of, and no thing"""
+    return kind_of(what).name == "surface"
+
+
+def on_ground(what):
+    """Whether this surface is walked on. The ground of a tileset turns with its tiles, a wall doesn't"""
+    return not fits(r"walls?|wall ?paper|wainscot(?:t?ing)?|roof\w*|brickwork|masonry|shingles|thatch|ceilings?|cliffs?", what)
 
 
 def refused(words):
@@ -177,6 +196,8 @@ def asked_for(what, place="", different="", like=False, plain=""):
     out = [f"{what[:1].upper()}{what[1:]}."]
     if different.strip():
         out.append(f"{' '.join(different.split()).strip(' .')}.")
+    if kind.name == "surface":
+        return " ".join([*out, *(["It has the pattern of the given picture, and its own colors."] if like else []), f"Shown is {kind.view}.", FLAT.format(METERS, "from above" if on_ground(what) else "from the front"), OPEN])
     if like:
         stuff = stuff_of(what)  # without this a chest of black iron stayed as wooden as the one on the picture
         out.append("It has the build and the proportions of the thing on the given picture, but its own look." + (f" Every part of it is made of {stuff} now, and nothing is left of the old material and its colors." if stuff else ""))

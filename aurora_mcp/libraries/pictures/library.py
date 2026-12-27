@@ -32,7 +32,7 @@ def imagine(what: str = "", like: str = "", place: str = "", different: str = ""
     """Paint how something could look BEFORE you make it. The user takes one, or has one changed as often as they like: imagine("a dwarven war hammer with glowing runes"). Then make_thing builds a weapon or shield
     after that very picture by itself, all else you build after it. Only if image help is on: guide("pictures").
 
-    what: ALL of the user's words for it: a weapon, armor, a thing, a creature, a building, a room, a landscape, a sign.
+    what: ALL of the user's words for it: a weapon, armor, a thing, a creature, a building, a room, a landscape, a sign, or the surface of a floor, wall or road.
     like: what it goes by: a picture file of the user's, the name of a thing, creature or model of the game ("Chest"), or an area of the open module, for its build and proportions.
     place: where it belongs, the name of a tileset or words: "Drow Interior", "a snowy pass".
     different: what shall be otherwise, in their words. With take=2 exactly that picture is changed, with like=FILE that one of theirs, without both others are painted.
