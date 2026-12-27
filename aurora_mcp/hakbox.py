@@ -50,11 +50,7 @@ class Table:
             self.rows.append((cells + [None] * len(self.columns))[:max(len(self.columns), len(cells))])
 
     def column(self, name):
-        hits = [n for n, c in enumerate(self.columns) if c.lower() == name.lower()]
-        if not hits:
-            near = difflib.get_close_matches(name, self.columns, 5, 0.5)
-            raise ValueError(f"There is no column {name!r}. " + (f"Do you mean {', '.join(near)}? " if near else "") + f"Columns: {', '.join(self.columns)}")
-        return hits[0]
+        return column_of(tuple(self.columns), name)
 
     def data(self):
         say = lambda cell: "****" if cell in (None, "") else f'"{cell}"' if re.search(r"\s", cell) else cell
@@ -66,12 +62,22 @@ class Table:
     def copy(self):
         """One that may be changed"""
         new = object.__new__(Table)
-        new.default, new.columns, new.rows, new.notes = self.default, [*self.columns], [[*row] for row in self.rows], [*self.notes]
+        new.default, new.columns, new.rows, new.notes = self.default, [*self.columns], list(map(list.copy, self.rows)), [*self.notes]
         return new
 
     def row(self, number, columns=None):
         cells = zip(self.columns, self.rows[number])
         return f"{number}: " + (", ".join(f"{c}={v}" for c, v in cells if (v is not None if columns is None else c in columns)) or "(empty)")
+
+
+@functools.lru_cache(maxsize=2048)
+def column_of(columns, name):
+    """Which column has this name. A village asks that a quarter of a million times"""
+    hits = [n for n, c in enumerate(columns) if c.lower() == name.lower()]
+    if not hits:
+        near = difflib.get_close_matches(name, columns, 5, 0.5)
+        raise ValueError(f"There is no column {name!r}. " + (f"Do you mean {', '.join(near)}? " if near else "") + f"Columns: {', '.join(columns)}")
+    return hits[0]
 
 
 def table_name(name):
@@ -87,15 +93,34 @@ def apart(data):
     return Table(data)
 
 
+@functools.lru_cache(maxsize=64)
+def alike(name):
+    """The tables of the game with such a name. Many ask for a table that only some modules have, and go on without it"""
+    return difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
+
+
+SETTLED = 2e8  # nanoseconds: a hak that is younger may be written again within the same tick of the clock, and would look the same
+at_hand = {}  # {(name, haks): (what it goes by, see terrain.sign_of, the Table, where it is from)}
+
+
 def read_table(name, haks=()):
     """-> (Table, where it is from)"""
-    name = table_name(name)
+    name, haks = table_name(name), tuple(haks)
     try:
+        sign = terrain.sign_of(name, haks)
+        if (kept := at_hand.get((name, haks))) and kept[0] == sign:  # not even its bytes are asked for again
+            return kept[1].copy(), kept[2]
         data, origin = found_file(name, haks)
     except ValueError:
-        near = difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
+        near = alike(name)
         raise ValueError(f"There is no {name} in the module's haks or the game." + (f" Similar: {', '.join(near)}" if near else "")) from None
-    return apart(data).copy(), origin
+    table = apart(data)
+    at_hand.pop((name, haks), None)
+    if not (len(sign) == 3 and isinstance(sign[2], int) and time.time_ns() - sign[2] < SETTLED):
+        at_hand[name, haks] = sign, table, origin
+    while len(at_hand) > 128:
+        at_hand.pop(next(iter(at_hand)), None)
+    return table.copy(), origin
 
 
 def show_table(name, haks=(), contains="", rows=None, columns=None):

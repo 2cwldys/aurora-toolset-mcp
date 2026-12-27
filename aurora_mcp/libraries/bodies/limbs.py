@@ -259,22 +259,35 @@ class Limb:
 
 
 # ---- put onto a model that is there ---------------------------------------------------------------------------------
-def outermost(faces, start, way):
-    """How far away the last surface lies that a ray meets, or None. faces: [(spot, spot, spot)]"""
-    out = None
+def seen_from(faces, start):
+    """What outermost() needs of [(spot, spot, spot)], worked out once for all rays that begin there: a head of hair sends thousands of them"""
+    out = []
     for a, b, c in faces:
-        e, f = less(b, a), less(c, a)
-        p = cross(way, f)
-        whole = dot(e, p)
+        e, f, t = less(b, a), less(c, a), less(start, a)
+        q = cross(t, e)
+        out.append((*cross(f, e), *cross(f, t), *q, dot(f, q)))
+    return out
+
+
+def farthest(seen, way):
+    """How far away the last of these surfaces lies that a ray meets, or None. seen: of seen_from"""
+    out, (x, y, z) = None, way
+    for ex, ey, ez, tx, ty, tz, qx, qy, qz, depth in seen:
+        whole = x * ex + y * ey + z * ez
         if abs(whole) < 1e-12:
             continue
-        t = less(start, a)
-        u = dot(t, p) / whole
-        q = cross(t, e)
-        v = dot(way, q) / whole
-        if u >= 0 and v >= 0 and u + v <= 1 and (far := dot(f, q) / whole) > 0 and (out is None or far > out):
+        u = (x * tx + y * ty + z * tz) / whole
+        if u < 0 or u > 1:
+            continue
+        v = (x * qx + y * qy + z * qz) / whole
+        if v >= 0 and u + v <= 1 and (far := depth / whole) > 0 and (out is None or far > out):
             out = far
     return out
+
+
+def outermost(faces, start, way):
+    """How far away the last surface lies that a ray meets, or None. faces: [(spot, spot, spot)]. For many rays from one place: seen_from and farthest"""
+    return farthest(seen_from(faces, start), way)
 
 
 def surface(model):
