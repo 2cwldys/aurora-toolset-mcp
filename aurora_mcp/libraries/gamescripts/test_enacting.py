@@ -1,4 +1,5 @@
 """Tests of enacting.py: what a script does is said without the game. The small game here has the functions that its scripts call and nothing else"""
+import inspect
 import re
 import sys
 import unittest
@@ -135,6 +136,17 @@ class Played(unittest.TestCase):
         known = {one.name for one in enacting.language(bytes(source))[0]}
         own = {name[1:] for name in vars(enacting.World) if re.match(r"_[A-Z]", name)} | {*enacting.PLAIN, *enacting.SPEAKS, *enacting.DICE, *enacting.ON_OFF, *enacting.USUAL}
         self.assertEqual(own - known, set())
+        for one in enacting.language(bytes(source))[0]:
+            if do := getattr(enacting.World, f"_{one.name}", None):
+                inspect.signature(do).bind(None, None, *one.takes)  # the game has given some of them one more value with an update, and a script that is whole seemed to be broken
+
+    def test_the_scripts_that_we_bring_along_are_played_to_their_end(self):
+        from asking import found_or_none
+        if not found_or_none("nwscript.nss"):
+            self.skipTest("needs the game")
+        files = {path.name.lower(): path.read_bytes() for path in Path(aurora_mcp.__file__).resolve().parent.rglob("*.ncs") if "agent_data" not in path.parts}
+        wrong = {name: done["wrong"] for name in files if (done := enacting.played(name[:-4], files, lambda one: files.get(one) or found_or_none(one)))["wrong"]}
+        self.assertEqual((wrong, len(files) > 9), ({}, True))
 
 
 if __name__ == "__main__":

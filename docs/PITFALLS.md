@@ -421,6 +421,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A function of the game can get one more value with an update.** `GetDistanceToObject` has two now, and our own `au_life` seemed to be broken. Compare with the list that lies in the game, not with
+  memory (`test_enacting.py` does it for all).
+- **A compiled script calls functions by their numbers.** The small game of the tests has a shorter list in another order, so our finished scripts seemed to start the module 103 and to stop there.
+  What is played has to be played with the list it was compiled with (`libraries/gamescripts/talking.py` `tour`).
 - **What the real window has to be told row by row, the page without a window does by itself.** A property of one's own brings its damage along. Told both, the second was refused as "has that
   already", and the whole sword with it (`jobs.py` `all_of`, `sheets.py`). What is mended for the toolset's window belongs into the class that clicks there; the kept result `weapons/elfbane` found it.
 - **A kept result was right on one computer and red in the check** (`kept.py`): it had been accepted by hand, where the study pages count, and the check leaves them out. So an answer named another

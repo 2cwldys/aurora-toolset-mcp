@@ -6,13 +6,14 @@ import re
 
 import colortext
 import talkbook
-from enacting import World, hangs_at
+from enacting import World, hangs_at, language
 from machine import Trouble
 from module_check import load_gff
 from palette import spoken
 from talkbook import ANSWERS, BELOW, SAID
 
 MOST = 300  # answers in one talk. Whoever goes round in it that often has seen it
+FIRST = "Random"  # the function with the number 0 in the list of the game
 TRIED = 60  # ways through a talk that tour() goes
 LOST = (IndexError, TypeError, ValueError, AttributeError, KeyError)  # as in enacting.played
 
@@ -132,6 +133,9 @@ def tour(name, files, find):
     walked = [*talk.walk()]
     if not any(str(link.get("Active") or "") or str(line.get("Script") or "") for _, link, _, line, _ in walked):
         return ""
+    source = find("nwscript.nss")
+    if not source or language(bytes(source))[0][0].name != FIRST:
+        return ""  # a compiled script calls functions by their numbers, and by another list each of them is something else
     ways, seen, told, asked = [()], set(), {}, {}
     for path in ways:  # it grows while it is gone through
         done = played(name, files, find, None, path)

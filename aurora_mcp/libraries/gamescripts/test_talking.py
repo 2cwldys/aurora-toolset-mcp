@@ -93,6 +93,8 @@ class Talks(unittest.TestCase):
         self.assertIn("2.1: The player reads in the journal: mill, entry 2; The player loses 60 gold", said)
         self.assertIn("Whoever speaks says: Upstairs! (after 2 s)", said)
         self.assertRegex(said, r"not said as things usually are, .+: 1\. Taken for granted: .*The gold of the player 100")
+        other = {**self.files, "nwscript.nss": self.files["nwscript.nss"].replace(b"int Random(int nMaxInteger);\n", b"") + b"int Random(int nMaxInteger);\n"}
+        self.assertEqual(talking.tour("bed", other, other.get), "")  # in another order the numbers in a compiled script mean something else, and it would tell of faults that nobody has
         files = {**self.files, "bed.dlg": gff_of(b"DLG ", EntryList=gff.List([line("Hello.", RepliesList=[])]), ReplyList=gff.List([]), StartingList=gff.List([to(0)]))}
         self.assertEqual(talking.tour("bed", files, files.get), "")  # nothing but words: there is nothing to tell
 
