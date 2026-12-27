@@ -70,7 +70,8 @@ class Words(unittest.TestCase):
                 self.assertEqual(one(words), means)
         self.assertEqual(writwords.read("the hunter offers goblin jobs").writs, (Writ((Part("kill", "goblins", 0),)),))  # how many nobody said
         self.assertEqual(writwords.read("Rolf hands out writs: 5 rats, no limit. Ranks: Recruit, Scout and Captain").limit, (0, 0))
-        self.assertEqual(writwords.read("Rolf hands out writs: 5 rats. Ranks: Recruit, Scout and Captain").ranks, ("Recruit", "Scout", "Captain"))
+        for words in ("Rolf hands out writs: 5 rats. Ranks: Recruit, Scout and Captain", "The ranks of Captain Rolf are called: Recruit, Scout, Captain", "the ranks are Recruit, Scout, Captain", "the ranks for Rolf: Recruit, Scout, Captain"):
+            self.assertEqual(writwords.read(words).ranks, ("Recruit", "Scout", "Captain"), words)
 
     def test_in_a_whole_wish(self):
         """The goblins of a writ stand nowhere in the village, and whoever hands it out does"""
@@ -305,12 +306,20 @@ class Played(unittest.TestCase):
         self.assertEqual(self.takes(game, "Troll")[-2], "Kill the troll. It pays 220 gold, and with some luck an uncommon thing.")  # a tenth more, and what the rank brings
         self.assertIn("Rat (0), Fox (3)", self.writs("the ranks of Captain Rolf are called: Rat, Fox"))
         self.assertIn("rank Fox", self.writs("which writs are there?"))
+        self.assertIn("Levels 3 to 6, from the rank Fox on.", self.writs("the writ Troll is only for levels 3 to 6"))
         self.assertEqual([variables_of(load_gff(data)[0]).get("AU_WRIT_1") for name, data in sorted(self.module.files().items()) if name.startswith("q_") and name.endswith(".utc") and b"AU_WRIT_1" in data and b"TROLL" in data], ["TROLL"])
+
+    def test_one_chief_is_no_hunt_for_ten_of_his_people(self):
+        """An encounter that calls one zombie lord was enough for the writ, so players would have waited for him ten times"""
+        self.writs("Captain Rolf hands out writs: the zombie lord")
+        said = self.writs("Captain Rolf hands out writs: 10 zombies")
+        self.assertRegex(said, r"New in .*ambush \d")
+        self.assertNotIn("New in", self.writs("Captain Rolf hands out writs: 9 zombies"))  # and those are enough for the next one, too
 
     def test_a_rare_prize_is_one_of_several_and_fits_the_level(self):
         said = self.writs("Captain Rolf hands out writs: 1 goblin, with a rare ring, for levels 4 to 6")
         self.assertRegex(said, r"It pays \d+ gold and \d+ XP for each level and a rare ring\.")
-        self.assertIn("gives one of these:", said)
+        self.assertIn("The rare ring is one of these:", said)
         game, code = self.game(level=4), self.code("GOBLIN")
         gives = str(game.vars[game.module, "AU_WRIT_GOBLIN_GIVES"]).split()
         self.assertEqual((len(gives), {f"{one}.uti" in game.files for one in gives}), (writing.SAME, {True}))

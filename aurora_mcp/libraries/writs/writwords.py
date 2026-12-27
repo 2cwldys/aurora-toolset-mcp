@@ -18,7 +18,7 @@ MANY = r"(?P<n>\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twent
 LIMIT = re.compile(rf"^(?:(?:at most|only|no more than|up to|each player may take|a player may take|players may take|everybody may take|they may take)\s+)*{MANY}\s*(?:of them|writs?|jobs?|contracts?|bount(?:y|ies))?\s*(?:at most\s*)?"
                    r"(?:(?:an?|per|each|every)\s+(?P<unit>day|hour|week|night)|(?:every|in|per|within)\s+(?P<k>\d+|two|three|four|six|eight|twelve)\s+(?P<units>hours?|days?))(?:\s+(?:each|for each player|at most))?$", re.I)
 NO_LIMIT = re.compile(r"^(?:(?:with\s+)?no limit|without (?:a |any )?limit|as (?:many|often) as they (?:like|want)|(?:there is )?no limit(?: at all)?)$", re.I)
-RANKS = re.compile(r"^(?:the\s+|with\s+the\s+)?ranks?(?:\s+are(?:\s+called)?)?\s*:?\s+(?P<names>.+)$", re.I)
+RANKS = re.compile(r"^(?:the\s+|with\s+the\s+)?ranks?(?:\s+(?:of|with|for)\s+[^:,]+?(?=\s+are\b|\s*:))?(?:\s+are(?:\s+(?:now\s+)?called)?)?\s*:?\s+(?P<names>.+)$", re.I)
 RANK = re.compile(r"[\s,]*\b(?:[Oo]nly\s+)?[Ff]or\s+(?:an?\s+|the\s+|those of\s+)?(?:rank\s+(?P<n>\d+)|(?P<name>[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?))(?:\s+(?:and (?:up|higher|above)|or (?:higher|better)|only|on(?:wards)?))?(?=\s*(?:,|$|\band\b|\bfor\b|\bonly\b))")
 AND_JOB = re.compile(r"\s*,?\s*\band\s+(?=(?:then\s+)?(?:kill|slay|hunt|defeat|see|visit|explore|scout|look at|reach|find|bring|fetch|collect|gather|deliver)\b)", re.I)
 SEE = re.compile(r"^(?:see|visit|explore|scout(?: out)?|look at|look around in|reach|go to|check|patrol|walk through|discover)\s+(?P<what>.+)$", re.I)

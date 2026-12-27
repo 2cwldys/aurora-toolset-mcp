@@ -1,0 +1,24 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide writs ~ One call: jobs that can be done again; repeatable quests; bounty board; somebody hands out jobs; daily quests for my server; writ giver; grind quests; recurring gold for the players
+guide writs ~ Look before: which writs does my module have; why can nobody finish the writ; list of all bounties
+guide writs ~ whoever of the party did it: bounty on goblins; hunting job; kill ten of them again and again
+guide writs ~ Each wolf carries one: pelts for the hunter each day; goblin ears for gold
+guide writs ~ only for whoever has the writ: things to collect lie in the chests again; the chests fill up again for the job
+guide writs ~ they were in each of these areas: patrol; scouting job; visit three camps for pay
+guide writs ~ for each level of the player: pay that grows with the level; what does a writ pay
+guide writs ~ one of three finds: rare item as the prize of a bounty; magic ring for a job
+guide writs ~ Others don't hear of it: jobs only for low levels; level range of a job
+guide writs ~ How many: only three jobs a day; cooldown for jobs; how often can they take it
+guide writs ~ Ranks: reputation with the captain; standing rises with each job; better jobs for veterans; guild rank
+guide writs ~ The ranks of Captain Rolf: other names for the ranks
+guide writs ~ Change it: the bounty pays too little; get rid of a job; one more job for the captain
+guide writs ~ What players see: how far am I with the job; give up a job; hand in a job
+guide writs ~ Kept for good: ranks after a restart of the server; jobs are lost when the server restarts
+guide writs ~ All numbers stand in the variables: change the pay without a script; variables of the writs
+guide writs ~ so it can be done once: the goblins of the job don't come back; job can only be done one time
+guide writs ~ Players get rich too fast: too much gold from jobs; balance the pay
+lesson writs: jobs; bounties; repeatable quests; work for adventurers; guild that pays for hunting
+
+about make_writs: writs; bounties; contracts; repeatable quests; daily jobs; somebody hands out work; hunters' guild pays for pelts; jobs with ranks; reputation with somebody
+about make_writs: the bounty pays 300 gold; remove that writ; which writs are there; three jobs a day; a rare ring for the best hunters; jobs for levels 1 to 5

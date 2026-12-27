@@ -38,6 +38,7 @@ GOLD, POINTS = 25, 50  # for each level, half of what a quest pays: a writ comes
 WORK = {"kill": 10, "bring": 5, "see": 2}  # so many are the usual work, for that pay
 SAME = 3  # so many different things of a rarity, one of which somebody gets
 MARK = re.compile(r"AU_WRIT_(\d+)(_(?:PART|BIT|LAYS|MANY|TAG))?$")
+ROUNDS = 5  # so often at most players have to wait until those of an encounter are there again
 SHELVES = 3  # in so many places at most lies what has to be brought
 
 
@@ -235,7 +236,8 @@ def needs(module, order, writer, writs, area, wares):
             if who := whom(part, wares):
                 placed, calling = everywhere(module, who, places)
                 spot = places[0] if places else placed[0][0] if placed else questing.some_place(module, here)
-                if not calling and (who.lower(), spot) not in asked:
+                few = sum(int(enc.get("MaxCreatures", 0)) for code in calling for enc, _ in callers(module, code, who)) * ROUNDS < part.many  # one goblin chief is no hunt for ten goblins
+                if few and (who.lower(), spot) not in asked:
                     asked.add((who.lower(), spot))
                     those = f"{writtalk.an(naming.singular(who))}" if part.goal == "kill" and part.many == 1 else who if part.goal == "kill" else f"three {writwords.several(who)}"
                     calls.append(("make_encounter", {"area": spot, "what": f"another ambush: {those}, for level {level_for(writ)}, comes back after {5 if part.many > 5 else 10} minutes"}))
@@ -336,7 +338,7 @@ def counts(module, tag, n, part, places, wares, giver):
     marked(fields, tag, PART=n)
     fields |= {"Comment": gff.CExoString(f"{OURS}{tag}"), "StackSize": gff.Word(1), "TemplateResRef": gff.ResRef(code)}
     module.new[f"{code}.uti"] = packed(fields, kind)
-    looks = f" It looks like a {near}, for the game has nothing better: make_thing gives it a look of its own." if near else ""
+    looks = f". It looks like a {near}, for the game has nothing better: make_thing gives it a look of its own" if near else ""
     if who := from_whom(part.what):
         return f"{carried(module, who, code, places, giver)}{looks}", thing_tag(tag)
     return f"{lies(module, tag, n, code, part, places, giver)}{looks}", thing_tag(tag)
@@ -414,7 +416,7 @@ def prize(module, writ, wares, level):
     those = [made.make(finds.Want(good=good), tier, level) for _ in range(SAME)]
     module.new |= {f"{one.code}.uti": made.files[f"{one.code}.uti"] for one in those}
     finds.tiers.into_module(module.root("module.ifo"), made.tiers)
-    return " ".join(one.code for one in those), writ, [f"{writ.title} gives one of these: {writtalk.listing(f'{one.name} ({one.worth:,} gold)' for one in those)}."]
+    return " ".join(one.code for one in those), writ, [f"The {writ.gives} is one of these: {writtalk.listing(f'{one.name} ({one.worth:,} gold)' for one in those)}.{' They get one each time: \"one time in five\" makes it a matter of luck.' if writ.luck == 100 else ''}"]
 
 
 def with_ranks(order, old):
@@ -428,8 +430,8 @@ def made(module, order, old, wares, new, gone=(), quiet=False):
     """Writes everything into the files of the module -> [what is told]. new: [(tag or "", Writ, areas of its parts, notes)], gone: tags, quiet: nothing is said of each writ, for none of them is another one now"""
     every, told = writers(module), []
     giver = stands(module, old) if old else questing.those_called(module, order.who)[0]
-    name = old.name if old else (questing.name_of(module.git(giver[0])["Creature List"][giver[1]]) if questing.is_name(order.who) else order.who.split(":")[0].split(",")[0].strip())
-    writer = Writer(old.key if old else key_for(name, every), name, order.noun if order.noun != "writs" or not old else old.noun, order.limit or (old.limit if old else USUAL_LIMIT), with_ranks(order, old), order.greets or (old.greets if old else ""))
+    name = old.name if old else questing.name_of(module.git(giver[0])["Creature List"][giver[1]])
+    writer = Writer(old.key if old else key_for(name, every), name, old.noun if old else order.noun, order.limit or (old.limit if old else USUAL_LIMIT), with_ranks(order, old), order.greets or (old.greets if old else ""))
     title, before = module.titles[giver[0]], {tag: (writ, by) for tag, writ, by in known(module)}
     journal, root, rows = dict(module.files), module.root("module.ifo"), []
     for tag in (*gone, *(tag for tag, *_ in new if tag)):
@@ -553,7 +555,7 @@ def listed(module):
         mine = [(tag, writ) for tag, writ, by in known(module) if by == writer.key]
         at = stands(module, writer)
         talks = at and module.files.get(f"{str(module.git(at[0])['Creature List'][at[1]].get('Conversation') or '').lower()}.dlg", b"")
-        out.append(f"{writer.name}{f' in {module.titles[at[0]]}' if at else ''}: {len(mine)} {writer.noun}{f', {writer.limit[0]} in {writer.limit[1]} hours' if writer.limit[0] else ''}{'' if at else '. NOBODY IS CALLED SO ANY MORE, so nobody hands them out'}"
+        out.append(f"{writer.name}{f' in {module.titles[at[0]]}' if at else ''}: {len(mine)} {writer.noun if len(mine) != 1 else writtalk.one_of(writer.noun)}{f', {writer.limit[0]} in {writer.limit[1]} hours' if writer.limit[0] else ''}{'' if at else '. NOBODY IS CALLED SO ANY MORE, so nobody hands them out'}"
                    f"{'' if not at or talks and writtalk.has(talks, writer.key) else '. THEIR CONVERSATION SAYS NOTHING OF IT: say the same writs once more'}.")
         for tag, writ in mine:
             each = had.get(f"AU_WRIT_{tag}_EACH")

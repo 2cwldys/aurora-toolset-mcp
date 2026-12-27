@@ -15,6 +15,7 @@ from shelf import Library, bench
 
 EXAMPLE = '"Captain Rolf hands out writs: 10 goblins, 5 wolf pelts, for levels 1 to 5"'
 JOB = r"(?:writs?|bount(?:y|ies)|contracts?|jobs?)"
+OF_IT = re.compile(r"^\s*(?:(?:now|also|should|shall|will|only)\s+)*(?:be|is|are|asks?\s+for|needs?|takes?|wants?)\s+(?:now\s+|only\s+)*", re.I)  # "the writ Goblins is for levels 3 to 6"
 ALL_GONE = re.compile(rf"\b(?:no|all|every)\s+(?:the\s+)?(?:more\s+)?{JOB}\b", re.I)
 
 here = Library(__file__, "1.0", "writs and bounties that can be done again and again, with ranks and pay by the level",
@@ -32,8 +33,8 @@ def asks(given):
 
 @here.tool(whole=True, takes=writasked.takes, doing="Makes writs", looks=asks)
 def make_writs(what: str, area: str = "") -> str:
-    """Jobs for recurring gain, taken again and again (make_quest: a story told once): "Captain Rolf hands out writs: 10 goblins in the Old Crypt for 200 gold, 5 wolf pelts, see Fort Elm, for levels 1 to 5, three a day. Ranks: Recruit,
-    Scout". A rank or level per writ, "with a rare ring". Then "the writ Goblins pays 300 gold", "remove the writ Goblins", "which writs are there?"."""
+    """Jobs that can be done again and again (make_quest: once): "Captain Rolf hands out writs: 10 goblins in the Old Crypt for 200 gold, 5 wolf pelts, for levels 1 to 5, three a day. For Scout: 4 trolls, with a rare ring. Ranks:
+    Recruit, Scout". Then "the writ Goblins pays 300 gold", "which writs are there?"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if asks({"what": what}):
@@ -47,7 +48,7 @@ def make_writs(what: str, area: str = "") -> str:
         writer = every[next(by for tag, _, by in there if tag == gone[0])]
         return "\n".join(brought(work, module, writing.stands(module, writer)[0], writing.made(module, writwords.Order(writer.name), writer, wares_of(module), [], gone)))
     writer = every.get(old[2]) if old else None
-    order = writwords.read(what if not old else f"{writer.name} hands out writs: {what}", tuple(module.titles.values()), tuple(name for name, _ in writer.ranks) if writer else ())
+    order = writwords.read(what if not old else f"{writer.name} hands out writs: {OF_IT.sub('', what)}", tuple(module.titles.values()), tuple(name for name, _ in writer.ranks) if writer else ())
     writer = writer or (writing.who_is(module, order.who, every) if order.who else whose(module, what, every))
     if old:
         said = order.writs[0] if order.writs else writwords.Writ()

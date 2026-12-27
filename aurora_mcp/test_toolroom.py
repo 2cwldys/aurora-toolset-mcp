@@ -55,6 +55,15 @@ class Room(unittest.TestCase):
         self.assertEqual((lamp.parameters["properties"]["hak"], lamp.parameters["required"]), ({"type": "string"}, ["what", "area"]))
         self.assertLess(toolroom.cost(lamp), spent - 10)
 
+    def test_what_free_names_hold_is_left_out_last_and_names_that_are_fixed_stay(self):
+        """The forms of a few tools with ten arguments took as much room as five whole tools"""
+        words = {"additionalProperties": {"type": "string"}, "type": "object"}
+        form = {"properties": {"files": words, "doors": {"items": {"properties": {"x": {"type": "number"}, "additionalProperties": {"type": "string"}, "paint": words}, "required": ["x"], "type": "object"}, "type": "array"}}, "required": ["doors"]}
+        self.assertEqual(toolroom.bare(form), {"properties": {"files": {"type": "object"}, "doors": {"items": {"properties": {"x": {"type": "number"}, "additionalProperties": {"type": "string"}, "paint": {"type": "object"}}, "required": ["x"],
+                                                                                                                 "type": "object"}, "type": "array"}}, "required": ["doors"]})
+        self.assertEqual(form["properties"]["files"], words)
+        self.assertEqual(toolroom.bare({"properties": {"closed": {"additionalProperties": False, "type": "object"}}}), {"properties": {"closed": {"additionalProperties": False, "type": "object"}}})
+
     def test_a_short_text_says_what_for_and_what_it_needs(self):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
         self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')

@@ -41,8 +41,19 @@ def brief(tool, most=MOST, text=""):
 
 
 def bare(form):
-    """The arguments of a tool without what each is if nobody says it: that they needn't be said stands there anyway, for only the others are "required". The whole text of the tool tells it"""
-    return {**form, "properties": {name: {key: value for key, value in one.items() if key != "default"} for name, one in form["properties"].items()}} if "properties" in form else form
+    """The arguments of a tool without what each is if nobody says it: that they needn't be said stands there anyway, for only the others are "required". Nor what may stand in an object whose names are free, such as {"art/house.glb":
+    "house.glb"}: that it is one says "object". The whole text of the tool tells both"""
+    return {**form, "properties": {name: free({key: value for key, value in one.items() if key != "default"}) for name, one in form["properties"].items()}} if "properties" in form else form
+
+
+def free(one):
+    """An argument, and all that lies in it, without what the values of free names are"""
+    if isinstance(one, list):
+        return [free(each) for each in one]
+    if not isinstance(one, dict):
+        return one
+    names = one.get("properties")
+    return {key: {name: free(each) for name, each in names.items()} if value is names else free(value) for key, value in one.items() if key != "additionalProperties" or not isinstance(value, dict)}
 
 
 def fitted(tools, last=(), room=LIBRARIES, taken=0):

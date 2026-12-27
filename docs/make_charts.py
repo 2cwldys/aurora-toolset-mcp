@@ -52,6 +52,7 @@ SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The g
 GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
          "own": ("📝", "A new one", "only for what is missing")}
 QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
+WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("⚔️", "They do it", "4 / 10 goblins"), "paid": ("💰", "They are paid", "by level and rank"), "rank": ("🎖️", "They rise", "more to do, better pay")}
 RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
@@ -179,6 +180,12 @@ CHARTS = {
                              ("ask.r", "yes.l", "", "over"), ("yes.r", "find.l", "", "over"), ("find.r", "back.l", "", "over"), ("ask.t-40", "ask.t+40", "no: another time", (106, 54, "middle")), ("ask.b", "back.b", "found before she asked", (417, 224, "middle"))]),
                          "tall": ((360, 540), {"ask": (150, 70, 200, 80), "yes": (150, 200, 170, 80), "find": (150, 330, 180, 80), "back": (150, 460, 170, 84)}, [
                              ("ask.b", "yes.t", "", "right"), ("yes.b", "find.t", "", "right"), ("find.b", "back.t", "", "right"), ("ask.r", "back.r", "found|before|she asked", (290, 256, "start"))])}),
+    "writ": (WRIT, "Players take a writ, do what it asks for, and are paid. With each one they rise in the eyes of whoever hands them out, who has more for them then and pays better. And they can take the same one again, as often in a day "
+                   "as you say", {
+                       "": ((830, 220), {"take": (102, 82, 180, 88), "work": (316, 82, 156, 88), "paid": (520, 82, 160, 88), "rank": (730, 82, 176, 88)}, [
+                           ("take.r", "work.l", "", "over"), ("work.r", "paid.l", "", "over"), ("paid.r", "rank.l", "", "over"), ("rank.b", "take.b", "and again, three times a day or as often as you say", (416, 196, "middle"))]),
+                       "tall": ((360, 540), {"take": (146, 62, 190, 80), "work": (146, 196, 170, 80), "paid": (146, 330, 170, 80), "rank": (146, 464, 186, 84)}, [
+                           ("take.b", "work.t", "", "right"), ("work.b", "paid.t", "", "right"), ("paid.b", "rank.t", "", "right"), ("rank.r", "take.r", "and again,|as often|as you say", (276, 250, "start"))])}),
     "rare": (RARE, "A player opens a chest. In one of four cases a find lies in it, besides what the chest holds anyway. First the rarity is drawn, then one of the finds of that rarity, and nobody finds the same one twice", {
         "": ((830, 220), {"open": (100, 82, 160, 88), "luck": (314, 82, 168, 88), "tier": (532, 82, 176, 88), "find": (738, 82, 164, 88)}, [
             ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
