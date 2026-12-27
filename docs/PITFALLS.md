@@ -791,6 +791,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   asked whether anything in it could be a spell. "Based on wisdom" and "1d6 damage" are enough for that, so a weapon property became a spell, too, and nobody said so. What somebody calls a skill or a
   property is one now (`rules.OTHERS`), and what can't be made is refused with its name and with what works instead. Whoever adds a kind of rule asks what the others make of its words. Tests:
   `test_a_skill_or_a_property_never_becomes_a_spell`, `test_who_only_has_a_skill_or_a_property_is_something_else`.
+- **"Her mother's ring" is a quest to bring the mother home** (`questwords.py`): the word mother alone decided. Before an 's it only says whose the thing is. Test:
+  test_the_ring_of_somebody_s_mother_is_a_ring
+- **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
+  it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
+  test_somebody_else_has_it
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
