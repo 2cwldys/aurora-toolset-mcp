@@ -108,9 +108,32 @@ A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
 
 The cross takes a hak out again, and **Undo** does it, too. If an area stands on the ground of a hak, that hak can't go: nobody could open the area any more.
 
+**What is in it?** *Look*, beside a hak of the module, lists its files. It says which of them stand for one of the game's, and which don't count because a hak above has the same file. Both matter when a look of one pack disappears after you add another.
+
 **Nothing new in the palette?** Then the hak only brings looks, and nobody made a creature or a thing from them. Put any placeable somewhere, and choose the new look under *Appearance Type* at the right.
 
 [Haks, your own and others'](haks.md) tells how to look into one, find out what is broken in it, and make your own.
+
+## Change a table
+
+Most of what the game knows stands in tables, the `.2da` files: how fast a troll walks, what a feat asks for, which model a chest has. You can read and change them as you would a sheet.
+
+1. **Haks**, and then **Tables**. Type its name or what it is for, such as *feats* or *placeables*. Those that a hak of this module changes come first.
+2. **Find the row** with the line above the table. *Changed* leaves only the rows that are other than in the game, and what is other in them is green.
+3. **Click on a cell.** At the right stands what the whole row means in words, with what is broken in it. Above the table stands what this column is for.
+4. **Type.** Enter keeps it, Esc doesn't. The arrows go from cell to cell, Delete empties one, and an empty cell shows a dot.
+5. **The first time** you are asked for a name: your changes go into a hak of your own, which this module gets above the others. The game's tables and the haks of others stay as they are.
+6. **Something new**, such as another look for a placeable? Choose a row that is much like it, press *New row like this*, and change what shall be other. It takes the first row that is free for you.
+
+<div align="center">
+<img src="../../docs/images/toolset_tables.webp" alt="The table placeables with the four rows that have chest in them, each cell below its heading. Row 37 is chosen, and at the right stands what its label, its model and its light mean" width="100%">
+</div>
+
+*Take it back* undoes your cells one by one, as long as the table is open. The *Undo* at the top is for the module, and a hak is a file of its own.
+
+**It doesn't show?** The game reads its tables when a module begins, so load it anew. And whoever plays with you needs your hak, too: [Play it with friends](friends.md).
+
+**For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
 ## Furnish a room
 

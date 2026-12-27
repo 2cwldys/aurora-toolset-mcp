@@ -17,7 +17,7 @@ import paper  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import whole  # noqa: E402
-from module_check import packed  # noqa: E402
+from module_check import load_gff, packed  # noqa: E402
 
 OPEN = aurora_mcp.open_module
 
@@ -36,6 +36,13 @@ def folder(name):
     """The palette of a hak with one chest in it"""
     row = gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef("oak_chest"))
     return packed(gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Chests"), LIST=gff.List([row]))])), FileMagic(b"ITP "))
+
+
+def with_haks(info, *names):
+    """The settings of a module that uses these haks"""
+    root, kind = load_gff(info)
+    root["Mod_HakList"] = gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in names])
+    return packed(root, kind)
 
 
 class Haks(unittest.TestCase):

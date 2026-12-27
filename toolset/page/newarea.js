@@ -67,6 +67,14 @@ export async function newQuest() {
   return said && [said.name, said.text];
 }
 
+/** -> its name, and the faction that it begins like, or null. those: the names of all there are, the first is that of the players */
+export async function newFaction(those) {
+  const like = field('In the beginning it thinks of others, and they of it, like', 'like', {}, 'select');
+  like.querySelector('select').append(...those.slice(1).map((name) => element('option', name, { value: name })));
+  const said = await filled('A new faction', 'Make it', field('Its name', 'name', { required: true, maxLength: 32, placeholder: 'The Millers' }), like);
+  return said && [said.name, said.like];
+}
+
 /** A dialog with these fields -> what stands in them, without the empty ones, or null after "Not now" */
 export function filled(title, does, ...parts) {
   const form = element('form', undefined, { method: 'dialog' });

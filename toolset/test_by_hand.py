@@ -412,6 +412,8 @@ class ByHand(unittest.TestCase):
         with self.subTest("a quest begins with its name and what the journal says first"):
             self.assertRegex(saw["quest"]["at"], "^quest:")
             self.assertEqual(saw["quest"]["entry"], "Find the miller.")
+        with self.subTest("a new faction begins like another one, and is chosen then"):
+            self.assertEqual(saw["side"], ["The Millers", ""])
         with self.subTest("all of it is undone, and the module is as it was"):
             self.assertTrue(saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
@@ -514,6 +516,21 @@ class ByHand(unittest.TestCase):
             self.assertEqual((moved[4:], turned[1:3]), (put[4:], moved[1:3]))  # it looks where it looked, and stands where it stood
             looks = [math.degrees(math.atan2(-one[4], one[5])) for one in (moved, turned)]
             self.assertAlmostEqual((looks[1] - looks[0]) % 360, 15, delta=1)
+
+    def test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own(self):
+        """From the hak in which it lies. The first change asks for a name, the own hak comes above the other, and the one of others stays as it is"""
+        lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n1  Tin   ****\r\n"
+        def with_oak(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+        saw, folder = self.seen("with_tables.mjs", before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertEqual((saw["inside"], saw["lamps"]), (["lamps.2da table", "oak.mdl model"], ["0|Brass|3", "1|Tin|\u00b7"]))
+        self.assertEqual((saw["named"], saw["changed"][0], saw["changed"][2]), ("yard_own", ["0|Brass|3", "1|Tin|7"], ["yard_own", "oak"]))
+        self.assertIn("Light", saw["changed"][1])
+        self.assertEqual((saw["again"][0], saw["back"][0], saw["fresh"]), ("0|Brass|9", "0|Brass|3", [["0|Brass|3", "1|Tin|7", "2|Brass|3"], "2"]))
+        self.assertTrue(saw["tables"][0].startswith("lamps"))
+        self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
+        self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""

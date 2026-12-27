@@ -33,6 +33,7 @@ import ownsets
 import palette
 import plans
 import reckoning
+import tablebook
 import talkbook
 import terrain
 import tilebook
@@ -499,6 +500,14 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
+    if name == "tables":  # the .2da of the game and the haks
+        return {"rows": tablebook.listed(haks)}
+    if name.startswith("table "):
+        return tablebook.one(name.removeprefix("table "), haks, session.module.stem if session else "")
+    if asked := re.fullmatch(r"row (\d+) of (\w+)", name):
+        return tablebook.row(asked[2], asked[1], haks)
+    if name.startswith("hak "):  # what lies in it
+        return tablebook.inside(name.removeprefix("hak "), haks)
     if name == "earlier" and session:  # how the module was, and with a moment behind it what has changed since then
         return {"rows": filelist.earlier(session.module, session.data / "backups")}
     if name.startswith("since ") and session:

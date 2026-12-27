@@ -2378,6 +2378,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A new faction was made, and the page went on showing what was there before** (`toolset/page/tree.js`, `keys`): only what stands in that list can be chosen as new. A new kind of thing in the tree
+  belongs into it. Test: `test_a_conversation_is_written_line_by_line_and_played_through`.
+- **The rows of a table stood 17 pixels beside their headings** (`toolset/page/tables.js`, `toolset/page/look.css`): they were called `row` in `rows`, and a list elsewhere has a style for just that.
+  Now they have names of their own. Test: `test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own` compares each cell with its heading.
 - **The line to find a word in a script looked like the search bar of the wiki** (`toolset/page/script.js`, `previewer/page/find.css`): brown, round and with a gold edge. Both had the class `finder`,
   and our toolset loads the style of both pages. A new part of the page gets a class that no other style sheet names: look for it in `toolset/page` and `previewer/page` first.
 - **A test typed into a field of our window, and nothing was written** (`with_shared.mjs`): in a browser without a window no field ever has the focus, so `blur()` tells nobody. A test sets the value

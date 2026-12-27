@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 70 %.** 169 of 266 things, 37 partly, 60 not yet. Of what the Aurora toolset has it is 76 %, and of what Moonglow has 71 %.
+**By hand: 71 %.** 171 of 266 things, 39 partly, 56 not yet. Of what the Aurora toolset has it is 77 %, and of what Moonglow has 72 %.
 
 **By an agent: 89 %.** 195 of 233 things, 27 partly, 11 not yet.
 
@@ -31,8 +31,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 75 % | 92 % |
 | Scripts | 16 | 62 % | 91 % |
-| Journal, factions and plots | 9 | 66 % | 83 % |
-| Haks, tables and other content | 12 | 8 % | 83 % |
+| Journal, factions and plots | 9 | 72 % | 83 % |
+| Haks, tables and other content | 12 | 29 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
 | The window itself | 8 | 56 % | 100 % |
 <!-- /counted -->
@@ -313,8 +313,8 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `set_properties` |
-| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | not yet | partly | `set_properties` makes one |
 | A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
+| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | partly | partly | a new one: `newarea.js: newFaction`, `set_properties` |
 | A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `newarea.js: newQuest`, `acts.js: away`, `set_properties` |
 | All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |
@@ -326,18 +326,18 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | not yet | yes | `look_in_hak`, `make_hak` |
-| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | not yet | yes | `check_haks`, `look_in_hak` |
 | All files, and where each is from | - | Tools > Resource Browser | not yet | partly | `look_in_hak`, `find_textures` |
-| Read and change a table (.2da) | - | Tools > 2DA File | not yet | yes | `read_2da`, `change_2da` |
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
 | Changed haks count without opening the module anew | - | Reload Resources | not yet | yes | `show_in_game` |
 | Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
+| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
 | Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
+| Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |
 
 ## Check, build and play
 

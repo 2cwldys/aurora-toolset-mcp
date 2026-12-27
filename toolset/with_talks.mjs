@@ -127,6 +127,13 @@ drive(async ({ call, run, shot }) => {
   await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Entries').click()");
   out.quest = { at: await run("return document.documentElement.dataset.shown"), entry: await run("return document.querySelector('#right .entry textarea')?.value ?? document.querySelector('#right h2').innerText") };
 
+  await run("document.querySelector('#tree [data-key=factions] .add').click()");
+  await until("$('ask').open && document.querySelector('#ask [name=like]')");
+  await run("document.querySelector('#ask [name=name]').value = 'The Millers'; document.querySelector('#ask [name=like]').value = 'Merchant'");
+  await worked(() => run("document.querySelector('#ask .first').click()"));
+  await until("document.querySelector('#right h2')?.innerText === 'The Millers'");
+  out.side = [await run("return document.querySelector('#right h2').innerText"), await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''")];
+
   for (let n = 0; n < 12 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
   out.undone = await run("return $('undo').disabled");
   return out;

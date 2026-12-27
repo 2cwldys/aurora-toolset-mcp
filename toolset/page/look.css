@@ -482,3 +482,34 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #read .line .folds { align-self: center; width: 20px; height: 20px; margin-left: -5px; padding: 0; border: 0; }
 #read .line .folds .fold { width: 12px; height: 12px; transform: rotate(90deg); color: var(--soft); }
 #read .line[aria-expanded=false] .folds .fold { transform: none; }
+
+/* ---- a table (.2da) ---- */
+#read:has(.grid) { padding: 8px 14px 14px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+#read:has(.grid) .acts { position: static; flex-wrap: wrap; align-items: center; }
+#read:has(.grid) .acts input { flex: 0 1 220px; width: auto; min-width: 120px; }
+#read:has(.grid) .acts .note { margin-left: auto; font-size: 12.5px; }
+.grid { overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: rgb(0 0 0 / 28%); font: 13px/27px Consolas, "DejaVu Sans Mono", monospace; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+.grid:focus-visible { outline: none; border-color: var(--gold); }
+.grid .head, .grid .cells { display: grid; grid-template-columns: var(--across); width: max-content; min-width: 100%; }
+.grid .head { position: sticky; top: 0; z-index: 2; background: #1b1f29; border-bottom: 1px solid var(--line); }
+.grid .head b { padding: 0 1ch; font-weight: 600; color: var(--gold); cursor: help; }
+.grid .sheeted { position: relative; }
+.grid .cells { position: absolute; left: 0; height: 28px; border-bottom: 1px solid rgb(255 255 255 / 4%); }
+.grid .cells > *, .grid .head > * { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
+.grid .cells > i, .grid .head > b:first-child { position: sticky; left: 0; z-index: 1; padding: 0 1ch 0 0; text-align: right; font-style: normal; color: var(--faint); background: #11141b; }
+.grid .head > b:first-child { background: #1b1f29; }
+.grid .cells > span { padding: 0 1ch; cursor: cell; }
+.grid .cells > .none { color: #4a5164; }
+.grid .cells > .other { color: #b9d7a0; background: rgb(150 210 120 / 9%); }
+.grid .cells:hover, .grid .cells.at { background: rgb(255 255 255 / 5%); }
+.grid .cells > [aria-selected=true] { box-shadow: inset 0 0 0 2px var(--gold); }
+.grid .cells input { width: 100%; height: 26px; padding: 0; border: 0; border-radius: 0; background: #000; font: inherit; }
+#right .means { flex: 1; min-height: 0; margin: 0; padding: 4px 16px 16px; overflow-y: auto; font-size: 13px; }
+#right .means dt { margin-top: 8px; padding: 0 4px; font-weight: 600; color: var(--gold); }
+#right .means dt.at { background: var(--press); border-radius: 5px; }
+#right .means dd { margin: 1px 4px 0; color: var(--soft); overflow-wrap: anywhere; }
+#right .word.broken { color: #ffb3a1; }
+#ask .pick.long { max-height: 52vh; }
+#ask .word + [type=search] { margin-top: 4px; }
+#ask .haks.pick.long button span { flex: 0 1 60%; text-align: right; }
+#ask .haks.pick.long button:disabled { opacity: 1; cursor: default; }
