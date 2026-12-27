@@ -47,6 +47,14 @@ make_person(who="a storm knight, level 8, who knows Ice Burst", area="Sanctum")
 
 Nobody in the knight's classes casts Ice Burst at that level, so the answer says they can use it twice a day as a special ability.
 
+What a people is known by comes along: say the horns, the tail, the wings or the beard once, with the race, and everybody of it has them.
+
+<div align="center">
+<img src="../../../../docs/images/races.webp" alt="Four peoples of one's own side by side before a throne: a green lizardfolk with a snout and a tail, a red emberkin with black ram horns and a forked tail, a pale skyborn with white wings, and a blue frost dwarf with a white braided beard. Below each stands the sentence that made its race" width="100%">
+</div>
+
+A player's character gets a tail and wings only from a script. Head and hair they choose themselves.
+
 ### 4. Change it later
 Say the whole sentence again under the same name. A spell may be told only what is new: `make_rule("8d6 and green", name="Ice Burst")`.
 

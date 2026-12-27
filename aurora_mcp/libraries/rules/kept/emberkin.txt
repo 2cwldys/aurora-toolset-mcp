@@ -1,0 +1,145 @@
+# A people with horns and a tail, and somebody of it who has them without a word more
+world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
+call: make_rule(what="a race of emberkin: dark red skin, black ram horns, a long forked tail, +2 charisma")
+call: make_person(who="an emberkin rogue woman called Vesra in black leather armor with a rapier")
+shows: bodies shelf.GIVERS, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
+accepted: after update 383, 2026-12-27, 8f65e056: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Written into my_things.hak.
+  - Made the race Emberkin: row 30 of racialtypes.2da, with the bodies of humans. Players find it when they make a character.
+  - Emberkin are kin of the humans, but a people of their own. They have dark red skin. They are known by black ram horns and a long forked tail.
+  - Racial Traits:
+  - - Ability Adjustments: +2 Charisma
+  - - Favored Class: Any
+  - - Quick To Master
+  - - Nobody said which race of the game it looks like, so it has the bodies of humans
+  - - Compared with the game's humans: abilities +2 in sum (theirs +0), 0 gifts more. a little stronger
+  - - Players choose the color of their skin themselves; "a emberkin smith" of make_person gets dark red skin
+  - - "a emberkin smith" of make_person has black ram horns and a long forked tail, too. A player chooses head and hair, and gets tail and wings only from a script: SetCreatureTailType, SetCreatureWingType
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+said 3
+  - Made 'Vesra', blueprint vesra: Emberkin woman, Rogue 3, True Neutral. Chosen or said: head 200; skin dark red; hair black; tail Tail, forked long skin 103 hair 23; faction Commoner; portrait hu_f_14_; sound set Human, Female, Middle-Age Commoner. Wears: Black Leather Armor, Rapier. Its tail is forked, in the color of its skin, the points in the color of its hair. It has ram horns, black, which made the new head 200.
+  - To place: make_person('Vesra', area=..., next_to=...).
+  - new item black_leather (Black Leather Armor): Leather 1 and 2, Cloth 1 and 2: 23 (black)
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  black_leather.uti
+    fields: BaseItem 16, Cloth1Color 23, Cloth2Color 23, Cost 10, Leather1Color 23, Leather2Color 23, LocalizedName "Black Leather Armor", Metal2Color 8, PaletteID 6, StackSize 1
+    ArmorPart: LBicep 4, LFArm 16, LFoot 4, LHand 1, LShin 8, LShoul 15, LThigh 4, Neck 1, Pelvis 8, RBicep 4, RFArm 16, RFoot 4, RHand 1, RShin 8, RShoul 15, RThigh 4, Torso 16
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
+    Mod_HakList: my_things
+  vesra.utc
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 12, ChallengeRating 2.00, Con 14, CurrentHitPoints 13, DecayTime 5000, Dex 16, Disarmable 1, FactionID 2, FirstName "Vesra", Gender 1, GoodEvil 50, HitPoints 13, Int 14, Interruptable 1, LawfulChaotic 50, MaxHitPoints 22, PaletteID 45, PerceptionRange 11, PortraitId 80, Race 30, SoundSetFile 149, StartingPackage 8, Str 12, Tail_New 491, WalkRate 7, Wis 8
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 103, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 8, ClassLevel 3
+    Equip_ItemList: black_leather, nw_wswrp001
+    FeatList: 3, 206, 258, 221, 345, 40, 195, 50, 42
+    SkillList: 2 is 2, 5 is 2, 7 is 2, 8 is 2, 9 is 2, 13 is 2, 14 is 2, 15 is 2, 17 is 2, 18 is 2, 19 is 2, 21 is 2, 22 is 2
+hak my_things
+  cls_feat_harper.2da: 90 rows
+    row 89, new: FeatLabel FE_Emberkin, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  cls_feat_rang.2da: 132 rows
+    row 131, new: FeatLabel FE_Emberkin, FeatIndex 1116, List 2, GrantedOnLevel -1, OnMenu 0
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL FavEn_Emberkin, FEAT "Favored Enemy: Emberkin", DESCRIPTION 6079, ICON ife_racehate, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 0, CRValue 0.5, MASTERFEAT 5, Constant FEAT_FAVORED_ENEMY_EMBERKIN, TOOLSCATEGORIES 6, PreReqEpic 0, ReqAction 1
+  pfh0_head200.dds: 512 x 256
+    | #611c1a #05080b #343335 #323033
+    | #661d1a #0c0e0f #262528 #242326
+    | #7a221d #17090a #201f22 #201f22
+    | #791f1a #6e1b17 #1a191c #1c1c1e
+  pfh0_head200.mdl: 914 triangles, 0.36 x 0.35 x 0.33 m
+    pictures: pfh0_head200 914 triangles
+    besides: 1 loose parts
+  pfh2_head200.dds: 512 x 256
+    | #611c1a #05080b #343335 #323033
+    | #661d1a #0c0e0f #262528 #242326
+    | #7a221d #17090a #201f22 #201f22
+    | #791f1a #6e1b17 #1a191c #1c1c1e
+  pfh2_head200.mdl: 914 triangles, 0.37 x 0.37 x 0.35 m
+    pictures: pfh2_head200 914 triangles
+    besides: 1 loose parts
+  portraits.2da: 16001 rows
+    row 1318, changed: BaseResRef villager1_, Sex 0, Race 30, Plot 0
+    row 1319, changed: BaseResRef hu_m_01_, Sex 0, Race 30, Plot 0
+    row 1320, changed: BaseResRef hu_m_02_, Sex 0, Race 30, Plot 0
+    row 1321, changed: BaseResRef hu_m_03_, Sex 0, Race 30, Plot 0
+    row 1322, changed: BaseResRef hu_m_04_, Sex 0, Race 30, Plot 0
+    row 1323, changed: BaseResRef hu_m_05_, Sex 0, Race 30, Plot 0
+    row 1324, changed: BaseResRef hu_m_06_, Sex 0, Race 30, Plot 0
+    row 1325, changed: BaseResRef hu_m_07_, Sex 0, Race 30, Plot 0
+    row 1326, changed: BaseResRef hu_f_01_, Sex 1, Race 30, Plot 0
+    row 1327, changed: BaseResRef hu_f_02_, Sex 1, Race 30, Plot 0
+    row 1328, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
+    row 1329, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
+    row 1330, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
+    row 1331, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
+    row 1332, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
+    row 1333, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
+  race_feat_emberk.2da: 1 rows, a new table, 1 of them as in race_feat_human.2da
+  racialtypes.2da: 31 rows
+    row 30, new
+      fields: Label Emberkin, Abrev Em, Name "Emberkin", ConverName "Emberkin", ConverNameLower "emberkin", Description "Emberkin are kin of the humans, but a pe ...", Appearance 6, StrAdjust 0, DexAdjust 0, IntAdjust 0, ChaAdjust 2, WisAdjust 0, ConAdjust 0, Endurance 30, FeatsTable RACE_FEAT_EMBERK, Biography "Emberkin rarely tell strangers where the ...", PlayerRace 1, Constant RACIAL_TYPE_EMBERKIN, AGE 18, ToolsetDefaultClass 4, CRModifier 1, ExtraFeatsAtFirstLevel 1, ExtraSkillPointsPerLevel 1, FirstLevelSkillPointsMultiplier 4, AbilitiesPointBuyNumber 30, NormalFeatEveryNthLevel 3, NumberNormalFeatsEveryNthLevel 1, SkillPointModifierAbility INT, FavoredEnemyFeat 1116
+      Name: Plural "Emberkin", GenTableA human
+  tailmodel.2da: 5050 rows
+    row 491, changed: LABEL "Tail, forked long skin 103 hair 23", MODEL tl_forke_566t
+  tl_forke_566t.mdl: 570 triangles, 0.24 x 0.81 x 0.76 m, moves like tw_forkednkz5
+    pictures: null 56 triangles, tl_forke_566ta 370 triangles, tl_forke_566tb 144 triangles
+    besides: 2 skins
+  tl_forke_566ta.dds: 128 x 512
+    | #771c1a #6a1016 #6b1116 #771c1a
+    | #7d231e #711618 #701517 #7d221e
+    | #7f2620 #731818 #741918 #812721
+    | #812721 #751a19 #721718 #812721
+  tl_forke_566tb.dds: 64 x 128
+    | #1d2d3d #0f1c28 #0e1a26 #203042
+    | #192837 #0d1924 #0e1924 #1b2a3a
+    | #13212e #08131b #09131b #192736
+    | #0e1922 #040c10 #060f14 #0f1c28
+  tw_forkednkz5.mdl: 56 triangles, 0.09 x 0.65 x 0.72 m
+    pictures: null 56 triangles
+    movements of 0.03 s: deadbck, deadfnt, disappearlp
+    movements of 0.27 s: damageb, damagel, damager, damages
+    movements of 0.33 s: custom6lp, kdbckdmg, kdfntdmg, mount1lp
+    movements of 0.50 s: castarea, castout, castpoint, castself, castup, cturnr, cwalkb, cwalkf, cwalkl, cwalkr, getlow, getmid, pauseturn, pausewalkl, pausewalkr, salute
+    movements of 0.67 s: drwleft, drwright, runfl, runfr, spasm
+    movements of 0.80 s: run, run_bowl, run_shieldl, run_swordl, run_swordr
+    movements of 1.00 s: 1hcloseh, 1hclosel, 1hparryl, 1hparryr, 1hreach, 1hreadyl, 1hreadyr, 1hslashl, 1hslasho, 1hslashr, 1hstab, 2hcloseh, 2hclosel, 2hparryl, 2hparryr, 2hreach, 2hreadyl, 2hreadyr, 2hslashl, 2hslasho, 2hslashr, 2hstab, 2wcloseh, 2wclosel, 2wparryl, 2wparryr, 2wreach, 2wreadyl, 2wreadyr, 2wslashl, 2wslasho, 2wslashr, 2wstab, bowrdy, bowshot, castarealp, castoutlp, castpointlp, castselflp, castuplp, conjure1, conjure2, custom3end, custom3start, dodgelr, dodges, gustandb, gustandf, gutokdb, gutokdf, kdbck, kdbckdie, kdbckps, kdfnt, kdfntdie, kdfntps, nwcloseh, nwclosel, nwkickl, nwkickr, nwkicks, nwreach, nwreadyl, nwreadyr, nwslashl, nwslasho, nwslashr, nwstab, pausewalkfl, pausewalkfr, plcloseh, plclosel, plparryl, plparryr, plreach, plreadyl, plreadyr, plslashl, plslasho, plslashr, plstab, shieldl, throwr, walk, walk_bowl, walk_shieldl, walk_swordl, walk_swordr, walkdead, walkinj, xbowr, xbowrdy, xbowshot
+    movements of 1.17 s: sitdown
+    movements of 1.47 s: victoryth
+    movements of 1.50 s: drink, sitcross
+    movements of 1.67 s: getlowlp, getmidlp
+    movements of 1.73 s: victoryfr
+    movements of 1.97 s: sitcrossps
+    movements of 2.00 s: appear, bow, custom3lp, custom4end, custom4lp, disappear, greeting, hturnl, hturnr, kneel, listen, meditate, mount1start, pause1, pause2, pausesh, plpause1, read, sit, steal, tlklaugh, tlknorm, tlkplead, torchl
+    movements of 2.33 s: victorymg
+    movements of 2.67 s: custom4start, tlkforce
+    movements of 2.83 s: pausetrd
+    movements of 3.00 s: lookfar, taunt
+    movements of 3.10 s: whirlwind
+    movements of 4.00 s: pausebrd, pausepsn
+    movements of 7.00 s: worship
+texts my_things.tlk
+  my_things.tlk: 8 texts
+    1: "Favored Enemy: Emberkin"
+    2: "Emberkin"
+    3: "Emberkin"
+    4: "emberkin"
+    5: "Emberkin"
+    6: "Emberkin are kin of the humans, but a people of their own. They have dark red skin. They are known by black ram horns and a long forked tail.\n\nRacial Traits:\n- Ability Adjustments: +2 Charisma\n- Favored Class: Any\n- Quick To Master"
+    7: "Emberkin rarely tell strangers where they come from."

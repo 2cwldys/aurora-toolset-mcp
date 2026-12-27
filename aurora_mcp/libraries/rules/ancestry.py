@@ -16,6 +16,7 @@ from rulebench import label, short_code, table_of
 from ruleparts import ADJECTIVE, LIKE, NATURE, SIZES
 
 SKIN = r"(?:with |have |has |of |their |its )*(?P<tone>[a-z][a-z -]*?(?:ish)?)[ -](?:skin(?:ned)?|colou?red)"
+GROWS = r"(?:with |have |has |and |of |their |its )*(?P<what>(?:(?!(?:with|have|has|and|no) )[a-z][a-z'-]* ){0,6}(?:horns?|antlers|tails?|wings|beards?|braids?|mane|hair))(?= *(?:[,;.]|and |with |$))"  # what a people is known by
 
 
 def is_race(text):
@@ -65,6 +66,8 @@ def the_race(bench, text, title=""):
         raise ValueError("The abilities of a race go from -12 to +12. Nothing was made.")
     tone = words.take(SKIN)
     skin = tone["tone"].strip() if tone else ""
+    grown_on = [] if own_shape else [hit["what"].strip() for hit in words.every(GROWS)]  # a body of its own has them already
+    known_by = one_line(grown_on)
     # its favored class, points and feats
     favored, number = base["Favored"], {row["Label"].replace("_", " "): n for n, row in enumerate(rules.rows("classes")) if row.get("PlayerClass") == "1" and row.get("Label")}
     everybody = {**{n.lower(): v for n, v in number.items()}, **{rules.name(v).lower(): v for v in number.values()}}
@@ -130,7 +133,7 @@ def the_race(bench, text, title=""):
     kin = {"Dwarf": r"dwarf", "Elf": r"elf"}.get(kind)
     adjective = re.sub(rf"(?i)\b{kin}$", word, title) if kin else title
     traits = [rules.feat(n) if n < len(rules.rows("feat")) and rules.rows("feat")[n].get("FEAT") else "" for n in given + [n for n, _ in feats]] + [p.title for p in powers]
-    about = "\n".join([(f"{plural} are a people of their own, {own_shape.shown}." if own_shape else f"{plural} are kin of the {many_of(ADJECTIVE[kind][1])}, but a people of their own.") + (f" They have {skin} skin." if skin else ""), "", "Racial Traits:",
+    about = "\n".join([(f"{plural} are a people of their own, {own_shape.shown}." if own_shape else f"{plural} are kin of the {many_of(ADJECTIVE[kind][1])}, but a people of their own.") + (f" They have {skin} skin." if skin else "") + (f" They are known by {known_by}." if grown_on else ""), "", "Racial Traits:",
                        "- Ability Adjustments: " + (", ".join(f"{by:+d} {next(k for k, v in ABILITIES.items() if v == a).title()}" for a, by in say.items() if by) or "none"),
                        f"- Favored Class: {rules.name(int(favored)) if favored is not None else 'Any'}", *(f"- {trait}" for trait in dict.fromkeys(filter(None, traits))),
                        *([f"- {extra['ExtraFeatsAtFirstLevel']} additional feat at first level"] if "ExtraFeatsAtFirstLevel" in extra else []), *([f"- {extra['ExtraSkillPointsPerLevel']} additional skill points at each level"] if "ExtraSkillPointsPerLevel" in extra else [])])
@@ -162,11 +165,18 @@ def the_race(bench, text, title=""):
                  + ("STRONGER than any race of the game: take something away, or start it a level lower" if worth > 3 else "a little stronger" if worth > 1 else "about as strong"))
     if skin:
         notes.append(f"Players choose the color of their skin themselves; \"a {title.lower()} smith\" of make_person gets {skin} skin")
+    if grown_on:
+        notes.append(f"\"a {title.lower()} smith\" of make_person has {known_by}, too. A player chooses head and hair, and gets tail and wings only from a script: SetCreatureTailType, SetCreatureWingType")
     bodies = own_shape.title if own_shape else f"a body of its own (models with the letter {letter})" if own_body else f"the bodies of {many_of(ADJECTIVE[kind][1])}"
     said = [f"{'Made' if fresh else 'Changed'} the race {title}: row {row} of racialtypes.2da, with {bodies}. Players find it when they make a character.", about, *(f"  {p.title}: {p.says}" for p in powers), *(f"- {note}" for note in notes)]
     facts = [["Abilities", ", ".join(f"{a} {by:+d}" for a, by in say.items() if by) or "none"], ["Body", own_shape.title.removeprefix("the body of ") if own_shape else ADJECTIVE[kind][1]], ["Favored class", rules.name(int(favored)) if favored is not None else "any"], ["Gifts", str(len(mine))]]
-    look = f"{'an' if kind == 'Elf' else 'a'} {ADJECTIVE[kind][1]}" + (f" with {skin} skin" if skin else "") + (f", {own_shape.shown}, undressed" if own_shape else "")  # its body is what is new
+    look = f"{'an' if kind == 'Elf' else 'a'} {ADJECTIVE[kind][1]}" + (f" with {skin} skin" if skin else "") + (f", {known_by}" if grown_on else "") + (f", {own_shape.shown}, undressed" if own_shape else "")  # its body is what is new
     return spellbook.Made(title, row, bench.files | bench.fx.written(), bench.scripts, [], facts, about, "\n".join(said), None, "race"), look
+
+
+def one_line(some):
+    """["horns", "a tail"] -> "horns and a tail" """
+    return ", ".join(some[:-1]) + " and " * (len(some) > 1) + some[-1] if some else ""
 
 
 def look_changed(bench, race, more=None, **changes):
@@ -205,7 +215,7 @@ def body_of(rules, race):
 
 
 def own_races(haks=()):
-    """{name in small letters: (row, the race of the game whose body it has, its skin)} of races that aren't the game's"""
+    """{name in small letters: (row, the race of the game whose body it has, its skin, what else it is known by)} of races that aren't the game's"""
     rules, out = Rules(haks), {}
     try:
         races = rules.rows("racialtypes")
@@ -214,16 +224,24 @@ def own_races(haks=()):
     for n, row in enumerate(races):
         if n >= 30 and row.get("PlayerRace") == "1" and str(row.get("Name")).isdigit():
             about = palette.text_of(int(row["Description"] or 0))
-            tone = re.search(r"They have ([\w -]+) skin\.", about)
+            tone, more = re.search(r"They have ([\w -]+) skin\.", about), re.search(r"They are known by ([\w ,'-]+)\.", about)
             like = [r for r in rules.rows("racialtypes")[:7] if r.get("Label") in ADJECTIVE and body_of(rules, r) == body_of(rules, row)]
             body = next((r["Label"] for r in like if r.get("Appearance") == row.get("Appearance")), "Human" if not like or any(r["Label"] == "Human" for r in like) else like[0]["Label"])
-            out[palette.text_of(int(row["Name"])).lower()] = n, ADJECTIVE[body][1], tone[1] if tone else ""
+            out[palette.text_of(int(row["Name"])).lower()] = n, ADJECTIVE[body][1], tone[1] if tone else "", more[1] if more else ""
     return out
+
+
+def known_in(line, haks=()):
+    """"a emberkin smith" -> "a emberkin smith, black ram horns, a forked tail": what grows on everybody of that people, unless the line says something else of it"""
+    for name, (*_, more) in sorted(own_races(haks).items(), key=lambda one: -len(one[0])):
+        if name and re.search(rf"(?i)(?<!\w){re.escape(name)}(?!\w)", line):
+            return line + "".join(f", {one}" for one in re.split(r", | and ", more) if one and not re.search(rf"\b{one.split()[-1].rstrip('s')}s?\b", line.lower()))
+    return line
 
 
 def meant_in(line, haks=()):
     """"a frost dwarf smith" -> ("a dwarf smith, with bluish skin", the row of the race) or (line, None)"""
-    for name, (row, body, skin) in sorted(own_races(haks).items(), key=lambda one: -len(one[0])):
+    for name, (row, body, skin, _) in sorted(own_races(haks).items(), key=lambda one: -len(one[0])):
         if name and (hit := re.search(rf"(?i)(?<!\w){re.escape(name)}(?!\w)", line)):
             return line[:hit.start()] + body + line[hit.end():] + (f", {skin} skin" if skin and "skin" not in line.lower() else ""), row
     return line, None

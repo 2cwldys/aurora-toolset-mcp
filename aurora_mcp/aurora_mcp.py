@@ -3962,6 +3962,8 @@ def gifts_in(lines, haks):
     for line in lines:
         some, (line, marks) = [], dialogs.apart(line)
         for giver in shelf.GIVERS:
+            line = giver.means(line, haks) if giver.means else line
+        for giver in shelf.GIVERS:
             line, gift = giver.heard(line, haks)
             some.append(gift)
         left.append(f"{line} {marks}" if marks else line)

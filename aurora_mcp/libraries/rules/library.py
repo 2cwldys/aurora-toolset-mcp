@@ -129,4 +129,4 @@ def give(fields, gift, files, haks, title):
 
 
 switcher.SHOWS.extend([spelllist.KIND, *rulelist.KINDS])
-shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))
+shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else "", means=ancestry.known_in))
