@@ -365,6 +365,16 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 
 </details>
 
+### Or change it with your own hands
+
+<img src="docs/images/toolset_guard.webp" alt="The window of our own toolset. At the left everything in the module as a tree. In the middle a village in 3D, where a guard stands in a ring of light. At the right the guard's settings. Above: Undo, Redo, Check and Hand over" width="100%">
+
+**`toolset.cmd`** opens a toolset of our own.<br>
+Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
+It has undo, a check, and hands your module over when you are done.<br>
+It needs the game and nothing else: no Aurora toolset, and no agent.<br>
+It is the first part. Placing with the mouse and painting the ground come next. [What it can do today](aurora_mcp/study/toolset.md)
+
 ### Watch it being built
 
 <img src="docs/images/live.gif" alt="The preview page follows the building: a nobleman and two guards appear in a king's dining hall, each in a light, and the camera turns towards them" width="100%">
