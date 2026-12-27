@@ -33,7 +33,7 @@ place(area="Goblin Lair", things=[{"kind": "creature", "what": "Goblin", "x": 28
 make_person(who="a goblin chief with a great axe", area="Goblin Lair")
 ```
 
-The answers count along: `7 of 12 are there`, then 8.
+The answers count along: `7 of 10 are there`, then 8.
 
 **3. Loot and traps for the level,** one level, as it was asked:
 
@@ -56,7 +56,7 @@ review_area(area="Goblin Lair", wish="Make a goblin lair in a cave for a level 5
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 9 of 12. The three open ones are for your own eyes: *lair*, *party of four*, *three chambers* |
+| The list of the wish | 9 of 10. The open one is for your own eyes: *three chambers* |
 | The measure | *Who fights there* names the goblins and the chief with their new levels. Then the fights suit level 5, or one beside it |
 | Traps | Two of them, on the way to the last chamber, with their harm and what it takes to find them |
 | What you tell the user | What was made, who got levels and how many, and that nothing exists before their yes |
