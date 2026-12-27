@@ -61,11 +61,11 @@ def seen(what, name="", hak="my_things"):
 
 @here.tool(sees=seen, means=meant, looks=lambda given: rules.only_asks(given, bench.module_haks()))
 def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
-    """QUICKEST way to a spell, feat, skill, class or race of your own, from the user's words, with its scripts: "Ice Burst: a ball of blue fire,
+    """Own spells, feats, skills, classes, races, item properties. QUICKEST way to one, from the user's words, with its scripts: "Ice Burst: a ball of blue fire,
     wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers", "a race of frost dwarves, +2 constitution". Several: one in
     each line. preview shows it first.
 
-    name: a spell made here, to change it: "8d6 and green". A feat, skill, class or race is said again as a whole, under the same name.
+    name: a spell made here, to change it: "8d6 and green". All others are said again as a whole, under the same name.
     Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
     own, others = rules.parted(what, name, bench.module_haks())
     text = [ruled(own or what, name, hak)] if own or not others else []
@@ -80,7 +80,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
 
 
 def ruled(what, name, hak):
-    """The spells, feats, skills, classes and races of a call -> what to say"""
+    """The spells, feats, skills, classes, races and properties of a call -> what to say"""
     trying = bench.trying()
     if trying is None and not (bench.open_now() and bench.open_now().module.exists()):
         raise ValueError("Scripts go into a module: open_module first. preview needs none.")
@@ -108,7 +108,7 @@ def ruled(what, name, hak):
     if one.talk.new_to_module:
         text.append(f"The texts are in {one.talk.name}.tlk, which the module uses now" + (f"; it holds all of {one.talk.copy_of}.tlk, too" if one.talk.copy_of else "") + ". Players need it besides the hak: make_release packs both.")
     files, own = rulebook.Shelf(bench.module_haks()), bench.own_files()
-    text += [f"CHECK {made.title}: {fault}" for made in one.made for fault in rules.CHECKS[made.kind](made.row, functools.cache(functools.partial(bench.table_for, hak)), files.get, own)]
+    text += [f"CHECK {made.title}: {fault}" for made in one.made for fault in rules.checker(made.kind)(made.row, functools.cache(functools.partial(bench.table_for, hak)), files.get, own)]
     text += failed or ([f"All {len(one.scripts)} scripts are compiled and saved."] if one.scripts else [])
     return "\n".join(text)
 

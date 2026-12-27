@@ -77,19 +77,20 @@ IDLE = {*spellbook.IDLE, *("skill skills learn learns know knows known train tra
                            "only just also too well somebody someone people character characters add invent create special another it's its how who what").split()}
 
 
-def called(text, title=""):
-    """(its name, the rest) of "a skill called Herbalism that ...", "Sailing: a skill ...", "a new skill Sailing", "new skill: Cooking, for ..." """
+def called(text, title="", what="skill", before="an?|the|my|our|new|own|custom", such="a skill called Herbalism, for druids and rangers, based on wisdom"):
+    """(its name, the rest) of "a skill called Herbalism that ...", "Sailing: a skill ...", "a new skill Sailing", "new skill: Cooking, for ...". what: the pattern of another thing that is called like that, before: of the words that
+    may stand before it, such: an example of one"""
     first, rest = name_in(text)
-    if first and re.fullmatch(r"(?i)(?:(?:an?|the|my|our|new|own|custom)\s+)*skill", first):
+    if first and re.fullmatch(rf"(?i)(?:(?:{before})\s+)*{what}", first):
         first = ""
     elif first:
         return title or capital(first), rest
-    if hit := re.search(r"(?i:\bskill\b\s*:?\s*(?:(?:of|called|named)\s+)?)([A-Z][\w']*(?:[ -](?:of |the |and )*[A-Z][\w']*)*)", text) or re.search(
-            r"(?i)\bskill\b\s*:?\s*(?:called|named|of)\s+([a-z][\w' -]{1,30}?)(?=\s*(?:[,;:.]|\b(?:that|which|for|based|with|who|only|everybody|everyone|all)\b|$))", text) or re.match(
-            r"(?i)\s*(?:(?:make|add|invent|create|give)\s+(?:me\s+)?)?([a-z][\w' -]{1,30}?),\s*an?\s+(?:\w+\s+)?skill\b", text):
+    if hit := re.search(rf"(?i:\b{what}\b\s*:?\s*(?:(?:of|called|named)\s+)?)([A-Z][\w']*(?:[ -](?:of |the |and )*[A-Z][\w']*)*)", text) or re.search(
+            rf"(?i)\b{what}\b\s*:?\s*(?:called|named|of)\s+([a-z][\w' -]{{1,30}}?)(?=\s*(?:[,;:.]|\b(?:that|which|for|based|with|who|only|everybody|everyone|all)\b|$))", text) or re.match(
+            rf"(?i)\s*(?:(?:make|add|invent|create|give)\s+(?:me\s+)?)?([a-z][\w' -]{{1,30}}?),\s*an?\s+(?:\w+\s+){{0,2}}{what}\b", text):
         return title or capital(hit[1]), f"{text[:hit.start(1)]} , {text[hit.end(1):]}"
     if not title:
-        raise ValueError(f'"{text}": how shall the skill be called? Such as "a skill called Herbalism, for druids and rangers, based on wisdom". Nothing was made.')
+        raise ValueError(f'"{text}": what is its name? Such as "{such}". Nothing was made.')
     return title, text
 
 

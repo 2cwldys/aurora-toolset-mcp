@@ -644,13 +644,13 @@ def balanced(one, base, cells, rules, powers, own_choice, choice):
 
 
 def steps_of(sentence):
-    """A feat in several steps -> the sentence of each: "+1/+2/+3 armor", "2d6/4d6/6d6 fire damage", "2d6 fire damage, in 3 steps" """
+    """A feat or a property in several steps -> the sentence of each: "+1/+2/+3 armor", "2d6/4d6/6d6 fire damage", "2d6 fire damage, in 3 steps" """
     row = r"[+-]?\d+(?:d\d+)?(?:\s?/\s?[+-]?\d+(?:d\d+)?)+(?!\s*(?:a )?day)"
     told = re.search(r"[,;]?\s*(?:with|in|has|of)?\s*(\d+|two|three|four|five) (?:steps?|ranks?|stages?|tiers?|levels?)(?! of)\b", sentence, re.I)
     rows = [[n.strip() for n in hit[0].split("/")] for hit in re.finditer(row, sentence) if not re.search(r"reduction (?:of )?$", sentence[:hit.start()]) and hit[0] != "1/2"]
     many = max(map(len, rows), default=0) or (TIMES.get(told[1].lower()) or int(told[1]) if told else 1)
     if many > 10:
-        raise ValueError("A feat has at most 10 steps. Nothing was made.")
+        raise ValueError("That are more than 10 steps, and 10 are the most. Nothing was made.")
     if told and many > 1:
         sentence = sentence[:told.start()] + sentence[told.end():]
     if rows:
@@ -658,6 +658,15 @@ def steps_of(sentence):
     # without a row of numbers each step is as much more as the first
     more = lambda k: re.sub(r"([+-])(\d+)|(\d+)(?=d\d)", lambda hit: f"{hit[1] or ''}{int(hit[2] or hit[3]) * (k + 1)}", sentence)
     return [more(k) for k in range(many)]
+
+
+def options_in(words):
+    """Takes out "a choice of fire, cold or acid" -> ["fire", "cold", "acid"], and {of} stands in its place. [""] if there is none"""
+    options = [""]
+    if hit := words.take(r"(?:with )?(?:a |the |your |one's |their )?(?:own )?(?:choice|choose|chosen|choosing) (?:of |between |from |among )?((?:[a-z ]+?)(?:\s*(?:,|\bor\b|\band\b)\s*(?:or |and )?(?!(?:once|twice|thrice|one|two|three|four|five|at|an?|per|with|for|only|needs?|every|in|reflex|will|fort\w*|it)\b)[a-z]+)+)"):
+        options = [one for one in re.split(r"\s*(?:,|\bor\b|\band\b)\s*", hit[1]) if one]
+        words.text = words.text[:hit.start()] + " {of} " + words.text[hit.start() + 1:]
+    return options
 
 
 def the_feat(bench, text, title=""):
@@ -687,10 +696,7 @@ def the_feat(bench, text, title=""):
     if 0 < needs["from"] <= 20:
         notes.append(f"The game can't ask for level {needs['from']} of a character, only for the level of one class, an attack bonus or ranks of a skill: \"needs fighter {needs['from']}\"")
     # a choice, and steps
-    options = [""]
-    if hit := words.take(r"(?:with )?(?:a |the |your |one's |their )?(?:own )?(?:choice|choose|chosen|choosing) (?:of |between |from |among )?((?:[a-z ]+?)(?:\s*(?:,|\bor\b|\band\b)\s*(?:or |and )?(?!(?:once|twice|thrice|one|two|three|four|five|at|an?|per|with|for|only|needs?|every|in|reflex|will|fort\w*|it)\b)[a-z]+)+)"):
-        options = [one for one in re.split(r"\s*(?:,|\bor\b|\band\b)\s*", hit[1]) if one]
-        words.text = words.text[:hit.start()] + " {of} " + words.text[hit.start() + 1:]
+    options = options_in(words)
     count, sentence = len(bench.tables("feat").rows), re.sub(r"\s+,", ",", words.text).strip(" ,")
     cells, powers, spells, master = feat_cells(needs), [], [], None
     whole = title or capital(spellbook.titled(spellbook.understood(sentence.replace("{of}", options[0]), haks=bench.haks, creatures=bench.creatures, sounds=bench.sounds)))
