@@ -344,6 +344,8 @@ def choices(name, session, haks):
     files, haks = session.check.files() if session else {}, tuple(haks)
     if name.startswith("colors of ") and (layer := name.removeprefix("colors of ")) in colors.LAYERS:
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
+    if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

@@ -62,6 +62,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
+| `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
@@ -192,6 +193,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_pieces.py` | What was put into an area is taken away and copied, by each program and without one |
 | `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
 | `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |

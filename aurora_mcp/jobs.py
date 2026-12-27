@@ -31,6 +31,7 @@ import modeltext
 import moods
 import ontop
 import palette
+import pieces
 import placed
 import popups
 import progress
@@ -2266,7 +2267,25 @@ class Jobs:
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
-            kind, _, entry = self.one_of(area, tag)
+            kind, listed_in, entry = self.one_of(area, tag)
+            if gone := next((name for name in values if plain(name) in pieces.GONE), None):
+                if len(values) > 1 or wears or str(values[gone]).lower() not in ("true", "yes", "1"):
+                    raise ValueError(f'{{"{gone}": true}} takes it away, and stands alone. Nothing was changed.')
+                done = pieces.taken_away(self, area, kind, listed_in, entry, creatures.called(entry) or str(entry.get("Tag", "")))
+                self.saved()
+                return done
+            if like := next((name for name in values if plain(name) in pieces.LIKE), None):
+                before = dict(self.drv.check.files())
+                done, to, n = pieces.another(self, area, kind, listed_in, entry, creatures.called(entry) or str(entry.get("Tag", "")), values[like])
+                rest = {name: value for name, value in values.items() if name != like}
+                if rest or wears:
+                    try:
+                        return done + self.properties(f"{to} > {kind}/{n}", rest, wears)
+                    except Exception:  # half a step is none: a setting was refused, and the other one doesn't stay behind
+                        self.while_closed({name: before[name] for name in (f"{to}.git", f"{to}.gic") if name in before})
+                        raise
+                self.saved()
+                return done
             counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             exact = {name.strip().lower(): value for name, value in values.items() if kind not in self.unmoved and name.strip().lower() in (*SPOT, "next to", "tilt")}
             values = {name: value for name, value in values.items() if name.strip().lower() not in exact}

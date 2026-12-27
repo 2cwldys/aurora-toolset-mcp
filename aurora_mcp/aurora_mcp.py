@@ -341,7 +341,7 @@ def one_step(name, given, call):
 
 def read_anew(drop=False):
     """Before each step: what the window of our own toolset has changed in this module since the last one, or what an agent has, if this is the server of that window -> what to say about it"""
-    if not (words := getattr(session, "catch_up", lambda drop: [])(drop)):
+    if not isinstance(session, byfiles.Open) or not (words := session.catch_up(drop)):
         return ""
     who = "An agent has" if os.environ.get("AURORA_HAND") == "1" else "In their own toolset the user has meanwhile"
     return f"\n({who} changed this module: {'; '.join(words)[:600]}. It is in here now, and back_to=\"undo\" takes back that, too.)"
@@ -356,7 +356,7 @@ def in_whole(attempt):
             answer = attempt()
         except Exception as err:
             wrong = err
-        if hasattr(session, "catch_up") and not isinstance(session, rehearsal.OnStage) and not session.nothing_to_save():
+        if isinstance(session, byfiles.Open) and not session.nothing_to_save():
             if not wrong:
                 session.save_often()
             if session.elsewhere() and session.others():
@@ -371,7 +371,7 @@ def in_whole(attempt):
                                 "and all of theirs is. Do it once more.")
         if wrong:
             raise wrong
-        if session and session is one and getattr(session, "saves", 0) != had and os.environ.get("AURORA_HAND") != "1":
+        if isinstance(session, byfiles.Open) and session is one and session.saves != had and os.environ.get("AURORA_HAND") != "1":
             page.window.asked("written", module=session.module.stem.removesuffix("_agent"))  # so it is seen there at once
         return answer
 
@@ -1711,7 +1711,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
     {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
-    {"Z": 0.9} lifts a placed object to that height in meters.
+    {"Z": 0.9} lifts a placed object to that height in meters. {"Remove": true} takes it away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
     Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""

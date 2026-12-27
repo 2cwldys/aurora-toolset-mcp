@@ -1171,6 +1171,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
+  by the same way. Test: `test_pieces.Pieces.test_the_creatures_of_an_encounter_come_along`
 - **"Two fishermen next to the stream": nothing is called stream, or they stand in it up to the shins** (`jobs.shore`, `walk.wet`): a lake is land of its own kind, but a stream lies across the land from tile to tile,
   and nobody looked there. One can wade through it, so its ground was like any other. And the walk map can't tell where the water ends: at the edge it says "dirt", a hand under the water that one sees. What one
   sees of the water in the tile's model decides now, and dry ground nearby goes first.
