@@ -27,7 +27,9 @@ async function settled() {
   await pause(40);
   for (let n = 0; n < 180 && loading; n += 1) await pause(50);
 }
-const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+let spoken = Promise.resolve(); // what the user says and clicks goes out one after the other: two at once came in the wrong order on a busy computer
+const send = (place, what, id = scene?.id ?? '') => (place === 'said' ? spoken = spoken.then(() => deliver(place, what, id)) : deliver(place, what, id));
+const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
 /** act: [the words of a button, what it does] */
