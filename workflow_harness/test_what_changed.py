@@ -89,6 +89,14 @@ class Choosing(unittest.TestCase):
         nobody = text.replace("# covers: docs *.md aurora_mcp/study", "# covers: docs")
         self.assertEqual(self.runs(nobody, "aurora_mcp/study/previewer.md"), "code docs secrets silent")  # no other job reads it either: then all of them run, for somebody has to
 
+    def test_github_has_time_to_hand_out_the_files(self):
+        """That takes four seconds, and twice in a day it took six minutes: a job of main was cut off after five, before any line of ours had run, and the badge said failing"""
+        for path in sorted((what_changed.ROOT / what_changed.WORKFLOWS).glob("*.yml")):
+            text = path.read_text("utf-8")
+            with self.subTest(path.name):
+                self.assertEqual(len(re.findall(r"(?m)^    timeout-minutes: ", text)), len(re.findall(r"(?m)^    runs-on: ", text)))
+                self.assertEqual([most for most in re.findall(r"(?m)^    timeout-minutes: (\d+)", text) if int(most) < 15], [])
+
     def test_a_trial_is_compared_with_main(self):
         """A push to try/next was compared with the trial before it, and wanted a reason for what main never had"""
         text = (what_changed.ROOT / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8")

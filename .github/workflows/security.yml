@@ -31,7 +31,7 @@ jobs:
     # covers: everything
     name: A second pair of eyes (gitleaks)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read

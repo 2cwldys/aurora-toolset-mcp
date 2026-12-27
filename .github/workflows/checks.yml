@@ -20,7 +20,7 @@ jobs:
   changed:
     name: What changed
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -43,7 +43,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'rule')
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       answer: ${{ steps.look.outputs.answer }}
       page: ${{ steps.look.outputs.page }}
@@ -98,7 +98,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'old')
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       answer: ${{ steps.look.outputs.answer }}
       page: ${{ steps.look.outputs.page }}
@@ -155,7 +155,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'frame')
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -173,7 +173,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'docs')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -196,7 +196,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'scripts')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -215,7 +215,7 @@ jobs:
     # covers: everything
     name: Patch notes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -229,7 +229,7 @@ jobs:
     # covers: everything
     name: Secret scan
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -245,7 +245,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'tilesets')
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: nwntilemaker
@@ -303,7 +303,7 @@ jobs:
     needs: [changed, rule, speed, old]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:

@@ -2462,6 +2462,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Main was red, and not a line of ours had run** (`.github/workflows`): GitHub took more than five minutes to hand out the files, which takes four seconds else, and the smallest job was cut off
+  after five. All that waits for it was skipped then. No job has less than 15 minutes now: a limit is there for what never ends, not for what is slow once. Test:
+  `test_github_has_time_to_hand_out_the_files`.
 - **Three browsers drew rooms side by side on one small computer** (`workflow_harness/harness.py: run_all`): GitHub's have no graphics card, so each of them wants the whole processor. A file that
   takes two minutes alone took eleven, and other tests never got an answer. One at a time draws there now, and they are spread over the computers first. Test:
   `test_one_browser_at_a_time_draws_on_a_computer_of_github`.
