@@ -540,6 +540,15 @@ def choose(land):
     worn = {spot: look[0] for spot, look in land.looks.items() if spot not in land.wear}
     for spot, what in sorted(land.wear.items()):
         numbers = {n for n, _ in land.set.shapes.get(shape(land.corners_of(*spot), land.edges_of(*spot)), ())}
+        now = land.looks.get(spot, (None,))[0]
+        if what == "another":  # one after the other, as Shift and a right click do it in Aurora's toolset
+            order = sorted(numbers)
+            after = [n for n in order if now is not None and n > now] or order
+            if after[:1] in ([], [now]):
+                without[what].append(spot)
+            else:
+                out[spot], worn[spot] = {after[0]}, after[0]
+            continue
         fits = numbers if what == "varied" else matching(land.set, numbers, what)
         if not fits:
             without[what].append(spot)
@@ -550,7 +559,6 @@ def choose(land):
                 near[worn.get((spot[0] + dx, spot[1] + dy))] += 20 if abs(dx) + abs(dy) == 1 else 1
         least = min(near[n] for n in fits)
         best = sorted(n for n in fits if near[n] == least)
-        now = land.looks.get(spot, (None,))[0]
         pick = now if now in best else best[(spot[0] * 7 + spot[1] * 13) % len(best)]
         out[spot], worn[spot] = {pick}, pick
     return out, dict(without)

@@ -2307,6 +2307,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A page must never look up by name a part that it makes itself later.** Printing a script asked for the sheet as `$('paper')`, and test_toolset.py takes each such name for a button that index.html
+  forgot. Keep what you make in a field of its own, and look first whether that field's name is taken: `this.sheet` was the editor itself.
 - **"new_area(inside_of=...) builds what is behind", said to somebody who had only pressed Copy** (`toolset/page/desk.js`): the engine's answer is written for an agent, and only some tools went
   through `heard`, which leaves the next steps of an agent out. An answer that tells of doors that lead nowhere goes through it now, whichever tool gave it. A new button is looked at once with its
   message still on the screen. Test: test_whole_areas_and_blueprints_are_chosen_and_changed_together

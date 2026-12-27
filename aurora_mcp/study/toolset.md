@@ -387,6 +387,7 @@ A meadow is flat and empty at first. With seven strokes of the mouse it gets a p
 3. **Raise a hill** with *Height*, and draw a road with *Road*. The road finds its own way between two tiles, and climbs where the tileset has a ramp.
 4. **Put up a building.** The windmill hangs at your mouse, <kbd>,</kbd> and <kbd>.</kbd> turn it by a quarter. The tiles below it are gold where it can stand, and red where it can't.
 5. **Rub it out** with *Take away*.
+6. **Too many bushes, or a rock in the way?** *The look of a tile* has three ways. *Another tile that fits* shows the next one with each click, *Mixed* never puts the same twice beside each other, and *Plain* takes rocks and bushes away. The ground and the roads stay as they are.
 
 It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
 

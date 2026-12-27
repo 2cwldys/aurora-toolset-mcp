@@ -2258,7 +2258,11 @@ class Jobs:
         if goal.wear:
             chosen, without = tilesense.choose(goal)
             wanted.update(chosen)
-            notes.append(f"{len(chosen)} tiles get a look of their own" + "".join(f"; {what}: no such look for {len(spots)} tiles, as {spots[0]}" for what, spots in without.items()))
+            alone = without.pop("another", [])
+            if chosen or without:
+                notes.append(f"{len(chosen)} tiles get a look of their own" + "".join(f"; {what}: no such look for {len(spots)} tiles, as {spots[0]}" for what, spots in without.items()))
+            if alone:
+                notes.append(f"No other tile fits on {alone[0] if len(alone) == 1 else f'{len(alone)} tiles, as {alone[0]}'}: NOT changed")
         if plan_only:
             self.planned = goal, {tile: next((n, t) for n, t in goal.set.shapes[land_shape(goal.corners_of(*tile), goal.edges_of(*tile))] if n in numbers)
                                   for tile, numbers in wanted.items() if numbers}
