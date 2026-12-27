@@ -786,6 +786,21 @@ class Pages(Tried):
                         read.append(len(shot.read_bytes()))
                 self.assertEqual(({*read}, [one.name for one in shot.parent.iterdir()]), ({len(looks)}, ["one-1.jpg"]))
 
+    def test_a_picture_waits_for_somebody_who_reads_it_again_and_again(self):
+        """After a hundred tries it was written over the old one, and whoever read it just then got an empty file"""
+        path, tries, put = self.folder / "one-1.jpg", [], os.replace
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"old")
+
+        def busy(new, old):
+            tries.append(path.read_bytes())
+            if len(tries) < 300:
+                raise PermissionError(13, "somebody reads it")
+            put(new, old)
+        with mock.patch.object(pageserver.os, "replace", busy):
+            pageserver.whole(path, b"new")
+        self.assertEqual((path.read_bytes(), {*tries}, len(tries), [one.name for one in self.folder.glob("*.part")]), (b"new", {b"old"}, 300, []))
+
     def test_the_first_page_that_draws_a_scene_counts(self):
         """The agent read its picture while a second page wrote the same one, and got nothing"""
         for command in self.servers():

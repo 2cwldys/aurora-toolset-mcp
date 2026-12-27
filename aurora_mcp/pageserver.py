@@ -40,11 +40,12 @@ def whole(path, data):
     part = f"{path}.{threading.get_ident()}.part"
     with open(part, "wb") as file:
         file.write(data)
-    for _ in range(100):
+    end = time.monotonic() + 5
+    while time.monotonic() < end:  # the gap between two who read it is short, so it looks often
         with contextlib.suppress(PermissionError):  # Windows, while somebody reads the one that is there
             os.replace(part, path)
             return
-        time.sleep(0.02)
+        time.sleep(0.002)
     os.remove(part)
     with open(path, "wb") as file:  # somebody has it open for good, and the newest one counts
         file.write(data)

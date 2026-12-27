@@ -519,6 +519,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
   test_a_picture_is_there_as_a_whole_or_not_at_all, test_the_first_page_that_draws_a_scene_counts
+- **And it was still empty once in a while** (the same two): if somebody reads the old one again and again, the moving finds no gap. After a hundred tries, two seconds, the new one was written over the
+  old one after all, which empties it first. With readers as slow as those under Wine two of twelve pictures needed more than a hundred. It looks ten times as often now and for five seconds. Test:
+  test_a_picture_waits_for_somebody_who_reads_it_again_and_again
 - **Green spots on a mace that was built from a picture of the user's own** (`libraries/pictures/carved.py`): its ground was green, shone back from the metal and was seen between the spikes. What the
   painter makes was free of it, a file from elsewhere wasn't. The strong color of any ground is taken out of the paint now, and where the ground itself is seen the paint comes from beside it. Test:
   test_a_green_ground_is_not_seen_on_it

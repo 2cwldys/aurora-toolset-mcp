@@ -100,9 +100,10 @@ async function whole(path, data) {
   parts += 1;
   const part = `${path}.${parts}.part`;
   await writeFile(part, data);
-  for (let n = 0; n < 100; n += 1) {
+  const end = Date.now() + 5000;
+  while (Date.now() < end) { // the gap between two who read it is short, so it looks often
     try { return await rename(part, path); } catch (err) { if (!['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err; } // Windows, while somebody reads the one that is there
-    await new Promise((go) => setTimeout(go, 20));
+    await new Promise((go) => setTimeout(go, 2));
   }
   await rm(part);
   return writeFile(path, data); // somebody has it open for good, and the newest one counts
