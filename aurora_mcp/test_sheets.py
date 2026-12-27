@@ -307,6 +307,59 @@ class InAModule(Tools):
                 self.assertEqual((told(info["Mod_Name"]), str(info["Mod_Entry_Area"]), round(float(info["Mod_Entry_Dir_Y"]))), (f"Fast: {fast}", "hall", -1))
                 self.assertLess(math.dist((float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"])), (14 + 4 * fast,) * 2), 3)
 
+    def test_two_things_on_one_spot_are_told_apart_at_each_pace(self):
+        """A candle on a table: played on a stage first, whichever stood nearest to the spot was changed, and that was the first one of both"""
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(False)
+                self.set("Hall > CHEST_2", values={"X": 14, "Y": 14, "Name": "Candle", "Tag": "CHEST_2"})
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > CHEST_2", values={"Tag": "CANDLE"})
+                self.set("Hall > CANDLE", values={"X": 20})
+                self.assertEqual([(str(one["Tag"]), told(one["LocName"]), float(one["X"])) for one in self.fields("hall.git")["Placeable List"]], [("CHEST_1", "Chest", 14), ("CANDLE", "Candle", 20)])
+                self.set("Hall > CANDLE", values={"Tag": "CHEST_2"})
+
+    def test_what_belongs_to_a_place_goes_along_at_each_pace(self):
+        """Where the creatures of an encounter appear is counted from the corner of the area. On a stage they stayed behind, and a crate that was made larger there stayed as it was in the game, for static scenery can't grow"""
+        root, kind = load_gff(self.home.check.kept["hall.git"])
+        root["Encounter List"] = gff.List([gff.Struct(7, Tag=gff.CExoString("RATS"), LocalizedName=text("Rats"), TemplateResRef=ResRef("rats"), XPosition=Float(10), YPosition=Float(12), ZPosition=Float(0),
+                                                      SpawnPointList=gff.List([gff.Struct(5, X=Float(11), Y=Float(13), Z=Float(0), Orientation=Float(0))]))])
+        self.home.check.kept["hall.git"] = packed(root, kind)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(False)
+                self.set("Hall > CHEST_1", values={"Static": True})
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > RATS", values={"X": 20 + fast, "Y": 12})
+                self.assertEqual([[float(point[side]) for side in "XY"] for point in self.thing("RATS", "Encounter List")["SpawnPointList"]], [[21 + fast, 13]])
+                self.assertIn("Chest: not static any more", self.set("Hall > CHEST_1", values={"Scale": 1.5 + fast}))
+                self.assertEqual(int(self.thing("CHEST_1")["Static"]), 0)
+
+    def test_a_sound_is_moved_like_all_else_at_each_pace(self):
+        """No window of the toolset says where it stands, only the mouse moves it there. In the files it stands as all others do"""
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(fast)
+                self.set("Hall > NOISE_1", values={"X": 22 + fast, "Y": 24.5})
+                self.assertEqual([float(self.thing("NOISE_1", "SoundList")[f"{side}Position"]) for side in "XY"], [22 + fast, 24.5])
+                self.set("Hall > NOISE_1", values={"Next To": "CHEST_1"})
+                self.assertLess(math.dist([float(self.thing("NOISE_1", "SoundList")[f"{side}Position"]) for side in "XY"], (14, 14)), 3)
+                for what, why in (("NOISE_1", "A sound has no front and no size of its own. X and Y move it"), ("SNARE_1", "A trigger has no front and no size of its own, for it is a piece of ground")):
+                    with self.assertRaisesRegex(Exception, why):
+                        self.set(f"Hall > {what}", values={"Facing": "south"})
+
+    def test_a_look_that_is_written_whole_is_done_at_each_pace(self):
+        """Played on a stage first, a new skin ended with an AttributeError: nothing was left for a window, and what nobody had asked for was looked for there. The page of the previews called it a fault"""
+        root, kind = load_gff(self.home.check.kept["hall.git"])
+        tom = load_gff(aurora_mcp.found_file("nw_commale.utc", ())[0])[0]
+        root["Creature List"] = gff.List([gff.Struct(4, **{**tom, "Tag": gff.CExoString("TOM"), "XPosition": Float(5), "YPosition": Float(5), "ZPosition": Float(0), "XOrientation": Float(0), "YOrientation": Float(1)})])
+        self.home.check.kept["hall.git"] = packed(root, kind)
+        for fast in (False, True):
+            with self.subTest(fast=fast):
+                aurora_mcp.fast_mode(fast)
+                self.assertNotIn("fault", self.set("Hall > TOM", values={"Skin": 5 + fast, "Tag": "TOM"}))
+                self.assertEqual(int(self.thing("TOM", "Creature List")["Color_Skin"]), 5 + fast)
+
     def test_a_new_blueprint_and_its_copies(self):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="strongbox", copy_of="chest", values={"Name": "Strongbox", "Hardness": 20, "Appearance": "Chest 2"})))
         self.assertIn("Saved strongbox", said)

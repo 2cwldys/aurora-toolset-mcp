@@ -171,6 +171,10 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Change it yourself
+Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
+It is the first part of it: placing and moving things with the mouse isn't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+
 ## Your world stays one world
 Say once what counts for all of it, in your own words:
 

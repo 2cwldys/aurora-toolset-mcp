@@ -3101,7 +3101,7 @@ class Tests(WithToolset):
                                     ("Fighter 61", {}, "at most 60"), ("", {}, "Which classes")):
             with self.assertRaisesRegex(ValueError, words, msg=wish):
                 plan(wish, **values)
-        self.assertEqual(levels.cells(["Hide", "Tag"]), {})  # without the game's texts none is known
+        self.assertEqual(levels.cells(["Hide", "Sneak", "Tag"]), {"Hide": ("Skills", "Rank"), "Sneak": ("Feats", "Assigned")})  # without the game's texts it goes by the label of its row
         with mock.patch.object(levels, "text_of", lambda number: "Hide"):
             self.assertEqual(levels.cells(["hide", "Tag"]), {"hide": ("Skills", "Rank")})
 

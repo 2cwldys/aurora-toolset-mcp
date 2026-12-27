@@ -43,6 +43,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `labels.py` | What each box in a dialog is called |
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
+| `panels.py`, `asking.py`, `whatswrong.py` | What a window shows in which a person works on a module themselves: the module as a tree, how each thing looks, all its settings with what there is to choose, and what is wrong with it. It is given as [resources](ENGINE.md#what-a-window-of-its-own-asks-for), and the window of `toolset\` is drawn from them |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it", "in the last chamber", "against the wall". And who is meant: "the king and his squire" are two, and "the guards in red cloaks" are those who stand there |
@@ -192,6 +193,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
 | `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
+| `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
 | `test_checkup.py` | A module made by files alone has nothing wrong with it, and each of two dozen ways to break one is said |
 | `test_without_toolset.py` | Each tool stands once in [Without a toolset](WITHOUT_TOOLSET.md), every line of code that is named there exists, and the quick part of the measuring still says the same |
@@ -209,6 +211,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 
+`toolset\` is a toolset of our own: a window in which a person works on their module with no agent and no other toolset. `toolset.cmd` calls `start.py`, which finds Node.js and starts `main.mjs`. That serves `page\` to this computer only and
+hands on what is done there to a server of ours, which `engine.mjs` starts for this window alone. `window.mjs` shows it in the browser of this computer without its bars. The world in the middle is drawn by the code of `previewer\page`, and each button
+calls the tool that an agent would call. `test_toolset.py` tries all that is around the page with a pretend engine, and `test_by_hand.py` works in the real page with the real engine on a module of a made-up game (`by_hand.mjs`).
+
 `window\` is the window of the local agent: `window.py` serves its page to this computer only and hands the talk on, `page\` is that page, `test_window.py` its tests. It is neither engine nor library, but a screen for the talk:
 `local_agent\screen.py` says what the agent needs of one, and the terminal is the other.
 
@@ -216,7 +222,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
 `trials.py` measures how well a model builds, with `saved.py`, which says what a saved module holds, and the hard wishes in `hardones.py`. `linux\aurora.sh` runs everything through Wine, `linux\outside.sh` starts programs of Linux for it, and `linux\server.sh` goes into the folder of each server.
 
-`tools\` holds what can be fetched besides: a painter, natural voices and the Moonglow toolset. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_voices.py` and `extra_moonglow.py` say what each is made of
+`tools\` holds what can be fetched besides: a painter, natural voices, the Moonglow toolset, and Node.js for the toolset of our own. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_voices.py`, `extra_moonglow.py` and `extra_node.py` say what each is made of
 and what it can do, and the `.json` beside each names every file with its checksum. `kokoro.py` speaks, in a process of its own. `install_NAME.cmd` and `.sh` are for people.
 
 ## Clicks without a mouse

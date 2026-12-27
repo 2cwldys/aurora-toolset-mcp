@@ -274,6 +274,8 @@ Who has the module open is `editor` of the session. A script is compiled where t
 `edits(script)` says which one is meant. The tools for scripts, their hints and their answers are the same for all.
 
 **A step back is asked of nobody.** `open_module(back_to="20 minutes")` puts back a copy of the file that the engine has made itself, so it works alike with each of them, also after a restart.
+One single step, `back_to="undo"` and `"redo"`, needs an editor that knows each of its steps: `can(way)` and `turned(way)` of the session. The editor for files keeps the last 200 calls as long as the module is open, and
+undone the file is the same as before to its last byte. The Aurora toolset keeps its own, for its own window.
 
 **A module on paper** (`paper.py`) is the editor for files with a module that nobody else sees: what is only tried runs through it, and the kept results that show whether an update still makes the same. So whatever
 the editor for files learns is learned for both.
@@ -298,6 +300,33 @@ editors.EDITORS.append(Lanternmaker())
 ```
 
 `test_editors.py` goes through all that hang there: whether each answers to every name, with the same arguments. Its class `AThirdOne` makes a module, fills, closes and opens it with an editor that was made up in five lines.
+
+## What a window of its own asks for
+A program that shows a module in a window of its own, such as [the toolset of our own](HOW_IT_WORKS.md), needs no new tool. It reads these resources of the server. All of them are JSON, and none of them changes anything. What can't be
+shown comes as `{"trouble": "why, in words"}`.
+
+| Resource | What it gives |
+|---|---|
+| `aurora://modules` | The modules in the game's folder, the newest first. On a computer without the game: `lost`, in words for its user, and `line`, what they can write into `settings.txt` |
+| `aurora://module` | The one that is open as a tree: areas with all that stands there, blueprints, conversations, scripts, quests, factions |
+| `aurora://now` | What undo and redo would do, and whether another program has written the file since. Quick enough to be asked for every few seconds |
+| `aurora://look/KEY` | How an area or a blueprint looks: a scene, as the preview page draws it, and signs for what has no model |
+| `aurora://page/KEY` | A conversation, a script, a quest, a shop or an encounter, to be read |
+| `aurora://settings/KEY` | All that is set in one thing by tabs: each field with its name, its kind, what it is now and what there is to choose, and the tool that changes it |
+| `aurora://choices/NAME` | A long list for such a field, or a chart of colors. The field names it as `from` |
+| `aurora://check/own`, `aurora://check/moonglow` | What is wrong with the module and where, said by us or by Moonglow if it is here |
+| `aurora://handover` | Where the module lies, how the user's own one is beside it, and which toolsets are here that could open it |
+
+A KEY says what is meant: `area:harbor`, `thing:harbor/placeable/12` (its number in the list of the area's file), `blueprint:osric.utc`, `talk:osric.dlg`, `script:au_gate.nss`, `quest:RATS`, `faction:1`, `module`. A slash in it is
+written as `%2F`.
+
+A change is a call of the tool that the settings name, with what they give for it and the new value: `set_properties(what="harbor > placeable/12", values={"Locked": true})`. `open_module(NAME, back_to="undo")` takes the last call back,
+to the last byte, and `"redo"` does it again.
+
+**By a person's own hand.** A call with `"_meta": {"hand": "Chest, Locked: yes"}` is done at once and not shown first, and these words stand beside Undo. A server only hears it if it was started with `AURORA_HAND=1`, for a window that
+is the only one to speak with it. In every other server nothing of it counts, so no agent gets around a preview that way.
+
+How a window asks for a setting stands beside how it is written: `asked(how, "number", now, low=0, high=100)` in `fieldbook.py`. A new setting without it isn't shown in the window.
 
 ## Useful in the engine
 Import these files by their name, as any other.

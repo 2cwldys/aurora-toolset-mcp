@@ -364,6 +364,6 @@ def cells(names, haks=()):
     """{name: (tab, column)} of those that are skills or feats, by their names in the toolset: "Hide", "Cleave" """
     rules, out = Rules(haks), {}
     for table, column, key, place in (("skills", "Name", "Label", ("Skills", "Rank")), ("feat", "FEAT", "LABEL", ("Feats", "Assigned"))):
-        known = {text_of(int(row[column])).lower() for row in rules.rows(table) if row.get(key) and str(row.get(column)).isdigit()} - {""} if names else set()
+        known = {(text_of(int(row[column])) or row[key]).lower() for row in rules.rows(table) if row.get(key) and str(row.get(column)).isdigit()} if names else set()  # as Rules.skill and .feat call them
         out |= {name: place for name in names if name.strip().lower() in known and name not in out}
     return out

@@ -34,7 +34,7 @@ from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability, TextContent
-import find_game  # noqa: F401  must come before nwn.environ is used
+import find_game  # must come before nwn.environ is used
 import filenames
 import shelf
 import skeletons
@@ -44,6 +44,7 @@ from nwn.types import FileMagic
 import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
+import asking
 import brief
 import browser
 import colors
@@ -82,6 +83,7 @@ import owntext
 import ownscripts
 import paintbox
 import palette
+import panels
 import panic
 import parcel
 import phone as phones
@@ -117,6 +119,7 @@ import tryout
 import viewpoint
 import walk
 import wardrobe
+import whatswrong
 import whereto
 import worlds
 from original import Original, stamp
@@ -203,7 +206,7 @@ def asks_them(fn):
     form = held.Now if fn.__name__ == "resume" else held.Yes
 
     def ask(ctx, **given):
-        if said_along(ctx):  # their program knows already
+        if said_along(ctx) or by_their_hand(ctx):  # their program knows already
             question = ""
         elif fn.__name__ != "resume":
             question = click_for(fn.__name__, given, told_along(ctx)[0], anew=not getattr(ctx, "input_responses", None))
@@ -292,6 +295,37 @@ def told_along(call):
         return " ".join(str((call.request_context.meta or {}).get("wish") or "").split())[:6000], str(call.session.client_params.client_info.name)[:60]
     except (AttributeError, LookupError, ValueError):  # called from a test or from the server itself
         return "", ""
+
+
+themselves = ""  # what the user has just done in the window of our own toolset, in its words. There is nobody else who would have to see it first or to agree
+
+
+def by_their_hand(call):
+    """Those words, if this call comes from that window: toolset/engine.mjs starts this server for it alone, with AURORA_HAND. In every other server whoever says so isn't heard: no agent gets around a
+    preview or a question that way"""
+    with contextlib.suppress(AttributeError, LookupError, ValueError):
+        if os.environ.get("AURORA_HAND") == "1" and (words := (call.request_context.meta or {}).get("hand")):
+            return " ".join(str(words).split())[:200]
+    return ""
+
+
+in_step = False  # whether a call is at work already. One that makes others, such as do_steps or make_it, is one step
+
+
+@contextlib.contextmanager
+def one_step(name, given, call):
+    """What is done in here is undone together, and was done by the user if it comes from their own window"""
+    global in_step, themselves
+    if in_step or drafts.who.get():
+        yield
+        return
+    in_step, themselves = True, by_their_hand(call)
+    if hasattr(session, "doing"):
+        session.doing = time.monotonic(), themselves or rehearsal.in_short(name, given).strip()
+    try:
+        yield
+    finally:
+        in_step, themselves = False, ""
 
 
 def said_along(call):
@@ -444,7 +478,7 @@ def clicked_first(name, given, own, word):
     """With "yes: button" in settings.txt nothing changes before the user's own click. What can be shown gets it on its preview. For all else they are asked here -> None, or a ToolError. word: what
     they answered in their program"""
     global by_hand, clicked_for
-    if not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
+    if themselves or not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
         return
     answer = None if (theirs := answer_of(word)) is None else theirs == "Yes"
     if name == "make_it":
@@ -690,7 +724,7 @@ def tool(fn, library=None):
         went_on(fn.__name__)
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__):
+        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__), one_step(fn.__name__, given, call):
             helper, begun, late = drafts.who.get(), time.time(), ""  # helper: it isn't the user's agent who calls, see drafts.py. late: what the user said after a stop, if nobody may have heard it
             calling, vouched = (calling, vouched) if helper else (told_along(call), said_along(call))
             if not helper:
@@ -708,7 +742,8 @@ def tool(fn, library=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(f"{err}{phone.unread() if 'There is no tag' in str(err) else ''}") from None
-            given, meant_so = mishaps().meant(fn.__name__, given)
+            known = slips.Deaf if themselves else mishaps()
+            given, meant_so = known.meant(fn.__name__, given)
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
 
@@ -760,7 +795,7 @@ def tool(fn, library=None):
                         hold.begin(doing)
                     if hold.on and fn.__name__ != "resume":  # no fault of anybody, and nothing to try again
                         raise ToolError(f"{why_not(err)}\n{hold.refusal()}") from err
-                raise ToolError(why_not(err) + mishaps().failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
+                raise ToolError(why_not(err) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
@@ -774,7 +809,7 @@ def tool(fn, library=None):
                 fast_until = time.time() + FAST_IDLE
                 if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then
                     answer = "\n".join(one for one in answer if isinstance(one, str))
-            said = meant_so + mishaps().went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
+            said = meant_so + known.went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
             said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(own and own.whole))
             if not only_shown and not helper:
                 said += caught_up(fn.__name__, given)
@@ -1193,12 +1228,14 @@ def set_aside(editor):
 @tool
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
-    back_to="20 minutes" (or "14:30", "last"): puts that copy back to how a backup of then has it.
-    create=true makes a new, empty module of that name and opens it, when the user wants a new one or named none. Then new_area.
-    attach=true reconnects to a toolset that already has the copy open.
+    back_to="20 minutes" (or "14:30", "last"): that copy as a backup of then has it. "undo", "redo": one step, with editor files.
+    create=true makes a new, empty module of that name, when the user wants a new one or named none. Then new_area.
+    attach=true: a toolset that has the copy open already.
     use_real_mouse=true takes over the user's mouse and keyboard: only when they agreed to it. Normally they keep theirs."""
     global session
     path, before = module_path(module), ""
+    if back_to.strip().lower() in ("undo", "redo"):
+        return one_back(path, back_to.strip().lower())
     if back_to:
         return taken_back(path, back_to)
     editor, instead = (session.editor, "") if session and path == staying else its_editor(attach)
@@ -1291,6 +1328,20 @@ def known_of_it():
 
 def free_name(path):
     return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
+
+
+def one_back(path, way):
+    """Undoes the last step in the module that is open, or does it again. Only what works on files alone knows each step"""
+    if not session or session.module.stem.removesuffix("_agent") != path.stem.removesuffix("_agent"):
+        raise ToolError(f"{path.stem} isn't open, and steps are only kept as long as a module is. back_to=\"20 minutes\" goes by its backups. Nothing was changed.")
+    if not hasattr(session, "turned"):
+        raise ToolError(f"{session.editor.title} keeps its own steps: press_key(\"ctrl+z\") in its window, or back_to=\"20 minutes\" for all of it. Nothing was changed.")
+    try:
+        words = session.turned(way)
+    except ValueError as err:
+        raise ToolError(f"{str(err).rstrip('.')}. Nothing was changed.") from None
+    more = session.can(way)
+    return shown(f"{'Undone' if way == 'undo' else 'Done again'}: {words}. All files are as they were {'before' if way == 'undo' else 'after'} it. {f'The next {way}: {more}.' if more else f'There is nothing more to {way}.'}")
 
 
 def taken_back(path, words):
@@ -2745,7 +2796,7 @@ def update_original(module: str, user_said: str | None = None) -> str:
     """Replace the user's own module with the saved work from its copy NAME_agent.mod; a backup is made first. Call it when a piece of work is finished and saved,
     first without user_said: that changes nothing and gives the question for the user, who must have tested the copy. After their yes call it again with user_said =
     their own words, never yours. With a file dont_ask.txt of the user the first call replaces it at once. Never make that file."""
-    return Original(module_path(module), DATA, OPT_OUT).replace(user_said)
+    return Original(module_path(module), DATA, OPT_OUT).replace(user_said, by_hand=bool(themselves))
 
 
 @tool
@@ -4469,7 +4520,7 @@ def needs_yes(steps):
 
 def free_to_make():
     """Whether a preview needs no yes: in fast mode, and if the user wants no page. If only their own click counts, never"""
-    return (bool(fast_until) or settings.of("preview") == "off") and not held.only_click()
+    return bool(themselves) or (bool(fast_until) or settings.of("preview") == "off") and not held.only_click()
 
 
 # ---- nothing new without a look, see rehearsal.py ---------------------------
@@ -4543,9 +4594,9 @@ def count_again():
 def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
-    before, last = (session, dry, calm), [*LAST]
+    before, last, free = (session, dry, calm), [*LAST], windowless()
     session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA), dict(session.rooms) if session else {}), True  # what goes into a hak needs no open module
-    dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
+    dry, recipes.now, LAST[:], session.unmoved = session.files, one.number, one.last or last, () if free else session.unmoved
     terrain.over = owntext.over = dry
     try:
         yield session
@@ -5938,6 +5989,89 @@ async def call_or_explain(name, arguments, *given, **more):
             raise
         raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
 mcp._tool_manager.call_tool = call_or_explain
+
+
+# ---- what a window shows in which a person works themselves, see panels.py ------------
+@functools.lru_cache(maxsize=2)
+def remembered(folder):
+    """What such a window needs more than once -> (its scenes, which lie beside those of the preview page, and what the tree says about each file)"""
+    return panels.Looks(folder), switcher.About(folder / "panels.json")
+
+
+def in_json(give):
+    """What a resource gives. It waits until nothing else is at work, and what can't be shown it says in words"""
+    with lock, read_once():
+        try:
+            if session is None and give.__code__.co_argcount:
+                return json.dumps({"trouble": "No module is open."})
+            return json.dumps(give(session) if give.__code__.co_argcount else give(), ensure_ascii=False)
+        except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
+            return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://modules", mime_type="application/json")
+def its_modules() -> str:
+    """The modules in the game's folder, the newest first. "lost": this computer has no game, in words for its user, and "line": what they can write into settings.txt"""
+    if not find_game.is_game(os.environ.get("NWN_ROOT", "")):
+        return json.dumps({"lost": "Neverwinter Nights: Enhanced Edition isn't where Steam, GOG or Beamdog put it. All looks, blueprints and tables come from the game, so nothing goes without it. Is it somewhere else? "
+                                   f"Then write its folder, the one that holds bin and data, as a line of its own into {find_game.SETTINGS}, and start this window again:", "line": "game folder: D:\\Games\\Neverwinter Nights"})
+    return in_json(lambda: {"folder": str(folder := environ.resolve_alias(environ.Alias.MODULES)), "modules": panels.modules(folder)})
+
+
+@mcp.resource("aurora://module", mime_type="application/json")
+def its_tree() -> str:
+    """All that is in the module that is open"""
+    return in_json(lambda module: panels.tree(module, remembered(DATA / "stage")[1]))
+
+
+@mcp.resource("aurora://now", mime_type="application/json")
+def its_state() -> str:
+    """What can be undone in it, and whether another program has written it. Quick enough to be asked for often"""
+    return in_json(panels.now)
+
+
+@mcp.resource("aurora://look/{key}", mime_type="application/json")
+def its_look(key: str) -> str:
+    """How an area or a blueprint of it looks"""
+    return in_json(lambda module: remembered(DATA / "stage")[0].of(key, module, tuple(module_haks())))
+
+
+@mcp.resource("aurora://page/{key}", mime_type="application/json")
+def its_page(key: str) -> str:
+    """A talk, a script, a quest, a shop or an encounter of it, to be read"""
+    return in_json(lambda module: panels.page(key, module, tuple(module_haks()), remembered(DATA / "stage")[1], DATA / "stage"))
+
+
+@mcp.resource("aurora://settings/{key}", mime_type="application/json")
+def its_settings(key: str) -> str:
+    """All that is set in one thing of it, and the tool that changes it"""
+    return in_json(lambda module: asking.settings(key, module, module_haks()))
+
+
+@mcp.resource("aurora://choices/{name}", mime_type="application/json")
+def its_choices(name: str) -> str:
+    """A long list for a setting: portraits, appearances, scripts, what somebody can carry"""
+    return in_json(lambda module: asking.choices(name, module, module_haks()))
+
+
+@mcp.resource("aurora://check/{who}", mime_type="application/json")
+def its_faults(who: str) -> str:
+    """What is wrong with it and where, said by this program (own) or by another one (moonglow)"""
+    try:
+        with lock:
+            if session is None:
+                raise ToolError("No module is open.")
+            file, files = session.module, dict(session.check.files())
+        return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
+    except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
+        return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://handover", mime_type="application/json")
+def its_ways_out() -> str:
+    """Where it lies, how the user's own module is beside it, and which toolsets of others are here that could open it"""
+    here = {one.name: one.title for one in editors.EDITORS if one.windows and not one.lacking()} | ({"moonglow": "Moonglow"} if whatswrong.second.it.installed() else {})
+    return in_json(lambda module: {**Original(module.module, DATA, OPT_OUT).state(), "name": module.module.stem, "others": here})
 
 
 def self_check():

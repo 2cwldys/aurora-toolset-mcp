@@ -38,6 +38,10 @@ class Quests(unittest.TestCase):
         self.assertEqual(self.rows(), [(*one[:3], 200, [one[4][0], (15, 0, "One is left."), one[4][1]])])
         self.quest("ratcellar", {"20": "They are gone."})  # another text, and it still ends it
         self.assertEqual(self.rows()[0][4][2], (20, 1, "They are gone."))
+        self.quest("ratcellar", {"20 goes on": "Are they gone?"})  # and it doesn't any more
+        self.assertEqual(self.rows()[0][4][2], (20, 0, "Are they gone?"))
+        self.quest("ratcellar", {"20 end": "They are gone."})
+        self.assertEqual(self.rows()[0][4][2], (20, 1, "They are gone."))
         self.assertEqual(self.quest("ratcellar", {"15": "none"}), ["entry 15 is gone"])
         self.assertEqual([entry.struct_id for entry in load_gff(self.files["module.jrl"])[0]["Categories"][0]["EntryList"]], [0, 1])
         self.quest("The Old Mill", {"10": "Go there."})

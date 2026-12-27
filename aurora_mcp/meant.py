@@ -113,7 +113,7 @@ def worn(values, wears=()):
     rest, puts = {}, [wears] if isinstance(wears, str) else list(wears or ())
     for name, value in (values or {}).items():
         key, said = " ".join(name.lower().replace("_", " ").split()), " ".join(str(value).split())
-        if WORN.fullmatch(key):
+        if WORN.fullmatch(key) and not said.isdigit():  # "Left Hand": 3 is the shape of the hand itself
             several = key.startswith(("equip", "gear", "wear"))
             for one in [part.strip() for part in said.split(",") if not NOTHING.fullmatch(part.strip())] if several else [said]:
                 noun = "" if key.endswith("hand") or several or key.startswith(("main", "off")) or key.rstrip("s") == "weapon" else key

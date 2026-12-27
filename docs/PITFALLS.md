@@ -166,6 +166,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
   or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,
   test_hit_points_of_a_preview_are_not_counted_twice
+- **A moved ambush comes out of its old bushes, and a crate that was made larger is as small as before in the game** (`plans.py`): only the editor for files took the spots along where the creatures of
+  an encounter appear, and took "static" from what gets another size. The stage, on which a call is played first, had a copy of that function without both. There is one for all now, `plans.moved`.
+  Test: test_what_belongs_to_a_place_goes_along_at_each_pace
+- **The table got the tag of the candle that stands on it** (`rehearsal.py`): on the stage a thing was found again by its spot, and of two on one spot that was always the first one. It goes by its
+  number in the list now, as in the module itself. Test: test_two_things_on_one_spot_are_told_apart_at_each_pace
+- **A new skin or hair for somebody who stands in an area "can't be shown because of a fault in this tool itself"** (`rehearsal.py`): what is seen of a person is written on the stage with nothing left
+  for a window, and then the job looked for the colors that it had set in a window, which nobody had noted. The stage says now that there are none. Test:
+  test_a_look_that_is_written_whole_is_done_at_each_pace
 - **Where players begin couldn't be set in fast mode: "'OnStage' object has no attribute 'start_lost'".** A call in fast mode is played on a stage first, and a job of the toolset that has no stand-in
   there (`rehearsal.Staged`) asks the stage for what only an open module knows. Such a one has to end with `Later`: then it is done by itself, the usual way
   (`test_where_players_begin_is_set_at_each_pace`). Found because a whole small module was made once more after two branches had come together.
@@ -726,6 +734,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   commas that has a sound was one sound more, and "mill" has one. `only_where` knows a part that says no more than where. And a sentence compared the words only with the names that stand there, such
   as "Windmill 2x2", while `next_to="mill"` asks the libraries which building is meant. A sentence asks them now, too. Test: test_a_list_of_sounds_is_several_sounds,
   test_the_place_is_taken_out_of_the_sentence
+- **An entry of the journal that ended its quest once ended it for good** (`books.py`): "20 end" sets the mark, a new text for "20" rightly leaves it alone, and nothing took it away again. "20 goes
+  on" does. Test: test_a_quest_is_made_and_changed
+- **"Left Hand": 3 looked for a thing called 3 that somebody shall hold** (`meant.py`): it is a part of the body, whose shape is a number, and also the place for a shield. A number is the shape now,
+  and words are what they hold. Test: test_a_number_is_the_shape_of_a_hand_and_words_are_what_it_holds
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
@@ -986,6 +998,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_a_man_has_the_voice_of_a_man
 - **"Set: ", and Bron, who stands in the mine, is still of level 6** (`set_properties` in `jobs.py`): {"Classes": "Fighter 9"} becomes a plan of levels, and nothing is left in the values. "Nothing to
   set" ended it there, without a word, in the real toolset too. A plan of levels is a change of its own now. Test: test_a_higher_level_brings_its_hit_points_and_is_harder
+- **A skill of a hak is shown and then refused as unknown** (`levels.py`): where the talk table has no words for a skill or a feat, it is called by the label of its row, but when somebody wrote it
+  only names out of the talk table counted. Reading and writing take the same name now. Test: test_what_is_shown_can_be_given_back_as_it_is
+- **"Portrait": "none" was refused, and most doors have just that** (`creatures.py`): the first row of portraits.2da names no picture, and whatever has none points to it. So what one had read could
+  not be written back. "none" and 0 mean that row now. Test: test_what_is_shown_can_be_given_back_as_it_is
 - **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
   each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
   only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
@@ -1203,6 +1219,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"A mountain village with a stream" stands on a meadow at a pond, and nobody says a word** (`libraries/rooms/rooms.py`): the first words of a sentence say what the whole place is, so nothing in
   them was ever called "not understood". `SCENES` holds the landscapes that a tileset can lack, and the answer names them after LEFT OVER. A pond that stands for a stream is told as one: "instead of a
   stream". Test: test_mountains_that_a_tileset_does_not_have_are_told
+- **"No setting called 'X', 'Y'" for a sound that shall lie somewhere else** (`jobs.py`): the toolset has no window that says where a sound stands, only its mouse moves it, and so it was refused
+  everywhere, also where a module is open as files. There it moves like all else now. Beside that a trigger could be given a front on the stage, which it doesn't have. Test:
+  test_a_sound_is_moved_like_all_else_at_each_pace
 - **Two people of one wish stand inside each other beside the well** (`aurora_mcp.settled`, `jobs.spots_for`): each line of `make_person` that says what somebody does asked by itself for a free spot
   beside it, and nobody of this call stood there yet. They ask one after the other with the same ground now, which knows who was given a spot already. `checkup.py` says it if two stand on one spot.
   Tests: `test_two_lines_beside_one_thing_get_two_spots`, `test_two_on_one_spot_are_said`.
@@ -1359,6 +1378,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 - **A child or a halfling woman speaks, and nobody understands a word** (`libraries/speech/casting.py`): a voice sounds smaller when it is played faster, and a woman's voice from Windows bears that only
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
+
+## A toolset of our own
+- **What somebody wrote into "Portrait" landed in "No Interrupt"** (`slips.py`): the server remembers calls that were refused and what worked right after, and after three times it takes the second
+  name for the first by itself. An agent corrects itself that way. A person who is refused goes on to the next field, and that was taken for what they had meant. What comes from the window is no
+  longer learned from, and nothing in it is put right. Test: `test_panels.Hand.test_what_they_change_next_is_not_taken_for_what_they_had_meant`
+- **"No such file or directory: panels.json" on the first day** (`panels.py`): the folder for what is drawn was only made with the first drawing, and the tree of the module is read before that.
+  Whoever writes into `agent_data` makes the folder. Test: test_the_module_comes_as_a_tree
+- **What was found by a search is nowhere to be seen once the search is empty again** (`tree.js`): the tree was as shut as before, or the row lay far below. The way to what is chosen opens then, and
+  its row comes into sight. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over
+- **One table is missing, and a chest has no settings at all** (`asking.py`): a hak or a made-up game may lack the table of traps. That costs the one field now, and not the whole window. Test:
+  test_a_table_that_is_missing_costs_only_its_own_setting
+- **The window has a field, and its tool refuses it** (`asking.py`): a ring had a "Torso" and a sword a "Cloth 1", because the list of settings has those of all items. What an item is made of decides
+  now which fields it has. A test takes each field of each kind of thing, writes back just what is shown, and nothing may be different afterwards. Tests: test_what_is_shown_can_be_given_back_as_it_is,
+  test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.

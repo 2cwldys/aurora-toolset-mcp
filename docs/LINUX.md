@@ -48,6 +48,7 @@ If your Neverwinter Nights folder isn't in the Documents of that prefix, say so 
 |---|---|---|
 | Toolset, the agent's tools, guides, backups, releases, `development` folder | Through Wine, all of it in the prefix | Wine |
 | Tile maker, and things, items, armor and monsters from your models | Node.js and Blender of Linux, not those of Wine | `nwntilemaker/setup.sh` once; Node.js 22, Blender 4.2 |
+| [The toolset of our own](../aurora_mcp/study/toolset.md) | Its window with Node.js and a browser of Linux, its engine through Wine: `toolset.sh` | Node.js 22; Edge, Chrome or Chromium for a window without bars, else it opens in your usual browser |
 | Preview page | Its server through Wine, on the Python of this folder. It opens in your usual browser | `xdg-open` |
 | Pictures of a preview for the agent, without a window | Chromium, Chrome, Edge or Brave of Linux | one of them; without it only the page itself shows it |
 | Sharper textures | Python of Linux, in a folder of its own | `upscaler/setup.sh` once; Python 3.11 to 3.14 |
@@ -80,4 +81,5 @@ After changing the card, run `upscaler/setup.sh` again.
 | `upscaler/setup.sh`, `nwntilemaker/setup.sh` | Run in a real bash with a pretend Python, Node.js, npm and Blender | The real downloads, and any graphics card |
 | Finding a Blender of Linux | Made-up folders | A real one |
 | Server folder (`aurora_mcp/libraries/nwnx/server.sh`) | In a real bash with a pretend Docker and a pretend server: start, stop, crash, settings, log | A real server, real NWNX |
-| The toolset through Wine | Nothing | Everything |
+| `toolset.sh`, the toolset of our own | Which browser it would take: a test with made-up folders | All else of it on Linux |
+| The Aurora toolset through Wine | Nothing | Everything |

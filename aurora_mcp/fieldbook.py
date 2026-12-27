@@ -2,6 +2,7 @@
 windows (byfiles.py) takes the same names and the same words, "Medium" or "Spike Trap, Minor", and refuses the same nonsense.
 
     KINDS["door"]                                                {tab: {setting: Setting}}
+    now("door", fields, On(files, haks))                         [(tab, setting, Asks, what it is now)]: what a window shows of it
     set_in("door", fields, {"Locked": "yes"}, On(files, haks))   changes the fields -> what was set, as the jobs tell it. All of it or nothing
     closed("door", fields, On(files, haks))                      what the toolset does to them besides, when somebody closes the window with OK
 
@@ -40,6 +41,20 @@ class Setting(NamedTuple):
 
 class Fields(dict):
     """What a setting does to several fields. None takes one out"""
+
+
+class Asks(NamedTuple):
+    """What a window shows for a setting (panels.py), beside how it is written"""
+    kind: str         # tick; one: only one of its group is in; number; text: a line; long: many of them; list: one of those there are; several: some of them; color; variables;
+    #                   things: what lies in there, with the name of the setting that puts something in, and the one that takes it out
+    now: object       # now(fields, field, on) -> what it is, as how() takes it back
+    more: dict = {}   # low, high, step: of a number. rows(on): [(value, [its names])] of a list, table: under which name it is asked for once. hints(on): what fits. gone: the setting that takes out. group: of a "one"
+
+
+def asked(how, kind, now, **more):
+    """Says of a way to write a setting how a window asks for it"""
+    how.asks = Asks(kind, now, more)
+    return how
 
 
 class On:
@@ -97,6 +112,21 @@ def pick(said, rows, what="one", numbers=True):
 
 
 # ---- how something is written ------------------------------------------------------------------
+def whole_number(fields, field, _):
+    return int(fields.get(field, 0) or 0)
+
+
+def its_words(fields, field, _):
+    return str(fields.get(field, "")).replace("\r\n", "\n")
+
+
+def in_lines(value):
+    """A text that people read, with its lines, also one that is only a number of the game's own list"""
+    if not isinstance(value, gff.CExoLocString):
+        return ""
+    return (value.entries.get(ENGLISH) or next(iter(value.entries.values()), "") or palette.text_of(int(value.strref) & NOBODY)).replace("\r\n", "\n")
+
+
 def yes(said, *_):
     if (text := str(said).strip().lower()) in YES:
         return Byte(1)
@@ -122,7 +152,11 @@ def number(kind, low, high, times=1):
         if kind is not Float and value * times != int(value * times):
             raise ValueError(f"it is a whole number, not {value:g}")
         return kind(value * times if kind is Float else int(value * times))
-    return how
+
+    def now(fields, field, _):
+        value = round(float(fields.get(field, 0) or 0) / times, 3)
+        return int(value) if value == int(value) else value
+    return asked(how, "number", now, low=low, high=high, step=0.1 if kind is Float or times > 1 else 1)
 
 
 def text(said, *_):
@@ -149,6 +183,11 @@ def words(said, on, fields, field):
     return gff.CExoLocString(getattr(old, "strref", NOBODY) if there else NOBODY, there)
 
 
+def paragraphs(said, on, fields, field):
+    """The same for what is longer than a line"""
+    return words(said, on, fields, field)
+
+
 def named(ending, *endings, what="script", maker="write_script"):
     """The name of a file. It may be made afterwards, so it is only said if there is none"""
     def how(said, on, *_):
@@ -161,7 +200,7 @@ def named(ending, *endings, what="script", maker="write_script"):
         if not on.has(*(f"{name}{one}" for one in (ending, *endings))):
             on.notes.append(f"There is no {what} {name} yet: {maker} makes it")
         return gff.ResRef(name)
-    return how
+    return asked(how, "text", its_words, table=what, most=16)
 
 
 script, talk = named(".ncs", ".nss"), named(".dlg", what="conversation", maker="write_conversation")
@@ -169,13 +208,13 @@ script, talk = named(".ncs", ".nss"), named(".dlg", what="conversation", maker="
 
 def row(kind, table, *columns):
     """The number of a row, by the name that the toolset shows for it"""
-    return lambda said, on, *_: kind(pick(said, on.rows(table, *columns)))
+    return asked(lambda said, on, *_: kind(pick(said, on.rows(table, *columns))), "list", whole_number, table=table, rows=lambda on: on.rows(table, *columns))
 
 
 def one_of(kind, *names):
     """names: in the order of their numbers, "party|party protected" has two"""
     rows = [(n, name.split("|")) for n, name in enumerate(names)]
-    return lambda said, *_: kind(pick(said, rows))
+    return asked(lambda said, *_: kind(pick(said, rows)), "list", whole_number, rows=lambda on: rows)
 
 
 def only(**fields):
@@ -184,7 +223,7 @@ def only(**fields):
         if not yes(said):
             raise ValueError("say which of its kind shall be chosen instead, not only that this one isn't")
         return Fields(fields)
-    return how
+    return asked(how, "one", lambda now, *_: all(str(now.get(name, "" if isinstance(value, str) else 0)) == str(value) for name, value in fields.items()), group=next(iter(fields)))
 
 
 def bit(number, on=True):
@@ -192,7 +231,7 @@ def bit(number, on=True):
     def how(said, _, fields, field):
         now = int(fields.get(field, 0))
         return Dword(now | number if bool(yes(said)) is on else now & ~number)
-    return how
+    return asked(how, "one", lambda fields, field, _: bool(whole_number(fields, field, _) & number) is on, group=f"bit {number}")
 
 
 def several(how, *others):
@@ -200,6 +239,7 @@ def several(how, *others):
     def both(said, on, fields, field):
         value = how(said, on, fields, field)
         return Fields({field: value, **{name: value for name in others}})
+    both.asks = how.asks
     return both
 
 
@@ -212,11 +252,14 @@ def folder(kind):
         if len(hits) != 1:
             raise ValueError(f"{'several folders of the palette are' if hits else 'no folder of the palette is'} called {said!r}. There are: {'; '.join(' > '.join(where) for where in there)}")
         return Byte(hits[0])
-    return how
+    paths = lambda on: {number: " > ".join(where) for where, number in palette.folders(kind, on.files, on.haks).items()}
+    return asked(how, "list", lambda fields, field, on: paths(on).get(int(fields.get(field, -1)), ""), rows=lambda on: [(path, [path]) for path in paths(on).values()], table=f"folders of {kind}")
 
 
 def side(kind):
-    return lambda said, on, *_: kind(creatures.side_of(said, on.files))
+    names = lambda on: creatures.factions(on.files)
+    return asked(lambda said, on, *_: kind(creatures.side_of(said, on.files)), "list", lambda fields, field, on: dict(enumerate(names(on))).get(int(fields.get(field, 0)), ""),
+                 rows=lambda on: [(name, [name]) for name in names(on)])
 
 
 def picture(said, on, *_):
@@ -268,6 +311,31 @@ def variables(said, on, fields, field):
     new = gff.Struct(0, **fields)
     module_check.with_variables(new, values)
     return Fields(VarTable=new.get("VarTable"))
+
+
+def its_picture(fields, _, on):
+    """The number of its portrait. Older files only have the name"""
+    if "PortraitId" in fields:
+        return int(fields["PortraitId"])
+    return picture_called(str(fields.get("Portrait", "")).lower().removeprefix("po_"), on) or 0
+
+
+def tags_to_go(on):
+    """The tags of all doors and waypoints of the module"""
+    return sorted({str(one.get("Tag", "")) for name, data in on.files.items() if name.endswith(".git") for key in ("WaypointList", "Door List") for one in module_check.load_gff(data)[0].get(key, ())} - {""})
+
+
+asked(yes, "tick", lambda fields, field, _: bool(whole_number(fields, field, _)))
+asked(no, "tick", lambda fields, field, _: not whole_number(fields, field, _))
+asked(text, "long", its_words)
+line = asked(lambda said, *_: text(said), "text", its_words)  # the same for what is only a few words
+asked(tag, "text", its_words, most=32)
+asked(words, "text", lambda fields, field, _: in_lines(fields.get(field)))
+asked(paragraphs, "long", words.asks.now)
+asked(picture, "list", its_picture, table="portraits", rows=lambda on: [(0, ["None"]), *(row for row in on.rows("portraits", "BaseResRef") if row[0])])
+asked(shape_of_thing, "list", whole_number, table="placeables", rows=lambda on: on.rows("placeables", "StrRef", "Label"))
+asked(linked, "text", its_words, hints=tags_to_go, most=32)
+asked(variables, "variables", lambda fields, *_: [[str(one["Name"]), one["Value"] if isinstance(one["Value"], (int, float)) else str(one["Value"])] for one in fields.get("VarTable", ())])
 
 
 # ---- what somebody carries, a chest holds and a shop sells -----------------------------------------
@@ -324,6 +392,27 @@ def code_in(entry):
     return str(entry.get("InventoryRes") or entry.get("TemplateResRef") or "").lower()
 
 
+def by_name(codes, kind, on):
+    """{file name: how things_in finds it again}: by the name that people see, if that leads to it, else by the name of its file"""
+    first, names = {}, {}
+    for row in palette.rows(kind, on.files, on.haks):
+        code, name = row["resref"].lower(), row["path"][-1]
+        first.setdefault(plain(name), code)
+        names.setdefault(code, name)
+    return {code: name if first.get(plain(name := names.get(code, ""))) == code and not re.search(r"[,;()\n]", name) else code for code in codes}
+
+
+def lying(entries, on):
+    """What lies in a bag, a chest or on a page of a shop: [[file name, its name, how many, small words]]"""
+    out, codes = {}, by_name({code_in(one) for one in entries}, "item", on)
+    for one in entries:
+        name, code = creatures.called(one), code_in(one)
+        marks = [word for word, field in (("infinite", "Infinite"), ("drops", "Dropable")) if int(one.get(field, 0))]
+        key = code, name or codes.get(code) or code, *marks
+        out[key] = out.get(key, 0) + max(1, int(one.get("StackSize", 1)))
+    return [[code, name, many, marks] for (code, name, *marks), many in out.items()]
+
+
 def bag(add=False, gone=False, box=False):
     """All that somebody carries or a chest holds, what comes into it, or what goes. A blueprint only names it. box: it may be a word about whether there is one at all"""
     def how(said, on, fields, field):
@@ -339,7 +428,9 @@ def bag(add=False, gone=False, box=False):
             own = {"Dropable": Byte(1)} if marks & {"drops", "drop", "dropable", "droppable"} else {}
             has += [(gff.Struct(0, InventoryRes=gff.ResRef(code), **own), item)] * many
         return Fields(ItemList=laid(has, on) if has else None, **({"HasInventory": Byte(1)} if box else {}))
-    return how
+    if box and not add:
+        return asked(how, "tick", lambda fields, *_: bool(int(fields.get("HasInventory", 0))))
+    return asked(how, "things", lambda fields, _, on: lying(fields.get("ItemList", ()), on), table="item", gone="Remove Items") if add else how
 
 
 def shop(add=False, gone=False):
@@ -356,7 +447,8 @@ def shop(add=False, gone=False):
             own = {"Infinite": Byte(1)} if marks & {"infinite", "endless", "unlimited", "always"} else {}
             has += [(gff.Struct(0, InventoryRes=gff.ResRef(code), **own), item)] * (1 if own else many)
         return Fields(StoreList=gff.List([gff.Struct(number, **({"ItemList": laid(has, on)} if has else {})) for number, has in pages.items()]))
-    return how
+    return asked(how, "things", lambda fields, _, on: lying([one for page in fields.get("StoreList", ()) for one in page.get("ItemList", ())], on), table="item", gone="Remove Items",
+                 marks=["infinite"]) if add else how
 
 
 def kinds_of_items(other):
@@ -367,7 +459,9 @@ def kinds_of_items(other):
         rows = on.rows("baseitems", "Name", "label")
         those = [] if str(said).strip().lower() in NOTHING else [pick(part.strip(), rows, "kind of item") for part in str(said).split(",") if part.strip()]
         return Fields({field: gff.List([gff.Struct(97869, BaseItem=Int(n)) for n in those]), other: gff.List([])})
-    return how
+    rows = lambda on: on.rows("baseitems", "Name", "label")
+    return asked(how, "several", lambda fields, field, on: [dict(rows(on)).get(int(one["BaseItem"]), [""])[0] for one in fields.get(field, ())], table="baseitems",
+                 rows=lambda on: [(names[0], names) for _, names in rows(on)])
 
 
 def beasts(said, on, fields, field):
@@ -408,7 +502,17 @@ def at_hour(hour):
     def how(said, on, fields, _):
         now = int(fields.get("Hours", 0))
         return Fields(Times=Byte(0), Hours=Dword(now | 1 << hour if yes(said) else now & ~(1 << hour)))
-    return how
+    return how  # a window with the setting Hours needs no 24 ticks
+
+
+def its_hours(fields, *_):
+    """The same words that hours() reads"""
+    if word := {3: "always", 1: "day", 2: "night"}.get(int(fields.get("Times", 0))):
+        return word
+    those = {hour for hour in range(24) if int(fields.get("Hours", 0)) >> hour & 1}
+    begins = [hour for hour in sorted(those) if (hour - 1) % 24 not in those]
+    until = lambda hour: next(n for n in range(hour + 1, hour + 25) if n % 24 not in those) % 24
+    return "0 to 24" if len(those) == 24 else ", ".join(f"{hour} to {until(hour)}" for hour in begins)
 
 
 def difficulty(said, on, *_):
@@ -424,12 +528,18 @@ def trigger(said, *_):
 
 def without(field, usual):
     """A tick that says whether there is such a thing at all. The file has -1 where there is none"""
-    return lambda said, on, fields, _: Fields({field: Int(-1) if not yes(said) else Int(usual) if int(fields.get(field, -1)) < 0 else fields[field]})
+    return asked(lambda said, on, fields, _: Fields({field: Int(-1) if not yes(said) else Int(usual) if int(fields.get(field, -1)) < 0 else fields[field]}),
+                 "tick", lambda fields, *_: int(fields.get(field, -1)) >= 0)
 
 
 def twice(field, value):
     """The shape of a part of an item. Since there are more than 255 of them it stands in the file a second time, and this one counts"""
     return {field: Byte(value & 255), f"x{field}"[:16]: Word(value)}
+
+
+def shaped(fields, field):
+    """The number of a shape, from where it stands since there are more than 255 of them, or from its old place"""
+    return int(fields.get(f"x{field}"[:16], fields.get(field, 0)))
 
 
 def haft(color=False):
@@ -438,12 +548,13 @@ def haft(color=False):
         shape, its = divmod(int(fields.get(f"x{field}", fields.get(field, 11))), 10)
         value = int(number(Int, 1, 9 if color else 6552)(said))
         return Fields(twice(field, shape * 10 + value if color else value * 10 + its))
-    return how
+    return asked(how, "number", lambda fields, field, _: divmod(shaped(fields, field), 10)[color], low=1, high=9 if color else 6552, step=1)
 
 
 def piece(*fields, least=0):
     """The shape of a whole item, or of a part of an armor. The toolset's own list says "Part 003" to such a one, and so does modelbox.piece_fields"""
-    return lambda said, *_: Fields({name: value for field in fields for name, value in twice(field, int(number(Int, least, 65535)(str(said).removeprefix("Part ")))).items()})
+    return asked(lambda said, *_: Fields({name: value for field in fields for name, value in twice(field, int(number(Int, least, 65535)(str(said).removeprefix("Part ")))).items()}),
+                 "number", lambda now, *_: shaped(now, fields[0]), low=least, high=65535, step=1)
 
 
 def sky(said, on, fields, _):
@@ -453,6 +564,40 @@ def sky(said, on, fields, _):
     tiles = gff.List([gff.Struct(tile.struct_id, **{**tile, **{f"Tile_{part}": Byte(row) for part, row in zip(("MainLight1", "MainLight2", "SrcLight1", "SrcLight2"), lights[at])}})
                       for at, tile in enumerate(fields.get("Tile_List", ()))])
     return Fields({name: type(whole.ARE[name])(value) for name, value in moods.scheme(n, on.haks).items()}, LightingScheme=Byte(n), Tile_List=tiles)
+
+
+def generic_door(said, on, *_):
+    return Fields(GenericType=None, GenericType_New=Dword(pick(said, on.rows("genericdoors", "Name", "Label"))), Appearance=Dword(0))
+
+
+def map_note(said, on, fields, field):
+    return Fields(MapNote=words(said, on, fields, "MapNote"), HasMapNote=Byte(bool(str(said))), MapNoteEnabled=Byte(bool(str(said))))
+
+
+def always_again(said, *_):
+    return Fields(Respawns=Int(-1 if yes(said) else 0))
+
+
+def movie(said, *_):
+    return gff.ResRef(str(said).strip()[:16])
+
+
+def talk_table(said, *_):
+    return gff.CExoString("" if str(said).strip().lower() in NOTHING else re.sub(r"\.tlk$", "", str(said).strip(), flags=re.I))
+
+
+asked(generic_door, "list", lambda fields, *_: int(fields.get("GenericType_New", fields.get("GenericType", 0))), table="genericdoors", rows=lambda on: on.rows("genericdoors", "Name", "Label"))
+asked(map_note, "text", words.asks.now)
+asked(always_again, "tick", lambda fields, *_: int(fields.get("Respawns", 0)) == -1)
+asked(movie, "text", its_words, most=16)
+asked(talk_table, "text", its_words)
+asked(beasts, "things", lambda fields, field, on: [[code, names[code], 1, ["single"] if int(one.get("SingleSpawn", 0)) else []] for one in fields.get(field, ()) for code in (code_in(one) or str(one["ResRef"]).lower(),)
+                                                  for names in (by_name([code], "creature", on),)], table="creature", marks=["single"], whole=True)
+asked(heard, "long", lambda fields, field, _: ", ".join(str(one["Sound"]) for one in fields.get(field, ())))
+asked(hours, "text", its_hours)
+asked(difficulty, "list", whole_number, rows=lambda on: on.rows("encdifficulty", "STRREF", "LABEL"))
+asked(trigger, "list", whole_number, rows=lambda on: [(0, ["Generic"]), (1, ["Area Transition"]), (2, ["Trap"])])
+asked(sky, "list", whole_number, rows=lambda on: on.rows("environment", "STRREF", "LABEL"), table="environment")
 
 
 def in_the_air(name):
@@ -472,13 +617,35 @@ def in_the_air(name):
             return Fields({field: yes(value)})
         if control == "cbSkyBox":
             return Fields({field: Byte(pick(value, on.rows("skyboxes", "LABEL")))})
-        least, most = {"FogClipDist": (0, 1000), "WindPower": (0, 2)}.get(field, (0, 100))
-        return Fields({field: number(type(whole.ARE[field]), least, most)(value)})
+        return Fields({field: number(type(whole.ARE[field]), *BOUNDS.get(field, (0, 100)))(value)})
     try:
         known = moods.control(name, "0")
     except ValueError:  # a color that is none: so it is one of its colors
         known = True
     return Setting("", how) if known else None
+
+
+BOUNDS = {"FogClipDist": (0, 1000), "WindPower": (0, 2)}
+
+
+def seen_in_the_air(label):
+    """Such a setting with how a window asks for it"""
+    one, control = in_the_air(label), moods.LABELS[label.lower()]
+    field = next((field for field, its in moods.WINDOW.items() if its == control), "")
+    how = lambda *given: one.how(*given)  # one of its own, for what is said of it below
+    if control.startswith("rb"):
+        cycle, night = control == "rbDayNightCycle", control == "rbAlwaysNight"
+        asked(how, "one", lambda fields, *_: bool(int(fields.get("DayNightCycle", 0))) == cycle and (cycle or bool(int(fields.get("IsNight", 0))) == night), group="DayNightCycle")
+    elif control.startswith("p"):
+        asked(how, "color", lambda fields, *_: moods.shown(int(fields.get(field, 0))))
+    elif control.startswith("xb"):
+        asked(how, "tick", lambda fields, *_: bool(int(fields.get(field, 0))))
+    elif control == "cbSkyBox":
+        asked(how, "list", lambda fields, *_: int(fields.get(field, 0)), rows=lambda on: on.rows("skyboxes", "LABEL"))
+    else:
+        low, high = BOUNDS.get(field, (0, 100))
+        asked(how, "number", lambda fields, *_: int(float(fields.get(field, 0))), low=low, high=high, step=1)
+    return Setting(field, how)
 
 
 # ---- the windows -------------------------------------------------------------------------------
@@ -511,7 +678,7 @@ def situated(kind, basic, advanced, more="", tabs=None):
             "Scripts": events("OnClose=OnClosed OnDamaged OnDeath OnHeartbeat OnLock OnPhysicalAttacked=OnMeleeAttacked OnOpen OnSpellCastAt OnUnLock=OnUnlock|OnUnlocked OnUserDefined " + more),
             "Advanced": {"Belongs To Faction": Setting("Faction", side(Dword), ("faction",)), "Conversation": Setting("Conversation", talk, ("dialog", "dialogue", "talk")), "Portrait": Setting("PortraitId", picture, ("picture",)),
                          "No Interrupt": Setting("Interruptable", no, ("interrupt",)), **advanced, **VARIABLES},
-            "Description": {"Description": Setting("Description", words)}, **COMMENTS}
+            "Description": {"Description": Setting("Description", paragraphs)}, **COMMENTS}
 
 
 KINDS = {
@@ -522,8 +689,8 @@ KINDS = {
         "Initial State": Setting("AnimationState", one_of(Byte, "Default", "Open|Opened", "Closed", "Destroyed", "Activated|On", "Deactivated|Off"), ("open state", "state", "animation state")),
         "Treasure Model": Setting("BodyBag", row(Byte, "bodybag", "Name", "LABEL"))}, "OnClick OnDisturbed=OnInvDisturbed OnUsed"),
     "door": situated("door", {
-        "Appearance Type": Setting("Appearance", lambda said, on, *_: Fields(Appearance=Dword(pick(said, on.rows("doortypes", "StringRefGame", "Label")))), ("appearance", "look")),
-        "Generic Appearance": Setting("GenericType", lambda said, on, *_: Fields(GenericType=None, GenericType_New=Dword(pick(said, on.rows("genericdoors", "Name", "Label"))), Appearance=Dword(0)),
+        "Appearance Type": Setting("Appearance", row(Dword, "doortypes", "StringRefGame", "Label"), ("appearance", "look")),
+        "Generic Appearance": Setting("GenericType", generic_door,
                                       ("generic", "generic type"))}, {
         "Initial State": Setting("AnimationState", one_of(Byte, "Closed", "Open|Opened|Open 1", "Open the other way|Open 2"), ("open state", "state"))}, "OnAreaTransitionClick=OnClick OnFailToOpen", {
         "Area Transition": {"Destination Tag": Setting("LinkedTo", linked, ("linked to", "destination", "leads to")), **WAY, "Loading Screen": Setting("LoadScreenID", WAITS, ("load screen",))}}),
@@ -539,9 +706,9 @@ KINDS = {
                          "Store will ONLY buy the following items": Setting("WillOnlyBuy", kinds_of_items("WillNotBuy"), ("will only buy", "buys only"))}, **COMMENTS},
     "waypoint": {
         "Basic": {"Tag": TAG, "Name": Setting("LocalizedName", words, NAME), "Appearance Type": Setting("Appearance", row(Byte, "waypoint", "LABEL", "STRREF")), "Category": Setting("PaletteID", folder("waypoint"), ("palettecategory",))},
-        "Advanced": {"Map Note Text": Setting("MapNote", lambda said, on, fields, field: Fields(MapNote=words(said, on, fields, "MapNote"), HasMapNote=Byte(bool(str(said))), MapNoteEnabled=Byte(bool(str(said)))), ("map note",)),
+        "Advanced": {"Map Note Text": Setting("MapNote", map_note, ("map note",)),
                      "Waypoint Contains a Map Note": Setting("HasMapNote", yes), "Map Note Enabled": Setting("MapNoteEnabled", yes), **VARIABLES},
-        "Description": {"Description": Setting("Description", words)}, **COMMENTS},
+        "Description": {"Description": Setting("Description", paragraphs)}, **COMMENTS},
     "trigger": {
         "Basic": {"Name": Setting("LocalizedName", words, NAME), "Tag": TAG, "Trigger Type": Setting("Type", trigger), "Category": Setting("PaletteID", folder("trigger"), ("palettecategory",))},
         "Area Transition": {"Destination Tag": Setting("LinkedTo", linked, ("linked to", "destination", "leads to")), **WAY, "Loading Screen": Setting("LoadScreenID", WAITS, ("load screen",))},
@@ -556,7 +723,7 @@ KINDS = {
         "Creature List": {"Creatures": Setting("CreatureList", beasts, ("creature list", "monsters"))},
         "Scripts": events("OnEnter=OnEntered OnExhausted OnExit OnHeartbeat OnUserDefined"),
         "Advanced": {"Active": Setting("Active", yes), "Encounter Respawns": Setting("Reset", yes), "Respawn Time (seconds)": Setting("ResetTime", number(Int, 0, 32000), ("respawn time",)),
-                     "Number of Times To Respawn": Setting("Respawns", number(Int, -1, 32000)), "Infinite Respawn": Setting("", lambda said, *_: Fields(Respawns=Int(-1 if yes(said) else 0)), ("infinite respawns", "respawninfinite")), "Player Triggered Only": Setting("PlayerOnly", yes, ("player only",)),
+                     "Number of Times To Respawn": Setting("Respawns", number(Int, -1, 32000)), "Infinite Respawn": Setting("", always_again, ("infinite respawns", "respawninfinite")), "Player Triggered Only": Setting("PlayerOnly", yes, ("player only",)),
                      "Faction": Setting("Faction", side(Dword)), **VARIABLES}, **COMMENTS},
     "sound": {
         "Basic": {"Name": Setting("LocName", words, NAME), "Tag": TAG, "List of Sounds to Play": Setting("Sounds", heard, ("sounds", "sound")), "Volume": Setting("Volume", number(Byte, 0, 127)),
@@ -586,9 +753,9 @@ KINDS = {
                            ("Neck", "Neck"), ("Torso", "Torso"), ("Belt", "Belt"), ("Pelvis", "Pelvis"), ("Robe", "Robe"), ("Thighs", "LThigh", "RThigh"), ("Shins", "LShin", "RShin"), ("Feet", "LFoot", "RFoot"),
                            *((f"{side} {part}", f"{side[0]}{short}") for side in ("Left", "Right") for part, short in (("Shoulder", "Shoul"), ("Bicep", "Bicep"), ("Forearm", "FArm"), ("Hand", "Hand"))))}},
         "Properties": {"Identified": Setting("Identified", yes), "Undroppable": Setting("Cursed", yes, ("cursed",))},
-        "Description": {"Unidentified Description": Setting("Description", words), "Identified Description": Setting("DescIdentified", words, ("description",)), **VARIABLES}, **COMMENTS},
+        "Description": {"Unidentified Description": Setting("Description", paragraphs), "Identified Description": Setting("DescIdentified", paragraphs, ("description",)), **VARIABLES}, **COMMENTS},
     "creature": {  # and what creatures.written knows, see SOMEBODY
-        "Basic": {"First Name": Setting("FirstName", words, ("name",)), "Last Name": Setting("LastName", words), "Tag": TAG, "Description": Setting("Description", words)},
+        "Basic": {"First Name": Setting("FirstName", words, ("name",)), "Last Name": Setting("LastName", words), "Tag": TAG, "Description": Setting("Description", paragraphs)},
         "Statistics": {"Natural AC": Setting("NaturalAC", number(Byte, 0, 250), ("armor class", "ac")), "Base Hit Points": Setting("HitPoints", several(number(Short, 1, 32767), "CurrentHitPoints"), ("hit points", "hp")),
                        **{f"{name} Bonus": Setting(field, number(Short, -100, 250), (f"save{name}bonus", f"{name} save")) for name, field in (("Fortitude", "fortbonus"), ("Reflex", "refbonus"), ("Will", "willbonus"))},
                        "Movement Rate": Setting("WalkRate", row(Int, "creaturespeed", "Name", "Label"), ("speed",))},
@@ -598,7 +765,7 @@ KINDS = {
                           "OnSpellCastAt=ScriptSpellAt|OnSpellCast OnUserDefined=ScriptUserDefine"),
         "Advanced": {"No Interrupt": Setting("Interruptable", no, ("interrupt",)), "Treasure Model": Setting("BodyBag", row(Byte, "bodybag", "Name", "LABEL")),
                      "Corpse Decay Time (s)": Setting("DecayTime", number(Dword, 0, 1000000, 1000), ("corpse decay time", "decay time")), "Leaves Lootable Corpse": Setting("Lootable", yes), "Disarmable": Setting("Disarmable", yes),
-                     "Subrace": Setting("Subrace", text), "Deity": Setting("Deity", text), "Plot": Setting("Plot", yes), "No Permanent Death": Setting("NoPermDeath", yes), "Immortal": Setting("IsImmortal", yes), "Adjustment": Setting("CRAdjust", number(Int, -100, 100), ("cr adjustment",)),
+                     "Subrace": Setting("Subrace", line), "Deity": Setting("Deity", line), "Plot": Setting("Plot", yes), "No Permanent Death": Setting("NoPermDeath", yes), "Immortal": Setting("IsImmortal", yes), "Adjustment": Setting("CRAdjust", number(Int, -100, 100), ("cr adjustment",)),
                      "Perception Range": Setting("PerceptionRange", row(Byte, "ranges", "Name", "Label"), ("perception",)), "Inventory": Setting("ItemList", bag(), ("carries", "backpack")),
                      "Add Items": Setting("ItemList", bag(add=True)), "Remove Items": Setting("ItemList", bag(gone=True)), **VARIABLES}, **COMMENTS},
     "module": {
@@ -611,9 +778,9 @@ KINDS = {
                      "Starting Hour": Setting("Mod_StartHour", number(Byte, 0, 23), ("start hour", "hour")), "Starting Year": Setting("Mod_StartYear", number(Dword, 0, 32000), ("start year", "year")),
                      "XP Scale": Setting("Mod_XPScale", number(Byte, 0, 200)), "Minutes/Hour": Setting("Mod_MinPerHour", number(Byte, 1, 60), ("minutes per hour",)),
                      "Dawn Start Hour": Setting("Mod_DawnHour", number(Byte, 0, 23), ("dawn hour", "dawn")), "Dusk Start Hour": Setting("Mod_DuskHour", number(Byte, 0, 23), ("dusk hour", "dusk")),
-                     "Starting Movie": Setting("Mod_StartMovie", lambda said, *_: gff.ResRef(str(said).strip()[:16]), ("start movie", "movie")), **VARIABLES},
-        "Description": {"Description": Setting("Mod_Description", words)},
-        "Custom Content": {"Custom Tlk File": Setting("Mod_CustomTlk", lambda said, *_: gff.CExoString("" if str(said).strip().lower() in NOTHING else re.sub(r"\.tlk$", "", str(said).strip(), flags=re.I)), ("custom tlk", "tlk", "custom talk table"))}},
+                     "Starting Movie": Setting("Mod_StartMovie", movie, ("start movie", "movie")), **VARIABLES},
+        "Description": {"Description": Setting("Mod_Description", paragraphs)},
+        "Custom Content": {"Custom Tlk File": Setting("Mod_CustomTlk", talk_table, ("custom tlk", "tlk", "custom talk table"))}},
     "area": {
         "Basic": {"Name": Setting("Name", words, NAME)},
         "Visual": {"Light Scheme": Setting("LightingScheme", sky, ("scheme",))},
@@ -631,6 +798,9 @@ KINDS = {
         "Comments": {"Comments": Setting("Comments", text, ("comment", "notes"))}}}
 
 
+AIR = {label: seen_in_the_air(label) for label in (  # what the window behind Customize Environment has
+    "Cycle Day and Night", "Always Bright", "Always Dark", "Sky Box", "Fog Clip Distance", "Shadow Opacity", "Wind Power", "Rain", "Snow", "Lightning",
+    *(f"{sky} {name}" for sky in ("Sun", "Moon") for name in ("Ambient Color", "Diffuse Color", "Fog Color", "Fog Amount", "Shadows")))}
 SOMEBODY = ("Race, Gender, Appearance, Phenotype, Portrait, Sound Set, Alignment, Faction, Conversation, Category, Template, Wings, Tail, Head, Neck, Torso ..., "
             "Skin, Hair, Tattoo 1, Tattoo 2, Strength, Dexterity ..., Classes, Special Abilities, each skill (\"Hide\": 8) and each feat (\"Cleave\": true)")  # what creatures.written sets
 
@@ -662,6 +832,19 @@ def listed(kind):
     """What there is, by tabs, for an answer"""
     more = f"; light and weather: {', '.join(moods.LABELS)}" if kind == "area" else f"; and {SOMEBODY}" if kind == "creature" else ""
     return "; ".join(f"{tab}: {', '.join(names)}" for tab, names in KINDS[kind].items()) + more
+
+
+def now(kind, fields, on):
+    """What a window of this kind shows: [(tab, setting, its Asks, what it is now)]. What is only another way to say one of them isn't asked for. None: a made-up game lacks the table for it"""
+    out = []
+    for tab, those in {**KINDS[kind], **({"Visual": {**KINDS[kind]["Visual"], **AIR}} if kind == "area" else {})}.items():
+        for label, one in those.items():
+            if asks := getattr(one.how, "asks", None):
+                try:
+                    out.append((tab, label, asks, asks.now(fields, one.field, on)))
+                except ValueError:
+                    out.append((tab, label, asks, None))
+    return out
 
 
 def set_in(kind, fields, values, on):
