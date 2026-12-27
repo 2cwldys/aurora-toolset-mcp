@@ -66,6 +66,7 @@ class Check(NamedTuple):
     jobs: tuple = ()  # those that do this on GitHub, of checks.yml, or "security.yml: ours". It is skipped here when all of them are
     again: tuple = ()  # what runs those of its tests with the game that were skipped without it
     game: bool = False  # it needs the installed game and much of the computer. Two of these at the same time are enough
+    draws: bool = False  # it starts a real browser that draws rooms. Without a graphics card one of these takes a whole computer
 
 
 @contextmanager
@@ -255,12 +256,13 @@ def patience():
 took = {}  # {name of a check: seconds} of all that run_all() has seen to its end
 
 
-def run_all(every, most, say=print, longest=0, ended=None):
+def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
-    that wait until no game runs])"""
+    that wait until no game runs]). browsers: how many of those that draw may run at the same time"""
     longest, gives_way = longest or patience(), False
-    waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "test_kept", "kept results"))), {}, [], itertools.count()
+    waiting, running, bad, number = sorted(every, key=lambda one: (not (one.draws and browsers == 1), not one.name.startswith(("test_harness", "test_kept", "kept results")))), {}, [], itertools.count()
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
+        may = lambda one: (not one.game or sum(other.game for other, *_ in running.values()) < 2) and (not one.draws or sum(other.draws for other, *_ in running.values()) < browsers)
         while waiting or running:
             if not gives_way and turns.game():  # somebody began to play: what starts from now on takes a little of the processor only, and what runs already ends soon
                 gives_way, most = True, min(most, 2)
@@ -268,7 +270,7 @@ def run_all(every, most, say=print, longest=0, ended=None):
                 longest = max(longest, patience())
                 say(f"{turns.game()} runs. From here on this goes slowly, beside it")
             env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
-            while len(running) < most and (one := next((one for one in waiting if not one.game or sum(other.game for other, *_ in running.values()) < 2), None)):
+            while len(running) < most and (one := next((one for one in waiting if may(one)), None)):
                 waiting.remove(one)
                 path = Path(notes) / f"{next(number)}.txt"
                 with path.open("wb") as file:

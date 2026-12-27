@@ -37,8 +37,9 @@ def parts(folder, github):
     """A harness.Check for each file with tests. The longest ones are cut into parts, each test is in one of them"""
     python = [sys.executable, "-W", "ignore"]  # not in the mode that reads each file as UTF-8, for a user has none either
     files = [file for file in harness.test_files(folder) if file not in harness.PARTS and not (github and file == APART)]
-    return [*(harness.Check(name, [*python, file, *some], folder) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
-            *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (-SECONDS.get(file, 0), -(folder / file).stat().st_size)))]
+    draws = lambda file: "browser.on_windows()" in (folder / file).read_text("utf-8")
+    return [*(harness.Check(name, [*python, file, *some], folder, draws=draws(file)) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
+            *(harness.Check(file, [*python, file], folder, draws=draws(file)) for file in sorted(files, key=lambda file: (-SECONDS.get(file, 0), -(folder / file).stat().st_size)))]
 
 
 def portion(every, words):
@@ -49,8 +50,8 @@ def portion(every, words):
         raise SystemExit(f"--part takes a share such as 1/2, not {words!r}")
     shares = [[] for _ in range(int(said[2]))]
     long = [sum(map(seconds, some)) for some in shares]
-    for one in sorted(every, key=lambda one: -seconds(one)):
-        least = long.index(min(long))
+    for one in sorted(every, key=lambda one: (not one.draws, -seconds(one))):
+        least = min(range(len(long)), key=lambda n: (sum(other.draws for other in shares[n]) if one.draws else 0, long[n]))  # a browser on each, and not two of them on one
         shares[least].append(one)
         long[least] += seconds(one)
     return shares[int(said[1]) - 1]
@@ -91,7 +92,7 @@ def main(names, folder=harness.ROOT, say=print):
     os.environ["PYTHONIOENCODING"] = "utf-8"  # what they print goes into a file
     os.environ["AURORA_STUDY"] = "none"  # only test_docs.py looks at the study pages, so whoever writes one waits for no other test
     if github:
-        bad = harness.run_all(every, os.cpu_count() or 2, say, MOST)
+        bad = harness.run_all(every, os.cpu_count() or 2, say, MOST, browsers=1)  # they have no graphics card
     else:
         with turns.turn(turns.BIG, "all tests", say):
             share = turns.limits(turns.BIG).percent
