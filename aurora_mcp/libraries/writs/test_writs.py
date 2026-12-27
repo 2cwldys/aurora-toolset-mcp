@@ -366,6 +366,17 @@ class Played(unittest.TestCase):
         self.assertEqual([name for name, data in files.items() if name.endswith(".utc") and (b"au_writ" in data or b"goblin_ear" in data)], [])  # nobody carries ears any more that nobody asks for
         self.assertIn("Nobody hands out writs", self.writs("which writs are there?"))
 
+    def test_half_a_name_is_enough_if_only_one_begins_so(self):
+        """ "The writ Goblins pays 300 gold" made a second one, Writ Goblins, with an ambush of ten "writ goblins", for the first one is called Goblins of the Old Crypt"""
+        self.writs("Captain Rolf hands out writs: 3 goblins in the Old Crypt for 100 gold, 4 goblin ears for 20 gold")
+        self.assertIn("It pays 300 gold.", self.writs("the writ Goblins pays 300 gold"))
+        listed = self.writs("which writs are there?")
+        self.assertEqual([listed.count(name) > 0 for name in ("Goblin Ears", "Goblins of the Old Crypt", "Writ Goblins")], [True, True, False])
+        self.assertIn("hands out 1 writ", self.writs("remove the writ Goblins"))
+        rows = [("A", Writ(title="Goblins of the Old Crypt"), "ROLF"), ("B", Writ(title="Goblins of the Mine"), "ROLF")]
+        with self.assertRaisesRegex(ValueError, "Goblins of the Old Crypt and Goblins of the Mine begin like that"):
+            shelf.SHELF["writs"].tools[0].do.__globals__["spoken_of"]("the writ Goblins pays 3 gold", rows)
+
     def test_a_quest_and_a_new_talk_leave_them_there(self):
         self.writs("Captain Rolf hands out writs: 1 goblin for 100 gold")
         said = "\n".join(map(str, self.module.call("write_conversation", name="rolf_new", speaker="Captain Rolf", lines=[{"text": "Halt!", "replies": [{"text": "I am only passing."}]}])))

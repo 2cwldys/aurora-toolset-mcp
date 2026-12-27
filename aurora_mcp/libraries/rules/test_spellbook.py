@@ -78,7 +78,7 @@ def game(first=0x1000000):
     files = {"spells.2da": table(SPELLS, [spell("Fireball", 1, Wiz_Sorc=3), spell("Slow", 2, Wiz_Sorc=3, Bard=3), spell("Haste", 3, Wiz_Sorc=3), spell("Odd", 4, Wiz_Sorc=2)]),
              "classes.2da": table(["Label", "Name", "PlayerClass", "SpellTableColumn", "SpellGainTable", "MemorizesSpells"],
                                   [{"Label": "Fighter", "Name": text(13), "PlayerClass": 1}, casts("Wizard", 11, "Wiz_Sorc", 1), casts("Cleric", 12, "Cleric", 1), casts("Druid", 14, "Druid", 1), casts("Bard", 15, "Bard", 0), casts("Sorcerer", 16, "Wiz_Sorc", 0)]),
-             "racialtypes.2da": table(["Label", "Name"], []), "feat.2da": table(["LABEL", "FEAT"], []), "skills.2da": table(["Label", "Name"], []),
+             "racialtypes.2da": table(["Label", "Name"], []), "feat.2da": table(["LABEL", "FEAT"], []), "skills.2da": table(["Label", "Name"], []), "itempropdef.2da": table(["Label", "Name"], []),
              "gain.2da": table(["Level", *(f"SpellLevel{n}" for n in range(10))], [{"Level": n, **{f"SpellLevel{s}": 2 for s in range(10) if s * 2 - 1 <= n}} for n in range(1, 21)]),
              "visualeffects.2da": table(["Label", "Type_FD", "Imp_Impact_Node", "ProgFX_Duration", "SoundImpact"], [{"Label": f"VFX_IMP_{n}", "Type_FD": "F", "Imp_Impact_Node": "vim_test", "ProgFX_Duration": 0} for n in range(560)]),
              "progfx.2da": table(["Label", "Type", "Param1"], [{"Label": "Beam", "Type": 5, "Param1": "vim_test"}]),
@@ -429,6 +429,7 @@ class Nothing(Made):
 
     def test_a_skill_or_a_property_never_becomes_a_spell(self):
         """"A skill called Herbalism" became the spell Herbalism, with a scroll of it, and nobody said so"""
+        self.enterContext(mock.patch.object(rules, "KINDS", []))  # as if the library weapons, which makes properties, wasn't there
         lines = {"skill": ("a skill called Herbalism that wizards and druids can learn, based on wisdom", "a new skill Sailing", "Sailing: a skill for rangers", "Herbalism, a wisdom skill for druids", "new skill: Cooking",
                            "add a custom skill Cooking that heals 1d6", "skill Cooking: based on wisdom", "make me a druid skill called Brewing"),
                  "property": ("a weapon property called Soulbiting: +1d6 damage against elves and it heals the wielder", "a custom item property Thunderstrike for melee weapons that stuns on hit",
@@ -438,8 +439,8 @@ class Nothing(Made):
             for line in those:
                 with self.subTest(line=line):
                     self.assertEqual(rules.kind_of(line), kind)
-                    if kind in rules.NOT_YET:
-                        with self.assertRaisesRegex(ValueError, f"{kind} of one's own.*Nothing was made"):
+                    if kind == "property":
+                        with self.assertRaisesRegex(ValueError, "makes a property of one's own.*Nothing was made"):
                             self.make(line)
         with self.assertRaisesRegex(ValueError, "property of one's own"):
             self.make("Ice Burst: a ball of blue fire, wizard 3\na new weapon property Sharpness")

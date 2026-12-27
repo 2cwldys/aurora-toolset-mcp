@@ -90,7 +90,7 @@ class Made(Skills):
         self.assertRegex(text, "Nobody said which ability it goes by, so it is wisdom")
         self.assertRegex(text, "Nobody said who can learn it, so all classes can")
         self.assertRegex(self.one("a skill called Etiquette for clerics, based on charisma, heals 1d6").made[0].told, "Not used: heals, 1d6")
-        with self.assertRaisesRegex(ValueError, "how shall the skill be called"):
+        with self.assertRaisesRegex(ValueError, "what is its name"):
             self.one("a skill")
 
     def test_said_again_it_is_the_same_row(self):

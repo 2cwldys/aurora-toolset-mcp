@@ -1,0 +1,162 @@
+# Properties of one's own: what the game can do, a choice in two strengths, and what a script does with a hit
+world: test_properties.world
+call: make_rule(what="a weapon property called Soulbiting: +1d6 damage against elves, and it heals the wielder 3\nElemental Bane: a weapon property with a choice of fire, cold or acid, 1d6/2d6 damage\nEmberstorm: a weapon property, on a hit a chance of 25% to do 2d6 fire damage to all around, reflex half, DC 18")
+also: shown first, and made after a yes
+shows: rules make_rule, weapons rules.KINDS
+accepted: after update 383, 2026-12-27, fcec8bde: the first one
+---
+said 1
+  - Written into my_things.hak.
+  - Made the property Soulbiting: row 88 of itempropdef.2da, for melee weapons.
+  - Damage Bonus vs. Race : Elf [1d6 Damage] [Magical]; Vampiric Regeneration [+3]
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Soulbiting"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Nobody said which kind of damage, so it is magical. Fire, cold, acid, lightning, sonic, holy, negative, bludgeoning, piercing or slashing can be said
+  - - Not for staves, throwing weapons, bows, slings, ammunition, gloves and the claws of creatures: the game doesn't have all of that there
+  - Made the property Elemental Bane: row 89 of itempropdef.2da, for melee weapons and staves.
+  - Fire 1d6: Damage Bonus : Fire [1d6 Damage]
+  - Fire 2d6: Damage Bonus : Fire [2d6 Damage]
+  - Cold 1d6: Damage Bonus : Cold [1d6 Damage]
+  - Cold 2d6: Damage Bonus : Cold [2d6 Damage]
+  - Acid 1d6: Damage Bonus : Acid [1d6 Damage]
+  - Acid 2d6: Damage Bonus : Acid [2d6 Damage]
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Elemental Bane > Fire", "value": "1d6"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Not for throwing weapons, bows, slings, ammunition, gloves and the claws of creatures: the game doesn't have all of that there
+  - Made the property Emberstorm: row 90 of itempropdef.2da, for melee weapons and staves.
+  - On a hit, with a chance of 25 %: Everyone in the area takes 2d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 18.
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Emberstorm"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Not for throwing weapons, bows, slings, ammunition, gloves and the claws of creatures: the game doesn't have all of that there
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 3 scripts are compiled and saved.
+module
+  hit_embersto.nss: 43 lines
+    | #include "x2_inc_spellhook"
+    | #include "x0_i0_spells"
+    | const int THIS_SPELL = 4;
+    | int Dice(int nDice, int nSides, int nMeta)
+    | {
+    |     int nSum = 0;
+    |     int n;
+    |     for (n = 0; n < nDice; n++)
+    |         nSum += nMeta == METAMAGIC_MAXIMIZE ? nSides : Random(nSides) + 1;
+    |     return nMeta == METAMAGIC_EMPOWER ? nSum + nSum / 2 : nSum;
+    | }
+    | void Strike(object oCaster, object oTarget, int nLevel, int nMeta, int nDC, float fDelay)
+    | {
+    |     SignalEvent(oTarget, EventSpellCastAt(oCaster, THIS_SPELL, TRUE));
+    |     int nDamage = Dice(2, 6, nMeta);
+    |     nDamage = GetReflexAdjustedDamage(nDamage, oTarget, nDC, SAVING_THROW_TYPE_FIRE, oCaster);
+    |     if (nDamage > 0)
+    |     {
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nDamage, DAMAGE_TYPE_FIRE), oTarget));
+    |         DelayCommand(fDelay, ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(60), oTarget));
+    |     }
+    | }
+    | void main()
+    | {
+    |     if (Random(100) >= 25)
+    |         return;
+    |     object oCaster = OBJECT_SELF;
+    |     int nLevel = GetHitDice(oCaster);
+    |     int nMeta = METAMAGIC_NONE;
+    |     int nDC = 18;
+    |     location lTarget = GetSpellTargetLocation();
+    |     ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(22), lTarget);
+    |     object oTarget = GetFirstObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     while (GetIsObjectValid(oTarget))
+    |     {
+    |         if (spellsIsTarget(oTarget, SPELL_TARGET_STANDARDHOSTILE, oCaster))
+    |         {
+    |             float fDelay = GetDistanceBetweenLocations(lTarget, GetLocation(oTarget)) / 20.0;
+    |             Strike(oCaster, oTarget, nLevel, nMeta, nDC, fDelay);
+    |         }
+    |         oTarget = GetNextObjectInShape(SHAPE_SPHERE, 5.00, lTarget, TRUE, OBJECT_TYPE_CREATURE | OBJECT_TYPE_DOOR | OBJECT_TYPE_PLACEABLE);
+    |     }
+    | }
+  module.ifo: Mod_CustomTlk my_things, Mod_OnPlrEqItm prop_on_equip
+    Mod_HakList: my_things
+  prop_on_equip.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_equ", OBJECT_SELF);
+    |     ExecuteScript("prop_put_on", GetPCItemLastEquipped());
+    | }
+  prop_put_on.nss: 26 lines
+    | int HasIt(int nWhat, int nAbout, int nMuch)
+    | {
+    |     itemproperty ip = GetFirstItemProperty(OBJECT_SELF);
+    |     while (GetIsItemPropertyValid(ip))
+    |     {
+    |         if (GetItemPropertyType(ip) == nWhat && (nAbout < 0 || GetItemPropertySubType(ip) == nAbout) && (nMuch < 0 || GetItemPropertyCostTableValue(ip) == nMuch))
+    |             return TRUE;
+    |         ip = GetNextItemProperty(OBJECT_SELF);
+    |     }
+    |     return FALSE;
+    | }
+    | int Number(string sColumn, int nRow)
+    | {
+    |     string sCell = Get2DAString("prop_parts", sColumn, nRow);
+    |     return sCell == "" ? -1 : StringToInt(sCell);
+    | }
+    | void main()
+    | {
+    |     int nRows = Get2DARowCount("prop_parts");
+    |     int nRow;
+    |     for (nRow = 0; nRow < nRows; nRow++)
+    |     {
+    |         if (HasIt(Number("Property", nRow), Number("Choice", nRow), Number("Strength", nRow)) && !HasIt(Number("Gives", nRow), Number("About", nRow), -1))
+    |             AddItemProperty(DURATION_TYPE_PERMANENT, ItemPropertyCustom(Number("Gives", nRow), Number("About", nRow), Number("Much", nRow), Number("More", nRow)), OBJECT_SELF);
+    |     }
+    | }
+hak my_things
+  ipc_elementalba.2da: 3 rows, a new table
+    row 0: Label Random, Cost 0
+    row 1: Name "1d6", Label 1d6, Cost 0
+    row 2: Name "2d6", Label 2d6, Cost 0
+  iprp_costtable.2da: 32 rows
+    row 31, new: Name IPC_ELEMENTALBA, Label Elemental_Bane, ClientLoad 0
+  iprp_onhitspell.2da: 2 rows
+    row 1, new: Label OnHit_Emberstorm, Name "Emberstorm", SpellIndex 4, Cost 3
+  ipx_elementalba.2da: 3 rows, a new table
+    row 0: Name "Fire", Label fire, Cost 0
+    row 1: Name "Cold", Label cold, Cost 0
+    row 2: Name "Acid", Label acid, Cost 0
+  itempropdef.2da: 91 rows
+    row 88, new: Name "Soulbiting", Label Soulbiting, Cost 0, CostTableResRef 0, GameStrRef "Soulbiting", Description "Soulbiting: Damage Bonus vs. Race : Elf  ..."
+    row 89, new: Name "Elemental Bane", Label Elemental_Bane, SubTypeResRef IPX_ELEMENTALBA, Cost 0, CostTableResRef 31, GameStrRef "Elemental Bane:", Description "Elemental Bane.\nFire 1d6: Damage Bonus : ..."
+    row 90, new: Name "Emberstorm", Label Emberstorm, Cost 0, CostTableResRef 0, GameStrRef "Emberstorm", Description "Emberstorm: On a hit, with a chance of 2 ..."
+  itemprops.2da: 91 rows
+    row 88, new: 0_Melee 1, StringRef "Soulbiting", Label Soulbiting
+    row 89, new: 0_Melee 1, 3_Staves 1, StringRef "Elemental Bane", Label Elemental_Bane
+    row 90, new: 0_Melee 1, 3_Staves 1, StringRef "Emberstorm", Label Emberstorm
+  prop_parts.2da: 9 rows, a new table
+    row 0: Property 88, Gives 18, About 1, Much 4, More 5, Label Soulbiting
+    row 1: Property 88, Gives 67, About 0, Much 3, Label Soulbiting
+    row 2: Property 89, Choice 0, Strength 1, Gives 16, About 10, Much 4, Label Elemental_Bane
+    row 3: Property 89, Choice 0, Strength 2, Gives 16, About 10, Much 5, Label Elemental_Bane
+    row 4: Property 89, Choice 1, Strength 1, Gives 16, About 7, Much 4, Label Elemental_Bane
+    row 5: Property 89, Choice 1, Strength 2, Gives 16, About 7, Much 5, Label Elemental_Bane
+    row 6: Property 89, Choice 2, Strength 1, Gives 16, About 6, Much 4, Label Elemental_Bane
+    row 7: Property 89, Choice 2, Strength 2, Gives 16, About 6, Much 5, Label Elemental_Bane
+    row 8: Property 90, Gives 82, About 1, Much 4, Label Emberstorm
+  spells.2da: 5 rows
+    row 4, new
+      fields: Label OnHit_Emberstorm, Name "Emberstorm", IconResRef IR_USE, School V, Range S, VS -, MetaMagic 0x00, TargetType 0x7f, ImpactScript hit_embersto, Innate 3, ConjTime 0, ConjAnim hand, CastAnim out, CastTime 1000, Proj 0, ItemImmunity 0, UserType 4, UseConcentration 0, SpontaneouslyCast 0, HostileSetting 1, HasProjectile 0
+texts my_things.tlk
+  my_things.tlk: 17 texts
+    1: "Soulbiting"
+    2: "Soulbiting "
+    3: "Soulbiting: Damage Bonus vs. Race : Elf [1d6 Damage] [Magical]; Vampiric Regeneration [+3]"
+    4: "Elemental Bane"
+    5: "Elemental Bane: "
+    6: "Fire"
+    7: "Cold"
+    8: "Acid"
+    9: "1d6"
+    10: "2d6"
+    11: "Elemental Bane.\nFire 1d6: Damage Bonus : Fire [1d6 Damage]\nFire 2d6: Damage Bonus : Fire [2d6 Damage]\nCold 1d6: Damage Bonus : Cold [1d6 Damage]\nCold 2d6: Damage Bonus : Cold [2d6 Damage]\nAcid 1d6: Damage Bonus : Acid [1d6 Damage]\nAcid 2d6: Damage Bonus : Acid [2d6 Damage]"
+    12: "Emberstorm"
+    13: "Emberstorm"
+    14: "Emberstorm"
+    15: "Emberstorm "
+    16: "Emberstorm: On a hit, with a chance of 25 %: Everyone in the area takes 2d6 points of fire damage; a successful Reflex save halves this. The difficulty of the save is 18."

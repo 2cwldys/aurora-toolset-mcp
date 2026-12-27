@@ -7,6 +7,8 @@ tables, or in those of the module's haks.
     book.told()                                      ["Damage Bonus : Cold [1d6 Damage]"], as in the toolset
     book.changed(add, remove)                        all that a tool was asked for at once
 
+A property that was made here (library weapons) means nothing to the game. prop_parts.2da says which of the game's effects belong to it, and they come and go with it.
+
 Engine."""
 from nwn import gff
 from nwn.gff import Byte, Word
@@ -18,11 +20,17 @@ from palette import text_of
 NONE = 255             # of a second choice, where an effect has none
 OF_SPELLS = "iprp_spells"
 MOST = 120             # names in one answer
+PARTS = "prop_parts"   # what own properties bring along: Property, Choice and Strength (none: any), and what it Gives, About what, how Much, and one thing More
 
 
 def names_in(rows, column="Name"):
     """{number of the row: how the toolset calls it} of those that have a name there: the others are only for treasure that comes by chance"""
     return {n: name for n, row in enumerate(rows) if str(row.get(column)).isdigit() and (name := text_of(int(row[column])))}
+
+
+def the_same(one):
+    """What makes an effect of an item the one it is"""
+    return tuple(int(one[field]) for field in ("PropertyName", "Subtype", "CostValue", "Param1Value"))
 
 
 class Effects:
@@ -64,6 +72,18 @@ class Effects:
         value, extra = self.values(n).get(int(one["CostValue"])), self.second(n, kind)[1].get(int(one["Param1Value"]))
         return " : ".join(filter(None, [names_in(self.book.rows("itempropdef")).get(n, f"Effect {n}"), *more])) + "".join(f" [{part}]" for part in (value, extra) if part)
 
+    def entry(self, n, kind=0, value=0, extra=None):
+        """How an effect stands in the blueprint"""
+        at = self.second(n, kind)[0]
+        return gff.Struct(0, PropertyName=Word(n), Subtype=Word(kind), CostTable=Byte(number_in(self.about(n), "CostTableResRef")), CostValue=Word(value),
+                          Param1=Byte(at), Param1Value=Byte(extra or 0), ChanceAppear=Byte(100))
+
+    def brings(self, one):
+        """What belongs to a property of our own, as entries of the blueprint"""
+        its = {"Property": int(one["PropertyName"]), "Choice": int(one["Subtype"]), "Strength": int(one["CostValue"])}
+        return [self.entry(*(number_in(row, column) for column in ("Gives", "About", "Much", "More"))) for row in self.book.rows(PARTS)
+                if number_in(row, "Property", NONE) == its["Property"] and all(row.get(column) is None or number_in(row, column) == its[column] for column in ("Choice", "Strength"))]
+
     def told(self):
         return [self.shown(one) for one in self.item.get("PropertiesList", ())]
 
@@ -80,7 +100,9 @@ class Effects:
         hits = [n for n, row in enumerate(rows) if row.lower() == name.lower()] or [n for n, row in enumerate(rows) if row.lower().startswith(name.lower())]
         if len(hits) != 1:
             raise ValueError(f"{len(hits)} effects are called {name!r}. Nothing was changed. It has: {'; '.join(rows) or 'none'}")
-        self.item["PropertiesList"] = gff.List([one for n, one in enumerate(self.item["PropertiesList"]) if n != hits[0]])
+        gone = self.item["PropertiesList"][hits[0]]
+        with_it = [the_same(one) for one in self.brings(gone)]
+        self.item["PropertiesList"] = gff.List([one for n, one in enumerate(self.item["PropertiesList"]) if n != hits[0] and the_same(one) not in with_it])
 
     def add(self, effect, value="", extra=""):
         path, every = [part.strip() for part in str(effect).split(">")], self.offered()
@@ -94,8 +116,7 @@ class Effects:
             raise ValueError((f"No effect {' > '.join(path)} for this kind of item. Nothing was changed. There are: " if kind is None else f"{path[0]} needs one of these after it: ")
                              + "; ".join(sorted(kinds.values())[:MOST]) + (". Nothing was changed." if kind == 0 else ""))
         those, (at, others) = self.values(n), self.second(n, kind)
-        new = gff.Struct(0, PropertyName=Word(n), Subtype=Word(kind), CostTable=Byte(number_in(self.about(n), "CostTableResRef")), CostValue=Word(min(those, default=0)),
-                         Param1=Byte(at), Param1Value=Byte(min(others, default=0)), ChanceAppear=Byte(100))
+        new = self.entry(n, kind, min(those, default=0), min(others, default=0))
         if any((int(one["PropertyName"]), int(one["Subtype"])) == (n, kind) for one in self.item.get("PropertiesList", ())):
             raise ValueError(f"{' > '.join(path)} was not added, for it has that already: {'; '.join(self.told())}. Nothing was changed. remove_effects takes it away first.")
         for wish, rows, field in ((value, those, "CostValue"), (extra, others, "Param1Value")):
@@ -104,4 +125,5 @@ class Effects:
                     new[field] = type(new[field])(fieldbook.pick(wish, [(number, [name]) for number, name in rows.items()], "value", numbers=False))
                 except ValueError as err:
                     raise ValueError(f"{self.shown(new)}: {err}. Nothing was changed.") from None
-        self.item["PropertiesList"] = gff.List([*self.item.get("PropertiesList", ()), new])
+        there = [(int(one["PropertyName"]), int(one["Subtype"])) for one in self.item.get("PropertiesList", ())]
+        self.item["PropertiesList"] = gff.List([*self.item.get("PropertiesList", ()), new, *(one for one in self.brings(new) if (int(one["PropertyName"]), int(one["Subtype"])) not in there)])

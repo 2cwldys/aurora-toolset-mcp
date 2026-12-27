@@ -75,6 +75,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | recipes/house_rules | make_rule x 3 | 2 / 2 / 1 | 2 / 2 / 1 |  |  |  |  | 1 / 0 / 0 | 51 / 35 / 21 |
 | rules/fire_breath | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 34 / 18 / 18 | 57 / 37 / 37 |
 | rules/frost_dwarves | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 52 / 24 / 24 | 68 / 39 / 39 |
+| rules/herbalism | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 94 / 46 / 46 | 96 / 71 / 71 |
 | rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 30 / 16 / 16 | 85 / 57 / 57 |
 | rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 146 / 74 / 74 | 133 / 99 / 99 |
 | scaling/a_small_module | new_area x 2, place x 2, grade x 5 |  | 1 / 1 / 1 | 0 / 1 / 0 |  |  |  | 9 / 9 / 8 | 592 / 550 / 488 |
@@ -97,6 +98,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | villages/cottages | new_area |  | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 312 / 306 / 306 |
 | villages/what_is_missing | new_area, place, review_area |  | 1 / 1 / 1 |  |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 260 / 201 / 178 |
 | waypoints/rounds | new_area, make_person, make_thing, preview x 2, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 111 / 112 / 111 | 1104 / 1109 / 996 |
+| weapons/soulbiting | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 171 / 91 / 91 | 93 / 67 / 67 |
 
 | Tool | Library | haks written | module opened anew | imports | saves | pictures drawn | pictures in answers | tables read | files taken apart | Seen in |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -114,7 +116,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 1 | nwnx/old_harbor |
 | imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 3 | 89 | portraits/king_and_cook |
-| make_rule | rules | 1 | 1 |  | 1 |  |  | 74 | 99 | rules/storm_knight |
+| make_rule | rules | 1 | 1 |  | 1 |  |  | 91 | 67 | weapons/soulbiting |
 | sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 202 | sculpting/wish_with_its_place |
 | share_work | sharing |  | 1 | 1 | 2 |  |  | 2 | 213 | sharing/both_worked_on_it |
 | make_shop | shops |  |  | 1 | 1 |  |  | 49 | 252 | shops/smithy |

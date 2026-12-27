@@ -93,6 +93,14 @@ def spoken_of(what, there):
         if hit := re.search(rf"\b(?:the\s+)?{JOB}\s+{its}|{its}\s+{JOB}\b|^\s*(?:(?:please|now|and)\s+)*(?:remove\s+|delete\s+|the\s+)?{its}(?=\s*(?:pays?|gives?|is|needs?|asks?|takes?|costs?|$))", what, re.I):
             verb = re.match(r"\s*(?:remove|delete)\b", hit[0], re.I)
             return row, f"{what[:hit.start()]}{verb[0] if verb else ''} {what[hit.end():]}".strip()
+    # "the writ Goblins" is Goblins of the Old Crypt, if no other one begins like that
+    begun = {id(row): (row, hit) for row in there if len(first := re.split(r"\s+(?:of|in|from|at|for)\s", row[1].title, maxsplit=1)[0]) > 2
+             and (hit := re.search(rf"\bthe\s+{JOB}\s+[\"'“”‘’]?{re.escape(first)}(?!\w)[\"'“”‘’]?(?=\s*(?:pays?|gives?|is|needs?|asks?|takes?|costs?|$))", what, re.I))}
+    if len(begun) == 1:
+        (row, hit), = begun.values()
+        return row, f"{what[:hit.start()]} {what[hit.end():]}".strip()
+    if begun:
+        raise ValueError(f"Which one? {' and '.join(row[1].title for row, _ in begun.values())} begin like that. Say the whole name. Nothing was changed.")
     return None, what
 
 
