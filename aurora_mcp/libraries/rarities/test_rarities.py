@@ -125,6 +125,25 @@ class Words(unittest.TestCase):
             self.assertEqual(got, (wants, more), words)
         self.assertIn("epic, which is no rarity here (Worn, Fine)", said("an epic ring", tiers.spread(["Worn", "Fine"]))[1]["lost"])
 
+    def test_a_word_that_is_no_rarity_here_still_says_how_rare(self):
+        for words, wants, note in (("a mythic ring", ["1 Legendary ring"], "'mythic' is no rarity here, so it is Legendary, the best there is."), ("a very rare dagger", ["1 Epic dagger"], "'very rare' is no rarity here, so it is Epic.")):
+            self.assertEqual(said(words), (wants, {"notes": (note,)}), words)
+        self.assertEqual(said("a mythic ring", tiers.spread(["Worn", "Mythic"])), (["1 Mythic ring"], {}))
+        self.assertEqual(said("a ring called The Ultimate Loop")[0], ["1 ring The Ultimate Loop"])  # a name stays a name
+
+    def test_one_for_each_of_several_things(self):
+        rings = [f"1 Rare rings {key}" for key in ("ember", "frost", "storm", "venom")]
+        for words in ("four rare rings, one for each element", "a set of rare rings, one for each element", "rare rings of all elements"):
+            self.assertEqual(said(words), (rings, {}), words)
+        self.assertEqual(said("three rare rings, one each for fire, frost and luck")[0], ["1 Rare rings ember", "1 Rare rings frost", "1 Rare rings luck"])
+
+    def test_nothing_that_was_said_is_dropped_without_a_word(self):
+        for words, wants, more in (
+                ("create rare items and their own descriptions for them and remarkable names", ["5"], {}), ("3 epic items with cool names and lore for level 15", ["3 Epic"], {"level": 15}),  # each find has that anyway, and "lore" is no wizard's magic here
+                ("a rare cloak that belonged to a dead king", ["1 Rare cloak grave tongue"], {"past": ("that belonged to a dead king",)}), ("a rare shield with a story about a drowned miller", ["1 Rare shield tide"], {"past": ("with a story about a drowned miller",)}),
+                ("a rare black cloak", ["1 Rare black cloak"], {"lost": ("black",)}), ("an epic ring of invisibility", ["1 Epic ring"], {"lost": ("of invisibility",)}), ("a rare ring for my players", ["1 Rare ring"], {})):
+            self.assertEqual(said(words), (wants, more), words)
+
     def test_own_words_are_taken_to_the_letter(self):
         [one] = rareasked.read('a ring called "The Third Door": story: It was found twice. Nobody lost it, they say. Before it is identified: It hums, softly.', [*tiers.USUAL], test_shops.WARES).wants
         self.assertEqual((one.name, one.told, one.seen), ("The Third Door", "It was found twice. Nobody lost it, they say.", "It hums, softly."))

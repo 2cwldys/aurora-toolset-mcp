@@ -41,6 +41,16 @@ GOES = re.compile(r"\s+(?:(?:shall|should|can|may)\s+)?(?:go(?:es)?|lies?|are|is
 PAIRS = re.compile(r"boots|shoes|sandals|gloves|gauntlets|bracers|mittens", re.I)
 ALL, HERE = "*", "."  # instead of a code: all finds of the module, and those that wait in the area already
 ONE = re.compile(r"^(?:one|a find|some|any)(?:\s+of\s+(?:them|these|those|the finds))?$", re.I)  # "every chest holds one"
+TOP = re.compile(r"\b(?:myth(?:ic|ical)|god(?:ly|like)|ultimate|priceless|matchless|unmatched|one[- ]of[- ]a[- ]kind|(?:very|most)\s+best|the\s+rarest)\b", re.I)  # the best rarity there is, whatever it is called here
+BETTER = re.compile(r"\b(?:very|ultra|super|extremely|exceptionally|incredibly)[- ]+rare\b", re.I)  # the one above "Rare"
+APART = re.compile(r"\s*,?\s*(?:with\s+)?\bone\s+(?:each\s+)?(?:for|of|against|about)\s+(?:each|every|all)(?:\s+(?:of\s+)?the)?(?:\s+(?:four|different))*(?:\s+(?P<all>elements?|damage types?))?(?:\s+of)?\b|\bone\s+each\s+(?:for|of|against|about)\b|\s+(?:of|for|against)\s+(?:each|every|all)(?:\s+(?:of\s+)?the)?(?:\s+four)?\s+(?P<all2>elements?)\b", re.I)
+ELEMENTS = tuple(gifts.KNOWN[key] for key in ("ember", "frost", "storm", "venom"))
+_ITS = r"(?:names?|descriptions?|stor(?:y|ies)|lore|histor(?:y|ies)|backstor(?:y|ies)|(?:rarity\s+)?tags?|(?:rarity\s+)?colou?rs?)"  # what each find has anyway
+_WITH = rf"(?:(?!about|of|that|for)[\w'-]+\s+){{0,4}}?{_ITS}(?:\s+(?:for|to|of)\s+(?:them|it|each|all|(?:my|our|the)\s+\w+)(?:\s+of\s+them)?)?"
+ANYWAY = re.compile(rf"(?:\bwith\s+|^(?=(?:(?:and|also|its|their|own|each|an?|the|some|all|cool|nice|good|great|epic|unique|fitting|remarkable|interesting|fancy|creative|short|long)\s+)*{_ITS}\b)){_WITH}\s*$", re.I)
+PAST = re.compile(rf"\s*(?:\b(?:that|which|who)\s+)?(?:\b(?:once|was|were|had|has|been)\s+)*\b(?:belong(?:s|ed|ing)|forged|crafted|owned|worn|carried|wielded|used|lost|stolen|found|given|blessed|cursed|killed|slew|slain|handed)\b.*$|\s*\bwith\s+(?:an?|the)\s+{_ITS}\s+(?:about|of|that|where|in\s+which)\b.*$", re.I)
+NOTHING = re.compile(r"(?:(?:for|to|with|of|that|which|in|on|at|and|an?|the|my|our|your|their|its|his|her|some|all|any|every|each|them|it|us|me|fits?|good|great|cool|nice|magic|magical|powers?|power|powerful|abilities|ability|effects?|properties|"
+                     r"party|group|players?|heroes|hero|characters?|adventurers?|module|server|world|campaign|game|find|discover|level|person|somebody|someone|item|items|things?|sort|kind|type|new|really|very|own)\b\W*)*", re.I)
 END_OF_KIND = re.compile(r"\s+(?:of|for|against|with|from|that|which|to|about|made|in|at|on|worth|who|whose)\b|\s*[,;.]")
 
 
@@ -56,6 +66,12 @@ class Order(NamedTuple):
     ends: bool = False       # the chests hand out none any more
     every: bool = False      # each item of the module gets a rarity
     lost: tuple = ()
+    notes: tuple = ()        # what was meant by a word that is no rarity here
+    past: tuple = ()         # what only a story of its own could tell: "that belonged to a dead king"
+
+
+class Past(str):
+    """Words about where a thing comes from. No story of ours knows them"""
 
 
 def number_of(word):
@@ -127,7 +143,15 @@ def read(what, there, wares=(), own=(), titles=()):
         return order
     if place:
         text = re.sub(rf"\b(?:in|of|from|for|into)\s+(?:the\s+)?{re.escape(place)}\b", " ", text, flags=re.I)
-    wants, marks, lost = [], [], []
+    wants, marks, lost, notes, past = [], [], [], [], []
+    names = {tier.name.lower() for tier in there}
+    for some, tier in ((TOP, there[-1]), (BETTER, there[min(len(there), 2 + next((n for n, tier in enumerate(there) if tier.name.lower() == "rare"), len(there))) - 1])):
+        if (hit := some.search(text)) and hit[0].lower() not in names:
+            notes.append(f"{hit[0]!r} is no rarity here, so it is {tier.name}{', the best there is' * (tier is there[-1])}.")
+            text = some.sub(lambda hit: tier.name, text)
+    apart = None
+    if hit := APART.search(text):
+        apart, text = tuple(ELEMENTS) if hit["all"] or hit["all2"] else (), f"{text[:hit.start()]} , {text[hit.end():]}"
 
     def last(**more):
         """What comes behind a thing is about it"""
@@ -145,6 +169,9 @@ def read(what, there, wares=(), own=(), titles=()):
         for one in read_piece(piece, there, wares, own, order):
             if isinstance(one, Want):
                 wants.append(one._replace(**early))
+            elif isinstance(one, Past):
+                past.append(str(one))
+                continue
             elif isinstance(one, tuple) and isinstance(one[0], str):
                 marks.append((one[0], one[1]._replace(**early)))
             elif isinstance(one, dict):
@@ -159,6 +186,9 @@ def read(what, there, wares=(), own=(), titles=()):
                 lost.append(one)
                 continue
             early = {}
+    if apart is not None and wants:  # "rings, one for each element": each of them about something else
+        want, about = wants[-1], wants[-1].themes or apart
+        wants[-1:] = [want._replace(many=1, themes=(theme,)) for theme in about] or [want]
     if changes:
         its = wants[0] if wants else marks[0][1] if marks else Want()
         wants, marks, early = [], [(changes, its._replace(good=None, name="", **{key: value for key, value in early.items() if key != "name"}))], {}
@@ -166,12 +196,17 @@ def read(what, there, wares=(), own=(), titles=()):
     lost += [f"{word}, which is no rarity here ({', '.join(tier.name for tier in there)})" for word in sorted(gone) if re.search(rf"\b{word}\b", text, re.I)]
     if early and not wants and not marks:
         lost += [str(value) for value in early.values() if isinstance(value, str)]
-    return order._replace(wants=tuple(wants), marks=tuple(marks), lost=tuple(lost))
+    return order._replace(wants=tuple(wants), marks=tuple(marks), lost=tuple(lost), notes=tuple(notes), past=tuple(past))
 
 
 def read_piece(piece, there, wares, own, order):
-    """One piece of a sentence -> [Want for something new, (code, Want) for what is there, {what it says of the one before}, or words that say nothing here]"""
-    words = GOES.sub("", VERBS.sub("", piece)).strip()
+    """One piece of a sentence -> [Want for something new, (code, Want) for what is there, {what it says of the one before}, Past, or words that say nothing here]"""
+    words = ANYWAY.sub("", GOES.sub("", VERBS.sub("", piece)).strip()).strip()
+    past = [Past(hit[0].strip())] if (hit := PAST.search(words)) and len(hit[0].split()) > 1 else []
+    words = words[:hit.start()].strip() if past else words
+    before = gifts.heard(past[0]) if past else []  # "forged in dragon fire" is about fire, whoever forged it
+    if not words:
+        return [*([{"themes": tuple(before)}] if before else []), *past]
     if order.boxes and ONE.fullmatch(words) or THEM.fullmatch(words):
         return [(HERE if ONE.fullmatch(words) else ALL, Want())]
     plus = int(hit[1]) if (hit := PLUS.search(words)) else 0
@@ -179,7 +214,7 @@ def read_piece(piece, there, wares, own, order):
     tier, rest = tier_in(words, there)
     if mine := sorted((ware for ware in own if re.search(rf"(?<![\w']){re.escape(ware.name)}(?![\w])", words, re.I)), key=lambda ware: -len(ware.name)):
         rest = re.sub(re.escape(mine[0].name), " ", rest, flags=re.I)
-        return [(mine[0].code, Want(tier=tier, plus=plus, themes=tuple(gifts.heard(rest))))]
+        return [(mine[0].code, Want(tier=tier, plus=plus, themes=(*gifts.heard(rest), *before))), *past]
     many, bare = 0, rest.strip()
     if hit := re.match(r"(?:an?|another|one|the|its|his|her|our)\s+(?=\S)", bare, re.I):
         many, bare = 1, bare[hit.end():]
@@ -188,23 +223,30 @@ def read_piece(piece, there, wares, own, order):
     elif hit := goods.A_NUMBER.match(bare):
         many, bare = number_of(hit[1]), bare[hit.end():]
     head = END_OF_KIND.split(bare, maxsplit=1)[0].strip()
-    themes = tuple(gifts.heard(bare))
+    themes = tuple(dict.fromkeys((*gifts.heard(bare), *before)))
     several = lambda noun: many or (MANY if (naming.singular(noun) != noun or noun == "loot") and not PAIRS.fullmatch(noun) else 1)
     about = re.match(r"(?:against|for|of|with|from|about)\b", bare, re.I) or any(re.fullmatch(theme.said, bare, re.I) for theme in gifts.THEMES)  # "against fire, and poison": what the one before it is about
     if not about and (hit := re.search(rf"\b{FINDS}$", head, re.I)):
-        return [Want(min(MOST, several(hit[0].lower())), None, tier, themes, plus)]
+        return [Want(min(MOST, several(hit[0].lower())), None, tier, themes, plus), *past, *unheard(re.sub(rf"\b(?:{SPECIAL}|{FINDS})\b", " ", head, flags=re.I), bare[len(head):])]
     kind = goods.good(head, wares) if head and not about else None
     if kind and kind.title and not kind.parts:
-        return [Want(min(MOST, several(head.split()[-1].lower())), kind, tier, themes, plus)]
+        return [Want(min(MOST, several(head.split()[-1].lower())), kind, tier, themes, plus), *past, *unheard(re.sub(rf"\b(?:{FINDS})\b", " ", kind.lost, flags=re.I), bare[len(head):])]
     if kind and kind.title:  # "jewelry": a bit of each
         parts = [part for part in kind.parts if part != "gems"]
-        return [Want(1, goods.good(parts[n % len(parts)], wares), tier, themes, plus) for n in range(min(MOST, many or len(parts)))]
+        return [Want(1, goods.good(parts[n % len(parts)], wares), tier, themes, plus) for n in range(min(MOST, many or len(parts)))] + past
     said = {**({"themes": themes} if themes else {}), **({"tier": tier} if tier is not None else {}), **({"plus": plus} if plus else {})}
-    return [said] if said else [piece] if re.search(r"\w{3}", bare) and not re.fullmatch(r"(?:module|them|it|now|then|sometimes|please|too|also|each|all)", bare, re.I) else []
+    if said or past:
+        return [*([said] if said else []), *past]
+    return [piece] if re.search(r"\w{3}", bare) and not re.fullmatch(r"(?:module|them|it|now|then|sometimes|please|too|also|each|all)", bare, re.I) else []
+
+
+def unheard(*parts):
+    """What is said beside a thing and is no magic of ours: "black" of "a rare black cloak", "of invisibility" -> [words]"""
+    return [part.strip(" ,.;") for part in parts if part.strip(" ,.;") and not gifts.heard(part) and not NOTHING.fullmatch(part.strip(" ,.;")) and not re.fullmatch(rf"\W*(?:{SPECIAL}\W*)+", part, re.I)]
 
 
 # ---- in a whole wish ----------------------------------------------------------------------------------
-_TIER = "|".join(tier.name.lower() for tier in tiers.USUAL)
+_TIER = "|".join([*(tier.name.lower() for tier in tiers.USUAL), "mythic(?:al)?", "godly", "very rare"])
 _THING = rf"(?:{'|'.join(kind.said for kind in goods.KINDS if kind.title in ('weapons', 'swords', 'daggers', 'shields', 'bows', 'armor', 'helmets', 'gloves', 'necklaces', 'jewelry', 'rings', 'cloaks', 'boots', 'belts'))}|(?:long|short|great|bastard)swords?|axes?|hammers?|maces?|spears?|sta(?:ff|ffs|ves)|halberds?|flails?)"
 _MANY = rf"(?:(?:an?|the|another|some|several|a few|\d+|{'|'.join(word for word in naming.MORE if ' ' not in word and word != 'the')})\s+)?"
 WISHED = re.compile(rf"(?<![\w'-])(?:{_MANY}(?:(?:really|very|own)\s+)?{SPECIAL}\s+(?:magic(?:al)?\s+)?(?:finds?|items?|treasures?|loot|artifacts?|relics?)|{_MANY}(?:{_TIER})\s+(?:magic(?:al)?\s+)?(?:(?:{_THING})|finds?|items?|treasures?|loot|artifacts?|relics?))(?![\w'-])", re.I)

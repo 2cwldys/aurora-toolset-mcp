@@ -18,6 +18,8 @@ By hand each of them is an item with five or six properties, a price to be check
 | "five rare finds for level 8" | A bit of everything, of several rarities |
 | "a legendary longsword called Winterbrand, of frost, for level 12" | This one, with cold in all that it does |
 | "two epic rings and a rare shield against fire" | Three things, each as you said |
+| "four rare rings, one for each element" | Fire, frost, storm and poison |
+| "a mythic bow for a ranger" | The best rarity there is, whatever it is called with you |
 | "the chests in the Old Crypt hand out three rare finds" | They are made, and lie in one of the chests now and then |
 | "every chest in the Old Crypt holds one of them, again after 30 minutes" | The same ones, much more often |
 | "Hilda sells an epic ring" | It lies in her shop |

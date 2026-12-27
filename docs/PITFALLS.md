@@ -713,6 +713,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Half of a sentence about a find was dropped, and nobody heard of it** (`libraries/rarities/rareasked.py`): "that belonged to a dead king", "black" and "of invisibility" made no difference, and
+  "with cool names and lore" made three things for wizards, because lore is one of their skills. Whoever reads a sentence keeps what is left of it at the end and says so; what each result has anyway
+  is taken away first. Test: `test_nothing_that_was_said_is_dropped_without_a_word`.
 - **Of a story in the user's own words only the first sentence arrived** (`libraries/rarities/rareasked.py`): `story: It was found twice. Nobody lost it.` was cut at the full stop, as the rest of a
   sentence is. What somebody tells without quotes goes to the end now, or to the next such word. Test: `test_own_words_are_taken_to_the_letter`.
 - **A rarity that is worth 60 percent of the magic became magic-colored** (`libraries/rarities/tiers.py`): "magic" is also the name of a color in `colortext.KNOWN`, as gold and fire are. Whoever looks

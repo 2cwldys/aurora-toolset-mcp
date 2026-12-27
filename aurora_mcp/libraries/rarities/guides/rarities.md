@@ -11,10 +11,10 @@ Tell the user the names, what each can do and what it is worth. Read them a stor
 
 ## What can be said
 - **Which things:** "two epic rings and a rare shield", "three rare weapons", "jewelry". Nothing said: a bit of everything that is worn or wielded. Potions, scrolls and arrows get no rarity.
-- **How rare:** "legendary", or any rarity of the module. "Rare finds" are of several rarities, "a rare ring" is one of the rarity Rare.
-- **What its magic is about:** fire, frost, storm, poison, light and undead, death, blood, stone, wind, silence, charm, mind, nature, strength, luck, sea, sight, oath. "Against fire" and "for a wizard" say it, too. Two of them are fine: "of frost and poison". Nothing said: each find another one.
+- **How rare:** "legendary", or any rarity of the module. "Rare finds" are of several rarities, "a rare ring" is one of the rarity Rare, and a single thing without such a word is at least that. "Mythic" or "one of a kind" is the best there is, "very rare" one better than Rare.
+- **What its magic is about:** fire, frost, storm, poison, light and undead, death, blood, stone, wind, silence, charm, mind, nature, strength, luck, sea, sight, oath. "Against fire" and "for a wizard" say it, too. Two of them are fine: "of frost and poison". "Four rings, one for each element" are four about fire, frost, storm and poison. Nothing said: each find another one.
 - **How strong:** by rarity and level. The effects are raised one by one until the find is worth its share of the dearest single item for that level (guide `loot`), by the game's own price. "+3" holds whatever it costs, and the answer says so if that is more than usual.
-- **Own words:** `called "The Third Door"`, `story: "..."`, `before it is identified: "..."`. Write them yourself if the user wants a certain tone or their own world in it: ours are good, but know nothing of it.
+- **Own words:** `called "The Third Door"`, `story: "..."`, `before it is identified: "..."`. Write them yourself if the user wants a certain tone or their own world in it, or says where a thing comes from ("that belonged to a dead king"): ours are good, but know nothing of it. The answer says which words of the user no story tells.
 
 ## Where players come upon them
 - **Chests:** "the chests in the Old Crypt hand out three rare finds". In 25 of 100 cases one lies in a chest, besides what it holds anyway, and a rarer one less often. "One in ten", "every chest", "again after 30 minutes". Each find comes only once, and where chests fill again once more after all were found. Up to ten containers do it, the best hiding places. "All containers" takes every one.

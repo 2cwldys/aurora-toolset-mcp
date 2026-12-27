@@ -129,9 +129,11 @@ class Bench:
         return self.draw.choice(dear or some)
 
     def by_chance(self, many, level):
-        """The rarities of so many finds: more of the plainer ones, and some of the better ones as soon as there are enough"""
+        """The rarities of so many finds: more of the plainer ones, and some of the better ones as soon as there are enough. Who asks for a single one wants it to be something"""
         there = [n for n, tier in enumerate(self.tiers) if tier.level <= level] or [0]
         there = there[1:] if len(there) > 1 else there  # a find that everybody has is none
+        if many == 1:
+            return [there[min(1, len(there) - 1)]]
         out = []
         for n in range(many):
             out.append(there[min(len(there) - 1, next((k for k in range(len(there)) if (n + 1) % 2 ** (k + 1)), len(there) - 1))])

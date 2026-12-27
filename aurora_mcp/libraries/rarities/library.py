@@ -18,8 +18,10 @@ from shelf import Library, bench
 
 EXAMPLE = '"five rare finds for level 8", "a legendary longsword called Winterbrand, of frost, for level 12", "the chests in the Old Crypt hand out three rare finds"'
 
+SAY_IT = "A certain property or color gets on it afterwards with edit_blueprint, and guide(\"rarities\") tells what magic can be about."
+
 here = Library(__file__, "1.0", "rare finds with a name, a story and magic that fits their level, and the rarities of a server",
-               words=r"\b(?:rare|rarit(?:y|ies)|legendary|epic|unique|remarkable|artifacts?|relics?)\b",
+               words=r"\b(?:rare|rarit(?:y|ies)|legendary|epic|mythic(?:al)?|unique|remarkable|artifacts?|relics?)\b",
                parts=[["rare finds", r"\b(?:rare|unique|legendary|epic)\s+(?:finds?|items?|treasures?|loot)\b", "make_finds(the user's words about them)"]],
                needs=("levels", "shops"),
                tries=[("three rare finds for level 8", {
@@ -91,8 +93,11 @@ def make_finds(what: str, area: str = "") -> str:
         told.append(f"{many} of the things that players can open in {titles[code]} ({names}) hold one of them now and then: in {chance} of 100 cases, besides what they hold anyway, and a rarer one less often. Each find comes only once"
                     f"{', and once more after all were found' if order.again else ''}. \"One in ten\", \"every chest\" and \"again after 30 minutes\" change that.")
         made.files |= finds.script_files()
+    told += order.notes
     if order.lost:
-        told.append(f"Not used: {', '.join(repr(one) for one in order.lost)}.")
+        told.append(f"Not used: {', '.join(repr(one) for one in order.lost)}. {SAY_IT}" if order.wants else f"Not used: {', '.join(repr(one) for one in order.lost)}.")
+    if order.past and those:
+        told.append(f"The stories are ours, and say nothing of {' and '.join(repr(one) for one in order.past)}. Write one that does: make_finds(what=\"{those[-1].name}: story: ...\").")
     told += brought(work, plan, files, made, code if order.boxes else "")
     if order.shop:
         told.append(sold(order.shop, code or home_of(order.shop, files) or next(iter(titles), ""), titles, [one.name for one in those]))
