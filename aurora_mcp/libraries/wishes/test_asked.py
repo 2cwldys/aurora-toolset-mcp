@@ -65,7 +65,7 @@ class Asked(unittest.TestCase):
 
 
     def test_who_has_no_trade_that_a_list_knows(self):
-        for wish, folk in (("Hedwig, a woman in gray, sits there", ["Hedwig"]), ("The ferrywoman, a tall dwarf, waits", ["The ferrywoman"]), ("a chandler, five bidders and an auctioneer", ["five bidders", "an auctioneer"]), ("Three pale students hide behind a wall", ["Three pale students"])):
+        for wish, folk in (("Hedwig, a woman in gray, sits there", ["Hedwig, a woman"]), ("The ferrywoman, a tall dwarf, waits", ["The ferrywoman"]), ("a chandler, five bidders and an auctioneer", ["five bidders", "an auctioneer"]), ("Three pale students hide behind a wall", ["Three pale students"])):
             self.assertEqual([words for words, _, about in self.heard(wish) if not about], folk, wish)
 
     def test_a_room_or_a_place_named_after_people_is_nobody(self):

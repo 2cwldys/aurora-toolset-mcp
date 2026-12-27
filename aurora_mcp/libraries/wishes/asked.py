@@ -3,7 +3,7 @@ heard here: it stays open until a library knows it"""
 import re
 
 import cast, furniture, naming, palette, people, wanted
-from demands import FIRST, NUMBER, SHADES, Demand, number, whole
+from demands import FIRST, NUMBER, SHADES, WHO_IS, Demand, number, whole
 from shelf import bench
 
 BODY = r"(?:beards?|mou?staches?|hair(?:ed)?|braids?|eyes?|skin|scars?|scarred|tattoos?|wings?|tails?|horns?|bald)"
@@ -133,6 +133,8 @@ def hears(wish, so_far=()):
             line = figure.line.replace('"', "'").replace("\n", "\\n")  # all that is said of them, whole, see cast.py
             if figure.title and (hit := cast.before_them(wish, start, end)) and hit["name"] == figure.title:  # "Marta, a stout innkeeper": what she does later is told of Marta
                 start = wish.rindex(hit["name"], 0, start)
+            elif n + 1 < len(folk) and folk[n + 1][0] not in those and wish[end:folk[n + 1][0]].strip() == "," and WHO_IS.match(wish[start:folk[n + 1][1]]):  # "Marta, a stout woman": both are words for her
+                end = folk[n + 1][1]
             out.append(Demand(wish[start:end], "person", max(1, figure.many), start=start, place=str(figure.place) if figure.place >= 0 else "", how=f'make_person(area="AREA", who="{line}")' if line else ""))
         known.add(one)
         people_there = [old.words for old in out if old.kind == "person"]
