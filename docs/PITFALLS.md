@@ -547,7 +547,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## Models and pictures
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
-  alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
+  alone don't show that. `in_hand` measures it at the hand and makes it thinner, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
 - **A floor was painted as a room with a floor** (`wording.py`): "a floor of wet cobbles" went to the painter like any thing, so there were walls around it, light from one side, and stones that get
   smaller toward the back. What floors, walls and roads are made of is a kind of its own now: flat, seen straight on, without an end, and the painter gets its switch `--circular`. Tests:
@@ -569,6 +569,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   near the edge counts now, too, and what is fine stays as it is, dot for dot. Test: test_what_is_right_stays_as_it_is
 - **Everybody saw where a floor begins anew** (`surfaces.py`): somebody's own picture was laid as it came, and at every fifth meter stones ended in a line. Its edges are joined now along the way where
   both sides differ least, between the stones, and nothing is blurred. Test: test_no_seam_is_left
+- **It had the thickness of the game's own staffs, and still went through the hand** (`fist` in `modeled.py`): the game's staffs stick out of a small fist as well. The hand is the measure, and not another weapon. A fist of
+  the game is one solid piece without a hole: between the grip and the skin there are 6.3 cm for a man of the elves and 3.0 cm for a woman of the elves, across. So a shaft is thinner than the smallest of them. Look from close up,
+  from the front and from behind: from afar it had been called right. Test: test_the_room_in_a_fist
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
@@ -604,6 +607,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
+- **The list of own spells showed any light at all for what stays on the ground** (`spelllist.py`): the number in EffectAreaOfEffect is a row of vfx_persistent.2da, and it was looked up in
+  visualeffects.2da, which has a row with that number, too. `spellstage.lights` knows both tables, for the list and for the preview. Test: test_what_stays_is_right_in_the_list_of_own_spells_too
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
@@ -822,6 +827,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
+  text came at once and in another place. The name of the area itself counts first, and only then its rooms: `all_of_it`. Test: test_the_area_by_its_own_name_is_the_area
 - **"Over Marta's head" stands over the player** (`notices.py`, `posting.py`): only the player's own head was known, and Marta was "not understood". The game shows a floating text only over a player;
   over anybody else they have to say it, once and not once for each player, and it is read within 20 m. "Over the bridge" is a place, and only the area knows that. Test: test_over_somebody_else,
   test_over_whose_head
@@ -944,6 +951,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_somebody_else_has_it
 - **"A morning star" was no weapon, "a morningstar" was one** (`wardrobe.py`): the names that people write in two words stand in a list, and this one was missing. Nothing was built after its picture.
   A new name of the game that has two words goes into `COMMON`. Test: test_a_name_in_one_word_or_in_two
+- **Fire that rains from the sky was light blue** (`spellbook.py`): "sky" is the name of a color. With "the" before it, it is a place. Test: test_what_falls_from_the_sky_is_not_blue
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -1518,6 +1526,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A portrait showed a gray beard after "a red beard"** (`faces.py`, `people.py`): only somebody new was looked at for a portrait, and what was said of hair and beard weighed less than the trade. It
   weighs most now, and a change takes another picture if the old one contradicts it. One that somebody painted or brought along stays. Test:
   `test_people.People.test_a_portrait_shows_the_hair_and_the_beard_that_were_said`
+- **Horns that belong to a people were on nobody** (`ancestry.py`, `shelf.py`): the race left them out as "Not used", and written into the line of a person they came after the library for horns had
+  heard it. What a word stands for comes from `means` of a `shelf.Giver`, before any library hears the line.
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
@@ -2176,6 +2186,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line of a talk has no name that stays** (`talkbook.py`, `talk.js`): in the file it is a number, and its number is another one after each change. The page calls it by its way from the top, and
+  each step answers with the way where the line stands now, so that the same line is chosen afterwards. Test: `test_talkbook.Lines.test_a_line_moves_and_is_copied_with_all_below_it`,
+  `test_by_hand.ByHand.test_a_conversation_is_written_line_by_line_and_played_through`
+- **A script that includes another one went on with the old functions of it** (`byfiles.py`): only the file that was written was compiled, and the others keep what they had taken in inside of them.
+  Now all that take it in are compiled again, also by way of a third file, and the answer names those that don't compile any more. Test:
+  `test_byfiles.Taken.test_an_include_is_saved_and_whatever_takes_it_in_is_compiled_again`
 - **The windmill said nothing about its room, and was refused when they clicked** (`toolset/page/ground.js`): after each change the engine is asked anew where the building fits. The answer came when
   the mouse stood still already, and only the color of the tiles followed it, and not even that while the button was held. Now the words at the mouse and the tiles are written again when the answer is
   there, and when the building is turned. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`

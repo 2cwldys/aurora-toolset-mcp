@@ -72,13 +72,19 @@ export class Middle {
   /** What is read and not looked at */
   async page(key, go) {
     const { title, parts } = await read('page', key);
-    this.key = key;
-    $('title').textContent = title;
-    $('said').textContent = '';
-    $('tools').hidden = true;
-    $('read').hidden = false;
+    this.sheet(key, title);
     leaf($('read'), parts, () => true, go);
     document.documentElement.dataset.shown = key;
+  }
+
+  /** The place for what has no look */
+  sheet(key, title, words = '') {
+    this.key = key;
+    $('title').textContent = title;
+    $('said').textContent = words;
+    $('does').hidden = true; // who was chosen before stands in no conversation
+    $('tools').hidden = true;
+    $('read').hidden = false;
   }
 
   /** Signs for what has no model, and lines around what is a piece of ground */

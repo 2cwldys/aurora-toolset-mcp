@@ -280,6 +280,20 @@ class Taken(unittest.TestCase):
         self.assertIsNone(aurora_mcp.session)
         self.assertIn("1 areas: green (Green, tkeep, 4 x 4 tiles)", OPEN("lamp_shop")[0])
 
+    def test_an_include_is_saved_and_whatever_takes_it_in_is_compiled_again(self):
+        """It has no main(), and the compiler calls that a mistake. So nobody could write one without the toolset"""
+        OPEN("lamp_shop", create=True)
+        say = "void Say(string s)\n{\n    SpeakString(s);\n}\n"
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            self.assertRegex(self.call("make_script", name="my_words", code=say), r'(?s)^COMPILED: 0 Errors.*it is an include.*#include "my_words".*Saved\. PASSED')
+            self.call("make_script", name="between", code='#include "my_words"\nvoid Twice(string s) { Say(s); Say(s); }\n')
+            self.call("make_script", name="greet", code='#include "between"\nvoid main() { Twice("Hello"); }\n')
+            before = self.files()
+            self.assertIn("Compiled again, for they take it in: greet", self.call("make_script", name="my_words", code=say.replace("SpeakString(s)", 'SpeakString(s + "!")')))
+            self.assertNotEqual(self.files()["greet.ncs"], before["greet.ncs"])
+            self.assertNotIn("between.ncs", self.files())
+            self.assertRegex(self.call("make_script", name="my_words", code=say.replace("string s)", "string s, int n)")), r"LOOK, these take it in and don't compile any more: greet \(between\.nss\(2\): ERROR")
+
     def test_a_new_module_stays_the_same_file_when_it_gets_a_hak(self):
         """It is the user's own from the beginning. The work went on in a copy beside it without a word, and the first one kept the events whose scripts only the copy had"""
         OPEN("lamp_shop", create=True)

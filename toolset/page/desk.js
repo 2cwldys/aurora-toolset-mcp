@@ -7,9 +7,11 @@ import { handOver, show } from './handover.js';
 import { Hands } from './hands.js';
 import { Middle } from './middle.js';
 import { Palette } from './palette.js';
-import { newArea } from './newarea.js';
+import { newArea, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
+import { Script } from './script.js';
 import { $, call, during, element, notice, quieten, read, reply } from './small.js';
+import { Talk } from './talk.js';
 import { Tree } from './tree.js';
 
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
@@ -25,7 +27,13 @@ const palette = new Palette((one) => { preview.front(false); hold(one).catch(wro
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
-tree.added = () => another().catch(wrong);
+tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing })[key]().catch(wrong);
+const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
+const script = new Script($('read'), { does: (...step) => does(...step) });
+Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
+/** The row at the left that a key belongs to: a line has none of its own */
+const rowOf = (key) => (key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
+const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
   const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
   if (!loses) return mend();
@@ -38,17 +46,21 @@ function shownFor(key) {
   if (kind === 'thing') return ['look', `area:${code.split('/')[0]}`];
   if (kind === 'area') return ['look', key];
   if (kind === 'blueprint') return LOOKS.has(code.slice(-3)) ? ['look', key] : READS.has(code.slice(-3)) ? ['page', key] : [];
-  return ['talk', 'script', 'quest'].includes(kind) ? ['page', key] : [];
+  if (['talk', 'line'].includes(kind)) return ['talk', rowOf(key)];
+  return kind === 'script' ? ['script', key] : kind === 'quest' ? ['page', key] : [];
 }
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
+  if (key !== chosen) await script.leave(); // what was written there goes into the module first
   chosen = key;
   preview.front(false);
-  tree.choose(key);
-  fields.show(key, tree.way(key).at(-1)).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
+  tree.choose(rowOf(key));
+  fields.show(key, nodeOf(key)).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
   const [how, what] = shownFor(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
+  else if (how === 'talk') await lines(key);
+  else if (how === 'script') await code(key);
   else if (how) {
     if (middle.key !== what) {
       if (hands?.held?.kind === 'ground') hands.free(); // another place has another ground
@@ -57,6 +69,23 @@ async function choose(key, go = false) {
     }
     if (chosen === key) middle.choose(key, go);
   }
+}
+
+/** The lines of a talk in the middle, with the chosen one. anew: something was changed in it -> the key of the line, or of what is still there of the way to it */
+async function lines(key, anew = false) {
+  const [row, way = ''] = [rowOf(key), key.startsWith('line:') ? key.split('/')[1] : ''];
+  middle.sheet(row, tree.way(row).at(-1)?.title ?? row, `Conversation: ${row.slice(5, -4)}`);
+  talk.owner = [tree.way(row).at(-1)?.title].find((title) => title !== row.slice(5, -4)); // the tree calls it after whoever says it, if there is somebody
+  const now = await during('Reading', talk.show(row.slice(5), way, anew));
+  document.documentElement.dataset.shown = now;
+  return now;
+}
+
+/** A script in the middle, to be written */
+async function code(key) {
+  middle.sheet(key, tree.way(key).at(-1)?.title ?? key, 'Script');
+  await during('Reading', script.show(key.slice(7)));
+  document.documentElement.dataset.shown = key;
 }
 
 /** What can be undone, and whether somebody else has written the module */
@@ -82,11 +111,11 @@ async function renewed() {
   check.changed();
   await known();
   tree.show(module);
-  if (!tree.way(chosen).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
-  if (tree.key !== chosen) tree.choose(chosen); // what was taken away gives way to its area
+  if (!tree.way(rowOf(chosen)).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
+  if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
-  if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
-  await fields.show(chosen, tree.way(chosen).at(-1));
+  if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
+  await fields.show(chosen, nodeOf(chosen));
 }
 
 const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : String(value).length > 60 ? `${String(value).slice(0, 57)}...` : String(value));
@@ -97,7 +126,7 @@ function change({ title, tool, given }, field, values) {
   return does(tool, { ...given, values }, hand);
 }
 
-/** One step of a person in the module -> whether it was done. fresh: what is new by it is chosen then. Steps wait for each other, however quickly they come */
+/** One step of a person in the module -> whether it was done. fresh: what is new by it is chosen then, or what this says of the answer. Steps wait for each other, however quickly they come */
 function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
@@ -117,23 +146,24 @@ const plainly = (why) => why.replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+
 
 async function done(tool, given, hand, fresh) {
   const had = new Set(tree.keys());
-  let [theirs, worked] = [false, true];
+  let [theirs, worked, said] = [false, true, ''];
   quieten(); // what went wrong before is over
   try {
-    const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
+    said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = tool === 'make_script' ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);
     worked = false;
   }
-  if (worked && given.values?.Remove && given.what?.includes(' > ')) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
+  if (worked && typeof fresh === 'function') chosen = fresh(said) ?? chosen;
+  else if (worked && given.values?.Remove && given.what?.includes(' > ') && chosen.startsWith('thing:')) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
   await renew().catch(wrong);
   if (theirs) await light(had).catch(wrong);
-  else if (fresh && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
+  else if (fresh === true && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
   return worked;
 }
 
@@ -176,6 +206,27 @@ async function another() {
   const door = /^thing:[^/]+\/(door|placeable)\//.test(chosen);
   const given = await newArea(door && { what: middle.said(chosen), name: tree.way(chosen).at(-1).title });
   if (given) await does('new_area', given, `New area ${given.name}`, true);
+}
+
+/** A new conversation begins with its first line, and all else is added below that. If somebody is chosen, it is theirs */
+async function talking() {
+  if ($('ask').open) return;
+  const one = /^thing:[^/]+\/(creature|placeable|door)\//.test(chosen) ? tree.way(chosen).at(-1) : null;
+  const given = await newTalk(one && { tag: one.tag, name: one.title });
+  if (given) await does('write_conversation', given, `New conversation ${given.name}`, true);
+}
+
+/** go: it is shown at once -> {name, code} */
+async function scripting(asks = false, go = true) {
+  if ($('ask').open) return null;
+  const given = await newScript(asks);
+  return given && await does('make_script', given, `New script ${given.name}`, go) ? given : null;
+}
+
+async function questing() {
+  if ($('ask').open) return;
+  const said = await newQuest();
+  if (said) await does('set_properties', { what: `journal > ${said[0]}`, values: { 10: said[1] } }, `New quest ${said[0]}`, true);
 }
 
 async function side(name) {
@@ -322,7 +373,7 @@ addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
-  if (hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
+  if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }
 });

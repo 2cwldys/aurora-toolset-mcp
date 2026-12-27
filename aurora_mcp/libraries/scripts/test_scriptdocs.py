@@ -143,6 +143,13 @@ class Index(unittest.TestCase):
         self.assertIn("Noted earlier:\n- ActionSit needs a useable chair", told)
         self.assertNotIn("another word", told)
 
+    def test_a_window_gets_all_of_them_as_a_list(self):
+        with mock.patch.object(scriptdocs, "load", lambda haks=(): self.library):
+            rows = {name: (call, does) for names in compiler.NAMES for name, call, does in names(())}
+        self.assertEqual(len(rows), len(self.library.functions) + len(self.library.constants))
+        self.assertEqual((rows["ActionSit"][0], rows["ActionSit"][1].startswith("Sit in oChair. * Not every creature can sit.")), ("void ActionSit(object oChair)", True))
+        self.assertEqual(rows["OBJECT_TYPE_DOOR"], ("int OBJECT_TYPE_DOOR = 8", "a door"))
+
 
 class Compiling(unittest.TestCase):
     def explain(self, message, body):

@@ -371,6 +371,45 @@ class Hand(Window):
                 self.assertEqual(self.sum(), self.before)
 
 
+class Written(Window):
+    """What is said and what is run, by a person's own hand"""
+    def test_the_lines_of_a_talk_have_their_settings_and_the_steps_that_an_agent_has(self):
+        self.assertEqual(reads(aurora_mcp.its_choices, "lines of talk.dlg")["rows"], [["1", "npc", "Hello", "", "", {}], ["1.1", "player", "Bye", "", "", {}]])
+        about, fields = self.fields("line:talk.dlg/1.1")
+        self.assertEqual((about["title"], about["tool"], about["given"]), ("Line 1.1", "set_properties", {"what": "conversation > talk > 1.1"}))
+        self.assertTrue(fields["Text"]["colors"])
+        self.assertNotIn("Speaker", fields)  # it is always the player
+        self.assertIn("Speaker", self.fields("line:talk.dlg/1")[1])
+        self.assertIn("1.1.1 is there", called("set_properties", by_hand("a line"), what=about["given"]["what"], values={"Add": "Farewell."}))
+        self.assertIn("1.1.1.1 is there", called("set_properties", by_hand("a line"), what="conversation > talk > 1.1.1", values={"Add": "And you."}))
+        self.assertIn("1.1.1.1 leads on to 1", called("set_properties", by_hand("a way back"), what="conversation > talk > 1.1.1.1", values={"Leads To": "1"}))
+        self.assertEqual([[name for name in self.fields("line:talk.dlg/1.1.1.1.1")[1]], self.fields("line:talk.dlg/1.1.1.1.1")[0]["notes"]],
+                         [["Appears When", "Its Values"], ["It only leads to line 1. What is said there is changed there, for both."]])
+        self.assertIn("trouble", reads(aurora_mcp.its_settings, "line:talk.dlg/7"))
+        self.assertIn("Prevent Zoom", self.fields("talk:talk.dlg")[1])
+
+    def test_a_script_is_kept_with_its_mistakes_if_a_person_writes_it(self):
+        self.assertEqual(reads(aurora_mcp.its_choices, "code of greet.nss")["faults"], [])
+        code = 'void main()\n{\n    SpeakString("Hello")\n}\n'
+        self.assertIn("NO SEMICOLON", called("make_script", by_hand("The script hello"), name="hello", code=code))
+        self.assertEqual(reads(aurora_mcp.its_choices, "code of hello.nss"), {"code": code, "faults": ["hello.nss(4): ERROR: NO SEMICOLON AFTER EXPRESSION"]})
+        self.assertEqual(read_module(self.file)["hello.nss"], code.encode())  # saved, and without a line that says an agent has written it
+        self.assertEqual(aurora_mcp.background().script, "")  # and no editor is left open for the next step
+
+    def test_a_script_is_copied_and_taken_away(self):
+        self.assertIn("the script greet_two is there", called("set_properties", by_hand("greet copied"), what="script > greet", values={"Copy To": "Greet Two"}))
+        self.assertLessEqual({"greet_two.nss", "greet_two.ncs"}, read_module(self.file).keys())
+        self.assertIn("the script greet is gone", called("set_properties", by_hand("greet taken away"), what="script > greet", values={"Remove": True}))
+        self.assertFalse({"greet.nss", "greet.ncs"} & read_module(self.file).keys())
+        with self.assertRaisesRegex(Exception, "There is no script 'greet'.*There are: .*greet_two"):
+            called("set_properties", what="script > greet", values={"Remove": True})
+
+    def test_what_a_script_can_call_is_a_list_of_the_game(self):
+        rows = {name: call for name, call, _ in reads(aurora_mcp.its_choices, "functions")["rows"]}
+        self.assertRegex(rows["SpeakString"], r"^void SpeakString\(string ")
+        self.assertTrue([call for call in rows.values() if re.fullmatch(r"int [A-Z_]+ = \d+", call)])  # and its constants
+
+
 class Checked(Window):
     """What is wrong, and where a click on it goes"""
     def setUp(self):

@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet, and after that conversations and scripts.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet, triggers drawn with the mouse and encounters drawn with the mouse.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 53 %.** 124 of 266 things, 36 partly, 106 not yet. Of what the Aurora toolset has it is 60 %, and of what Moonglow has 54 %.
+**By hand: 59 %.** 140 of 266 things, 37 partly, 89 not yet. Of what the Aurora toolset has it is 67 %, and of what Moonglow has 60 %.
 
-**By an agent: 85 %.** 183 of 234 things, 34 partly, 17 not yet.
+**By an agent: 86 %.** 185 of 233 things, 32 partly, 16 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -29,9 +29,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The ground | 17 | 64 % | 73 % |
 | Settings windows | 76 | 87 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
-| Conversations | 18 | 8 % | 80 % |
-| Scripts | 16 | 9 % | 79 % |
-| Journal, factions and plots | 9 | 55 % | 83 % |
+| Conversations | 18 | 69 % | 92 % |
+| Scripts | 16 | 37 % | 79 % |
+| Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
 | Check, build and play | 13 | 38 % | 63 % |
 | The window itself | 8 | 43 % | 100 % |
@@ -268,35 +268,30 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Begin a new one | New, Save File | New Conversation | not yet | yes | `write_conversation` |
-| Add, change and take away lines | Add, Delete, Text | the tree | not yet | yes | `write_conversation` |
-| Copy, cut and paste lines | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `write_conversation` |
-| A line that leads to another one | Paste As Link | Paste as Link | not yet | yes | `write_conversation` |
-| When a line is said | Text Appears When, Unique Script | Text Appears When | not yet | yes | `write_conversation` |
-| What happens with it | Action Taken | Actions Taken | not yet | yes | `write_conversation` |
-| Values for its script | + | Parameters | not yet | yes | `write_conversation` |
-| Movement, sound, delay and speaker of a line | Other Actions, Animation, Data | Data | not yet | yes | `write_conversation`, `give_voice` |
-| A line writes into the journal | Other Actions > Quest | Quest | not yet | yes | `write_conversation` |
 | Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
-| Scripts at its end, camera, comments | File, Comments | File | not yet | partly | `write_conversation` |
-| Play it through | Test | Test | not yet | not yet | |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | not yet | - | |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
-| Read one as a tree | Tools > Conversation Editor, Ctrl+Alt+V | Conversation | yes | yes | `middle.js: page`, `preview` |
+| Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
+| Add, change and take away lines | Add, Delete, Text | the tree | yes | yes | `talk.js: ask`, `set_properties`, `write_conversation` |
+| Copy, cut and paste lines | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | `talk.js: paste`, `set_properties` |
+| A line that leads to another one | Paste As Link | Paste as Link | yes | yes | `talk.js: paste`, `set_properties` |
+| When a line is said | Text Appears When, Unique Script | Text Appears When | yes | yes | `settings: line/Text Appears When`, `set_properties` |
+| What happens with it | Action Taken | Actions Taken | yes | yes | `settings: line/Actions Taken`, `set_properties` |
+| Values for its script | + | Parameters | yes | yes | `settings: line/Actions Taken`, `set_properties` |
+| Movement, sound, delay and speaker of a line | Other Actions, Animation, Data | Data | yes | yes | `settings: line/Other Actions`, `set_properties`, `give_voice` |
+| A line writes into the journal | Other Actions > Quest | Quest | yes | yes | `settings: line/Other Actions`, `write_conversation` |
+| Scripts at its end, camera, comments | File, Comments | File | yes | yes | `settings: talk/Current File`, `set_properties` |
+| Play it through | Test | Test | yes | - | `talk.js: play` |
+| Read one as a tree | Tools > Conversation Editor, Ctrl+Alt+V | Conversation | yes | yes | `talk.js: draw`, `preview` |
 
 ## Scripts
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | not yet | yes | `make_script`, `change_script` |
-| Compile it | Compile, F7 | Compile | not yet | yes | `make_script` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
-| Errors with their line | the list below | Compiler | not yet | yes | `make_script` |
-| Functions and constants with their help | the lists at the right, Filter, Rescan | F2, hover | not yet | yes | `look_up`, `guide` |
-| Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | not yet | - | |
 | Give something another name everywhere | - | Ctrl+Shift+R | not yet | partly | `change_script` |
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
@@ -305,17 +300,22 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
+| Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | yes | yes | `newarea.js: newScript`, `script.js: write`, `make_script`, `change_script` |
+| Compile it | Compile, F7 | Compile | yes | yes | `script.js: write`, `make_script` |
+| Errors with their line | the list below | Compiler | yes | yes | `script.js: told`, `make_script` |
+| Functions and constants with their help | the lists at the right, Filter, Rescan | F2, hover | yes | yes | `script.js: functionList`, `look_up`, `guide` |
 | Read one | Tools > Script Editor, Ctrl+Alt+S | Script Editor | yes | yes | `middle.js: page`, `read_script` |
 
 ## Journal, factions and plots
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| A new quest, and one that goes | Add, Delete | Journal Editor | not yet | yes | `set_properties` |
 | Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `set_properties` |
 | A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | not yet | partly | `set_properties` makes one |
 | A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
+| A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `newarea.js: newQuest`, `acts.js: away`, `set_properties` |
 | All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |
 | Its entries: text, new, gone, the one that ends it | Entry, Add, Delete | Journal Editor | yes | yes | `fields.js: entries`, `set_properties` |

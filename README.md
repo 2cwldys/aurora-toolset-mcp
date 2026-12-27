@@ -654,6 +654,10 @@ More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
 
 <img src="docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout, a crest and a tail, and beside it the abilities, the body and the movements" width="100%">
 
+**One sentence for a whole people.** Everybody you make of it has its skin, horns, wings, tail or beard, and needs no word more about it:
+
+<img src="docs/images/races.webp" alt="Four peoples of one's own side by side before a throne: a green lizardfolk with a snout, a tail and a spear, a red skinned emberkin with black ram horns and a forked tail, a pale skyborn with white wings in silver armor, and a blue skinned frost dwarf with a white braided beard and an axe. Below each stands the sentence that made its race" width="100%">
+
 - **Their numbers:** *"+2 constitution, -2 charisma, resistant to cold, +4 hide, +20% speed, favored class wizard, 1 extra feat"*.
 - **Is it fair?** Each new race is compared with those of the game, and you hear if it is too strong.
 - **Classes:** *"A storm knight: a class like a fighter with lightning powers, d10, only lawful"* is planned for all 40 levels.
@@ -1112,6 +1116,10 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 <div align="center">
+
+**Thanks to [Gigaschatten](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition),** the original creator of the module and tools that taught this project about persistent worlds,<br>
+to **Mithreas**, who added to them and mended them, and to **Arelith**, which has shown for many years what such a world can be.<br>
+<sub>Nothing of the module is in this project, and none of the three had a part in it.</sub>
 
 **[License](LICENSE.md)**
 

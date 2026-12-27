@@ -17,6 +17,7 @@ import rules
 import shelf
 import spellbook
 import spelllist
+import spellstage
 import switcher
 from copies import back_up
 from module_check import load_gff
@@ -54,8 +55,13 @@ def seen(what, name="", hak="my_things"):
     for made, person in zip(one.made, one.people):
         if person and (made.kind == "race" or not pieces):  # who has it looks like this
             pieces += [piece._replace(thing=piece.thing | {"name": made.title}) for piece in bench.seen_people(person, "", hak)[0]]
-    also = [line for *_, told in theirs for line in told]
-    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=bench.next_preview(), magic=True, facts=one.made[0].facts, notes=[*(made.story for made in one.made), *also])
+    also, first = [line for *_, told in theirs for line in told], one.made[0]
+    about = {"number": bench.next_preview(), "magic": True, "facts": first.facts, "notes": [*(made.story for made in one.made), *also]}
+    try:
+        cast = spellstage.played(on, on.row("spells", first.row), first.scripts.values()) if len(one.made) == 1 and first.kind == "spell" else None
+    except (ValueError, KeyError, IndexError):  # nobody can be dressed where tables of the game are missing: its light is seen all the same
+        cast = None
+    scene = on.acted(title, title, *cast, "; ".join(rules.lines_of(what)), **about, **spellstage.SEEN) if cast else on.together(title, title, pieces, "; ".join(rules.lines_of(what)), **about)
     return scene, title, [*(made.told.replace("Made ", "Shown: ", 1) for made in one.made), *also]
 
 
@@ -131,5 +137,5 @@ def give(fields, gift, files, haks, title):
 
 switcher.SHOWS.extend([spelllist.KIND, *rulelist.KINDS])
 shelf.GIVERS.append(Giver(callings.heard, callings.give, callings.told))  # before the next one, which wakes what own feats do all the time
-shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))
+shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else "", means=ancestry.known_in))
 shelf.GIVERS.append(Giver(ownskills.heard, ownskills.give, ownskills.told))

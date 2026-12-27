@@ -1,9 +1,9 @@
 """What make_door does with its sentences: the door that is meant, its new look in the hak, as large as its doorway, and in the module its lock, its key, its trap and what it says"""
 import functools
-import io
 import re
 from typing import NamedTuple
 
+import colortext
 import doorbox
 import doorways
 import doorwords
@@ -18,7 +18,7 @@ import paintbox
 import walk
 import worlds
 from jobs import full_names
-from module_check import load_gff
+from module_check import load_gff, packed
 from nwn import gff
 from shelf import bench
 
@@ -77,7 +77,7 @@ def those_in(hak, own):
     out, shapes = {}, hakbox.all_names(hak)
     for file, data in {**hakbox.all_files(hak, like=r".*\.utd$"), **{file: own[file] for file in own if file.endswith(".utd") and f"{file[:-4]}.mdl" in shapes}}.items():
         fields = load_gff(data)[0]
-        out[file[:-4]] = next(iter(fields["LocName"].entries.values()), ""), footprint.wish_in(fields.get("Comment", ""))
+        out[file[:-4]] = colortext.title(fields.get("LocName")), footprint.wish_in(fields.get("Comment", ""))
     return out
 
 
@@ -162,9 +162,7 @@ def hung(plan, area, orders, haks):
                 place = plan.shown(first.leads) if first.leads else next(iter(words for how, words in wish.which if how in ("to", "of", "for", "into")), "")
                 key = doorways.key_of(kept, wish.lock.key, re.sub(r"^the ", "", place, flags=re.I))
             if key[3] is not None:
-                data = io.BytesIO()
-                gff.write(data, key[3], b"UTI ")
-                kept[f"{key[1]}.uti"] = data.getvalue()
+                kept[f"{key[1]}.uti"] = packed(key[3], b"UTI ")
         for one, fit in zip(order.spots, order.fits):
             made = order.made.get(fit)
             if not one.door:

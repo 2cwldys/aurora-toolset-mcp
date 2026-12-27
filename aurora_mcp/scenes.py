@@ -405,6 +405,10 @@ class Stage:
             scene["person"] = self.person()
         return self.written(name, scene | more)
 
+    def acted(self, name, title, things, seconds, best, box, said="", state="preview", **more):
+        """A scene that is played again and again, as previewer/page/acting.js says. things: as together() makes them, with acts, seen, on and flies; seconds: how long a round takes; best: when one sees most of it, for the small picture; box: [[x, y, z], [x, y, z]] in meters"""
+        return self.written(name, {"title": title, "said": said, "state": state, "things": things, "round": seconds, "size": box} | more | {"magic": best})
+
     # ---- sounds ------------------------------------------------------------------------------------------------
     def sound(self, data):
         """Keeps a sound for the page -> its file, or None if nobody can play it. A browser knows .mp3, but not the packed .wav of the game"""

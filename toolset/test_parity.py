@@ -49,7 +49,8 @@ class Page(unittest.TestCase):
         """The one line of the page that a person writes: it names nothing that is there by now"""
         rows = {"the ground of an area": ("The ground", "Paint terrain"), "new blueprints of the kinds that words don't make yet": ("Palettes, blueprints and wizards", "Make a new one"),
                 "copies of an area": ("The ground", "Copy an area"), "taking an area away": ("The ground", "Take an area away"),
-                "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it")}
+                "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it"),
+                "triggers drawn with the mouse": ("What stands in an area", "Draw a trigger"), "encounters drawn with the mouse": ("What stands in an area", "Draw an encounter")}
         hand = {(row.part, row.what): row.hand for row in ROWS}
         for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):
             with self.subTest(one):
@@ -91,7 +92,8 @@ class Settings(test_panels.Window):
         module = test_panels.reads(aurora_mcp.its_tree)
         areas = {f"area:{area['code']}": [f"thing:{area['code']}/{kind}/{n}" for kind, n, *_ in area["things"]] for area in module["areas"]}
         prints = [f"blueprint:{file}" for those in module["blueprints"].values() for file, *_ in those]
-        keys = ["module", *areas, *(key for those in areas.values() for key in those), *prints, *(f"quest:{code}" for code, *_ in module["quests"]), *(f"faction:{n}" for n in range(len(module["factions"])))]
+        keys = ["module", *areas, *(key for those in areas.values() for key in those), *prints, *(f"quest:{code}" for code, *_ in module["quests"]),
+                *(key for file, *_ in module["talks"] for key in (f"talk:{file}", f"line:{file}/1", f"line:{file}/1.1")), *(f"script:{file}" for file, *_ in module["scripts"]), *(f"faction:{n}" for n in range(len(module["factions"])))]
         for key in keys:
             about = test_panels.reads(aurora_mcp.its_settings, key)
             for tab in about.get("tabs", ()):

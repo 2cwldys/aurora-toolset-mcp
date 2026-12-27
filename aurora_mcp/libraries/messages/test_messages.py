@@ -212,6 +212,8 @@ class Area(unittest.TestCase):
     def test_the_area_by_its_own_name_is_the_area(self):
         """"When they enter the crypt" stood in the middle and at once, "when somebody enters" at the top and after a moment"""
         self.assertIn("when somebody enters, after 2 seconds, on the screen, at the top", self.says("when they enter the hall \"Cold.\""))
+        self.assertEqual([posting.all_of_it(one, "Old Crypt") for one in ("when they enter the crypt", "when somebody leaves the old crypt: \"Bye.\"", "when they enter the crypt of the king", "when they enter the crypt hall", "beside the crypt")],
+                         ["when they enter the area", "when somebody leaves the area: \"Bye.\"", "when they enter the crypt of the king", "when they enter the crypt hall", "beside the crypt"])  # a room of that name has more words
 
     def test_changed_by_words_about_it(self):
         self.says("when somebody enters: \"Cold.\"")

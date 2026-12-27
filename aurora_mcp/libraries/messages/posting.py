@@ -233,6 +233,12 @@ def is_the_area(site, words):
         return True
 
 
+def all_of_it(words, title):
+    """"When they enter the crypt", said in the Old Crypt, is the area and no room of it that is called so as well: "when they enter the area" """
+    names = [re.escape(" ".join(title.split()[n:])) for n in range(len(title.split()))]
+    return re.sub(rf"\b((?:enters?|entering|leaves?|leaving|(?:comes?|coming|walks?|goes|go|steps?) (?:into|in|out of))\s+the)\s+(?:{'|'.join(names)})\b(?!['’]|\s+(?:of|behind|beyond|after|with|\w+(?:room|hall|chamber)|room|hall|chamber)\b)", r"\1 area", words, flags=re.I) if names else words
+
+
 def things(site, words):
     """The things, doors and people that are called so -> [Holder], the one that people pass first before the others"""
     name = re.sub(EVERY, "", words).strip()

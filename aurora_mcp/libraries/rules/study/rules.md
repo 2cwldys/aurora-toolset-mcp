@@ -33,6 +33,12 @@ preview(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a sma
 <img src="../../../../docs/images/rules_spell.webp" alt="The page of a new spell: a burst of blue fire and the frost it leaves on a grid at night, and beside them the text that a player reads, with level, school and save" width="100%">
 </div>
 
+On the page somebody casts it, again and again. Here the same spell is written down first and then thrown at goblins:
+
+<div align="center">
+<img src="../../../../docs/images/spells.gif" alt="The sentence of the spell Ice Burst is typed while an old wizard writes its glowing scroll at a desk. In a laboratory they throw a ball of blue fire: it bursts among goblins, who fall, and frost stays on the ground" width="100%">
+</div>
+
 The answer has the text as the player reads it, and what was chosen because nobody said it. Read both, and say what should be different.
 
 ### 2. Say yes
@@ -49,6 +55,14 @@ make_person(who="a storm knight, level 8, who knows Ice Burst", area="Sanctum")
 </div>
 
 Nobody in the knight's classes casts Ice Burst at that level, so the answer says they can use it twice a day as a special ability.
+
+What a people is known by comes along: say the horns, the tail, the wings or the beard once, with the race, and everybody of it has them.
+
+<div align="center">
+<img src="../../../../docs/images/races.webp" alt="Four peoples of one's own side by side before a throne: a green lizardfolk with a snout and a tail, a red emberkin with black ram horns and a forked tail, a pale skyborn with white wings, and a blue frost dwarf with a white braided beard. Below each stands the sentence that made its race" width="100%">
+</div>
+
+A player's character gets a tail and wings only from a script. Head and hair they choose themselves.
 
 ### 4. Give a skill something to do
 A new skill is only a number until something asks for it. Say what does:
@@ -82,4 +96,5 @@ Say the whole sentence again under the same name. A spell may be told only what 
 
 - `guide('rules')`, `guide('spells')`, and `guide('races')` for bodies of their own.
 - Show it first, ask once. A module has to be open, because scripts are compiled in it.
+- The page takes movements, times and lights from the rows and the script of the spell. How far away the target stands is ours, and a beam isn't drawn yet.
 - Never claim it works in the game: tell the user to make a new character and try.

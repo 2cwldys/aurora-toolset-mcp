@@ -17,6 +17,7 @@ from nwn.gff import Byte, Dword, Int, Word
 import books
 import colors
 import colortext
+import compiler
 import creatures
 import fieldbook
 import itemeffects
@@ -24,6 +25,7 @@ import levels
 import palette
 import plans
 import reckoning
+import talkbook
 import tilebook
 import wardrobe
 import whole
@@ -284,8 +286,12 @@ def settings(key, session, haks):
         return quest(code, files)
     if kind == "faction":
         return faction(int(code), files)
-    if kind in ("talk", "script") and code in files:
-        return sheet(code[:-4], kind, None, None, {}, [f"A {'conversation' if kind == 'talk' else 'script'} is only read here for now. An agent writes and changes it."])
+    if kind == "talk" and code in files:
+        return sheet(code[:-4], kind, "set_properties", {"what": f"conversation > {code[:-4]}"}, filled("talk", talkbook.fields_of(files[code], ""), on))
+    if kind == "line" and (talk := code.partition("/"))[0] in files:
+        return line(talk[0], talk[2], files, on)
+    if kind == "script" and code in files:
+        return sheet(code[:-4], kind, "set_properties", {"what": f"script > {code[:-4]}"}, {"Functions": [{"label": "Functions", "kind": "functions", "now": ""}], "Where it hangs": [{"label": "Where it hangs", "kind": "page", "now": key}]})
     raise gone
 
 
@@ -307,6 +313,17 @@ def module(files, on):
         tabs["Basic"].append({"label": "Start", "kind": "text", "now": f"{title} at {float(info['Mod_Entry_X']):g}, {float(info['Mod_Entry_Y']):g}, facing {turn}", "title": "Players begin",
                               "note": "The area and the spot in meters, or a thing in it: \"Millbrook at the Well, facing south\"."})
     return sheet(palette.spoken(info.get("Mod_Name")) or "The module", "module", "set_properties", {"what": "module"}, tabs)
+
+
+def line(file, way, files, on):
+    """One line of a talk. Of one that only leads to another it is just when it does"""
+    talk = talkbook.Talk(files[file])
+    leads = talk.leads(way)
+    tabs = filled("line", talkbook.fields_of(files[file], way), on)
+    if talk.at(way).part == talkbook.ANSWERS:  # it is always the player who answers
+        tabs["Text"] = [one for one in tabs["Text"] if one["label"] != "Speaker"]
+    return sheet(f"Line {way}", "line", "set_properties", {"what": f"conversation > {file[:-4]} > {way}"}, {tab: those for tab, those in tabs.items() if not leads or tab == "Text Appears When"},
+                 [f"It only leads to line {leads}. What is said there is changed there, for both."] if leads else ())
 
 
 def quest(tag, files):
@@ -371,6 +388,8 @@ def choices(name, session, haks):
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
+    if name.startswith("lines of ") and (talk := name.removeprefix("lines of ")) in files:  # a whole conversation, see talkbook.rows
+        return {"rows": talkbook.rows(files[talk])}
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
         its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": ground(its), "tileset": its.file}
@@ -378,11 +397,15 @@ def choices(name, session, haks):
         data = files[f"{asked[1]}.are"]
         its = tilebook.load(str(load_gff(data)[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
+    if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
+        return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):
         endings = (".nss", ".ncs") if name == "script" else (".dlg",)
         return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}
+    if name == "functions":  # that a script can call, and what the game's constants are called
+        return {"rows": [row for names in compiler.NAMES for row in names(haks)]}
     if not (asks := tables().get(name)):
         raise ValueError(f"There is no list {name}")
     return {"rows": listed(asks, fieldbook.On(files, haks), name)}
