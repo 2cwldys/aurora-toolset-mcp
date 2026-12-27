@@ -71,6 +71,7 @@ class Hands(unittest.TestCase):
 
 class Paint(unittest.TestCase):
     """Guard and pommel of a sword have metals of their own, and each looks as what it is called"""
+    @unittest.skipUnless(GAME, "needs the pictures of the installed game")
     def test_each_material_keeps_its_color(self):
         parts = [bar("guard", ((0, 0.05), (0.1, 0.05)), "gold", (0.75, 0.42, 0.08)), bar("pommel", ((0.2, 0.05), (0.3, 0.05)), "silver", (0.6, 0.62, 0.66)), bar("stone", ((0.4, 0.02), (0.42, 0.02)), "glowing blue light", (0.05, 0.35, 1.0))]
         whole, light = grips.painted(parts, lambda some: forge.flattened(forge.joined(some)))
@@ -85,6 +86,7 @@ class Paint(unittest.TestCase):
         self.assertGreater(red - blue, 60)
         self.assertLess(max(pale) - min(pale), 25)
 
+    @unittest.skipUnless(GAME, "needs the pictures of the installed game")
     def test_a_name_that_nobody_knows_is_told(self):
         self.assertFalse(grips.made_of(glb.Material("Material.001", (0.3, 0.3, 0.3, 1), None, False))[3])
         self.assertTrue(grips.made_of(glb.Material("dark iron", (0.3, 0.3, 0.3, 1), None, False))[3])
@@ -103,6 +105,7 @@ class Ends(unittest.TestCase):
 
 
 class Asked(unittest.TestCase):
+    @unittest.skipUnless(GAME, "needs the installed game")
     def test_whose_thing_it_is(self):
         for words, job, who, new in (("the helmet of Sir Aldric", "helmet", "Sir Aldric", False), ("a start for new boots", "boots", "", True), ("Mira's cloak", "cloak", "Mira", False), ("a start for shoulders", "shoulders", "", True)):
             got = forge.asked(words)
