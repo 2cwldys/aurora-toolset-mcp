@@ -56,6 +56,27 @@ def world():
     return paper.World({"tmead.set": MEADOW.encode(), **paper.prints("placeable", {"plc_well": "Well"}), **paper.prints("waypoint", {"nw_waypoint001": "Waypoint"})})
 
 
+# The toolset shows a blueprint in the folder with its PaletteID, and one with the number of no folder nowhere. These are the numbers of the game's own palettes (palette.folders tells what each is called)
+FOLDERS = {"utc": range(5, 51), "utd": range(5, 10), "ute": range(5, 10), "uti": {*range(5, 65)} - {25}, "utm": (5,), "utp": range(5, 23), "uts": (*range(5, 9), 12, 13), "utt": (5, 6, *range(11, 17)), "utw": (5,)}
+# {BaseItem: the folders with the game's own things of that kind}. It has no key (65) of its own: that lies in Miscellaneous > Other, or among the plot items
+LIE = {0: (38, 59), 1: (36, 54, 59), 2: (31, 54, 59), 3: (33, 59), 4: (40, 59), 5: (41, 59), 6: (43, 59), 7: (43, 59), 8: (44, 59), 9: (42,), 10: (51,), 11: (45, 59), 12: (46,), 13: (35, 59), 14: (10,), 15: (23,), 16: (5, 6, 7, 8, 58),
+       17: (9,), 18: (31, 32, 59), 19: (21, 54), 20: (27,), 21: (16, 54), 22: (34, 54), 24: (23, 53, 54, 57, 64), 25: (28,), 26: (15,), 27: (29,), 28: (39, 59), 29: (23, 53, 54), 31: (52,), 32: (46,), 33: (46,), 34: (23,), 35: (40,),
+       36: (19, 53, 54), 37: (41,), 38: (30,), 39: (20,), 40: (47,), 41: (37,), 42: (47,), 44: (48,), 45: (49, 59), 46: (50, 53), 47: (61,), 49: (24,), 50: (46,), 51: (37,), 52: (22, 54), 53: (37, 59), 55: (51, 59), 56: (11,),
+       57: (12, 58, 59), 58: (51, 54, 59), 59: (52, 59), 60: (47,), 61: (62,), 62: (23,), 63: (52,), 64: (20,), 65: (23, 54), 66: (23, 53), 74: (54, 60), 75: (26,), 76: (23,), 77: (54, 57), 78: (17,), 79: (23, 54), 80: (18, 54),
+       81: (52,), 82: (23,), 94: (23,), 95: (51,), 108: (30, 59), 111: (47,)}
+MADE_UP = {("utc", 3)}  # test_smallgame.py: the one folder of its creatures
+
+
+def lost(digest):
+    """[(file, number)] of the blueprints in a kept result that nobody finds where such things lie"""
+    out = []
+    for part in re.split(r"\n(?=  \S)", digest):
+        name, number, base = re.match(r"\s*(\S+\.(ut[a-z]))\b", part), re.search(r"\b(?:Palette)?ID (\d+)", part), re.search(r"\bBaseItem (\d+)", part)
+        if name and number and (name[2], int(number[1])) not in MADE_UP and int(number[1]) not in (LIE.get(int(base[1]), FOLDERS["uti"]) if base else FOLDERS.get(name[2], ())):
+            out.append((name[1], int(number[1])))
+    return out
+
+
 def ask(module, call):
     tool, values = kept.meant(call)
     return "\n".join(map(str, module.call(tool, **values)))
@@ -89,6 +110,13 @@ class Results(unittest.TestCase):
         for name in shelf.SHELF:
             missing = kept.lacks(name, every)
             self.assertFalse(missing, "\n  ".join([f"The library {name}:", *missing]))
+
+    def test_each_blueprint_lies_where_one_looks_for_it(self):
+        """In a folder that there is, and among things of its kind: a key among the bullets is found by nobody, and no other check says so"""
+        self.assertEqual({(case.name, *one) for case in kept.cases() for one in lost(case.digest)}, set(), "the PaletteID is that of another folder. palette.folders(kind, {}) tells their names")
+        for text, said in (("  key.uti: BaseItem 65, PaletteID 29, Plot 1", [("key.uti", 29)]), ("  key.uti: BaseItem 65, PaletteID 23", []), ("  body.utp:\n    fields: Appearance 110, PaletteID 1", [("body.utp", 1)]),
+                           ("  shop.utm: ID 5, ResRef \"shop\"", []), ("  shop.utm: ID 6", [("shop.utm", 6)]), ("  a.utc: Str 8\n  b.utc: PaletteID 60", [("b.utc", 60)]), ("  guard.utc: Str 8", [])):
+            self.assertEqual(lost(f"module\n{text}"), said, text)
 
     def test_a_process_of_its_own_makes_the_same(self):
         case, = kept.cases(["engine/meadow"])
