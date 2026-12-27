@@ -594,11 +594,13 @@ class ByHand(unittest.TestCase):
 
     def test_the_file_window_goes_back_and_gives_away_and_saves_under_another_name(self):
         """All with clicks: what has changed since an earlier state, that state again, an area as an .erf, and a second module"""
-        saw, _ = self.seen("with_files.mjs")
+        saw, _ = self.seen("with_files.mjs", before=lambda files: {**files, "old_idea.nss": b"void main()\n{\n}\n"})
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
         self.assertRegex(saw["compiled"], r"^All \d+ are in order\.$")
+        self.assertIn(["script:old_idea.nss", "Script: nothing runs it or takes it in"], saw["idle"])
+        self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
         self.assertIn("1 area: Hall", saw["holds"])

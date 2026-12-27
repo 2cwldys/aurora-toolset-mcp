@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** triggers and encounters in the palette, then several blueprints together.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 75 %.** 181 of 266 things, 39 partly, 46 not yet. Of what the Aurora toolset has it is 80 %, and of what Moonglow has 76 %.
+**By hand: 75 %.** 182 of 266 things, 39 partly, 45 not yet. Of what the Aurora toolset has it is 80 %, and of what Moonglow has 77 %.
 
-**By an agent: 89 %.** 195 of 233 things, 28 partly, 10 not yet.
+**By an agent: 90 %.** 196 of 233 things, 28 partly, 9 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -33,7 +33,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
-| Check, build and play | 13 | 38 % | 68 % |
+| Check, build and play | 13 | 46 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
@@ -344,7 +344,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Write the list down, or show only some of it | Export To File, Advanced | filters | not yet | - | |
-| What nobody uses any more | - | Unused | not yet | not yet | |
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
@@ -353,6 +352,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
 | Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |
 | Go from a mistake to the thing | double click | click | yes | - | `check.js: line` |

@@ -130,6 +130,7 @@ import toolset  # it hangs itself up in editors.EDITORS, as the usual one
 import byfiles  # noqa: F401  and so does this one, after it
 import tilesense
 import tryout
+import unused
 import viewpoint
 import walk
 import wardrobe
@@ -3187,8 +3188,10 @@ def update_original(module: str, user_said: str | None = None) -> str:
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. An area's name: what stands
     there, with positions in meters. Somebody's name: what they wear, place by place. A resource such as 'guard.utc' or 'area001.are': its contents. Scripts:
-    read_script."""
+    read_script. "unused": what nothing else in it names."""
     check = now().check
+    if name == "unused":
+        return unused.told(check.files())
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
         return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
     return name and "." not in name and gameplay.gear(name, check.files(), tuple(module_haks())) or check.inspect(name)
