@@ -33,7 +33,7 @@ TABLE = re.compile(r"\b(?:2da|tables?|rows?|columns?|\w+\.2da)\b", re.I)
 
 # What the ranking goes by. They were found with the questions of test_questions.py: whoever changes one runs it, for what helps one question may hurt ten others
 RAREST = 5.5  # what a word weighs at most: one that stands in a single passage is no better sign than one that stands in ten
-LOST = 5.2    # a word that nobody here knows weighs so much: then something else is meant, unless all the rest fits well
+LOST = 5.3    # a word that nobody here knows weighs so much: then something else is meant, unless all the rest fits well
 LITTLE = 0.3  # what a weak word weighs of that
 EVEN = 0.7    # weights ** this: so one rare word alone doesn't decide
 SLIP, ALIKE, ROOT, SEVERAL = 0.8, 0.6, 0.7, 0.9  # how well a word stands for the one that was said: put right, of the same meaning, of the same root, for several words

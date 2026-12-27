@@ -196,8 +196,9 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .trial { margin-top: 8px; max-height: 42vh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); border: 1px solid var(--line); border-radius: 9px; background: #171b24; overflow: hidden; }
 #read .trial[hidden] { display: none; }
 #read .trial header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--soft); }
-#read .trial header b { font-size: 14px; color: var(--gold); }
-#read .trial header button { margin-left: auto; padding: 3px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
+#read .trial header b { flex: none; font-size: 14px; color: var(--gold); }
+#read .trial header span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#read .trial header button { flex: none; margin-left: auto; padding: 3px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
 #read .trial ol, #read .trial .asks { margin: 0; padding: 8px 12px; overflow: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #read .trial ol:last-child { grid-column: 1 / -1; }
 #read .trial li { display: grid; grid-template-columns: 46px 1fr; padding: 3px 0; line-height: 1.45; overflow-wrap: anywhere; }

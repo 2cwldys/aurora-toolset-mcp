@@ -134,7 +134,8 @@ def git(*args, given=None, check=True):
 
 @functools.lru_cache
 def on_purpose():
-    """{(file or "", what in lower case)} of public_on_purpose.txt: "what | why" or "file: what | why". A star at the end of a file stands for the rest"""
+    """{(file or "", what in lower case)} of public_on_purpose.txt: "what | why" or "file: what | why". A star at the end of a file stands for the rest.
+    The message of one commit is commits/ and its first eight signs, with a star. All messages at once would be too much for a word that is private everywhere else"""
     path, out = HERE / Path(PUBLIC).name, set()
     for line in path.read_text("utf-8").splitlines() if path.is_file() else ():
         if line.strip() and not line.startswith("#"):
@@ -296,7 +297,7 @@ def in_changes(span):
         for address in {author, committer}:
             if (hit := KINDS[KIND_OF_MAIL].looks.fullmatch(address)) and mail(hit) and not meant("commits", address):
                 yield Leak(AUTHOR if address.lower() in mine else THEIRS, commit, hint(address))
-        yield from in_text(message, "commits", lambda at, commit=commit: f"the message of {commit}")
+        yield from in_text(message, f"commits/{commit}", lambda at, commit=commit: f"the message of {commit}")
         for part in re.split(r"^diff --(?:git|cc) ", changes, flags=re.M)[1:]:
             path = re.search(r"^\+\+\+ (?:b/)?(.+?)\s*$", part, re.M)
             if not path or path[1] == "/dev/null":

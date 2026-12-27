@@ -146,7 +146,7 @@ guide events ~ OnPlayerDying: player is bleeding; below zero hit points
 guide events ~ OnPlayerRespawn: respawn button; player comes back after death; wake up again
 guide events ~ OnPlayerRest: player rests; stop players from resting; sleep; rest is interrupted
 guide events ~ OnPlayerLevelUp: player gains a level; level up
-guide events ~ OnPlayerChat: player types something; chat command; react to a word; magic word; password; say friend and enter
+guide events ~ OnPlayerChat: player types something; chat command; react to a word; open sesame; the gate should react to a word; magic word; password; say friend and enter
 guide events ~ OnPlayerTarget: player chooses a target; click on a creature with a spell cursor; targeting mode
 guide events ~ OnNuiEvent: player clicks a button in my window; closes a window
 guide events ~ OBJECT_SELF is the area: script when somebody enters an area; leaves the area; player walks into a room; first time in an area

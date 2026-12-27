@@ -1,6 +1,6 @@
 // A script in the middle: its code to be written, with colors, line numbers and the functions of the game at hand. It is written and compiled with F7 or Ctrl+S, and when one leaves it: then the lines that the
 // compiler doesn't understand stand below it, and a click goes there. What the compiler and the engine say of it comes from make_script, which an agent calls, too
-import { $, element, notice, read } from './small.js';
+import { $, element, notice, quieten, read } from './small.js';
 import { Trial } from './try.js';
 
 const WORDS = /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|\b\d+(?:\.\d+)?f?\b|#include\b|\b[A-Za-z_]\w*\b/g;
@@ -162,6 +162,7 @@ export class Script {
   async tries() {
     await this.write();
     if (this.faults.length || !this.box?.isConnected) return;
+    quieten(); // that it was compiled is seen by what stands there now
     try { await this.trial.show(this.file); } catch (err) { notice(err.message, { bad: true }); }
   }
 

@@ -18,7 +18,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 <!-- counted by toolset/parity.py -->
 **By hand: 60 %.** 143 of 266 things, 37 partly, 86 not yet. Of what the Aurora toolset has it is 68 %, and of what Moonglow has 61 %.
 
-**By an agent: 86 %.** 186 of 233 things, 32 partly, 15 not yet.
+**By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -33,7 +33,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Scripts | 16 | 37 % | 79 % |
 | Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
-| Check, build and play | 13 | 38 % | 63 % |
+| Check, build and play | 13 | 38 % | 68 % |
 | The window itself | 8 | 43 % | 100 % |
 <!-- /counted -->
 

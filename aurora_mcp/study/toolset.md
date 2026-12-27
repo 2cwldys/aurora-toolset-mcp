@@ -168,6 +168,10 @@ A script need not wait for the game. Press **Try it**, or F9, and you read what 
 2. **Read what happens.** Things are found by their tags in your own module. If nothing has the tag, you read that, too, which is the most common reason why a script "does nothing".
 3. **Ask "What if?"** Nobody can know here whether it is night, how much gold the player has or what the dice show. Each such question stands at the right with what is usual. Give another answer, and it is played again.
 
+<div align="center">
+<img src="../../docs/images/toolset_try.webp" alt="A script in which somebody sells a drink for five gold. Below it stands what happens: the player loses 5 gold, One ale, there you go, and after 3 seconds, Another one? Beside it two questions: the gold of the player, 100, and the variable SOLD, 0" width="75%">
+</div>
+
 A script of a conversation line that asks something says whether that line would be shown.
 
 > [!TIP]

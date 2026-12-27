@@ -29,7 +29,7 @@ export class Trial {
   draw({ lines, asked, says, wrong, by }) {
     const inside = this.place.contains(document.activeElement) ? document.activeElement.dataset.key : '';
     const head = element('header');
-    head.append(element('b', 'Played here'), element('span', `without the game, as if ${by} had it and a player set it off`));
+    head.append(element('b', 'Played here'), element('span', by === 'whoever has this script' ? 'without the game. A player sets it off' : `without the game, by ${by}. A player sets it off`));
     const shut = element('button', 'Close', { type: 'button' });
     shut.addEventListener('click', () => this.hide());
     head.append(shut);

@@ -3,11 +3,13 @@ world: test_gamescripts.small
 call: make_script(name="open_shop", code="void main()\n{\n    object oStore = GetNearestObjectByTag(\"INN_STORE\");\n    if (GetObjectType(oStore) == OBJECT_TYPE_STORE)\n        OpenStore(oStore, GetPCSpeaker());\n}")
 shows: gamescripts compiler.AFTER
 accepted: after update 358, 2026-12-26, f337f655: the first one
+accepted: after update 442, 2026-12-27, 44aaf5d7: an answer names the page of the wiki that tells more, and says what a compiled script does when it runs
 ---
 said 1
   - COMPILED: 0 Errors. Script 'open_shop' compiled successfully
   - The game has one for this: x0_d1_stor_open. Opens the nearest shop, with prices that depend on the player's Appraise skill. Needs: a merchant's store, placed near the speaker. But: better prices: x1_openstorefav. write_conversation(NAME, [{"text": "..", "do": "x0_d1_stor_open"}]) hangs it up, and nothing has to be kept in the module. Yours is right if it does more, or something else.
   - Saved. PASSED: open_shop.nss is saved and compiled (138 byte .ncs).
+  - Played without the game: Nothing with the tag "INN_STORE" is there.
 module
   open_shop.nss: 6 lines
     | void main()

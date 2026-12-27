@@ -1,3 +1,14 @@
 # What the secret scan would find, and what is public on purpose: "what | why", or "file: what | why". Without a reason nothing goes through
 aurora_mcp/test_release.py: C:\\Users\\ann | a made-up name: the test shows that a module for others tells about it
 aurora_mcp/test_nwsync.py: C:\\Users\\ann | a made-up name: the test shows that a module for others tells about it
+README.md: arelith | the owner's wish: it thanks the people behind the module that the library gigaschatten reads, and names the module's page
+docs/USING.md: arelith | the same thanks
+patchnotes/0425-persistent-worlds-and-gigaschatten.md: arelith | the same thanks
+aurora_mcp/libraries/gigaschatten/*: arelith | the same thanks, and the name of the module's page
+aurora_mcp/libraries/sharing/test_friends.py: 192.168.1.5 | an address that is in every home network: the test shows that friends can't reach it
+aurora_mcp/test_panels.py: 1.1.1.1 | no address: the number of a line in a conversation
+aurora_mcp/test_talkbook.py: 1.1.1.1 | no address: the number of a line in a conversation
+aurora_mcp/test_talkbook.py: 1.2.1.1 | the same
+aurora_mcp/test_talkbook.py: 2.1.2.1 | the same
+commits/36d8c1c0*: arelith | the same thanks, in the message of this commit
+commits/5edaccf6*: arelith | the same thanks, in the message of this commit

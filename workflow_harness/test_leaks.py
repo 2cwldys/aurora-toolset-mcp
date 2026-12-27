@@ -156,6 +156,9 @@ class Tests(unittest.TestCase):
             git("reset", "-q", "--hard", "HEAD~1")
             commit(f"Thanks to {MAIL}", "one\nthree\n")
             self.assertRegex(found()[1], r"the message of \w{7}: ann")
+            for one, red in ((git("log", "-1", "--format=%h"), 0), ("0000000", 1)):  # a reason counts for one message, and for no other
+                with mock.patch.object(leaks, "on_purpose", lambda one=one: {(f"commits/{one}*", MAIL)}):
+                    self.assertEqual(found()[0], red)
             git("reset", "-q", "--hard", "HEAD~1")
             Path(folder, ".gitignore").write_text("notes.txt\n", "utf-8")
             Path(folder, "notes.txt").write_text("mine", "utf-8")

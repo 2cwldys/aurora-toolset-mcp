@@ -14,6 +14,7 @@ shows: scripts compiler.AFTER, scripts compiler.HINTS, scripts lookup.FINDS, scr
 accepted: after update 253, 2026-12-25, 7fed83a6: the first one
 accepted: after update 329, 2026-12-26, 30add493: look_up also names the function and the event that belong to the lever, and finds what was learned here in a part of its own
 accepted: after update 436, 2026-12-27, 0f7c4162: a script that does not compile now ends with where to read more: the guide nwscript and its wiki page
+accepted: after update 442, 2026-12-27, d8592100: an answer names the page of the wiki that tells more, and says what a compiled script does when it runs
 ---
 said 1
   - NOT COMPILED: 1 Errors. Script 'faster' isn't compiled
@@ -24,11 +25,12 @@ said 1
   - > 3: object oPC = GetLastUsedby();
   - 4: ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC);
   - There is no engine function GetLastUsedby. Nearest: object GetLastUsedBy()
-  - More: guide("nwscript"), https://github.com/2cwldys/aurora-toolset-mcp/wiki/Scripts-written-and-checked
+  - More: guide("nwscript"), https://github.com/2cwldys/aurora-toolset-mcp/wiki/Guide-nwscript
 said 2
   - COMPILED: 0 Errors. Script 'faster' compiled successfully
   - Hint, line 4: DURATION_TYPE_TEMPORARY without a duration ends at once. Give the seconds as the last argument (notes: effects)
   - Saved. PASSED: faster.nss is saved and compiled (80 byte .ncs).
+  - Played without the game: Makes the player faster for 0 seconds.
 said 3
   - 1 changes in faster, taken from the saved module. Now compile_script('faster').
   - Done (action 0).
@@ -36,6 +38,7 @@ said 4
   - COMPILED: 0 Errors. Script 'faster' compiled successfully
 said 5
   - PASSED: faster.nss is saved and compiled (80 byte .ncs).
+  - Played without the game: Makes the player faster for 30 seconds.
 said 6
   - Kept as your own script note 'GetLastUsedBy': look_up(where='functions') shows it from now on.
 said 7
@@ -43,7 +46,7 @@ said 7
   - - function [look_up("GetLastUsedBy", where="functions")]: object GetLastUsedBy():
   - - script note GetLastUsedBy [look_up("GetLastUsedBy", where="functions")]: It is whoever used the chair or lever that carries this script.
   - - guide events, Door (.utd) and placeable (.utp) [guide("events")]: OnUsed P: OnUsed; GetLastUsedBy (needs Useable)
-  - On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Scripts-written-and-checked
+  - On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Guide-events
   - Not enough? web=true asks the user for the web.
 said 8
   - object GetLastUsedBy()
