@@ -256,6 +256,22 @@ class Feats(Lives):
         self.assertIn("DAMAGE_TYPE_COLD", made.scripts["ft_dragonbreatc" if "ft_dragonbreatc" in made.scripts else [n for n in made.scripts if n.startswith("ft_")][1]])
         self.assertEqual(len([n for n in made.scripts if n.startswith("ft_")]), 3)
 
+    def test_somebody_has_it(self):
+        """"With the feats Dodge and Moon Step" was a rest that nobody understood, and the answer advised to make a sky"""
+        theirs = hakbox.Table(self.files["feat.2da"])
+        theirs.rows.append([{"LABEL": "MoonStep", "FEAT": str(0x1000000 + 60), "ALLCLASSESCANUSE": "1"}.get(c) for c in theirs.columns])
+        self.files["feat.2da"] = theirs.data()
+        with mock.patch.dict(NAMES, {60: "Moon Step"}):
+            for line, rest, some in (("a wizard with the feat Moon Step", "a wizard", ((1116, "Moon Step"),)), ("a guard with the feats Toughness, iron will and Moon Step, in chainmail", "a guard, in chainmail", ((0, "Toughness"), (2, "iron will"), (1116, "Moon Step"))),
+                                     ("a guard who has the Iron Will feat and a sword", "a guard and a sword", ((2, "Iron Will"),)), ("a guard with Toughness and Iron Will as feats", "a guard", ((0, "Toughness"), (2, "Iron Will"))),
+                                     ("a guard with toughness", "a guard with toughness", None), ("a man known for his feats", "a man known for his feats", None)):
+                with self.subTest(line):
+                    self.assertEqual(callings.heard(line, ()), (rest, some))
+            fields = {"FeatList": [{"Feat": 3}, {"Feat": 0}]}
+            self.assertEqual(callings.give(fields, ((0, "Toughness"), (1116, "moon step")), {}, (), "Mira"), ["Mira has the feats Toughness and Moon Step."])
+            self.assertEqual([int(one["Feat"]) for one in fields["FeatList"]], [3, 0, 1116])
+        self.assertEqual((callings.give({}, None, {}, (), "x"), callings.told(None), callings.told(((0, "Toughness"),))), ([], "", "will have the feat Toughness"))
+
     def test_a_race_or_class_of_the_game_gets_it(self):
         made = self.one("Deep Sight: a feat, darkvision and +2 search, every elf has it, fighters get it at level 3")
         self.assertIn("1116", [r[1] for r in hakbox.Table(made.files["race_feat_all.2da"]).rows])

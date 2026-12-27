@@ -12,6 +12,7 @@ The game has hundreds of weapons and armors. Take one, give it a name, colors an
 | You say | What you get |
 |---|---|
 | *"A longsword called Frostbite, +2, with 1d6 cold damage, in gold"* | A copy of the longsword with that name, color and powers |
+| *"A black longsword called Fang with a red glow, +2, 1d6 fire damage"* | A sword with a look of its own and its powers, in one call |
 | *"Night Plate: full plate in black with gold and dark red"* | A copy of the plate, dyed |
 | *"A knight in the Night Plate with the Frostbite"* | A knight who wears both |
 
@@ -32,6 +33,14 @@ It is shown first, with its name, shape and colors. What no picture can show, su
 </div>
 
 A wrong effect or value changes nothing, and the answer lists the right ones.
+
+A weapon or a shield can have a look of its own and its powers from the same sentence:
+
+```python
+make_thing("a black longsword called Fang with a red glow, +2, 1d6 fire damage, 2d6 damage against undead")
+```
+
+The answer has a line *Its magic: ...* with everything that is on it, and names what the game can't do on such a thing.
 
 ### 2. Dye armor, helmets and cloaks
 They have two metals, two cloths and two leathers. *"Metal"* means both, *"Metal 2"* one, *"Color"* all of them. Words, `#304050` or a number of `color_chart`.

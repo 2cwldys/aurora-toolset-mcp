@@ -20,6 +20,7 @@ and all that is worn besides (rings, amulets, cloaks, boots, belts, bracers). "F
 - Words that no effect knows are refused by name, and nothing is made. What a PERSON can do is a feat: guide rules.
 
 ## Give it to things
+- **A weapon or a shield from a sentence:** `make_thing("a longsword called Elfbane, +2, Soulbiting, with a red glow")`: its look and its magic in one call. With a choice and a strength: "Elemental Bane cold 1d6".
 - `edit_blueprint(kind="item", name="Elfbane", copy_of="nw_wswls001", effects=[{"effect": "Soulbiting"}])`. With a choice "Elemental Bane > Cold", with strengths a value "1d6". `remove_effects=["Soulbiting"]` takes all of it away again.
 - By hand in the toolset: it stands in the list of properties of an item. The thing then only has the name of it. When a player puts it on, the script `prop_put_on` gives it the rest, for good. A creature that carries such a thing doesn't start that script: give it to
   its things with `edit_blueprint`.

@@ -1,0 +1,112 @@
+# A fighter with a feat of one's own that works all the time, and with two of the game
+world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
+call: make_rule(what="Moon Step: a feat, +2 dodge armor, needs Dodge or Mobility, only at first level")
+call: make_person(who="a level 4 fighter called Bran with the feats Moon Step, Dodge and Weapon Focus in longsword")
+shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, rules shelf.GIVERS 2
+accepted: after update 383, 2026-12-27, 99df8407: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Written into my_things.hak.
+  - Made the feat Moon Step: row 1116 of feat.2da, for all classes, chosen when one gains a level.
+  - Type of Feat: General
+  - Prerequisite: Dodge or Mobility, only at 1st level
+  - Specifics: Dodges better: +2 to armor class, all the time.
+  - Use: Always at work.
+  - - Moon Step: a feat, and the script rule_passive gives what it does
+  - - Not used: armor. Say them another way if they matter
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 6 scripts are compiled and saved.
+said 3
+  - Made 'Bran', blueprint bran: Human man, Fighter 4, True Neutral. Chosen or said: head 23; skin fair; hair auburn; faction Commoner; portrait hu_m_08_; sound set Human, Male, Barbarian, Warrior. Wears: Chainmail, Longsword.
+  - To place: make_person('Bran', area=..., next_to=...).
+  - Bran has the feats Moon Step, Dodge and Weapon Focus (longsword).
+module
+  bran.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 9, ChallengeRating 3.00, Con 16, CurrentHitPoints 26, DecayTime 5000, Dex 13, Disarmable 1, FactionID 2, FirstName "Bran", GoodEvil 50, HitPoints 26, Int 10, Interruptable 1, LawfulChaotic 50, MaxHitPoints 42, PaletteID 44, PerceptionRange 11, PortraitId 100, Race 6, SoundSetFile 115, StartingPackage 4, Str 17, WalkRate 7, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn rule_on_spawn, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 4, ClassLevel 4
+    Equip_ItemList: nw_aarcl004, nw_wswls001
+    FeatList: 2, 3, 4, 258, 32, 40, 45, 46, 28, 6, 391, 1116, 10, 106
+    SkillList: 3 is 3, 4 is 3, 7 is 2, 10 is 3, 18 is 2
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
+    Mod_HakList: my_things
+  rule_on_enter.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x3_mod_def_enter", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetEnteringObject()));
+    | }
+  rule_on_level.nss: 4 lines
+    | void main()
+    | {
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetPCLevellingUp()));
+    | }
+  rule_on_respawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_o0_respawn", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetLastRespawnButtonPresser()));
+    | }
+  rule_on_rest.nss: 6 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_rest", OBJECT_SELF);
+    |     if (GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED)
+    |         DelayCommand(1.0, ExecuteScript("rule_passive", GetLastPCRested()));
+    | }
+  rule_on_spawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_c2_default9", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", OBJECT_SELF));
+    | }
+  rule_passive.nss: 22 lines
+    | void Give(int nFeat, effect eWhat, int nBetter = -1)
+    | {
+    |     string sTag = "RULE_" + IntToString(nFeat);
+    |     effect eOld = GetFirstEffect(OBJECT_SELF);
+    |     while (GetIsEffectValid(eOld))
+    |     {
+    |         if (GetEffectTag(eOld) == sTag)
+    |             RemoveEffect(OBJECT_SELF, eOld);
+    |         eOld = GetNextEffect(OBJECT_SELF);
+    |     }
+    |     if (GetHasFeat(nFeat) && (nBetter < 0 || !GetHasFeat(nBetter)))
+    |         ApplyEffectToObject(DURATION_TYPE_PERMANENT, TagEffect(SupernaturalEffect(eWhat), sTag), OBJECT_SELF);
+    | }
+    | void Scale(int nFeat, float fSize)
+    | {
+    |     if (GetHasFeat(nFeat))
+    |         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
+    | }
+    | void main()
+    | {
+    |     Give(1116, EffectACIncrease(2, AC_DODGE_BONUS));
+    | }
+hak my_things
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL Moon_Step, FEAT "Moon Step", DESCRIPTION "Type of Feat: General\nPrerequisite: Dodg ...", ICON ife_moonstep, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 1, CRValue 1, OrReqFeat0 10, OrReqFeat1 26, Constant FEAT_MOON_STEP, TOOLSCATEGORIES 1, MaxLevel 1, PreReqEpic 0, ReqAction 1
+  ife_moonstep.tga: 32 x 32
+    | #020004 #291c45 #2a1d46 #020104
+    | #0a0419 #885fde #885fde #0c041c
+    | #040109 #6845b2 #6945b3 #04010a
+    | #000000 #100a1e #110b20 #000000
+texts my_things.tlk
+  my_things.tlk: 3 texts
+    1: "Moon Step"
+    2: "Type of Feat: General\nPrerequisite: Dodge or Mobility, only at 1st level\nSpecifics: Dodges better: +2 to armor class, all the time.\nUse: Always at work."

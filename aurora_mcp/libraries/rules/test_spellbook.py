@@ -180,9 +180,10 @@ class Sentences(Made):
             self.read("a ball of fire, 200d6 damage")
 
     def test_which_sentences_are_spells(self):
-        for text in ("a ball of fire, 5d6 fire damage", "like Fireball, but green", "a fire spell", "a curse with green smoke", "Ice Burst: heals 2d8"):
+        for text in ("a ball of fire, 5d6 fire damage", "like Fireball, but green", "a fire spell", "a curse with green smoke", "Ice Burst: heals 2d8", "Ice Shield: a shield of cold around the caster, 2d6 damage", "a spell that throws longswords, 3d6 damage"):
             self.assertTrue(spellbook.is_spell(text), text)
-        for text in ("a frost mage who knows Fireball", "an old wizard, level 5", "a sword that deals 1d6 fire damage", "a table with a candle", "a cursed knight", "a potion that heals 2d8", "a guard like Marta"):
+        for text in ("a frost mage who knows Fireball", "an old wizard, level 5", "a sword that deals 1d6 fire damage", "a table with a candle", "a cursed knight", "a potion that heals 2d8", "a guard like Marta",
+                     "a longsword called Sunray, +2, 1d6 fire damage", "a round wooden shield, 1d6 cold damage", "two scimitars with 1d6 acid damage", "a black +3 warhammer that deals 1d6 sonic damage"):  # shown as a spell they became one
             self.assertFalse(spellbook.is_spell(text), text)
 
     def test_who_knows_what(self):

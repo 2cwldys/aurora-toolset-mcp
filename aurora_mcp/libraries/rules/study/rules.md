@@ -19,6 +19,7 @@ Say what you dream of, and see what it would be before anything is made: every l
 | *"Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, needs Toughness"* | A feat that may be taken at a new level |
 | *"... needs Dodge or Mobility, only at first level"* | One of the two is enough, and it is for new characters |
 | *"Every elf has it"* | A feat for a race of the game |
+| *"A level 4 fighter with the feats Iron Hide and Dodge"* | Somebody has it. That works for the game's feats, too |
 | *"A skill called Herbalism for druids and rangers, based on wisdom"* | A skill they can put points into |
 
 ## Step by step

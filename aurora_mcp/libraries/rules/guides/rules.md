@@ -42,6 +42,7 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 - **In steps:** "Iron Hide: a feat, +1/+2/+4 natural armor", "2d6 fire damage, in 3 steps". Each step asks for the one before and takes its place.
 - **A choice:** "Drake Breath: a feat, 3/day a cone of a choice of fire, cold or acid, 4d6 damage" makes one feat of each kind behind one name, as with Weapon Focus.
 - **For the races and classes of the game:** "every elf has it", "fighters get it at level 3".
+- **A person has it:** `make_person("a level 4 fighter with the feats Iron Hide, Dodge and Weapon Focus in longsword")`, with the word "feat". Feats of the game and of the user's haks, too. Nobody asks whether they could have chosen it.
 
 ## A skill
 "a skill called Herbalism that druids and rangers can learn, based on wisdom, it lets one find healing herbs", "a new skill Sailing", "Cooking: a skill for everybody, two points for wizards". It gets its row, its text, a small picture

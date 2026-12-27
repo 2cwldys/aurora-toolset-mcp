@@ -17,6 +17,7 @@ import footprint
 import gfftree
 import glb
 import hakbox
+import magic
 import modelbox
 import modeltext
 import naming
@@ -88,6 +89,7 @@ def is_forged(item, haks=()):
     return kind.startswith(("w", "ash"))
 
 
+RARITY = r"\b(?:uncommon|rare|epic|legendary|mythic|unique)\b"
 KEPT = r"(?:one|my|his|her|their|our|war|battle|combat|magic|magical|enchanted|epic|legendary|good|great|\w+'s?)"  # words that say nothing about the look
 
 
@@ -154,7 +156,7 @@ def named_for(looks, glow, tone=""):
 
 def understood(text, rows, own=None, haks=()):
     """-> Wish, or None if it is about no weapon and no shield. "Doomcleaver: a black battleaxe" gives it a name. rows: the items of the palette, own: the module's files"""
-    text, name = " ".join(str(text).split()), ""
+    text, name = magic.taken(text, haks)[0], ""
     if named := re.match(r"([^:]{2,40}):\s+(\S.*)$", text):
         name, text = named[1].strip(), named[2]
     low = re.sub(r"[.!?]+$", "", text.lower())
@@ -1082,6 +1084,10 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
         if not any(n.startswith(f"{cls}_fx") for n in [*game(), *files]):
             said.append("The game shows no effects around this kind of weapon: only its blade shines")
     fields["PropertiesList"] = gff.List(effects)
+    powers = [one for step in (sentence.split(" | ")[-1:] if old else sentence.split(" | ")) for one in magic.taken(step, haks)[1]]
+    said += magic.put_on(fields, powers, haks)
+    if powers and (hit := re.search(RARITY, sentence.split(" | ")[-1], re.I)):
+        said.append(f"{hit[0]!r} did nothing here: make_finds knows rarities, and gives a color of the name, a story and magic that fits a level, beside what you name")
     name = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage(modelbox.Language.ENGLISH, modelbox.Gender.MALE): title})
     fields |= {"TemplateResRef": gff.ResRef(code), "LocalizedName": name, "Comment": gff.CExoString(footprint.with_wish(old.get("Comment", "") if old else "", sentence, MARK))} | ({} if old else {"Tag": gff.CExoString(code.upper())})
     out = io.BytesIO()
@@ -1127,7 +1133,10 @@ def made_before(sentence, own):
 
 def changed(old, sentence, rows, own=None, haks=()):
     """An older wish with what a sentence changes about it: "with a green glow", "red instead of black", "no glow but a ruby". None if it says nothing about its look"""
-    sentence, wish = re.sub(r"\s+(?:instead of|rather than|not) .*$", "", sentence.strip().rstrip(".!").lower()), None
+    look, powers = magic.taken(sentence, haks)
+    if powers and re.match(r"an? ", look):  # "with haste and a red gem": what is left of it is still set into it
+        look = f"with {look}"
+    sentence, wish = re.sub(r"\s+(?:instead of|rather than|not) .*$", "", look.strip().rstrip(".!").lower()), None
     off = r"\b(?:no|no longer|without|remove|stop\w*)\b(?: \w+){0,2} ??"
     for clause in re.split(r"\s*[,;]\s*|\s+(?:but|and)\s+", sentence) if re.search(off, sentence) else [sentence]:
         old, kind = wish or old, old.row["path"][-1].lower()
@@ -1140,7 +1149,7 @@ def changed(old, sentence, rows, own=None, haks=()):
         ways = [f"{said} {kind}", f"{kind} {said}", f"{kind} with {said}"]
         if re.match(r"(?:with|in|of|that|which|has|have)\b", said):  # "with a ruby" sets one into it, and "ruby" is what it is made of
             ways = [ways[1], ways[0]]
-        new = next((wish for way in ways if (wish := understood(way, rows, own, haks))), None)
+        new = next(filter(None, (understood(way, rows, own, haks) for way in ways)), None) if said else None
         if new and "main" in new.looks and "blade" in old.looks and not old.looks.keys() & {"main"} | new.looks.keys() & {"blade"}:  # "red instead"
             new.looks["blade"] = new.looks.pop("main")
         if new and (new.looks or new.glow is not None or new.shape):
@@ -1208,7 +1217,7 @@ def wish_of(name, sentence, rows, own=None, haks=()):
         before = f"{wardrobe.base_items(haks)[int(item['BaseItem'])]['label']} [{' '.join(str(int(item.get(f'ModelPart{n}', 0))) for n in (3, 2, 1))}]"
     steps, title = steps_of(before, others, own, haks), ours[code][0] if code in ours else title_of(own[f"{code}.uti"])
     given = code not in ours or not steps or title.lower() not in (steps[0].title.lower(), own_title(steps[-1]).lower())  # somebody named it
-    if wish := steps and changed(steps[-1], sentence, others, own, haks) or None:
+    if wish := steps and (changed(steps[-1], sentence, others, own, haks) or magic.taken(sentence, haks)[1] and steps[-1]._replace(unused=[])) or None:
         taken = {old.lower() for other, (old, _) in ours.items() if other != code} | {r["path"][-1].lower() for r in others}
         wish = wish._replace(changes=code, title=title if given or own_title(wish).lower() in taken else own_title(wish))
     return wish, f"{before} | {sentence}"
@@ -1304,7 +1313,7 @@ def needed(phrase, rows, own=None, haks=()):
     except ValueError:
         pass
     wish, _ = wish_of("", text, rows, own, haks)
-    return Need(slot, "", text, wish) if wish and (wish.looks or wish.glow is not None or wish.shape or re.match(r"[^:]{2,40}:\s", text)) else None  # or only a name of its own
+    return Need(slot, "", text, wish) if wish and (wish.looks or wish.glow is not None or wish.shape or magic.taken(text, haks)[1] or re.match(r"[^:]{2,40}:\s", text)) else None  # or only a name of its own
 
 
 # ---- for the shelf -------------------------------------------------------------------------------------------
@@ -1313,9 +1322,19 @@ def claims(name, sentence, own):
     return bool(wish_of(name, sentence, item_rows(own, haks), own, haks)[0])
 
 
+def name_alone(name, rows, own=None, haks=()):
+    """-> (the name, what was said about the thing behind it): "Winterbite with a red glow and 1d6 cold damage" is no name"""
+    def looks(words):
+        wish = understood(f"longsword with {words}", rows, own, haks)
+        return bool(wish and not wish.unused and (wish.looks or wish.glow is not None))
+    return magic.named(name, haks, looks)
+
+
 def made(rows, tools):
     items, wishes = item_rows(tools.own, tools.haks), []
     for name, sentence in rows:
+        name, more = name_alone(name, items, tools.own, tools.haks)
+        sentence = f"{sentence}, {more}" if more else sentence
         wish, said = wish_of(name, sentence, items, tools.own, tools.haks)  # said: with all that was said about it before
         if not wish:
             raise ValueError(f"No weapon or shield is understood in {sentence!r}. Nothing was changed. Such as 'a black battleaxe with gold trim and a purplish red glow', or for the "

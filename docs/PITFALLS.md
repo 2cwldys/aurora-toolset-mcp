@@ -810,6 +810,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   commas, unless a library says how far its words reach (`demands.WHOLE`). The new library did, but answered yes or no where a list is wanted, and a fault in there is not told anywhere, so that one
   bad library can't stop a wish. It showed when a kept result was read. A test for such words has to ask `demands.heard`, not the library's own function alone. Test:
   `test_what_is_about_dying_in_a_whole_wish`.
+- **"+3 and haste", said to a black sword, made a plain one of it** (`libraries/weapons/smithy.py`, `changed`): the search for the first reading that fits wrote into `wish`, the name that is handed
+  back, so a reading without any look counted as the change. A walrus inside a generator writes into the function around it: give it a name of its own. Test: test_magic_alone_changes_no_look
+- **"A longsword called Winterbite with 1d6 cold damage" was called all of that and could do none of it** (`libraries/weapons/magic.py`, `naming.py`): a name behind "called" goes on to the next comma,
+  and what the smithy didn't take for a look was named as not used, though the bench can put it on. A name ends where magic or a look begins, and who makes a thing from a sentence does all that its
+  sentence says. Test: test_a_name_ends_where_the_magic_begins, test_its_magic_is_in_the_same_sentence
+- **"A longsword called Sunray, +2, 1d6 fire damage" was shown as a spell** (`libraries/rules/spellbook.py`, `is_spell`): dice and the word damage made a spell of whatever was no sword, axe or bow,
+  and the list of weapons knew neither longsword nor scimitar. A sentence that begins with a kind of weapon or shield is about that thing. Test: test_which_sentences_are_spells
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
   enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
@@ -1394,6 +1401,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   in a variable on it now, and comes back. The first test was green because it only took off a priest. Test: `test_it_is_told_and_taken_off_without_a_trace`.
 - **Of two bodies in one bag only the first one was raised** (`libraries/systems/scripts/au_death.nss`): a bag remembers one search only, and while the script went through it, another function looked
   through the same bag and moved it on. It asks first and searches afterwards now. Test: `test_two_bodies_in_one_bag_are_both_raised`.
+- **"A wizard with the feat Moon Step" got no feat, and the answer advised to make a sky** (`libraries/rules/callings.py`, `heard`): feats could be made and given to somebody with `edit_blueprint`,
+  but no library heard them in a person's sentence, and what is left over goes to whoever knows one of its words: the moon. Whoever lets something new be made looks whether a sentence about a person,
+  a thing and a talk knows it as well. Test: test_somebody_has_it
 - **Goblins still carried ears that nobody asked for** (`writs/writing.py`, `things_of`): a writ was removed, and looked for its things by their tag. A blueprint names what somebody carries by its
   file only, so nothing was found there, and the same writ said again gave them a second kind of ear. Test: test_it_is_changed_and_goes_without_a_trace.
 - **The old talk offered the writs for ever** (`writs/writing.py`, `left_behind`): somebody got another conversation, which took the writs over, and the old one kept its lines. "Hands out no more

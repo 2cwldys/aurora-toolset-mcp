@@ -8,3 +8,4 @@ guide properties ~ Give it to things: put my own property on a sword; take an ow
 guide properties ~ By hand in the toolset: own property does nothing in the game; property from the list of the toolset has no effect
 
 about make_rule: own weapon property; custom item property; new enchantment for weapons
+about make_thing: longsword +2 with 1d6 cold damage; a sword that deals fire damage and gives haste; shield with fire resistance; dagger that regenerates; magic sword with my own property
