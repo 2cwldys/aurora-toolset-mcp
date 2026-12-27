@@ -35,7 +35,10 @@ Words that work for a race, for a class and for a feat alike. The game's own fea
 
 ## A feat
 "Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, reflex half, needs Toughness and 5 ranks in Concentration", "Iron Hide: a feat, +2 armor, only for wizards". Everybody can choose it at a new level who has what it needs.
-- **Needs:** abilities, feats, ranks of skills, an attack bonus, spells of a level, "needs fighter 4", "epic". The game can't ask for a race or for the level of a character as a whole: the answer says so.
+- **Needs:** abilities, two feats, ranks in two skills, "needs Dodge or Mobility" (one of up to five is enough), an attack bonus, "a fortitude save of +8", spells of a level, "needs fighter 4", "epic", "only at first level".
+  What the game's table has no room for is named in the answer before anything is made: a third needed feat or skill, a second "this or that", the level of two classes, a race, the level of a character as a whole. Read those lines to the user.
+- **Once each:** one takes a feat one time. What the running game does with one of yours that is taken several times isn't known here, so it isn't offered.
+- **Weapon Focus** and the like belong to a kind of weapon (baseitems.2da). A new kind of weapon isn't made here, so no such feat is, either.
 - **In steps:** "Iron Hide: a feat, +1/+2/+4 natural armor", "2d6 fire damage, in 3 steps". Each step asks for the one before and takes its place.
 - **A choice:** "Drake Breath: a feat, 3/day a cone of a choice of fire, cold or acid, 4d6 damage" makes one feat of each kind behind one name, as with Weapon Focus.
 - **For the races and classes of the game:** "every elf has it", "fighters get it at level 3".

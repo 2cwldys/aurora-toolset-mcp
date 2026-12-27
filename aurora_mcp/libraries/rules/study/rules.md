@@ -17,6 +17,7 @@ Say what you dream of, and see what it would be before anything is made: every l
 | *"A storm knight: a class like a fighter with lightning powers, d10, only lawful"* | A class planned to level 40 with nine powers |
 | *"A race of frost dwarves, +2 constitution, resistant to cold"* | A race that players can choose |
 | *"Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, needs Toughness"* | A feat that may be taken at a new level |
+| *"... needs Dodge or Mobility, only at first level"* | One of the two is enough, and it is for new characters |
 | *"Every elf has it"* | A feat for a race of the game |
 | *"A skill called Herbalism for druids and rangers, based on wisdom"* | A skill they can put points into |
 
@@ -68,6 +69,7 @@ Say the whole sentence again under the same name. A spell may be told only what 
 
 - **STRONGER or STRONG in the answer.** The class or spell is far above what the game gives at that level. The answer says what would even it out: decide.
 - **A feat that asks for a race or a character level.** The game cannot ask that, and the answer says so.
+- **A feat that asks for three feats.** The game has room for two, and for one "this or that". What didn't fit is named before you say yes: *Darkvision is NOT*.
 - **A class can't find the new skill.** The answer says who can learn it. *"for druids"* means nobody else; add *"two points for all others"*.
 - **A skill does nothing.** Nothing asks for it yet, see step 4.
 - **Characters that exist already.** What they see of a new skill in the running game was not tried here. Test with one of them before players do.

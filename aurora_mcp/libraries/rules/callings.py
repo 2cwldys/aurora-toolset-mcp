@@ -42,17 +42,32 @@ def feats_by_name(haks=()):
     return out
 
 
+def feats_said(haks):
+    """({words: row}, a pattern for any of them) of all feats that one can speak of"""
+    names = feats_by_name(haks)
+    known = {**{said: names[name] for said, name in ALSO.items() if name in names}, **{name: n for name, n in names.items() if name not in NOT_FEATS and len(name) > 4}, **{f"feat {name}": n for name, n in names.items()}}
+    return known, rf"(?:the feats? )?({'|'.join(sorted(map(re.escape, known), key=len, reverse=True)) or '-'})(?! \d)"
+
+
+def named_feat(n, said, haks):
+    return n, palette.text_of(int(Rules(haks).rows("feat")[n]["FEAT"])) or said
+
+
 def feats_of_the_game(words, haks=()):
     """Takes the names of feats out of the words -> [(row, name)]"""
-    names, out = feats_by_name(haks), []
-    known = {**{said: names[name] for said, name in ALSO.items() if name in names}, **{name: n for name, n in names.items() if name not in NOT_FEATS and len(name) > 4}, **{f"feat {name}": n for name, n in names.items()}}
-    if not known:
-        return out
-    pattern = "|".join(sorted(map(re.escape, known), key=len, reverse=True))
-    for hit in words.every(rf"(?:the feats? )?({pattern})(?! \d)"):
-        n = known[hit[1]]
-        out.append((n, palette.text_of(int(Rules(haks).rows("feat")[n]["FEAT"])) or hit[1]))
-    return out
+    known, pattern = feats_said(haks)
+    return [named_feat(known[hit[1]], hit[1], haks) for hit in words.every(pattern)]
+
+
+def either_feat(words, haks=()):
+    """Takes "Dodge or Mobility" and "one of Dodge, Mobility and Toughness" out of the words -> [[(row, name)]]: one of each group is enough"""
+    (known, pattern), found = feats_said(haks), []
+    marked, one = Words(""), r"<\d+>"
+    marked.text = re.sub(rf"(?<![\w'])(?:{pattern})(?!\w)", lambda hit: found.append(hit[1]) or f"<{len(found) - 1}>", words.text)  # with their names a pattern of several would be endless
+    groups = [re.findall(r"<(\d+)>", hit[0]) for hit in marked.every(rf"(?:(?:any|(?:at least )?one)(?: one)? of (?:the |these )?(?:following )?(?:feats )?{one}(?:(?: ?, ?| or | and )(?:or |and )?{one})+"
+                                                                   rf"|(?:either )?{one}(?: ?, ?{one})* ?,? or {one}(?: or {one})*)")]
+    words.text = re.sub(r"<(\d+)>", lambda hit: found[int(hit[1])], marked.text)
+    return [[named_feat(known[found[int(n)]], found[int(n)], haks) for n in group] for group in groups]
 
 
 # ---- one feat --------------------------------------------------------------------------------------------------------------
@@ -188,10 +203,15 @@ def stature(bench, title, factor):
     return Power(name, n, 1, 0, says, 0.0)
 
 
+FIRST_LEVEL = r"(?:the )?(?:first level|1st level|level (?:1|one)\b|(?:character )?creation)"
+TAKEN = r"(?:(?:chosen|taken|choose|take|picked|learned|had)(?: it)? )"
+FIRST_ONLY = rf"(?:(?:and|it|that|which|one|they) )*(?:(?:can|may) )?(?:(?:be )?{TAKEN})?(?:only (?:(?:can|may) )?(?:(?:be )?{TAKEN})?(?:at|on) {FIRST_LEVEL}|(?:at|on) {FIRST_LEVEL} only)"
+
+
 # ---- what is needed --------------------------------------------------------------------------------------------------------------
 def needs_in(words, haks=()):
     """Takes "needs strength 15, Power Attack and 5 ranks in Hide" -> {"ability": {}, "feats": [], "skills": [], "attack": 0, "spells": (level, arcane), "races": [], "classes": []}"""
-    out = {"ability": {}, "feats": [], "skills": [], "attack": 0, "spells": None, "races": [], "classes": [], "level": 0, "from": 0}
+    out = {"ability": {}, "feats": [], "either": [], "skills": [], "attack": 0, "fortitude": 0, "spells": None, "races": [], "classes": [], "level": 0, "from": 0, "lost": []}
     hit = re.search(r"[,;.]?\s*\b(?:(?:which |that |it |one )?(?:needs?|requires?|requiring|prerequisites?:?|only with|after)\b)(.*?)(?=[;.]|$|,?\s*(?:(?:and|it|he|she|they|gets?|gains?)\s+)*(?:at|from|on) (?:the )?(?:level \d|\d+(?:st|nd|rd|th) level))", words.text)
     if not hit:
         return out
@@ -202,12 +222,19 @@ def needs_in(words, haks=()):
             out["ability"][column] = int(found[1] or found[2])
     if found := part.take(r"(?:an? )?(?:base )?attack(?: bonus)?(?: of)? \+?(\d+)|\+(\d+) (?:base )?attack(?: bonus)?"):
         out["attack"] = int(found[1] or found[2])
+    SAVE = r"(fort(?:itude)?|reflex|will)(?: saves?| saving throws?)?(?: bonus)?"
+    for found in part.every(rf"(?:an? )?(?:base )?{SAVE}(?: of)? \+?(\d+)|\+?(\d+) (?:base )?{SAVE}"):
+        if (found[1] or found[4]).startswith("fort"):
+            out["fortitude"] = int(found[2] or found[3])
+        else:
+            out["lost"].append(f"The game can ask for a fortitude save, and for no {found[1] or found[4]} save, so that one isn't needed")
     if found := part.take(r"(arcane |wizard )?spells? of level (\d)|(arcane )?(?:level|lvl) (\d) (?:arcane )?spells?"):
         out["spells"] = (int(found[2] or found[4]), bool(found[1] or found[3]))
     skills = {rules.skill(n).lower(): n for n, row in enumerate(rules.rows("skills")) if row.get("Label")}
     listed = "|".join(sorted(map(re.escape, skills), key=len, reverse=True)) or "-"
     for found in part.every(rf"(\d+)(?: ranks?)?(?: in| of)? ({listed})|({listed})(?: rank)? (\d+)"):
         out["skills"].append((skills[found[2] or found[3]], int(found[1] or found[4])))
+    out["either"] = either_feat(part, haks)
     out["feats"] = feats_of_the_game(part, haks)
     for n, row in enumerate(rules.rows("racialtypes")):
         if row.get("PlayerRace") == "1" and part.take(rf"(?:an? )?{re.escape(row['Label'].lower())}(?:es|s)?|(?:an? )?{re.escape((palette.text_of(int(row['Name'])) if str(row.get('Name')).isdigit() else row['Label']).lower())}s?"):
@@ -218,6 +245,8 @@ def needs_in(words, haks=()):
             out["level"] = int(found[1] or found[2] or 0)
     if found := part.take(r"(?:character )?(?:level|lvl) (\d+)|(\d+)(?:st|nd|rd|th) level|epic(?: levels?)?"):
         out["from"] = int(found[1] or found[2] or 21)
+    if len(re.findall(r"(?:^|,|\band\b)\s*\bor\b(?=\s*(?:,|$|\band\b))", part.text.strip())) > sum(max(0, len(out[kind]) - 1) for kind in ("races", "classes")):
+        out["lost"].append("\"Or\" works between feats, and between classes. All else that was said is needed together")
     words.text = words.text[:hit.start()] + " , " + part.text + words.text[hit.end():]
     return out
 
@@ -226,9 +255,14 @@ def feat_cells(needs):
     """The same as cells of feat.2da"""
     out = {f"MIN{column.upper()}": str(n) for column, n in needs["ability"].items()}
     out |= {f"PREREQFEAT{k}": str(n) for k, (n, _) in enumerate(needs["feats"][:2], 1)}
+    out |= {f"OrReqFeat{k}": str(n) for k, (n, _) in enumerate(needs["either"][0][:5] if needs["either"] else [])}
     out |= {key: str(value) for (skill, ranks), names in zip(needs["skills"][:2], (("REQSKILL", "ReqSkillMinRanks"), ("REQSKILL2", "ReqSkillMinRanks2"))) for key, value in zip(names, (skill, ranks))}
     if needs["attack"]:
         out["MINATTACKBONUS"] = str(needs["attack"])
+    if needs["fortitude"]:
+        out["MinFortSave"] = str(needs["fortitude"])
+    if needs.get("first"):
+        out["MaxLevel"] = "1"
     if needs["spells"]:
         out["MINSPELLLVL"] = str(needs["spells"][0])
     if needs["level"] and len(needs["classes"]) == 1:
@@ -240,11 +274,14 @@ def feat_cells(needs):
 
 def no_room(needs, haks=()):
     """What of the needs of a feat the table of the game has no column for -> [words]. It isn't written, so who asked for it has to know"""
-    rules, out = Rules(haks), []
-    for what, those in (("two feats", [name for _, name in needs["feats"]]), ("two skills", [f"{rules.skill(n)} {ranks}" for n, ranks in needs["skills"]])):
-        if len(those) > 2:
-            out.append(f"The game can ask for {what} at most, so {' and '.join(those[:2])} are needed, and {' and '.join(those[2:])} {'are' if len(those) > 3 else 'is'} NOT"
+    rules, out = Rules(haks), list(needs["lost"])
+    skills, either = [f"{rules.skill(n)} {ranks}" for n, ranks in needs["skills"]], [" or ".join(name for _, name in group) for group in needs["either"]]
+    for what, those, most in (("two feats", [name for _, name in needs["feats"]], 2), ("two skills", skills, 2), ("one choice between feats", either, 1)):
+        if len(those) > most:
+            out.append(f"The game can ask for {what} at most, so {' and '.join(those[:most])} {'are' if most > 1 else 'is'} needed, and {' and '.join(those[most:])} {'are' if len(those) > most + 1 else 'is'} NOT"
                        + (": let one of the first two need it, if that is a feat of yours" if what == "two feats" else ""))
+    if either and (more := [name for _, name in needs["either"][0][5:]]):
+        out.append(f"The game can choose between five feats at most, so {' and '.join(more)} {'are' if len(more) > 1 else 'is'} NOT enough")
     if needs["level"] and len(needs["classes"]) > 1:
         out.append(f"The game can ask for the level of one class only, so {' and '.join(name for _, name in needs['classes'])} can choose it from their first level on")
     return out
@@ -256,8 +293,9 @@ def asked_words(cells, haks=()):
     rules, say = Rules(haks), []
     say += [f"{word.title()} {cells[key]}" for word, column in ABILITIES.items() if (key := f"MIN{column.upper()}") in cells]
     say += [rules.feat(int(cells[key])) for key in ("PREREQFEAT1", "PREREQFEAT2") if key in cells]
+    say += [" or ".join(rules.feat(int(cells[key])) for k in range(5) if (key := f"OrReqFeat{k}") in cells)] * ("OrReqFeat0" in cells)
     say += [f"{rules.skill(int(cells[a]))} {cells[b]}" for a, b in (("REQSKILL", "ReqSkillMinRanks"), ("REQSKILL2", "ReqSkillMinRanks2")) if a in cells]
-    return ", ".join(say + ([f"base attack bonus {cells['MINATTACKBONUS']}"] if "MINATTACKBONUS" in cells else []) + ([f"spells of level {cells['MINSPELLLVL']}"] if "MINSPELLLVL" in cells else []) + ([f"{rules.name(int(cells['MinLevelClass']))} level {cells['MinLevel']}"] if "MinLevelClass" in cells else []) + ["level 21"] * ("PreReqEpic" in cells))
+    return ", ".join(say + ([f"base attack bonus {cells['MINATTACKBONUS']}"] if "MINATTACKBONUS" in cells else []) + ([f"fortitude save +{cells['MinFortSave']}"] if "MinFortSave" in cells else []) + ([f"spells of level {cells['MINSPELLLVL']}"] if "MINSPELLLVL" in cells else []) + ([f"{rules.name(int(cells['MinLevelClass']))} level {cells['MinLevel']}"] if "MinLevelClass" in cells else []) + ["level 21"] * ("PreReqEpic" in cells) + ["only at 1st level"] * ("MaxLevel" in cells))
 
 
 def named(text, kind):
@@ -346,7 +384,7 @@ def understood(text, title="", haks=(), creatures=()):
     if len(title) > 32:
         raise ValueError(f"{title!r} is too long for the name of a class: 32 letters at most. Nothing was made.")
     prestige, needs = bool(words.take(r"(?:an? )?prestige(?: class)?")), needs_in(words, haks)
-    one = Calling(title, 4, prestige=prestige or any(needs[k] for k in ("feats", "skills", "attack", "spells", "races", "classes")), needs=needs)
+    one = Calling(title, 4, prestige=prestige or any(needs[k] for k in ("feats", "either", "skills", "attack", "spells", "races", "classes")), needs=needs)
     words.take(r"(?:an? )?(?:new |own |base )*class(?:es)?(?: of| called)?")
     number = {name: n for n, row in enumerate(rules.rows("classes")) if row.get("PlayerClass") == "1" and row.get("Label") for name in [row["Label"].replace("_", " ")]}
     # what it casts comes before what it is, or "casts cleric spells" would make a cleric of it
@@ -553,7 +591,7 @@ def the_class(bench, text, title=""):
         written(raised, columns, [[str(n), *(gains.get(n, {}).get(c) for c in columns[1:])] for n in range(1, 61)])
     asks, wanted = None, one.needs
     if one.prestige:
-        rows = [[rules.skill(n), "SKILL", str(n), str(r)] for n, r in wanted["skills"]] + [[label(name), "FEAT", str(n), None] for n, name in wanted["feats"]] + [["Base_Attack", "BAB", str(wanted["attack"]), None]] * bool(wanted["attack"])
+        rows = [[rules.skill(n), "SKILL", str(n), str(r)] for n, r in wanted["skills"]] + [[label(name), "FEAT", str(n), None] for n, name in wanted["feats"]] + [[label(name), "FEATOR", str(n), None] for group in wanted["either"][:1] for n, name in group] + [["Base_Attack", "BAB", str(wanted["attack"]), None]] * bool(wanted["attack"])
         rows += [[name, "RACE", str(n), None] for n, name in wanted["races"]] + [[name.replace(" ", "_"), "CLASSOR", str(n), None] for n, name in wanted["classes"]]
         rows += [["Spells", "ARCSPELL" if wanted["spells"][1] else "SPELL", str(wanted["spells"][0]), None]] if wanted["spells"] else []
         if not rows:
@@ -564,6 +602,11 @@ def the_class(bench, text, title=""):
             one.notes.append("A class can't ask for abilities, so those were left out")
         if wanted["level"] or wanted["from"]:
             one.notes.append("A class can't ask for a level, so that was left out. \"An attack bonus of 5\" or \"8 ranks in Lore\" is what the game's own ask for")
+        if wanted["fortitude"]:
+            one.notes.append("A class can't ask for a save, so that was left out")
+        if len(wanted["either"]) > 1:
+            one.notes.append(f"The game can ask for one choice between feats only, so {' or '.join(name for _, name in wanted['either'][0])} is needed, and {' and '.join(' or '.join(name for _, name in group) for group in wanted['either'][1:])} NOT")
+        one.notes += wanted["lost"]
         asks = f"CLS_PRES_{code}".upper()
         written(asks.lower(), ["LABEL", "ReqType", "ReqParam1", "ReqParam2"], [[label(str(r[0])), *r[1:]] for r in rows])
     cells, goes_on = dict(base), ""
@@ -634,7 +677,7 @@ def class_text(one, base, cells, rules, powers, attack, saves):
     high = {"1": "High", "2": "Medium", "3": "Low"}.get(attack[-1], "As its table says")
     skills = sorted({rules.skill(n) for n in {*rules.trained(one.donor), *one.skills}})
     needs = one.needs or {}
-    asks = [f"Base attack bonus +{needs['attack']}"] * bool(needs.get("attack")) + [name for _, name in needs.get("feats", ())] + [f"{rules.skill(n)} {r}" for n, r in needs.get("skills", ())] + [" or ".join(name for _, name in needs["races"])] * bool(needs.get("races")) + \
+    asks = [f"Base attack bonus +{needs['attack']}"] * bool(needs.get("attack")) + [name for _, name in needs.get("feats", ())] + [" or ".join(name for _, name in group) for group in needs.get("either", ())[:1]] + [f"{rules.skill(n)} {r}" for n, r in needs.get("skills", ())] + [" or ".join(name for _, name in needs["races"])] * bool(needs.get("races")) + \
         [" or ".join(name for _, name in needs["classes"])] * bool(needs.get("classes")) + ([f"{'arcane ' if needs['spells'][1] else ''}spells of level {needs['spells'][0]}"] if needs.get("spells") else [])
     own = [p.title for p in powers]
     story = f"{many_of(one.title)} follow a calling of their own" + (f", with powers such as {', '.join(own[:3])}" if own else "") + "."
@@ -699,7 +742,8 @@ def the_feat(bench, text, title=""):
     for hit in words.every(rf"(?:every |each |all |an? )?({either(classes)})s? {gets}(?: (?:at|from|on) (?:the )?(?:level (\d+)|(\d+)(?:st|nd|rd|th) level))?"):
         given[classes[hit[1]]] = int(hit[2] or hit[3] or 1)
     born = [races[hit[1]] for hit in words.every(rf"(?:every |each |all |an? )?({either(races)})s? {gets}(?: from birth| at (?:the )?(?:level 1|first level))?")]
-    needs, only = needs_in(words, bench.haks), []
+    newborn = words.take(FIRST_ONLY)
+    needs, only = needs_in(words, bench.haks) | {"first": bool(newborn)}, []
     for hit in words.every(rf"(?:only )?for (?:an? |the )?((?:{either(classes)})s?(?:\s*(?:,|and|or)\s*(?:{either(classes)})s?)*)(?: only)?"):
         only += [n for name, n in classes.items() if re.search(rf"\b{re.escape(name)}s?\b", hit[1])]
     if hit := words.take(r"(?:from|at) (?:character )?level (\d+)(?: on)?"):
@@ -728,7 +772,7 @@ def the_feat(bench, text, title=""):
         lower, spoken = None, re.sub(r"(?<=\d) (?:points? of )?damage", f" {option} damage", sentence.replace("{of}", option)) if option else sentence
         for k, step in enumerate(steps_of(spoken)):
             name = f"{whole}{f' ({option})' if option else ''}{ROMAN[k]}"
-            power, spell = feat(bench, name, step, 5, None, None, {**cells, **({"PREREQFEAT2": cells["PREREQFEAT1"]} if lower is not None and "PREREQFEAT1" in cells else {})}, everyone=not only and not given and not born, under=master, better=lower)
+            power, spell = feat(bench, name, step, 5, None, None, {**{c: v for c, v in cells.items() if c != "MaxLevel" or lower is None}, **({"PREREQFEAT2": cells["PREREQFEAT1"]} if lower is not None and "PREREQFEAT1" in cells else {})}, everyone=not only and not given and not born, under=master, better=lower)
             lower = power.row
             powers.append(power)
             spells.append(spell)
