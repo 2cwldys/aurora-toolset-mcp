@@ -170,6 +170,10 @@ def read(what, there, wares=(), own=(), titles=()):
         return f"Area{len(places) - 1}"
     if some := "|".join(re.escape(title.removeprefix("The ").removeprefix("the ")) for title in sorted(titles, key=len, reverse=True) if title):
         text = re.sub(rf"\b(?P<title>(?:the\s+)?(?:{some}))\b", placed, text, flags=re.I)
+    heads = [re.sub(r"\s+(?:of|in|at|under|near|by|on)\s.*", "", title.lower()).split()[-1:] for title in titles]  # "the mine" is the Deep Mine, and "the temple" the Temple of Light, if there is only one
+    short = {head[0]: title for head, title in zip(heads, titles) if head and heads.count(head) == 1 and re.fullmatch(r"[\w-]{3,}", head[0])}
+    if short:
+        text = re.sub(rf"((?:\b(?:in|inside|into|at)|\b{BOX}\s+of)\s+)the\s+(?P<title>{'|'.join(map(re.escape, short))})\b(?!\s+(?:of\b|(?-i:[A-Z])))", lambda hit: places.append(short[hit["title"].lower()]) or f"{hit[1]}Area{len(places) - 1}", text, flags=re.I)
     text = every_place(text, places, {ware.name.lower() for ware in own})
     text = re.sub(rf"\b(?:the\s+)?({BOX}(?:\s+(?:in|of|inside)\s+[^,]+)?)\s*,\s*((?:one|1)\s+(?:in|out\s+of)\s+\w+)\s*,\s*{OFTEN}(?={HANDS}\b)", r"\2 \1 ", text, flags=re.I)  # "the chests in the crypt, one in ten, hold a ring"
     text = in_digits(re.sub(r"[()]", " , ", text))

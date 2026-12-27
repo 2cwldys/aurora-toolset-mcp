@@ -744,6 +744,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Two rings in the chests of the crypt and an epic sword in the mine" put the sword into the crypt** (`libraries/rarities/rareasked.py`): the areas are called Old Crypt and Deep Mine, and a
+  sentence was cut at whole names only. People say the last word of a name, or the one before "of": that counts now where only one area has it, and if two have it the tool asks. Test:
+  `test_where_finds_shall_lie`.
 - **"Winterbrand is exotic" made a sickle, for Winterbrand had another name by then** (`libraries/rarities/rareasked.py`): a name that nothing has was left aside, and the rest of the sentence was
   taken for a wish. Whoever says that something "is" or "gets" so speaks of what is there: if nothing is called so, the answer names what there is, and nothing is made. Tests:
   `test_a_name_that_nothing_has_is_told`, `test_a_name_that_nothing_has_makes_nothing`.

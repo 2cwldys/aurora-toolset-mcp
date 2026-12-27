@@ -232,7 +232,7 @@ class Words(unittest.TestCase):
     def test_where_finds_shall_lie(self):
         for words, more in (("the chests hand out a rare ring, 10%", {"chance": 10}), ("the chests hand out a rare ring with a chance of 10 %", {"chance": 10}), ("the chests hand out a rare ring, chance 1 in 20", {"chance": 5}), ("the chests always hold a rare ring", {"chance": 100}), ("the chests in the Old Crypt, one in ten, now hold a rare ring", {"place": "Old Crypt", "chance": 10}),
                             ("the chests hold a rare ring and refill every hour", {"again": 3600}), ("the chests hold a rare ring, never again", {"again": 0}), ("put a rare ring in a chest", {"boxes": "chest", "chance": 100, "single": 1}), ("put a rare ring into one of the chests", {"chance": 100, "single": 1}),
-                            ("the chests in the Old Crypt and the Deep Mine hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine")}), ("the chests in the crypt, the Deep Mine and the Lost Hall hand out a rare ring", {"place": "the crypt", "places": ("the crypt", "Deep Mine", "the Lost Hall")}), ("a rare ring in the chests of the Lost Hall and the Old Crypt", {"place": "the Lost Hall", "places": ("the Lost Hall", "Old Crypt")}),
+                            ("the chests in the Old Crypt and the Deep Mine hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine")}), ("the chests in the crypt, the Deep Mine and the Lost Hall hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine", "the Lost Hall")}), ("a rare ring in the chests of the Lost Hall and the Old Crypt", {"place": "the Lost Hall", "places": ("the Lost Hall", "Old Crypt")}),
                             ("all chests everywhere hold a rare ring", {"chance": 100, "places": (rareasked.EVERY_AREA,)})):
             self.assertEqual(said(words), (["1 Rare ring"], {"boxes": "chests", **more}), words)
         for words in ("no more rare finds in the chests", "no more finds", "the chests hold nothing special any more", "stop the chests", "the chests no longer hand out finds", "remove the finds from the chests"):
@@ -241,6 +241,9 @@ class Words(unittest.TestCase):
             self.assertEqual(said(words), (["1 Rare ring"], {"shop": "Hilda"}), words)
         places = lambda words: [(len(order.wants), order.shop, order.boxes, order.place, order.level) for order in ordered(words)]
         self.assertEqual(places("two rare rings for level 8 in the chests of the Old Crypt and one epic dagger in the Deep Mine"), [(1, "", "chests", "Old Crypt", 8), (1, "", "chests", "Deep Mine", 8)])
+        self.assertEqual(places("two rings in the chests of the crypt and an epic sword in the mine"), [(1, "", "chests", "Old Crypt", 0), (1, "", "chests", "Deep Mine", 0)])  # as people call them, and in the guide
+        self.assertEqual([order.place for order in ordered("a rare ring in the chests of the temple", titles=("Temple of Light", "Old Crypt"))], ["Temple of Light"])
+        self.assertEqual([order.place for order in ordered("a rare ring in the chests of the crypt", titles=("New Crypt", "Old Crypt"))], ["the crypt"])  # which one? Whoever looks for the area asks
         self.assertEqual(places("Hilda sells two rare rings and the chests in the Old Crypt hold a rare shield"), [(1, "Hilda", "", "", 0), (1, "", "chests", "Old Crypt", 0)])
 
     def test_own_words_are_taken_to_the_letter(self):
