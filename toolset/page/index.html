@@ -35,8 +35,9 @@
 <main id="first" hidden></main>
 
 <div id="desk" hidden>
+  <div id="kit" role="toolbar" aria-label="Put something into the area"></div>
   <nav id="left" aria-label="What is in the module">
-    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="What there is to put into an area (P)">Palette</button></div>
+    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="All that there is to put into an area (P)">Palette</button></div>
     <input type="search" id="search" autocomplete="off" maxlength="60" placeholder="Search in the module (/)" aria-label="Search in the module" aria-controls="tree">
     <div id="tree" role="tree" tabindex="0" aria-label="The module"></div>
     <div id="palette" role="tree" tabindex="0" aria-label="The palettes" hidden></div>

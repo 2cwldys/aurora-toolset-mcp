@@ -4,10 +4,11 @@ import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
 import { handOver, show } from './handover.js';
+import { haks } from './haks.js';
 import { Hands } from './hands.js';
 import { MOST, toggled } from './many.js';
 import { Middle } from './middle.js';
-import { Palette } from './palette.js';
+import { Palette, kit } from './palette.js';
 import { newArea, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
@@ -228,9 +229,15 @@ async function answered({ yes, number, words }) {
   if (yes) await done('make_it', { number, ...(!wish || wish.way.there ? {} : wish.spot) }, undefined, true); // no hand of theirs: the engine itself knows whether the click was there
 }
 
+/** An area is in the middle, if something else was there */
+async function into() {
+  if (!module.areas.length) { await another(); if (!module.areas.length) throw new Error('First there has to be an area: the + beside Areas makes one.'); }
+  if (!middle.area || !middle.key.startsWith('area:')) await alone(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
+}
+
 /** What was chosen in the palette hangs at the mouse, over an area */
 async function hold(one) {
-  if (!middle.area || !middle.key.startsWith('area:')) await choose(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
+  await into();
   await hands.take(one);
 }
 
@@ -263,12 +270,14 @@ async function questing() {
   if (said) await does('set_properties', { what: `journal > ${said[0]}`, values: { 10: said[1] } }, `New quest ${said[0]}`, true);
 }
 
-async function side(name) {
+/** kind: only this palette, for a button above the area was clicked */
+async function side(name, kind = '') {
+  palette.of(name === 'palette' ? kind : '');
   for (const button of $('sides').children) button.setAttribute('aria-selected', button.dataset.side === name);
   for (const one of ['tree', 'palette']) $(one).hidden = one !== name;
   $('say').hidden = name !== 'palette';
   $('search').value = '';
-  $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : 'Search in the palettes (/)';
+  $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : kind ? `Search ${document.querySelector(`#kit [data-kit=${kind}] span`).textContent.toLowerCase()} (/)` : 'Search in the palettes (/)';
   tree.search('');
   palette.tree.search('');
   if (name === 'palette') { palette.area = middle.area; await palette.show(module.blueprints); } else hands?.free();
@@ -390,6 +399,23 @@ $('check').addEventListener('click', () => { preview.front(false); check.look().
 $('hand').addEventListener('click', () => handOver().catch(wrong));
 addEventListener('focus', () => look().catch(() => {}));
 setInterval(() => look().catch(() => {}), 5000);
+kit($('kit'), (kind) => {
+  preview.front(false);
+  hands?.free();
+  if (kind) placing(kind).catch(wrong);
+}, [['area', 'New area', 'A new place in this module (Ctrl+Alt+A)', () => another().catch(wrong)],
+  ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) during('Looking into your hak folder', haks(more)).catch(wrong); }]]);
+/** Other haks: other palettes, other ground, other looks */
+async function more(...step) {
+  if (!await does(...step)) return;
+  palette.anew();
+  if (!$('palette').hidden) await palette.show(module.blueprints);
+}
+/** One of the buttons above the area: its palette is open at the left, and an area is there to put it into */
+async function placing(kind) {
+  await into();
+  await side('palette', kind);
+}
 const list = () => ($('palette').hidden ? tree : palette.tree);
 for (const button of $('sides').children) button.addEventListener('click', () => side(button.dataset.side).catch(wrong));
 for (const button of $('say').querySelectorAll('[data-say]')) button.addEventListener('click', () => {

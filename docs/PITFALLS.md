@@ -2230,6 +2230,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A hak that goes takes the ground of an area with it.** Its tileset is nowhere then, and neither the toolset nor the game opens that area. `haklist.py: stands_on` finds such areas first, and the
+  hak stays. Rows of a hak's blueprints go out of the palette with it, else they would point to nothing.
+- **What a window can do and doesn't show, it can't do.** One could put every creature, thing and piece of ground into an area with the mouse, and all of it stood behind the one word *Palette*.
+  Whoever opened the window took it for something that only an agent can use. Each kind has its own button above the area now (`palette.js: kit`), and
+  `test_the_buttons_above_the_area_open_what_one_can_put_there` holds that.
 - **Of several things that are taken away together, the one with the highest number goes first.** The third chest is the second one as soon as the first is gone, and the wrong chest would follow it.
   `many.js` sorts them so, and after a change by somebody else it compares the names of what is chosen before anything is moved.
 - **A spell's script reads and writes a dozen things for itself before it does anything** (`X2_...` on the module and the caster). Told as they come, they bury the fire damage. `enacting.py` leaves

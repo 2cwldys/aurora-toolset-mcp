@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet, and the settings of several things in one window.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet and several things in one window.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 61 %.** 144 of 266 things, 37 partly, 85 not yet. Of what the Aurora toolset has it is 69 %, and of what Moonglow has 62 %.
+**By hand: 61 %.** 145 of 266 things, 37 partly, 84 not yet. Of what the Aurora toolset has it is 69 %, and of what Moonglow has 62 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 41 % | 85 % |
 | What stands in an area | 35 | 64 % | 91 % |
 | The ground | 17 | 64 % | 73 % |
-| Settings windows | 76 | 87 % | 96 % |
+| Settings windows | 76 | 88 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
 | Scripts | 16 | 37 % | 79 % |
@@ -161,7 +161,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | not yet | yes | `add_haks` |
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | not yet | yes | `write_conversation`, `make_script` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
@@ -173,6 +172,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | partly | yes | only shown: `settings: item/Properties`, `edit_blueprint` |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | yes | yes | `haks.js: haks`, `add_haks` |
 | Module: Basic | Edit > Module Properties | Module Properties | yes | yes | `settings: module/Basic`, `set_properties` |
 | Module: Events | Module Properties > Events | Module Properties | yes | yes | `settings: module/Events`, `set_properties` |
 | Module: Advanced | Module Properties > Advanced | Module Properties | yes | yes | `settings: module/Advanced`, `set_properties` |

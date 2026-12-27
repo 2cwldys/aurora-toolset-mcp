@@ -21,6 +21,7 @@ import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
 import pieces  # noqa: E402
+import test_haklist  # noqa: E402
 import test_smallgame  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
@@ -69,8 +70,8 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
 
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
-    def seen(self, script, *more, before=None):
-        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open"""
+    def seen(self, script, *more, before=None, haks=None):
+        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
         (folder / "agent.py").write_text(AGENT, "utf-8")
@@ -82,14 +83,16 @@ class ByHand(unittest.TestCase):
         self.addCleanup(window.wait, 60)
         self.addCleanup(window.terminate)
         url = json.loads(window.stdout.readline())["ready"]
-        if before:
+        if before or haks:
             where = folder / "data" / "where.txt"
             for _ in range(600):
                 if where.exists() and where.read_text("utf-8"):
                     break
                 time.sleep(0.1)
             own = Path(where.read_text("utf-8")) / "yard.mod"
-            modfile.write(own, before(read_module(own)))
+            modfile.write(own, before(read_module(own)) if before else read_module(own))
+            for name, files in (haks or {}).items():
+                test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
         self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
@@ -476,6 +479,32 @@ class ByHand(unittest.TestCase):
         self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
         self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
+    def test_the_buttons_above_the_area_open_what_one_can_put_there(self):
+        """Whoever opens the window for the first time sees at once that they can build with it (the owner didn't, 2026-12-27)"""
+        saw, _ = self.seen("with_kit.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["buttons"], ["Choose", "Ground", "Buildings", "Creatures", "Placeables", "Doors", "Items", "Shops", "Waypoints", "Sounds", "Triggers", "Encounters", "New area", "Haks"])
+        self.assertEqual((saw["cut"], saw["begins"]), ([], ["Choose"]))  # each is wholly in the picture, and nothing is in the hand
+        for name in saw["buttons"][1:-2]:
+            with self.subTest(name):
+                self.assertEqual((saw["opened"][name]["pressed"], saw["opened"][name]["search"]), ([name], f"Search {name.lower()} (/)"))
+                if name in ("Shops", "Waypoints"):  # the small game has none
+                    self.assertEqual((saw["opened"][name]["rows"], saw["opened"][name]["none"]), (0, "Neither the game nor this module nor its haks have any."))
+                else:
+                    self.assertGreater(saw["opened"][name]["rows"], 0)
+        self.assertEqual((saw["chest"], saw["placed"]), (1, "Undo: plc_chest1 put there (Ctrl+Z)"))
+        self.assertEqual((saw["painted"][:6], saw["free"], saw["all"]), ("Undo: ", "", 10))
+
+    def test_haks_come_into_the_module_with_a_click(self):
+        """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""
+        saw, _ = self.seen("with_haks.mjs", haks={name.lower(): {"oak_chest.utp": test_haklist.chest(f"{name} Chest")} for name in ("Oak", "Ash")})
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual([len(one) for one in saw["empty"]], [0, 2])
+        self.assertEqual([[one.split()[0] for one in saw[when]] for when in ("added", "order", "now")], [["ash", "oak"], ["oak", "ash"], ["oak", "ash"]])
+        self.assertIn("1 blueprint", saw["now"][0])
+        self.assertEqual((saw["undo"], saw["said"]), ("Undo: Haks: oak, ash (Ctrl+Z)", ""))
+        self.assertEqual((saw["oak"], saw["ash"], saw["none"], saw["back"]), (["Oak Chest"], ["Ash Chest"], [], []))
+
     def test_several_things_are_chosen_and_moved_together(self):
         saw, _ = self.seen("with_many.mjs")
         here = saw["begins"]
@@ -484,8 +513,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["two"]["head"], saw["two"]["chosen"]), ("2 chosen Hall \u00b7 2 placeables", ["thing:hall/placeable/0", "thing:hall/placeable/1"]))
             self.assertEqual(saw["two"]["does"], ["Turn left", "Turn right", "Copy", "Take away"])
         with self.subTest("dragged by one of them, both go the same way, in one step"):
-            ways = [[round(now - was, 1) for now, was in zip(saw["moved"]["at"][n], here["at"][n])] for n in (0, 1)]
-            self.assertEqual(ways[0], ways[1])
+            ways = [[now - was for now, was in zip(saw["moved"]["at"][n], here["at"][n])] for n in (0, 1)]
+            for one, other in zip(*ways):
+                self.assertAlmostEqual(one, other, delta=0.03)
             self.assertGreater(abs(ways[0][0]) + abs(ways[0][1]), 1)
             self.assertEqual((saw["moved"]["undo"], saw["moved"]["chosen"]), ("Undo: 2 placeables moved (Ctrl+Z)", saw["two"]["chosen"]))
         with self.subTest("a half turn changes their places, and each looks the other way"):
@@ -496,8 +526,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("one more of each, and those are chosen then"):
             many = here["many"]
             self.assertEqual((saw["copied"]["many"], saw["copied"]["chosen"]), (many + 2, [f"thing:hall/placeable/{many}", f"thing:hall/placeable/{many + 1}"]))
-            apart = [[round(at[1][k] - at[0][k], 1) for k in (0, 1)] for at in (saw["copied"]["at"][-2:], saw["turned"]["at"][:2])]
-            self.assertEqual(apart[0], apart[1])
+            apart = [[at[1][k] - at[0][k] for k in (0, 1)] for at in (saw["copied"]["at"][-2:], saw["turned"]["at"][:2])]
+            for new, old in zip(*apart):
+                self.assertAlmostEqual(new, old, delta=0.03)
         with self.subTest("both gone, and as many steps back as were made"):
             self.assertEqual((saw["away"]["many"], saw["away"]["chosen"]), (many, ["area:hall"]))
             self.assertEqual((saw["back"]["at"], saw["back"]["undo"]), (here["at"], ""))

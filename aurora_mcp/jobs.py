@@ -26,6 +26,7 @@ import gameplay
 import gfftree
 import guests
 import hakbox
+import haklist
 import handover
 import hanging
 import itemeffects
@@ -2316,6 +2317,11 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
+            if key := next((name for name in values if plain(name) in ("haks", "hak", "hakpaks")), None):
+                told = self.haks_are(str(values[key]))
+                if not (values := {name: value for name, value in values.items() if name != key}):
+                    return told
+                self.notes += told
             _, variables, left = hanging.taken("module", values)
             if variables:  # its file is written anew with each save, so it is read right before
                 self.saved()
@@ -2767,6 +2773,35 @@ class Jobs:
                 guests.back(hak, backups)
             raise
         return new
+
+    def haks_are(self, words):
+        """The module has these haks from now on, the highest first, and no others -> [what was done]"""
+        there = [hak.lower() for hak in self.haks()]
+        haks, backups = haklist.wanted(words, self.drv.check.files(), there), self.drv.log_file.parent / "backups"
+        if haks == there:
+            return ["its haks are as they were"]
+        if not hasattr(self.drv, "anew") and not hasattr(self.drv, "came_in"):  # on paper: what is only shown so far stands in the haks of now
+            raise ValueError("Other haks are a step of their own: make_it first what is shown, or drop it. Then this. Nothing was changed.")
+        new = [hak for hak in haks if hak not in there]
+        mine = {*self.drv.in_haks()} if (files_only := hasattr(self.drv, "palettes")) else set()
+
+        def closed():
+            for hak in new:
+                guests.leave(hak, backups=backups)
+            content.use_haks(self.drv.module, haks)
+            if lodgers := self.lodging(haks):
+                handover.into_module(self.drv.module, footprint.marked(lodgers))
+        try:
+            self.renewed(closed)
+            if files_only:  # what came is listed, what went is not, and what another hak has under the same name is called as it is there
+                self.drv.palettes({*mine, *self.drv.in_haks()})
+            if (now := [hak.lower() for hak in self.haks()]) != haks:
+                raise RuntimeError(f"The saved module uses {now}, not {haks}")
+        except Exception:
+            for hak in new:
+                guests.back(hak, backups)
+            raise
+        return [f"haks {', '.join(haks) or 'none'}"]
 
     def lodging(self, haks=None):
         """{file: bytes} of the blueprints that wait in the module's haks until they can come into it, see guests.py. haks: it will have these, the highest first"""

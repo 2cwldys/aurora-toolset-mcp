@@ -30,7 +30,7 @@ export class Pictures {
   }
 
   /** What was changed looks different now */
-  forget(keys) {
+  forget(keys = [...this.known.keys()]) {
     for (const key of keys) this.known.delete(key);
   }
 

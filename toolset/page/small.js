@@ -12,6 +12,7 @@ const PATHS = { // small signs for what there is
   placeable: 'M4 9h16v10H4zM4 9l2-4h12l2 4M10 13h4', door: 'M6 21V4h12v17M4 21h16M14.5 12.5v.5', waypoint: 'M6 21V4M6 5h11l-3 3.5 3 3.5H6', store: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6', sound: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11',
   trigger: 'M5 5h14v14H5zM9 9l6 6M15 9l-6 6', encounter: 'M5 5l14 14M19 5L5 19M5 15l4 4M19 15l-4 4', item: 'M12 3l7 6-7 12L5 9zM5 9h14', talk: 'M4 5h16v11H10l-5 4v-4H4z', script: 'M9 7l-5 5 5 5M15 7l5 5-5 5', quest: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7',
   faction: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', palette: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z', fold: 'M9 6l6 6-6 6',
+  hak: 'M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8M8 6l8 4', arrow: 'M6 3l12 10-5.5.8L16 20l-2.8 1.2-3.3-6.4L6 18.5z', building: 'M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6', merchant: 'M4 9l2-5h12l2 5M5 9v11h14V9M9 20v-6h6v6',
   ground: 'M3 15l5-6 4 4 3-3 6 5v4H3zM16 5.5a1.5 1.5 0 100 .1',
 };
 

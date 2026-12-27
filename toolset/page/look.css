@@ -68,10 +68,10 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #agent[aria-pressed=true] { background: var(--press); color: var(--light); }
 #agent.new::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 #shown { position: fixed; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
-#desk:not([hidden]) ~ #shown { left: 296px; width: calc(100% - 296px); }
+#desk:not([hidden]) ~ #shown { left: 296px; top: 104px; width: calc(100% - 296px); height: calc(100% - 104px); }
 
 /* ---- the desk: tree, picture, settings ---- */
-#desk { display: grid; grid-template-columns: 296px minmax(0, 1fr) 348px; min-height: 0; }
+#desk { display: grid; grid-template-columns: 296px minmax(0, 1fr) 348px; grid-template-rows: 58px minmax(0, 1fr); min-height: 0; }
 #left { display: flex; flex-direction: column; min-height: 0; background: var(--ground); border-right: 1px solid var(--line); }
 #sides { padding: 10px 10px 0; border: 0; }
 #search { width: auto; margin: 8px 10px; }
@@ -378,3 +378,27 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 .many span { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--soft); }
 .many button:last-child { width: 32px; font-size: 16px; color: var(--soft); }
 #does[data-kind=many] [data-does=anew] { display: none; }
+
+/* ---- what one can put into the area ---- */
+#kit { grid-column: 1 / -1; display: flex; gap: 2px; padding: 4px 10px; overflow-x: auto; scrollbar-width: thin; background: var(--deep); border-bottom: 1px solid var(--line); }
+#kit button { flex: none; min-width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px 3px; font-size: 12px; line-height: 1.2; color: var(--soft); }
+#kit svg { width: 23px; height: 23px; }
+#kit button:hover { color: var(--ink); }
+#kit button[aria-pressed=true], :root:not([data-held]) #kit:not(:has([aria-pressed=true])) [data-kit=''] { background: var(--press); color: var(--light); }
+#kit button[aria-pressed=true] svg { stroke: var(--gold); }
+#kit i { flex: none; width: 1px; margin: 6px 7px; background: var(--edge); }
+#kit i.far { margin-left: auto; }
+
+/* ---- haks ---- */
+#ask .haks { overflow-y: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 9px; }
+#ask .haks.mine { max-height: 32vh; }
+#ask .haks.rest { max-height: 24vh; margin-top: 6px; }
+#ask .haks > div { display: flex; align-items: center; gap: 4px; padding: 5px 7px 5px 12px; border-bottom: 1px solid var(--line); }
+#ask .haks > div:last-child { border: 0; }
+#ask .haks > div p { flex: 1; min-width: 0; margin: 0; }
+#ask .haks b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#ask .haks span { font-size: 12.5px; color: var(--soft); }
+#ask .haks button { flex: none; min-width: 32px; padding: 3px 8px; border-color: var(--edge); }
+#ask .haks > .note { padding: 9px 12px; }
+#ask h3 { margin-top: 14px; font-size: 16px; }
+#ask select { width: auto; margin-left: 4px; }

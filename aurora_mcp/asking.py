@@ -9,6 +9,7 @@ A window calls the tool with what is given and {"values": {label: what somebody 
     said    only to be read. "note" says why
 "title" is what a window writes beside the field if that isn't its label. A long list is only named with "from", and choices() gives it once. Here nothing is changed. Engine."""
 import functools
+import haklist
 import json
 import math
 import re
@@ -397,6 +398,8 @@ def choices(name, session, haks):
     files, haks = session.check.files() if session else {}, tuple(haks)
     if name.startswith("colors of ") and (layer := name.removeprefix("colors of ")) in colors.LAYERS:
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
+    if name == "haks" and session:
+        return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
     if name == "text colors":  # for what players read

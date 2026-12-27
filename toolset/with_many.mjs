@@ -39,7 +39,7 @@ drive(async ({ call, run, shot }) => {
   await shot('with_many_1');
   /** Where on the page the mouse is over a thing that is called so */
   const seen = async (name) => {
-    for (let y = 340; y < 440; y += 5) for (let x = 540; x < 720; x += 7) {
+    for (let y = 350; y < 460; y += 5) for (let x = 540; x < 720; x += 7) {
       await mouse('mouseMoved', [x, y]);
       if (await run(`return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(!$('name').hidden && $('name').textContent === ${JSON.stringify(name)}))))`)) return [x, y];
     }
@@ -59,7 +59,7 @@ drive(async ({ call, run, shot }) => {
 
   await press('d', { modifiers: 2, windowsVirtualKeyCode: 68 });
   await until("document.documentElement?.dataset.inhand === 'thing:many'");
-  const free = [470, 330];
+  const free = [480, 420];
   await mouse('mouseMoved', free);
   await sleep(200);
   await shot('with_many_3');

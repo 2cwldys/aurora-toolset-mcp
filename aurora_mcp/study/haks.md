@@ -18,6 +18,8 @@ This lamp is in no copy of the game. It was made from one sentence, *"a tall str
 | *"Join my two placeable tables into one."* | A new hak that holds the rows of both, on top of the others |
 | *"How did that module do its lever door? Take it over."* | The lever and its script, shown first, with who made them |
 
+By hand it goes, too: the button *Haks* in [our own toolset](toolset.md) adds them, takes them out and puts them in order.
+
 ## What you make yourself does not fight
 
 <div align="center">

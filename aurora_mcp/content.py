@@ -109,7 +109,7 @@ def info_written(module, change):
 
 def use_haks(module, haks):
     """Writes this list of haks, the highest first, into a module that no program has open"""
-    info_written(module, lambda info: info.update(Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in haks])))
+    info_written(module, lambda info: info.update(Mod_HakList=gff.List([gff.Struct(8, Mod_Hak=gff.CExoString(name)) for name in haks]), **({"Mod_Hak": gff.CExoString("")} if info.get("Mod_Hak") else {})))
 
 
 def put_on_top(module, hak):
