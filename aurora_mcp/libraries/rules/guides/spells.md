@@ -2,6 +2,8 @@
 # Spells of your own
 
 `preview("Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground")`, show it to the user, and after their yes `make_it`.
+The page shows how somebody casts it: they gather the magic, it flies, hits whoever stands there, and what stays lies on the ground, again and again. The movements, the times and the lights are those in its rows and its script;
+how far away the target stands and how fast a ball flies is ours. Tell the user that this is the page and not the game. A beam between two people is not drawn yet.
 Without a preview: `make_rule` with the same sentence. Several spells: one in each line. A module has to be open, because the scripts are compiled in it.
 
 ## What a sentence can say

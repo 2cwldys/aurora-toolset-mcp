@@ -85,7 +85,8 @@ export class Model {
     });
   }
 
-  play(name) {
+  /** once: it happens once and stays as it ends, like a blow. All else goes on and on */
+  play(name, once = false) {
     const clip = this.moves.find((move) => move.name === name);
     const before = this.now;
     if (!clip) {
@@ -94,14 +95,36 @@ export class Model {
       return;
     }
     const action = this.mixer.clipAction(clip);
-    action.reset().play();
+    action.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity).play();
+    action.clampWhenFinished = once;
     if (before && before.action !== action) before.action.crossFadeTo(action, 0.25, false);
     this.now = { action, clip, other: clip.userData?.other ?? {}, seconds: clip.userData?.seconds || clip.duration };
     for (const flame of this.flames) flame.again();
   }
 
+  /** Not there yet in a scene that is played, or no more */
+  hide(hidden) {
+    this.hidden = hidden;
+    this.root.visible = !hidden;
+    for (const lamp of this.lights) lamp.off = hidden;
+    for (const flame of this.flames) flame.over = hidden;
+  }
+
+  /** It is over: what one sees of it goes, and the sparks that are on their way burn down */
+  ends() {
+    if (this.ended) return;
+    this.hide(true);
+    this.ended = true;
+  }
+
   get time() {
     return this.now ? this.now.action.time : 0;
+  }
+
+  /** The same within the movement */
+  get within() {
+    const long = this.now?.seconds || 1;
+    return this.now?.action.clampWhenFinished ? Math.min(this.time, long - 0.001) : this.time % long;
   }
 
   at(seconds) {
@@ -112,12 +135,15 @@ export class Model {
   }
 
   update(passed) {
-    const long = this.now?.seconds || 1;
-    const before = this.time % long;
+    if (this.hidden) {
+      for (const flame of this.flames) if (flame.life.length) flame.update(passed * Math.min(1, this.speed || 0));
+      return;
+    }
+    const before = this.within;
     const fresh = this.time === 0;
     this.mixer.update(passed * this.speed);
     this.others();
-    const after = this.time % long;
+    const after = this.within;
     for (const [time, event] of this.now?.clip.userData?.events ?? []) {
       if (event === 'detonate' && passed && (before <= after ? (time > before || fresh && time >= before) && time <= after : time > before || time <= after)) for (const flame of this.flames) flame.burst();
     }
@@ -130,7 +156,7 @@ export class Model {
     for (const [name, what] of Object.entries(this.now.other)) {
       const node = this.named.get(name) ?? this.named.get(THREE.PropertyBinding.sanitizeNodeName(name));
       if (!node) continue;
-      const time = this.now.action.time % (this.now.seconds || 1);
+      const time = this.within;
       if (node.isMesh || node.children.some((c) => c.isMesh)) {
         node.traverse((mesh) => {
           if (!mesh.isMesh) return;
@@ -217,6 +243,16 @@ export class Card {
   at() {}
 
   update() {}
+
+  hide(hidden) {
+    this.hidden = hidden;
+    this.root.visible = !hidden;
+  }
+
+  ends() {
+    this.hide(true);
+    this.ended = true;
+  }
 
   gone() {
     this.root.removeFromParent();

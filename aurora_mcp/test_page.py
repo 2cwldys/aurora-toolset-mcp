@@ -210,6 +210,20 @@ class Drawn(unittest.TestCase):
         self.assertEqual((saw["titled"], saw["asked"], saw["asks"]), ([["Gilded", "rgb(240, 196, 88)"]], "Is Blue Oath to stay?", [["Blue Oath", "rgb(112, 164, 254)"]]))
         self.assertEqual((saw["read"], saw["text"]), (["*laughs*", "dragon"], ["*laughs* Mind the dragon, <FirstName>.", "5 < 6 & <b>no</b>"]))
 
+    def test_a_scene_is_played_again_and_again(self):
+        """Somebody casts a spell: each thing comes and goes in its time, flies from here to there, and after the last one it begins anew"""
+        throne = next(thing for thing in self.page.about(self.scene)["things"] if "throne" in thing["name"].lower())["model"]
+        things = [{"model": throne, "at": [-2, 0, 0]}, {"model": throne, "at": [0, 0, 0], "seen": [1, 2]}, {"model": throne, "flies": [[-2, 0, 0], [2, 0, 0]], "seen": [1, 2]}]
+        scene = scenes.Stage(self.page.folder).acted("Ball", "Ball", things, 3, 1.5, [[-3, -1, 0], [3, 1, 2]])
+        self.page.start()
+        self.page.tell(show=scene)
+        saw = self.used("page_acting.mjs")
+        self.assertEqual(saw["shown"][:2], [-2, 0])  # the picture is of the best moment
+        self.assertAlmostEqual(saw["shown"][2], 0, delta=0.3)
+        self.assertEqual((saw["before"], saw["after"]), ([-2, None, None], [-2, None, None]))
+        self.assertAlmostEqual(saw["begins"][2], -1.8, delta=0.25)
+        self.assertEqual((saw["again"], saw["names"]), ([0, [-2, None, None]], True))
+
     def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
         """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
         about, folder = self.page.about(self.scene), self.page.folder / "scenes"

@@ -1,6 +1,7 @@
 // The stage: light, ground, camera, and whatever stands on it. The game counts x to the east, y to the north and z up; here y is up and north is away from you.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/controls/OrbitControls.js';
+import { Acting } from './acting.js';
 import { pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
@@ -14,6 +15,7 @@ const strong = Math.PI; // three.js divides by this, the game doesn't
 const EYES = 1.4; // meters over the ground is what a camera behind a player looks at
 const LEVEL = 1.62; // from straight above, in radians: as far as the camera goes down, a little below the horizon
 const [LINE, LETTER] = [17, 6.7]; // dots: a line of the names, and about one letter of them
+const BLACK = new THREE.Color(0, 0, 0);
 export const spot = (x, y, z) => new THREE.Vector3(x, z, -y);
 
 // around: from everywhere; sun: from one side; sky: above and below behind it all; shade: how much of the sun a shadow takes away
@@ -93,6 +95,7 @@ export class World {
     this.still = [];
     this.light = 'day';
     this.moving = true;
+    this.aside = 0; // so many pixels at the right are covered, and what is played shall not happen behind them
     this.clock = new THREE.Timer();
     this.onframe = () => {};
     this.ondraw = () => {};
@@ -109,7 +112,7 @@ export class World {
     this.renderer.setSize(wide, high, false);
     this.camera.aspect = wide / Math.max(1, high);
     this.covered = Math.min(high * 0.09, 74); // half of what the tools below cover
-    this.camera.setViewOffset(wide, high, 0, this.covered, wide, high);
+    this.camera.setViewOffset(wide, high, this.aside / 2, this.covered, wide, high);
     this.camera.updateProjectionMatrix();
   }
 
@@ -151,6 +154,11 @@ export class World {
 
   /** Each movement from its beginning; the light of a spell in the middle of it, for it is over soon */
   begin() {
+    this.acting = this.about.round ? new Acting(this.models, this.about.round) : null;
+    if (this.acting) {
+      this.acting.at(this.about.magic === true ? 0 : this.about.magic || 0);
+      return;
+    }
     for (const model of this.models) if (model.about.start) model.play(model.about.start);
     const long = this.about.magic === true ? 0.45 : this.about.magic || 0; // or so many seconds after its beginning
     for (const model of this.models) for (let n = 0; long && n < Math.round((long + (model.about.since ?? 0)) / 0.05); n += 1) model.update(0.05);
@@ -400,11 +408,12 @@ export class World {
     const up = new THREE.Vector3().crossVectors(to, right);
     const open = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const free = this.camera.view?.enabled ? 1 - 2.5 * this.covered / this.canvas.clientHeight : 0.94; // of the height: the tools stand below
+    const across = this.camera.aspect * (1 - this.aside / this.canvas.clientWidth);
     let away = this.wide * 0.6;
     for (let n = 0; n < 8; n += 1) { // each corner of the box has to be inside of the picture
       const { min, max } = this.box;
       const at = new THREE.Vector3(n & 1 ? max.x : min.x, n & 2 ? max.y : min.y, n & 4 ? max.z : min.z).sub(this.middle);
-      away = Math.max(away, at.dot(to) + Math.max(Math.abs(at.dot(right)) / (open * this.camera.aspect * 0.9), Math.abs(at.dot(up)) / (open * free * 0.94)));
+      away = Math.max(away, at.dot(to) + Math.max(Math.abs(at.dot(right)) / (open * across * 0.9), Math.abs(at.dot(up)) / (open * free * 0.94)));
     }
     this.controls.target.copy(this.middle);
     this.camera.position.copy(this.middle).addScaledVector(to, away * near);
@@ -495,13 +504,14 @@ export class World {
     }
     if (this.moving) {
       shared.time.value += passed;
+      this.acting?.update(passed * (this.models[0]?.speed ?? 1));
       for (const model of this.models) model.update(passed);
       this.routes?.update(passed);
       for (const model of this.burning ?? []) for (const flame of model.flames) flame.update(passed);
     }
     if (this.lamps.length && this.moving) {
       for (const lamp of this.lamps) lamp.update();
-      burning([...this.lamps, ...this.still]);
+      burning([...this.lamps.map((lamp) => (lamp.off ? { ...lamp, color: BLACK } : lamp)), ...this.still]);
     }
     this.news?.frame(passed);
     this.upward();

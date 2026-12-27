@@ -496,6 +496,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The list of own spells showed any light at all for what stays on the ground** (`spelllist.py`): the number in EffectAreaOfEffect is a row of vfx_persistent.2da, and it was looked up in
+  visualeffects.2da, which has a row with that number, too. `spellstage.lights` knows both tables, for the list and for the preview. Test: test_what_stays_is_right_in_the_list_of_own_spells_too
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:

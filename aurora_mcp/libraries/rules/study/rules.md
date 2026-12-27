@@ -30,6 +30,12 @@ preview(what="Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a sma
 <img src="../../../../docs/images/rules_spell.webp" alt="The page of a new spell: a burst of blue fire and the frost it leaves on a grid at night, and beside them the text that a player reads, with level, school and save" width="100%">
 </div>
 
+On the page somebody casts it, again and again. Here the same spell is written down first and then thrown at goblins:
+
+<div align="center">
+<img src="../../../../docs/images/spells.gif" alt="The sentence of the spell Ice Burst is typed while an old wizard writes its glowing scroll at a desk. In a laboratory they throw a ball of blue fire: it bursts among goblins, who fall, and frost stays on the ground" width="100%">
+</div>
+
 The answer has the text as the player reads it, and what was chosen because nobody said it. Read both, and say what should be different.
 
 ### 2. Say yes
@@ -70,4 +76,5 @@ Say the whole sentence again under the same name. A spell may be told only what 
 
 - `guide('rules')`, `guide('spells')`, and `guide('races')` for bodies of their own.
 - Show it first, ask once. A module has to be open, because scripts are compiled in it.
+- The page takes movements, times and lights from the rows and the script of the spell. How far away the target stands is ours, and a beam isn't drawn yet.
 - Never claim it works in the game: tell the user to make a new character and try.

@@ -4349,8 +4349,8 @@ def tables_seen(files):
         terrain.over = before
 
 
-def seen_people(who, name, hak):
-    """-> ([scenes.Piece], [what to say]) of people from sentences"""
+def seen_people(who, name, hak, moves=None):
+    """-> ([scenes.Piece], [what to say]) of people from sentences. moves: what they do in the scene, if it isn't what everybody can"""
     (lines, heard), own, haks = lines_about(who, name), own_files(), tuple(module_haks())
     if life := shelf.life():  # "when it rains they go inside" is about those who are there, and nobody to be shown
         lines = [line for line in lines if name or life.without(line) is not None]
@@ -4372,7 +4372,7 @@ def seen_people(who, name, hak):
                 giver.seen(entry, gift, on)
     for entry, line in zip(fields, whole if life else ()):
         life.seen(entry, line)
-    return [on.creature(entry, one.title) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
+    return [on.creature(entry, one.title, moves) for one, entry in zip(crowd, fields)], [shelf.folk().told_of(one, entry, there, haks, "Shown:") for one, entry in zip(crowd, fields)] + [f"{one.title} {told}." for one, some in zip(crowd, given) for giver, gift in zip(shelf.GIVERS, some) if (told := giver.told(gift))] + plan.notes
 
 
 def seen_things(lines, name, hak, **more):

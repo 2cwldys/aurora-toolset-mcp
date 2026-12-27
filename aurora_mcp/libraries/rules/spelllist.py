@@ -2,6 +2,7 @@
 import re
 
 import palette
+import spellstage
 import tilebook
 from hakbox import Table
 from switcher import Kind, Row
@@ -42,11 +43,7 @@ def drawn(on, code, title, **more):
     cells = dict(own_rows(on.pictures.find))[int(code)]
     looks = [(moment, str(cells[column]).lower()) for moment, columns in MOMENTS for column in columns if cells.get(column)]
     script = (on.data_of(f"{str(cells.get('ImpactScript') or '').lower()}.nss") or b"").decode("cp1252", "replace")
-    effects = on.table("visualeffects")
-    for number in dict.fromkeys(re.findall(r"Effect(?:VisualEffect|Beam|AreaOfEffect)\(\s*(\d+)", script)):
-        if int(number) < len(effects.rows):
-            parts = dict(zip(effects.columns, effects.rows[int(number)]))
-            looks += [("Lands", str(cell).lower()) for column, cell in parts.items() if cell and re.fullmatch(r"Imp_\w+_Node", column)][:2]
+    looks += [("Stays" if one.kind in ("field", "stays") else "Lands", one.model) for one in spellstage.lights(on, [script])]
     pieces = [on.effect(model, moment) for moment, model in dict.fromkeys(looks) if on.pictures.find(f"{model}.mdl")][:6]
     if not pieces:
         raise ValueError("it has no light of its own")
