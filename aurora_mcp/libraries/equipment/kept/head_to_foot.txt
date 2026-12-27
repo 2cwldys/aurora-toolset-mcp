@@ -7,11 +7,11 @@ call: make_person(who="leather armor", name="Tom")
 call: inspect_module(name="Aldric")
 also: shown first, and made after a yes
 shows: equipment shelf.GIVERS 2, equipment shelf.MAKERS 2, equipment wardrobe.TELLS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 307, 2026-12-26, 60c5bc98: the first one
 accepted: after update 331, 2026-12-26, ee26f6bc: Both have the hit points and the challenge of their level, and Tom, of whom no direction was said, looks to where players come from
 accepted: after update 348, 2026-12-26, 056bd482: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 3d443422: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 453, 2026-12-27, ae5ce763: the answer says how a changed thing looks now
+accepted: after update 464, 2026-12-27, 703e664e: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -87,7 +87,7 @@ module
     lights: a is 4 14 3 3
   hall.git
     creature aldric: at 23.2 15.6, 0°
-    creature tom: at 20.2 20.1, 218°
+    creature tom: at 20.0 20.0, 218°
     door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_ALDRIC", Tag POST_ALDRIC

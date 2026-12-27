@@ -6,6 +6,7 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, people shelf.GIVERS, rooms shelf.PLANNERS
 accepted: after update 383, 2026-12-27, c40c260b: the first one
 accepted: after update 453, 2026-12-27, 14710f7d: a dress is called a dress, and no longer Conjurer's Robe
+accepted: after update 464, 2026-12-27, a4355a03: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -35,7 +36,7 @@ module
       | 0/3 0/3 2/0 39/1
     lights: a is 4 14 3 3
   hall.git
-    creature old_ghost_woman: at 20.2 20.1, 218°
+    creature old_ghost_woman: at 20.0 20.0, 218°
     door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00

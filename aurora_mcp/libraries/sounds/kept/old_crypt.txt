@@ -7,6 +7,7 @@ call: make_sound(what="a deep bell for scripts", sounds=["bell"], name="Alarm Be
 call: make_sound(what="quieter, heard 8 m far", name="Alarm Bell")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS, sounds find_sounds, sounds gamesounds.SOURCES, sounds make_sound
 accepted: after update 217, 2026-12-25, 7d94d281: the first one
+accepted: after update 464, 2026-12-27, 22ab06dd: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -139,8 +140,8 @@ module
     placeable x3_plc_torch003: at 44.5 15.4, 180°
     placeable x3_plc_torch003: at 47.5 34.6, 0°
     placeable x3_plc_torch003: at 54.4 12.8, 90°
-    sound alarm_bell: at 40.2 40.2, Priority 19
-    sound crows: at 40.2 40.2
+    sound alarm_bell: at 40.0 40.0, Priority 19
+    sound crows: at 40.0 40.0
     sound whispers2: at 15.0 72.6
   whispers2.uts
     fields: Active 1, Continuous 1, Elevation 1.50, Interval 30000, IntervalVrtn 10000, LocName "Whispers", MaxDistance 15.00, MinDistance 1.50, PaletteID 12, Positional 1, Priority 20, Random 1, Times 2, Volume 75

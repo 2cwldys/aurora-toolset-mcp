@@ -4,11 +4,11 @@ call: new_area(name="Harbor", tileset="tkeep", width=5, height=5, rooms="an empt
 call: make_person(who="Hilda: a dwarf who says \"No ship leaves!\"", area="Harbor", x=20, y=20)
 call: share_work(what="pack the harbor for Anna")
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, sharing share_work
-accepted: after update 321, 2026-12-26, a7e1bb0f: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, 355a1655: whoever was told no direction looks to where players come from, and no longer always north
 accepted: after update 348, 2026-12-26, a0dbfb71: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 822ad285: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
 accepted: after update 453, 2026-12-27, 0396f39e: a dress is called a dress, and no longer Conjurer's Robe
+accepted: after update 464, 2026-12-27, 7ec66602: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: harbor (Harbor), Keep, 5 x 5 tiles
@@ -42,7 +42,7 @@ module
       | 6/2 14/2 14/2 6/3 0/2
     lights: a is 4 14 3 3
   harbor.git
-    creature hilda: at 20.2 20.1, 315°
+    creature hilda: at 20.0 20.0, 315°
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   hilda.dlg
