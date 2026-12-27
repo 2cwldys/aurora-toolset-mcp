@@ -1,4 +1,5 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
+import { paints } from './paint.js';
 import { $, element, read, sign } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
@@ -12,9 +13,9 @@ async function list(name) {
 }
 
 export class Fields {
-  /** change(settings, field, values): writes them */
-  constructor(place, change) {
-    Object.assign(this, { place, change, key: '', tab: {}, about: null });
+  /** change(settings, field, values): writes them. acts(key, title): the buttons for all of it */
+  constructor(place, change, acts) {
+    Object.assign(this, { place, change, acts, key: '', tab: {}, about: null });
   }
 
   clear() {
@@ -36,7 +37,7 @@ export class Fields {
     const under = element('p');
     const known = [[node?.where], [node?.tag !== about.title ? node?.tag : '', 'Tag: scripts and other things find it by this name'], [node?.code, key.startsWith('thing:') ? 'Blueprint: it was made from this one' : 'File: under this name it lies in the module']];
     for (const [words, title] of known) if (words) under.append(...(under.childNodes.length ? [' \u00b7 '] : []), element('span', words, title ? { title } : {}));
-    head.append(element('h2', about.title), under);
+    head.append(element('h2', about.title), under, ...this.acts(key, about.title));
     const tabs = element('div', undefined, { className: 'tabs' });
     tabs.setAttribute('role', 'tablist');
     tabs.addEventListener('keydown', (event) => {
@@ -109,6 +110,7 @@ export class Fields {
     if (made.matches?.('input, select, textarea, button')) { made.id = id; if (said.tagName === 'LABEL') said.htmlFor = id; }
     made.dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
+    if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made); said.after(bar); made.after(seen); }
     if (field.note) row.append(element('p', field.note, { className: 'note' }));
     return row;
   }
@@ -282,21 +284,28 @@ export class Fields {
       const line = element('div', undefined, { className: 'entry' });
       const text = element('textarea', undefined, { value: words, rows: Math.max(2, Math.ceil(words.length / 38)) });
       text.setAttribute('aria-label', `Entry ${n}`);
-      text.addEventListener('change', () => this.set(field, { [ends ? `${n} end` : `${n}`]: text.value }, row));
+      let was = words;
+      for (const when of ['change', 'blur']) text.addEventListener(when, () => { // a color that was clicked is no change of its own for the browser
+        if (text.value === was) return;
+        was = text.value;
+        this.set(field, { [ends ? `${n} end` : `${n}`]: was }, row);
+      });
       const tick = element('label');
       const check = element('input', undefined, { type: 'checkbox', checked: ends });
       check.addEventListener('change', () => this.set(field, { [check.checked ? `${n} end` : `${n} goes on`]: words }, row));
       tick.append(check, 'Ends the quest');
       const head = element('p');
       head.append(element('b', `Entry ${n}`), tick, this.away(`entry ${n}`, () => this.set(field, { [n]: 'none' }, row)));
-      line.append(head, text);
+      const [bar, seen] = paints(text);
+      line.append(head, bar, text, seen);
       box.append(line);
     }
     const next = Math.floor(Math.max(0, ...field.now.map(([n]) => n)) / 10) * 10 + 10;
     const line = element('form', undefined, { className: 'entry' });
     const text = element('textarea', undefined, { rows: 2, placeholder: `What the journal says then` });
     text.setAttribute('aria-label', `Entry ${next}`);
-    line.append(element('p', `New entry ${next}`), text, element('button', 'Add', { type: 'submit' }));
+    const [bar, seen] = paints(text);
+    line.append(element('p', `New entry ${next}`), bar, text, seen, element('button', 'Add', { type: 'submit' }));
     line.addEventListener('submit', (event) => { event.preventDefault(); if (text.value.trim()) this.set(field, { [next]: text.value }, row); });
     box.append(line);
     return box;

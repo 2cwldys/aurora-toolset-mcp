@@ -33,35 +33,38 @@ PRIVATE = re.compile(rb"[A-Za-z]:\\+Users\\+[^\\\"\s]+|/(?:home|Users)/[\w.-]+|[
 
 
 # ---- what a module points to ----------------------------------------------------------------
+def asked_by(fields, within=""):
+    """("ncs", "name") or ("appearance", 1234) of everything that these fields ask for, also deep in them. within: the name of the list they are from"""
+    for key, value in fields.items():
+        if isinstance(value, dict):
+            yield from asked_by(value, key)
+        elif isinstance(value, list):
+            for one in value:
+                if isinstance(one, dict):
+                    yield from asked_by(one, key)
+        elif isinstance(value, gff.ResRef):
+            kind = "ncs" if SCRIPT.fullmatch(key) else FILE.get(key) or ("utc" if key == "ResRef" and within == "CreatureList" else "")
+            if kind and (called := str(value).strip().lower()):
+                yield kind, called
+        elif isinstance(value, int):
+            table = ROW.get(key) or (key == "Appearance" and {"Placeable List": "placeables", "Door List": "doortypes"}.get(within))
+            # 0 and the highest number mean "none" where something else says it
+            if table and int(value) not in {"SoundSetFile": (65535,), "PortraitId": (65535,)}.get(key, ()) and int(value):
+                yield table, int(value)
+
+
 def references(files):
     """{("ncs", "name") or ("appearance", 1234): {where it is asked for}} of everything in a module"""
     out, names = defaultdict(set), {}
     for name, data in files.items():
         if name.endswith(".are"):
             names[name[:-4]] = words(load_gff(data)[0].get("Name")) or name[:-4]
-
-    def walk(fields, where, within=""):
-        for key, value in fields.items():
-            if isinstance(value, dict):
-                walk(value, where, key)
-            elif isinstance(value, list):
-                for one in value:
-                    if isinstance(one, dict):
-                        walk(one, where, key)
-            elif isinstance(value, gff.ResRef):
-                kind = "ncs" if SCRIPT.fullmatch(key) else FILE.get(key) or ("utc" if key == "ResRef" and within == "CreatureList" else "")
-                if kind and (called := str(value).strip().lower()):
-                    out[kind, called].add(where)
-            elif isinstance(value, int):
-                table = ROW.get(key) or (key == "Appearance" and {"Placeable List": "placeables", "Door List": "doortypes"}.get(within))
-                # 0 and the highest number mean "none" where something else says it
-                if table and int(value) not in {"SoundSetFile": (65535,), "PortraitId": (65535,)}.get(key, ()) and int(value):
-                    out[table, int(value)].add(where)
     for name, data in files.items():
         stem, _, ending = name.rpartition(".")
         if ending in GFFS:
             where = names.get(stem) if ending in ("are", "git") else "the module" if ending == "ifo" else f"{stem}.{ending}"
-            walk(load_gff(data)[0], where or stem)
+            for one in asked_by(load_gff(data)[0]):
+                out[one].add(where or stem)
         elif ending == "nss":
             code = without_comments(data.decode("cp1252", "replace"))
             for kind, pattern in IN_CODE.items():

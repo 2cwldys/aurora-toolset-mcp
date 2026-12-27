@@ -78,7 +78,11 @@ export class Ground {
     const at = this.cell(spot);
     if (!this.first) this.draw(this.all(at));
     this.at = at;
-    return `${this.one.title}: ${CORNERS.has(this.one.do) ? 'corner' : 'tile'} ${at.join(', ')}${this.fits(at) ? '' : '. It has no room here'}`;
+    return this.words();
+  }
+
+  words() {
+    return `${this.one.title}: ${CORNERS.has(this.one.do) ? 'corner' : 'tile'} ${this.at.join(', ')}${this.fits(this.at) ? '' : '. It has no room here'}`;
   }
 
   /** How the building looks: its tiles, the first of them at [5, 5] meters */
@@ -113,7 +117,14 @@ export class Ground {
   turn(by) {
     if (this.one.do !== 'building') return;
     this.turns = (this.turns + by + 4) % 4;
-    if (this.at) this.draw(this.all(this.at));
+    this.again();
+  }
+
+  /** It is turned, or by now it is known where it has room: the mouse need not move for that */
+  again() {
+    if (!this.at) return;
+    this.draw(this.all(this.at));
+    this.news?.(this.words());
   }
 
   /** What was begun is not done */
@@ -162,9 +173,10 @@ export class Ground {
     return ['shape_terrain', { area, steps: [step] }, DONE[one.do] ?? `${one.title} ${one.do === 'path' ? 'drawn' : 'painted'}`];
   }
 
-  /** The first of what was let go is done, or was refused */
+  /** The first of what was let go is done, or was refused. The ground is another one now, so it is asked anew where there is room, also for a mouse that stays where it is */
   faded() {
     this.made.shift()?.removeFromParent();
+    if (this.one && this.world.ground) this.known(this.world.ground);
   }
 
   /** What is known of the ground, until it is another one: how high it is, and where the building has room */
@@ -176,7 +188,7 @@ export class Ground {
     if (this.one?.do !== 'building') return;
     this.asking = this.room().then((room) => {
       asked.room = room;
-      if (this.asked === asked && this.at && !this.first) this.draw(this.all(this.at));
+      if (this.asked === asked) this.again();
     }).catch(() => {}); // then it says so when they click
   }
 

@@ -2027,6 +2027,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The windmill said nothing about its room, and was refused when they clicked** (`toolset/page/ground.js`): after each change the engine is asked anew where the building fits. The answer came when
+  the mouse stood still already, and only the color of the tiles followed it, and not even that while the button was held. Now the words at the mouse and the tiles are written again when the answer is
+  there, and when the building is turned. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
+- **Two empty chests were each said to be empty "2 times"** (`triage.py`): faults were counted by their words, but each thing has a line of its own. They are counted by their words and by what they
+  are about now. Test: `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
+- **After a mend nothing of before could be undone** (`triage()` in `aurora_mcp.py`): it opened the module anew and gave no word of the steps before, so the row of Undo began with the mend. It hands
+  them over now, and a mend is one step among them. Whatever opens a module anew that is open already has to say what was open: `open_again(file, had)`. Test:
+  `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
+- **A color that was clicked wasn't saved in the journal** (`fields.js`): a box tells of a `change` only if somebody typed into it, not if the page itself wrote into it. So what a button writes into a
+  box is saved when the box is left, whether or not the browser calls it a change. Test: `test_by_hand.ByHand.test_a_name_gets_its_color_with_a_click`
 - **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
   as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
 - **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go
@@ -2076,7 +2086,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The toolset's windows
 - **A browser test is green here ten times, and red on GitHub: `never: $('work').classList.contains('busy')`** (`toolset/with_words.mjs`, `toolset/with_agent.mjs`): it looked every 50 ms for the sign
   that the page works, and on a slow computer that was over before anybody looked, or still there from the step before. Let the page rest, do it, and then ask for something that stays: how often it
-  began, or the name that it shows in the end. Never for something that comes and goes. `Emulation.setCPUThrottlingRate` with 6 makes the browser here as slow, and shows such places in a minute. Test:
+  began, or the name that it shows in the end. Never for something that comes and goes. `AURORA_SLOW_BROWSER=6` before the
+  test makes the browser here as slow (`phone_browser.mjs`), and shows such places in a minute; `toolset/at_hand.mjs` has what waits rightly. Test:
   `test_somebody_is_made_from_words_without_an_agent`, `test_what_an_agent_shows_and_makes_appears_there`
 - **Two clicks on the preview page arrive in the other order** (`previewer/page/page.js`): each was a request of its own, and on a busy computer the second one overtook the first. What the user says
   and clicks goes out one after the other. Test: test_one_of_the_pictures_is_changed_by_words

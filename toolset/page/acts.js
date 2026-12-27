@@ -1,0 +1,53 @@
+// What one can do with a whole area or a blueprint: another one like it, and away with it. The buttons stand under its name, and the keys are those of a thing in an area
+import { element } from './small.js';
+import { show } from './handover.js';
+import { field, filled } from './newarea.js';
+
+const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint' }; // what the engine can copy and take away
+
+export class Acts {
+  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area */
+  constructor(does, many) {
+    Object.assign(this, { does, many, now: null });
+  }
+
+  /** The buttons for what is chosen. An empty list: there is nothing of that kind to do */
+  of(key, title) {
+    const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
+    const area = key.startsWith('area:') ? key.slice(5) : '';
+    this.now = area || KINDS[ending] ? { key, title, area, code, kind: KINDS[ending] } : null;
+    if (!this.now) return [];
+    const row = element('div', undefined, { className: 'acts' });
+    for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]]) {
+      const button = element('button', words, { type: 'button', title: keys });
+      button.addEventListener('click', run);
+      row.append(button);
+    }
+    return [row];
+  }
+
+  /** Whether the key was for it. chosen: what is chosen by now. Its buttons may still be on their way, and then those of the one before must not count */
+  key(event, chosen) {
+    if (this.now?.key !== chosen) return false;
+    const does = event.key === 'Delete' ? () => this.away() : event.ctrlKey && event.key.toLowerCase() === 'd' ? () => this.copy() : null;
+    does?.();
+    return Boolean(does);
+  }
+
+  async copy() {
+    const { title, area, code, kind } = this.now;
+    const said = await filled(`Another one like ${title}`, 'Make it', field('Its name', 'name', { required: true, maxLength: 60, value: `${title} 2` }));
+    if (!said) return;
+    const hand = `${title} copied, as ${said.name}`;
+    if (area) await this.does('set_properties', { what: area, values: { 'Copy To': said.name } }, hand, true);
+    else await this.does('edit_blueprint', { name: said.name, kind, copy_of: code }, hand, true);
+  }
+
+  away() {
+    const { key, title, area, code, kind } = this.now;
+    if (!area) return this.does('edit_blueprint', { name: code, kind, values: { Remove: true } }, `${title} taken away`); // who was made after it stays, so there is nothing to ask
+    const many = this.many(key);
+    return show(`Take ${title} away?`, [element('p', many ? `All that is in it goes along: ${many} ${many === 1 ? 'thing' : 'things'}.` : 'There is nothing in it.'), element('p', 'Undo brings it back.', { className: 'word' })],
+      [['No', null], ['Yes, take it away', () => this.does('set_properties', { what: area, values: { Remove: true } }, `${title} taken away`), true]]);
+  }
+}

@@ -16,6 +16,7 @@ from nwn.gff import Byte, Dword, Int, Word
 
 import books
 import colors
+import colortext
 import creatures
 import fieldbook
 import itemeffects
@@ -312,7 +313,7 @@ def quest(tag, files):
     one = next((one for one in books.quests(files) if str(one.get("Tag", "")).lower() == tag.lower()), None)
     if one is None:
         raise ValueError(f"The quest {tag} isn't in the journal any more")
-    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True)}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
+    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True), "colors": True}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
              {"label": "Priority", "kind": "list", "now": books.PRIORITIES[min(int(one.get("Priority", 2)), 4)], "rows": [[name, name.capitalize()] for name in books.PRIORITIES]},
              {"label": "XP", "kind": "number", "now": int(one.get("XP", 0)), "low": 0, "high": 1000000, "step": 1}, {"label": "Comments", "kind": "long", "now": str(one.get("Comment", ""))}]
     entries = [[int(entry["ID"]), palette.spoken(entry.get("Text"), colors=True), bool(int(entry.get("End", 0)))] for entry in one.get("EntryList", ())]
@@ -366,6 +367,8 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
+    if name == "text colors":  # for what players read
+        return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
@@ -379,7 +382,7 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):
         endings = (".nss", ".ncs") if name == "script" else (".dlg",)
-        return {"rows": [[code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)})]}
+        return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}
     if not (asks := tables().get(name)):
         raise ValueError(f"There is no list {name}")
     return {"rows": listed(asks, fieldbook.On(files, haks), name)}

@@ -1,8 +1,9 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
+import { Acts } from './acts.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
-import { handOver } from './handover.js';
+import { handOver, show } from './handover.js';
 import { Hands } from './hands.js';
 import { Middle } from './middle.js';
 import { Palette } from './palette.js';
@@ -21,10 +22,15 @@ let hands = null;
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key) => { if (!key.startsWith('area:')) hands?.free(); choose(key, true).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const fields = new Fields($('right'), change);
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
+const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 tree.added = () => another().catch(wrong);
-const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key));
+const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
+  const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
+  if (!loses) return mend();
+  return show('Shall this be mended?', [element('p', loses), element('p', 'Undo takes it back.', { className: 'word' })], [['No', null], ['Yes, mend it', mend, true]]); // something goes with it that nobody can bring back later
+});
 
 /** What the middle shows for a key: [how, of what] */
 function shownFor(key) {
@@ -87,7 +93,7 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 function change({ title, tool, given }, field, values) {
-  const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(value)}`).join(', ')}`;
+  const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(field.colors ? value.replace(/<\/?#?\w*>/g, '') : value)}`).join(', ')}`;
   return does(tool, { ...given, values }, hand);
 }
 
@@ -115,16 +121,16 @@ async function done(tool, given, hand, fresh) {
   quieten(); // what went wrong before is over
   try {
     const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
-    worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
+    worked = !/^(NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);
     worked = false;
   }
-  if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
+  if (worked && given.values?.Remove && given.what?.includes(' > ')) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
   await renew().catch(wrong);
   if (theirs) await light(had).catch(wrong);
   else if (fresh && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
@@ -316,7 +322,7 @@ addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
-  if (hands.key(event)) { event.preventDefault(); return; }
+  if (hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }
 });
@@ -349,6 +355,6 @@ news.addEventListener('message', ({ data }) => {
 });
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 
-const { opened } = await read('modules').catch(() => ({}));
+const { opened } = await during('Starting', read('modules')).catch(() => ({})); // an empty window without a word looks broken
 await (opened ? enter() : modules()).catch(wrong);
 document.documentElement.dataset.ready = 'yes';

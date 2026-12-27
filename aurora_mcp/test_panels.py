@@ -20,6 +20,7 @@ import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
 import byfiles  # noqa: E402
 import checkup  # noqa: E402
+import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
@@ -156,6 +157,17 @@ class Shown(Window):
                 self.change(key, given)
                 self.assertEqual({label: field["now"] for label, field in self.fields(key)[1].items()}, {label: field["now"] for label, field in fields.items()})
 
+    def test_what_players_read_can_have_colors(self):
+        """The window has buttons for that above a text, and only where a player sees it: a color in a tag would be a fault"""
+        for key, those in (("module", {"Name", "Description"}), ("area:hall", {"Name"}), ("thing:hall/placeable/0", {"Name", "Description"}), ("thing:hall/creature/0", {"First Name", "Last Name", "Description"}), ("quest:RATS", {"Name"})):
+            self.assertEqual({label for label, field in self.fields(key)[1].items() if field.get("colors")}, those, key)
+        rows = {name: (shade, kind) for name, shade, kind in reads(aurora_mcp.its_choices, "text colors")["rows"]}
+        self.assertEqual((len(rows), rows["gold"], rows["emote"], rows["grey"][1]), (len(colortext.KNOWN), ("#f0c458", "color"), ("#d4bcfe", "style"), "also"))
+        for name in ("The <gold>iron</gold> chest", "The <red>iron</red> chest", "The iron chest"):
+            self.change("thing:hall/placeable/0", {"Name": name})
+            self.assertEqual(self.fields("thing:hall/placeable/0")[1]["Name"]["now"], name)
+            self.assertIn("The iron chest", [title for _, _, title, *_ in reads(aurora_mcp.its_tree)["areas"][0]["things"]])
+
     def test_a_table_that_is_missing_costs_only_its_own_setting(self):
         fields = self.fields("thing:hall/placeable/0")[1]
         self.assertNotIn("Trap Type", fields)  # the made-up game has no traps
@@ -197,6 +209,17 @@ class Shown(Window):
         self.assertEqual({mark["kind"] for mark in look["marks"]}, {"waypoint", "store", "trigger", "encounter", "sound"})
         self.assertEqual(reads(aurora_mcp.its_look, "area:hall")["scene"], look["scene"])  # nothing new, so the window has nothing to draw
         self.assertIn("parts", reads(aurora_mcp.its_page, "talk:talk.dlg"))
+
+    def test_a_script_that_is_missing_can_be_taken_out_by_hand(self):
+        """The check says so, and the list from which one chooses has nothing, too"""
+        lost = lambda: [one for one in reads(aurora_mcp.its_faults, "own")["found"] if one["words"] == "The script gone_away is nowhere to be found, and is asked for in Hall, by Chest"]
+        self.assertEqual(lost(), [])
+        self.change("thing:hall/placeable/0", {"OnOpen": "gone_away"})
+        self.assertEqual([(one["key"], one["tip"]) for one in lost()], [("thing:hall/placeable/0", "a click leads to what asks for it: choose another one there, or (none)")])
+        field = self.fields("thing:hall/placeable/0")[1]["OnOpen"]
+        self.assertEqual(reads(aurora_mcp.its_choices, field["from"])["rows"][0], ["", "(none)"])
+        self.change("thing:hall/placeable/0", {"OnOpen": ""})
+        self.assertEqual((lost(), self.fields("thing:hall/placeable/0")[1]["OnOpen"]["now"]), ([], ""))
 
 
 class Changed(Window):
@@ -352,7 +375,7 @@ class Checked(Window):
     """What is wrong, and where a click on it goes"""
     def setUp(self):
         super().setUp()
-        self.enterContext(mock.patch.object(checkup, "wrong", lambda module, wrong=checkup.wrong: wrong(module, game=False)))  # the made-up game has hardly anything that a module names
+        self.enterContext(mock.patch.object(checkup, "wrong", lambda module, game=True, wrong=checkup.wrong: wrong(module, game=False)))  # the made-up game has hardly anything that a module names
 
     def finds(self, who="own"):
         said = reads(aurora_mcp.its_faults, who)
@@ -364,9 +387,31 @@ class Checked(Window):
         self.assertIn(doubt, self.finds())
         self.change("thing:hall/placeable/0", {"Has Inventory": False})
         self.assertNotIn(doubt, self.finds())
-        with mock.patch.object(byfiles.Open, "freed", lambda self: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
+        with mock.patch.object(byfiles.Open, "freed", lambda self, before=None: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
             self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
         self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
+
+    def test_it_says_what_triage_says_and_a_click_mends_it(self):
+        """The same words as an agent reads, without the calls that only an agent can make, and one step of Undo"""
+        self.enterContext(mock.patch.object(byfiles.Open, "freed", lambda self, before=None: []))
+        self.enterContext(mock.patch.multiple(aurora_mcp, open_module=OPEN, close_toolset=CLOSE))  # it is closed while the file is mended
+        where = lambda: [round(float(load_gff(read_module(self.file)["hall.git"])[0]["Creature List"][0][side]), 2) for side in ("XPosition", "YPosition")]
+        self.change("thing:hall/placeable/0", {"Name": "The old chest"})
+        self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
+        said = reads(aurora_mcp.its_faults, "own")
+        one = next(one for one in said["found"] if "where nobody can walk" in one["words"])
+        self.assertEqual((one["head"], one["safe"], one["mend"], said["all"]), ("What players would run into", True, "they go to the nearest spot where somebody can stand", 1))
+        told = called("triage")
+        self.assertIn(f"{one['n']}. {one['words']}", told)
+        self.assertNotIn(" times", told)  # each of the two chests is there once, and has a line of its own
+        self.assertNotRegex(told, r"[^.] The user has it in their own")
+        self.assertFalse([some for some in said["found"] if re.search(r"\w\(|[a-z]_[a-z]+", f"{some.get('mend', '')}{some.get('tip', '')}")])
+        self.assertIn("MENDED: ", called("triage", by_hand(f"Mend: {one['words']}"), mend=str(one["n"])))
+        self.assertNotEqual(where(), [0.5, 0.5])
+        self.assertNotIn("nobody can walk", str(self.finds()))
+        self.assertIn("Undone: Mend: ", OPEN("yard", back_to="undo")[0])
+        self.assertEqual(where(), [0.5, 0.5])
+        self.assertIn("Undone: ", OPEN("yard", back_to="undo")[0])  # and what was done before it, too
 
     def test_a_sentence_leads_to_what_it_names(self):
         files = aurora_mcp.session.check.files()
@@ -401,7 +446,7 @@ class Checked(Window):
             other.join(60)
             return {"found": []}
         with mock.patch.object(whatswrong, "of", looks):
-            reads(aurora_mcp.its_faults, "own")
+            reads(aurora_mcp.its_faults, "moonglow")
         self.assertEqual(len(seen), 1)
 
 

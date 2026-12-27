@@ -4,7 +4,7 @@ import { $, call, during, element, notice, read } from './small.js';
 const OPENS = { aurora: (name) => `Aurora toolset: File > Open > ${name}`, moonglow: (name) => `Moonglow: File > Open Module > ${name}` };
 
 /** The dialog with these parts, and a button for each answer: [words, what it does, is it the first one]. Esc shuts it */
-function show(title, parts, answers) {
+export function show(title, parts, answers) {
   const box = $('ask');
   const row = element('div', undefined, { className: 'answers' });
   for (const [words, does, first] of answers) {

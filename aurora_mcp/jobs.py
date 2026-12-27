@@ -2316,6 +2316,12 @@ class Jobs:
             return told
         elif ">" not in what:
             area = self.area(what.strip().removeprefix("area "))
+            if whole := next((name for name in values if plain(name) in (*pieces.GONE, *pieces.LIKE)), None):
+                if len(values) > 1 or plain(whole) in pieces.GONE and str(values[whole]).lower() not in ("true", "yes", "1"):
+                    raise ValueError(f'{{"{whole}": {"true" if plain(whole) in pieces.GONE else chr(34) + "its name" + chr(34)}}} stands alone for an area. Nothing was changed.')
+                done = pieces.area_gone(self, area) if plain(whole) in pieces.GONE else pieces.area_like(self, area, values[whole])
+                self.saved()
+                return done
             for step in ("size", "mood"):  # these two are more than a setting in its window
                 if key := next((name for name in values if plain(name) == step), None):
                     told = self.shape(area, [{"do": step, "what": str(values[key])}])[step == "mood":]
@@ -2427,9 +2433,9 @@ class Jobs:
             raise ValueError("The module has no area yet, and before its first one the toolset keeps none of its settings. Nothing was changed. new_area first, then this call again.")
         self.do("menu", command=f"{what} properties")
 
-    def while_closed(self, files):
-        """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed"""
-        self.renewed(lambda: handover.into_module(self.drv.module, files))
+    def while_closed(self, files, gone=()):
+        """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed. gone: names of those that go out"""
+        self.renewed(lambda: handover.into_module(self.drv.module, files, gone=gone))
 
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""

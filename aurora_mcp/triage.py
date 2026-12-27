@@ -282,9 +282,8 @@ class Case:
             path = self.written(Path(folder) / self.module.name) if self.first else self.module
             found = whatswrong.own(path, self.files, game=self.game)
         remedies = Remedies(self)
-        many = Counter(words for words, *_ in found)
-        for words, key in dict.fromkeys((words, key) for words, key, _ in found if "no file can be called so" not in words):
-            self.faults += [one._replace(words=f"{one.words}, {many[words]} times") if many[words] > 1 else one for one in remedies.of(words, key)]
+        for (words, key), times in Counter((words, key) for words, key, _ in found if "no file can be called so" not in words).items():  # two empty chests are two faults, and each of them is there once
+            self.faults += [one._replace(words=f"{one.words}, {times} times") if times > 1 else one for one in remedies.of(words, key)]
 
     # ---- in words ----------------------------------------------------------------------------------
     def where(self, one):
@@ -312,7 +311,7 @@ class Case:
                 if alike[one.rule or n] > LIKE:
                     continue
                 does = f"triage(mend=\"{n}\"){'' if one.safe else ', by its number alone'}: {one.says}" if one.how else one.says
-                out += [f"  {n}. {spelled(one.words)}{self.where(one)}{' The user has it in their own module, too.' if place_of(one) in self.theirs else ''}", *([f"     Mend: {does}"] if does else [])]
+                out += [f"  {n}. {spelled(one.words)}{self.where(one)}{'. The user has it in their own module, too.' if place_of(one) in self.theirs else ''}", *([f"     Mend: {does}"] if does else [])]
             for rule, many in alike.items():
                 if many > LIKE and (rest := [(n, one) for n, one in those if one.rule == rule][LIKE:]):
                     out.append(f"  and {len(rest)} more like {next(n for n, one in those if one.rule == rule)}: {listed([n for n, _ in rest])} ({', '.join(one.about[0] if one.about and isinstance(one.about[0], str) else one.words[:40] for _, one in rest[:8])}{' ...' * (len(rest) > 8)})")
@@ -541,8 +540,10 @@ class Remedies:
         """What is asked for and isn't there: one fault for each"""
         out, ending = [], KINDS.get(kind, "")
         for name, where in re.findall(r"([^\s;,()]+) \(([^()]*)\)", names):
-            words = f"the {kind} {name} is nowhere to be found, and is asked for in {where}"
-            fault = one._replace(words=words, how="", about=(name,), says="", safe=False, key=whatswrong.whereabouts(f"{name}.{ending} {where}", self.files))
+            key = whatswrong.whereabouts(f"{name}.{ending} {where}", self.files)
+            by = self.who_asks(key[5:], ending, name) if key.startswith("area:") else None
+            words = f"the {kind} {name} is nowhere to be found, and is asked for in {where}{f', by {by[1]}' if by else ''}"
+            fault = one._replace(words=words, how="", about=(name,), says="", safe=False, key=by[0] if by else key)
             stands = self.standing(name)
             if had := self.case.before(f"{name}.{ending}") if ending in checkup.GFFS or ending == "ncs" else None:
                 parts = tuple((file, data) for file in (f"{name}.{ending}", *([f"{name}.nss"] if ending == "ncs" else [])) if (data := had[0].files.get(file)) and file not in self.files)
@@ -557,11 +558,18 @@ class Remedies:
         return out + ([one._replace(words=f"{one.words.partition(' nowhere')[0]} are nowhere to be found, and only the first {len(out)} have a line of their own", how="", says="triage() names the next once those are mended", safe=False)]
                       if one.words.endswith(" ...") else [])
 
+    def who_asks(self, area, ending, name):
+        """(KEY, name) of the first thing in the area that asks for this file, or None if it is the area itself"""
+        root = load_gff(self.files[f"{area}.git"])[0]
+        return next(((f"thing:{area}/{kind}/{n}", title) for kind, n, title, *_ in panels.standing(self.files[f"{area}.git"])
+                     if (ending, name) in release.asked_by(root[LIST_OF[kind]][n], LIST_OF[kind])), None)
+
     def called_for(self, name):
         """Whether an encounter brings this creature: then nobody comes"""
         return any(str(row.get("ResRef", "")).lower() == name for file, data in self.files.items() if file.endswith(".git") for one in load_gff(data)[0].get("Encounter List", ()) for row in one.get("CreatureList", ()))
 
 
+LIST_OF = {kind: name for name, kind in panels.LISTS.items()}
 ELSE = {"ncs": "make_script or write_script makes one of that name, or set_properties clears the event that asks for it", "utc": "make_person or make_monster makes one, or another takes its place in the encounter or script",
         "uti": "make_item makes one, or edit_blueprint gives them another", "dlg": "write_conversation makes one of that name, or edit_blueprint takes it off them", "utp": "make_placeable or edit_blueprint makes one"}
 
@@ -732,6 +740,24 @@ class Bench(byfiles.Open):
         tree = load_gff(self.check.kept[name])[0].get("MAIN", gff.List()) if name in self.check.kept else self.folders(name[:-10])
         numbered = [entry for entries in byfiles.lists_of(tree) for entry in entries if "RESREF" not in entry and "ID" in entry]
         return next((int(one["ID"]) for one in numbered if any(str(row.get("RESREF", "")).lower() == file[:-4] for row in one.get("LIST", ()))), min((int(one["ID"]) for one in numbered), default=0))
+
+
+CALL = re.compile(r"\b[a-z\d]+(?:_[a-z\d]+)+\b|\w\(")
+ASKED = re.compile(r"the (?:script|conversation) \S+ is nowhere")  # by somebody whose window of settings has a field for it
+
+
+def for_people(case):
+    """The same for somebody who clicks, in the window of our own toolset: each fault with its number, where it is and what mends it, in the words that an agent reads. Of what only a tool can do they
+    don't read, for nobody there types a call"""
+    out, said = [], lambda says: " ".join(some for some in re.split(r"(?<=[.;]) ", says) if not CALL.search(some))
+    for n, one in enumerate(case.faults[:3 * MOST], 1):
+        words = spelled(one.words)
+        out.append({"n": n, "words": words[0].upper() + words[1:], "key": one.key, "hint": one.grade == ODD, "head": HEADS[one.grade].capitalize()})
+        if one.how:
+            out[-1] |= {"mend": said(one.says) or "it is put right", "safe": one.safe}
+        elif tip := "a click leads to what asks for it: choose another one there, or (none)" if ASKED.match(one.words) and one.key.partition(":")[0] in ("module", "area", "thing", "blueprint") else said(one.says):
+            out[-1]["tip"] = tip
+    return {"who": "own", "title": "This toolset", "there": True, "costs": "", "many": len(case.faults), "found": out, "all": sum(bool(one.how) and one.safe for one in case.faults)}
 
 
 def meant(case, which):

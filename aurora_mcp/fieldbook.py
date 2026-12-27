@@ -331,8 +331,8 @@ asked(no, "tick", lambda fields, field, _: not whole_number(fields, field, _))
 asked(text, "long", its_words)
 line = asked(lambda said, *_: text(said), "text", its_words)  # the same for what is only a few words
 asked(tag, "text", its_words, most=32)
-asked(words, "text", lambda fields, field, _: in_lines(fields.get(field)))
-asked(paragraphs, "long", words.asks.now)
+asked(words, "text", lambda fields, field, _: in_lines(fields.get(field)), colors=True)  # players read it, so it may have colors
+asked(paragraphs, "long", words.asks.now, colors=True)
 asked(picture, "list", its_picture, table="portraits", rows=lambda on: [(0, ["None"]), *(row for row in on.rows("portraits", "BaseResRef") if row[0])])
 asked(shape_of_thing, "list", whole_number, table="placeables", rows=lambda on: on.rows("placeables", "StrRef", "Label"))
 asked(linked, "text", its_words, hints=tags_to_go, most=32)
@@ -588,7 +588,7 @@ def talk_table(said, *_):
 
 
 asked(generic_door, "list", lambda fields, *_: int(fields.get("GenericType_New", fields.get("GenericType", 0))), table="genericdoors", rows=lambda on: on.rows("genericdoors", "Name", "Label"))
-asked(map_note, "text", words.asks.now)
+asked(map_note, "text", words.asks.now, colors=True)
 asked(always_again, "tick", lambda fields, *_: int(fields.get("Respawns", 0)) == -1)
 asked(movie, "text", its_words, most=16)
 asked(talk_table, "text", its_words)

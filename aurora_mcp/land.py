@@ -213,7 +213,7 @@ class Land:
         if outside := [spot for spot in place if not self.inside(*spot)]:
             return f"it needs {len(place)} tiles and {outside[0]} is outside the area"
         if taken := sorted({self.fixed[spot] for spot in place if spot in self.fixed}):
-            return f"{', '.join(taken)} stands there"
+            return f"{' and '.join(filter(None, (', '.join(taken[:-1]), taken[-1])))} {'stand' if taken[1:] else 'stands'} there"
         lifts, new, below, reasons = set(), {}, {}, []
         for spot, number in place.items():
             corners, edges = turned(self.set.tiles[number], turns), turned(self.set.edges[number], turns)

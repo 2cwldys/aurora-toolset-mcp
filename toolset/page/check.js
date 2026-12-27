@@ -6,9 +6,9 @@ const kindOf = (key) => (key.startsWith('thing:') ? key.split('/')[1] : key.star
 const number = (many, one, more) => `${many} ${many === 1 ? one : more}`;
 
 export class Check {
-  /** go(key): a line was clicked. way(key): the names on the way to it, [] if it isn't there any more */
-  constructor(go, way) {
-    Object.assign(this, { go, way, asked: 0 });
+  /** go(key): a line was clicked. way(key): the names on the way to it, [] if it isn't there any more. mend(which, words, loses): mends the faults with these numbers. loses: what one has to agree to first */
+  constructor(go, way, mend) {
+    Object.assign(this, { go, way, mend, asked: 0 });
     $('again').addEventListener('click', () => this.look());
     $('shut').addEventListener('click', () => this.shut());
   }
@@ -53,9 +53,36 @@ export class Check {
     if (!said.there) return [this.head(said.title, `isn't here. It is another toolset for the same modules, and would look at this one, too. ${said.costs ? `tools/install_moonglow fetches it: ${said.costs}.` : ''}`)];
     const bad = said.found.filter((one) => !one.hint).length;
     const hints = said.found.length - bad;
+    if (said.found.some((one) => one.head)) return this.groups(said, bad);
     const words = `${bad ? `finds ${number(bad, 'fault', 'faults')}` : 'finds nothing wrong'}.${hints ? ` ${number(hints, 'thing', 'things')} to look at, ${hints === 1 ? 'it' : 'they'} may be on purpose:` : ''}`;
     const more = said.many - said.found.length;
     return [this.head(said.title, words, bad ? 'bad' : 'good'), ...said.found.map((one) => this.line(one)), ...(more > 0 ? [element('p', `And ${more} more. They are shown once these are mended.`)] : [])];
+  }
+
+  /** What our own look at it found, the worst first, and what mends it: the words that an agent reads, too (triage.py). What holds for several stands below the last of them */
+  groups(said, bad) {
+    const head = this.head(said.title, bad ? `finds ${number(said.many, 'thing', 'things')}.` : 'finds nothing that breaks it.', bad ? 'bad' : 'good');
+    if (said.all > 1) head.append(this.mends(`Mend all ${said.all} that lose nothing`, 'all', `Mend ${said.all} faults`));
+    const out = [head];
+    let last = '';
+    for (const [n, one] of said.found.entries()) {
+      if (one.head !== last) out.push(element('h4', one.head));
+      last = one.head;
+      out.push(this.line(one));
+      if (one.mend) {
+        const row = element('p', `Mend: ${one.mend}.`.replace(/\.\.$/, '.'), { className: 'mend' });
+        row.append(this.mends('Mend it', one.n, `Mend: ${one.words}`, one.safe ? '' : `${one.words}. ${one.mend[0].toUpperCase()}${one.mend.slice(1)}.`));
+        out.push(row);
+      } else if (one.tip && one.tip !== said.found[n + 1]?.tip) out.push(element('p', one.tip[0].toUpperCase() + one.tip.slice(1), { className: 'mend' }));
+    }
+    const more = said.many - said.found.length;
+    return more > 0 ? [...out, element('p', `And ${more} more. They are shown once these are mended.`)] : out;
+  }
+
+  mends(words, which, hand, loses = '') {
+    const button = element('button', words, { type: 'button', className: 'mends' });
+    button.addEventListener('click', () => this.mend(String(which), hand, loses));
+    return button;
   }
 
   line({ words, key, hint }) {

@@ -1756,7 +1756,11 @@ class Tests(WithToolset):
         hills = Tileset(hill_set())
         hut, gate = (group[0] for group in hills.group_tiles)
         ground = field(6, 6, hills, {(1, 1): (hut, 0)})
-        self.assertRegex(ground.group_problem(0, 1, 1, 0), "Hut stands there")
+        self.assertEqual(ground.group_problem(0, 1, 1, 0), "Hut stands there")
+        with mock.patch.object(ground, "covers", return_value={(1, 1): hut, (2, 1): hut, (3, 1): hut}), mock.patch.dict(ground.fixed, {(2, 1): "Well"}):
+            self.assertEqual(ground.group_problem(0, 1, 1, 0), "Hut and Well stand there")
+            with mock.patch.dict(ground.fixed, {(3, 1): "Barn"}):
+                self.assertEqual(ground.group_problem(0, 1, 1, 0), "Barn, Hut and Well stand there")
         self.assertRegex(ground.group_problem(0, 6, 1, 0), "outside")
         self.assertIsNone(ground.group_problem(1, 3, 3, 0))  # the road beside the gate comes along
         self.assertRegex(ground.group_problem(1, 3, 3, 0, exact=True), "needs road")

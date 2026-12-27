@@ -26,10 +26,12 @@ Here you say nothing, you click. This is what is there today:
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
+| Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
-| Know what is wrong | **Check**, or F9 |
+| Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | Play it | **Hand over**, which says where it lies and what opens it |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
@@ -43,10 +45,10 @@ A chest that stands open, and a guard who should be harder to beat.
 3. **Lock it.** On the tab *Lock* tick *Locked*, and write 22 at *Open Lock DC*. Both are in the module now.
 4. **Make the guard harder.** Click him in the picture. On the tab *Classes* write `Fighter 6`. Hit points, skills and feats follow by themselves.
 5. **Changed your mind?** One click on **Undo**, and he is as he was.
-6. **Check.** Below the picture you read what is wrong, and what is worth a look although it may be on purpose. A click on a line leads to the thing.
+6. **Check.** Below the picture you read what is wrong, the worst first: what stops the module from opening, what players would run into, what only looks odd. A click on a line leads to the thing. Below it stands what mends it, and *Mend it* does that. If something would be lost by it, you are asked first.
 
 <div align="center">
-<img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. The toolset finds nothing wrong and names two things that may be on purpose: Jars is empty, and no script fills it. Moonglow finds nothing wrong either" width="100%">
+<img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. Nothing breaks the module. What only looks odd: two people stand on one and the same spot, and beside it is the button Mend it, with the words: one of them takes a step aside. Two jars are empty, which may be meant so" width="100%">
 </div>
 
 7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
@@ -94,6 +96,20 @@ A meadow is flat and empty at first. With seven strokes of the mouse it gets a p
 It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
 
 Not every tileset can show everything: there can be no water under a house, for example. Then nothing is changed, you read why, and the tiles that are in the way are red for some seconds.
+
+## Words in color
+
+Above each text that players read is a row of small colors: names, descriptions, map notes and the entries of the journal.
+
+1. **Mark a word** in the box, and click a color. If nothing is marked, all of it gets the color.
+2. **Read it below the box**, on a dark ground as in the game.
+3. **More** is behind the arrow: twelve other colors, and styles that say what a text is, such as *warning*, *place* or *emote*. The last button takes the color away.
+
+<div align="center">
+<img src="../../docs/images/toolset_colors.webp" alt="At the right the settings of Marta, the innkeeper. Above her name and her description stands a row of eight colors. In the description the words silver bell are marked and have just become gold, and below the box the text is shown with one sentence in red and the silver bell in gold" width="100%">
+</div>
+
+In the box you see it in words, such as `The <gold>iron</gold> chest`. The game's own signs for it are made when the module is saved. [Words in color](colors.md) has all of them side by side.
 
 ## In your own words
 

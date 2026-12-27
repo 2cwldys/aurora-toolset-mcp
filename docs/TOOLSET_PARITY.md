@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet, copies of an area, taking an area away, and after that conversations and scripts.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 51 %.** 120 of 264 things, 34 partly, 110 not yet. Of what the Aurora toolset has it is 58 %, and of what Moonglow has 52 %.
+**By hand: 53 %.** 124 of 266 things, 36 partly, 106 not yet. Of what the Aurora toolset has it is 60 %, and of what Moonglow has 54 %.
 
-**By an agent: 84 %.** 179 of 232 things, 34 partly, 19 not yet.
+**By an agent: 85 %.** 183 of 234 things, 34 partly, 17 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -26,14 +26,14 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
 | What stands in an area | 35 | 52 % | 88 % |
-| The ground | 17 | 52 % | 64 % |
-| Settings windows | 75 | 87 % | 95 % |
-| Palettes, blueprints and wizards | 21 | 40 % | 85 % |
+| The ground | 17 | 64 % | 73 % |
+| Settings windows | 76 | 87 % | 96 % |
+| Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 8 % | 80 % |
 | Scripts | 16 | 9 % | 79 % |
 | Journal, factions and plots | 9 | 55 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
-| Check, build and play | 12 | 33 % | 60 % |
+| Check, build and play | 13 | 38 % | 63 % |
 | The window itself | 8 | 43 % | 100 % |
 <!-- /counted -->
 
@@ -138,14 +138,14 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
-| Copy an area | right click > Create Copy | right click | not yet | partly | `store` |
-| Take an area away | right click > Delete | right click | not yet | not yet | |
 | Turn all of it | Edit > Rotate Area | Edit > Rotate Area | not yet | not yet | |
 | Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
 | Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
+| Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
+| Take an area away | right click > Delete | right click | yes | yes | `acts.js: away`, `set_properties` |
 | Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | yes | yes | `ground.js: Ground`, `hands.js: brush`, `shape_terrain` |
 | Raise and lower it | palette | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
 | Roads, streams and walls | palette | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
@@ -235,14 +235,13 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Store: Advanced | Store > Advanced | Stores | yes | yes | `settings: merchant/Advanced`, `set_properties` |
 | Store: Restrictions | Store > Restrictions | Stores | yes | yes | `settings: merchant/Restrictions`, `set_properties` |
 | Store: Comments | Store > Comments | Stores | yes | yes | `settings: merchant/Comments`, `set_properties` |
+| A color in a name or a text, with a click | - | - | yes | yes | `paint.js: paints`, `edit_blueprint` |
 | A color from a chart | Character Colors, Select A Color | Color | yes | yes | `fields.js: dye`, `color_chart` |
 
 ## Palettes, blueprints and wizards
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Change a copy of one | Palette > Edit Copy | Edit Copy | not yet | yes | `edit_blueprint` |
-| Take one away | Palette > Delete | Delete | not yet | not yet | |
 | Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
 | Door wizard | Wizards > Door Wizard | Wizards > Door | not yet | yes | `edit_blueprint` |
 | Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | not yet | yes | `make_encounter` |
@@ -251,6 +250,8 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | not yet | not yet | |
 | Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | not yet | yes | `edit_blueprint` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
+| Change a copy of one | Palette > Edit Copy | Edit Copy | partly | yes | not a trigger's and not an encounter's: `acts.js: copy`, `edit_blueprint` |
+| Take one away | Palette > Delete | Delete | partly | partly | not a trigger's and not an encounter's: `acts.js: away`, `edit_blueprint` |
 | Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
 | Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
@@ -353,6 +354,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
+| Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |
 | Go from a mistake to the thing | double click | click | yes | - | `check.js: line` |
 
 ## The window itself
