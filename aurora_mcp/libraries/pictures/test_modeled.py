@@ -195,10 +195,14 @@ class Modeled(unittest.TestCase):
 
         def thick(parts):
             return round(max(high - low for low, high in modeled.section(parts)), 3)
-        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)):
+        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modeled, "fist", lambda: 0.03):
+            parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", "a wizard's staff")
+            self.assertEqual(thick(parts), 0.028, "the fist counts and not how thick those of the game are: they stick out of a small hand")
+            self.assertIn("2.8 cm, so that every hand closes around it", said[0])
+        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modeled, "fist", lambda: None):
             parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", "a wizard's staff")
             self.assertEqual((round(thick(parts), 2), round(modeled.head_of(parts), 3)), (0.05, 0.15), said)
-            self.assertIn("5 cm in the hand", said[0])
+            self.assertIn("5.3 cm, so that", said[0])
             self.assertEqual(sorted({spot[2] for part in parts for spot in part.spots}), [-0.8, 0.9, 1.4], "it stays as long as it was")
             for words in ("a massive staff", "a staff as thick as on the picture", "a staff with a thicker shaft"):
                 parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", words)
@@ -206,6 +210,21 @@ class Modeled(unittest.TestCase):
                 self.assertIn("8 cm thick in the hand", said[0])
             self.assertEqual(modeled.in_hand(stick(0.02, 0.06), "wdbqs", "a staff")[1], [], "one that fits is left alone")
             self.assertEqual(modeled.in_hand(stick(0.04, 0.12), "wswls", "a sword")[1], [], "a blade has no shaft")
+
+    def test_the_room_in_a_fist(self):
+        """The owner looked at the elf: a staff of 5.4 cm went through the skin of their fist. A fist of the game has no hole, so the room is what lies between the grip and the skin"""
+        def box(name, low, high):
+            spots = [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+            faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+            return "\n".join([f"newmodel {name}", f"beginmodelgeom {name}", f"node dummy {name}", "  parent NULL", "endnode", "node trimesh g", f"  parent {name}", "  position 0 0 0", f"  verts {len(spots)}", *(f"    {x} {y} {z}" for x, y, z in spots),
+                              f"  faces {len(faces)}", *(f"    {a} {b} {c} 1 0 0 0 0" for a, b, c in faces), "endnode", f"endmodelgeom {name}", f"donemodel {name}"]).encode()
+        bones = "\n".join(["newmodel b", "beginmodelgeom b", "node dummy b", "  parent NULL", "endnode", "node dummy rhand", "  parent b", "  position 0 0 -0.08", "endnode", "endmodelgeom b", "donemodel b"]).encode()
+        files = {"pmh0.mdl": bones, "pmh0_handr001.mdl": box("pmh0_handr001", (-0.04, -0.03, -0.14), (0.05, 0.03, 0)), "pfe0.mdl": bones, "pfe0_handr001.mdl": box("pfe0_handr001", (-0.02, -0.03, -0.12), (0.05, 0.03, 0))}
+        self.addCleanup(modeled.fist.cache_clear)
+        for some, room in ((files, 0.04), ({name: data for name, data in files.items() if name.startswith("pmh0")}, 0.08), ({}, None)):
+            modeled.fist.cache_clear()
+            with mock.patch.object(modeled.modelbox, "game", lambda: some):
+                self.assertEqual(modeled.fist() and round(modeled.fist(), 4), room)
 
     def test_the_games_own_are_measured(self):
         """The limits are those of the weapons that the game has, and not numbers of ours: here the staff of the small game"""

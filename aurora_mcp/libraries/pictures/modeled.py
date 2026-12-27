@@ -14,6 +14,7 @@ import colortext
 import footprint
 import glb
 import modelbox
+import modeltext
 import naming
 import paintbox
 import painting
@@ -172,6 +173,7 @@ def reach(cls, haks=()):
 SHAFTS = ("hammer", "axe", "mace", "pole", "staff")  # of these kinds the hand holds a shaft. A blade has a grip as flat as it is painted
 STOUT = re.compile(r"\b(?:thick|thicker|stout|massive|oversized|huge|giant|gigantic|enormous)\b", re.I)  # they want it larger than what fits a hand
 HAND = 0.06  # so far above and below the origin the hand reaches, in meters
+CORNER = math.cos(math.pi / 8)  # a shaft has eight sides: from side to side it is so much of what it is from corner to corner
 
 
 def section(parts):
@@ -186,6 +188,30 @@ def section(parts):
                         for axis in (0, 1):
                             found[axis].append(a[axis] + (z - a[2]) / (b[2] - a[2]) * (b[axis] - a[axis]))
     return tuple((min(some), max(some)) for some in found) if found[0] else None
+
+
+@functools.cache
+def fist():
+    """How thick a shaft can be that is out of sight in every fist, in meters, or None without the game. A fist of the game is one solid piece, so this is the room between the spot where it holds something and
+    its skin, and it counts for the smallest of them: what is made is for everybody"""
+    rooms = []
+    for body in (f"p{sex}{race}0" for sex in "mf" for race in "hedago"):
+        bones, hand = (modelbox.game().get(f"{name}.mdl") for name in (body, f"{body}_handr001"))
+        if not bones or not hand or not (joint := modeltext.read(bones).node("rhand")):
+            continue
+        spot, near = joint.place[0], []
+        for node in modeltext.read(hand).nodes:
+            spots = [[float(value) + node.place[0][n] - spot[n] for n, value in enumerate(row[:3])] for row in node.tables.get("verts", ())]
+            for face in node.tables.get("faces", ()):
+                three = [spots[int(n)] for n in face[:3]]
+                ends = [(a[0] - a[1] / (b[1] - a[1]) * (b[0] - a[0]), a[2] - a[1] / (b[1] - a[1]) * (b[2] - a[2])) for a, b in zip(three, three[1:] + three[:1]) if a[1] * b[1] < 0]
+                if len(ends) == 2:
+                    (x, y), (dx, dy) = ends[0], (ends[1][0] - ends[0][0], ends[1][1] - ends[0][1])
+                    along = max(0.0, min(1.0, -(x * dx + y * dy) / (dx * dx + dy * dy or 1)))
+                    near.append(math.hypot(x + along * dx, y + along * dy))
+        if near:
+            rooms.append(2 * min(near))
+    return min(rooms) if rooms else None
 
 
 def head_of(parts):
@@ -210,26 +236,33 @@ def held(cls, haks=()):
 
 
 def in_hand(parts, cls, words="", haks=()):
-    """A picture shows a shaft as thick as it was painted, and no hand would close around it: here it gets as thin as the game's own, and a head that is far too broad for its kind gets smaller. What lies
+    """A picture shows a shaft as thick as it was painted, and no hand would close around it: here it gets so thin that every fist of the game closes around it, see fist(), and a head that is far too broad for its kind gets smaller. What lies
     farther out, such as the outer points of a trident, stays where it is. Whoever says "thicker" or "massive" gets it as it was painted -> ([glb.Part], what is said about it)"""
     if KIND_OF.get(cls) not in SHAFTS or not (usual := held(cls, haks)) or not (cut := section(parts)):
         return parts, []
-    most = usual[0] * 1.05
+    most = min(usual[0] * 1.05, room * CORNER) if (room := fist()) else usual[0] * 1.05
     thick, broad = max(high - low for low, high in cut), head_of(parts)
     if STOUT.search(words):
-        return parts, [f"It is {thick * 100:.0f} cm thick in the hand, because they wanted it large. Those of the game have {usual[0] * 100:.0f} cm, so the fingers may sink into it"] if thick > usual[1] else []
+        return parts, [f"It is {thick * 100:.0f} cm thick in the hand, because they wanted it large. A hand has room for {most * 100:.0f} cm, so the fingers sink into it"] if thick > most * 1.03 else []
     thin, small = min(1.0, most / thick), min(1.0, usual[2] * 1.25 / broad)
     if thin > 0.97 and small > 0.97:
         return parts, []
     middle = [(low + high) / 2 for low, high in cut]
-    inner, outer = thick / 2, max(broad / 2, thick / 2 + 0.001)
 
-    def nearer(value, axis):
-        far = abs(value - middle[axis])
-        new = far * thin if far <= inner else inner * thin + (far - inner) * max(0.0, outer * small - inner * thin) / (outer - inner) if outer - inner > 0.01 else far * thin
-        return middle[axis] + (new if value > middle[axis] else -new)
-    return ([part.moved(lambda q: (nearer(q[0], 0), nearer(q[1], 1), q[2])) for part in parts],
-            [f"So that it fits a hand, it is thinner than on the picture: {most * 100 if thin < 1 else thick * 100:.0f} cm in the hand, as those of the game. \"As thick as on the picture\" leaves it as it was painted" if thin <= 0.97 else "Its head is smaller than on the picture, nearer to those of the game"])
+    def slimmer(bulge):
+        """bulge: so much thicker than in the hand the shaft may be above and below it. What is thicker there pulls the sides outward again on their way through the hand"""
+        inner = thick / 2 * bulge
+        outer, less = max(broad / 2, inner + 0.001), min(1.0, thin / bulge)
+
+        def nearer(value, axis):
+            far = abs(value - middle[axis])
+            new = far * less if far <= inner or outer - inner <= 0.01 else inner * less + (far - inner) * max(0.0, outer * small - inner * less) / (outer - inner)
+            return middle[axis] + (new if value > middle[axis] else -new)
+        return [part.moved(lambda q: (nearer(q[0], 0), nearer(q[1], 1), q[2])) for part in parts]
+    tries = [slimmer(bulge) for bulge in (1 + n / 40 for n in range(21))] if thin <= 0.97 else [slimmer(1)]
+    fits = [one for one in tries if max(high - low for low, high in section(one)) <= most * 1.02]
+    return ((fits or tries[-1:])[0],
+            [f"So that it fits a hand, it is thinner than on the picture: {most * 100:.1f} cm, so that every hand closes around it. \"As thick as on the picture\" leaves it as it was painted" if thin <= 0.97 else "Its head is smaller than on the picture, nearer to those of the game"])
 
 
 # ---- the thing ------------------------------------------------------------------------------------------------------------

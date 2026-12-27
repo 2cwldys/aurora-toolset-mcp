@@ -502,8 +502,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## Models and pictures
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
-  alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
+  alone don't show that. `in_hand` measures it at the hand and makes it thinner, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
+- **It had the thickness of the game's own staffs, and still went through the hand** (`fist` in `modeled.py`): the game's staffs stick out of a small fist as well. The hand is the measure, and not another weapon. A fist of
+  the game is one solid piece without a hole: between the grip and the skin there are 6.3 cm for a man of the elves and 3.0 cm for a woman of the elves, across. So a shaft is thinner than the smallest of them. Look from close up,
+  from the front and from behind: from afar it had been called right. Test: test_the_room_in_a_fist
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
