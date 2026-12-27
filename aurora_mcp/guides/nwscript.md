@@ -78,6 +78,14 @@
 | NON CONSTANT IN FUNCTION DECLARATION | default parameter is not a constant |
 A compile that succeeds does not mean the script is attached or works: check the event slot and test.
 
+## When it fails again
+- PARSING VARIABLE LIST once more: does the line above lack its `;`? `action`, `object` and `effect` are words of the language, no names: write `nAction`. A function spelled wrong: `look_up("GetHit", where="functions")`.
+- UNDEFINED IDENTIFIER once more: the script knows only what stands above. Put your own function before `main()`, `#include "name"` for one from another file, and mind the capitals.
+- MISMATCHED TYPES once more: text, whole numbers and decimals don't change into each other by themselves: `IntToString(n)`, `StringToInt(s)`, `IntToFloat(n)`, `FloatToInt(f)`.
+- NO SEMICOLON AFTER EXPRESSION once more: look at the line above, and at a type that NWScript doesn't have, such as `bool`: write `int`.
+- DECLARATION DOES NOT MATCH PARAMETERS once more: don't guess the order: `look_up("NAME_OF_THE_FUNCTION", where="functions")` shows each argument and its kind.
+- VARIABLE DEFINED WITHOUT TYPE once more: the name is declared nowhere. Write `int`, `object` or `string` before it, or look the constant up with `where="functions"`.
+
 Sources: game nwscript.nss (comments and signatures); error table and language rules tested with compiler 2.3.1 (nwn
 package); instruction limit: https://forums.beamdog.com/discussion/69686/suggestion-set-the-instruction-limit-for-by-a-script ;
 DelayCommand/AssignCommand behaviour: https://nwnlexicon.com/index.php/DelayCommand and ?title=AssignCommand (search

@@ -28,6 +28,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - `find_blueprints` gives exact names.
    - `show_in_game` (changes of your haks at once in the game that is running) and `make_release` (a folder and a .zip with all that players need)
    **Stuck, or not sure how?** `look_up("your question")` goes through all guides, notes, functions and scripts at once and gives the few lines about it. Ask in the user's own words: it understands slips and other names for the same.
+   **They ask whether this can do something?** `look_up` first, and answer with what is there already, its link "On the wiki" and the library behind it.
    For everything else read guide windows: how to work step by step in the toolset's own windows, by names.
    What they say about ALL of their world ("a cold northern kingdom", "guards wear black", "no elves") goes into `world`, in their words: tools take from it what later wishes leave open.
 2. Read the guide for the task:

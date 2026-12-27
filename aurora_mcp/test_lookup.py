@@ -93,7 +93,7 @@ class Offline(unittest.TestCase):
         for question in ("door between two areas", "merge two haks with the same 2da", "a cave with water and a bridge", "journal quest entry", "GetIsPC", "how do people sit on chairs",
                          "Access violation at address 004F0685 in module 'nwtoolset.exe'", "trap on a chest"):
             text = aurora_mcp.look_up(question)
-            self.assertLessEqual(len(text), 1250, question)
+            self.assertLessEqual(len(text), 1650, question)  # the passages, and below them three links to the wiki
             calls = re.findall(r"\[(guide|look_up)\((\"[^\"]*\")(?:, where=(\"\w+\"))?\)\]", text)
             self.assertTrue(calls, text)
             for tool, first, where in calls:

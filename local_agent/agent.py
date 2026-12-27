@@ -144,7 +144,7 @@ HOW
   things in it, and saves.
 - Read each answer: it says what is possible and which call comes next. Never repeat a call that failed in the same way. Say something is done only if an answer confirmed it:
   OK, PASSED or saved.
-- What these tools can't do, others can: more_tools(group). guide(task or tool) tells more. Stuck or unsure: look_up(question).
+- What these tools can't do, others can: more_tools(group). guide(task or tool) tells more. Stuck or "can it?": look_up(question).
 
 A WHOLE SCENE, such as "a tavern full of sailors, with dialogue"
 1. open_module("harbor_inn", create=true) if no module is open. If they name one, open that.
