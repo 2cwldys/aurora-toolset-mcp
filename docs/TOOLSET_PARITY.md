@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 78 %.** 190 of 266 things, 35 partly, 41 not yet. Of what the Aurora toolset has it is 83 %, and of what Moonglow has 79 %.
+**By hand: 78 %.** 191 of 266 things, 35 partly, 40 not yet. Of what the Aurora toolset has it is 84 %, and of what Moonglow has 79 %.
 
-**By an agent: 90 %.** 199 of 233 things, 25 partly, 9 not yet.
+**By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -26,7 +26,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 77 % | 85 % |
 | What stands in an area | 35 | 82 % | 94 % |
-| The ground | 17 | 67 % | 73 % |
+| The ground | 17 | 73 % | 79 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 80 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
@@ -138,11 +138,11 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
-| Turn all of it | Edit > Rotate Area | Edit > Rotate Area | not yet | not yet | |
 | Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Turn all of it | Edit > Rotate Area | Edit > Rotate Area | yes | yes | with all that stands on it: `settings: area/Basic`, `set_properties` |
 | Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |
 | Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
 | Take an area away | right click > Delete | right click | yes | yes | `acts.js: away`, `set_properties` |

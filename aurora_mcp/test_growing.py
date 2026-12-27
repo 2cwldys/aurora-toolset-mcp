@@ -66,6 +66,41 @@ class Growing(unittest.TestCase):
         self.assertEqual({int(row[name]) for row in rows for name in LIT}, {3, 5})  # the new tiles are lit like the old ones
         self.assertEqual(growing.grown(files, "home", old, "8 x 7, the old ground in the middle")[0], made)  # the same again
 
+    def test_a_turn_is_understood(self):
+        for words, wanted in (("turned to the left", 1), ("turned right", 3), ("rotate it a quarter clockwise", 3), ("a quarter counterclockwise", 1), ("turned around", 2), ("turned 90", 1), ("turned 270 degrees", 3), ("turned 90 degrees clockwise", 3),
+                              ("20 x 16", None), ("4 more in the west", None), ("8 x 7, the old ground in the middle", None)):
+            self.assertEqual(growing.quarters(words), wanted, words)
+        for words, why in (("turned 45", "90, 180 or 270"), ("turned", "Which way")):
+            with self.assertRaisesRegex(ValueError, why):
+                growing.quarters(words)
+
+    def test_the_whole_area_turns_with_all_that_is_in_it(self):
+        points = {"FIGHT": {"SpawnPointList": gff.List([gff.Struct(5, X=gff.Float(3), Y=gff.Float(4), Orientation=gff.Float(0))]), "Geometry": gff.List([gff.Struct(1, X=gff.Float(0), Y=gff.Float(0)), gff.Struct(1, X=gff.Float(4), Y=gff.Float(1))])},
+                  "GATE": {"Bearing": gff.Float(0)}, "GUARD": {"XOrientation": gff.Float(0), "YOrientation": gff.Float(1)}}
+        files = area(4, 3, {**{(x, 1): (ROAD, 0) for x in range(4)}, (0, 2): (HILL, 0)}, {"Creature List": [("GUARD", 5, 6)], "Door List": [("GATE", 10, 5)], "Encounter List": [("FIGHT", 12, 12)]}, points)
+        old = land.Land(files["home.are"], HILLS)
+        made, new, goes, said = growing.turned(files, "home", old, 1)
+        self.assertEqual((new.size, new.missing()), ((3, 4), []))
+        self.assertEqual(new.corner, {(3 - y, x): what for (x, y), what in old.corner.items()}, "each corner has the ground that it had")
+        self.assertEqual([y for y in range(4) if "road" in new.edges_of(1, y)], [0, 1, 2, 3])  # from west to east, and now from south to north
+        git = load_gff(made["home.git"])[0]
+        guard, gate, fight = (git[name][0] for name in ("Creature List", "Door List", "Encounter List"))
+        near = lambda thing, *names: [round(float(thing[name]), 2) for name in names]
+        self.assertEqual((near(guard, "XPosition", "YPosition", "XOrientation", "YOrientation"), near(gate, "X", "Y", "Bearing")), ([24, 5, -1, 0], [25, 10, 1.57]))
+        self.assertEqual((near(fight, "XPosition", "YPosition"), near(fight["Geometry"][1], "X", "Y"), near(fight["SpawnPointList"][0], "X", "Y", "Orientation")), ([18, 12], [-1, 4], [26, 3, 1.57]))
+        self.assertEqual(goes(5, 6, 350), (24, 5, 80))
+        self.assertIn("What was in the north is in the west now", said[0])
+        self.assertEqual({int(row[name]) for row in load_gff(made["home.are"])[0]["Tile_List"] for name in LIT}, {3, 5}, "each tile keeps its lamps")
+
+    def test_four_quarters_are_the_same_area(self):
+        files = area(4, 3, {**{(x, 1): (ROAD, 0) for x in range(4)}, (0, 2): (HILL, 0)}, {"Creature List": [("GUARD", 5, 6)], "Placeable List": [("CHEST", 10, 5)]}, {"CHEST": {"Bearing": gff.Float(1)}})
+        for steps in ((1, 1, 1, 1), (2, 2), (1, 3), (3, 2, 3)):
+            now = files
+            for times in steps:
+                now = growing.turned(now, "home", land.Land(now["home.are"], HILLS), times)[0]
+            with self.subTest(steps):
+                self.assertEqual(growing.compared(files, now, "home"), [])
+
     def test_everything_moves_along(self):
         points = {"FIGHT": {"SpawnPointList": gff.List([gff.Struct(5, X=gff.Float(3), Y=gff.Float(4))]), "Geometry": gff.List([gff.Struct(1, X=gff.Float(0), Y=gff.Float(0)), gff.Struct(1, X=gff.Float(5), Y=gff.Float(5))])}}
         files = area(4, 3, things={"Creature List": [("GUARD", 5, 6)], "Door List": [("GATE", 10, 5)], "Encounter List": [("FIGHT", 12, 12)]}, points=points)

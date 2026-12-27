@@ -1861,7 +1861,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
 
     {"Z": 0.9} lifts a placed object to that height in meters.
     Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
-    An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
+    An area: {"Size": "4 more in the west"}, {"Turn": "left"}, with all in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music, sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook".
 
     {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.

@@ -1837,6 +1837,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The area grew by four tiles in the west, and players began in the wall.** The start location stands in the file of the module, and not in that of the area. What a preview or a window had planned
+  was brought in without it, so it stayed on the old spot while all else moved. Such a step is done by itself now, and the spot comes along, also when a whole area is turned: `growing.carries`.
 - **A trap was put down, and the script that looks for its tag never found it.** `place` gave each trigger and encounter a new tag, `T_HALL`, and threw away the one of its blueprint. That is right for
   the game's plain trigger, whose tag says nothing. One that somebody made for this module keeps its tag now, as in the Aurora toolset. Only a way to another area still gets one of its own, for a link
   finds its goal by it.

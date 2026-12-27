@@ -36,6 +36,9 @@ Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile
 colors; a wrong one gives an error that lists them.
 
 ## Larger or smaller
+`set_properties("Millbrook", {"Turn": "left"})` turns a finished area by a quarter, also "right" or "around": its ground, every lamp, and all that stands, lies and leads there, with the spot where
+players begin. The answer says what was in the north before. Scripts with a fixed `Vector(...)` don't turn along, and are named.
+
 `set_properties("Millbrook", {"Size": "20 x 16"})` makes a finished area larger with all that is in it, in about ten seconds. The old ground stays as it is, tile by tile with its lights; every
 object keeps its place on it, with outlines and spawn points; name, tag, properties, scripts, links and variables stay, for it is the same area. The new ground goes on from the old edge:
 hills run out, roads, streams and walls lead on to the new border, woods and water end after a bit.

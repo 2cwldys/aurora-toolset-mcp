@@ -30,6 +30,7 @@ Here you say nothing, you click. This is what is there today:
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Tilt it, sink it into the ground, or shift only its picture | *Tilt and Shift* at the right. What one bumps into stays where it was |
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Turn a whole area | Choose the area, *Turn all of it* at the right: left, right or around. All that stands there turns with it |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |

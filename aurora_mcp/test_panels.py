@@ -620,6 +620,28 @@ class Heard(Window):
                 self.assertIn("nothing to hear", reads(aurora_mcp.its_sounds, key)["trouble"])
 
 
+class AllAround(Window):
+    def test_a_whole_area_is_turned_and_one_undo_turns_it_back(self):
+        before = read_module(self.file)
+        door = lambda: next(one for one in load_gff(read_module(self.file)["hall.git"])[0]["Door List"] if str(one["Tag"]) == "GATE")
+        self.assertEqual([round(float(door()[one])) for one in "XY"], [5, 51])
+        said = self.change("area:hall", {"Turn": "left"}, "Hall turned")
+        self.assertIn("What was in the north is in the west now", said)
+        self.assertEqual([round(float(door()[one])) for one in "XY"], [9, 5])
+        begins = load_gff(read_module(self.file)["module.ifo"])[0]
+        self.assertEqual([round(float(begins[f"Mod_Entry_{one}"])) for one in ("X", "Y", "Dir_X", "Dir_Y")], [5, 45, 0, 1], "players begin on the same spot of it, and look the same way")
+        called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual({name: data for name, data in read_module(self.file).items() if name != "module.ifo"}, {name: data for name, data in before.items() if name != "module.ifo"})
+
+    def test_where_players_begin_comes_along_when_the_area_grows_in_the_west(self):
+        """What a window or a preview had planned was brought in without it, and players began on the old spot, now somewhere else in the area"""
+        begins = lambda: [round(float(load_gff(read_module(self.file)["module.ifo"])[0][f"Mod_Entry_{one}"])) for one in "XY"]
+        for words, wanted in (("2 more in the east", [45, 55]), ("2 more in the west, 1 in the south", [65, 65])):
+            with self.subTest(words):
+                self.assertNotIn("MOVED where players begin", self.change("area:hall", {"Size": words}, "larger"))
+                self.assertEqual(begins(), wanted)
+
+
 class Leaning(Window):
     """Its picture is turned and shifted, and it stays where it stands"""
     def now(self, key):
