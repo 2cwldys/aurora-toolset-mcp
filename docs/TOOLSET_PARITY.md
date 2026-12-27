@@ -296,7 +296,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
-| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark, leap` |
+| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark` |
 | Print it | Print | - | yes | - | `script.js: paper` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | yes | yes | `script.js: replaceAll`, `read_script`, `change_script` |
@@ -351,7 +351,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
-| Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift, text` |
+| Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift` |
 | What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
 | Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |
