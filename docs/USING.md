@@ -563,6 +563,19 @@ weather of the area go with it.
 
 Players need your hak to see it. A sky that is always the same has 2.8 MB, one that goes through the day has 11 MB. It stands still, as the skies of the game do.
 
+## Doors of your own
+Say "the front door becomes a round green door with a brass knob, locked, and the innkeeper has the key". You stand before it on the page first and see how it opens. After your yes it hangs in that doorway, exactly as large as it.
+
+- **Which door:** "the front door", "the door to the cellar", "the door between the hall and the crypt", "the door of the mill", "the north gate", "all doors". Without a word about it, it is the one by which players come in.
+- **What it is:** a door of planks or fine panels, with a barred window or stained glass, a cell door, a portcullis, a vault door with a wheel, a slab of stone with runes, a round door, a rolling stone, a curtain, thorns, a
+  spider web, a veil of light, or a bookcase that hides a passage. Of what, in which color, with which trim, and what a sign on it says.
+- **How it opens:** it swings. Or say that it slides aside, sinks into the ground, rises, or falls open as a drawbridge.
+- **Lock, key, trap:** "locked, DC 25", "only its key opens it", "its key lies in the desk", "trapped with fire, for level 7", "nobody can break it". "It says 'Go away!' when it is locked" is what somebody reads who can't open it.
+- **Only one thing:** "the front door is locked" changes nothing else about it.
+
+What lies behind a door is a step of its own: say it in the same sentence, and the answer brings the call for it. Players need your hak to see your doors.
+[More about doors, with pictures](../aurora_mcp/libraries/doors/study/doors.md).
+
 ## Voices
 Say "give the king and his servants a voice", or "a tavern with an innkeeper who greets me aloud". Everybody gets a voice that fits who they are: a dwarf a deep one, a child a high one, and two
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
@@ -617,7 +630,7 @@ and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
 
-- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs.
+- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs. That is how its makers describe it: nobody here has looked at it in a running game yet.
 - An area shows them when you enter it again. Tables (.2da) count when you load the module again. Areas, blueprints and scripts are in the module itself, so save it and load it again.
 - `I'm done.` or `Take it away again.` Do say it: what lies there counts in every module, on every server, and in the toolset. Only what the agent put there goes away.
 - `Always show changes in my game.` Then every change goes there at once. It is the line `development: on` in `settings.txt`.

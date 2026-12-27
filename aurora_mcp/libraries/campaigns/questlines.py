@@ -13,7 +13,12 @@ def place(title):
     if not title:
         return ""
     name = re.sub(r"^The\s+", "the ", title)
-    return f" in {'the ' if not name.startswith('the ') and re.search(rf'{KNOWN}$', name, re.I) else ''}{name}"
+    settled = re.search(r"\w\s+(?:Harbou?r|Village|Town|City)$", name)  # Salt Harbor is a name, as Fort Elm is, and an Old Crypt is one of many
+    return f" in {'the ' if not name.startswith('the ') and not settled and re.search(rf'{KNOWN}$', name, re.I) else ''}{name}"
+
+
+def is_place(words):
+    return bool(re.search(rf"\b{KNOWN}$", words.strip(), re.I))
 
 
 def them(what, many=1):
@@ -30,23 +35,25 @@ def named(who):
 KIN = r"\b(?:daughter|son|child(?:ren)?|wife|husband|brother|sister|father|mother|friend|boy|girl|baby|niece|nephew|uncle|aunt|cousin|apprentice|servant|dog|cat|horse|cow|sheep|goat|donkey|pony)s?$"
 
 
-def words_of(quest, where, goal_at, giver):
-    """{"asks", "waits", "thanks", "later", "goes", "10", "20", "30", "ready", "them": text}. The user's own words stand before ours. where: the title of the area of who asks, goal_at: of what they ask for, giver: their name"""
+def words_of(quest, where, goal_at, giver, spot=("", "")):
+    """{"asks", "waits", "thanks", "later", "goes", "10", "20", "30", "ready", "them": text}. The user's own words stand before ours. where: the title of the area of who asks, goal_at: of what they ask for, giver: their name,
+    spot: what stands before that place, see questing.in_words"""
     own = quest.what.startswith(f"{giver}'s ") or bool(re.match(r"[\w' -]+?['’]s\s", quest.what))
     thing = quest.what.split("'s ", 1)[-1] if own else quest.what
+    short = re.split(r"['’]s\s+", thing)[-1]  # for others Marta has lost a ring, and not a mother's ring
     kin = quest.goal == "home" and bool(re.search(KIN, quest.what, re.I))
     number = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 12: "twelve"}.get(quest.many, str(quest.many))
     proper = quest.what[:1].isupper() and not own
     full = f"{number} {quest.what}" if quest.many > 1 else quest.what if proper or own else f"{named(giver)}'s {thing}" if kin else f"the {quest.what}"  # for others: Marta's ring, the silver amulet, ten wolf pelts
     mine = f"my {thing}" if own or kin and not proper else f"a{'n' * (thing[:1] in 'aeiou')} {thing}" if quest.goal == "bring" and quest.many == 1 and not proper else full
-    to, at = named(quest.to), place(goal_at)
+    to, at, lost = named(quest.to), *(one + place(goal_at) for one in spot)
     it = {"home": them(quest.what) or "them", "kill": "them" if quest.many != 1 else "it"}.get(quest.goal, "them" if quest.many != 1 else "it")
-    here = {"giver": named(giver), "Giver": named(giver)[:1].upper() + named(giver)[1:], "home": place(where), "at": at, "thing": full, "Thing": full[:1].upper() + full[1:], "mine": mine,
+    here = {"giver": named(giver), "Giver": named(giver)[:1].upper() + named(giver)[1:], "home": place(where), "at": at, "lost": lost, "thing": full, "Thing": full[:1].upper() + full[1:], "mine": mine,
             "Mine": mine[:1].upper() + mine[1:], "to": to, "To": to[:1].upper() + to[1:], "it": it, "is_": "is" if quest.many == 1 else "are", "has": "has" if quest.many == 1 else "have", "place": goal_place(goal_at)}
     said = {
-        "fetch": ("I have lost {mine}{at}. Will you find it and bring it back to me?" if own else "I am looking for {mine}. It must be{at}. Will you bring it to me?" if at else "I am looking for {mine}. Will you bring it to me?",
-                  "Have you found {mine} yet?", "You have found {mine}! Thank you.", ("{Giver}{home} has lost a " + thing + " and asks for it back." if own else "{Giver}{home} is looking for {thing}.") + (" It must be{at}." if at else ""),
-                  "{Thing} is found. {Giver}{home} is waiting for it.", "{Giver} has the " + thing + " back." if own else "{Giver} has {thing} now."),
+        "fetch": ("I have lost {mine}{lost}. Will you find it and bring it back to me?" if own else "I am looking for {mine}. It must be{at}. Will you bring it to me?" if at else "I am looking for {mine}. Will you bring it to me?",
+                  "Have you found {mine} yet?", "You have found {mine}! Thank you.", ("{Giver}{home} has lost a" + "n" * (short[:1].lower() in "aeiou") + " " + short + " and asks for it back." if own else "{Giver}{home} is looking for {thing}.") + (" It must be{at}." if at else ""),
+                  "{Thing} is found. {Giver}{home} is waiting for it.", "{Giver} has the " + short + " back." if own else "{Giver} has {thing} now."),
         "gather": ("I need {mine}{at}. Will you bring them to me?" if not at else "I need {mine}. You find them{at}. Will you bring them to me?", "Do you have them all yet?", "That is all of them. Thank you!", "{Giver}{home} needs {thing}." + (" They are{at}." if at else ""),
                    "There are {thing} in my bag. {Giver}{home} is waiting for them.", "{Giver} has {thing}."),
         "kill": ("{Mine}{at} {has} to die. Will you see to it?", "Are they dead yet?" if quest.many != 1 else "Is it done yet?", "So it is done. Thank you, we can sleep again.", "{Giver}{home} wants {thing}{at} dead.", "{Thing}{at} {is_} dead. {Giver}{home} will be glad to hear it.",

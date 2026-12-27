@@ -3,6 +3,7 @@
     case = Case(module, backups)    only reads, also a file that no program can open
     case.faults                     [Fault], the worst first: what stops the game or the toolset, what players run into, what only looks odd
     case.told()                     the same in words, with where, what mends it, and what going back to an earlier save would lose
+    case.second()                   what Moonglow says to the same file, if the user has fetched it
     mended(case, "2, 3" or "all")   does it -> (what to say, whether anything was written)
 
 A file that is cut off or has a damaged part can't be looked into any further. So it is put together first, in memory alone: what is whole in it stays, and the rest comes from the latest save that has it. All
@@ -20,6 +21,7 @@ import tempfile
 import time
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 from typing import NamedTuple
 
 import find_game  # noqa: F401  (must come before nwn.environ is used)
@@ -45,6 +47,7 @@ from module_check import load_gff, packed
 
 STOPS, PLAYERS, ODD = range(3)
 HEADS = ("WHAT STOPS IT FROM OPENING", "WHAT PLAYERS WOULD RUN INTO", "WHAT ONLY LOOKS ODD")
+offered = set()  # whoever could be fetched is offered once in a talk
 MOST = 25  # so many of each are told
 LIKE = 5   # and so many that differ only in their names
 NO_FILE = re.compile(r'[<>:"/\\|?*]|^$')  # no file can be called so. With a space it can, as dozens in the game's own modules
@@ -325,6 +328,33 @@ class Case:
                        f"That takes back {changes(one.files, self.files)}" + (f", so these steps: {'; '.join(made[:6])}{f' and {len(made) - 6} more' if len(made) > 6 else ''}" if made else ""))
         return ["OR ALL OF IT GOES BACK, which also undoes what is fine:", *out] if out else []
 
+    def whose(self, key):
+        """A name for what a KEY of panels.py leads to"""
+        what, _, its = key.partition(":")
+        if what != "thing":
+            return its
+        area, kind, n = its.split("/")
+        return f"the {kind} " + next((name or tag for one, number, name, tag, *_ in panels.standing(self.files[f"{area}.git"]) if one == kind and number == int(n)), n)
+
+    def second(self):
+        """What a toolset of other people says to the same file, if the user has fetched it. It only reads, and it knows things that nobody here looks for -> [lines]"""
+        try:
+            said = whatswrong.second_opinion(self.module, self.files)
+        except (RuntimeError, ValueError, LookupError, OSError) as err:
+            return [f"MOONGLOW, another toolset, was asked, too. {err}"]
+        if said is None:
+            return ["MOONGLOW, another toolset, is still reading the same file. The next triage() has its answer: call it in a few minutes, if it matters."]
+        if not said["there"]:
+            offer = bool(said["costs"]) and "moonglow" not in offered
+            offered.add("moonglow")
+            return [f"MOONGLOW, another toolset, could give a second opinion, but it isn't here ({said['costs']}). If the user wants one, they start tools\\install_moonglow.cmd. Offer it once."] if offer else []
+        found = said["found"]
+        hints = sum(one["hint"] for one in found)
+        count = " and ".join(f"{n} {word}{'s' * (n != 1)}" for n, word in ((len(found) - hints, "fault"), (hints, "hint")) if n)
+        return [f"MOONGLOW, another toolset, has read the same file: {count or 'nothing wrong'}." + (" A hint may be meant so. These have no number: mend them with the tool for that thing." if found else ""),
+                *(f"  {'Hint' if one['hint'] else 'Fault'}: {f'{self.whose(one['key'])}: ' if one['key'] else ''}{one['words']}{self.where(SimpleNamespace(**one))}" for one in found[:MOST]),
+                *([f"  and {said['many'] - MOST} more"] if said["many"] > MOST else [])]
+
     def next(self):
         """What the agent does now"""
         safe, alone, others = ([n for n, one in enumerate(self.faults, 1) if test(one)] for test in (lambda one: one.how and one.safe, lambda one: one.how and not one.safe, lambda one: not one.how))
@@ -383,6 +413,8 @@ RULES = (  # the first one that fits counts. A sentence of checkup.py or gamepla
     Rule(r"two stand on one and the same spot of (\S+): ", ODD, "spots", "one of them takes a step aside"),
     Rule(r"these stand in (\S+) where nobody can walk", PLAYERS, "spots", "they go to the nearest spot where somebody can stand"),
     Rule(r"outside of (\S+): ", PLAYERS, "spots", "it comes in to the nearest spot inside"),
+    Rule(r"only a sound with one channel comes from a spot, and these in (\S+) have two: ", PLAYERS, says="the game doesn't play them from there. make_sound(\"heard 15 m far\", name=...) gives such a sound a copy with one "
+         "channel, or it is heard everywhere in the area"),
     Rule(r"(\S+)\.gi[ct] (?:is missing|has \d+ notes|counts )", ODD, "area", "the lists of the area are put in order. Nothing in it is lost"),
     Rule(r"what these have in (\S+) is empty or only a name", PLAYERS, "area", "they get what their blueprints have"),
     Rule(r"(door|trigger) '(.*?)' in (\S+) leads to (\w+) '(.*?)', which isn't", PLAYERS, "door"),
@@ -396,6 +428,7 @@ RULES = (  # the first one that fits counts. A sentence of checkup.py or gamepla
     Rule(r"(\S+)\.dlg points to lines that aren't there", PLAYERS, "talk_ends", "it no longer points there. The lines that are there stay"),
     Rule(r"the palette of (\w+?)s (?:doesn't list|lists) ", ODD, "palette", "the palette lists again what there is. No blueprint is changed"),
     Rule(r"repute\.fac has \d+ factions", PLAYERS, "sides"),
+    Rule(r"the faction PC is for the players alone", PLAYERS, says='ask the user on which side they shall be. edit_blueprint and set_properties give them one: {"Faction": "Defender"} for a friend, "Hostile" for a foe'),
     Rule(r"(\S+)\.nss isn't compiled", PLAYERS, "script"),
     Rule(r"\d+ rows? of (\w+)\.2da nowhere to be found: (.+)", PLAYERS, says="the table comes with a hak that isn't here, or a row went out of it: read_2da(\"{0}\") shows what it has"),
     Rule(r"\d+ (.+?)s? nowhere to be found: (.+)", PLAYERS, "nowhere"),

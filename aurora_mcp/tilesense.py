@@ -204,6 +204,19 @@ def group_tiles(tileset, group):
     return [(i % across, i // across, n, 0, 0) for i, n in enumerate(tileset.group_tiles[group]) if n in tileset.tiles]
 
 
+def sample(tileset, do, what):
+    """What a palette shows of the ground, as tiles to draw: a terrain, a road or wall on its usual ground, or a building. Nothing if no tile has only that. do, what: as asking.ground gives them"""
+    if do == "building":
+        return group_tiles(tileset, tilebook.find(tileset, what)[0]["group"])
+    named = {called.lower(): own for own, called in tileset.called.items()}
+    name, usual = named.get(what.lower(), what.lower()), tileset.usual.get("default", "").lower()
+    if do == "paint":
+        fits = [tileset.shapes.get(shape([(name, 0)] * 4, tilebook.NONE))]
+    else:
+        fits = [tileset.shapes.get(shape([(usual, 0)] * 4, (name, "", name, "")))] + [rows for (corners, edges), rows in tileset.shapes.items() if name in edges and {*edges} <= {name, ""} and not any(up for _, up in corners)]
+    return next(([(0, 0, *rows[0], 0)] for rows in fits if rows), [])
+
+
 def building_sheet(tileset, entries, across=6, cell=230):
     """Buildings at an angle from the south, each with its name and size"""
     entries = entries[:36]

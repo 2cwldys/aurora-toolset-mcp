@@ -63,6 +63,27 @@ def as_said(words):
 
 
 class Words(unittest.TestCase):
+    def test_the_ring_of_somebody_s_mother_is_a_ring(self):
+        """It was a quest to bring the mother home: "My ring can't come back alone" """
+        for words, what, more in (("Marta has lost her mother's ring at the well, for 150 gold", "Marta's mother's ring", {"spot": "the well", "gold": 150}),
+                                  ("Marta wants her husband's amulet back from the bandits, 300 gold", "Marta's husband's amulet", {"spot": "the bandits", "gold": 300, "held": True}),
+                                  ("the captain asks for five healing potions from the smugglers", "healing potions", {"spot": "the smugglers", "many": 5, "held": True}),
+                                  ("the priest wants the holy book from the cellar", "holy book", {"spot": "the cellar"}),  # a cellar has nothing in its hands
+                                  ("Marta has lost her ring at the well in Fort Elm", "Marta's ring", {"spot": "the well", "where": "Fort Elm"}),
+                                  ("Captain Rolf wants the wolf at the bridge in the Wolf Forest dead", "wolf", {"spot": "the bridge", "where": "Wolf Forest"})):
+            with self.subTest(words):
+                said = as_said(words)
+                self.assertEqual({key: value for key, value in said.items() if key not in ("giver", "goal")} | {"spot": said["spot"].removeprefix("the ")}, {"what": what} | more | {"spot": more["spot"].removeprefix("the ")})
+                self.assertEqual(said["goal"], "gather" if "many" in more else "kill" if "dead" in words else "fetch")
+        self.assertEqual(as_said("Marta asks you to find her mother in the Old Crypt")["goal"], "home")
+
+    def test_what_is_said_about_such_a_place(self):
+        quest = questwords.Quest(giver="Marta", goal="fetch", what="Marta's husband's amulet", spot="the bandits", held=True)
+        said = questlines.words_of(quest, "Salt Harbor", "Salt Harbor", "Marta", questing.in_words(quest, "has"))
+        self.assertIn("I have lost my husband's amulet to the bandits in Salt Harbor.", said["asks"])
+        self.assertIn("Marta in Salt Harbor has lost an amulet and asks for it back. It must be with the bandits in Salt Harbor.", said["10"])
+        self.assertIn("by the well in the Old Crypt", questlines.words_of(quest._replace(spot="well"), "Fort Elm", "Old Crypt", "Marta", questing.in_words(quest._replace(spot="well"), "by"))["asks"])
+
     def test_who_asks_for_what(self):
         for words, giver, goal, what, more in (
                 ("a quest: Marta has lost her ring in the Old Crypt, for 200 gold", "Marta", "fetch", "Marta's ring", {"where": "Old Crypt", "gold": 200}),
@@ -341,6 +362,35 @@ class Played(unittest.TestCase):
         self.assertEqual(early.at("MARTAS_RING"), 0)
         self.assertEqual(early.talks("Marta", questlines.YES)[-1], "You have found my ring! Thank you.")
         self.assertEqual((early.at("MARTAS_RING"), early.gold), (30, 200))
+
+    def test_somebody_else_has_it(self):
+        """"From the bandits" was the name of an area that isn't there, and the quest was refused"""
+        said = self.quest("Marta wants her husband's ring back from the goblins, 60 gold")
+        self.assertIn("1 x Goblin in Old Crypt carries 1 each.", said)
+        self.assertNotIn("is no enemy of players", said)
+        self.assertIn("Olga is no enemy of players, so they have to strike first", self.quest("Marta wants her letter back from Olga"))  # who was there before stays as they were
+        game = self.game()
+        self.assertEqual(game.talks("Marta", questlines.YES)[0], "I have lost my husband's ring to the goblins in the Old Crypt. I will give you 60 gold for it. Will you find it and bring it back to me?")
+        game.opens()
+        self.assertEqual(game.at("MARTAS_HUSBANDS_RING"), 10)  # it lies in no chest
+        for name in {one["name"] for one in game.beings.values() if "oblin" in one.get("name", "")}:
+            game.kills(name)
+        self.assertEqual(game.at("MARTAS_HUSBANDS_RING"), 20)
+        self.assertEqual((game.talks("Marta"), game.gold), (["You have found my husband's ring! Thank you."], 60))
+
+    def test_it_lies_beside_what_they_named(self):
+        """"At the well" was such an area, too. The chest that is there is far away from it, so another one stands beside it"""
+        chest = lambda: [(round(float(one["X"])), round(float(one["Y"])), [questing.name_of(it) for it in one.get("ItemList") or ()]) for one in load_gff(self.module.files()["oldcrypt.git"])[0]["Placeable List"]
+                         if "chest" in str(one["TemplateResRef"]).lower()]
+        before = chest()
+        self.module.call("place", area="Old Crypt", things=[{"kind": "placeable", "what": "Table", "x": 45, "y": 45}])
+        self.assertIn("by the table", said := self.quest("Marta has lost her ring at the table in the Old Crypt, for 200 gold"))
+        new = [one for one in chest() if one[:2] not in [old[:2] for old in before]]
+        self.assertEqual(len(new), 1, said)
+        self.assertLess(max(abs(new[0][0] - 45), abs(new[0][1] - 45)), questing.NEAR)
+        self.assertEqual(new[0][2], ["Marta's Ring"])
+        with self.assertRaisesRegex(Exception, "No area is called '(?:the )?lighthouse', and nothing and nobody in one is"):
+            self.quest("Marta has lost her ring at the lighthouse, for 200 gold")
 
     def test_somebody_has_to_die(self):
         said = self.quest("Rolf wants 3 goblins in the Old Crypt dead")

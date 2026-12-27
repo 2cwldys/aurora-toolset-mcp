@@ -237,6 +237,18 @@ class OnPaper(unittest.TestCase):
         self.assertNotIn("Not used", said)
         self.assertEqual(self.module.haks(), before)
 
+    def test_a_red_sash_is_seen_on_clothes_of_the_game(self):
+        """"A farmer with a red sash" had red trousers, and nobody said that there was no sash. On a robe of an own shape it stays a part of the robe, with its long ends"""
+        said = self.told("make_person", who="Bert: a man in a commoner's tunic with a red sash around his waist")
+        things = worn(self.module.files(), "bert")
+        red = armory.chart({"Cloth 1": "red"})["cloth1"]
+        self.assertEqual((int(things["chest"]["ArmorPart_Belt"]), colors(things["chest"], "Belt")["cloth1"], title(things["belt"])), (4, red, "Red Sash"))
+        self.assertNotEqual(int(things["chest"]["Cloth1Color"]), red)
+        self.assertNotIn("Not used", said)
+        for line, suit in (("a merchant in a blue robe with a red sash", "a blue robe with a red sash"), ("a guard in chainmail with a red sash", "chainmail with a red sash")):
+            self.assertEqual(dressing.heard(line)[1][:2], ("own", suit))
+        self.assertEqual(outfits.apart("a sailor with a dagger in his sash")[1], [])
+
     def test_everybody_with_white_gloves_shows_them(self):
         """The second one got the "White Gloves" of the first by their name, and nobody saw them on their hands"""
         white, black = (armory.chart({"Leather 1": color})["leather1"] for color in ("white", "black"))

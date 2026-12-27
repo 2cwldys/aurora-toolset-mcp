@@ -17,7 +17,7 @@ import rising
 import walk
 import whole
 import yardstick
-from module_check import scripts_of, variables_of, with_variables
+from module_check import scripts_of, taken_out, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG = Path(__file__).with_name("scripts"), "au_ambush", "AU_AMBUSH_"
 FULL = 8        # an encounter of the game makes no more than so many
@@ -88,8 +88,8 @@ def taken_away(root, old):
         left = [word for tag, n in zip(words[::2], words[1::2]) if tag != f"{TAG}{old.number}" for word in (tag, n)]
         if left != words:
             if not left:
-                for field in [name for name, value in one.items() if str(value) == SCRIPT and name != "Tag"]:
-                    one[field] = gff.ResRef(str(variables_of(one).get("AU_RINGS_NEXT", "")))
+                for field, _ in EVENTS.values():
+                    taken_out(one, field, SCRIPT)
             with_variables(one, {"AU_RINGS": " ".join(left) or None} | ({} if left else {"AU_RINGS_NEXT": None}))
             freed.append(yardstick.name_of(one))
     return freed

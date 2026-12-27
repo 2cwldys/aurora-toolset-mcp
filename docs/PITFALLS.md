@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **RUNE_CHEST is in the saved module, but not found in the toolset's list** (`jobs.py`, `background.py`): its name had a color. The toolset's lists show the signs of it, `<c...>Chest of Embers</c>`,
+  and we looked for the plain words, so nothing of the chest could be changed any more. Whoever compares a row of a list with a name takes `words_of(row)`; the row itself, with its signs, is what the
+  toolset is told to open. Found in the real toolset only: on paper there is no such list. Test: `test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list`
 - **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
   haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
   `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
@@ -517,6 +520,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A secret door was a bookcase only from behind** (`libraries/doors/leaves.py`, `hidden`): which side of a doorway is its front is the tileset's choice, and players came from the other one and saw
+  boards. The thing stands on both sides now. Test: test_a_secret_door_is_one_from_wherever_somebody_comes
+- **A round door had a gap at its side in the doorway of an inn** (`libraries/doors/leaves.py`, `surround`): the size in doortypes.2da is that of the game's leaf, and some doorways are a little wider
+  than that. The wall around a round leaf goes on a hand's breadth into the wall of the house. Test: test_each_fits_its_doorway_and_gives_way
+- **What fades away was seen again when it was open** (`moving.py`, `values`): the end of a movement of one second is the moment 1.0, and `way == 1` is true for that as well, so "open" took all the
+  keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
+- **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
+  the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
@@ -756,6 +767,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   why people fall ill" sick people, and "behind the bar stands Berta" somebody called Bar Stands Berta. A trade that is a verb here has somebody before it and something behind it, who is only told of
   stands behind "knows who", "a letter to" or "the murderer" of "knows the murderer", and meat is what is eaten or roasted. A phrase begins behind its last verb, never before it. Test:
   `test_words_that_mean_nobody_make_nobody`, `test_what_stands_before_the_name_is_done_too`, `test_how_many_and_whose_words`.
+- **"The door to the treasure chamber" was the one at its far end** (`libraries/doors/doorways.py`, `front`): of several the nearest one in a straight line was taken, through two walls. Now it is the
+  first on foot. An area that is only shown and isn't the first of its module knows no beginning yet, and then `ways.Ways` guesses the lowest open corner: ask `guessed`, and count from its stairs or
+  its way out. Test: test_of_several_doors_the_first_one_on_foot_is_meant
+- **"A round door in a wall of white plaster" was looked for in that wall** (`libraries/doors/doorwords.py`, `goals_out`): "in" begins a place, and "the wall" was known as none, but not "a wall". With
+  "a" or "an" it says how the wall around the door looks, "in the north wall" is still a place. Test: test_the_wall_around_a_round_door_is_a_look_and_no_place
+- **A skill called Herbalism became the spell Herbalism, with a scroll of it** (`libraries/rules/rules.py`): `make_rule` took every line for a spell that speaks of no feat, class or race, and only
+  asked whether anything in it could be a spell. "Based on wisdom" and "1d6 damage" are enough for that, so a weapon property became a spell, too, and nobody said so. What somebody calls a skill or a
+  property is one now (`rules.OTHERS`), and what can't be made is refused with its name and with what works instead. Whoever adds a kind of rule asks what the others make of its words. Tests:
+  `test_a_skill_or_a_property_never_becomes_a_spell`, `test_who_only_has_a_skill_or_a_property_is_something_else`.
+- **"Her mother's ring" is a quest to bring the mother home** (`questwords.py`): the word mother alone decided. Before an 's it only says whose the thing is. Test:
+  test_the_ring_of_somebody_s_mother_is_a_ring
+- **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
+  it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
+  test_somebody_else_has_it
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -1279,6 +1304,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   king, of room 2". The room is taken off the name and kept as the place. Test: `test_who_goes_to_the_middle_of_the_room_is_nobody_new`.
 - **"The groom Tomas" was a second Tomas** (`whereto.meant_by`): he was made as "Tomas: a groom", and the next call with his trade before the name made a Groom Tomas beside him. A name with a capital
   behind small words is looked for by itself, also only its first word, as long as one person has it. Test: `test_a_trade_before_a_name_is_nobody_new`.
+- **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
+  and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
+- **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
+  [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
+  in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and
+  `checkup.py` names those who have it. A chest, a door or a trigger may be the players'. Tests: `test_creatures_are_written`, `test_what_is_broken_is_said`,
+  `test_a_long_list_comes_once_and_its_names_are_plain`.
+- **Two scripts would have run each other for ever** (`module_check.py`): an ogre calls something when he dies, a text for his death was put in front of that, and then he got other last words.
+  `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
+  did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:
+  `test_two_that_run_what_was_there_before_never_run_each_other`.
+- **"A farmer with a red sash" had red trousers and no sash** (`outfits.py`, `dressing.py`): "sash" was one more word for cloth, so its color went to the next cloth there was, and nobody said that
+  anything was missing. It is a belt of cloth now, on clothes of the game as well. A robe of an own shape keeps its own, with the long ends. Test:
+  `test_outfits.OnPaper.test_a_red_sash_is_seen_on_clothes_of_the_game`
+- **"A bow on his back and a dagger at his belt" was refused** (`people.py`): the game shows weapons only in hands, and a bow takes both. One is in the hand now, the other in the pack, and the answer
+  says why. Test: `test_people.People.test_a_weapon_on_the_back_is_in_the_hand_or_in_the_pack_and_it_is_said`
+- **A portrait showed a gray beard after "a red beard"** (`faces.py`, `people.py`): only somebody new was looked at for a portrait, and what was said of hair and beard weighed less than the trade. It
+  weighs most now, and a change takes another picture if the old one contradicts it. One that somebody painted or brought along stays. Test:
+  `test_people.People.test_a_portrait_shows_the_hair_and_the_beard_that_were_said`
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.
@@ -1509,6 +1553,28 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   bridge or mountains is never a room, and a painted forest or a mountain of gold is no land. A garden lies outside of its house, and what stands behind the colon of "a temple serves as a hospital:
   ten beds" inside of it. Test: `test_what_is_outside_of_a_house_is_under_the_open_sky`, `test_a_garden_is_no_room_of_its_house`, `test_what_is_only_painted_or_around_it_is_no_place`,
   `test_a_house_and_what_is_in_it_behind_a_colon`, `test_land_that_is_only_painted_or_a_heap_is_none`.
+- **The door of a new keep leads nowhere, and nobody could unlock it with its key** (`libraries/doors/doorways.py`, `free_again`): the library life locks such doors and keeps in their variables how
+  they were. Whoever gives a door a lock of its own takes that away first, or the first key that is made for it is never asked for. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
+- **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:
+  `test_furnishing.Furnishing.test_stools_dont_stay_without_their_table`
+- **An old crypt that nobody hears whispering** (`libraries/sounds/ambience.py`): the whisper that was placed beside the tomb, `al_pl_whispers`, has two channels, and the game only plays a sound with
+  one from a spot. [Moonglow](https://github.com/jadzziaa/moonglow-toolset) said so. Counted in the game's own modules: 27,047 sounds with a spot have one channel, a single one has two. Whichever is
+  chosen for a spot and has two gets a copy with one (`ambience.one_channel`), and if nobody here can read it, it is heard in the whole area and the answer says why. `checkup.py` names those that are
+  placed already. Tests: `test_sounds.test_only_a_sound_with_one_channel_comes_from_a_spot`, `test_checkup.test_a_sound_with_two_channels_at_a_spot_is_said`.
+- **The place of a trigger is its first corner, not its middle.** `XPosition` and `YPosition` are where the first corner lies, and the corners in `Geometry` count from there (an encounter calls them
+  X, Y, Z, a trigger PointX, PointY, PointZ). So the page showed a ring at one corner of an ambush, and nobody saw how far it goes. Whoever asks where a trigger is takes `outlines.of` and
+  `outlines.middle`, and the page draws its outline as a low fence of light (`changes.py`, `news.js`). Test: `test_outlines.OnThePage`.
+- **Two triggers could not be linked without a toolset, and none could be laid** (`plans.py`): `Plan.link` looked for every tag among the doors, and stumbled over a trigger with an error without a
+  word. What a passage is has to be asked first (`passage`). In the files a way is two fields: `LinkedToFlags` 1 with the tag of a door, or 2 with `WP_` and the tag of the other trigger, and then a
+  waypoint of that name stands beside it, for whoever arrives in a trigger is sent back at once. Tests: `test_outlines.Linked`.
+- **A door that a trigger leads to was reported as a way without a way back** (`gameplay.py`): the check only knew ways back to a tag with the flag of a door. From a door to a trigger one comes at the
+  waypoint `WP_` and its tag, with the flag of a waypoint. Test: `test_gameplay.Ways`.
+- **Without a toolset somebody stood in the wall that came over them** (`byfiles.py`): new ground, or a library that puts people close to a wall, left them where they were. The toolset never saves
+  such an area, so there `Jobs.free_creatures` moves them, but the editor for files saves everything. It looks at each area that has changed now (`Open.freed`), before it is written: who stands in a
+  wall goes to the nearest free spot, players begin on ground, and the next answer names each of them with both spots. Whoever stood there at the last save already stays, for the walk map of a tileset
+  of somebody's own may be wrong. What an editor refuses is a check that its stand-in has to have, too. A castle that is made whole isn't saved, it is written into the file while the module is closed,
+  so the first mend passed its test and the king stayed in his wall: `Open.came_in` looks at whoever comes in like that. A mend is tried on the very thing that was wrong, too. Tests:
+  `test_byfiles.py`, the four with a wall.
 - **A gate stands as it should, and the agent goes to repair it** (`land.py`): the answer gave the reason why it could *not* have stood there ("it needs wall1, and there is nothing"), though the tiles
   around had gone along with it. What is said of something that stands is said in its own words: "wall1 goes on from it to the east and west" (`comes_along`). Test:
   `test_buildings_only_where_the_toolset_takes_them`
@@ -1784,6 +1850,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **With Moonglow's manual there, look_up knew how to tie a tie** (`catalog.py`): its findings are long and about much, so by chance they had a word of any question, stood in front of a tool of ours
+  ("make 5 copies of it" was told what a graphics card copies), and made an answer where nobody has one. In most folders the submodule is empty, so nobody saw it. What others wrote is a guest now
+  (`Steady(..., guest=True)`): it is weighed by itself, needs its heading to be about the question, and stands behind all that is ours unless the question names it. So nothing of ours is found less
+  well because it is here. Whoever lets something optional take part in a search asks each question with it and without it. Tests: `test_moonglow.Findings` with made-up passages, `TheirManual` with
+  the real ones.
+- **The panel of Moonglow stayed empty when it couldn't read a module** (`whatswrong.py`): the scripts of the extras raise an error of their own, `Problem`, which is no RuntimeError, so whoever caught
+  the usual ones let it through. What another program can't do is said in words here: `whatswrong.moonglow` turns it into one of ours. Test: `test_panels.test_moonglow_looks_at_it_too_if_it_is_here`.
 - **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
   made from all of its bytes, and `engine.download` knows that kind as `git:..`. Test: test_a_file_is_known_by_the_number_that_git_gives_it.
 - **The bass drowned the fiddle, and the drums were gone** (`libraries/music/recorded.py`): whoever made a SoundFont chose how loud each instrument is, and the next one chose otherwise. So one note of
@@ -1819,6 +1892,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
+  as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
+- **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go
+  away with the ground now. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
+- **One could not paint a new room into a cave** (`toolset/page/hands.js`): the solid rock of a cave isn't drawn, so the mouse found no ground there, and just there new rooms begin. Who paints finds
+  the plane at height 0 now, within the area, and thin lines show where the tiles are. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
 - **What was said in words after a yes was made without being shown** (`aurora_mcp.py`): for an agent one yes counts for the whole wish, and its next calls join what is still shown. In the window each
   sentence is a wish of its own: a table brought somebody along whom they had looked at and not wanted. Only a change to the one that they see joins it. Test:
   `test_panels.Hand.test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own`
@@ -1860,6 +1939,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A browser test is green here ten times, and red on GitHub: `never: $('work').classList.contains('busy')`** (`toolset/with_words.mjs`, `toolset/with_agent.mjs`): it looked every 50 ms for the sign
+  that the page works, and on a slow computer that was over before anybody looked, or still there from the step before. Let the page rest, do it, and then ask for something that stays: how often it
+  began, or the name that it shows in the end. Never for something that comes and goes. `Emulation.setCPUThrottlingRate` with 6 makes the browser here as slow, and shows such places in a minute. Test:
+  `test_somebody_is_made_from_words_without_an_agent`, `test_what_an_agent_shows_and_makes_appears_there`
 - **Two clicks on the preview page arrive in the other order** (`previewer/page/page.js`): each was a request of its own, and on a busy computer the second one overtook the first. What the user says
   and clicks goes out one after the other. Test: test_one_of_the_pictures_is_changed_by_words
 - **A test of a page writes into the fields of what was chosen before** (`toolset/by_hand.mjs`): it clicked the chest and wrote its name at once. On a busy computer the fields of the hall were still
@@ -1919,6 +2002,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **One of three computers was cut off again, and no test had failed** (`all_tests.py`): the list of times was older than the tests, so one got 1845 seconds of work and the others 1034 and 1360. A
+  list that somebody has to think of gets old: `harness.py check` compares it with what it measures, says when one share is a quarter above the others, and prints the new list. Test:
+  `test_it_is_said_when_one_of_these_computers_gets_much_more_to_do`.
+- **Everything was green here, and red on GitHub: `No module named 'nwn'`** (`reference.py`, `as_github.py`): a step that only says `python3` has none of our packages. Its test skipped itself here,
+  since Moonglow wasn't fetched, and on the way to it one import at the top of a file had come. The harness now runs such a file with a plain Python, too, and a test opens what reads Moonglow whether
+  it is there or not. An import that only one function needs, and that takes a package, stands in that function. Test: `test_a_job_with_a_plain_python_is_tried_with_one`,
+  `test_what_reads_it_needs_none_of_our_packages`
 - **A test of a download is red only through Wine** (`test_toolset.py`): on Linux nothing for Windows is offered, so it never came to the question. A test says itself which system it plays. Test:
   test_on_linux_it_names_the_package_manager_and_asks_nothing
 - **Seven gigabytes in the next commit** (`.gitignore`): whatever a script of ours downloads into the project's folder stands in `.gitignore` before the script is there, and `git check-ignore` says

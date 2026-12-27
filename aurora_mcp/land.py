@@ -288,6 +288,18 @@ class Land:
         every = [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns)]
         return [spot for spot in every if not self.group_problem(group, *spot, exact=True)] or every
 
+    def ready(self, group, x, y, turns):
+        """The land with the ground this building needs there, if the tileset has tiles for all of it"""
+        try:
+            goal = self.prepared(group, x, y, turns)
+        except ValueError:
+            return None
+        return goal if goal and not goal.missing() and not goal.group_problem(group, x, y, turns) else None
+
+    def room_for(self, group):
+        """[(x, y, turns)] wherever it can stand, also where the ground is made ready for it first"""
+        return [(x, y, turns) for x, y in self.tiles() for turns in range(4) if not self.group_problem(group, x, y, turns) or self.ready(group, x, y, turns)]
+
     # ---- what to click -----------------------------------------------------
     def clicks(self):
         """[(brush, button, [(x, y) in meters with the height of the ground there])] from the ground as it was to what it should be."""

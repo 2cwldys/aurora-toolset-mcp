@@ -225,7 +225,7 @@ def values(keys, plain, state, word, way, long):
         return [(0.0, plain), (long, rows[0][1])]
     if state == "default" and word == "on":
         return [(0.0, plain)]
-    if way == 1:
+    if way == 1 and isinstance(way, int):  # 1.0 is the moment at the end of a movement of one second
         return rows
     if way == -1:
         return [(long - t, v) for t, v in reversed(rows)]
@@ -333,8 +333,13 @@ def written(code, bones, grouped, made, by_bone, picture_of):
     return nodes, films
 
 
-def checked(text, code):
-    """Reads the finished model like the game does. Raises what is wrong. -> {state: Move}"""
+JOINTS = (("close2open", 0, "close", 0), ("close2open", 1, "open", 0), ("open2close", 0, "open", 0), ("open2close", 1, "close", 0), ("off2on", 0, "off", 0), ("off2on", 1, "on", 0),
+          ("on2off", 0, "on", 0), ("on2off", 1, "off", 0), ("on", 0, "on", 1), ("default", 0, "default", 1))  # which moment of a movement is the same as which one of another: 0 the beginning, 1 the end
+SETS = (("open", "close", "close2open", "open2close"), ("on", "off", "on2off", "off2on"))  # these are there together or not at all
+
+
+def checked(text, code, joints=JOINTS, sets=SETS):
+    """Reads the finished model like the game does. Raises what is wrong. joints, sets: of a placeable, or of a door, see doorbox.py -> {state: Move}"""
     wrong, (_, rest) = [], text.split("beginmodelgeom", 1)
     solid, rest = rest.split("endmodelgeom")
     tree = dict(re.findall(r"(?m)^node \S+ (\S+)\n  parent (\S+)", solid))
@@ -354,15 +359,14 @@ def checked(text, code):
             for bone, keys in getattr(found[one], kept).items():
                 if (there := getattr(found[other], kept).get(bone)) and far(moves.at(keys, at_one * found[one].long, mix), moves.at(there, at_other * found[other].long, mix)) > 0.002:
                     wrong.append(f"{bone} jumps from {one} to {other}")
-    for one, at_one, other, at_other in (("close2open", 0, "close", 0), ("close2open", 1, "open", 0), ("open2close", 0, "open", 0), ("open2close", 1, "close", 0),
-                                         ("off2on", 0, "off", 0), ("off2on", 1, "on", 0), ("on2off", 0, "on", 0), ("on2off", 1, "off", 0), ("on", 0, "on", 1), ("default", 0, "default", 1)):
+    for one, at_one, other, at_other in joints:
         if one in found and other in found:
             same(one, at_one, other, at_other)
-    for pair in (("open", "close", "close2open", "open2close"), ("on", "off", "on2off", "off2on")):
+    for pair in sets:
         if any(p in found for p in pair) and not all(p in found for p in pair):
             wrong.append(f"not all of {', '.join(pair)} are there")
     if wrong:
-        raise ValueError("The placeable would not move right in the game, so nothing was made: " + "; ".join(wrong[:12]))
+        raise ValueError("It would not move right in the game, so nothing was made: " + "; ".join(wrong[:12]))
     return found
 
 

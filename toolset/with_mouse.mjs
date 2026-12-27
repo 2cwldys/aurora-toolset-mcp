@@ -24,9 +24,9 @@ drive(async ({ call, run, shot }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call('Page.navigate', { url });
-  await until("document.documentElement.dataset.ready");
+  await until("document.documentElement?.dataset.ready");
   await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
-  await until("document.documentElement.dataset.shown === 'area:hall'");
+  await until("document.documentElement?.dataset.shown === 'area:hall'");
   await calm();
   await run("document.querySelector('[data-key=\"in:hall/placeable\"]').click()");
   out.begins = await state();
@@ -50,7 +50,7 @@ drive(async ({ call, run, shot }) => {
     tree.search('e');
     return [...place.querySelectorAll('.row')].map((row) => [...row.children].map((one) => one.textContent).filter(Boolean).join(' '));`);
   await run("document.querySelector('#palette .row[data-key=\"put:placeable/plc_chest1\"]').click()");
-  await until("document.documentElement.dataset.inhand");
+  await until("document.documentElement?.dataset.inhand");
   const [left, top, wide, high] = await run("const at = $('view').getBoundingClientRect(); return [at.left, at.top, at.width, at.height]");
   const at = (x, y) => [Math.round(left + wide * x), Math.round(top + high * y)];
   await mouse('mouseMoved', at(0.05, 0.8));
@@ -87,7 +87,7 @@ drive(async ({ call, run, shot }) => {
   out.faces = await field('Facing');
 
   await press('d', { modifiers: 2, windowsVirtualKeyCode: 68 });
-  await until("document.documentElement.dataset.inhand");
+  await until("document.documentElement?.dataset.inhand");
   await click(at(0.4, 0.62));
   await stepped('Another');
   await press('Escape');
@@ -110,7 +110,7 @@ drive(async ({ call, run, shot }) => {
     Object.assign(name, { value: 'Green' }); Object.assign(tileset, { value: 'tkeep' }); Object.assign(width, { value: 4 }); Object.assign(height, { value: 3 });`);
   await shot('with_mouse_4');
   await run("$('ask').querySelector('.first').click()");
-  await until("document.documentElement.dataset.shown === 'area:green'");
+  await until("document.documentElement?.dataset.shown === 'area:green'");
   await calm();
   out.area = { ...await state(), said: await run("return $('said').innerText") };
   await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });

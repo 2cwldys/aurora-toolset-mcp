@@ -1,8 +1,10 @@
-"""Tests of README and the docs: the cards, buttons and flow charts are drawn as they are described, and the wiki made of all pages is whole. They need only Python, so GitHub gives them a job of their own:
+"""Tests of README and the docs: the cards, buttons and flow charts are drawn as they are described, their numbers are those of the code, and the wiki made of all pages is whole. They need only Python, so GitHub gives them a job of their own:
 whoever changes a page doesn't wait for the tests of the code"""
+import ast
 import contextlib
 import functools
 import io
+import json
 import os
 import re
 import subprocess
@@ -61,9 +63,11 @@ class Pages(unittest.TestCase):
     def test_each_kind_of_check_has_its_live_badge_in_the_readme(self):
         """A new file in .github/workflows needs one, too. Each shows what its last run on main said, and leads to it"""
         text, place = (ROOT / "README.md").read_text("utf-8"), r"github\.com/2cwldys/aurora-toolset-mcp/actions/workflows/([\w.-]+)"
-        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=\w+&[^"]*" alt="[^"]{{12,}}"', text)
+        badges = re.findall(rf'<a href="https://{place}\?query=branch%3Amain"><img src="https://img\.shields\.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/([\w.-]+)\?branch=main&label=[\w%]+&[^"]*" alt="[^"]{{12,}}"', text)
         self.assertEqual(sorted(leads for leads, _ in badges), sorted(file.name for file in (ROOT / ".github" / "workflows").glob("*.yml")))
         self.assertTrue(all(leads == shows for leads, shows in badges), badges)
+        live = re.findall(r'<img src="https://img\.shields\.io[^>]*>', text)
+        self.assertEqual({re.search(r'height="(\d+)"', one)[1] if "height=" in one else "" for one in live}, {"18"}, "at that height they fit in one row, see the remark above them")
 
     def test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back(self):
         text = (ROOT / "README.md").read_text("utf-8")
@@ -283,6 +287,20 @@ class Study(unittest.TestCase):
             self.assertIn("still names lamps, but it has a page now", wrong(good, "light\nlamps\n"))
             self.assertIn("still names oil, but nothing is called so", wrong(good, "light\noil\n"))
 
+    def test_no_page_has_a_line_of_the_games_own_scripts(self):
+        """They belong to the makers of the game. We say in our own words what they do"""
+        sys.path[:0] = [str(ROOT / "aurora_mcp")]
+        import find_game  # noqa: F401  it tells by the environment where the game is
+        if not os.environ.get("NWN_ROOT"):
+            self.skipTest("needs the installed game")
+        import tilebook
+        words = lambda line: " ".join(re.findall(r"[a-z0-9]+", line.lower()))
+        ours = {said for page in study.pages().values() for line in page.text.splitlines() if (said := words(line)).count(" ") > 5}
+        files = tilebook.shipped()
+        theirs = {said for name in files if name.endswith(".nss") for line in files[name].decode("cp1252", "replace").splitlines() if line.count(" ") > 5 and (said := words(line)) in ours}
+        self.assertGreater(len(ours), 1000)
+        self.assertEqual(theirs, set())
+
     def test_what_a_lesson_teaches_comes_out(self):
         """Each lesson is played call by call, as an agent would do it. Its last look at the wish has to find what the page says"""
         sys.path[:0] = [str(ROOT / "aurora_mcp")]
@@ -301,8 +319,49 @@ class Study(unittest.TestCase):
                 self.assertIn(f"{found[1]} demands of the user", last)
 
 
+class Counts(unittest.TestCase):
+    """Numbers that the pages name: 91 shapes, 28 kinds of rooms. Each is counted in the code or its data, read without loading it, for here is only Python"""
+    WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+    def test_each_number_is_that_of_the_code(self):
+        def said(path, name):
+            """What stands behind `name =` in a file of aurora_mcp, as ast has it"""
+            tree = ast.parse((ROOT / "aurora_mcp" / path).read_text("utf-8"))
+            return next(node.value for node in tree.body if isinstance(node, ast.Assign) and any(getattr(one, "id", "") == name for one in node.targets))
+
+        keys = lambda path, name: len(said(path, name).keys)
+        pages = [ROOT / "README.md", ROOT / "docs/USING.md", ROOT / "docs/HOW_IT_WORKS.md", ROOT / "docs/make_cards.py", *(page.path for page in study.pages().values())]
+        text = "\n".join(path.read_text("utf-8") for path in pages)
+        voices = json.loads((ROOT / "tools/extra_voices.json").read_text("utf-8"))
+        counts = {  # {how a page says it: how many there are}
+            r"(\w+) shapes\b": (ROOT / "aurora_mcp/libraries/things/recipes.py").read_text("utf-8").count("\n@shape("),
+            r"(\w+) kinds(?= of rooms| in ten styles|, from crypt)": len({one.elts[1].id for one in said("libraries/rooms/interiors.py", "ROOMS").elts}),
+            r"(\w+) styles(?=:| \|)|kinds in (\w+) styles": len(said("furniture.py", "STYLES").elts) + 1,  # and plain, which has no words of its own
+            r"(\w+) kinds: knocks": keys("libraries/sounds/noises.py", "KINDS") + keys("libraries/sounds/voices.py", "VOICES"),
+            r"(\w+) tails\b": keys("libraries/bodies/bodyforms.py", "TAILS"),
+            r"(\w+) kinds of wings": keys("libraries/bodies/bodyforms.py", "WINGS"),
+            r"(\w+) kinds of horns": keys("libraries/bodies/bodyforms.py", "HORNS"),
+            r"(\w+) (?:skin |hair )?colors\b(?= with| for|:)": said("colors.py", "MOST").value + 1,
+            r"(?i)(six) dyes\b": len(said("colors.py", "LAYERS").keys) - 4,  # without the four of the body
+            r"mixed from (\d+) of them|There are (\d+), and each person": len(set(re.findall(r'"voices/(\w+)\.bin"', json.dumps(voices)))),
+        }
+        at_least = {r"[Mm]ore than (\d+) trades": len(said("libraries/people/people.py", "JOBS").elts),
+                    r"[Mm]ore than ([\d,]+) pictures of the game": sum(1 for line in (ROOT / "aurora_mcp/textures.txt").read_text("utf-8").splitlines() if line.strip() and not line.startswith("#"))}
+        number = lambda word: int(word.replace(",", "")) if word[0].isdigit() else self.WORDS.index(word.lower()) + 1 if word.lower() in self.WORDS else None
+        for pattern, there, fits in [*((pattern, there, int.__eq__) for pattern, there in counts.items()), *((pattern, there, int.__lt__) for pattern, there in at_least.items())]:
+            with self.subTest(pattern):
+                found = [n for hit in re.finditer(pattern, text) if (n := number(next(one for one in hit.groups() if one))) is not None]
+                self.assertTrue(found, "no page says it in these words any more: change the test with the words")
+                self.assertEqual([n for n in found if not fits(n, there)], [], f"there are {there}")
+
+
 class Theirs(unittest.TestCase):
     """What others write and agents read here. GitHub fetches it for this, so a pull request of dependabot is tried with their newest state"""
+    def test_what_reads_it_needs_none_of_our_packages(self):
+        """GitHub's look at the docs has a plain Python. The harness runs this file with such a one, too, also where Moonglow isn't fetched"""
+        import moonglow
+        self.assertTrue(callable(moonglow.findings))
+
     @unittest.skipUnless((ROOT / "submodules/moonglow-toolset/docs/findings.md").is_file(), "Moonglow isn't fetched here")
     def test_what_the_makers_of_moonglow_found_out_can_be_read(self):
         import moonglow

@@ -7,7 +7,7 @@ You don't need any of this. The Aurora toolset MCP works as it is. These five th
 | 🎨 **The painter** | Paints pictures from your words before something is modeled. You take the one you like, and your agent builds after it | `install_pictures.cmd` | 7.2 GB, or 5.3 GB for a graphics card with less than 10 GB | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 \[klein\] 4B (Apache 2.0) |
 | 🗣️ **Natural voices** | The people of your module speak their conversations, each with a voice of their own, in English | `install_voices.cmd` | 379 MB | [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0), with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
 | 🎻 **Real instruments** | Music that is made from your words is played by recorded instruments: a fiddle, a harp, horns, an organ. Without them it is computed | `install_instruments.cmd` | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
-| 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. So far through its script: `install_moonglow.cmd --try "MY MODULE"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
+| 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. Say *"check it with Moonglow"*, or `install_moonglow.cmd --try "MY MODULE"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
 | 🪟 **Node.js** | Runs the window of our own toolset, `toolset.cmd`. Only for a computer that has no Node.js 22 or newer: `toolset.cmd` asks for it by itself then | `install_node.cmd` | 36 MB | [Node.js](https://nodejs.org) (MIT) |
 
 ## Three ways to get one
@@ -46,7 +46,7 @@ Claude and the local agents use them in the same way, and none of them starts a 
 | Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, see `guide("pictures")` |
 | Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, see `guide("speech")` |
 | Instruments | `prefer("real instruments", "on")` | `make_music("a merry dance with a fiddle")`, see `guide("music")` |
-| Moonglow | the user starts its script | no tool uses it yet |
+| Moonglow | the user starts its script | `triage()` asks it by itself |
 | Node.js | nothing to do: `toolset.cmd` asks the user | the user works in our own toolset |
 
 - **Offer it where it helps**, once: the preview page does that by itself with a small card. After *Don't ask again* it is off, and you don't bring it up.

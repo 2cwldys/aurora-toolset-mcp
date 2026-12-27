@@ -288,6 +288,68 @@ class Taken(unittest.TestCase):
         self.assertEqual((aurora_mcp.session.module.name, aurora_mcp.module_haks()), ("lamp_shop.mod", ["my_things"]))
         self.assertFalse((self.home / "modules" / "lamp_shop_agent.mod").exists())
 
+    def walled(self):
+        """A hall with a wolf in each of two corners, and then a wall comes over one of them -> what the answer says"""
+        OPEN("lamp_shop", create=True)
+        self.enterContext(mock.patch.object(aurora_mcp, "looks_first", lambda: False))
+        self.call("new_area", name="Hall", tileset="tkeep", width=5, height=5)
+        self.call("shape_terrain", area="Hall", steps=[{"do": "paint", "what": "Floor", "box": [1, 1, 4, 4]}])
+        self.call("place", area="Hall", things=[{"kind": "creature", "what": "Wolf", "x": 12, "y": 12, "tag": "WOLF_1"}, {"kind": "creature", "what": "Wolf", "x": 37, "y": 37, "tag": "WOLF_2"}])
+        return self.call("shape_terrain", area="Hall", steps=[{"do": "paint", "what": "Wall", "box": [1, 1, 1, 1]}])
+
+    def wolves(self):
+        return {str(one["Tag"]): (round(one["XPosition"], 2), round(one["YPosition"], 2)) for one in load_gff(self.files()["hall.git"])[0]["Creature List"]}
+
+    def test_whoever_a_wall_comes_over_is_moved_out_of_it_and_the_user_hears_it(self):
+        said = self.walled()
+        there, ground = self.wolves(), aurora_mcp.jobs().ground("hall")
+        self.assertIn(f"\nMOVED WOLF_1 from (12, 12) to ({there['WOLF_1'][0]:g}, {there['WOLF_1'][1]:g}) m in hall: nobody can stand on the ground there. Tell the user.", said)
+        self.assertEqual((ground.stands(*there["WOLF_1"]), there["WOLF_2"]), (True, (37, 37)), "Only who has to, and to where one can stand")
+        self.assertNotIn("MOVED", self.call("place", area="Hall", things=[{"kind": "placeable", "what": "plc_chest1", "x": 30, "y": 30}]), "It is told once")
+
+    def test_who_comes_in_while_the_file_is_closed_stands_in_no_wall_either(self):
+        """A castle that is made whole is put into the file itself. A king stood in its wall, and no save had looked at him"""
+        self.walled()
+        session, free = aurora_mcp.session, self.wolves()["WOLF_1"]
+
+        def written():
+            files = dict(modfile.read(session.module.read_bytes()).files)
+            root, kind = load_gff(files["hall.git"])
+            root["Creature List"][0] |= {"XPosition": gff.Float(12), "YPosition": gff.Float(12)}
+            modfile.write(session.module, files | {"hall.git": packed(root, kind)})
+
+        def opened_again():
+            CLOSE(True)
+            written()
+            with mock.patch.multiple(aurora_mcp, open_module=OPEN, close_toolset=CLOSE):
+                aurora_mcp.open_again(session.module, session)
+
+        for way in (lambda: aurora_mcp.jobs().renewed(written), opened_again):
+            aurora_mcp.session.moved = ()
+            way()
+            self.assertEqual([one.partition(" to ")[0] for one in aurora_mcp.session.moved], ["MOVED WOLF_1 from (12, 12)"])
+            self.assertFalse(aurora_mcp.session.nothing_to_save(), "The end of the call saves it")
+            self.assertTrue(aurora_mcp.session.save()[0])
+            self.assertEqual(self.wolves()["WOLF_1"], free)
+
+    def test_whom_the_user_has_in_a_wall_stays_there(self):
+        """The walk map of a tileset of somebody's own may be wrong, and what stood there at the last save is the user's"""
+        self.walled()
+        kept = aurora_mcp.session.check.kept
+        root, kind = load_gff(kept["hall.git"])
+        root["Creature List"][0] |= {"XPosition": gff.Float(12), "YPosition": gff.Float(12)}
+        kept["hall.git"] = aurora_mcp.session.on_disk["hall.git"] = packed(root, kind)
+        said = self.call("place", area="Hall", things=[{"kind": "placeable", "what": "plc_chest1", "x": 30, "y": 30}])
+        self.assertEqual(("MOVED" in said, self.wolves()["WOLF_1"]), (False, (12, 12)))
+
+    def test_players_do_not_begin_in_a_wall(self):
+        self.walled()
+        aurora_mcp.jobs().start_at("hall", 12, 12)
+        said = self.call("place", area="Hall", things=[{"kind": "placeable", "what": "plc_chest1", "x": 30, "y": 30}])
+        self.assertIn("MOVED where players begin from (12, 12) to ", said)
+        info = load_gff(self.files()["module.ifo"])[0]
+        self.assertTrue(aurora_mcp.jobs().ground("hall").stands(float(info["Mod_Entry_X"]), float(info["Mod_Entry_Y"])))
+
     def test_steps_that_belong_together_come_in_at_once(self):
         """Nobody could watch how one thing comes after the other, so the file is only written once for all of them. What is new is shown first here, too, as long as the user wants that"""
         OPEN("lamp_shop", create=True)

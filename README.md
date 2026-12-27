@@ -4,16 +4,17 @@
 
 <br>
 
-<!-- the third row is live: a badge for each file in .github/workflows, with what its last run on main said. The last one is written by hand, until the Node toolset can do everything -->
+<!-- the third row is live: a badge for each file in .github/workflows, with what its last run on main said. The last one is written by hand, until the Node toolset can do everything. The empty line before them is a small gap, and at a height of 18 all fit in one row, about as wide as those above -->
 <img src="docs/images/badge_game.svg" alt="Neverwinter Nights: Enhanced Edition"> <img src="docs/images/badge_toolset.svg" alt="Toolset 89.8193.37-17"> <img src="docs/images/badge_mcp.svg" alt="MCP server"> <img src="docs/images/badge_license.svg" alt="License: GPLv3">
 <br>
 <img src="docs/images/badge_windows.svg" alt="Windows 11"> <img src="docs/images/badge_python.svg" alt="Python 3.13 included"> <img src="docs/images/badge_mouse.svg" alt="Your mouse stays yours"> <img src="docs/images/badge_stop.svg" alt="Stop with Ctrl+Alt+End">
-<br>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs"></a>
-<a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-under_construction-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction"></a>
+
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/checks.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/checks.yml?branch=main&label=build&labelColor=1b2136&logo=githubactions&logoColor=white" alt="Build: whether all checks of the last update passed" title="All tests, on Windows and Linux" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/security.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/security.yml?branch=main&label=security%20scan&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDEgMyA0LjV2Ni44QzMgMTYuOSA2LjggMjEuNyAxMiAyM2M1LjItMS4zIDktNi4xIDktMTEuN1Y0LjV6bS0xLjYgMTUuNi00LjEtNC4xTDggMTAuOGwyLjQgMi40TDE2IDcuNmwxLjcgMS43eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="Security scan: whether a key, a password, an address or a private name was found in anything that was ever published" title="No key, no address and no private name in anything that was ever published" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs" height="18"></a>
+<a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-WIP-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction" height="18"></a>
 
 <br>
 
@@ -129,6 +130,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🦇&nbsp;**Caves&nbsp;and&nbsp;castles** | Say what is behind a door, and [rooms, light, fog and sounds](#-caves-castles-and-houses) follow |
 | 🪑&nbsp;**Furnished&nbsp;rooms** | [28 kinds in ten styles](#rooms-furnish-themselves), with each piece where it makes sense |
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
+| 🏰&nbsp;**Doors** | [From one sentence](docs/USING.md#doors-of-your-own): round and green, a portcullis, a bookcase with a passage behind it, with lock, key and trap |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
 | 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight; with recorded instruments after your yes |
@@ -154,6 +156,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔨&nbsp;**New&nbsp;models** | [Placeables, items, armor and monsters](#-new-models) from Blender, with icons and portraits |
 | 📦&nbsp;**Files** | Exports to the folder you name, and tells you the full path |
 | 🎁&nbsp;**Ready&nbsp;for&nbsp;others** | Packs [one folder and one .zip](#-give-it-to-others), and checks that nothing is missing |
+| 🔍&nbsp;**Ask&nbsp;in&nbsp;your&nbsp;words** | `look_up` finds a tool, a guide, a library, a function of the game or a script, with one index for Claude and local agents. On one computer: about 5 seconds the first time, under 1 second for the first question of a later session, then a quarter of a second or less |
 | 🎲&nbsp;**In&nbsp;the&nbsp;game** | Nobody has played any of it yet: [what is checked, and how](docs/STATUS.md) |
 
 </details>
@@ -262,7 +265,7 @@ Pictures from the real toolset, one after each step.
 
 ## 🖌️ Get started
 
-**You need:** Windows, the Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
+**You need:** Windows, the Enhanced Edition, and Claude Code or [Claude Desktop](docs/SETUP.md). The game's toolset is used where it is there, and [without it](docs/SETUP.md#without-the-aurora-toolset) modules are built from their files.<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
 
 1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
@@ -825,7 +828,7 @@ Millbrook 1.0
 
 > *Show it in my game.*
 
-- **No closing, no waiting:** a new color or model is there when you enter the area again.
+- **No closing:** as the game's makers describe it, a new color or model is there when you enter the area again. Nobody here has looked at that in a running game yet.
 - **It cleans up:** say *I'm done*, and only what was put there is taken away.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
@@ -935,7 +938,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for three things only,** and after your yes: free sounds, known faults of the toolset, and a question about building that nothing here answers.
+- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).

@@ -1,6 +1,7 @@
 """Puts a quest into a module: finds who asks for it and what it is about, makes what is missing, writes its three entries into the journal, the lines into the conversations, and hangs the script au_quest on whatever has
 to happen. The course is the same for each of them: 10 somebody asked, 20 it is done, 30 they were thanked and paid. questwords.py reads the sentence, questlines.py has the words, questtalk.py the lines. Library "campaigns"."""
 import json
+import math
 import re
 from pathlib import Path
 from typing import NamedTuple
@@ -102,6 +103,32 @@ def area_called(module, words):
     """An area by its title or its file name, "" if there is none"""
     said = re.sub(r"^the\s+", "", words.strip().lower())
     return next((code for code, title in module.titles.items() if said and said in (code.lower(), re.sub(r"^the\s+", "", title.lower()))), "")
+
+
+NEAR = 9  # meters from the middle of what is named: a well is a piece of the ground, 10 m wide
+
+
+def exactly(module, quest, area=""):
+    """Where in an area something is -> ("by", area, (x, y)) for "at the well", ("has", area, [(area, number)]) for "from the bandits", or ("", "", None). area: where one looks first"""
+    if not quest.spot:
+        return "", "", None
+    said = area_called(module, quest.where)
+    if quest.goal in ("fetch", "gather") and (those := those_called(module, quest.spot, said or area) or not said and those_called(module, quest.spot)):
+        return "has", those[0][0], those
+    at = next((code for code in dict.fromkeys([said] if said else filter(None, (area, *sorted(module.titles)))) if module.plan.finds(code, quest.spot)), "")  # a well can be a thing, or a piece of the ground
+    return ("by", at, jobs.middle_of(module.plan.meant(at, quest.spot, spread=True))) if at else ("", "", None)
+
+
+def near_it(boxes, spot):
+    """The boxes near a spot, the nearest first. It may be one itself: "in the old chest" """
+    far = lambda one: math.dist(spot_of(one)[:2], spot)
+    return sorted((one for one in boxes if far(one) <= NEAR), key=far)
+
+
+def in_words(quest, how):
+    """What is said about such a place, before the name of the area -> (where it is, where it was lost)"""
+    said = quest.spot if re.match(r"(?:the|an?|his|her|their|my|our)\s", quest.spot, re.I) or is_name(quest.spot) else f"the {quest.spot}"
+    return {"by": (f" by {said}",) * 2, "has": (f" with {said}", f" to {said}")}.get(how, ("", ""))
 
 
 def lived_in(module, besides):
@@ -377,9 +404,8 @@ def forget(entry, tag):
         return
     left = [row for row in rows if row[0] != tag]
     with_variables(entry, {f"AU_QUEST_{n}{end}": value for n, row in enumerate(left, 1) for end, value in zip(ends, row)}, lambda name: re.fullmatch(r"AU_QUEST_\d+(?:_(?:FROM|TO|MANY|WITH))?", name))
-    if not left and str(entry.get("ScriptDeath", "")).lower() == "au_quest":
-        entry["ScriptDeath"] = gff.ResRef(str(had.get("AU_NEXT_QUEST") or ""))
-        with_variables(entry, {"AU_NEXT_QUEST": None})
+    if not left:
+        module_check.taken_out(entry, "ScriptDeath", "au_quest")
 
 
 # ---- what is still missing -------------------------------------------------------------------------------------------------------
@@ -440,8 +466,14 @@ def needs(module, quest, area):
     if not at:
         calls.append(person(module, quest.giver, giver_at))
     goal_at = area_called(module, quest.where) or (area_called(module, quest.to) if quest.goal == "home" else "")
-    if quest.where and not goal_at:
-        raise ValueError(f"No area is called {quest.where!r}. There are: {', '.join(module.titles.values())}. Say one of them, or new_area makes it first. Nothing was changed.")
+    how, there_at, what = exactly(module, quest, area or giver_at)
+    if theirs := quest.held and not how:  # "back from the bandits", and there are none yet
+        how, goal_at = "has", goal_at or some_place(module, giver_at)
+        calls.append(person(module, quest.spot, goal_at, 3 if naming.singular(questwords.bare(quest.spot)) != questwords.bare(quest.spot) else 1, deepest(module, goal_at)))
+    goal_at = goal_at or there_at
+    if (quest.where or quest.spot) and not goal_at:
+        raise ValueError(f"No area is called {quest.where or quest.spot!r}, and nothing and nobody in one is. The areas are: {', '.join(module.titles.values())}. Say one of them, or a thing that stands there, or new_area makes it first. "
+                         "Nothing was changed.")
     walks = quest.goal == "home" and quest.to  # to another area, and it begins beside who asks
     who = quest.what if quest.goal in ("home", "kill") else quest.to if quest.goal in ("bring", "talk") else ""
     stands = giver_at if walks else goal_at
@@ -459,13 +491,15 @@ def needs(module, quest, area):
         if not there:
             calls.append(person(module, who, giver_at if walks else goal_at, 1, deepest(module, goal_at) if quest.goal == "home" and not walks else None))
     goal_at = goal_at or some_place(module, giver_at)
-    if quest.goal == "fetch" and not boxes_in(module, goal_at) or quest.goal == "gather" and not boxes_in(module, goal_at) and not carriers(module, quest, goal_at):
+    if how == "by" and quest.goal in ("fetch", "gather") and not near_it(boxes_in(module, goal_at), what):
+        calls.append(("place", {"area": goal_at, "things": [{"kind": "placeable", "what": "Chest", "next_to": quest.spot}]}))
+    elif not how and (quest.goal == "fetch" and not boxes_in(module, goal_at) or quest.goal == "gather" and not boxes_in(module, goal_at) and not carriers(module, quest, goal_at)):
         spot = deepest(module, goal_at)
         if spot:
             calls.append(("place", {"area": goal_at, "things": [{"kind": "placeable", "what": "Chest", "x": spot[0], "y": spot[1]}]}))
     if (quest.goal == "reach" or walks) and goal_at == giver_at:
         raise ValueError(f"{quest.giver} stands in {module.titles[giver_at]} already. Name another area: {', '.join(title for code, title in module.titles.items() if code != giver_at) or 'there is only this one, so new_area first'}. Nothing was changed.")
-    return Needs(giver_at, goal_at, many, quest.goal == "kill" and not there and bool(calls)), calls
+    return Needs(giver_at, goal_at, many, theirs or quest.goal == "kill" and not there and bool(calls)), calls
 
 
 def person(module, words, area, many=1, spot=None):
@@ -500,7 +534,10 @@ def made(module, quest, there, wares, tag=""):
     if quest.gives:
         gives, what = reward(quest.gives, wares, level)
         quest = quest._replace(gives=what)
-    said = questlines.words_of(quest, module.titles[there.giver_at], goal_title if quest.where or quest.to or quest.goal in ("fetch", "kill", "reach", "home") else "", name)
+    how, _, spot = exactly(module, quest, there.goal_at)
+    if quest.spot and not how:
+        told.append(f"Nothing in {goal_title} is called {quest.spot!r}, so it is somewhere else there. Put such a thing there first, then say the quest again.")
+    said = questlines.words_of(quest, module.titles[there.giver_at], goal_title if quest.where or quest.spot or quest.to or quest.goal in ("fetch", "kill", "reach", "home") else "", name, in_words(quest, how))
     walks, other, code, where = quest.goal == "home" and bool(quest.to), None, "", ""
     if quest.goal in ("bring", "talk", "home"):
         words, at = (quest.what, there.giver_at if walks else there.goal_at) if quest.goal == "home" else (quest.to, there.goal_at)
@@ -513,20 +550,22 @@ def made(module, quest, there, wares, tag=""):
         if near:
             told.append(f"Tell the user: the game has nothing that looks like {quest.what}, so it looks like a {near}. make_thing gives it a look of its own.")
     if quest.goal in ("fetch", "gather"):
-        those = carriers(module, quest, there.goal_at) if quest.goal == "gather" else []
+        those = spot[:quest.many or 1] if how == "has" else carriers(module, quest, there.goal_at) if quest.goal == "gather" and not how else []
         if those:
             share = carried(module, those, code, quest.many)
+            for area, n in spot if there.enemies and how == "has" else ():
+                hostile(module, module.git(area, changes=True)["Creature List"][n])
+            told += calm(module, those) if how == "has" else []
             where = f"{len(those)} x {name_of(module.git(those[0][0])['Creature List'][those[0][1]])} in {goal_title} carr{'y' if len(those) > 1 else 'ies'} {share} each"
         else:
-            where = f"{'It lies' if quest.many == 1 else 'They lie'} {put_into(module, there.goal_at, code, quest.many, boxes_in(module, there.goal_at))} in {goal_title}"
-            if module.plan.ways(there.goal_at).guessed:
+            where = f"{'It lies' if quest.many == 1 else 'They lie'} {put_into(module, there.goal_at, code, quest.many, near_it(boxes_in(module, there.goal_at), spot)[:quest.many or 1] if how == 'by' else boxes_in(module, there.goal_at))} in {goal_title}{in_words(quest, how)[0]}"
+            if not how and module.plan.ways(there.goal_at).guessed:
                 told.append(f"No way leads into {goal_title} yet, so nobody knows which end of it is the far one. After link_areas say the same quest once more: then it lies far from where players come in.")
-            if quest.goal == "gather" and len(quest.what.split()) > 1:
+            if not how and quest.goal == "gather" and len(quest.what.split()) > 1:
                 told.append(f"Nobody in {goal_title} is called {' '.join(quest.what.split()[:-1])}. If some come there, say the same once more, and then they carry it.")
     elif quest.goal == "kill":
         where = condemned(module, course, there, giver)
-        if calm := [one for one in those_called(module, quest.what, there.goal_at) if one != giver and module.git(one[0])["Creature List"][one[1]].get("FactionID") in (2, 3, 4)]:
-            told.append(f"Tell the user: {name_of(module.git(calm[0][0])['Creature List'][calm[0][1]])} is no enemy of players, so they have to strike first. set_properties with {{\"Faction\": \"Hostile\"}} makes one of them.")
+        told += calm(module, [one for one in those_called(module, quest.what, there.goal_at) if one != giver])
     elif quest.goal == "reach" or walks:
         arrives(module, there.goal_at, course, who if walks else "")
         where = f"It is done as soon as they come into {goal_title}{f' together with {quest.what}' * walks}"
@@ -583,6 +622,20 @@ def reward(words, wares, level):
     return fits[-1].code, fits[-1].name
 
 
+def calm(module, those):
+    """What the user has to know if somebody whom players must kill is no enemy of theirs"""
+    peaceful = [module.git(area)["Creature List"][n] for area, n in those if module.git(area)["Creature List"][n].get("FactionID") in (2, 3, 4)]
+    return [f"Tell the user: {name_of(peaceful[0])} is no enemy of players, so they have to strike first. set_properties with {{\"Faction\": \"Hostile\"}} makes one of them."] if peaceful else []
+
+
+def hostile(module, entry):
+    """An enemy from now on, and so is each one that somebody places later"""
+    entry["FactionID"] = gff.Word(1)
+    if (code := f"{str(entry.get('TemplateResRef') or '').lower()}.utc") in module.files:
+        module.root(code)["FactionID"] = gff.Word(1)
+        module.changed.add(code)
+
+
 def condemned(module, course, there, giver):
     """Whoever has to die counts for the quest when they do -> who that is, in words"""
     said, goal_at = course.quest.what, there.goal_at
@@ -592,11 +645,8 @@ def condemned(module, course, there, giver):
             waits_for(entry, course)
             hung(entry, EVENTS["creature"])
             entry["Plot"] = gff.Byte(0)
-            if there.enemies:  # and so is each one that somebody places later
-                entry["FactionID"] = gff.Word(1)
-                if (code := f"{str(entry.get('TemplateResRef') or '').lower()}.utc") in module.files:
-                    module.root(code)["FactionID"] = gff.Word(1)
-                    module.changed.add(code)
+            if there.enemies:
+                hostile(module, entry)
         return f"It counts when {f'{course.quest.many} of {len(those)} x ' if len(those) > 1 else ''}{name_of(module.git(*those[0][:1])['Creature List'][those[0][1]])} in {module.titles[goal_at]} die{'s' * (len(those) == 1)}"
     calls = callers(module, goal_at, said)
 
@@ -612,10 +662,7 @@ def arrives(module, area, course, beside):
     name, root = f"{area}.are", module.git(area, changes=True)
     fields = module.root(name)
     waits_for(root, course, 1, beside)
-    before = str(fields.get("OnEnter") or "").lower()
-    if before != "au_quest":
-        fields["OnEnter"] = gff.ResRef("au_quest")
-        with_variables(root, {"AU_NEXT_QUEST": before or None})
+    if module_check.in_front(fields, "OnEnter", "au_quest", root):
         module.changed.add(name)
 
 

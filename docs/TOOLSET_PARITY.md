@@ -13,20 +13,20 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new areas and the ground, new blueprints, and after that conversations and scripts.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet, copies of an area, taking an area away, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 49 %.** 114 of 264 things, 33 partly, 117 not yet. Of what the Aurora toolset has it is 56 %, and of what Moonglow has 50 %.
+**By hand: 51 %.** 120 of 264 things, 34 partly, 110 not yet. Of what the Aurora toolset has it is 58 %, and of what Moonglow has 52 %.
 
-**By an agent: 84 %.** 178 of 232 things, 34 partly, 20 not yet.
+**By an agent: 84 %.** 179 of 232 things, 34 partly, 19 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
-| Looking at an area | 18 | 38 % | 85 % |
-| What stands in an area | 35 | 52 % | 85 % |
-| The ground | 17 | 17 % | 64 % |
+| Looking at an area | 18 | 41 % | 85 % |
+| What stands in an area | 35 | 52 % | 88 % |
+| The ground | 17 | 52 % | 64 % |
 | Settings windows | 75 | 87 % | 95 % |
 | Palettes, blueprints and wizards | 21 | 40 % | 85 % |
 | Conversations | 18 | 8 % | 80 % |
@@ -75,7 +75,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Go to where players begin | - | View > Go to Start Location | not yet | - | |
-| A grid on the ground | Environment > Display Grid | Overlays > Grid | not yet | - | |
 | Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | not yet | - | |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | not yet | yes | `area_map`, `review_area` |
@@ -84,6 +83,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
 | Measure a way | - | Ruler | not yet | yes | `area_map` |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
+| A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
 | See it in 3D | its window | its tab | yes | yes | `middle.js: show`, `preview` |
@@ -98,7 +98,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
-| Draw a trigger | palette, corners | palette, corners | not yet | not yet | |
+| Draw a trigger | palette, corners | palette, corners | not yet | yes | `place` with a size or with corners |
 | Draw an encounter | palette, corners | palette, corners | not yet | yes | `make_encounter` |
 | Change the outline of one | right click > Redraw Polygon | Reshaping | not yet | not yet | |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
@@ -137,13 +137,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | not yet | yes | `shape_terrain` |
-| Raise and lower it | palette | Terrain | not yet | yes | `shape_terrain` |
-| Roads, streams and walls | palette | Terrain | not yet | yes | `shape_terrain` |
-| Features and buildings | palette | Terrain | not yet | yes | `place` |
-| Rub it out | palette, Eraser | Terrain | not yet | yes | `shape_terrain` |
 | Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
-| Fill many tiles at once | - | Edit > Fill Selected Tiles | not yet | partly | `shape_terrain` |
 | Copy an area | right click > Create Copy | right click | not yet | partly | `store` |
 | Take an area away | right click > Delete | right click | not yet | not yet | |
 | Turn all of it | Edit > Rotate Area | Edit > Rotate Area | not yet | not yet | |
@@ -152,6 +146,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
 | Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
+| Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | yes | yes | `ground.js: Ground`, `hands.js: brush`, `shape_terrain` |
+| Raise and lower it | palette | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
+| Roads, streams and walls | palette | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
+| Features and buildings | palette | Terrain | yes | yes | red where it has no room: `ground.js: fits`, `place` |
+| Rub it out | palette, Eraser | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
+| Fill many tiles at once | - | Edit > Fill Selected Tiles | yes | partly | with Shift: `ground.js: drag`, `shape_terrain` |
 | A new area | Wizards > Area Wizard, Ctrl+Alt+A | Wizards > Area | yes | yes | `newarea.js: newArea`, `desk.js: another`, `new_area` |
 | Make it larger or smaller | Edit > Resize Area | Edit > Resize Area | yes | yes | `settings: area/Basic`, `set_properties` |
 

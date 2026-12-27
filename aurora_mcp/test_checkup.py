@@ -77,6 +77,7 @@ class Checkup(unittest.TestCase):
                 ("hall.git", lambda stands: stands["Creature List"][0]["Equip_ItemList"].append(gff.Struct(2, EquippedRes=gff.ResRef("coat"))),
                  "what these have in hall is empty or only a name: GUARD"),
                 ("guard.utc", lambda guard: guard.update(FactionID=gff.Word(77)), "repute.fac has 5 factions, and these belong to another one: GUARD"),
+                ("guard.utc", lambda guard: guard.update(FactionID=gff.Word(0)), "the faction PC is for the players alone, and the game makes these their enemies: GUARD"),
                 ("talk.dlg", lambda talk: talk["StartingList"].clear(), "talk.dlg has no line to begin with"),
                 ("talk.dlg", lambda talk: talk["EntryList"][0]["RepliesList"][0].update(Index=gff.Dword(7)), "talk.dlg points to lines that aren't there: 7 of 1 in RepliesList"),
                 ("creaturepalcus.itp", lambda palette: palette["MAIN"].clear(), "the palette of creatures doesn't list guard"),
@@ -93,6 +94,13 @@ class Checkup(unittest.TestCase):
             self.assertEqual(put(25, 15), [])
             self.assertEqual(put(29, 19), ["these stand in hall where nobody can walk, and the toolset never saves such an area: GUARD_1"])
         self.assertEqual(put(29, 19), [])  # the tiles of this made-up game have no walk map, so nobody knows
+
+    def test_a_sound_with_two_channels_at_a_spot_is_said(self):
+        bell = lambda placed: lambda stands: stands.update(SoundList=gff.List([gff.Struct(6, Tag=gff.CExoString("BELL"), Positional=gff.Byte(placed), Sounds=gff.List([gff.Struct(0, Sound=gff.ResRef("bong"))]))]))
+        for channels, placed, said in ((1, 1, False), (2, 0, False), (2, 1, True)):
+            head = b"RIFF" + bytes(4) + b"WAVEfmt " + bytes((16, 0, 0, 0, 1, 0, channels, 0)) + bytes(12)
+            with mock.patch.object(checkup.gamesounds, "data_of", lambda name, haks=(): head):
+                self.assertEqual("only a sound with one channel comes from a spot, and these in hall have two: BELL (bong)" in self.with_other("hall.git", bell(placed)), said, (channels, placed))
 
     def test_two_on_one_spot_are_said(self):
         double = lambda stands: stands.update({"Creature List": gff.List([*stands["Creature List"], gff.Struct(4, **{**stands["Creature List"][0], "Tag": gff.CExoString("TOM")})])})

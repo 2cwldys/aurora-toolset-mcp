@@ -21,6 +21,7 @@ Here you say nothing, you click. This is what is there today:
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
 | Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
+| Shape the ground | *Ground* in the palette: choose water, trees, a hill, a road or a mill, and paint with the mouse |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
@@ -54,8 +55,7 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- paint the ground of an area with the mouse,
-- draw a trigger or an encounter. Those that are there can be moved, copied and changed,
+- draw a trigger or an encounter. Your agent lays both from your words, and those that are there can be moved, copied and changed,
 - make a blueprint out of one that is there. What is new comes from your own words,
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
@@ -76,6 +76,24 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Shape the ground
+
+A meadow is flat and empty at first. With seven strokes of the mouse it gets a pond, a stream, a road, a wood, a cliff and a windmill.
+
+<div align="center">
+<img src="../../docs/images/toolset_ground.webp" alt="A meadow of 8 by 8 tiles in the toolset: a wood in the northwest, a cliff in the northeast, a road across it, and a pond with a stream that runs to the south. A windmill with its barn is at the mouse, and the four tiles where it would stand are marked in gold. Thin lines show all tiles" width="100%">
+</div>
+
+1. **Open the palette** with P. *Ground* stands first, with what the tileset of this area has: its terrain, roads, streams and walls, heights, features and groups. Each has a small picture.
+2. **Paint.** Choose *Water*, press the left button and drag. With **Shift** it is all between where you began and where you are. As soon as you let go, it is there.
+3. **Raise a hill** with *Height*, and draw a road with *Road*. The road finds its own way between two tiles, and climbs where the tileset has a ramp.
+4. **Put up a building.** The windmill hangs at your mouse, <kbd>,</kbd> and <kbd>.</kbd> turn it by a quarter. The tiles below it are gold where it can stand, and red where it can't.
+5. **Rub it out** with *Take away*.
+
+It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
+
+Not every tileset can show everything: there can be no water under a house, for example. Then nothing is changed, you read why, and the tiles that are in the way are red for some seconds.
 
 ## In your own words
 

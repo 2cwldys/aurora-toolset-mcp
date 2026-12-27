@@ -9,6 +9,7 @@ accepted: after update 215, 2026-12-25, 6dded959: the first one
 accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 321, 2026-12-26, c9ab95d4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 02dee132: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 383, 2026-12-27, 008bd0b4: He was said to be gray, and his portrait showed a blond paladin. The small game of the tests has no gray beard, but a gray man
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles
@@ -33,7 +34,7 @@ said 2
     | #292f3b #2f3038 #292f3b #292f3b
     | #2c323e #2e323c #282d39 #282d39
 said 3
-  - Made 'Old Alaric', blueprint old_alaric: Human man, Wizard 9, True Neutral. Chosen or said: head 200; skin tan; hair gray; faction Commoner; portrait hu_m_09_; sound set Human, Male, Noble, Older. Wears: Blue Wizard's Robe, Morningstaff. It has a long beard, which made the new head 200.
+  - Made 'Old Alaric', blueprint old_alaric: Human man, Wizard 9, True Neutral. Chosen or said: head 200; skin tan; hair gray; faction Commoner; portrait hu_m_01_; sound set Human, Male, Noble, Older. Wears: Blue Wizard's Robe, Morningstaff. It has a long beard, which made the new head 200.
   - In study and saved, nothing more to do:
   - Old Alaric: read at the desk, (59.9, 20.0)
   - new item blue_wizards (Blue Wizard's Robe): Leather 1 and 2, Cloth 1 and 2: 10 (dark blue)
@@ -47,7 +48,7 @@ module
   morningstaff.uti: BaseItem 6, LocalizedName "Morningstaff", ModelPart1 11, ModelPart2 15, ModelPart3 15
     PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 5
   old_alaric.utc
-    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 6.00, Con 12, CurrentHitPoints 24, DecayTime 5000, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 24, Int 10, LawfulChaotic 50, MaxHitPoints 33, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
+    fields: Appearance_Head 200, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 6.00, Con 12, CurrentHitPoints 24, DecayTime 5000, Dex 12, FactionID 2, FirstName "Old Alaric", GoodEvil 50, HitPoints 24, Int 10, LawfulChaotic 50, MaxHitPoints 33, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 4, StartingPackage 2, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 2, ClassLevel 9

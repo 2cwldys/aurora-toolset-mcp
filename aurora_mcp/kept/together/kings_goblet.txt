@@ -9,6 +9,7 @@ accepted: after update 160, 2026-12-25, 324ed4c3: the first one
 accepted: after update 160, 2026-12-25, 85c6a466: a small thing beside somebody stands on the table before them, not on the floor beside the throne
 accepted: after update 230, 2026-12-25, 4ec95b2c: how large a thing is stands in words now, nothing else is different
 accepted: after update 287, 2026-12-26, 6adb50f7: its blueprint goes into the module itself now, where the toolset can open and change it
+accepted: after update 383, 2026-12-27, b62fa874: The king was said to have a white beard, and his portrait had a gray moustache. Now it has a white beard
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Castle Interior, 4 x 4 tiles
@@ -23,7 +24,7 @@ said 1
   - Players begin in Royal Hall at 6.7, 15.0, looking east
   - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": RichExit at (3.7, 15.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair white; faction Commoner; portrait hu_m_33_; sound set Human, Male, Noble, Older, Uncaring. Wears: Crimson Conjurer's Robe.
+  - Made 'King Aldric', blueprint king_aldric: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin fair; hair white; faction Commoner; portrait hu_m_17_; sound set Human, Male, Noble, Older, Uncaring. Wears: Crimson Conjurer's Robe.
   - In royalhall and saved, nothing more to do:
   - King Aldric: sit on the throne, (35.8, 15.0)
   - new item crimson (Crimson Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 97 (dark pink)
@@ -48,7 +49,7 @@ module
     fields: Appearance 1000, CurrentHP 15, DisarmDC 15, Faction 1, Fort 16, HP 15, Hardness 5, Interruptable 1, LocName "Goblet of Aldric", OpenLockDC 18, PaletteID 13, Static 1
     Trap: Detectable 1, Disarmable 1, OneShot 1
   king_aldric.utc
-    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 44, PerceptionRange 11, PortraitId 126, Race 6, SoundSetFile 160, Str 10, WalkRate 7, Wis 10
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 8, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 8, Disarmable 1, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 2, Int 8, Interruptable 1, LawfulChaotic 50, MaxHitPoints 3, PaletteID 44, PerceptionRange 11, PortraitId 109, Race 6, SoundSetFile 160, Str 10, WalkRate 7, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 16, Tattoo1 1, Tattoo2 1
     Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd

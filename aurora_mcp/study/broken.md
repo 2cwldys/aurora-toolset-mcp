@@ -24,6 +24,7 @@ Say so. You are told what is broken, how bad it is and what mending it costs, be
 | *The cellar is gone!* | It looks for the cellar in the earlier saves |
 | *The door in the hall leads nowhere.* | It says which door was meant, and where that one stood last |
 | *Did you break anything?* | An honest list, also of what was broken in your own module before |
+| *Check it with Moonglow, too.* | The same look, and what [another toolset](extras.md#let-moonglow-look-over-your-module) says to the same file |
 | *Mend all of it.* | Everything that is safe. What you have to decide is asked |
 | *Only the first two.* | Those two |
 | *No. Go back to how it was at 22:41.* | All of it goes back, and you are told what that undoes |
@@ -117,10 +118,30 @@ It comes back from an earlier save. If there is none but a guard of that kind st
 That is for you: put the file into the game's folder `hak`, or say where it can be downloaded. Only if nobody has it any more can the module stop asking for it, and what came from there is missing for good.
 </details>
 
+## A second opinion
+
+[Moonglow](https://github.com/jadzziaa/moonglow-toolset) is another toolset for the same modules, made by other people. It knows things that this check doesn't look for, and the other way round. If you have [fetched it](extras.md), it reads the same file each
+time, without a window, and its lines stand below the others:
+
+```text
+MOONGLOW, another toolset, has read the same file: 2 hints. A hint may be meant so. These have no number: mend them with the
+tool for that thing.
+  Hint: the sound Whispers: Sound al_pl_whispers.wav is stereo, which the game does not play from a positional sound (make it
+  mono, or the sound area-wide) (it stands at 15.06, 75.83 in oldcrypt)
+  Hint: whispers.uts: Sound al_pl_whispers.wav is stereo, which the game does not play from a positional sound (make it mono, or
+  the sound area-wide)
+```
+
+That is a real answer: a crypt that we had made whispered beside its tomb, and nobody would have heard it. Since then such a sound gets a [copy with one channel](../libraries/sounds/study/sounds.md).
+
+You need neither it nor the Aurora toolset. It is 63 MB, and it only comes if you start `tools\install_moonglow.cmd` yourself. A large module with large haks may take it some minutes. Then the answer says that it still reads, and the next look has the
+rest.
+
 ## When it goes wrong
 
 | What you see | What to do |
 |---|---|
+| *MOONGLOW ... was asked, too. Moonglow couldn't look at it* | The reason stands behind it. All else in the answer counts without it |
 | *Nothing was changed: with that, something else would be broken* | Mend the faults one by one, by their numbers. The one that is in the way shows itself |
 | *... has the file open, and would write over what is mended* | Close the module in that program first |
 | It finds nothing, and the game still stumbles | It reads files and can't play. Tell the agent what you saw and where you stood. A quest that can't go on is found by reading its scripts |
@@ -137,7 +158,9 @@ It was tried on modules that were broken on purpose, in some thirty ways. No men
 3. **`triage(mend="all")`** after their yes, or `triage(mend="1, 3")`. A number means the fault that was told under it, also if the file has changed since. Without a look before, nothing is mended.
 4. **"By its number alone"** stands where the user has to decide: ask about that one by itself.
 5. **A fault with another tool** is yours: `link_areas("hall", "HALL_DOOR", to_area="cellar", to_tag="STAIRS")`, `change_script(...)`, `set_properties(...)`. Then `save_module()` and `triage()` again.
-6. **Report what the last look says,** and not more. "Nothing that a look at its files can find" doesn't mean that the module plays well.
+6. **"Check it with Moonglow"** is `triage()` as well: it asks Moonglow by itself where it is installed. If it isn't, the answer offers it once. Never start its script yourself. Its hints may be meant so, or be the game's own: say which of them
+   matter.
+7. **Report what the last look says,** and not more. "Nothing that a look at its files can find" doesn't mean that the module plays well.
 
 A local model gets the tool as soon as the user says words such as *broken*, *won't open* or *leads nowhere*. The answer names each next call with its values, so a small model only has to copy it.
 

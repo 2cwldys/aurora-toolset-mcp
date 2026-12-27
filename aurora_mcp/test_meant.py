@@ -238,7 +238,8 @@ class Meant(unittest.TestCase):
         self.assertEqual((bytes(kind)[:3], int(root["NumWords"]), [len(root[name]) for name in ("StartingList", "EntryList", "ReplyList")]), (b"DLG", 8, [2, 3, 2]))
         lines[1]["replies"][0]["text"] = "Farewell."
         self.assertRegex(dialogs.differs(lines, dialogs.lines_in(data))[0], "Farewell.*'Yes.'")
-        self.assertEqual([dialogs.writable([dialogs.line_of(line)]) for line in ({"text": "Hi", "animation": "Greeting"}, {"text": "Hi", "animation": "Somersault"}, {"text": "Hi", "replies": [{"text": "x", "quest": "Q"}]})], [True, False, True])
+        self.assertEqual([dialogs.writable([dialogs.line_of(line)]) for line in ({"text": "Hi", "animation": "Greeting"}, {"text": "Hi", "animation": "Somersault"}, {"text": "Hi", "replies": [{"text": "x", "quest": "Q"}]},
+                                                                                            {"text": "Hi", "replies": [{"text": "x", "quest": "Q", "quest_entry": 2}]})], [True, False, False, True])  # a file has the number of an entry, or nothing
         gestures = [int(load_gff(dialogs.written([dialogs.line_of({"text": "Ha!", "animation": name})]))[0]["EntryList"][0]["Animation"]) for name in ("Talk Laughing", "laugh", "Victory 2", "No Animation", "Bow")]
         self.assertEqual(gestures, [41, 41, 45, 88, 35])
 

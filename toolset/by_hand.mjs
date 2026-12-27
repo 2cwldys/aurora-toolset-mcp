@@ -25,10 +25,10 @@ drive(async ({ call, run, now, shot }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await call('Page.navigate', { url });
-  await until("document.documentElement.dataset.ready");
+  await until("document.documentElement?.dataset.ready");
   out.modules = await run("return [...document.querySelectorAll('#first .rows b')].map((one) => one.firstChild.textContent)");
   await click("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard'))");
-  await until("document.documentElement.dataset.shown === 'area:hall'");
+  await until("document.documentElement?.dataset.shown === 'area:hall'");
   await calm();
   out.begins = { chosen: await chosen(), steps: await steps(), wide: await run("return document.documentElement.scrollWidth <= innerWidth") };
   await shot('by_hand_1');
@@ -67,7 +67,7 @@ drive(async ({ call, run, now, shot }) => {
   out.again = await chosen();
 
   await press('F9', { windowsVirtualKeyCode: 120 });
-  await until("document.documentElement.dataset.checked");
+  await until("document.documentElement?.dataset.checked");
   out.faults = await run("return [...$('faults').children].map((part) => [...part.children].map((one) => one.innerText.trim().replace(/\\s*\\n\\s*/g, ' | ')))");
   await click("[...document.querySelectorAll('#faults button')].find((one) => one.innerText.includes('is empty'))");
   out.led = await chosen();

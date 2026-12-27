@@ -480,15 +480,18 @@ class Figures(Tried):
         """All boots had the same picture, and an amulet was as wide as it is tall: only one file was looked for, and nobody asked how many squares it takes"""
         page = lambda color, *box, size=(64, 128): modelbox.tga((made := Image.new("RGBA", size), made.paste(color, box))[0])
         self.game |= {"iit_boots_b_003.tga": page((200, 0, 0, 255), 0, 40, 64, 64), "iit_boots_m_004.tga": page((0, 200, 0, 255), 0, 20, 64, 44), "iit_boots_t_005.tga": page((0, 0, 200, 255), 0, 0, 64, 24),
-                      "iit_boots.tga": page((9, 9, 9, 255), 0, 0, 64, 64), "iit_neck_007.tga": page((200, 200, 0, 255), 0, 0, 32, 64, size=(64, 64)), "iit_bag.tga": page((90, 60, 0, 255), 0, 0, 64, 64, size=(64, 64))}
+                      "iit_boots.tga": page((9, 9, 9, 255), 0, 0, 64, 64), "iit_neck_007.tga": page((200, 200, 0, 255), 0, 0, 32, 64, size=(64, 64)), "iit_bag.tga": page((90, 60, 0, 255), 0, 0, 64, 64, size=(64, 64)),
+                      "icloak_m_254.tga": page((120, 0, 0, 255), 0, 0, 64, 96)}
         items = {n: {"label": label, "ItemClass": kind, "ModelType": made, "InvSlotWidth": wide, "InvSlotHeight": high, "DefaultIcon": "iIT_Bag"} for n, (label, kind, made, wide, high) in enumerate(
-            (("boots", "it_boots", "2", "2", "2"), ("amulet", "it_neck", "0", "1", "2"), ("largebox", "it_box", "0", "2", "2")))}
+            (("boots", "it_boots", "2", "2", "2"), ("amulet", "it_neck", "0", "1", "2"), ("largebox", "it_box", "0", "2", "2"), ("cloak", "cloak", "1", "2", "3")))}
         self.enterContext(mock.patch.object(wardrobe, "base_items", lambda haks=(): items))
         thing = lambda kind, **parts: {"BaseItem": gff.Int(kind)} | {name: gff.Byte(n) for name, n in parts.items()}
         boots, amulet, bag = (doll.lying(one, self.on) for one in (thing(0, ModelPart1=3, ModelPart2=4, ModelPart3=5), thing(1, ModelPart1=7), thing(2, ModelPart1=9)))
         self.assertEqual((boots.size, [boots.getpixel((30, y))[:3] for y in (10, 22, 42, 60)]), ((64, 64), [(0, 0, 200), (0, 0, 200), (0, 200, 0), (200, 0, 0)]))  # the top lies over the rest
         self.assertEqual((amulet.size, bag.getpixel((5, 5))[:3]), ((32, 64), (90, 60, 0)))  # what has no picture of its own shows that of its kind
         self.assertIsNone(doll.lying({"BaseItem": gff.Int(77)}, self.on))
+        with mock.patch.object(self.on, "row", lambda table, row: {"ICON": "254"} if (table, row) == ("cloakmodel", 17) else {}, create=True):  # every cloak of an own shape was the same dark one in all lists
+            self.assertEqual(doll.lying(thing(3, ModelPart1=17), self.on).getpixel((30, 30))[:3], (120, 0, 0))
         card = self.stage().carried(thing(1, ModelPart1=7), "Amulet").thing
         self.assertEqual((card["wide"], card["high"], (self.folder / "pictures" / card["card"]).is_file()), (0.2, 0.4, True))
 
@@ -597,7 +600,7 @@ class Scenes(Tried):
         tileset.file, tileset.title = "ttest", "Test"
         are = {"Width": 2, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(2)])}
         drawn = lambda git, *given, **more: self.scene(on.area("yard", "Yard", are, git, tileset, *given, **more))
-        scene = drawn({"TriggerList": [1]})
+        scene = drawn({"TriggerList": [gff.Struct(1)]})
         later = [thing for thing in scene["things"] if thing.get("comes")]
         self.assertEqual([(thing["is"], thing["at"], thing["turn"], thing["looks"]) for thing in later], [(["coming", "goblin", ""], [2, 3, 0], 90, 90), (["coming", "goblin", ""], [4, 3, 0], 90, 90), (["coming", "king", ""], [3, 4, 0.5], -30, 330),
                                                                                                           (["coming", "goblin", ""], [15, 5, 0], 0, 0)])
@@ -606,10 +609,10 @@ class Scenes(Tried):
         self.assertEqual(scene["notes"], ["kraken, who would come: no creature has that name"])
         self.assertEqual(digests.on_page(scene), ["Yard: 4 who will come", "  Goblin, Ambush 1, at once: at 2.0 3.0, looks to 90°", "  Goblin, Ambush 1, at once: at 4.0 3.0, looks to 90°", "  Old King, Ambush 1, 20 seconds later: at 3.0 4.0, looks to 330°",
                                                   "  Goblin, Ambush 1, at once: at 15.0 5.0, looks to 0°", "  told there: kraken, who would come: no creature has that name"])
-        for other in (drawn({}), drawn({"TriggerList": [1]}, coming=False), drawn({"TriggerList": [1]}, (4, 5, 0, 90), 24)):
+        for other in (drawn({}), drawn({"TriggerList": [gff.Struct(1)]}, coming=False), drawn({"TriggerList": [gff.Struct(1)]}, (4, 5, 0, 90), 24)):
             self.assertEqual(([thing for thing in other.get("things", ()) if thing.get("comes")], "tags" in other, len(other["facts"])), ([], False, 2))
         coming[:] = [("goblin", n % 5, 5, 0, 0, "Ambush 1, at once") for n in range(scenes.CROWD + 6)] + [("king", 18, 5, 0, 0, "Ambush 1, 20 seconds later")]
-        scene = drawn({"TriggerList": [1]})  # one of the game's own areas would bring 288
+        scene = drawn({"TriggerList": [gff.Struct(1)]})  # one of the game's own areas would bring 288
         self.assertEqual((sum("comes" in thing for thing in scene["things"]), [words for *_, words in scene["tags"]]), (scenes.CROWD, [f"Ambush 1, at once: {scenes.CROWD + 6} × Goblin"]))
         self.assertEqual([words for _, words in scene["facts"][3:]], ["Ambush 1, 20 seconds later: Old King", "7 of them are not drawn"])
 

@@ -217,6 +217,10 @@ class Walk:
         number, turns = self.tiles[row * self.width + col]
         return stands(self.set.models.get(number, ""), self.haks, round(x - (col + 0.5) * TILE, 3), round(y - (row + 0.5) * TILE, 3), turns)
 
+    def stuck(self, x, y):
+        """Whether somebody there stands in a wall or a tree for certain. The toolset never saves such an area"""
+        return self.stands(x, y) is False and self.up(x, y, free=True) is None
+
     def up(self, x, y, free=False):
         """How high the ground is at a spot, in meters. None where the walk map has a hole, and outside. free: also None where nobody walks, for a rock or a wall
         may be higher there than the walk map says"""

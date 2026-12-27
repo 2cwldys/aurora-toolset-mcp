@@ -4,6 +4,7 @@ import re
 from typing import NamedTuple
 
 import naming
+import questlines
 
 Q = r"(?:\"([^\"]+)\"|“([^”“]+)[”“]|(?<!\w)['‘]((?:[^'’‘\n]|(?<=\w)['’](?=\w))+)['’](?!\w))"
 SAYS = {"asks": "asks", "says": "asks", "begins with": "asks", "waits": "waits", "reminds": "waits", "meanwhile": "waits", "thanks": "thanks", "later": "later", "afterwards": "later",
@@ -31,7 +32,7 @@ GATHER = re.compile(r"^(?:collect|gather|pick|harvest|hunt for)\s+(?P<what>.+)$"
 TALK = re.compile(r"^(?:(?:talk|speak)\s+(?:to|with)|visit|see|warn|question|meet|greet|find out from|carry a message to|bring a message to|bring word to|send word to)\s+(?P<to>.+)$", re.I)
 REACH = re.compile(r"^(?:(?:go|travel|walk|ride|get|find (?:the|a) way|climb)\s+(?:in)?to|explore|reach|scout(?: out)?|look at|look around in|enter|investigate|search|discover|find)\s+(?P<where>.+)$", re.I)
 LEAD = re.compile(r"^(?:escort|lead|guide|accompany|free|rescue|save|protect)\s+(?P<what>.+)$", re.I)
-PERSON = re.compile(r"\b(?:daughter|son|child(?:ren)?|wife|husband|brother|sister|father|mother|friend|boy|girl|prisoner|baby|kid|niece|nephew|uncle|aunt|cousin|apprentice|servant|dog|cat|horse|cow|sheep|goat|donkey|pony)s?\b", re.I)
+PERSON = re.compile(r"\b(?:daughter|son|child(?:ren)?|wife|husband|brother|sister|father|mother|friend|boy|girl|prisoner|baby|kid|niece|nephew|uncle|aunt|cousin|apprentice|servant|dog|cat|horse|cow|sheep|goat|donkey|pony)s?\b(?!['’])", re.I)  # her mother's ring is a ring
 HOME = re.compile(r"^(?P<what>.+?)(?:\s+(?:safely\s+)?(?:(?:back\s+)?home|back|out of there))?(?:\s+(?:safely\s+)?(?:back\s+)?to\s+(?P<to>.+))?$", re.I)
 AND_BACK = re.compile(r"[\s,]*\b(?:and|then)\s+(?:to\s+)?(?:bring|take|return|get|give|lead|carry)\s+(?:it|them|her|him|this|that|those)\b(?:\s+(?P<how>home|back))?(?:\s+to\s+(?P<to>[\w' -]+))?", re.I)
 PRONOUN = re.compile(r"(?:him|her|them|it|me|himself|herself|themselves)(?:\s+again)?", re.I)
@@ -62,6 +63,8 @@ class Quest(NamedTuple):
     level: int = 0
     says: dict = {}  # noqa: RUF012  never changed. {"asks", "waits", "thanks", "later", "10", "20", "30": the user's own words}
     free: bool = False  # the user said that nobody gets anything for it
+    spot: str = ""      # a thing or somebody in that area: "at the well", "from the bandits"
+    held: bool = False  # "from": the spot is who has it, and may still have to be made
 
 
 def capital(words):
@@ -162,7 +165,7 @@ def read(what, places=(), somebody=lambda words: False):
     if "los" in verb or "miss" in verb or "look" in verb or "search" in verb or "seek" in verb:
         goal, those = "fetch", {"what": rest}
     those = {name: value or "" for name, value in those.items()}
-    thing, where, to = those.get("what", ""), those.get("where", ""), those.get("to", "")
+    thing, where, to, spot = those.get("what", ""), those.get("where", ""), those.get("to", ""), ""
     if goal == "" and rest:
         thing = re.sub(r"\s+back$", "", rest, flags=re.I)
         goal = "gather" if number(thing)[0] != 1 else "fetch"
@@ -176,6 +179,10 @@ def read(what, places=(), somebody=lambda words: False):
         if goal == "lead" and not back and (hit := HOME.match(thing)) and hit["to"] and any(same(hit["to"], one) for one in places):
             thing, to = hit["what"], next(one for one in places if same(hit["to"], one))
         thing, where = placed(thing, places)
+        if goal in ("fetch", "gather", "kill") and not any(same(where, one) for one in places):
+            spot, where = where, ""
+        elif goal in ("fetch", "gather", "kill"):  # "at the well in Salt Harbor"
+            thing, spot = placed(thing, ())
         if goal in ("carry", "lead", "fetch"):
             if hit := HOME.match(thing):
                 thing, to = hit["what"], hit["to"] or to
@@ -193,11 +200,17 @@ def read(what, places=(), somebody=lambda words: False):
     if not giver and to and goal in ("fetch", "gather", "home") and not PRONOUN.fullmatch(to):
         giver, to = to, ""
     to = "" if PRONOUN.fullmatch(to) or same(to, giver) else to
+    if goal in ("fetch", "gather"):
+        thing = re.sub(r"\s+back$", "", thing, flags=re.I)  # "wants the amulet back from the bandits"
+        if number(thing)[0] == 1:
+            goal = "fetch"
     many, name = number(thing) if thing else (1, "")
     whose = OWN.match(thing)
     if whose and giver and goal in ("fetch", "bring") and not whose[0].lower().startswith(("my", "our")):
         name = f"{bare(giver).split(':')[0].split(',')[0]}'s {name}"
-    return Quest(title, giver, goal, name, many, where.strip(" ,."), to.strip(" ,."), gold, xp, gives, after.strip(), level, says, free)
+    spot = spot.strip(" ,.")
+    held = goal in ("fetch", "gather") and bool(spot) and not questlines.is_place(spot) and bool(re.search(rf"\bfrom\s+(?:the\s+|some\s+|an?\s+)?{re.escape(spot)}", text, re.I))
+    return Quest(title, giver, goal, name, many, where.strip(" ,."), to.strip(" ,."), gold, xp, gives, after.strip(), level, says, free, spot, held)
 
 
 def same(a, b):

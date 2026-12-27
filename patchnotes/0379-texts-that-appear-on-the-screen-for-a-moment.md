@@ -31,3 +31,4 @@ The small things that make a place feel alive no longer take a script: a title w
 - The page and the guide on screen texts say what comes out: name the thing, and say for whom in full
 - Texts on the screen: for everybody, in the middle, "it", every time, and the answer names the color
 - "A crypt with a chest. When somebody opens it" means the chest, and guide and page say how it is now
+- The library for texts on the screen says that it uses "levels", so that one is opened first

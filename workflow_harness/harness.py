@@ -106,6 +106,7 @@ def checks(folder, base="origin/main"):
     out += [Check(name, github("windows", file, *some), folder, ("windows",) if file == LONG else what_changed.run_by(workflow(folder), file), github("here", file)) for file in PARTS for name, some in in_parts(folder, file)]
     out += [Check(f"{name} as on Linux", github("linux", LONG, *some), folder, ("wine",)) for name, some in in_parts(folder, LONG)]
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file not in PARTS]
+    out += [Check(f"{file} with a plain Python", github("plain", file), folder, what_changed.run_by(workflow(folder), file)) for file in re.findall(r"(?m)^ *(?:run: *)?python3 (\w+/test_\w+\.py)", workflow(folder))]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
@@ -232,6 +233,9 @@ def patience():
     return MOST * (4 if 0 < turns.limited() <= LITTLE else 1)
 
 
+took = {}  # {name of a check: seconds} of all that run_all() has seen to its end
+
+
 def run_all(every, most, say=print, longest=0, ended=None):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
     that wait until no game runs])"""
@@ -257,7 +261,8 @@ def run_all(every, most, say=print, longest=0, ended=None):
                 text = path.read_text("utf-8", "replace") + (f"\ntimed out after {longest} seconds" if late else "")
                 if process.returncode:
                     bad.append((one, text))
-                say(f"  {'RED  ' if process.returncode else 'green'} {time.time() - began:3.0f} s  {one.name}")
+                took[one.name] = round(time.time() - began)
+                say(f"  {'RED  ' if process.returncode else 'green'} {took[one.name]:3} s  {one.name}")
                 left = re.findall(r"^left out: .+ isn't here.*", text, re.M)
                 if need := one.again and re.search(r"^needs the game: (.+)", text, re.M):
                     if os.environ.get("NWN_ROOT"):  # find_game.py says so
@@ -380,6 +385,9 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     if not here and not only_owed:  # and one that is red now isn't green any more, whatever an earlier look said
         old = [one for one in greens_known() if one != commit]
         greens().write_text("\n".join([*old[-200:], *([commit] if good else [])]) + "\n", "utf-8")
+    import all_tests  # not at the top: it begins with this file
+    for line in all_tests.uneven(took):
+        say(f"\n{line}")
     say(f"\n=> {'GREEN: nothing here speaks against a push' if good else 'RED: mend this first, GitHub would say the same'} ({time.time() - began:.0f} s)")
     return good
 

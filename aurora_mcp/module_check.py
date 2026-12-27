@@ -126,9 +126,10 @@ def keeps_in(script, event):
     return found if isinstance(found, str) else found.get(event, "")
 
 
-def scripts_of(entry, event):
-    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work"""
-    out, had, name = [], variables_of(entry), str(entry.get(event) or "").lower()
+def scripts_of(entry, event, keeps=None):
+    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work. keeps: who has the variables, if that isn't entry: an area has its
+    scripts in one file and its variables in the other"""
+    out, had, name = [], variables_of(entry if keeps is None else keeps), str(entry.get(event) or "").lower()
     while name and name not in out:
         out.append(name)
         name = str(had.get(keeps_in(name, event)) or "").lower()
@@ -142,6 +143,29 @@ def set_script(entry, event, script):
         with_variables(entry, {keeps_in(front[-1], event): script})
     elif not front:
         entry[event] = gff.ResRef(script)
+
+
+def in_front(entry, event, script, keeps=None):
+    """Puts a script that runs another first (CHAINS) in front of what runs with an event -> whether it is new there. Where it is in the row already it stays: in front of one that runs it, both would call each other for ever"""
+    if script in (row := scripts_of(entry, event, keeps)):
+        return False
+    if not (name := keeps_in(script, event)):
+        raise ValueError(f"{script} keeps no other script at {event}: its library has to say in module_check.CHAINS in which variable it does. What stood there before would be lost.")
+    with_variables(entry if keeps is None else keeps, {name: row[0] if row else None})
+    entry[event] = gff.ResRef(script)
+    return True
+
+
+def taken_out(entry, event, script, keeps=None):
+    """Takes such a script out of an event, wherever in the row it stands: what it ran is run by the one in front of it now -> whether it was there"""
+    if script not in (row := scripts_of(entry, event, keeps)):
+        return False
+    at = row.index(script)
+    behind = row[at + 1] if at + 1 < len(row) else ""
+    with_variables(entry if keeps is None else keeps, {keeps_in(script, event): None} | ({keeps_in(row[at - 1], event): behind or None} if at else {}))
+    if not at:
+        entry[event] = gff.ResRef(behind)
+    return True
 
 
 def objects_in(git_data):
