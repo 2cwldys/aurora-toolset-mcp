@@ -973,6 +973,27 @@ class Tests(WithToolset):
         self.assertIn("12 triangles of 24 showed the back", done[0])
         self.assertEqual([round(self.outward([p])) for p in out], [0, 1])
 
+    def test_what_shines_on_something_held_is_light(self):
+        """The runes of a hammer lay on it as a second picture that was clear between them. In the toolset the front of the hammer was black there: what somebody holds has no clear spots"""
+        page = Image.new("RGBA", (32, 32), (255, 90, 20, 0))  # clear, and yet it has a color
+        page.paste((255, 90, 20, 255), (8, 8, 24, 24))
+        files = gamepictures.glow(page)
+        back = gamepictures.read_picture(files["dds"], ".dds")
+        self.assertEqual((back.getchannel("A").getextrema(), back.getpixel((2, 2))[:3]), ((255, 255), (0, 0, 0)))  # black adds nothing, and nothing is left that could be taken for a mirror
+        self.assertTrue(all(abs(a - b) < 12 for a, b in zip(back.getpixel((16, 16)), (255, 90, 20))), back.getpixel((16, 16)))
+        self.assertEqual([gamepictures.is_light(note) for note in (files["txi"], b"Blending\tAdditive\nmipmap 0", b"blending punchthrough", b"", None)], [True, True, False, False, False])
+        clear = gamepictures.see_through(back)  # for our own pictures of it
+        self.assertEqual([clear.getpixel(spot)[3] for spot in ((2, 2), (16, 16))], [0, 255])
+
+        def part(picture, shines):
+            return glb.Part(glb.Material("x", (1, 1, 1, 1), picture, shines), [(0, 0, 0), (1, 0, 0), (0, 0, 1)], [(0, -1, 0)] * 3, [(0, 0), (1, 0), (0, 1)], [(0, 1, 2)])
+        both = [part(Image.new("RGBA", (32, 32), (60, 60, 60, 255)), False), part(page, True)]
+        for held, names in ((True, ["hammer.dds", "hammer_1.dds", "hammer_1.txi"]), (False, ["hammer.dds", "hammer_1.dds"])):  # what stands somewhere may have clear spots
+            called, files = modelbox.pictures(both, "hammer", held)
+            self.assertEqual((called, sorted(files)), (["hammer", "hammer_1"], names))
+            self.assertEqual(gamepictures.read_picture(files["hammer_1.dds"], ".dds").getchannel("A").getextrema()[0], 255 if held else 0)
+        self.assertEqual(sorted(modelbox.pictures(both[:1], "hammer", True)[1]), ["hammer.dds"])
+
     def test_the_pictures_of_a_model_are_repaired(self):
         boards = Image.new("RGB", (64, 64), "#7a5a3a")
         pen = ImageDraw.Draw(boards)

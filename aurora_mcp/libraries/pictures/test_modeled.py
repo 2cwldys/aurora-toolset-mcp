@@ -12,6 +12,7 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 from PIL import ImageChops, ImageDraw, ImageStat  # noqa: E402
 
 import allowed  # noqa: E402
+import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
@@ -95,6 +96,8 @@ class Modeled(unittest.TestCase):
         fields = module_check.load_gff(own["runeblade.uti"])[0]
         self.assertEqual((fields["BaseItem"], [fields[f"ModelPart{n}"] for n in (1, 2, 3)]), (1, [31, 31, 31]))  # a longsword of the game, with its damage, in a shape of its own
         self.assertEqual({name for name in files if name.endswith(".mdl")}, {f"wswls_{part}_031.mdl" for part in "bmt"})
+        light = gamepictures.read_picture(files["runeblade_1.dds"], ".dds")
+        self.assertEqual((gamepictures.is_light(files["runeblade_1.txi"]), light.getchannel("A").getextrema(), light.getpixel((0, 0))[:3]), (True, (255, 255), (0, 0, 0)))  # with clear spots it was black between the runes
 
     def test_the_page_shows_its_picture_beside_it(self):
         """Nobody has to believe that they are alike"""
