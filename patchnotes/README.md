@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 384 | 2026-12-27 | [The badge "security scan": nothing private in anything that was ever published](0384-the-badge-security-scan-nothing-private-in-anythin.md) |
 | 383 | 2026-12-27 | [Say what you want in the toolset, and make a new area](0383-say-what-you-want-in-the-toolset-and-make-a-new-ar.md) |
 | 382 | 2026-12-27 | [Four pages on equipment](0382-four-pages-on-equipment.md) |
 | 381 | 2026-12-27 | [Who has a name in your sentence keeps it](0381-who-has-a-name-in-your-sentence-keeps-it.md) |
