@@ -141,7 +141,8 @@ class Teller:
         if not entries:
             return []
         if name == "VarTable":
-            return [line(name, sorted(f"{one.get('Name')} {self.value(one.get('Value', '')) or '0'}" for one in entries))]
+            entries = [one for one in entries if not str(one.get("Value", "")).startswith(footprint.SIGN.decode())]  # the module names in there which version made it, and when: no part of what was wished for
+            return [line(name, sorted(f"{one.get('Name')} {self.value(one.get('Value', '')) or '0'}" for one in entries))] if entries else []
         if all(len(one) == 1 and not isinstance(next(iter(one.values())), (dict, list)) for one in entries):
             values = [self.value(next(iter(one.values()))) for one in entries]
             return [line(name, [f"{n} is {value}" for n, value in enumerate(values) if value] if name in BY_PLACE else [value or "0" for value in values])]
