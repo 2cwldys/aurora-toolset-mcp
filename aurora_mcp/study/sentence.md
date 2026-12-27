@@ -47,6 +47,7 @@ A new tool of a library gets this whole way by itself, if it says how it is show
 |---|---|---|
 | "has not said yes to it" | `make_it` was called before your yes | Say yes on the page or in the chat |
 | "Not used: ..." in an answer | No library knew these words | Say it another way, or ask for that part by itself |
+| "The game has no pitchfork. The nearest in the palette: Trident." | Some things people often ask for are not in the game: farm tools, hats as things, silk one can see, a lion on a shield, a cat | Take the nearest one, or have it modeled. The answer names the tool for that |
 | A step is left out after the yes | It failed twice in the toolset | Ask for that part again, by itself |
 | It looks right on the page and different in the game | The page draws the game's models itself, and can't do all that the game does | Look in the game, and report what differs |
 

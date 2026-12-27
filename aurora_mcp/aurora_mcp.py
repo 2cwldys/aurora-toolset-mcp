@@ -37,6 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability, TextContent
 import find_game  # must come before nwn.environ is used
+import filelist
 import filenames
 import shelf
 import skeletons
@@ -47,6 +48,7 @@ import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
 import asking
+import barelooks
 import brief
 import browser
 import catalog
@@ -61,10 +63,12 @@ import demands
 import dialogs
 import drafts
 import editors
+import everywhere
 import gameplay
 import guests
 import hakbox
 import handover
+import hearing
 import held
 import flags
 import following
@@ -78,12 +82,14 @@ import meant
 import modelbox
 import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
+import nearest
 import naming
 import newmodule
 import nextdoor
 import offers
 import oldnames
 import online
+import ownsets
 import owntext
 import ownscripts
 import paintbox
@@ -770,6 +776,19 @@ def beside_all(own, given, permission, call):
     return [*answer, said] if said and isinstance(answer, list) else f"{answer}{said}" if said else answer
 
 
+def with_the_nearest(answer, given):
+    """An answer that lost words, and behind it what the game has nothing of and what comes nearest, see nearest.py"""
+    said = answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, list) else ""
+    lost = [*itertools.chain(*lost_in(said)), *nearest.unused_in(said)] if re.search(r"Not used|Not understood|did not use|No shape is known", said) else []
+
+    def names():
+        with contextlib.suppress(Exception):  # without a module nobody knows them, and then all are named
+            own, haks = own_files(), tuple(module_haks())
+            return {row["path"][-1].lower() for kind in ("item", "creature") for row in palette.rows(kind, own, haks)}
+    more = [line for line in nearest.told(lost, json.dumps(given, default=str, ensure_ascii=False), names) if line not in said] if lost else []
+    return answer if not more else [*answer, "\n".join(more)] if isinstance(answer, list) else "\n".join([answer, *more])
+
+
 CODE = {"code", "changes", "scripts"}  # what is written into a script as it is: colors in its texts are found there, see colortext.in_script
 
 
@@ -794,6 +813,7 @@ def tool(fn, library=None):
     def run(*args, permission=None, word=None, call=None, **kwargs):
         global fast_until, calling, vouched, doing, at_work
         given, in_color = colortext.named({name: value if name in CODE else colortext.within(value) for name, value in {**dict(zip(names, args)), **kwargs}.items()})
+        given |= {key: filenames.as_one(given[key]) for key in ("who", "what") if isinstance(given.get(key), str) and ".glb" in given[key]}
         at_work = time.monotonic()
         went_on(fn.__name__)
         if own and own.beside:
@@ -870,7 +890,7 @@ def tool(fn, library=None):
                         hold.begin(doing)
                     if hold.on and fn.__name__ != "resume":  # no fault of anybody, and nothing to try again
                         raise ToolError(f"{why_not(err)}\n{hold.refusal()}") from err
-                raise ToolError(why_not(err) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
+                raise ToolError(with_the_nearest(why_not(err), given) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
@@ -900,7 +920,7 @@ def tool(fn, library=None):
                 said += f"\n{hold.refusal()}" if hold.on else ""  # they pressed it while this was done, and it came to its end
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
-            return color_in_words(answer)
+            return color_in_words(with_the_nearest(answer, given))
     along = {"call": Context}  # what the server itself gives along, never the model
     if names:
         along["permission"] = asks_first(fn)
@@ -1730,8 +1750,8 @@ def jobs():
 @tool
 def place(area: str, things: list[Thing]):
     """Puts things into an area and checks them. kind "building" (the default) is any feature or group of the
-    tileset: x and y are TILES from the southwest, turns: quarters counterclockwise. All others, from the palette: METERS (a tile is 10 m), or next_to names
-    something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway.
+    tileset: x and y are TILES from the southwest, turns: quarters counterclockwise. Others, of the palette: METERS (a tile is 10 m), or next_to names
+    something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway. "look:12": a hak's look.
 
     A trigger is a piece of ground: whoever walks in sets off its script (set_properties, OnEnter) or comes to another area (link_areas). what: any name for it. size: meters from west to east and from
     south to north, around x and y or next_to. Another shape: corners [[x, y], ...] instead. {"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}
@@ -1741,7 +1761,8 @@ def place(area: str, things: list[Thing]):
     things, wheres, said = where_said(work, area, things)
     if not things:
         raise ToolError(" ".join(said).replace("NOT PLACED", "Nothing was placed", 1))
-    text = work.place(area, things) + said
+    things, looks = work.with_looks(area, things)
+    text = work.place(area, things) + said + looks
     wishes = [(thing, wheres.get(id(thing)) or whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
     if not wishes:
         return shown("\n".join(text))
@@ -1809,7 +1830,7 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
 @tool
 def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
     """Every tile and turn where a feature or building of the tileset fits the saved ground: free, inside, right terrain and height, matching
-    roads. Use it for cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
+    roads. For cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
     work = jobs()
     land = work.land(work.area(area))
     entry = work.building(land, what)
@@ -1820,18 +1841,19 @@ def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
 @tool
 def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"],
                     contains: str) -> str:
-    """Names in the palette that contain a word, at once: with folder, blueprint name and, for creatures, challenge rating (CR,
+    """Names in the palette that contain a word: with folder, blueprint name and, for creatures, challenge rating (CR,
     their strength). For place: what = the name, or the blueprint name if several have the same name."""
     rows = jobs().blueprints(kind)
     found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
     other = guests.whose(module_haks(), own_files(), contains, [ENDINGS[kind]], part=True).strip() if its_module() else ""
-    return "\n".join(filter(None, [listed(found, 80), other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
+    looks = [r for r in barelooks.rows(kind, own_files(), module_haks()) if contains.lower() in " > ".join(r["path"][1:]).lower() and r["path"][-1] not in other] if its_module() else []  # what other brings has its tag and its settings, too
+    return "\n".join(filter(None, [listed(found, 80), listed(looks, 80) and f"Without a blueprint, place makes it. what = \"look:NUMBER\":\n{listed(looks, 80)}", other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
         "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
 
 
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change settings: finds each one on its tab, fills it in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
+    """QUICKEST way to change settings: finds them, fills them in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
     > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
     label changes nothing and lists all labels. Placed objects are also moved, turned and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
@@ -1846,9 +1868,12 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
     A trigger or an encounter: {"Corners": "10, 10; 20, 10; 10, 16"} draws its outline anew, {"Spawns": "30, 30; 12, 32"} says where the creatures of an encounter appear.
     A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
+    A word in the whole module, scripts too: "everywhere", {"Old Mill": "New Mill"}. look_up(where="module") finds it.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
+    if what.strip().lower() == "everywhere" and not wears and what.strip().lower() not in jobs().drv.areas():
+        return shown("\n".join(renamed(values)))
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
         values, wears = meant.worn(values, wears)
     wears, forged, pictures = armed(wears, who=(what.rpartition(">")[2].strip(), lambda: jobs().fields_of(what)))
@@ -1856,6 +1881,27 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     done = with_talks(lambda: work.properties(what, values or {}, wears))
     done = done if any(len(part) > 200 for part in done) else ["Set and saved: " + ", ".join(done)]
     return shown("\n".join([*done, *work.notes, *forged])) + pictures
+
+
+def renamed(values):
+    """Other words in all of the module, {old: new} -> [what to say]. The scripts are compiled anew, and one that does not compile with them is named"""
+    work, said = jobs(), []
+    for old, new in values.items():
+        try:
+            trees, scripts, many = everywhere.replaced(now().check.files(), str(old), str(new))
+        except ValueError as err:
+            raise ToolError(str(err)) from err
+        if not many:
+            raise ToolError("\n".join([*said, f"{old!r} stands nowhere in the module as a whole word, written like that. Nothing was changed."]))
+        if trees:
+            work.while_closed(trees)
+        failed = scripts_made(scripts) if scripts else []
+        said.append(f"{old!r} is {new!r} now in {many} places: {', '.join([*sorted(trees), *(f'{one}.nss' for one in sorted(scripts))])}")
+        said += failed
+        if others := everywhere.left(now().check.files(), str(old)):
+            said.append(f"LOOK: in {others} texts it stands otherwise written or as a part of a longer word. Those stay as they were: look_up({str(old)!r}, where=\"module\")")
+    work.saved()
+    return said
 
 
 def sounds_of(values, kind):
@@ -1884,7 +1930,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
-    copy_of any blueprint, also a standard one. name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    copy_of any blueprint, also a standard one, or somebody placed, as they are: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -1895,6 +1941,12 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}.
     Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}.
     {"Remove": true} takes the blueprint away. What was made after it stays where it stands."""
+    if copy_of and ">" in copy_of:  # "Tavern > ADA": somebody who stands there
+        kind, name, told = pieces.blueprint_from(jobs(), name, copy_of)
+        if not any((values, effects, remove_effects, wears)):
+            return shown(told)
+        done = edit_blueprint(name, kind, values, None, effects, remove_effects, wears)
+        return [f"{told}\n{done[0]}", *done[1:]] if isinstance(done, list) else f"{told}\n{done}"
     if copy_of:
         kind = kind or jobs().called("", copy_of, copy=True)[0]
         name, values = titled_copy(kind, name, values)
@@ -2064,6 +2116,9 @@ STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x"
 ALONE = {"do_steps", "make_it", "fast_mode", "mobile_mode", "open_module", "close_toolset"}  # what comes after these depends on their answer
 
 
+BY_HAND = 300  # how many things somebody can move at once in the window of our own toolset, see toolset/page/many.js
+
+
 @tool
 def do_steps(steps: list[dict[str, Any]]):
     """Several steps at once. Stops at a failure or a word of the user. Whole tools, in fast mode made in one go: [{"tool":"new_area","name":"Inn"},{"tool":"make_person",...}].
@@ -2072,8 +2127,9 @@ def do_steps(steps: list[dict[str, Any]]):
 
     At the normal pace whole tools are shown first, each as a step of one preview. Not as a step: make_it, open_module, close_toolset, fast_mode, mobile_mode, do_steps and helpers, for what follows depends on
     their answer."""
-    if not 1 <= len(steps) <= 40:
-        raise ToolError("Give 1 to 40 steps")
+    most = BY_HAND if themselves else 40
+    if not 1 <= len(steps) <= most:
+        raise ToolError(f"Give 1 to {most} steps")
     for number, step in enumerate(steps, 1):
         if "tool" in step:
             name = str(step["tool"])
@@ -2344,12 +2400,12 @@ def from_the_web(question, search):
 
 
 @tool
-def look_up(question: str, where: Literal[("all", *reference.PLACES)] = "all", web: bool = False) -> str:
-    """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once, and answers with the few lines that matter.
+def look_up(question: str, where: Literal[("all", "module", *reference.PLACES)] = "all", web: bool = False) -> str:
+    """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once: the few lines that matter.
     If nothing fits, the user is asked for the web; web=true asks at once.
     where: only there, each line with that text, such as "nw_it_torch001"; functions also by plain words.
 
-    {places}. read_script then shows a script."""
+    module: every text and script of it. {places}. read_script then shows a script."""
     global no_web
     if where != "all":
         return searched(question, where)
@@ -2416,6 +2472,11 @@ def known_about(tool, text):
 
 def searched(text, where):
     """Every line of the scripts or tables of one place with that text"""
+    if where == "module":
+        try:
+            return everywhere.told(now().check.files(), text) or f"Nothing in the module contains {text!r}"
+        except ValueError as err:
+            raise ToolError(str(err)) from err
     haks = module_haks()
     try:
         if answer := reference.PLACES[where].answer:  # a library's own search
@@ -2514,6 +2575,8 @@ def scripts_made(scripts, at_once=8):
     """The same for several scripts {name: code}, without closing the editor each time -> [what went wrong]"""
     if isinstance(session, rehearsal.OnStage):  # only the toolset compiles, so an error in one is told after the yes
         session.check.kept |= {f"{name}.nss": colortext.script_file(code.replace("\r\n", "\n").replace("\n", "\r\n")) for name, code in scripts.items()}
+        for name in scripts:  # what was compiled before says something else, and with it the script would count as ready
+            session.check.kept.pop(f"{name}.ncs", None)
         return []
     failed, names, desk = [], list(scripts), background()
     for k in range(0, len(names), at_once):
@@ -3087,10 +3150,15 @@ def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
 
 # ---- saving and checking ----------------------------------------------
 @tool
-def save_module():
-    """Save the module and wait until the module file on disk really changes. Lists what the save
-    changed."""
+def save_module(name: str = ""):
+    """Save, and wait until the file really changes. Lists what the save changed. name: as a new module, too."""
     passed, why = now().save()
+    if passed and name:
+        try:
+            twin = filelist.under(name, now().module)
+        except (ValueError, OSError) as err:
+            raise ToolError(f"{str(err).rstrip('.')}. {now().module.name} itself is saved.") from None
+        why += f"\nAll of it is in {twin.name}, too. You still work in {now().module.name}: open_module(\"{twin.stem}\") goes on in the new one."
     left_out = f"\nPreview {one.number} is only shown so far, nothing of it is in the module. Ask the user whether you shall make it." if (one := open_wish()) else ""
     return shown(("SAVED: " if passed else "NOT SAVED: ") + why + left_out)
 
@@ -3106,7 +3174,7 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. An area's name: what stands
-    there, with positions in meters. Somebody's name: what they wear, place by place. A resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
+    there, with positions in meters. Somebody's name: what they wear, place by place. A resource such as 'guard.utc' or 'area001.are': its contents. Scripts:
     read_script."""
     check = now().check
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
@@ -3116,21 +3184,20 @@ def inspect_module(name: str | None = None) -> str:
 
 @tool
 def read_fields(resource: str, path: str | None = None) -> str:
-    """Read a saved resource's fields: 'module.ifo' (module settings), 'guard.utc' (creature), 'area001.git' (placed
-    objects). path digs deeper, such as 'Creature List/0/Tag'."""
+    """Read a saved resource's fields: 'module.ifo' (settings), 'guard.utc' (creature), 'area001.git' (placed objects). path digs deeper: 'Creature List/0/Tag'."""
     text = json.dumps(now().check.fields(resource, path))
     return text if len(text) <= 15000 else text[:15000] + " ...(cut: use path to read a smaller part)"
 
 
 @tool
 def verify_field(resource: str, path: str, expected: str) -> str:
-    """Check one saved value, such as ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
+    """Check a saved value: ('module.ifo', 'Mod_OnModLoad', 'my_load')."""
     return checked(now().check.verify_field(resource, path, expected))
 
 
 @tool
 def verify_script(name: str) -> str:
-    """Check that the saved module holds this script as last entered, and that it compiled."""
+    """Check that the module holds this script as last entered, and that it compiled."""
     drv, script = now(), name.lower().removesuffix(".nss")
     return checked(drv.check.verify_script(name, drv.codes.get(script))) + played_here(script)
 
@@ -3238,7 +3305,11 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
 
     look "Chapter1 > lever door": only in that one; without words: what is in the store. "NUMBER:60" goes on at line 60. keep: a copy, too, for a file that will go away.
     take: areas, people, things or scripts, also several, "Chapter1 > Old Mill, Bob", or a NUMBER. A wish goes on with them. What is there already is only named; keep: once more, as a second one.
-    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user."""
+    Only an index is kept, in workspace/store: clear never touches the files themselves. What others made stays theirs: name the source to the user.
+    SETS, to place several things again as they stand: give "camp = Old Mill > TENT, FIRE, GUARD at 30, 41", then take "camp at Harbor 30, 20, facing 90" as often as you like, in any module. facing turns
+    all of it, 0 is how it stood. look "sets" lists them, clear "set camp" takes one away."""
+    if (said := of_sets(do, what)) is not None:
+        return said
     if do == "give":
         return storage.give(what, own_files(), module_haks())
     if do == "take":
@@ -3248,6 +3319,39 @@ def store(do: Literal["look", "add", "clear", "take", "give"], what: str = "", k
             raise ToolError(f"NOTHING WAS TAKEN YET. Ask the user: {rights.asks}")  # make_it notes their yes
         return taken_over(plan, said)
     return storage.add(what, keep) if do == "add" else storage.clear(what) if do == "clear" else storage.look(what)
+
+
+SET_AT = re.compile(r"(.+?)\s+at\s+(.+?)[\s,]+(-?[\d.]+)\s*,\s*(-?[\d.]+)(?:\s*,?\s*facing\s+(-?[\d.]+))?\s*", re.I)
+
+
+def a_set(what):
+    """The parts of "camp at Harbor 30, 20, facing 90" if a set of the user's own is called so, or None"""
+    asked = SET_AT.fullmatch(" ".join(str(what).split()))
+    return asked if asked and ownsets.file_of(asked[1]) in [row[0] for row in ownsets.listed()] else None
+
+
+def of_sets(do, what):
+    """What the store does with sets of the user's own, see ownsets.py, or None if this is about something else"""
+    word = " ".join(what.split())
+    if do == "look" and word.lower() in ("sets", "my sets", "set"):
+        return "\n".join(f"{title}: {holds}" for _, title, holds, _ in ownsets.listed()) or "No set was kept yet. store(\"give\", \"camp = Old Mill > TENT, FIRE\") keeps one."
+    if do == "clear" and word.lower().startswith("set "):
+        return ownsets.drop(word[4:])
+    if do == "give" and (asked := re.fullmatch(r"([^=>]+?)\s*=\s*([^>]+?)\s*>\s*(.+)", word)):
+        name, area, those = asked.groups()
+        work = jobs()
+        area = work.area(area)
+        files = own_files()
+        root, picked = load_gff(files[f"{area}.git"])[0], []
+        for one in re.split(r"\s*;\s*|\s*,\s*(?![\d-])", those):  # a comma between two numbers belongs to a place
+            _, row, entry = work.one_of(area, one)
+            counted = re.fullmatch(r"\w+/(\d+)", one)
+            picked.append((row, int(counted[1]) if counted else next(n for n, other in enumerate(root[row]) if other == entry and (row, n) not in picked)))
+        return f"{ownsets.keep(name, area, picked, files, module_haks())}. store(\"take\", \"{name} at {area} 30, 20\") places it, here and in every other module."
+    if do == "take" and (asked := a_set(word)):
+        area = jobs().area(asked[2])
+        return taken_over(*ownsets.put(asked[1], area, float(asked[3]), float(asked[4]), float(asked[5] or 0), own_files(), module_haks()))
+    return None
 
 
 def taken_over(plan, about):
@@ -4235,7 +4339,8 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     try:
         files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
     except ValueError as err:
-        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
+        tool_in = functools.partial(nearest.gap_of, gaps=nearest.THINGS)  # for "a straw hat" the game has straw ready
+        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks())))) and tool_in(line) in (None, tool_in(one))]):
             raise
         raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
                         "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err
@@ -4920,7 +5025,7 @@ def somebody_waits():
 
 def of_others(steps):
     """Whether these take over the work of somebody else, and the user hasn't said yes to that source yet: that is a question of rights, so also who wants no previews is asked"""
-    return any(name == "store" and given.get("do") == "take" and storage.rights_of(str(given.get("what", ""))).asks for name, given in steps)
+    return any(name == "store" and given.get("do") == "take" and not a_set(given.get("what", "")) and storage.rights_of(str(given.get("what", ""))).asks for name, given in steps)
 
 
 shown_at = {}  # {number of a preview: held.Hurry since the user can see it}
@@ -6505,6 +6610,12 @@ def its_state() -> str:
 def its_look(key: str) -> str:
     """How an area or a blueprint of it looks"""
     return in_json(lambda module: remembered(DATA / "stage")[0].of(key, module, tuple(module_haks())))
+
+
+@mcp.resource("aurora://heard/{key}", mime_type="application/json")
+def its_sounds(key: str) -> str:
+    """How somebody, a thing, a sound or a row of a table is heard, as files that the page plays"""
+    return in_json(lambda module: {"sounds": hearing.of(key, scenes.Stage(DATA / "stage", module_haks(), None, module.check.files()))})
 
 
 @mcp.resource("aurora://page/{key}", mime_type="application/json")

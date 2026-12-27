@@ -202,6 +202,10 @@ def sheets_of(folder, looks, goal, first, cell, across, down):
     return names
 
 
+NO_BROWSER = "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
+PATIENCE = (15, 30)  # seconds for the first try of the hidden browser and for the second: a computer with much to do is slow, and now and then a browser hangs as it starts
+
+
 def of_blueprints(files):
     """{(its code, the kind of its file): its bytes} of all in the palette that one can look at"""
     return {(name[:-4], name[-3:]): data for name, data in files.items() if name[-3:] in SHAPES}
@@ -229,17 +233,24 @@ class Phone:
         """-> what is in the way of taking pictures, or "". small: only those for the list on the page"""
         if self.camera and self.camera.poll() is None and self.page.runs and (small or not self.only_small):
             return ""
+        for seconds in PATIENCE:
+            if not (trouble := self.begin(small, seconds)) or trouble == NO_BROWSER:
+                break
+        return trouble
+
+    def begin(self, small, seconds):
+        """One try of start"""
         self.stop()
         self.only_small = small
         self.page.start()
         before = self.page.cameras
         self.camera = browser.hidden(f"{self.page.url}?camera{'&small' if small else ''}", self.page.folder / "phone", gently=browser.in_the_way() in (browser.BUSY[2], browser.BUSY[3]))
         if not self.camera:
-            return "No browser on this computer can draw without a window (Edge or Chrome does), so there are no pictures"
+            return NO_BROWSER
         if small:  # nobody asked for these pictures: they get what limits.ini leaves a small task
             with contextlib.suppress(OSError, AttributeError, TypeError):
                 turns.cap(self.camera, turns.limits(turns.SMALL).percent)
-        until = time.time() + 15
+        until = time.time() + seconds
         while self.page.cameras <= before:
             if time.time() > until or self.camera.poll() is not None:
                 self.stop()

@@ -25,12 +25,16 @@ import creatures  # noqa: E402
 import hakbox  # noqa: E402
 import modfile  # noqa: E402
 import panels  # noqa: E402
+import ownsets  # noqa: E402
 import paper  # noqa: E402
+import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import turns  # noqa: E402
+import ways  # noqa: E402
 import whatswrong  # noqa: E402
-import whole  # noqa: E402
+import whole
+import worlds  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
@@ -49,6 +53,12 @@ MORE = {  # what the made-up game has no blueprint for: {list: (number of its st
     "TriggerList": (1, dict(Tag=gff.CExoString("ARCH"), LocalizedName=whole.words("Under the arch"), TemplateResRef=gff.ResRef("arch"), Type=gff.Int(0), Geometry=SQUARE)),
     "Encounter List": (7, dict(Tag=gff.CExoString("RATS"), LocalizedName=whole.words("Rats"), TemplateResRef=gff.ResRef("rats"), Active=gff.Byte(1), Difficulty=gff.Int(1), DifficultyIndex=gff.Int(1), RecCreatures=gff.Int(2), MaxCreatures=gff.Int(4), Geometry=SQUARE,
                                  SpawnPointList=gff.List([gff.Struct(5, X=gff.Float(31), Y=gff.Float(21), Z=gff.Float(0), Orientation=gff.Float(0))])))}
+
+
+def game():
+    """The made-up game, in which an item can have powers and somebody can cast something"""
+    small = test_sheets.with_powers(test_smallgame.world())
+    return small.with_files({"spells.2da": test_smallgame.table("Label Name Wiz_Sorc", "Cone_of_Acid 3030 5 ****")})._replace(texts={**small.texts, 3030: "Cone of Acid"})
 
 
 def called(tool, /, along=None, **given):
@@ -154,11 +164,24 @@ class Shown(Window):
         for key in ("module", "area:hall", *(f"thing:hall/{kind}/{n}" for kind, n in things.items()), "blueprint:ada.utc", "faction:2", "quest:RATS"):
             with self.subTest(key):
                 about, fields = self.fields(key)
-                given = {label: field["now"] for label, field in fields.items() if field["kind"] not in ("said", "things", "variables", "several", "entries") and label not in ("Size", "Mood")
+                given = {label: field["now"] for label, field in fields.items() if field["kind"] not in ("said", "things", "variables", "several", "entries", "each", "worn", "powers") and label not in ("Size", "Mood")
                          and not (field["kind"] == "one" and not field["now"]) and not (field["kind"] == "list" and field["now"] in ("", None))}
                 self.assertGreater(len(given), 3)
                 self.change(key, given)
                 self.assertEqual({label: field["now"] for label, field in self.fields(key)[1].items()}, {label: field["now"] for label, field in fields.items()})
+
+    def test_what_several_things_have_in_common(self):
+        about, fields = self.fields("things:hall/placeable/0.1")
+        self.assertEqual((about["title"], about["tool"], about["given"]), ("2 placeables", "do_steps", {"each": ["hall > placeable/0", "hall > placeable/1"]}))
+        self.assertEqual(([fields["Tag"][name] for name in ("now", "mixed")], fields["Name"]["now"], "mixed" in fields["Name"]), (["", True], "Chest", False))
+        self.assertFalse({"X", "Facing", "Category", "Add Items"} & {*fields}, "each has a place and things of its own")
+        self.change("thing:hall/placeable/0", {"Locked": True})
+        self.assertEqual([self.fields("things:hall/placeable/0.1")[1]["Locked"][name] for name in ("now", "mixed")], [False, True])
+        about, fields = self.fields("things:hall/placeable/0.1+creature/0")
+        self.assertEqual(about["title"], "2 placeables and 1 creature")
+        self.assertIn("OnDeath", fields)
+        self.assertNotIn("Locked", fields)
+        self.assertIn("isn't in the module any more", reads(aurora_mcp.its_settings, "things:hall/placeable/0.9")["trouble"])
 
     def test_what_players_read_can_have_colors(self):
         """The window has buttons for that above a text, and only where a player sees it: a color in a tag would be a fault"""
@@ -303,6 +326,26 @@ class Changed(Window):
         self.change("thing:hall/creature/0", {"Left Hand": 3, "Skin": 5})
         self.assertEqual(([int(its()[name]) for name in ("BodyPart_LHand", "BodyPart_RHand", "Color_Skin")], its()["Equip_ItemList"]), ([3, 1, 5], wears))
 
+    def test_what_nobody_can_see_of_a_person_is_written_too(self):
+        """A feat, their strength, their side: it said "Set and saved", and all of it was as before"""
+        its = lambda: load_gff(read_module(self.file)["hall.git"])[0]["Creature List"][0]
+        for label, value in (("Cleave", True), ("Strength", 17), ("Alignment", "Chaotic Evil"), ("Faction", "Hostile")):
+            with self.subTest(label):
+                before = {name: field["now"] for name, field in self.fields("thing:hall/creature/0")[1].items()}
+                self.assertNotEqual(before.get(label), value)
+                self.change("thing:hall/creature/0", {label: value, "Skin": 5})
+                now = {name: field["now"] for name, field in self.fields("thing:hall/creature/0")[1].items()}
+                self.assertEqual((value if label != "Cleave" else True, now["Skin"]), (now[label] if label != "Cleave" else 5 in [int(one["Feat"]) for one in its()["FeatList"]], 5))
+
+    def test_whoever_gets_a_sword_can_hold_it(self):
+        """The feat for it comes along, and the answer says what they hold"""
+        key, needed = "thing:hall/creature/0", mock.patch.object(creatures, "feats_for", lambda item, haks=(): [5])
+        about = self.fields(key)[0]
+        with needed:
+            self.assertIn("Set and saved: right hand: Longsword", called(about["tool"], by_hand("a sword"), **about["given"], wears=["right hand: nw_wswls001"]))
+        self.assertEqual(([name for name, _ in self.fields(key)[1]["Feats"]["now"]], dict(self.fields(key)[1]["Wears"]["now"])["right hand"]), (["Armor", "Cleave"], "Longsword"))
+        self.assertIn("right hand: nothing", called(about["tool"], by_hand("none"), **about["given"], wears=["no right hand"]))
+
     def test_one_change_is_one_step_and_undone_the_file_is_as_before(self):
         before, words = self.sum(), "Chest, Name: The old chest"
         self.change("thing:hall/placeable/0", {"Name": "The old chest"}, words)
@@ -365,6 +408,303 @@ class Changed(Window):
         window = SimpleNamespace(module=self.file, editor=SimpleNamespace(title="the Aurora toolset"))
         with mock.patch.object(aurora_mcp, "session", window), self.assertRaisesRegex(aurora_mcp.ToolError, r"^the Aurora toolset keeps its own steps"):
             aurora_mcp.one_back(self.file, "undo")
+
+
+class Chosen(unittest.TestCase):
+    """What people choose from a list in the window, one after the other, and all else stays as it was"""
+    def setUp(self):
+        self.enterContext(paper.opened(game()))
+        for tool, given in (("new_area", {"name": "Hall", "tileset": "tkeep", "width": 6, "height": 6, "rooms": "an empty hall"}), ("make_person", {"who": "Ada: a commoner", "area": "Hall"})):
+            called(tool, **given)
+
+    def now(self, label, key="blueprint:ada.utc"):
+        return next(field for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] for field in tab["fields"] if field["label"] == label)
+
+    def rows(self, name):
+        return [row[0] for row in asking.choices(name, aurora_mcp.session, ())["rows"]]
+
+    def test_a_feat_comes_and_goes_by_its_name(self):
+        had = [name for name, _ in self.now("Feats")["now"]]
+        self.assertNotIn("Cleave", had)
+        self.assertIn("Cleave", [row[0] for row in self.now("Feats")["rows"]])
+        for on, those in ((True, sorted([*had, "Cleave"])), (False, had)):
+            called("edit_blueprint", name="ada", kind="creature", values={"Cleave": on})
+            self.assertEqual([name for name, _ in self.now("Feats")["now"]], those)
+
+    def test_an_ability_once_more_with_each_click(self):
+        self.assertEqual(self.now("Special Abilities")["rows"], [["Cone of Acid", "Cone of Acid"]])
+        for said, many in (("Cone of Acid 1", [1]), ("Cone of Acid 2", [2]), ("no Cone of Acid", [])):
+            called("edit_blueprint", name="ada", kind="creature", values={"Special Abilities": said})
+            self.assertEqual([row[2] for row in self.now("Special Abilities")["now"]], many)
+
+    def test_each_place_on_the_body_offers_what_fits_there(self):
+        self.assertIn("nw_wswls001", self.rows("item for right hand"))
+        self.assertNotIn("nw_wswls001", self.rows("item for chest"))
+        chest = dict(self.now("Wears")["now"])["chest"]
+        for wears, there in (("right hand: nw_wswls001", {"chest": chest, "right hand": "Longsword"}), ("no right hand", {"chest": chest})):
+            called("edit_blueprint", name="ada", kind="creature", wears=[wears])
+            self.assertEqual(dict(self.now("Wears")["now"]), there)
+        with self.assertRaisesRegex(ValueError, "no place 'nose'"):
+            self.rows("item for nose")
+
+    def test_the_backpack_is_beside_what_they_wear(self):
+        for key, tool, given in (("blueprint:ada.utc", "edit_blueprint", {"name": "ada", "kind": "creature"}), ("thing:hall/creature/0", "set_properties", {"what": "hall > creature/0"})):
+            with self.subTest(key):
+                its = lambda: {tab["name"]: [field for field in tab["fields"] if field["label"] == "Add Items"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"]}
+                self.assertEqual(([name for name, those in its().items() if those], its()["Inventory"][0]["title"]), (["Inventory"], "Carries"))
+                self.assertEqual([field["label"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] if tab["name"] == "Inventory" for field in tab["fields"]], ["Wears", "Add Items"])
+                called(tool, **given, values={"Add Items": "nw_wswdg001"})
+                self.assertEqual([row[:3] for row in its()["Inventory"][0]["now"]], [["nw_wswdg001", "Dagger", 1]])
+                called(tool, **given, values={its()["Inventory"][0]["gone"]: "nw_wswdg001"})
+                self.assertEqual(its()["Inventory"][0]["now"], [])
+
+    def test_the_powers_of_an_item(self):
+        called("edit_blueprint", name="blade", kind="item", copy_of="nw_wswls001", values={"Name": "Blade"})
+        its = self.now("Properties", "blueprint:blade.uti")
+        self.assertEqual((its["kind"], its["now"]), ("powers", []))
+        self.assertEqual(self.rows(f"powers of {its['base']}"), ["Damage Bonus > Cold", "Damage Bonus > Fire", "Haste"])
+        self.assertEqual(self.rows(f"powers of {its['base']} > Damage Bonus > Cold"), ["2 Damage", "1d6 Damage"])
+        self.assertEqual(self.rows(f"powers of {its['base']} > Haste"), [])
+        called("edit_blueprint", name="blade", kind="item", effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])
+        called("edit_blueprint", name="blade", kind="item", effects=[{"effect": "Haste"}])
+        there = [name for name, _ in self.now("Properties", "blueprint:blade.uti")["now"]]
+        self.assertEqual(there, ["Damage Bonus : Cold [1d6 Damage]", "Haste"])
+        called("edit_blueprint", name="blade", kind="item", remove_effects=[there[0]])
+        self.assertEqual(self.now("Properties", "blueprint:blade.uti")["now"], [["Haste", "Haste"]])
+        with self.assertRaisesRegex(ValueError, "has no power Flying"):
+            self.rows(f"powers of {its['base']} > Flying")
+
+
+class Walked(Window):
+    def test_where_one_can_walk_is_told_with_what_no_way_leads_to(self):
+        """The made-up hall has a floor that is reached from its door, and all of it lies inside of the area"""
+        its = reads(aurora_mcp.its_choices, "ways of hall")
+        self.assertGreater(len(its["there"]), 300)
+        for name in ("there", "cut"):
+            self.assertEqual(len(its[name]) % 3, 0)
+            self.assertTrue(all(0 < one < 60 for n, one in enumerate(its[name]) if n % 3 < 2), name)
+        few = ways.Ways(aurora_mcp.jobs().ground("hall"), [(25.0, 25.0)]).map(most=100)
+        self.assertLessEqual((len(few["there"]) + len(few["cut"])) // 3, 144)
+
+
+class Everywhere(Window):
+    """A text in all of the module, and another one in its place"""
+    WORDS = "The Old Mill burns"
+
+    def setUp(self):
+        super().setUp()
+        self.change("area:hall", {"Name": "Old Mill"})
+        self.change("module", {"Description": "It begins at the Old Mill."})
+        self.change("thing:hall/placeable/0", {"Tag": "MILL", "Description": f"{self.WORDS}. The old mill, the Old Millers."})
+        self.change("thing:hall/placeable/1", {"Tag": "MILL_2"})
+        called("set_properties", by_hand("x"), what="journal > RATS", values={"Name": "Rats in the Old Mill"})
+        called("set_properties", by_hand("x"), what="conversation > talk > 1", values={"Text": self.WORDS})
+        called("make_script", by_hand("x"), name="burn", code=f'void main()\n{{\n    SpeakString("{self.WORDS}");\n    object oMill = GetObjectByTag("MILL");\n}}\n')
+
+    def test_each_place_is_named_as_the_window_calls_it(self):
+        rows = reads(aurora_mcp.its_choices, "texts with old mill")
+        its = {(key, what) for key, what, *_ in rows["rows"]}
+        self.assertLessEqual({("module", "description"), ("area:hall", "name"), ("thing:hall/placeable/0", "description"), ("quest:RATS", "name"), ("line:talk.dlg/1", "line"), ("script:burn.nss", "line 3")}, its)
+        self.assertEqual(rows["many"], len(rows["rows"]))
+        for key, *_ in rows["rows"]:
+            with self.subTest(key):
+                self.assertNotIn("trouble", reads(aurora_mcp.its_settings, key))
+        self.assertIn("burn.nss: line 3: …SpeakString", called("look_up", question="Old Mill", where="module"))
+        self.assertIn("Nothing in the module contains", called("look_up", question="zeppelin", where="module"))
+
+    def test_another_name_goes_into_all_of_it_with_one_undo(self):
+        before = read_module(self.file)
+        said = called("set_properties", by_hand("Old Mill is New Mill"), what="everywhere", values={"Old Mill": "New Mill"})
+        files = read_module(self.file)
+        self.assertRegex(said, "'Old Mill' is 'New Mill' now in 6 places: .*hall.are.*burn.nss")
+        self.assertIn("LOOK: in 1 texts it stands otherwise written", said)
+        self.assertIn("The New Mill burns. The old mill, the Old Millers.", str(load_gff(files["hall.git"])[0]["Placeable List"][0]["Description"]))
+        self.assertIn(b"The New Mill burns", files["burn.nss"])
+        self.assertNotEqual(files["burn.ncs"], before["burn.ncs"], "what the game runs says it, too")
+        called("open_module", module="yard", back_to="undo")
+        self.assertEqual(read_module(self.file), before)
+
+    def test_a_tag_is_changed_only_where_it_is_all_of_it_and_in_the_scripts(self):
+        called("set_properties", by_hand("x"), what="everywhere", values={"MILL": "TOWER"})
+        self.assertEqual([str(one["Tag"]) for one in self.chests()], ["TOWER", "MILL_2"])
+        self.assertIn(b'GetObjectByTag("TOWER")', read_module(self.file)["burn.nss"])
+
+    def test_what_stands_nowhere_changes_nothing(self):
+        before = self.sum()
+        for old in ("old mil", "x", "yard.hak"):
+            with self.subTest(old), self.assertRaisesRegex(aurora_mcp.ToolError, "Nothing was changed"):
+                called("set_properties", by_hand("x"), what="everywhere", values={old: "New"})
+        self.assertEqual(self.sum(), before)
+
+
+class Files(Window):
+    """The module under another name, how it was earlier, and .erf files in and out"""
+    def asked(self, name):
+        said = reads(aurora_mcp.its_choices, name)
+        self.assertNotIn("trouble", said)
+        return said
+
+    def test_all_of_it_under_another_name(self):
+        """A second module, which nobody has to put together by hand. The first stays open, and one that is there is never written over"""
+        worlds.write(worlds.World("yard", [worlds.Line("light", "always foggy")]))
+        self.assertIn("All of it is in Yard by night.mod, too", called("save_module", by_hand("x"), name="Yard by night"))
+        twin = self.home / "modules" / "Yard by night.mod"
+        self.assertEqual(read_module(twin), read_module(self.file))
+        self.assertEqual([line.text for line in worlds.read("Yard by night").lines], ["always foggy"])
+        self.assertEqual(aurora_mcp.session.module, self.file)
+        for name, why in (("Yard by night", "There is a module Yard by night already"), ("yard", "There is a module yard already"), ("a/b", "can't be called"), ("x_agent", "can't be called"), ("y" * 33, "32 letters at most")):
+            with self.subTest(name), self.assertRaisesRegex(aurora_mcp.ToolError, why):
+                called("save_module", by_hand("x"), name=name)
+        self.assertEqual({one.name for one in twin.parent.iterdir() if one.suffix in (".mod", ".partial")}, {"on_paper.mod", "yard.mod", "yard_agent.mod", twin.name})
+        OPEN("Yard by night")
+        self.assertEqual(aurora_mcp.session.module.name, "Yard by night_agent.mod")
+
+    def test_an_earlier_state_says_what_has_changed_since_and_comes_back(self):
+        moment = self.asked("earlier")["rows"][0][0]
+        before = read_module(self.file)
+        self.assertEqual(self.asked(f"since {moment}")["lines"], [])
+        self.change("area:hall", {"Name": "Great Hall"})
+        self.change("thing:hall/placeable/0", {"X": 12})
+        self.change("module", {"Description": "Once upon a time"})
+        called("make_script", by_hand("x"), name="burn", code="void main()\n{\n}\n")
+        self.assertEqual(self.asked(f"since {moment}")["lines"], ["Great Hall: called Hall before. Moved: Chest", "New, 1 script: burn", "The settings of the module"])
+        self.assertIn("is back to how it was at", called("open_module", by_hand("x"), module="yard", back_to=moment))
+        self.assertEqual(read_module(self.file), before)
+        self.assertIn("There is no backup of 2001-01-01 10:00:00", reads(aurora_mcp.its_choices, "since 2001-01-01 10:00:00")["trouble"])
+
+    def test_what_is_picked_goes_into_an_erf_and_comes_into_another_module(self):
+        rows = self.asked("parts")["rows"]
+        self.assertEqual(rows[0], ["hall.are", "Hall", "area"])
+        self.assertLessEqual({("greet", "script"), ("talk", "talk")}, {tuple(row[1:]) for row in rows})
+        self.assertRegex(called("make_hak", by_hand("x"), hak="hall.erf", files=["hall.are"]), r"^Made .*hall\.erf with \d+ files\. ")
+        self.assertEqual([name for name, _ in self.asked("packs")["rows"]], ["hall"])
+        self.assertIn("1 area: Hall", self.asked("inside hall")["lines"])
+        self.assertIn("There is no", reads(aurora_mcp.its_choices, "inside ../hall")["trouble"])
+        before = {*read_module(self.file)}
+        called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
+        self.assertEqual(sorted(name for name in {*read_module(self.file)} - before if name.endswith(".are")), [])  # it is the same as the one that is there
+        self.change("area:hall", {"Name": "Great Hall"})
+        called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
+        self.assertEqual({row[1] for row in self.asked("parts")["rows"] if row[2] == "area"}, {"Hall", "Great Hall"})
+
+
+class Sets(Window):
+    """Several things that are kept once, and placed again wherever somebody wants them"""
+    def kept(self):
+        return called("store", by_hand("x"), do="give", what="The camp = hall > creature/0; placeable/0; placeable/1; sound/0; trigger/0; encounter/0")
+
+    def spots(self):
+        ground = load_gff(read_module(self.file)["hall.git"])[0]
+        return {row: [tuple(round(side, 1) for side in ownsets.spot(one)[1][:2]) for one in ground[row]] for row in ("Creature List", "Placeable List", "SoundList", "TriggerList")}
+
+    def test_it_stands_there_again_and_turned(self):
+        before = self.sum()
+        self.assertIn("Kept as the set The camp: 1 creature, 2 placeables, 1 sound, 1 trigger, 1 encounter", self.kept())
+        self.assertEqual(self.sum(), before, "nothing of the module has changed")
+        self.assertEqual([row[:2] for row in reads(aurora_mcp.its_choices, "sets")["rows"]], [["the_camp", "The camp"]])
+        had = self.spots()
+        self.assertIn("The camp at (25, 25) in hall", called("store", by_hand("x"), do="take", what="the_camp at hall 25, 25, facing 90"))
+        now = self.spots()
+        away = lambda one, other: (round(other[0] - one[0], 1), round(other[1] - one[1], 1))
+        for row, count in (("Creature List", 1), ("Placeable List", 2), ("SoundList", 1), ("TriggerList", 1)):
+            self.assertEqual((now[row][:count], len(now[row])), (had[row], 2 * count))
+        old, new = away(had["Placeable List"][0], had["SoundList"][0]), away(now["Placeable List"][2], now["SoundList"][1])
+        self.assertEqual(new, (-old[1], old[0]), "a quarter turn to the left")
+        called("open_module", module="yard", back_to="undo")
+        self.assertEqual(self.spots(), had)
+
+    def test_another_module_gets_all_that_belongs_to_it(self):
+        self.kept()
+        called("open_module", module="fresh", create=True)
+        called("new_area", name="Field", tileset="Keep", width=6, height=6)
+        file = aurora_mcp.session.module
+        self.assertIn("ada", called("store", do="take", what="The camp at Field 30, 30"))
+        files = read_module(file)
+        self.assertLessEqual({"ada.utc", "talk.dlg", "dark_green_dress.uti"}, {*files})
+        self.assertFalse([name for name in files if name.startswith("au_se")], "the small area that it was kept in stays behind")
+        self.assertEqual(len(load_gff(files["field.git"])[0]["Placeable List"]), 2)
+
+    def test_what_cannot_be_is_said_and_changes_nothing(self):
+        self.kept()
+        before = self.sum()
+        for do, what, why in (("give", "The camp = hall > creature/0", "There is a set The camp already"), ("give", "a/b = hall > creature/0", "can't be called"), ("give", "Gate = hall > door/0", "hangs in the doorway"),
+                              ("take", "The camp at hall 1, 1", "would stand outside hall"), ("clear", "set nothing", "There is no set 'nothing'. There is: The camp")):
+            with self.subTest(what), self.assertRaisesRegex(aurora_mcp.ToolError, re.escape(why)):
+                called("store", by_hand("x"), do=do, what=what)
+        self.assertEqual(self.sum(), before)
+        self.assertIn("The camp: 1 creature", called("store", do="look", what="sets"))
+        called("store", do="clear", what="set The camp")
+        self.assertEqual(reads(aurora_mcp.its_choices, "sets"), {"rows": []})
+
+    def test_the_palette_has_a_picture_of_it(self):
+        self.kept()
+        look = reads(aurora_mcp.its_look, "set:the_camp")
+        scene = json.loads((aurora_mcp.DATA / "stage" / "scenes" / f"{look['scene']}.json").read_text("utf-8"))
+        self.assertGreaterEqual(len(scene["things"]), 3)
+        self.assertLess(max(abs(side) for one in scene["things"] for side in one["at"][:2]), 15, "around the middle")
+
+
+class Heard(Window):
+    """What one can listen to before one takes it"""
+    def test_a_sound_is_heard_in_the_palette_and_where_it_lies(self):
+        for key in ("blueprint:crowcaws.uts", "thing:hall/sound/0"):
+            with self.subTest(key):
+                said = reads(aurora_mcp.its_sounds, key)["sounds"]
+                self.assertTrue(said)
+                for _, files in said:
+                    self.assertTrue(all((aurora_mcp.DATA / "stage" / file).read_bytes().startswith(b"RIFF") for file in files))
+
+    def test_what_has_no_sound_gives_none_and_no_other_file_can_be_asked_for(self):
+        self.assertEqual(reads(aurora_mcp.its_sounds, "row:soundset/9999"), {"sounds": []})
+        for key in ("row:portraits/1", "blueprint:../x.uts", "thing:hall/door/0", "thing:hall/sound/99"):
+            with self.subTest(key):
+                self.assertIn("nothing to hear", reads(aurora_mcp.its_sounds, key)["trouble"])
+
+
+class Turned(Window):
+    """A blueprint of what stands there"""
+    def test_placed_again_it_is_the_same(self):
+        """Each kind there is, whoever wears, carries and sells something included"""
+        files = read_module(self.file)
+        ground, tried = load_gff(files["hall.git"])[0], set()
+        ground["Placeable List"][0]["ItemList"] = gff.List([gff.Struct(0, InventoryRes=gff.ResRef("nw_wswdg001"), Repos_PosX=gff.Word(1), Repos_Posy=gff.Word(2))])
+        for row in whole.TURNED:
+            for n, entry in enumerate(ground.get(row, ())):
+                with self.subTest(row, n=n):
+                    find = whole.finder(files)
+                    stands = whole.placed(row, entry, find)
+                    made = whole.as_blueprint(row, stands, "new_one", find, "a note")
+                    again = whole.placed(row, load_gff(next(iter(made.values())))[0], whole.finder({**files, **made}))
+                    its = lambda one: {name: value for name, value in one.items() if name not in {*whole.OF_PLACE, "TemplateResRef", "ResRef", "Comment"}}
+                    self.assertEqual((its(again), len(made)), (its(stands), 1))
+                    tried.add(row)
+        self.assertEqual(tried, {*whole.TURNED})
+
+    def test_what_was_changed_in_the_area_is_in_the_blueprint(self):
+        key = "thing:hall/creature/0"
+        self.change(key, {"Skin": 5, "Cleave": True})
+        before = load_gff(read_module(self.file)["hall.git"])[0]
+        self.assertIn("Saved captain_ada: a blueprint of hall > creature/0", called("edit_blueprint", by_hand("x"), name="Captain Ada", copy_of="hall > creature/0", values={"Tag": "CAPTAIN"}))
+        files = read_module(self.file)
+        its = load_gff(files["captain_ada.utc"])[0]
+        self.assertEqual((creatures.called(its), str(its["Tag"]), int(its["Color_Skin"]), 5 in [int(one["Feat"]) for one in its["FeatList"]]), ("Captain Ada", "CAPTAIN", 5, True))
+        self.assertEqual(load_gff(files["hall.git"])[0]["Creature List"], before["Creature List"], "who stands there stays as they are")
+        self.assertIn(["captain_ada.utc", "Captain Ada", "CAPTAIN"], reads(aurora_mcp.its_tree)["blueprints"]["creature"])
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "There is a creature captain_ada already"):
+            called("edit_blueprint", name="Captain Ada", copy_of="hall > creature/0")
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "No blueprint can be made of a trigger"):
+            called("edit_blueprint", name="arch_2", copy_of="hall > trigger/0")
+
+    def test_a_coat_in_a_color_of_its_own_becomes_a_blueprint_too(self):
+        root, magic = load_gff(read_module(self.file)["hall.git"])
+        whose = root["Creature List"][0]
+        find = whole.finder(read_module(self.file))
+        whose = whole.with_things(whose, find)
+        whose["Equip_ItemList"][0]["Cloth1Color"] = gff.Byte(99)
+        made = whole.as_blueprint("Creature List", whose, "a_new_captain_1", find)
+        self.assertEqual([*made], ["a_new_captain_1.utc", "a_new_captain_1.uti"])
+        self.assertEqual(int(load_gff(made["a_new_captain_1.uti"])[0]["Cloth1Color"]), 99)
+        self.assertEqual([str(one["EquippedRes"]) for one in load_gff(made["a_new_captain_1.utc"])[0]["Equip_ItemList"]], ["a_new_captain_1"])
 
 
 class Hand(Window):

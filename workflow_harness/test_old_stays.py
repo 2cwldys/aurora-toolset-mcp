@@ -1,6 +1,7 @@
 """Tests of the check "Nothing old breaks": with made-up results, and once with a real history, if there is git"""
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -51,7 +52,7 @@ class Tests(unittest.TestCase):
     def checked(self, made, *lost, liked=()):
         """-> (whether it is green, what it printed, the answer handed over)"""
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as printed, mock.patch.dict(os.environ, GITHUB_ACTIONS="true", GITHUB_OUTPUT=str(Path(folder, "out"))), \
-                mock.patch.multiple(old_stays, wishes=lambda say: made, wanted=lambda base: [*liked]), mock.patch.multiple(old_stays.tests_stay, look=lambda base: (["a"], 1, *lost), since=lambda base: base):
+                mock.patch.multiple(old_stays, wishes=lambda say, side: made, wanted=lambda base: [*liked]), mock.patch.multiple(old_stays.tests_stay, look=lambda base: (["a"], 1, *lost), since=lambda base: base):
             green = old_stays.check("abc")
             return green, printed.getvalue().splitlines(), re.search(r"^answer<<(\w+)\n(.*?)\n\1$", Path(folder, "out").read_text("utf-8"), re.M | re.S)[2]
 
@@ -78,6 +79,30 @@ class Tests(unittest.TestCase):
             self.assertEqual((made, asked), (old_stays.Wishes(2, [OTHER], 1, told), [browser] * 2))
         self.assertIn(kept.red(cases[0], OTHER.apart), said)
         self.assertIn("another result than the one that was kept", causes.cause_of("\n".join(said)).means)
+
+    def test_several_programs_share_the_old_wishes(self):
+        """They were made one after the other, and three of the four processors at GitHub had nothing to do"""
+        cases = [SimpleNamespace(name=name) for name in ("lamps/lamp", "lamps/oil", "lamps/wick")]
+        done = []
+
+        def start(command, **_):
+            n, many = map(int, command[command.index("part") + 1].split("/"))
+            done.append((n, many))
+            if broken != n:
+                Path(command[-1]).write_text(json.dumps({case.name: OTHER.apart if case.name == "lamps/oil" else [] for case in cases[n - 1::many]}), "utf-8")
+            else:
+                Path(command[-1]).with_suffix(".txt").write_text("No room", "utf-8")
+            return SimpleNamespace(wait=lambda: int(broken == n))
+        with mock.patch.object(old_stays.subprocess, "Popen", start):
+            broken = 0
+            self.assertEqual((list(old_stays.apart(cases, True, 2)), done), ([[], OTHER.apart, []], [(1, 2), (2, 2)]))
+            broken = 2
+            with self.assertRaisesRegex(RuntimeError, "could not be made:\nNo room"):
+                list(old_stays.apart(cases, True, 2))
+        out = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "part.json"
+        with mock.patch.multiple(kept, chosen=lambda only: (cases, {}), compared=lambda case, draws: [case.name] if case.name != "lamps/oil" else []), mock.patch.object(looks, "can_be_drawn", lambda: False):
+            self.assertTrue(old_stays.part("1/2", out))
+        self.assertEqual(json.loads(out.read_text("utf-8")), {"lamps/lamp": ["lamps/lamp"], "lamps/wick": ["lamps/wick"]})
 
     def test_no_folder_with_tests_is_left_out(self):
         """The job on GitHub is skipped if nothing changed that it looks at, so it has to look at each folder that can lose a test"""

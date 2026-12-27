@@ -1,7 +1,10 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
+import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
+import { about } from './many.js';
 import { functionList } from './script.js';
+import { tries } from './try.js';
 import { $, element, read, sign } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
@@ -25,12 +28,23 @@ export class Fields {
     this.place.replaceChildren();
   }
 
+  /** Several things at once: who they are, and below it what all of them have. What is different in them says so */
+  many(rows, leave, go, arrange, keep) {
+    const numbers = new Map();
+    for (const [, kind, n] of rows.map(({ key }) => key.split('/'))) numbers.set(kind, [...numbers.get(kind) ?? [], n]);
+    const key = `things:${rows[0].key.replace(/^thing:/, '').split('/')[0]}/${[...numbers].map(([kind, those]) => `${kind}/${those.join('.')}`).join('+')}`;
+    const top = about(rows, leave, go, arrange, keep);
+    if (this.shown !== key) { this.place.replaceChildren(...top); this.shown = ''; this.about = null; } // the settings of three hundred things take a moment
+    return this.show(key, null, top);
+  }
+
   /** Shows what is set in one thing. The tab and the place in it stay, as long as it is a thing of the same kind */
-  async show(key, node) {
+  async show(key, node, top = null) {
     this.key = key;
     if (['areas', 'talks'].includes(key)) return this.clear();
     const about = await read('settings', key);
     if (this.key !== key) return; // something else was chosen in the meantime
+    if (/^thing:/.test(key) && about.tabs.length) about.tabs.push({ name: 'Try', fields: [] });
     const had = this.about?.kind === about.kind ? this.place.querySelector('.fields')?.scrollTop : 0;
     const held = this.held(key);
     this.about = about;
@@ -39,7 +53,7 @@ export class Fields {
     const under = element('p');
     const known = [[node?.where], [node?.tag !== about.title ? node?.tag : '', 'Tag: scripts and other things find it by this name'], [node?.code, key.startsWith('thing:') ? 'Blueprint: it was made from this one' : 'File: under this name it lies in the module']];
     for (const [words, title] of known) if (words) under.append(...(under.childNodes.length ? [' \u00b7 '] : []), element('span', words, title ? { title } : {}));
-    head.append(element('h2', about.title), under, ...this.acts(key, about.title));
+    head.append(element('h2', about.title), under, ...this.acts(key, about.title), ...(sounds(key) ? [voices(key)] : []));
     const tabs = element('div', undefined, { className: 'tabs' });
     tabs.setAttribute('role', 'tablist');
     tabs.addEventListener('keydown', (event) => {
@@ -55,7 +69,7 @@ export class Fields {
     }
     const body = element('div', undefined, { className: 'fields' });
     body.setAttribute('role', 'tabpanel');
-    this.place.replaceChildren(head, ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
+    this.place.replaceChildren(...(top ?? [head]), ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
     if (!about.tabs.length) return;
     this.turn(about.tabs.some(({ name }) => name === this.tab[about.kind]) ? this.tab[about.kind] : about.tabs[0].name, false);
     body.scrollTop = had ?? 0;
@@ -89,6 +103,7 @@ export class Fields {
     }
     const body = this.place.querySelector('.fields');
     body.replaceChildren();
+    if (name === 'Try') { body.append(tries({ ...this.about, key: this.key })); return; }
     const those = this.about.tabs.find((one) => one.name === name).fields;
     const seen = new Set();
     for (const field of those) {
@@ -115,6 +130,12 @@ export class Fields {
     (made.className === 'both' ? made.firstChild : made).dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
     if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made); said.after(bar); made.after(seen); }
+    if (field.mixed) {
+      row.classList.add('mixed');
+      row.title = 'Not the same in all of them';
+      if (field.kind === 'tick') made.indeterminate = true;
+      for (const box of row.querySelectorAll('input, textarea')) box.placeholder = 'different';
+    }
     if (field.note) row.append(element('p', field.note, { className: 'note' }));
     return row;
   }
@@ -217,12 +238,12 @@ export class Fields {
   list(field, row) {
     if (field.rows) {
       const box = element('select');
-      const rows = field.rows.some(([value]) => value === field.now) ? field.rows : [[field.now, field.now === '' || field.now === null ? '' : `${field.now} (not in the list)`], ...field.rows];
+      const rows = field.rows.some(([value]) => value === field.now) ? field.rows : [[field.now, field.mixed ? 'different' : field.now === '' || field.now === null ? '' : `${field.now} (not in the list)`], ...field.rows];
       box.append(...rows.map(([value, name]) => element('option', name, { value: JSON.stringify(value), selected: value === field.now })));
       box.addEventListener('change', () => this.set(field, { [field.label]: JSON.parse(box.value) }, row));
       return box;
     }
-    const button = element('button', field.shown || '(none)', { type: 'button', className: 'choose' });
+    const button = element('button', field.mixed ? 'different' : field.shown || '(none)', { type: 'button', className: 'choose' });
     button.append(sign('fold', 'fold'));
     button.addEventListener('click', () => this.pick(field, (value) => this.set(field, { [field.label]: value }, row)));
     return button;
@@ -244,7 +265,7 @@ export class Fields {
 
   /** One of the game's 176 colors */
   dye(field, row) {
-    const button = element('button', `Color ${field.now}`, { type: 'button', className: 'choose dye' });
+    const button = element('button', field.mixed ? 'different' : `Color ${field.now}`, { type: 'button', className: 'choose dye' });
     const spot = element('i');
     button.prepend(spot);
     list(field.from).then(({ colors }) => { spot.style.background = colors[field.now] ?? 'transparent'; }).catch(() => {});
@@ -263,6 +284,43 @@ export class Fields {
       chart.querySelector('[aria-pressed=true]')?.focus();
     });
     return button;
+  }
+
+  /** Each stands for itself: it comes and goes by its own name, and the others stay as they are. counts: it can be there more than once, and once more with each click */
+  each(field, row) {
+    const many = (name) => (field.now.find(([one]) => one === name)?.[2] ?? 0) + 1;
+    const set = (name, on) => this.set(field, field.counts ? { [field.label]: on ? `${name} ${many(name)}` : `no ${name}` } : { [name]: on }, row);
+    const box = this.rows(field.now.map(([name, words]) => [words, () => set(name, false)]));
+    box.append(this.more('Add', () => this.pick(field, (name) => set(name, true))));
+    return box;
+  }
+
+  /** What an item can do. A power is chosen first, then how strong it is, and for some of them one thing more */
+  powers(field, row) {
+    const give = (hand, more) => this.set({ ...field, more }, { [field.label]: hand }, row);
+    const box = this.rows(field.now.map(([name]) => [name, () => give(`without ${name}`, { remove_effects: [name] })]));
+    const from = `powers of ${field.base}`;
+    box.append(this.more('Add', () => this.pick({ from, label: 'Add a power' }, async (effect) => {
+      const { rows, more } = await list(`${from} > ${effect}`), wish = { effect };
+      const done = () => give(Object.values(wish).join(', '), { effects: [wish] });
+      const extra = () => (more.length ? this.pick({ rows: more, label: effect }, (one) => { wish.extra = one; done(); }) : done());
+      if (rows.length) this.pick({ rows, label: `${effect}: how much` }, (one) => { wish.value = one; extra(); }); else extra();
+    })));
+    return box;
+  }
+
+  /** What somebody wears and holds, slot by slot */
+  worn(field, row) {
+    const on = new Map(field.now), box = element('div', undefined, { className: 'rows' });
+    for (const slot of [...field.slots, ...[...on.keys()].filter((one) => !field.slots.includes(one))]) {
+      const line = element('div', undefined, { className: 'row' }), named = slot[0].toUpperCase() + slot.slice(1);
+      const choose = element('button', on.get(slot) ?? 'nothing', { type: 'button', className: on.has(slot) ? 'choose' : 'choose bare', title: on.get(slot) ?? `Choose for: ${slot}` });
+      choose.addEventListener('click', () => this.pick({ from: `item for ${slot}`, label: named }, (code) => this.set({ ...field, title: named, more: { wears: [`${slot}: ${code}`] } }, { [slot]: code }, row)));
+      line.append(element('span', named), choose);
+      if (on.has(slot)) line.append(this.away(named, () => this.set({ ...field, title: named, more: { wears: [`no ${slot}`] } }, { [slot]: 'nothing' }, row)));
+      box.append(line);
+    }
+    return box;
   }
 
   several(field, row) {
@@ -389,13 +447,17 @@ export class Fields {
         one.append(element('span', name), element('i', [more, value !== name ? value : ''].filter((words) => words !== '' && words !== undefined).join(' \u00b7 ')));
         one.setAttribute('aria-pressed', value === field.now);
         one.addEventListener('click', () => { $('ask').close(); chosen(value); });
-        return one;
+        if (!heardIn(field.from)) return one;
+        const both = element('div');
+        both.append(hearing(`row:${field.from}/${value}`, name), one);
+        return both;
       }), ...(fits.length > MOST ? [element('p', `And ${fits.length - MOST} more. Type a part of the name.`)] : fits.length ? [] : [element('p', 'Nothing is called so.')]));
       if (!parts.length) box.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
     };
     search.addEventListener('input', draw);
-    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') box.querySelector('button')?.click(); });
+    search.addEventListener('keydown', (event) => { if (event.key === 'Enter') box.querySelector('button:not(.hear)')?.click(); });
     this.over(label(field), search, box);
+    $('ask').addEventListener('close', quiet, { once: true });
     draw();
     search.focus();
   }
@@ -403,5 +465,5 @@ export class Fields {
 
 /** The lists that depend on what is in the module are asked for anew after a change */
 export function forget() {
-  for (const name of [...lists.keys()]) if (/^(script|conversation|item|creature|folders)/.test(name)) lists.delete(name);
+  for (const name of [...lists.keys()]) if (/^(script|conversation|item|creature|folders|powers|feats|special)/.test(name)) lists.delete(name);
 }

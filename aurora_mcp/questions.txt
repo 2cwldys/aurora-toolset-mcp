@@ -170,6 +170,7 @@ guide events ~ Encounter OnEnter: encounter fires; all monsters of an encounter 
 guide events ~ Store OnOpenStore: shop is opened; shop is closed
 guide events ~ They go through the module events: item script; script named like the tag; tag based scripting; how do I make an item do something; use the item and something happens
 guide events ~ creatures: test GetIsPC): somebody walks into the area; who came in, a player or a creature; only for players, not for monsters
+guide haks ~ A hak with models and no blueprint: how do I place something from my hak; my hak is not in the palette; the palette shows nothing of the pack; models without a blueprint; add custom haks to the palette
 guide haks ~ A .hak is a box: hak, 2da and tlk explained; what is a 2da
 guide haks ~ list_custom_content: which haks do I have; what is installed
 guide haks ~ look_in_hak: open a hak; contents of a hak; what does this hak change; which files are in it

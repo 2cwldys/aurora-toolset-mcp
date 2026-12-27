@@ -95,9 +95,15 @@ export function bar(holder) {
   const list = document.createElement('ul');
   const said = Object.assign(document.createElement('p'), { role: 'status' });
   holder.replaceChildren(input, said, list);
-  input.addEventListener('input', async () => {
+  const look = async (tries = 0) => {
     let data;
-    try { data = await read(); } catch { said.textContent = 'The list of pages is not here.'; return; }
+    const asked = input.value;
+    try { data = await read(); } catch { // it is made when a page starts, and a slow computer may still be at it
+      if (input.value !== asked) return;
+      said.textContent = tries < 60 ? 'Reading the list of pages ...' : 'The list of pages is not here. Close this page and open it again.';
+      if (tries < 60) setTimeout(() => { if (input.value === asked) look(tries + 1); }, 500);
+      return;
+    }
     const found = find(data, input.value);
     said.textContent = !input.value.trim() || found.length ? '' : 'Nothing fits. Try another word, or ask your agent.';
     list.replaceChildren(...found.map(({ title, address, line }) => {
@@ -106,7 +112,8 @@ export function bar(holder) {
       item.append(link, Object.assign(document.createElement('span'), { textContent: line }));
       return item;
     }));
-  });
+  };
+  input.addEventListener('input', () => look());
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') list.querySelector('a')?.click(); });
   return input;
 }

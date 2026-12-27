@@ -27,7 +27,7 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 
 ## Where things are
 - The answer ends with **Spots**: "throne 35.7, 35; bar 12, 8; open floor 8 x 24 m around 27.5, 34.8". Those are meters for `place` and `make_person`: the king to the throne, dancers to the open floor.
-- **The room may stand in the words themselves:** `furnish("Den", "a bed in the chief's hall, a chest in the corner of the last chamber")`. The name that the user gave it in `rooms` counts first.
+- **The room may stand in the words themselves:** `furnish("Den", "a bed in the chief's hall, a chest in the corner of the last chamber")`. The name that the user gave it in `rooms` counts first. What comes after a comma with a room of its own is a wish of its own: in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" the bar stays in the tavern. A room that isn't there is refused, and nothing is placed.
 - `area_map` lists the rooms with their numbers and middles. `where` takes such a number, a kind ("bedroom"), "the last chamber", "each cell", "the kitchen and the first cell", "along the walls of the largest room", a thing in the room, or "x, y".
 - People need 1 m to pass, and 2 m between groups. Nobody stands in a doorway.
 

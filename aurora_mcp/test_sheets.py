@@ -90,9 +90,13 @@ def hall():
 
 def guests():
     """The made-up game in which without_toolset.py plays: what the guests have, what an item can do, and the two triggers of the palette that are no traps"""
-    small = test_guests.world()
+    return with_powers(test_guests.world()).with_files(test_outlines.triggers())
+
+
+def with_powers(small):
+    """The same game, in which weapons can have a few powers"""
     return small.with_files({f"{name}.2da": TABLES[name] for name in ("itempropdef", "itemprops", "iprp_dmg", "iprp_costtable", "iprp_damage")} | {"baseitems.2da": wider(small.files["baseitems.2da"], StorePanel=1, PropColumn=0)}
-                            | test_outlines.triggers())._replace(texts={**small.texts, **TEXTS})
+                            )._replace(texts={**small.texts, **TEXTS})
 
 
 def world():

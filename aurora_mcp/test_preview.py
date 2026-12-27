@@ -1835,7 +1835,7 @@ class Flags(Tried):
 
     def test_tools_get_the_real_place(self):
         got = []
-        with mock.patch.object(aurora_mcp, "DATA", self.dir), mock.patch.object(aurora_mcp, "jobs", lambda: types.SimpleNamespace(place=lambda area, things: got.append((area, things)) or ["OK"], somebody=[], on_ground=lambda *_: 0)), \
+        with mock.patch.object(aurora_mcp, "DATA", self.dir), mock.patch.object(aurora_mcp, "jobs", lambda: types.SimpleNamespace(with_looks=lambda area, things: (things, []), place=lambda area, things: got.append((area, things)) or ["OK"], somebody=[], on_ground=lambda *_: 0)), \
                 mock.patch.object(aurora_mcp, "area_names", lambda: {"hall": "Old Hall"}):
             self.assertFalse(self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "my 1st tag"}])[0])
             error, text, _ = self.call("place", area="hall", things=[{"kind": "placeable", "what": "Statue", "next_to": "tag 9"}])

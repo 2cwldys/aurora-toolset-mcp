@@ -142,6 +142,28 @@ def script_changed(files, name, values):
     return {}, [f"the script {code} is gone", *([f"LOOK: {', '.join(asks[:6])} still ask{'s' if len(asks) == 1 else ''} for it"] if asks else [])], both
 
 
+def blueprint_from(work, name, what):
+    """Makes a blueprint of what stands in an area, with all that was changed in it since -> (its kind, its file name, what to say)"""
+    area, _, tag = work.in_full(what).partition(">")
+    area = work.area(area.strip())
+    kind, row, entry = work.one_of(area, tag.strip())
+    kind = {"store": "merchant"}.get(kind, kind)
+    if row not in whole.TURNED:
+        raise ValueError(f"No blueprint can be made of {'an' if kind[0] in 'aeiou' else 'a'} {kind} that is there. Nothing was changed. It works for creatures, doors, placeables, shops, sounds and waypoints.")
+    files, code = work.drv.check.files(), meant.file_name(name)
+    if f"{code}.{whole.TURNED[row]}" in files:
+        raise ValueError(f"There is a {kind} {code} already. Nothing was changed. Take another name.")
+    entry = gff.Struct(entry.struct_id, **entry)
+    if name.strip().lower() != code and (field := next((one for one in ("FirstName", "LocName", "LocalizedName") if one in entry), "")):
+        entry[field] = whole.words(name.strip())
+        entry.pop("LastName", None)
+    note = str(entry.get("Comment", ""))
+    made = whole.as_blueprint(row, entry, code, whole.finder(files, work.haks()), note)
+    work.bring_in(made)
+    more = f" What it has with a look or a power of its own became {'blueprints, too' if len(made) > 2 else 'a blueprint, too'}: {', '.join(one[:-4] for one in [*made][1:])}." if len(made) > 1 else ""
+    return kind, code, f"Saved {code}: a blueprint of {what.strip()} as it stands there now.{more} The one that stands there stays as it is."
+
+
 def blueprint_gone(work, kind, code, ending):
     """A blueprint of the module. Whoever was made after it and stands in an area stays, as in every toolset -> what to say"""
     files, file = work.drv.check.files(), f"{code}.{ending}"

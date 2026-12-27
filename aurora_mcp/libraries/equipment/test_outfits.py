@@ -264,6 +264,13 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(dressing.heard(line)[1][:2], ("own", suit))
         self.assertEqual(outfits.apart("a sailor with a dagger in his sash")[1], [])
 
+    def test_who_should_show_a_sash_wears_no_coat_over_it(self):
+        """The clothes that nobody named were a coat for some farmers, and the sash that somebody did name was under it"""
+        for n, color in enumerate(("red", "black", "brown", "gray", "white", "blond", "auburn", "dark brown")):
+            said = self.told("make_person", who=f"Farmer {'ABCDEFGH'[n]}do: {'a woman, ' * (n > 5)}a farmer with {color} hair and a red sash")
+            chest = next(things["chest"] for name in self.module.files() if name.endswith(".utc") and f"{'abcdefgh'[n]}do" in name for things in [worn(self.module.files(), name[:-4])])
+            self.assertEqual((int(chest["ArmorPart_Robe"]), int(chest["ArmorPart_Belt"])), (0, 4), (color, said))
+
     def test_everybody_with_white_gloves_shows_them(self):
         """The second one got the "White Gloves" of the first by their name, and nobody saw them on their hands"""
         white, black = (armory.chart({"Leather 1": color})["leather1"] for color in ("white", "black"))
@@ -296,6 +303,24 @@ class OnPaper(unittest.TestCase):
         self.told("make_thing", what="boots with fur")
         self.told("make_person", who="Ida: a woman in a commoner's tunic with boots with fur")
         self.assertEqual([title(load_gff(data)[0]) for name, data in self.module.files().items() if name.endswith(".uti") and b"Fur" in data], ["Boots with Fur"])  # nobody had them yet, so these were meant
+
+    def test_a_changed_thing_says_how_it_looks_now(self):
+        """"Changed 'Boots with Spurs', blueprint boots_spurs: boots." said neither whether they are white now, nor that "sparkly" was not used"""
+        self.told("make_thing", name="Boots with Spurs", what="boots with spurs")
+        for words, now in (("white instead", "boots, white, with spurs."), ("gold spurs", "boots, white, with spurs, edges and fittings gold."), ("sparkly instead", "boots, white, with spurs, edges and fittings gold. Not used: 'sparkly'.")):
+            self.assertIn(f"Changed 'Boots with Spurs', blueprint boots_spurs: {now}", self.told("make_thing", name="Boots with Spurs", what=words))
+        self.told("make_thing", name="Raven Cloak", what="a blue cloak with a skull on the back")
+        self.assertIn("only its colors, as you said: 'green instead'", self.told("make_thing", name="Raven Cloak", what="green instead"))
+
+    def test_plain_clothes_get_the_name_that_was_given(self):
+        """"A leather armor" that should be called Old Leather was "in the palette already", as Leather Armor, and the name was gone without a word"""
+        said = self.told("make_thing", name="Old Leather", what="a leather armor")
+        made = [fields for name, data in self.module.files().items() if name.endswith(".uti") for fields in [load_gff(data)[0]] if title(fields) == "Old Leather"]
+        self.assertEqual(len(made), 1, said)
+        self.assertIn("Made 'Old Leather'", said)
+        self.assertEqual(int(made[0]["ArmorPart_Torso"]), int(armory.wardrobe.blueprint("nw_aarcl001", {}, ())["ArmorPart_Torso"]))
+        self.assertIn("is in the palette already", self.told("make_thing", what="a leather armor"))
+        self.assertIn("Changed 'Old Leather'", self.told("make_thing", name="Old Leather", what="black instead"))
 
     def test_the_boots_of_two_are_told_apart(self):
         """Both had "Boots with Spurs", and "black instead" went to the armor of both"""

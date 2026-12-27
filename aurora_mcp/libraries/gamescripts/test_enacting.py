@@ -127,6 +127,33 @@ class Played(unittest.TestCase):
         self.assertIn("nwscript.nss wasn't found", enacting.played("t", files, files.get)["wrong"])
         self.assertEqual(files, before)
 
+    def test_a_spell_is_cast_at_somebody_of_the_module(self):
+        """The player casts it: the save halves it, a friend is spared, and what the game's scripts remember for themselves is left out"""
+        code = """void main() { object oAt = GetSpellTargetObject(); SetLocalInt(OBJECT_SELF, "X2_OWN", GetLocalInt(OBJECT_SELF, "X2_MORE")); if (!GetIsEnemy(oAt)) return;
+  ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectHeal(ReflexSave(oAt, 14) ? 1 : GetCasterLevel(OBJECT_SELF)), oAt); }"""
+        more = "object GetSpellTargetObject();\nint GetIsEnemy(object oTarget, object oSource=OBJECT_SELF);\nint ReflexSave(object oCreature, int nDC);\nint GetCasterLevel(object oCreature);\n"
+        files = {**hall(), "nwscript.nss": (GAME + CALLS + more).encode(), "zap.nss": code.encode(),
+                 "spells.2da": b"2DA V2.0\n\n   Label  Name  ImpactScript  HostileSetting  Innate\n0  Zap    ****  zap           1               2\n1  Gone   ****  ****          ****            1\n2  Lost   ****  nowhere       ****            1\n"}
+        files["zap.ncs"] = comp.Compiler(files.get, debug_info=False).compile("zap")[0]
+        self.assertEqual([(one.row, one.name, one.hostile, one.level) for one in enacting.spells(files.get)], [(2, "Lost", False, 1), (0, "Zap", True, 2)])
+        cast = lambda answers=None, number=0: enacting.cast(number, files, files.get, answers, "hall/creature/0")  # noqa: E731
+        done = cast()
+        self.assertEqual((done["spell"], self.words(done), [one["words"] for one in done["asked"]]), ("Zap", [(0, "Hulda is healed by 10 hit points")],
+                         ["Is Hulda an enemy of whoever casts it?", "Does Hulda make the Reflex save?", "The level of whoever casts it"]))
+        key = {one["words"]: one["key"] for one in done["asked"]}
+        self.assertEqual(self.words(cast({key["Does Hulda make the Reflex save?"]: 1})), [(0, "Hulda is healed by 1 hit points")])
+        self.assertEqual(self.words(cast({key["Is Hulda an enemy of whoever casts it?"]: 0})), [])
+        self.assertIn('script "nowhere" isn\'t there', self.words(cast(number=2))[0][1])
+        self.assertIn("no spell 1", cast(number=1)["wrong"])
+
+    def test_nearly_every_spell_of_the_game_is_played_to_its_end(self):
+        from asking import found_or_none
+        if not found_or_none("nwscript.nss"):
+            self.skipTest("needs the game")
+        first = {one.script: one for one in enacting.spells(found_or_none)}
+        wrong = {name for name, one in first.items() if enacting.cast(one.row, {}, found_or_none)["wrong"]}
+        self.assertEqual((wrong - {"nw_s0_grshconj"}, len(first) > 500), (set(), True))  # that one loses track of its own values in the game, too
+
     def test_every_function_with_an_answer_of_its_own_is_one_of_the_game(self):
         """A name with a slip in it would never be called"""
         from asking import found_or_none
@@ -134,7 +161,7 @@ class Played(unittest.TestCase):
         if not source:
             self.skipTest("needs the game")
         known = {one.name for one in enacting.language(bytes(source))[0]}
-        own = {name[1:] for name in vars(enacting.World) if re.match(r"_[A-Z]", name)} | {*enacting.PLAIN, *enacting.SPEAKS, *enacting.DICE, *enacting.ON_OFF, *enacting.USUAL}
+        own = {name[1:] for name in vars(enacting.World) if re.match(r"_[A-Z]", name)} | {*enacting.PLAIN, *enacting.CAST, *enacting.SPEAKS, *enacting.DICE, *enacting.ON_OFF, *enacting.USUAL}
         self.assertEqual(own - known, set())
         for one in enacting.language(bytes(source))[0]:
             if do := getattr(enacting.World, f"_{one.name}", None):

@@ -952,7 +952,7 @@ class TooEarly(unittest.TestCase):
         """"At the door of the treasure room" says where a guard stands. Every chest of the area was filled for it, and the guard stood at some other door"""
         with self.small() as module:
             module.call("new_area", name="Castle Library", rooms="a library, a treasure room with two chests, loot for level 5")
-            for who, told in (("a guard at the door of the treasure room", r"'the treasure room' is room \d"), ("a treasure hunter", "'Hunter', blueprint hunter")):
+            for who, told in (("a guard at the door of the treasure room", r"'the treasure room' is room \d"), ("a treasure hunter", "'Treasure Hunter', blueprint treasure_hunter")):
                 with self.subTest(who):
                     said = module.call("make_person", who=who, area="Castle Library")[0]
                     self.assertRegex(said, told)

@@ -3552,7 +3552,7 @@ endnode
                 mock.patch.object(aurora_mcp, "armed", lambda wears, hak, later: (list(wears), ["Made 'Red Axe'."] if wears else [], [])):
             failed, text, pictures = self.call("make_person", who="Marta: a cook in green\ntwo guards in chainmail with battleaxes", area="inn", x=1, y=0)
             self.assertFalse(failed, text)
-            self.assertEqual(calls[0][1], [("marta", "nw_comfemale", ["green Conjurer's Robe"]), ("guard", "nw_commale", ["chainmail", "battleaxe"])])
+            self.assertEqual(calls[0][1], [("marta", "nw_comfemale", ["green dress"]), ("guard", "nw_commale", ["chainmail", "battleaxe"])])
             self.assertEqual(calls[1], ("place", "inn", [("marta", 1), ("guard", 2), ("guard", 3)]))
             for words in ("Made 'Marta', blueprint marta: Human woman, Fighter 1", "Made 'Guard', blueprint guard", "Placed in inn and saved, nothing more to do: OK: creature marta at (1, 0) m; OK: 2 x creature guard at (2, 0), (3, 0) m.",
                           "Made 'Red Axe'."):

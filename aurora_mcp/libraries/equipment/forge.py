@@ -17,6 +17,7 @@ import armory
 import colors
 import doll
 import dyelayers
+import fingers
 import gameplay
 import glb
 import grips
@@ -652,11 +653,11 @@ def keep(path, job):
             large = outside(part, some, job)
             for layer, share in (shares(part.material) if job not in ("shield", "weapon") or of_layer(part.material) else {grips.words_of(part.material): 1.0}).items():
                 much[layer] = much.get(layer, 0) + large * share
-        note.write_text(json.dumps({"job": job, "pieces": sorted({piece for piece, _ in pieces}), "layers": sorted(much, key=lambda one: -much[one]), "dyes": dyes, "said": said}), "utf-8")
+        note.write_text(json.dumps({"job": job, "pieces": sorted({piece for piece, _ in pieces}), "layers": sorted(much, key=lambda one: -much[one]), "dyes": dyes, "said": said, "whole hand": any(line.startswith(fingers.OPENED) for line in said)}), "utf-8")
     return name
 
 
-VERSION = b"1"  # of what keep() does with a model
+VERSION = b"2"  # of what keep() does with a model
 
 
 def outside(part, every, job):
@@ -854,6 +855,10 @@ def looked_over(path, job):
             middle[0][0] = middle[1][0]
         if (away := math.dist(*middle)) > usual * 0.75:
             raise ValueError(f"It lies {away:.2f} m away from where a {job} sits. Leave it where the start has it, around the body: from there it is hung on its bone. Nothing was made")
+    if hands := [p for p in parts if job == "gloves" or job == "armor" and piece_named(p.name) == "hand"]:
+        made, more = fingers.of_both(hands, lambda part: [some_of(part, some) for some in ([part.faces[n] for n in group] for group in groups(part))], clipped,
+                                    lambda part: sheet_of(part.material))
+        parts, said = [p for p in parts if not any(p is one for one in hands)] + made, said + more
     much = (SHEET if job == "cloak" else MANY)[1] * len({*pieces_of(job)})
     parts, told_ = modelbox.mended(parts, most=much if sum(len(p.faces) for p in parts) > much else None, below=True,
                                    others=() if job in slots.HELD else [tuple(p.spots[corner] for corner in face) for p in modelbox.figure() if p.name.removeprefix("body_") not in ("head", *(full_name(piece, side) for piece in pieces_of(job) for side in "rl")) for face in p.faces])
@@ -1125,7 +1130,7 @@ def layers(name, piece, side="r", body="pmh0", skin=False):
 def bare_in(name, piece, side="r"):
     """[(from, to)] of the height of the naked piece, 0 to 1: what of it one goes on to see, for else one would look through somebody. That is where the model ends before its neighbors begin, and all of it under
     what covers little, such as sandals"""
-    if piece in ("belt", "helmet", "sho", *slots.HELD):  # they lie over other pieces
+    if piece in ("belt", "helmet", "sho", *slots.HELD) or piece == "hand" and note_of(name).get("whole hand"):  # they lie over other pieces, or there is a hand of its own, and a fist would stand in it
         return []
     some, naked = pieces_in(name)[piece, side if piece in SIDED else ""], naked_of(piece, side)
     (_, _, low), (_, _, high) = glb.box(some)

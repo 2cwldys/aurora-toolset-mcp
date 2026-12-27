@@ -122,6 +122,7 @@ class Away(pages.Follows):
         self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "workspace"))
         self.enterContext(mock.patch.object(browser, "hidden", lambda url, folder, gently: Camera(self, url, folder, gently)))
         self.enterContext(mock.patch.object(browser, "in_the_way", lambda: ""))
+        self.enterContext(mock.patch.object(phone, "WAIT", 60))  # as soon as the picture is there it goes on, and beside a long check that takes more than two seconds
         self.enterContext(mock.patch.object(browser, "server", lambda folder: [sys.executable, str(pages.HERE.parent / "aurora_mcp" / "pageserver.py"), str(folder)]))
         self.page = browser.Browser(self.folder, opens=lambda url: self.fail("it opened a window"))
         self.follower = following.Follower(self.page)
@@ -295,6 +296,16 @@ class Away(pages.Follows):
         with mock.patch.object(browser, "in_the_way", lambda: "a game is running"):
             self.assertNotIn("so there are no", self.phone.switch(True))
         self.assertTrue(self.cameras[0].gently)
+
+    def test_a_browser_that_hangs_as_it_starts_gets_a_second_try(self):
+        """Seen beside a long check: it never came, and the picture was missing though nothing was wrong with it"""
+        hangs = lambda: mock.Mock(poll=lambda: None)  # it runs, and never asks for the page
+        for tries, works in (([hangs], True), ([hangs, hangs], False)):
+            with self.subTest(works=works), mock.patch.object(phone, "PATIENCE", (0.3, 5 if works else 0.3)), \
+                    mock.patch.object(browser, "hidden", lambda *way, **how: tries.pop()() if tries else Camera(self, *way, **how)):
+                self.assertEqual(self.phone.start(), "" if works else "The hidden browser that takes the pictures did not start")
+                self.assertEqual((tries, bool(self.phone.camera)), ([], works))
+                self.phone.stop()
 
     def test_what_a_phone_cannot_show_is_said(self):
         self.phone.switch(True)

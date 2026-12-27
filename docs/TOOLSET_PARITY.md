@@ -13,41 +13,41 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet and choosing several things at once.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 60 %.** 143 of 266 things, 37 partly, 86 not yet. Of what the Aurora toolset has it is 68 %, and of what Moonglow has 61 %.
+**By hand: 69 %.** 166 of 266 things, 37 partly, 63 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
 
-**By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
+**By an agent: 89 %.** 194 of 233 things, 28 partly, 11 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
-| The module and its file | 14 | 50 % | 79 % |
-| What is in it | 9 | 50 % | 56 % |
-| Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 61 % | 91 % |
-| The ground | 17 | 64 % | 73 % |
-| Settings windows | 76 | 87 % | 96 % |
+| The module and its file | 14 | 78 % | 91 % |
+| What is in it | 9 | 83 % | 87 % |
+| Looking at an area | 18 | 66 % | 85 % |
+| What stands in an area | 35 | 75 % | 92 % |
+| The ground | 17 | 67 % | 73 % |
+| Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
-| Scripts | 16 | 37 % | 79 % |
+| Scripts | 16 | 50 % | 87 % |
 | Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
-| The window itself | 8 | 43 % | 100 % |
+| The window itself | 8 | 56 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Save it under another name | File > Save As | File > Save As | not yet | not yet | |
-| Go back to how it was earlier | - | recovery copies, .bak | not yet | yes | `open_module` |
-| Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | not yet | yes | `install_custom_content`, `store` |
-| Write an .erf | File > Export, right click > Export Area | File > Export, Export Changed Resources | not yet | partly | `share_work` packs an area with all it needs |
 | Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
 | Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
 | Say what the program shall do by itself | Tools > Options | Tools > Options | not yet | yes | `prefer` |
+| Save it under another name | File > Save As | File > Save As | yes | yes | `files.js: another`, `save_module` |
+| Go back to how it was earlier | - | recovery copies, .bak | yes | yes | `files.js: earlier`, `open_module` |
+| Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | yes | yes | `files.js: bring`, `install_custom_content`, `store` |
+| Write an .erf | File > Export, right click > Export Area | File > Export, Export Changed Resources | yes | yes | `files.js: give`, `make_hak` |
 | Begin a new module | File > New, Ctrl+N, Module wizard | File > New Module | yes | yes | `first.js: first`, `open_module` |
 | Open one | File > Open, Ctrl+O | File > Open Module | yes | yes | `first.js: first`, `open_module` |
 | The modules that were open last | - | File > Recent Modules | yes | - | `first.js: when` |
@@ -60,11 +60,11 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Rename something everywhere | - | Rename | not yet | not yet | |
-| Find and replace a text in all of it | - | Edit > Find and Replace Text | not yet | not yet | |
-| Search by what is in the fields | - | Edit > Advanced Search | not yet | partly | `read_fields` |
 | Read and change raw fields | - | Raw fields | not yet | partly | `read_fields` only reads |
 | Where something is used | - | Find References | partly | partly | `middle.js: page` says it for scripts and quests, `look_up` |
+| Rename something everywhere | - | Rename | yes | yes | `everywhere.js: replace`, `set_properties` |
+| Find and replace a text in all of it | - | Edit > Find and Replace Text | yes | yes | `everywhere.js: replace`, `look_up`, `set_properties` |
+| Search by what is in the fields | - | Edit > Advanced Search | yes | yes | `everywhere.js: look`, `look_up` |
 | All of the module as a tree | View > Interface Panels > Module Contents | Left Dock > Module | yes | yes | `tree.js: nodes`, `inspect_module` |
 | What stands in an area, by kinds | the tree below an area | Outliner | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Find something by its name or tag | Edit > Find Instance | Edit > Find Instance, Quick Open | yes | yes | `tree.js: search`, `inspect_module` |
@@ -74,18 +74,18 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Go to where players begin | - | View > Go to Start Location | not yet | - | |
-| Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | not yet | - | |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
-| See where one can walk | Environment > Render AABB Nodes | Walkmesh | not yet | yes | `area_map`, `review_area` |
-| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | not yet | partly | `make_sound` lets the user hear it on the preview page |
-| Full screen | View > Full Screen, F11 | View > Full Screen | not yet | - | |
 | A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
 | Measure a way | - | Ruler | not yet | yes | `area_map` |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
+| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |
+| Go to where players begin | - | View > Go to Start Location | yes | - | `layers.js: draw` |
+| Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | yes | - | `layers.js: hide` |
+| Full screen | View > Full Screen, F11 | View > Full Screen | yes | - | `layers.js: full` |
 | See it in 3D | its window | its tab | yes | yes | `middle.js: show`, `preview` |
 | Turn, move and come closer with the mouse | mouse | mouse | yes | - | `middle.js: hands` |
 | Look straight down, and at all of it | View > Toolbars > Preview | the compass | yes | - | `middle.js: home` |
@@ -97,16 +97,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
-| Snap to a grid or an angle | - | Placing | not yet | - | |
-| Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
-| Line up, space out, mirror, lock | - | right click | not yet | not yet | |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
-| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | not yet | partly | `edit_blueprint` copies the blueprint it was made from |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
-| Several things in one window | the window for several | Several blueprints together | not yet | yes | `do_steps` |
+| Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
+| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
@@ -114,6 +110,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Several as one set, to place them again | right click > Create Set | Edit > Prefabs | yes | yes | `many.js: asSet`, `store` |
+| Snap to a grid or an angle | - | Placing | yes | - | `hands.js: snapped` |
+| Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
+| Choose several at once | Shift, frame | Ctrl, frame | yes | yes | `many.js: end`, `do_steps` |
 | Draw a trigger | palette, corners | palette, corners | yes | yes | `corners.js: Corners`, `place` with a size or with corners |
 | Draw an encounter | palette, corners | palette, corners | yes | yes | with the spots where its creatures appear: `corners.js: Corners`, `place`, `make_encounter` |
 | Change the outline of one | right click > Redraw Polygon | Reshaping | yes | yes | `hands.js: anew`, `set_properties` |
@@ -143,7 +143,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
-| Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
+| Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |
 | Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
 | Take an area away | right click > Delete | right click | yes | yes | `acts.js: away`, `set_properties` |
 | Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | yes | yes | `ground.js: Ground`, `hands.js: brush`, `shape_terrain` |
@@ -161,18 +161,18 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | not yet | yes | `add_haks` |
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | not yet | yes | `write_conversation`, `make_script` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
-| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | not yet | partly | `find_sounds` lets the user hear it on the preview page |
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
 | Check the spelling | String Edit > Spelling | - | not yet | - | |
-| Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | only shown: `settings: creature/Feats and Spells`, `edit_blueprint` gives them by class |
-| Creature: what they wear and carry | Creature Editor > Inventory | Creatures | partly | yes | only shown: `settings: creature/Inventory`, `set_properties` |
-| Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | partly | yes | only shown: `settings: item/Properties`, `edit_blueprint` |
+| Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | partly | `hear.js: hearing`, `find_sounds` lets the user hear it on the preview page |
+| Creature: what they wear and carry | Creature Editor > Inventory | Creatures | yes | yes | place by place, and the backpack below: `fields.js: worn`, `set_properties` |
+| Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | yes | yes | `fields.js: powers`, `edit_blueprint` |
+| Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | yes | yes | `haks.js: haks`, `add_haks` |
 | Module: Basic | Edit > Module Properties | Module Properties | yes | yes | `settings: module/Basic`, `set_properties` |
 | Module: Events | Module Properties > Events | Module Properties | yes | yes | `settings: module/Events`, `set_properties` |
 | Module: Advanced | Module Properties > Advanced | Module Properties | yes | yes | `settings: module/Advanced`, `set_properties` |
@@ -292,16 +292,16 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
-| Give something another name everywhere | - | Ctrl+Shift+R | not yet | partly | `change_script` |
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
-| Find in all scripts | Find in Files | Find In Files | not yet | partly | `look_up` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
 | Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
+| Find in all scripts | Find in Files | Find In Files | yes | yes | `everywhere.js: look`, `look_up` |
 | Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | yes | yes | `newarea.js: newScript`, `script.js: write`, `make_script`, `change_script` |
 | Compile it | Compile, F7 | Compile | yes | yes | `script.js: write`, `make_script` |
 | Errors with their line | the list below | Compiler | yes | yes | `script.js: told`, `make_script` |
@@ -362,10 +362,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
-| Make panels wider | drag | drag | not yet | - | |
 | A list of all commands | - | Command Palette | not yet | - | |
 | Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Make panels wider | drag | drag | yes | - | `sides.js: sides` |
 | Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |
 | Larger letters | - | Interface Size | yes | - | Ctrl and + of the browser |

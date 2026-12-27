@@ -60,6 +60,8 @@ class Thing(NamedTuple):
         a, b, cos, sin = (x1 + x2) / 2, (y1 + y2) / 2, math.cos(math.radians(turn)), math.sin(math.radians(turn))
         return cls(piece, role, x + a * cos - b * sin, y + a * sin + b * cos, floor, z - floor, turn)
 
+OPENED, REACH = ("chest", "wardrobe", "drawers"), 0.7  # what somebody opens, and so many meters before it stay free for them
+
 
 def cells(x, y, wide, deep, turn=0.0):
     """The cells under something whose middle is at x, y"""
@@ -83,6 +85,7 @@ class Layout:
         self.formal = style in ("royal", "rich", "holy", "dark", "drow", "elf")  # there everything has its opposite
         self.things, self.taken, self.rugs, self.aisle, self.tables, self.rounds, self.most = [], set(), set(), set(), [], [], len(there) + min(MOST, 40 + EACH * len(room.tiles))
         self.frame, self.ways, self.walls, self.old, self.gone = room.frame(), self.free_ways(), self.bays(), len(there), []  # gone: those of there that made way
+        self.reach = set()  # the cells before what is opened
         self.had, self.only, self.own = [], [], 0  # had: those of there that are what was asked for, only: [({role}, how many)], the numbers that were said, own: so many tables of the tileset have seats now
         for x, y, wide in busy:
             self.ways |= cells(x, y, wide, wide)
@@ -92,6 +95,7 @@ class Layout:
                 self.rugs |= cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn)
             elif thing.low < 1.2:
                 self.taken |= cells(thing.x, thing.y, thing.piece.wide, thing.piece.deep, thing.turn)
+                self.reach |= self.before(thing.piece, thing.role, thing.x, thing.y, thing.turn)
 
     @property
     def new(self):
@@ -209,7 +213,13 @@ class Layout:
     def free(self, those, at_wall=False):
         """Whether nothing stands on these cells and nobody has to pass there. at_wall: some of them may be beyond the floor"""
         inside = those & self.room.high.keys()
-        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not inside & self.aisle and self.level(inside)
+        return bool(inside) and (at_wall or len(inside) == len(those)) and not inside & self.ways and not those & self.taken and not those & self.reach and not inside & self.aisle and self.level(inside)
+
+    @staticmethod
+    def before(piece, role, x, y, turn):
+        """The cells before what is opened, none for anything else: a barrel right before a chest touches nothing, and nobody gets at the chest"""
+        far, way = (piece.deep + REACH) / 2, math.radians(turn)
+        return cells(x + far * math.sin(way), y - far * math.cos(way), piece.wide * 0.8, REACH, turn) if role in OPENED else set()
 
     def level(self, those):
         high = [self.room.high[cell] for cell in those if cell in self.room.high]
@@ -245,14 +255,15 @@ class Layout:
                 self.aisle |= cells(x, y, piece.wide, piece.deep, turn)
         elif thing.low < 1.2:
             self.taken |= cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)
+            self.reach |= self.before(piece, role, x, y, turn) if not up else set()
         return thing
 
-    def stand(self, role, x, y, turn=0.0, more=0.0, number=None, behind=0.0):
-        """Puts a piece there if there is room -> it or None. behind: so many meters at its back are free, too, and stay so"""
+    def stand(self, role, x, y, turn=0.0, more=0.0, number=None, behind=0.0, opens=False):
+        """Puts a piece there if there is room -> it or None. behind: so many meters at its back are free, too, and stay so. opens: only where one gets at it, see before"""
         piece, way = self.piece(role, number), math.radians(turn)
         far = (piece.deep + behind) / 2
         back = cells(x - far * math.sin(way), y + far * math.cos(way), piece.wide, behind, turn) if behind else set()
-        if self.takes(role) and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)):
+        if self.takes(role) and self.free(cells(x, y, piece.wide + 2 * more, piece.deep + 2 * more, turn)) and (not back or self.free(back)) and not (opens and self.before(piece, role, x, y, turn) & self.taken):
             self.ways |= back
             return self.put(piece, x, y, turn, role)
 
@@ -445,11 +456,11 @@ class Layout:
                         out.append(thing)
                         break
         spots = self.around(u, v, far=far) if len(out) < many else ()
-        for behind in dict.fromkeys((BEHIND.get(role, 0.0), 0.0)):  # where nobody could stand behind it, it comes all the same
+        for behind, opens in dict.fromkeys(((BEHIND.get(role, 0.0), role in OPENED), (0.0, False))):  # where nobody could stand behind it, or before it, it comes all the same
             for spot in spots:
                 if len(out) >= many:
                     break
-                if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more, behind=behind):
+                if thing := self.stand(role, *self.frame.at(*spot), self.deal.uniform(0, 360) if turn is None else turn, more, behind=behind, opens=opens):
                     out.append(thing)
         return out
 

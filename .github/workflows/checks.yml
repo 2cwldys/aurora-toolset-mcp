@@ -9,10 +9,12 @@ on:
     branches: [main, "try/**"]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "11 3 * * *"  # each night all of it, whatever changed. The same for a release: Run workflow, on the page of these checks
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.ref }}-${{ github.event_name == 'schedule' }}  # the night's run doesn't stop one that somebody waits for
   cancel-in-progress: true
 jobs:
   changed:
@@ -164,7 +166,7 @@ jobs:
       - name: It shows this computer only, and a page in it has no rights
         run: runtime\python.exe window\test_window.py --electron window\electron\program\electron.exe
   docs:
-    # covers: docs patchnotes *.md LICENSE aurora_mcp local_agent tools nwntilemaker submodules .gitmodules
+    # covers: docs patchnotes previewer/page/find.js *.md LICENSE aurora_mcp local_agent tools nwntilemaker submodules .gitmodules
     name: Docs and wiki
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'docs')
@@ -262,7 +264,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/2", "2/2"]
+        part: ["1/5", "2/5", "3/5", "4/5", "5/5"]  # everybody waits for the slowest. Two needed 19 minutes. More than five, and jobs would wait for each other: GitHub runs 20 at the same time
     steps:
       - uses: actions/checkout@v7
         with:

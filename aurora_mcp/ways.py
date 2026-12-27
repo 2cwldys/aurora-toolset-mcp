@@ -148,6 +148,18 @@ class Ways:
                 if free[there]:
                     heapq.heappush(todo, (far + math.hypot(a, b) * self.step, there, here))
 
+    def map(self, most=60000):
+        """{"step": meters between two spots, "there": [x, y, z, ...] of the ground that is reached on foot from where one comes in, "cut": the same of ground where somebody can stand and no way leads}. What stands
+        in the area isn't counted. most: spots. A larger area gets every second or third one"""
+        cols, rows = (int(side * TILE / self.step) for side in (self.ground.width, self.ground.height))
+        each, out = math.ceil(math.sqrt(cols * rows / most)), {"there": [], "cut": []}
+        for row in range(0, rows, each):
+            for col in range(0, cols, each):
+                spot = self.spot((col, row))
+                if (col, row) in self.far or self.ground.stands(*spot):
+                    out["there" if (col, row) in self.far else "cut"] += [round(value, 1) for value in (*spot, self.ground.up(*spot) or 0)]
+        return {"step": round(self.step * each, 3), **out}
+
     def meters(self, x, y):
         """From the nearest entrance to that spot, on foot"""
         if self.ground and (cell := self.near(x, y)):

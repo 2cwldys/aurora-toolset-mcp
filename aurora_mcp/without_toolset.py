@@ -105,7 +105,7 @@ STANDS = {
     "Open.save": Stand("driver.py", "Driver.save", 'self.act("save", {})', "The module is saved"),
 }
 # and what only keeps the books, or belongs to one of those
-BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.any_area", "Work.do", "Work.opened", "Work.in_the_editor"}
+BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.all_of", "Work.any_area", "Work.blueprints", "Work.do", "Work.opened", "Work.in_the_editor"}
 # The windows for which there is nothing else yet: (the function that wants one, a part of its statement, how the situation begins, what is done there, whether files could do it, and why)
 WINDOWS = (
     ("do_steps", "", "", "Clicks, keys and texts in one go, one after the other", "no", "they are steps of the tools for hands, and each of those says what does its work"),

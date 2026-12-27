@@ -2,12 +2,17 @@
 
     check [--base COMMIT]   each old wish that turns out differently now, in words, and each test that is gone since that commit. Red if there is one
                             It also names what somebody wanted to be different, with the reason: whoever reads a pull request sees it at once
+    part 1/4 --out FILE     what check starts, as often as the computer has processors: every fourth old wish, and what is different in each, for check to read
 
 Both have a program of their own that does it on your computer, too: aurora_mcp/kept.py and workflow_harness/tests_stay.py. This one asks them for the page of a run on GitHub, and lets each
 fault stand at its file. What needs the installed game is left out there, and made by the harness before a push."""
 import argparse
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -38,14 +43,42 @@ class Wishes(NamedTuple):
     looks: str = ""  # what was done about how their previews look, in a sentence
 
 
-def wishes(say=print):
+def apart(some, draws, side):
+    """[what is different in each of these]. side: so many programs share them, and each does one after the other. One program used only one of the four processors at GitHub, for six minutes"""
+    import kept
+    if side < 2:
+        yield from (kept.compared(case, draws=draws) for case in some)
+        return
+    with tempfile.TemporaryDirectory(prefix="wishes_", ignore_cleanup_errors=True) as folder:
+        files = [Path(folder) / f"{n}.json" for n in range(side)]
+        started = [subprocess.Popen([sys.executable, "-X", "utf8", __file__, "part", f"{n + 1}/{side}", "--out", str(file)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                   for n, file in enumerate(files) for log in [file.with_suffix(".txt").open("wb")]]
+        ends = [one.wait() for one in started]
+        found = {}
+        for file, end in zip(files, ends, strict=True):
+            if end or not file.is_file():
+                raise RuntimeError(f"A part of the old wishes could not be made:\n{file.with_suffix('.txt').read_text('utf-8', 'replace')[-3000:]}")
+            found |= json.loads(file.read_text("utf-8"))
+        yield from (found[case.name] for case in some)  # one that nobody made is an error, too
+
+
+def part(which, out):
+    """What one of these programs does"""
+    import kept
+    import looks
+    (n, many), draws = map(int, which.split("/")), looks.can_be_drawn()
+    some = kept.chosen(only="without")[0][n - 1::many]
+    Path(out).write_text(json.dumps(dict(zip([case.name for case in some], apart(some, draws, 1), strict=True))), "utf-8")
+    return True
+
+
+def wishes(say=print, side=1):
     """Makes them anew, as kept.py check does"""
     import kept
     import looks
     some, _ = kept.chosen(only="without")
     out, draws, previews = [], looks.can_be_drawn(), sum(len(case.drawn) for case in some)
-    for case in some:
-        words = kept.compared(case, draws=draws)
+    for case, words in zip(some, apart(some, draws, min(side, len(some))), strict=True):
         say(f"  {'RED  ' if words else 'green'} {case.name}")
         if words:
             out.append(Other(case.name, case.words, case.path.relative_to(ROOT).as_posix(), words))
@@ -96,7 +129,7 @@ def told(made, liked, now, before, gone, bare):
 
 
 def check(base="", say=print):
-    made = wishes(say)
+    made = wishes(say, os.cpu_count() or 1 if os.environ.get("GITHUB_ACTIONS") else 1)  # elsewhere somebody works at the computer
     now, before, gone, bare = tests_stay.look(base)
     since = tests_stay.since(base)
     answer, page = told(made, wanted(since) if since else [], now, before, gone, bare)
@@ -113,9 +146,12 @@ def check(base="", say=print):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=("check",))
+    parser.add_argument("what", choices=("check", "part"))
+    parser.add_argument("which", nargs="?", default="1/1")
+    parser.add_argument("--out", default="")
     parser.add_argument("--base", default="", help="the commit to compare with")
-    return 0 if check(parser.parse_args().base) else 1
+    args = parser.parse_args()
+    return 0 if (part(args.which, args.out) if args.what == "part" else check(args.base)) else 1
 
 
 if __name__ == "__main__":

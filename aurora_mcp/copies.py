@@ -69,10 +69,9 @@ def working_copy(original, backups):
     if original.suffix.lower() != ".mod" or not original.is_file():
         raise ValueError(f"Not a .mod file: {original}")
     copy = original if original.stem.endswith("_agent") else original.with_name(original.stem + "_agent.mod")
-    if copy.exists():
-        back_up(copy, backups)
-    else:
+    if not copy.exists():
         shutil.copy2(original, copy)
+    back_up(copy, backups)  # of a new copy as well: it is how all began, and somebody may want to go back to that
     return copy
 
 

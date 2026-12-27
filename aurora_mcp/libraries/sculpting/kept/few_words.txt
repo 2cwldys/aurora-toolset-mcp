@@ -4,11 +4,11 @@ call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty 
 call: sculpt(name="Oak Chest", steps=["add an x lattice on top of the lid, rusty iron"])
 call: make_thing(what="sculpted Oak Chest", area="Hall")
 shows: rooms shelf.PLANNERS, sculpting sculpt, sculpting shelf.MAKERS
-accepted: after update 233, 2026-12-25, 8eba70fa: only from scratch does without the game's own thing, for a small model says nothing without meaning it
 accepted: after update 287, 2026-12-26, d183973e: its blueprint goes into the module itself now, where the toolset can open and change it
 accepted: after update 288, 2026-12-26, b4340467: they stood in the wall: the hall has rooms now, and nothing is put where there is no floor
 accepted: after update 383, 2026-12-27, 9d9ccd7a: the small made-up game has one thing for each kind of furniture that is known: there are twelve more, so the row of our own thing comes later
 accepted: after update 383, 2026-12-27, 0bb89bf5: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 464, 2026-12-27, 37a22f0b: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -47,7 +47,7 @@ module
   hall.git
     door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable oak_chest: at 20.2 20.1, 0°
+    placeable oak_chest: at 20.0 20.0, 0°
   module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
     Mod_HakList: my_things
   oak_chest.utp: Appearance 222, CurrentHP 15, Faction 1, HP 15, Hardness 5, HasInventory 1, LocName "Oak Chest", Useable 1

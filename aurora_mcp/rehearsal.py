@@ -464,19 +464,26 @@ class Staged(Jobs):
         """Writes what one sees of it, its tag and its conversation, and what hangs on it. All else is for the toolset"""
         simple, files, haks = {"Tag": gff.CExoString, "Conversation": gff.ResRef}, self.files(), self.haks()
         fields, variables, left = hanging.taken(LISTS.get(path[1], ""), {name: value for name, value in values.items() if name not in simple})
+        unseen = []
 
         def changed(entry):
             nonlocal left
             entry |= {name: kind(str(values[name])) for name, kind in simple.items() if name in values}
             hanging.hang(entry, fields, variables)
             if "Appearance_Type" in entry and (left or puts):
-                data, left = creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), left, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()},
-                                               lambda name: wardrobe.blueprint(name, files, haks), files, haks)
-                entry |= {name: value for name, value in load_gff(data)[0].items() if name.startswith((*SEEN[".utc"], "FirstName", "LastName"))}
+                wishes, seen = left, (*SEEN[".utc"], "FirstName", "LastName")
+                write = lambda wishes, climb=None, puts={}: creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), wishes, climb, puts,
+                                                                              lambda name: wardrobe.blueprint(name, files, haks), files, haks)
+                data, left = write(wishes, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()})
+                if wishes:
+                    was, now = (load_gff(write(some)[0])[0] for some in ({}, wishes))
+                    if any(value != was.get(name) for name, value in now.items() if not name.startswith(seen)):
+                        unseen.extend(name for name in wishes if name not in left)  # a feat, their strength, their side: written() has them, and here they would be lost
+                entry |= {name: value for name, value in load_gff(data)[0].items() if name.startswith(seen) or puts and name == "FeatList"}  # whoever gets a sword can hold it
             if climb:
                 ratings.risen(entry, [(number, level) for _, number, level in climb.levels], ratings.of(haks, files))
         self.rewritten(path, changed)
         self.bring_in()
-        if left or climb:  # the toolset's own window gives the levels. The step once counted as done here, and nobody got them
-            raise Later(", ".join([*left, *(["levels"] if climb else [])]))
-        return [f"{name} {value}" for name, value in values.items()]
+        if left or climb or unseen:  # the toolset's own window gives the levels. The step once counted as done here, and nobody got them
+            raise Later(", ".join([*left, *unseen, *(["levels"] if climb else [])]))
+        return [f"{name} {value}" for name, value in values.items()] + [f"{slot}: {row['path'][-1] if row else 'nothing'}" for slot, row in (puts or {}).items()]

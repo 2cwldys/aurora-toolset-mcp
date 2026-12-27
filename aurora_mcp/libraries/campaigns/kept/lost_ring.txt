@@ -12,6 +12,7 @@ also: shown first, and made after a yes
 shows: campaigns jobs.TALKS, campaigns make_quest, equipment wardrobe.CUTS 2, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 358, 2026-12-26, ed04a4b4: the first one
 accepted: after update 359, 2026-12-27, a5c3d6cd: the bar of the tavern is called Bar in the game since f2025fb2
+accepted: after update 453, 2026-12-27, 1ba57f13: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 6 x 6 tiles
@@ -40,9 +41,9 @@ said 2
   - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (15.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
   - LEFT OVER: 'a quest: Marta has lost her ring in the Old Crypt, for 200 gold'. make_quest(what="a quest: Marta has lost her ring in the Old Crypt, for 200 gold") would do it, but: nobody is called 'Marta'. There are: nobody. Somebody new needs a few words, and then this quest again: make_person(who="Marta: a guard in chainmail", area="millbrook"). Nothing was changed.
 said 3
-  - Made 'Marta', blueprint marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin normal; hair black; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
+  - Made 'Marta', blueprint marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 2; skin normal; hair black; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Dress.
   - Placed in millbrook and saved, nothing more to do: OK: creature Marta at (38, 22) m.
-  - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
+  - new item blue_dress (Blue Dress): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
 said 4
   - OK: placeable plc_chest1 at (6.1, 53.9) m
   - 'Chest': took plc_chest1 (plc_chest1).
@@ -81,7 +82,7 @@ module
   au_barred.nss: as in libraries/life/scripts
   au_quest.nss: as in libraries/campaigns/scripts
   au_quest_if.nss: as in libraries/campaigns/scripts
-  blue_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  blue_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 27, Cloth2Color 25, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   goblin_chief.utc
     fields: Appearance_Head 1, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 5.00, Con 10, CurrentHitPoints 18, DecayTime 5000, Dex 10, FactionID 1, FirstName "Goblin Chief", GoodEvil 50, HitPoints 18, Int 10, LawfulChaotic 50, MaxHitPoints 18, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
@@ -100,7 +101,7 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: blue_conjurers
+    Equip_ItemList: blue_dress
     FeatList: 0
     SkillList
   marta_talk.dlg

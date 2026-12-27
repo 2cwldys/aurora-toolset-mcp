@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import plainwords
@@ -55,7 +56,14 @@ def write(folder):
         Path(folder).mkdir(parents=True, exist_ok=True)
         part = Path(folder) / f"find.json.{os.getpid()}"
         part.write_text(text, "utf-8")
-        part.replace(Path(folder) / "find.json")
+        for tries in range(20):
+            try:
+                part.replace(Path(folder) / "find.json")
+                break
+            except PermissionError:  # a virus scanner or another page of ours looks into it right now
+                if tries == 19:
+                    raise
+                time.sleep(0.1)
     except (OSError, ImportError, ValueError):
         return False
     return True

@@ -58,7 +58,8 @@ In this run Aldric had something in the head, neck, chest, back, hands, both rin
 
 | What you see | Why | What helps |
 |---|---|---|
-| *"a red sash"* is not on her, and no word says so | It is dropped without a note | Look at the list of `inspect_module`. Say a belt with what you want on it |
+| *"a red sash"* is not seen | A coat, an apron or a dress that you named hangs over it, and the answer says so. Clothes that nobody named are chosen without one | Say a shirt or a vest with trousers |
+| *"boots from Ranger Boots.glb"* | A file name says nothing about the person. It is one piece, also with spaces and capital letters | *"with Ranger Boots.glb"* works, too: its last word says what it is |
 | Somebody has a sword they were not given | The trade brings its gear | Say what they carry instead, or take it away in `set_properties` |
 | An orc's belt is not seen | An orc is one model: only what is held shows | The answer says so |
 | *"gauntlets"* are not seen as their own shape | The game has no model for gloves or boots | The armor gets the same look there |
