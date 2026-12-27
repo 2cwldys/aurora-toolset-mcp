@@ -8,11 +8,11 @@ call: make_person(who="The guard greets tall plumbers with 'Leaky?'")
 call: preview(area="Market Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 291, 2026-12-26, 7455dbfb: people wear plain and royal clothes now that are put together from the game's own pieces: a noble's trader has a doublet and trousers, and 'noble's' and 'squire's' are no longer told as not used
 accepted: after update 321, 2026-12-26, fa1f94cc: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, d24fec85: The answer says what to do about a missing store: say what the trader sells, and a shop is made
 accepted: after update 331, 2026-12-26, 020adaed: The old baker in a brown dress at the table stands at the table: clothes right before a place had hidden it
 accepted: after update 331, 2026-12-26, 4011f6de: The answer says how a chest is watched, and names goods that the game has
+accepted: after update 331, 2026-12-26, 171c6de5: names are told with their capital letter: Trader, not trader
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -41,7 +41,7 @@ said 3
   - In markethall and saved, nothing more to do:
   - Trader: stand at the bar, (20.0, 8.9)
   - Trader reacts: Shop open: from 8:00 to 18:00
-  - NOT as said: no store stands there, so trader has nothing to sell yet. Say what they sell, "Trader sells ale and wine", or place a store beside them
+  - NOT as said: no store stands there, so Trader has nothing to sell yet. Say what they sell, "Trader sells ale and wine", or place a store beside them
   - new item dark_green (Dark Green Doublet and Brown Trousers), put together from pieces of the game
 said 4
   - Made 'Dwarf Squire', blueprint dwarf_squire: Dwarf man, Fighter 1, True Neutral. Chosen or said: head 10; skin fair; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Commoner's Tunic, Longsword.
