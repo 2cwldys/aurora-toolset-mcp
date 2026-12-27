@@ -125,7 +125,7 @@ class Here(unittest.TestCase):
             self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
             self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
             self.assertIn("utf-8 \u2192", told)
-        for part, red in (("1/2", ""), ("2/2", "window/test_window.py, aurora_mcp/libraries/lamps/test_lamps.py")):  # two computers on GitHub share the same eight: one has more of the long ones
+        for part, red in (("1/2", ""), ("2/2", "aurora_mcp/libraries/lamps/test_lamps.py, window/test_window.py")):  # two computers on GitHub share the same eight: one has more of the long ones
             said = []
             with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}):
                 self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), int(bool(red)))

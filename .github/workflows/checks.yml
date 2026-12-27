@@ -58,7 +58,7 @@ jobs:
       - name: The engine works without any library, and each library is whole
         id: look
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\engine_rule.py check --base "$env:BASE"
   speed:
     # covers: aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md
@@ -81,7 +81,7 @@ jobs:
       - name: The version before and this one, measured in turns
         id: look
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\speed.py compare --base "$env:BASE" --out speed.json
       - name: All numbers, so that they can be compared later
         if: always()
@@ -113,7 +113,7 @@ jobs:
       - name: Old wishes come out as they did, and what was tested before still is
         id: look
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: runtime\python.exe -X utf8 workflow_harness\old_stays.py check --base "$env:BASE"
   windows:
     # covers: aurora_mcp local_agent tools window toolset vendor previewer upscaler linux limits.ini *.cmd *.sh docs/ENGINE.md docs/PITFALLS.md docs/SPEED.md docs/TOOLSET_PARITY.md docs/WITHOUT_TOOLSET.md docs/wiki_*.py .github/pull_request_template.md patchnotes/notes.py nwntilemaker/tilesets/*/tileset.json nwntilemaker/tools/blender/nwn_mdl.py !aurora_mcp/*study/*.md
@@ -223,7 +223,7 @@ jobs:
           persist-credentials: false
       - name: The chain is whole, and changed code has its note
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: python3 patchnotes/notes.py check --base "$BASE"
   secrets:
     # covers: everything
@@ -237,7 +237,7 @@ jobs:
           persist-credentials: false
       - name: No key, no address and no private name, in the files and in the commits
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}
         run: python3 workflow_harness/leaks.py check --base "$BASE"
   tilesets:
     # covers: nwntilemaker

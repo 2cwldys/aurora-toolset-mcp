@@ -89,6 +89,13 @@ class Choosing(unittest.TestCase):
         nobody = text.replace("# covers: docs *.md aurora_mcp/study", "# covers: docs")
         self.assertEqual(self.runs(nobody, "aurora_mcp/study/previewer.md"), "code docs secrets silent")  # no other job reads it either: then all of them run, for somebody has to
 
+    def test_a_trial_is_compared_with_main(self):
+        """A push to try/next was compared with the trial before it, and wanted a reason for what main never had"""
+        text = (what_changed.ROOT / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8")
+        said = re.findall(r"(?m)^ +BASE: (.+)", text)
+        self.assertGreater(len(said), 3)
+        self.assertEqual({*said}, {"${{ github.event.pull_request.base.sha || startsWith(github.ref, 'refs/heads/try/') && 'origin/main' || github.event.before }}"})
+
     def test_no_job_of_ours_runs_for_what_it_never_reads(self):
         """The long ones take ten minutes and more"""
         checks = what_changed.plan((what_changed.ROOT / what_changed.WORKFLOWS / "checks.yml").read_text("utf-8"))
