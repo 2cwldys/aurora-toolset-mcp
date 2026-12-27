@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
+import findindex
 import offers
 import paper
 import scenes
@@ -102,7 +103,9 @@ class Drawn(unittest.TestCase):
         return json.loads(got.stdout)
 
     def test_search_finds_the_pages_of_the_wiki_while_somebody_types(self):
-        self.page.start()
+        those = [["A tavern with people in it", "A-tavern-with-people-in-it", "A room, people and a talk", "inn", ""], ["Ships and harbors", "Ships-and-harbors", "What floats", "boat", ""]]
+        with mock.patch.object(findindex, "index", return_value={"wiki": findindex.WIKI, "stop": ["a", "the"], "same": [], "pages": those}):  # not the pages there are: the tests of the code do without them, see study.files
+            self.page.start()
         self.page.tell(show=self.scene)
         saw = self.used("page_find.mjs")
         self.assertEqual((saw["errors"], saw["typed"], saw["person"]), ([], "tavren p", "false"))

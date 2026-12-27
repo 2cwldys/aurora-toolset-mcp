@@ -426,6 +426,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test is green alone and red in the check, and says that nothing fits.** The check runs the tests of the code without the pages of the wiki (AURORA_STUDY=none), so that a new page starts none of
+  them again. A test that searches those pages finds nothing there. It brings a small list of its own.
 - **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
   place where somebody could see it. What sounds odd in a report is looked at in the script first, and only then in the words. Test: the kept result scripts/faster_chair
 - **One word was missing in a list, and it was found after 45 minutes** (`without_toolset.py` `BOOKS`, `sheets.py` `all_of`): whoever writes a method of `jobs.py` anew for the editor of files says so
