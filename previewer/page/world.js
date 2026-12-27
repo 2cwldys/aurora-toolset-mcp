@@ -5,7 +5,7 @@ import { pale } from './coming.js';
 import { burning, laid, shared } from './light.js';
 import { corners, meshes } from './flags.js';
 import { Heaven } from './heaven.js';
-import { eyes, places, standing, weight } from './inside.js';
+import { eyes, moonlit, places, standing, weight } from './inside.js';
 import { Card, Model } from './model.js';
 import { Routes } from './routes.js';
 
@@ -433,6 +433,7 @@ export class World {
     this.sun.visible = now.sun !== '#000000';
     this.mist = this.about?.eye ? now.fog ?? null : null;
     this.misted = this.within();
+    if (this.about?.tiles && !this.about.inside && !this.misted && !base.torch) this.around.color.setRGB(...moonlit(this.around.color.toArray(), this.sun.color.toArray())); // who walks there has it as dark as it is
     const fog = this.misted ? this.mist : null;
     const soft = this.soft && this.about?.inside ? this.softly() : null;
     this.heaven?.at(name);

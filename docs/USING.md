@@ -174,7 +174,7 @@ Want to watch from the beginning? Say "show me the village while you build". The
 
 ## Change it yourself
 Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
-It is the first part of it: you place and move things with the mouse, but painting the ground and writing conversations or scripts aren't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+It is the first part of it: you place and move things with the mouse, say in your own words what is not there yet, and make new areas, but painting the ground and writing conversations or scripts aren't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
 
 ## Your world stays one world
 Say once what counts for all of it, in your own words:

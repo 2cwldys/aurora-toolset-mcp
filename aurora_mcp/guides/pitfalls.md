@@ -12,6 +12,19 @@ The toolset is an old 32-bit program with faults of its own. Most of what is bel
 - **Backups:** at each opening, before an area is replaced, and every five minutes of work. "Go back to how it was half an hour ago": `open_module("NAME", back_to="30 minutes")`,
   also "14:30" or "last". How it is now is kept, too. A moment that isn't there lists all backups.
 
+## Something is broken, or got lost
+The user says that their module doesn't open, that an area is gone, a door leads nowhere, or that you broke something. Then **`triage()` comes first**, before you open, undo or build anything.
+1. `triage()` for the module that is open or was worked in last, or `triage(module="NAME")`. It only reads, and it can read a file that neither the game nor the toolset can. It says whether the user's
+   own module is untouched, what stops the file from opening, what players would run into, and what only looks odd. Each fault has a number, its place, and what mends it.
+2. Tell the user in two or three plain sentences: that their own module is safe, what is broken, and what the mending costs ("what was changed in the cellar since 22:41 is lost"). Ask once.
+3. After their yes `triage(mend="all")`, or some of them: `triage(mend="2, 3")`. "all" leaves out what they have to decide: a hak that nobody asks for any more, a script as it was before. These are
+   mended by their number alone. It works in the agent's copy, makes a backup before, looks at everything again, and changes nothing at all if anything else would be broken with it.
+4. What it can't mend it hands to you with the tool and its values: `link_areas("hall", "HALL_DOOR", to_area=..., to_tag=...)`. Do that, `save_module()`, and `triage()` once more.
+- **It mends the part, and leaves the rest.** An area that got lost comes back from the latest save that has it, and all that was made since stays. `open_module("NAME", back_to="22:41")` takes back
+  everything. The answer says what that would lose, so the user can choose.
+- **It sees files, and no play.** A script that does the wrong thing, a quest that can't go on, a guard who looks the wrong way: ask what the user saw in the game, and use `read_script` and `look`.
+- **The toolset itself is broken**, and not the module: that is mended by itself, see above, and `guide("fault")` tells more.
+
 ## Which kind of fault it is
 | Type | How it looks | What it means | What to do |
 | --- | --- | --- | --- |

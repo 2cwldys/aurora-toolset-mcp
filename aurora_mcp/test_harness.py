@@ -1760,9 +1760,11 @@ class Tests(WithToolset):
         self.assertRegex(ground.group_problem(0, 6, 1, 0), "outside")
         self.assertIsNone(ground.group_problem(1, 3, 3, 0))  # the road beside the gate comes along
         self.assertRegex(ground.group_problem(1, 3, 3, 0, exact=True), "needs road")
+        self.assertRegex(ground.comes_along(1, 3, 3, 0), "^road goes on from it to the (north|east) and (south|west)$")  # said of a gate that stands: nothing is missing
         self.assertRegex(ground.group_problem(1, 2, 1, 0), "needs road")  # there the hut is in the way
         ground.link([(3, 4), (4, 4), (5, 4)], "road")
         self.assertEqual(ground.spots_for(1), [(4, 4, 0), (4, 4, 2)])  # where a road is, only there
+        self.assertEqual(ground.comes_along(1, 4, 4, 0), "")
         ground.set_heights({(4, 1): 1})
         self.assertRegex(ground.group_problem(0, 3, 1, 0), "ground of tile")
         ground.plan([{"do": "remove", "tiles": [[1, 1]]}, {"do": "clear", "box": [0, 0, 2, 2]}])

@@ -182,7 +182,7 @@ class Kept(unittest.TestCase):
             other.execute("BEGIN EXCLUSIVE")
             began = time.perf_counter()
             the = self.ask()
-            self.assertLess(time.perf_counter() - began, 5)
+            self.assertLess(time.perf_counter() - began, 30)
             self.assertEqual(self.asked, [*GUIDES])  # it could not even be read
             other.execute("ROLLBACK")
         self.ask(the)

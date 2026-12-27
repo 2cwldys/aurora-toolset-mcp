@@ -64,6 +64,18 @@ class Words(unittest.TestCase):
         self.assertIn("<c\xfeHH>a</c>", footprint.on_script('x = "<red>a</red>";'))
 
 
+    def test_half_a_sign_is_made_whole_or_goes(self):
+        """Modules of others have them: cut off where a field was full, or typed with a letter that got lost"""
+        gold = "<c\xf0\xc4\x58>"
+        for text, whole in ((f"{gold}Hilda", f"{gold}Hilda</c>"), (f"{gold}a{gold}b</c>", f"{gold}a{gold}b</c></c>"), ("<c\xf0\xc4\x58Hilda</c>, a smith", f"{gold}Hilda</c>, a smith"), ("<c\xf0\xc4>Hilda</c>, a smith", "Hilda, a smith"),
+                            ("<c>Hilda</c>", "Hilda"), ("Hilda <c\xf0", "Hilda "), ("Hilda <c", "Hilda "), (f"<c\xf0>{gold}Hilda</c></c>", f"{gold}Hilda</c>")):
+            with self.subTest(text):
+                self.assertEqual((colortext.healed(text), colortext.healed(whole)), (whole, whole))
+        for text in ("", "a < c", f"{gold}Hilda</c>", "Hilda</c>", "<class>", "<coughs loudly>", "<cough>", f"<coughs> {gold}Hilda</c>", "<c> is a letter", "<CUSTOM100>"):
+            with self.subTest(text):
+                self.assertEqual(colortext.healed(text), text)
+
+
 class Marks(unittest.TestCase):
     def test_on_its_way_through_the_tools_a_color_is_no_word(self):
         """"<gold>Hilda</gold>, a smith" had her in golden clothes"""
