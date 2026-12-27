@@ -17,6 +17,7 @@ import shelf
 
 shelf.load()
 import asked  # noqa: E402  the shelf knows where it stands
+import cast  # noqa: E402
 import favors  # noqa: E402
 import props  # noqa: E402
 import telling  # noqa: E402
@@ -51,6 +52,13 @@ class Settled(unittest.TestCase):
 
     def test_who_is_looked_for_does_not_do_what_the_other_one_does(self):
         self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["Pim: a son"])
+
+    def test_her_son_is_the_same_one_when_he_is_there(self):
+        """With a Pim among the creatures of the module "son Pim" is one name, and the check of the wish said that nobody is called so"""
+        wish = "Marta begs the player to find her son Pim. Pim is a frightened boy who hides in the cellar."
+        spots = lambda *words: [(wish.index(one), wish.index(one) + len(one), one.split(" ", 1)[1]) for one in words]
+        for words in (("her son", "a frightened boy"), ("her son Pim", "a frightened boy")):
+            self.assertEqual([(one.title, one.what) for one in cast.figures(wish, spots(*words))], [("Pim", "frightened boy")], words)
 
     def test_who_is_named_in_a_sentence_keeps_the_name(self):
         """The boy had none, and "her son Pim" from the sentence before stood there as a second one"""

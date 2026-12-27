@@ -135,10 +135,15 @@ IS_A = re.compile(rf"(?:^|[,;:]|\b(?:and|but|while|where|because|for))\s*(?:(?:h
 THEIRS = re.compile(rf"(?:his|her|their|my|our)\s+(?:[a-z-]+\s+){{1,3}}(?P<name>(?!{NO_NAME}\b)[A-Z][\w'’-]*[a-zà-ÿ])(?![\w'’-])", re.A)
 
 
+def theirs(wish, start, end):
+    """"her son Pim", if it is these words. As soon as there is a Pim in the module the name belongs to them already"""
+    return (hit := THEIRS.match(wish, start)) and (hit.start("name") == end + 1 or hit.end() == end) and hit
+
+
 def named(wish, spots):
     """{which of them: their name} for whoever a sentence tells of so: "Pim is a frightened boy who hides in the cellar", and else for "her son Pim" """
     out = {n: hit["name"] for n, (start, end, _) in enumerate(spots) if re.match(r"an?\s", wish[start:end], re.I) and (hit := IS_A.search(wish[sentence(wish, start)[0]:start]))}
-    return out | {n: hit["name"] for n, (start, end, _) in enumerate(spots) if (hit := THEIRS.match(wish, start)) and hit.start("name") == end + 1 and hit["name"] not in out.values()}
+    return out | {n: hit["name"] for n, (start, end, _) in enumerate(spots) if (hit := theirs(wish, start, end)) and hit["name"] not in out.values()}
 
 
 def figures(wish, folk, talks=()):
@@ -152,7 +157,7 @@ def figures(wish, folk, talks=()):
             continue
         begin, stop = sentence(wish, start)
         said, many = wish[start:end], number(wish[start:end], what.lower())
-        if n not in names and re.match(r"(?:the|his|her|their)\s", said, re.I) and re.match(rf"\s+(?:{'|'.join(map(re.escape, names.values())) or '(?!)'})(?![\w'’-])", wish[end:]):  # "her son Pim", of whom a sentence of his own tells more
+        if n not in names and (hit := theirs(wish, start, end)) and hit["name"] in names.values():  # "her son Pim", of whom a sentence of his own tells more
             continue
         again = re.match(r"(?:the|his|her|their)\s", said, re.I) and next((one for one in reversed(out) if single(what) in map(furniture.one_of, one.what.lower().split())), None)
         if again:
