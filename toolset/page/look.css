@@ -400,6 +400,20 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .haks span { font-size: 12.5px; color: var(--soft); }
 #ask .haks button { flex: none; min-width: 32px; padding: 3px 8px; border-color: var(--edge); }
 #ask .haks > .note { padding: 9px 12px; }
+
+/* ---- the File window ---- */
+#ask .ways { display: grid; gap: 6px; margin: 12px 0 16px; }
+#ask .ways button, #ask .pick button { display: block; width: 100%; text-align: left; border-color: var(--line); }
+#ask .ways button { padding: 10px 14px; border-radius: 9px; }
+#ask .ways b, #ask .pick b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+#ask .ways span { font-size: 12.5px; color: var(--soft); }
+#ask .pick { max-height: 34vh; margin-top: 6px; }
+#ask .haks.pick button { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+#ask .haks.pick button b { flex: 1; min-width: 0; }
+#ask .haks.pick button[aria-pressed=true] { background: var(--press); }
+#ask .since { max-height: 22vh; overflow-y: auto; margin: 0 0 8px; }
+#ask .since p { margin: 4px 0; }
+#ask .named { display: grid; gap: 5px; margin: 12px 0 16px; }
 #ask h3 { margin-top: 14px; font-size: 16px; }
 #ask select { width: auto; margin-left: 4px; }
 .field.worn .row > span { flex: none; width: 82px; font-size: 13px; color: var(--soft); }

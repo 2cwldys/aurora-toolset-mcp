@@ -5,6 +5,7 @@ import { sides } from './sides.js';
 import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
+import { files } from './files.js';
 import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
@@ -318,6 +319,15 @@ async function anew() {
   await enter(at);
 }
 
+/** All of it as it was at that moment. How it is now is kept, too */
+async function back(moment) {
+  const at = chosen;
+  const said = await during('Going back', call('open_module', { module: module.name, back_to: moment }));
+  middle.clear();
+  await enter(at);
+  notice(said.split('. ')[0], { long: 7000 });
+}
+
 /** Light around what an agent has made. had: what one could choose before. If the area that is shown has nothing of it, the first of it is chosen */
 async function light(had, go = true) {
   const fresh = tree.keys().filter((key) => !had.has(key));
@@ -401,6 +411,11 @@ async function modules() {
 }
 
 $('all').addEventListener('click', () => modules().catch(wrong));
+$('file').addEventListener('click', () => {
+  if ($('ask').open) return;
+  preview.front(false);
+  files({ name: module.name, does: more, open, back, modules });
+});
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
 $('anew').addEventListener('click', () => anew().catch(wrong));

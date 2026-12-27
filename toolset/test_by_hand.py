@@ -518,6 +518,17 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["undo"], saw["said"]), ("Undo: Haks: oak, ash (Ctrl+Z)", ""))
         self.assertEqual((saw["oak"], saw["ash"], saw["none"], saw["back"]), (["Oak Chest"], ["Ash Chest"], [], []))
 
+    def test_the_file_window_goes_back_and_gives_away_and_saves_under_another_name(self):
+        """All with clicks: what has changed since an earlier state, that state again, an area as an .erf, and a second module"""
+        saw, _ = self.seen("with_files.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
+        self.assertIn("is back to how it was at", saw["back"][1])
+        self.assertEqual(saw["called"], "hall")
+        self.assertRegex(saw["written"], r"hall\.erf$")
+        self.assertIn("1 area: Hall", saw["holds"])
+        self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
+
     def test_feats_clothes_and_powers_are_chosen_from_lists(self):
         """All that a person can do, wears and holds, and what an item can do: each from a list with a search, and away again with a click"""
         saw, _ = self.seen("with_choices.mjs")

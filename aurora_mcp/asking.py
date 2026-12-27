@@ -25,6 +25,7 @@ import compiler
 import creatures
 import everywhere
 import fieldbook
+import filelist
 import itemeffects
 import levels
 import modelbox
@@ -497,6 +498,16 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
+    if name == "earlier" and session:  # how the module was, and with a moment behind it what has changed since then
+        return {"rows": filelist.earlier(session.module, session.data / "backups")}
+    if name.startswith("since ") and session:
+        return {"lines": filelist.since(name.removeprefix("since "), session.module, session.data / "backups", files)}
+    if name == "packs":  # the .erf files, and what is in one
+        return filelist.packs()
+    if name.startswith("inside "):
+        return {"lines": filelist.inside(name.removeprefix("inside "))}
+    if name == "parts":  # what of the module could go into one
+        return {"rows": filelist.parts(files)}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
     if name == "text colors":  # for what players read

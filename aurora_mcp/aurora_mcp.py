@@ -37,6 +37,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability, TextContent
 import find_game  # must come before nwn.environ is used
+import filelist
 import filenames
 import shelf
 import skeletons
@@ -3146,10 +3147,16 @@ def verify_terrain(area: str, corners: list[dict[str, Any]]) -> str:
 
 # ---- saving and checking ----------------------------------------------
 @tool
-def save_module():
+def save_module(name: str = ""):
     """Save the module and wait until the module file on disk really changes. Lists what the save
-    changed."""
+    changed. name: all of it as a new module of that name, too."""
     passed, why = now().save()
+    if passed and name:
+        try:
+            twin = filelist.under(name, now().module)
+        except (ValueError, OSError) as err:
+            raise ToolError(f"{str(err).rstrip('.')}. {now().module.name} itself is saved.") from None
+        why += f"\nAll of it is in {twin.name}, too. You still work in {now().module.name}: open_module(\"{twin.stem}\") goes on in the new one."
     left_out = f"\nPreview {one.number} is only shown so far, nothing of it is in the module. Ask the user whether you shall make it." if (one := open_wish()) else ""
     return shown(("SAVED: " if passed else "NOT SAVED: ") + why + left_out)
 

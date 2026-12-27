@@ -29,7 +29,8 @@ import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import ways  # noqa: E402
 import whatswrong  # noqa: E402
-import whole  # noqa: E402
+import whole
+import worlds  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
@@ -471,6 +472,57 @@ class Everywhere(Window):
             with self.subTest(old), self.assertRaisesRegex(aurora_mcp.ToolError, "Nothing was changed"):
                 called("set_properties", by_hand("x"), what="everywhere", values={old: "New"})
         self.assertEqual(self.sum(), before)
+
+
+class Files(Window):
+    """The module under another name, how it was earlier, and .erf files in and out"""
+    def asked(self, name):
+        said = reads(aurora_mcp.its_choices, name)
+        self.assertNotIn("trouble", said)
+        return said
+
+    def test_all_of_it_under_another_name(self):
+        """A second module, which nobody has to put together by hand. The first stays open, and one that is there is never written over"""
+        worlds.write(worlds.World("yard", [worlds.Line("light", "always foggy")]))
+        self.assertIn("All of it is in Yard by night.mod, too", called("save_module", by_hand("x"), name="Yard by night"))
+        twin = self.home / "modules" / "Yard by night.mod"
+        self.assertEqual(read_module(twin), read_module(self.file))
+        self.assertEqual([line.text for line in worlds.read("Yard by night").lines], ["always foggy"])
+        self.assertEqual(aurora_mcp.session.module, self.file)
+        for name, why in (("Yard by night", "There is a module Yard by night already"), ("yard", "There is a module yard already"), ("a/b", "can't be called"), ("x_agent", "can't be called"), ("y" * 33, "32 letters at most")):
+            with self.subTest(name), self.assertRaisesRegex(aurora_mcp.ToolError, why):
+                called("save_module", by_hand("x"), name=name)
+        self.assertEqual({one.name for one in twin.parent.iterdir() if one.suffix in (".mod", ".partial")}, {"on_paper.mod", "yard.mod", "yard_agent.mod", twin.name})
+        OPEN("Yard by night")
+        self.assertEqual(aurora_mcp.session.module.name, "Yard by night_agent.mod")
+
+    def test_an_earlier_state_says_what_has_changed_since_and_comes_back(self):
+        moment = self.asked("earlier")["rows"][0][0]
+        before = read_module(self.file)
+        self.assertEqual(self.asked(f"since {moment}")["lines"], [])
+        self.change("area:hall", {"Name": "Great Hall"})
+        self.change("thing:hall/placeable/0", {"X": 12})
+        self.change("module", {"Description": "Once upon a time"})
+        called("make_script", by_hand("x"), name="burn", code="void main()\n{\n}\n")
+        self.assertEqual(self.asked(f"since {moment}")["lines"], ["Great Hall: called Hall before. Moved: Chest", "New, 1 script: burn", "The settings of the module"])
+        self.assertIn("is back to how it was at", called("open_module", by_hand("x"), module="yard", back_to=moment))
+        self.assertEqual(read_module(self.file), before)
+        self.assertIn("There is no backup of 2001-01-01 10:00:00", reads(aurora_mcp.its_choices, "since 2001-01-01 10:00:00")["trouble"])
+
+    def test_what_is_picked_goes_into_an_erf_and_comes_into_another_module(self):
+        rows = self.asked("parts")["rows"]
+        self.assertEqual(rows[0], ["hall.are", "Hall", "area"])
+        self.assertLessEqual({("greet", "script"), ("talk", "talk")}, {tuple(row[1:]) for row in rows})
+        self.assertRegex(called("make_hak", by_hand("x"), hak="hall.erf", files=["hall.are"]), r"^Made .*hall\.erf with \d+ files\. ")
+        self.assertEqual([name for name, _ in self.asked("packs")["rows"]], ["hall"])
+        self.assertIn("1 area: Hall", self.asked("inside hall")["lines"])
+        self.assertIn("There is no", reads(aurora_mcp.its_choices, "inside ../hall")["trouble"])
+        before = {*read_module(self.file)}
+        called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
+        self.assertEqual(sorted(name for name in {*read_module(self.file)} - before if name.endswith(".are")), [])  # it is the same as the one that is there
+        self.change("area:hall", {"Name": "Great Hall"})
+        called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
+        self.assertEqual({row[1] for row in self.asked("parts")["rows"] if row[2] == "area"}, {"Hall", "Great Hall"})
 
 
 class Turned(Window):

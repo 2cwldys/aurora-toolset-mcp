@@ -1,0 +1,134 @@
+// The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
+import { call, during, element, notice, read } from './small.js';
+import { show } from './handover.js';
+
+const MOST = 150; // rows that are shown at once. The search finds the others
+const lower = (words) => words[0].toLowerCase() + words.slice(1);
+const note = (words) => element('p', words, { className: 'note' });
+
+/** A list with a search above it. rows: [[value, name, more words]], picked(row, its button) */
+function listed(rows, picked, words, empty) {
+  const box = element('div', undefined, { className: 'haks pick' });
+  const find = element('input', undefined, { type: 'search', placeholder: words, autocomplete: 'off', spellcheck: false });
+  find.setAttribute('aria-label', words);
+  const draw = () => {
+    const asked = find.value.trim().toLowerCase();
+    const those = rows.filter((row) => `${row[1]} ${row[2]}`.toLowerCase().includes(asked));
+    box.replaceChildren(...those.slice(0, MOST).map((row) => {
+      const one = element('button', undefined, { type: 'button' });
+      one.dataset.value = row[0];
+      one.append(element('b', row[1]), element('span', row[2]));
+      one.addEventListener('click', () => picked(row, one));
+      picked(row, one, true);
+      return one;
+    }), ...(those.length > MOST ? [note(`And ${those.length - MOST} more. Type a part of the name.`)] : those.length ? [] : [note(rows.length ? 'Nothing is called so.' : empty)]));
+  };
+  find.addEventListener('input', draw);
+  draw();
+  return rows.length > 8 ? [find, box] : [box];
+}
+
+/** What is told in lines, once it is there */
+function told(box, work, none) {
+  box.replaceChildren(note('Looking ...'));
+  return work.then(({ lines }) => { box.replaceChildren(...(lines.length ? lines : [none]).map((line) => element('p', line))); return true; }, (err) => { box.replaceChildren(element('p', err.message, { className: 'trouble' })); return false; });
+}
+
+/** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules()} */
+export function files(on) {
+  const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
+  const home = () => files(on);
+  const list = element('div', undefined, { className: 'ways' });
+  for (const [title, words, run] of [
+    ['Save under another name', 'All of it once more, as a module of its own', another],
+    ['How it was earlier', 'Look what has changed since, and go back', earlier],
+    ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed', bring],
+    ['Give away as an .erf', 'What you pick, with all that belongs to it', give],
+    ['Another module', 'All modules of your game, and a new one', on.modules]]) {
+    const one = element('button', undefined, { type: 'button' });
+    one.append(element('b', title), element('span', words));
+    one.addEventListener('click', () => { document.getElementById('ask').close(); Promise.resolve(run()).catch(wrong); });
+    list.append(one);
+  }
+  show(on.name, [element('p', 'Each step that you do is saved at once, so there is nothing to save by hand.', { className: 'word' }), list], [['Close', null]]);
+
+  function asked(title, parts, label, value, does, words) {
+    const field = element('label', label), input = element('input', undefined, { value, maxLength: 32, autocomplete: 'off', spellcheck: false });
+    field.className = 'named';
+    field.append(input);
+    const go = () => { const name = input.value.trim(); if (name) does(name).catch(wrong); };
+    show(title, [...parts, field], [['Back', home], [words, go, true]]);
+    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); document.querySelector('#ask .answers .first').click(); } });
+    input.select();
+  }
+
+  function another() {
+    asked('Save under another name', [element('p', `${on.name} stays as it is. You go on in the new one.`)], 'Its name', `${on.name} 2`.slice(-32), async (name) => {
+      await during(`Writing ${name}`, call('save_module', { name }, { hand: `Saved under the name ${name}` }));
+      await on.open(name);
+      notice(`You are in ${name} now. ${on.name} is as it was.`, { long: 7000 });
+    }, 'Save it');
+  }
+
+  async function earlier() {
+    const { rows } = await during('Looking for earlier states', read('choices', 'earlier'));
+    let moment = null;
+    const since = element('div', undefined, { className: 'since' });
+    const spoken = (stamp) => { const then = new Date(stamp.replace(' ', 'T')); return `${then.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${stamp.slice(11, 16)}`; };
+    const picked = (row, one, drawn) => {
+      if (!drawn) {
+        [moment] = row;
+        for (const other of document.querySelectorAll('#ask .pick button')) other.setAttribute('aria-pressed', other === one);
+        const its = moment;
+        const back = document.querySelector('#ask .answers .first');
+        back.disabled = true;
+        told(since, read('choices', `since ${moment}`), 'Nothing has changed since then.').then((good) => { if (its === moment) back.disabled = !good; });
+      } else one.setAttribute('aria-pressed', row[0] === moment);
+    };
+    show('How it was earlier', [element('p', 'A state is kept each time you open the module, and every few minutes while you work. A click says what has changed since.'),
+      ...listed(rows.map(([stamp, ago, size]) => [stamp, spoken(stamp), `${ago.startsWith('0 ') ? 'just now' : ago}, ${size} MB`]), picked, 'Find a day', 'There is none yet.'), since], [['Back', home], ['Go back to that', () => on.back(moment).catch(wrong), true]]);
+    document.querySelector('#ask .answers .first').disabled = true;
+    since.append(note('How it is now is kept as well, so you can come back.'));
+  }
+
+  async function bring() {
+    const { rows, folder } = await during('Looking for .erf files', read('choices', 'packs'));
+    let pack = null;
+    const holds = element('div', undefined, { className: 'since' });
+    const picked = (row, one, drawn) => {
+      if (drawn) { one.setAttribute('aria-pressed', row[0] === pack); return; }
+      [pack] = row;
+      const its = pack, take = document.querySelector('#ask .answers .first');
+      for (const other of document.querySelectorAll('#ask .pick button')) other.setAttribute('aria-pressed', other === one);
+      take.disabled = true;
+      told(holds, read('choices', `inside ${pack}`), 'Nothing that a module could take.').then((good) => { if (its === pack) take.disabled = !good; });
+    };
+    show('Bring in an .erf', [element('p', 'All that is in it comes into this module. Nothing of yours is replaced: what has the same name gets a free one. Undo takes it out again.'),
+      ...listed(rows.map(([name, size]) => [name, name, size < 0.1 ? 'less than 0.1 MB' : `${size} MB`]), picked, 'Find an .erf', `There is none in ${folder} yet.`), holds, note(`A new one? Put it into ${folder} and open this window again.`)],
+    [['Back', home], ['Bring it in', () => on.does('install_custom_content', { source: `${pack}.erf`, into_module: true }, `${pack}.erf came in`), true]]);
+    document.querySelector('#ask .answers .first').disabled = true;
+  }
+
+  async function give() {
+    const { rows } = await during('Looking what there is', read('choices', 'parts'));
+    const mine = new Set();
+    const count = note('Nothing is picked yet.');
+    const picked = (row, one, drawn) => {
+      if (!drawn) { if (!mine.delete(row[0])) mine.add(row[0]); }
+      one.setAttribute('aria-pressed', mine.has(row[0]));
+      count.textContent = mine.size ? `${mine.size} picked. All of this module that belongs to ${mine.size > 1 ? 'them' : 'it'} comes along: who stands there, what they carry, their talks and scripts.` : 'Nothing is picked yet.';
+      const next = document.querySelector('#ask .answers .first');
+      if (next && !drawn) next.disabled = !mine.size;
+    };
+    show('Give away as an .erf', [element('p', 'Other modules can take such a file, here and in every toolset. Click on all that it shall hold.'),
+      ...listed(rows, picked, 'Find an area, somebody, something', 'This module has nothing yet.'), count], [['Back', home], ['Go on', () => {
+      const first = rows.find(([file]) => mine.has(file))[1];
+      asked('Give away as an .erf', [element('p', count.textContent)], 'The name of the file', lower(first).replace(/[^\w-]+/g, '_').slice(0, 32), async (name) => {
+        const said = await during(`Writing ${name}.erf`, call('make_hak', { hak: `${name}.erf`, files: [...mine] }));
+        const [, path, about] = /^Made (.+?\.erf) (with .+?)\.(?: |$)/s.exec(said) ?? [null, '', ''];
+        show('It is written', [element('p', path || said, { className: 'word' }), about ? element('p', `It is one file, ${about}.`) : null, ...(/needs these haks[^:]*: ([^.]+)/.exec(said) ? [element('p', `Whoever takes it needs these haks, too: ${/needs these haks[^:]*: ([^.]+)/.exec(said)[1]}.`)] : [])], [['Good', null, true]]);
+      }, 'Write it');
+    }, true]]);
+    document.querySelector('#ask .answers .first').disabled = true;
+  }
+}
