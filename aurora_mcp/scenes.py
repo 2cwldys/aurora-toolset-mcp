@@ -16,6 +16,7 @@ from nwn import gff
 from PIL import Image, ImageStat
 
 import colors
+import colortext
 import doll
 import flags
 import gamesounds
@@ -97,6 +98,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
+SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
 # ([{"who", "said", "night", "stops": [[x, y, z, words, the way it points if that counts]], "ways": [[[x, y, z]]], "gaps": the same for where no way leads, "lost": [[x, y, z, words]]}], [what to say])
 POSERS = Hook("scenes.POSERS")  # libraries that know how somebody who was placed is seen: poser(entry, the placeables of the area) -> (the name of a movement or "", the thing they sit on or None)
@@ -453,8 +455,9 @@ class Stage:
 
     def written(self, name, scene):
         """-> its id. The page reads the file"""
-        code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
-        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | scene
+        code = f"{''.join(c if c.isalnum() else '_' for c in colortext.plain(name).lower())[:32]}-{int(time.time()):x}{next(number):x}"
+        name = colortext.plain(name)
+        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | colortext.shown(scene)
         stage.keep(self.folder / "scenes" / f"{code}.json", json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False))
         return code
 
@@ -520,6 +523,9 @@ class Stage:
             where = lambda kind: [(thing["at"][0], thing["at"][1]) for thing in things if thing.get("is", ("",))[0] == kind]
             words["room"] = main_room(words["rooms"], where("creature") or where("coming"))
         tags = tags + [stop[:4] for one in words.get("lines", ()) for stop in (*one["stops"], *one["lost"])]
+        if shows := [one for show in SHOWS for one in show(are, git)]:
+            words["shows"] = shows
+            tags = tags + [[*one["spot"], f"Text: {colortext.plain(one['text']).splitlines()[0][:34]}"] for one in shows if one.get("spot") and not stands]
         if tags:
             words["tags"] = tags
         light, fixed = lights_of(are, tileset)

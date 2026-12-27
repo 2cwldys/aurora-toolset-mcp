@@ -362,7 +362,8 @@ class Checked(Window):
         self.assertIn(doubt, self.finds())
         self.change("thing:hall/placeable/0", {"Has Inventory": False})
         self.assertNotIn(doubt, self.finds())
-        self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})  # into the wall
+        with mock.patch.object(byfiles.Open, "freed", lambda self: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
+            self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
         self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
 
     def test_a_sentence_leads_to_what_it_names(self):

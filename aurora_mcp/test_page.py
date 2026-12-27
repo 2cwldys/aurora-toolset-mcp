@@ -198,6 +198,43 @@ class Drawn(unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual(came, [("take 7", "2", "a bigger head"), ("take 7", "3", "the runes in red"), ("take 7", "more", "with a curved blade"), ("take 7", "1", "")])
 
+    def test_text_in_color_is_seen_in_color(self):
+        """In the game's own signs three letters that nobody can read stand before each colored word"""
+        scene = scenes.Stage(self.page.folder).written("The <gold>Gilded</gold> Oak", {
+            "title": "The <gold>Gilded</gold> Oak", "state": "read", "read": [{"by": "Hilda", "text": "<emote>*laughs*</emote> Mind the <c\xfe  >dragon</c>, <FirstName>."}, {"text": "5 < 6 & <b>no</b>"}]})
+        self.page.start()
+        self.page.tell(show=scene)
+        self.page.ask({"id": "stop", "title": "Stopped", "text": "Is <blue>Blue Oath</blue> to stay?", "answers": [["on", "Go on"]], "words": ""})
+        saw = self.used("page_colors.mjs")
+        self.assertEqual((saw["errors"], saw["title"], saw["tab"]), ([], "The Gilded Oak", "The Gilded Oak · Aurora preview"))
+        self.assertEqual((saw["titled"], saw["asked"], saw["asks"]), ([["Gilded", "rgb(240, 196, 88)"]], "Is Blue Oath to stay?", [["Blue Oath", "rgb(112, 164, 254)"]]))
+        self.assertEqual((saw["read"], saw["text"]), (["*laughs*", "dragon"], ["*laughs* Mind the dragon, <FirstName>.", "5 < 6 & <b>no</b>"]))
+
+    def test_a_text_on_the_screen_stands_where_a_player_reads_it(self):
+        """scenes.SHOWS: in a picture the newest one of an area is drawn, in its color. The one of a corner stands in that corner, and black covers the area"""
+        about, folder = self.page.about(self.scene), self.page.folder / "scenes"
+        row = {"text": "You feel a cold breath.", "how": "screen", "at": "top left", "seconds": 5, "color": "#30ff40", "fades": "", "chat": False, "title": "", "when": "when somebody enters", "spot": None}
+
+        def drawn(name, *rows):
+            (folder / f"{name}.json").write_text(json.dumps(about | {"id": name, "shows": list(rows)}), "utf-8")
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+
+        without = drawn("keep-81")
+        for name, at, left, up in (("keep-82", "top left", True, True), ("keep-83", "bottom right", False, False)):
+            seen = drawn(name, row | {"text": "An older one", "at": "middle"}, row | {"at": at})
+            changed = ImageChops.difference(seen, without).convert("L").point(lambda v: 255 if v > 24 else 0)
+            self.assertIsNotNone(changed.getbbox(), at)
+            x0, y0, x1, y1 = changed.getbbox()
+            self.assertTrue(x1 < seen.width / 2 if left else x0 > seen.width / 2, (at, changed.getbbox()))
+            self.assertTrue(y1 < seen.height / 2 if up else y0 > seen.height / 2, (at, changed.getbbox()))
+            red, green, blue = ImageStat.Stat(seen, changed).mean
+            self.assertGreater(green, max(red, blue) + 20, at)  # with a dark edge around each letter
+        bright = lambda page: ImageStat.Stat(page.convert("L").crop((0, page.height * 2 // 3, page.width, page.height))).mean[0]
+        self.assertLess(bright(drawn("keep-84", row | {"how": "black", "at": "middle"})), bright(without) / 2)
+
 
 if __name__ == "__main__":
     unittest.main()

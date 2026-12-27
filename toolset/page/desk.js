@@ -118,7 +118,7 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(more, { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);

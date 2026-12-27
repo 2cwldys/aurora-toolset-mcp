@@ -24,11 +24,12 @@ MANY = 90  # more buildings than this are only listed by name, unless one asks f
 
 # ---- reading a tileset with its palette ------------------------------------
 def stamps(haks):
-    """Changes when one of the haks does, so that a tileset that was built again is read again."""
+    """Changes when one of the haks does, or a single file in the user's override and its like, so that a tileset that was built again is read again."""
+    loose = terrain.loose_sign()
     if not haks:
-        return ()
+        return loose
     folder = Path(environ.resolve_alias(environ.Alias.HAK))
-    return tuple(p.stat().st_mtime_ns if (p := folder / f"{hak}.hak").is_file() else 0 for hak in haks)
+    return *loose, *(p.stat().st_mtime_ns if (p := folder / f"{hak}.hak").is_file() else 0 for hak in haks)
 
 
 def load(name, haks=()):

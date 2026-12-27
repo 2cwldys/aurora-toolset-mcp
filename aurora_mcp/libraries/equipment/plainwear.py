@@ -6,6 +6,7 @@ import re
 from typing import NamedTuple
 
 import colors
+import gfftree
 import modelbox
 import tilebook
 import wardrobe
@@ -106,7 +107,7 @@ def item(plain, code, haks=()):
     fields |= {"TemplateResRef": gff.ResRef(code), "Tag": gff.CExoString(code.upper()), "Identified": gff.Byte(1), "Description": gff.CExoLocString(0xFFFFFFFF, {}), "DescIdentified": gff.CExoLocString(0xFFFFFFFF, {}),
                "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage(modelbox.Language.ENGLISH, modelbox.Gender.MALE): plain.title})}
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 

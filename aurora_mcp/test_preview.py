@@ -241,6 +241,35 @@ class Told(Tried):
 
 
 class Models(Tried):
+    def test_a_model_that_was_changed_in_override_is_drawn_anew(self):
+        """A model is made ready once and kept by its name. Haks were asked for their date, the single files of the user were not"""
+        override = self.dir / "override"
+        override.mkdir()
+        self.enterContext(mock.patch.object(terrain, "loose_folders", lambda: [override, self.dir / "nowhere"]))
+        self.enterContext(mock.patch.dict(terrain.loose, {"seen": -9.0, "sign": ()}))
+        files, (small, large) = override / "crate.mdl", (model("crate", box("wood", (0, 0, 0), (wide, wide, 1))) for wide in (1, 3))
+
+        def drawn(data):
+            files.write_bytes(data)
+            os.utime(files, (1_000_000_000 + len(seen), 1_000_000_000 + len(seen)))
+            self.game["crate.mdl"], terrain.loose["seen"] = data, time.monotonic() - 3  # more than two seconds later
+            seen.append(self.stage().model("crate"))
+            return seen[-1]
+
+        seen, listed = [], mock.Mock()
+        self.enterContext(mock.patch.object(terrain, "game_files", listed))
+        first = drawn(small)
+        self.assertEqual(self.stage().model("crate"), first)  # nothing has changed: the kept one
+        again = listed.cache_clear.call_count
+        second = drawn(large)
+        self.assertNotEqual(first[0], second[0])
+        self.assertGreater(second[1]["size"][1][0], first[1]["size"][1][0] * 2)
+        self.assertGreater(listed.cache_clear.call_count, again)  # and a new file is found, not only a changed one
+        files.unlink()
+        terrain.loose["seen"] = time.monotonic() - 3
+        gone = terrain.loose_sign()
+        self.assertEqual([one[1] for one in gone], [0])
+
     def test_a_picture_is_laid_on_as_the_game_does(self):
         half = [0, 255] * 8
         self.game |= {"holes.tga": picture(half), "glass.tga": picture([90, 140] * 8), "metal.tga": picture([90, 140] * 8), "fire.tga": picture([90, 140] * 8), "fire.txi": b"blending additive\r\n",
@@ -571,7 +600,7 @@ class Scenes(Tried):
         tileset.file, tileset.title = "ttest", "Test"
         are = {"Width": 2, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(2)])}
         drawn = lambda git, *given, **more: self.scene(on.area("yard", "Yard", are, git, tileset, *given, **more))
-        scene = drawn({"TriggerList": [1]})
+        scene = drawn({"TriggerList": [gff.Struct(1)]})
         later = [thing for thing in scene["things"] if thing.get("comes")]
         self.assertEqual([(thing["is"], thing["at"], thing["turn"], thing["looks"]) for thing in later], [(["coming", "goblin", ""], [2, 3, 0], 90, 90), (["coming", "goblin", ""], [4, 3, 0], 90, 90), (["coming", "king", ""], [3, 4, 0.5], -30, 330),
                                                                                                           (["coming", "goblin", ""], [15, 5, 0], 0, 0)])
@@ -580,10 +609,10 @@ class Scenes(Tried):
         self.assertEqual(scene["notes"], ["kraken, who would come: no creature has that name"])
         self.assertEqual(digests.on_page(scene), ["Yard: 4 who will come", "  Goblin, Ambush 1, at once: at 2.0 3.0, looks to 90°", "  Goblin, Ambush 1, at once: at 4.0 3.0, looks to 90°", "  Old King, Ambush 1, 20 seconds later: at 3.0 4.0, looks to 330°",
                                                   "  Goblin, Ambush 1, at once: at 15.0 5.0, looks to 0°", "  told there: kraken, who would come: no creature has that name"])
-        for other in (drawn({}), drawn({"TriggerList": [1]}, coming=False), drawn({"TriggerList": [1]}, (4, 5, 0, 90), 24)):
+        for other in (drawn({}), drawn({"TriggerList": [gff.Struct(1)]}, coming=False), drawn({"TriggerList": [gff.Struct(1)]}, (4, 5, 0, 90), 24)):
             self.assertEqual(([thing for thing in other.get("things", ()) if thing.get("comes")], "tags" in other, len(other["facts"])), ([], False, 2))
         coming[:] = [("goblin", n % 5, 5, 0, 0, "Ambush 1, at once") for n in range(scenes.CROWD + 6)] + [("king", 18, 5, 0, 0, "Ambush 1, 20 seconds later")]
-        scene = drawn({"TriggerList": [1]})  # one of the game's own areas would bring 288
+        scene = drawn({"TriggerList": [gff.Struct(1)]})  # one of the game's own areas would bring 288
         self.assertEqual((sum("comes" in thing for thing in scene["things"]), [words for *_, words in scene["tags"]]), (scenes.CROWD, [f"Ambush 1, at once: {scenes.CROWD + 6} × Goblin"]))
         self.assertEqual([words for _, words in scene["facts"][3:]], ["Ambush 1, 20 seconds later: Old King", "7 of them are not drawn"])
 
@@ -1353,7 +1382,7 @@ class Pages(Tried):
             const [{{ eye: [x, y] }}] = eyes(there, floor);
             const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
             const later = standing([{{ is: ['coming', 'orc', ''], name: 'Orc', at: [25, 45, 0], looks: 90 }}, {{ is: ['creature', 'elf', ''], name: 'Elf', at: [15, 45, 0], looks: 90 }}], [[0.4, 2], [0.4, 1.8]], {json.dumps(tiles)});
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes(standing(undefined, [], {json.dumps(tiles)}), floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
                 later.map((one) => one[3] / later[1][3]), later[0][4]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
@@ -1370,6 +1399,18 @@ class Pages(Tried):
         self.assertLess(aside(best["eye"]), 0.01)
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_night_can_be_read_from_above(self):
+        """A village at "rainy, night" has no light from all sides, so whoever looked at it from above saw a black plate"""
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ moonlit }}) => console.log(JSON.stringify(
+            [[[0, 0, 0], [0.5, 0.5, 0.5]], [[0.2, 0.2, 0.4], [1, 1, 1]], [[0.8, 0.8, 0.8], [0, 0, 0]]].map((one) => moonlit(...one)))))"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        night, day, bright = json.loads(got.stdout)
+        self.assertTrue(night[2] > night[1] > night[0] > 0.2, night)  # blue
+        self.assertEqual((day, bright), ([0.2, 0.2, 0.4], [0.8, 0.8, 0.8]))  # nothing is lent to a day, nor to who has enough
+        self.assertIn("!this.misted && !base.torch) this.around.color.setRGB(...moonlit(", (HERE / "page" / "world.js").read_text("utf-8"))  # who walks in it has it as dark as it is, and with a torch, too
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):

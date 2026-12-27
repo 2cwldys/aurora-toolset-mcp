@@ -65,7 +65,7 @@ def transitions(files):
                                             f"{str(other.get('Tag', ''))!r}, so players may be sent on at once: move it outside")
                 elif flag == 1:
                     back = found[0][1]
-                    if str(back.get("LinkedTo", "")).lower() != tag.lower() or int(back.get("LinkedToFlags", 0)) != 1:
+                    if (str(back.get("LinkedTo", "")).lower(), int(back.get("LinkedToFlags", 0))) not in ((tag.lower(), 1), (f"wp_{tag}".lower(), 2)):  # to a trigger one comes at the waypoint beside it
                         problems.append(f"one way: {here} leads to door {goal!r}, which doesn't lead back to it")
     return links, problems
 

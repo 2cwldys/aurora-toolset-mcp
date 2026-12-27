@@ -778,13 +778,21 @@ class Around(unittest.TestCase):
         self.assertEqual([(one.file, one.path, one.kind, one.after) for one in result.findings], [("module.ifo", "Mod_DawnHour", "value", 9)])
 
     def test_a_file_that_no_job_could_change_is_told(self):
-        """In all modules of the game there is none. This one has a letter that its language lacks"""
-        files = {**guard_room(), "odd.utc": one(Name=spoken("Hall"))["one.utc"].replace(b"Hall", b"H\x81ll"), "odd.uti": b"UTI V3.2 and no more"}
+        """In all modules of the game there is none. These two end after their first words"""
+        files = {**guard_room(), "odd.utc": b"UTC V3.2 and no more", "odd.uti": b"UTI V3.2 and no more"}
         result = self.around(self.ours(files))
         self.assertEqual([(one.file, one.kind, one.heading) for one in result.findings], [("odd.utc", "stuck", "stuck"), ("odd.uti", "stuck", "stuck")])
         self.assertEqual((result.fine, result.verdict, result.same + result.anew), (False, "2 things didn't go round.", len(files)))
-        self.assertRegex(roundtrip.told(result), r"DIDN'T GO ROUND\n- odd\.utc: it can't be taken apart and packed again: .*0x81.*\n- odd\.uti: it can't be taken apart")
+        self.assertRegex(roundtrip.told(result), r"DIDN'T GO ROUND\n- odd\.utc: it can't be taken apart and packed again: .*\n- odd\.uti: it can't be taken apart")
         self.assertRegex(roundtrip.told(self.around(self.ours({**guard_room(), "odd.utc": files["odd.utc"], "two.utc": files["odd.utc"]}))), r"- in 2 \.utc files \(odd\.utc, two\.utc\): they can't be taken apart")
+
+    def test_a_letter_that_its_language_lacks_goes_round_as_it_is(self):
+        """Names in color have such letters, for each of the three that make a color can be any. A file with one could not be packed again before"""
+        odd = one(Name=spoken("Hall"))["one.utc"].replace(b"Hall", b"H\x81ll")
+        seen = {}
+        result = self.around(self.ours({**guard_room(), "odd.utc": odd}), lambda session: seen.update(session.check.kept))
+        self.assertEqual((result.findings, result.fine), ([], True))
+        self.assertIn(b"H\x81ll", seen["odd.utc"])
 
     def test_a_module_that_does_not_come_out_at_all_is_told_and_never_ends_in_an_error(self):
         data = by_hand(guard_room())

@@ -30,6 +30,8 @@ The picture above is the page itself, with a tavern that somebody asked for in o
 
 **Mouse:** drag with the left button to look around, with the right one to move, and turn the wheel to come closer to what is under the pointer.
 
+**By night** an area under the open sky gets a little moonlight when you look at it from above, so that you can see what you say yes to. Fly down into it, or take the torch, and it is as dark as in the game.
+
 **Keys:** `/` opens the list, `1` to `4` are the lights, `G` sets tags, `F` follows, `T` turns, `P` puts a person beside it, `W` shows the shape, `B` compares with how it was, `R` goes back to the start, and the space bar pauses a movement.
 
 ## Say it like this

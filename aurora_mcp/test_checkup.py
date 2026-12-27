@@ -94,6 +94,13 @@ class Checkup(unittest.TestCase):
             self.assertEqual(put(29, 19), ["these stand in hall where nobody can walk, and the toolset never saves such an area: GUARD_1"])
         self.assertEqual(put(29, 19), [])  # the tiles of this made-up game have no walk map, so nobody knows
 
+    def test_a_sound_with_two_channels_at_a_spot_is_said(self):
+        bell = lambda placed: lambda stands: stands.update(SoundList=gff.List([gff.Struct(6, Tag=gff.CExoString("BELL"), Positional=gff.Byte(placed), Sounds=gff.List([gff.Struct(0, Sound=gff.ResRef("bong"))]))]))
+        for channels, placed, said in ((1, 1, False), (2, 0, False), (2, 1, True)):
+            head = b"RIFF" + bytes(4) + b"WAVEfmt " + bytes((16, 0, 0, 0, 1, 0, channels, 0)) + bytes(12)
+            with mock.patch.object(checkup.gamesounds, "data_of", lambda name, haks=(): head):
+                self.assertEqual("only a sound with one channel comes from a spot, and these in hall have two: BELL (bong)" in self.with_other("hall.git", bell(placed)), said, (channels, placed))
+
     def test_two_on_one_spot_are_said(self):
         double = lambda stands: stands.update({"Creature List": gff.List([*stands["Creature List"], gff.Struct(4, **{**stands["Creature List"][0], "Tag": gff.CExoString("TOM")})])})
         self.assertIn("two stand on one and the same spot of hall: TOM and GUARD_1", self.with_other("hall.git", double))
@@ -110,6 +117,12 @@ class Checkup(unittest.TestCase):
         self.module.written(self.files, path)
         path.write_bytes(path.read_bytes()[:-400])
         self.assertEqual(checkup.wrong(path, game=False), ["its end is missing"])
+
+    def test_an_odd_name_hides_nothing(self):
+        """The game's own modules have dozens of files with a space in their names. The look ended at the first of them, and nothing else was told"""
+        said = self.wrong({name: data for name, data in self.files.items() if name != "hall.gic"} | {"old gate.nss": b"int A = 1;"})
+        self.assertEqual([line for line in said if "hall.gic" not in line], ["old gate.nss: no file can be called so"])
+        self.says("hall.gic is missing", said)
 
     def test_it_says_what_the_game_would_look_for_in_vain(self):
         """Only where the game is, for a made-up one has hardly any scripts"""

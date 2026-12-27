@@ -1,0 +1,49 @@
+# Three wishes in one sentence, what is changed so far, and one of them taken back
+world: test_tweaks.small
+call: make_rule(what="arrows stack to 500, potions weigh nothing and wizards have a d6")
+call: make_rule(what="what have I changed so far?")
+call: make_rule(what="potions back to how they were")
+also: shown first, and made after a yes
+shows: recipes rules.ASKED, rules make_rule
+accepted: after update 329, 2026-12-26, 8ae34e32: the first one
+---
+said 1
+  - Written into my_things.hak.
+  - How many lie in one stack (baseitems.2da):
+  - - Arrow: 99 in one stack -> 500 in one stack
+  - Good to know: What lies in the module keeps its number, and a shop sells as many as the blueprint says.
+  - Good to know: Arrows, bolts and bullets that somebody has already are put together to the new size when the player lays one stack on the other.
+  - To see it: Give yourself two full stacks in the game and lay one on the other.
+  - NEXT: Full quivers for a shop: edit_blueprint(name="Full Quiver", copy_of="nw_wamar001", values={"Stack Size": 500}).
+  - How heavy an item is (baseitems.2da):
+  - - Potion: weighs 0.1 pounds -> weighs nothing
+  - Good to know: It is the weight of a plain one. "Weight reduction" and "weight increase" on a magic item still count on top.
+  - Good to know: Gold and gems weigh nothing in the game as it is.
+  - To see it: Look at the item in the inventory: its description says the weight.
+  - Hit points of a class at each level (classes.2da):
+  - - Wizard: a d4 at each level -> a d6 at each level
+  - Good to know: Characters that are there already keep the hit points of the levels they have. The next levels go by the new die.
+  - Good to know: Monsters and people with levels in this class are counted anew when somebody changes them in the toolset.
+  - To see it: Make a new character of the class: at the first level it has the whole die and its constitution.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - Checked in my_things.hak: 3 cells of baseitems.2da and classes.2da are as said, and all else is as it was.
+said 2
+  - my_things.hak against the game:
+  - - How many lie in one stack: Arrow: 99 in one stack -> 500 in one stack
+  - - How heavy an item is: Potion: weighs 0.1 pounds -> weighs nothing
+  - - Hit points of a class at each level: Wizard: a d4 at each level -> a d6 at each level
+  - "back to how it was" takes the numbers back, all of them or those of one thing: "arrows back to how they were".
+said 3
+  - Written into my_things.hak.
+  - Back to how it was (baseitems.2da):
+  - - Potion: weighs nothing -> weighs 0.1 pounds, as it was
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - Checked in my_things.hak: 1 cell of baseitems.2da is as said, and all else is as it was.
+module
+  module.ifo
+    Mod_HakList: my_things
+hak my_things
+  baseitems.2da: 14 rows
+    row 9, changed: Stacking 500
+  classes.2da: 3 rows
+    row 1, changed: HitDie 6

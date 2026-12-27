@@ -9,6 +9,7 @@ from nwn import gff
 from nwn.environ import Alias, resolve_alias
 
 import allowed
+import gfftree
 from module_check import read_module
 
 FOLDERS = {".hak": Alias.HAK, ".tlk": Alias.TLK, ".bmu": Alias.MUSIC}
@@ -92,7 +93,7 @@ def info_written(module, change):
     info, kind = gff.read(io.BytesIO(before["module.ifo"]))
     change(info)
     out = io.BytesIO()
-    gff.write(out, info, kind)
+    gfftree.write(out, info, kind)
     struct.pack_into("<2I", data, places + 8 * at, len(data), len(out.getvalue()))
     data += out.getvalue()
     partial = module.with_name(module.name + ".partial")

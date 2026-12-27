@@ -113,7 +113,7 @@ AT_WATER = r"fisher|sailor|angler|ferrym[ae]n"  # who works there, if nobody say
 def places():
     """The words for places and furniture, the long ones first"""
     known = "|".join(said for role, said in furniture.CALLED.items() if role not in ("plate", "cup", "food", "bottle", "books", "meat", "sacks", "maps", "fish", "scroll", "cloth", "glass"))
-    return rf"(?:{known}|{WATER}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
+    return rf"(?:{known}|{WATER}|{whereto.GREEN}|{ROOMS}|{FAR})(?:\s+(?:door|gate|wall)s?)?"
 
 
 def named(names):
@@ -204,7 +204,7 @@ def understood(sentence, names=(), speech=True, here=()):
         joint = ", " if before.strip() and re.match(r"\s*[^\s,.;:]", after) and not re.match(r"\s*(?:with|in|wearing|holding|and|who)\b", after) else " "
         text, start = before.rstrip(" ,;") + joint + after.lstrip(" ,;"), len(before.rstrip(" ,;"))
     if not acts or all(act[0] in (*BESIDES, "stand") and not act[2] for act in acts):  # "two guards at the door"
-        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
+        if hit := re.search(rf"\s*,?\s*\b(?P<how>{WHERE})\s+(?P<what>{SMALL}(?:(?P<thing>{'|'.join(said for role, said in furniture.CALLED.items() if role in ('throne', 'altar', 'bar', 'fireplace', 'stove', 'forge', 'anvil', 'counter', 'campfire'))})|{ROOMS}|{WATER}|{whereto.GREEN}|bridges?{''.join(f'|{re.escape(word)}' for word in here)}))(?!\w)", covered(text), re.I):
             how, before = hit["how"].lower(), text[:hit.start()]
             lies = hit["thing"] and how in ("on", "in", "inside", "along", "against") and re.search(  # "with a hammer on the anvil": it lies there. "In a red cloak on the throne", "with a sword at the door": that is where somebody is
                 r"\b(?:an?|his|her|its|their|with) [\w ]*(?:chain|sword|staff|axe|shield|hammer)s?$|\bwith (?:(?!in\b|wearing\b)[\w'-]+ )*(?:belt|robe|cloak|dress)s?$", before, re.I)
@@ -214,6 +214,11 @@ def understood(sentence, names=(), speech=True, here=()):
     text = re.sub(r"\s+([,.;:])", r"\1", " ".join(text.split()))
     text = re.sub(r"(?:[\s,;]+(?:and|who|that|which|while|then|also|he|she|they|is|are))+[\s,;.]*$|[\s,;]+$", "", re.sub(r"^[\s,;]+", "", re.sub(r",\s*(?=[,.])", "", text)))
     return text, settled(acts, says, huddle)
+
+
+def shore(words, named):
+    """Whether these words mean the edge of the water: a pier that stands there as a thing is one, and "the water" is never the smith's trough of water. named: [(name, x, y)]"""
+    return bool(words and re.fullmatch(WATER, words) and (words.startswith("water") or not any(whereto.fits(words, name) for name, *_ in named)))
 
 
 def shorter(words):

@@ -594,6 +594,19 @@ class Rooms(Traps):
         self.grade("a trap before every chest in room 3, level 5")
         self.assertEqual({int(x // 10) for x, _ in self.spots()}, {2})
 
+    def test_a_trap_before_each_way_out(self):
+        self.root["Door List"].append(placed("Back Gate", 29.0, 5.0, LinkedTo=gff.CExoString("YARD")))
+        said = self.grade("a trap before each way out, level 5")
+        self.assertNotIn("NOT POSSIBLE", said)
+        for x, y in ((1.0, 15.0), (29.0, 5.0)):
+            self.assertLessEqual(min(math.dist(spot, (x, y)) for spot in self.spots()), 10, self.spots())
+        self.assertEqual(len(self.set()), 2)  # none at the door between two rooms
+
+    def test_the_deeper_a_trap_the_harder_it_is_to_find(self):
+        self.grade("three traps in the corridor, the deeper the harder, level 5")
+        found = [int(one["TrapDetectDC"]) for one in sorted(self.root["TriggerList"], key=lambda one: yardstick.spot(one)[0])]
+        self.assertEqual((len(found), sorted(set(found))), (3, found))
+
     def test_traps_are_spread_along_the_way(self):
         class Long:  # a corridor of 60 meters, 4 wide, with a narrow doorway after 50
             meters, wide = staticmethod(lambda x, y: x), staticmethod(lambda x, y: 3.0 if x == 50 else 4.0)

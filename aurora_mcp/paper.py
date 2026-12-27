@@ -30,6 +30,7 @@ import allowed
 import aurora_mcp
 import browser
 import byfiles
+import colortext
 import hakbox
 import modfile
 import newmodule
@@ -314,7 +315,7 @@ def scripts_made(scripts, at_once=8):
     """Without a nwscript.nss nobody can compile: then the code goes in as it is"""
     if isinstance(aurora_mcp.session, rehearsal.OnStage) or aurora_mcp.now().finds("nwscript.nss"):
         return SCRIPTS_MADE(scripts, at_once)
-    aurora_mcp.now().take({**{f"{name}.nss": code.replace("\r\n", "\n").encode("cp1252", "replace") for name, code in scripts.items()}, **{f"{name}.ncs": NOT_COMPILED for name in scripts}})
+    aurora_mcp.now().take({**{f"{name}.nss": colortext.script_file(code.replace("\r\n", "\n")) for name, code in scripts.items()}, **{f"{name}.ncs": NOT_COMPILED for name in scripts}})
     return []
 
 

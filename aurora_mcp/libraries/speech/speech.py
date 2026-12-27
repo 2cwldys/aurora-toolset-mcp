@@ -5,6 +5,7 @@ import re
 from typing import NamedTuple
 
 import casting
+import colortext
 import creatures
 import demands
 import dialogs
@@ -129,7 +130,7 @@ class Plan:
             bench.now()  # it says that no module is open
         self.names, areas = said_so(), [name[:-4] for name in self.files if name.endswith(".are")]
         if area:
-            area = next((code for code in areas if area.lower() in (code, str(load_gff(self.files[f"{code}.are"])[0]["Name"].entries.get(0, "")).lower())), "") or self.no_area(area, areas)
+            area = next((code for code in areas if area.lower() in (code, colortext.title(load_gff(self.files[f"{code}.are"])[0]["Name"]).lower())), "") or self.no_area(area, areas)
         everybody, owners = people(self.files, area), people(self.files)
         for sentence in filter(str.strip, re.split(r"[\n;]+", who)):
             if hit := SAY.fullmatch(sentence):

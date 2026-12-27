@@ -16,6 +16,7 @@ from nwn import gff
 from nwn.gff import Byte, Dword, Float, Int, Short, Word
 from nwn.types import Gender, GenderedLanguage, Language
 
+import colortext
 import creatures
 import hakbox
 import module_check
@@ -124,7 +125,7 @@ def in_lines(value):
     """A text that people read, with its lines, also one that is only a number of the game's own list"""
     if not isinstance(value, gff.CExoLocString):
         return ""
-    return (value.entries.get(ENGLISH) or next(iter(value.entries.values()), "") or palette.text_of(int(value.strref) & NOBODY)).replace("\r\n", "\n")
+    return colortext.read(value.entries.get(ENGLISH) or next(iter(value.entries.values()), "") or palette.text_of(int(value.strref) & NOBODY)).replace("\r\n", "\n")
 
 
 def yes(said, *_):

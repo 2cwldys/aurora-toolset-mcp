@@ -20,6 +20,7 @@ import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 from nwn.types import FileMagic
 
+import colortext
 import content
 import copies
 import editors
@@ -35,6 +36,7 @@ import sheets
 import skills
 import terrain
 import tilebook
+import walk
 import whole
 from jobs import ENDINGS, Jobs
 from module_check import digest, load_gff, packed
@@ -117,7 +119,7 @@ class Desk:
 class Open(plans.Still):
     """A module that is open in here. It answers all that tools and jobs ask of a module that is open, see editors.Session and driver.Driver"""
     opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
-    halted, save_trouble = False, ""
+    halted, save_trouble, moved = False, "", ()  # moved: who had to get out of a wall, to be told with the next answer
     saves, coming = 0, None  # how often it was written, and the state that it is just getting
 
     def __init__(self, module, data):
@@ -190,11 +192,11 @@ class Open(plans.Still):
     def edits(self, script):
         """Opens it in the script editor, as it is in the module"""
         self.desktop.script, self.desktop.said = script, None
-        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode("cp1252", "replace")
+        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode(colortext.WHOLE)
 
     def compiled(self, script, code):
         """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
-        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        self.check.kept[f"{script}.nss"] = colortext.script_file(code.replace("\r\n", "\n"))
         try:
             from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
             lacks = "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"
@@ -228,12 +230,54 @@ class Open(plans.Still):
         """The notes of an area belong to what stands there now"""
         self.noted[area] = self.check.kept.get(f"{area}.git"), self.check.kept.get(f"{area}.gic")
 
+    def touched(self):
+        """The areas that are new or other than at the last save"""
+        kept, before = self.check.kept, self.on_disk
+        return [name[:-4] for name in kept if name.endswith(".are") and f"{name[:-4]}.git" in kept and any(kept[f"{name[:-4]}.{part}"] != before.get(f"{name[:-4]}.{part}") for part in ("are", "git"))]
+
+    def freed(self):
+        """New ground may come under somebody, or a library puts them too near to a wall, and then they stand in it. The toolset never saves such an area, and Jobs.free_creatures moves them there. Here they go to
+        the nearest free spot, too, and so does the place where players begin. Whoever stood in a wall at the last save already stays: that is the user's -> [what is to be told]"""
+        kept, before, haks, said, (info, head) = self.check.kept, self.on_disk, self.its_haks(), [], load_gff(self.check.kept["module.ifo"])
+        spot = lambda one, start="": tuple(round(float(one.get(f"Mod_Entry_{side}" if start else f"{side}Position", 0)), 3) for side in "XY")
+        for area in self.touched():
+            ground, (root, kind) = load_gff(kept[f"{area}.are"])[0], load_gff(kept[f"{area}.git"])
+            try:
+                paths = walk.Walk(kept[f"{area}.are"], tilebook.load(str(ground["Tileset"]), haks), haks)
+            except (KeyError, ValueError):  # its tileset isn't there, so nobody knows where one can walk
+                continue
+            begins = [info] if str(info.get("Mod_Entry_Area", "")).lower() == area and paths.stuck(*spot(info, "start")) else []
+            lost = [one for one in root.get("Creature List", ()) if paths.stuck(*spot(one))]
+            if lost and f"{area}.git" in before:
+                was, theirs = walk.Walk(before[f"{area}.are"], paths.set, haks), [(str(one.get("Tag", "")), spot(one)) for one in load_gff(before[f"{area}.git"])[0].get("Creature List", ())]
+                lost = [one for one in lost if (str(one.get("Tag", "")), spot(one)) not in theirs or not was.stuck(*spot(one))]
+            if not lost and not begins or paths.bare():  # a new area inside is all wall before it gets rooms
+                continue
+            full, gone = walk.Walk(kept[f"{area}.are"], paths.set, haks, kept[f"{area}.git"]), {spot(one) for one in lost}
+            full.things = [one for one in full.things if tuple(round(side, 3) for side in one[:2]) not in gone]  # their own old spot is in nobody's way
+            for one, start in [*((one, "") for one in lost), *((one, "start") for one in begins)]:
+                old, who = spot(one, start), "where players begin" if start else str(one.get("Tag", ""))
+                if not (near := full.nearest(*old)):
+                    said.append(f"LOOK: {who} at ({old[0]:g}, {old[1]:g}) m in {area} is in a wall, and there is no free ground near. Tell the user.")
+                    continue
+                x, y = new = full.row(1, *near, told=False)[0]
+                full.fill([new], walk.ROOM, people=True)
+                one |= {f"Mod_Entry_{side}" if start else f"{side}Position": gff.Float(value) for side, value in zip("XYZ", (x, y, full.up(x, y) or 0))}
+                said.append(f"MOVED {who} from ({old[0]:g}, {old[1]:g}) to ({x:g}, {y:g}) m in {area}: nobody can stand on the ground there. Tell the user.")
+            kept[f"{area}.git"], kept["module.ifo"] = packed(root, kind), packed(info, head) if begins else kept["module.ifo"]
+        return said
+
+    def finished(self):
+        """What is still to be done to the files before they are written"""
+        self.moved = [*self.moved, *self.freed()]
+        self.rounded_off()
+
     def rounded_off(self):
         """What the changes since the last save have left open: an area has all that the toolset writes into one, a file has the line about who made it again, and the head of the module shows its new
         description, as the toolset does it while it saves"""
         kept, before = self.check.kept, self.on_disk
         find = whole.finder(kept, self.its_haks())
-        for area in [name[:-4] for name in kept if name.endswith(".are") and f"{name[:-4]}.git" in kept and any(kept[f"{name[:-4]}.{part}"] != before.get(f"{name[:-4]}.{part}") for part in ("are", "git"))]:
+        for area in self.touched():
             self.notes_of(area)
             if line := footprint.found(kept[f"{area}.are"]):  # what reads a file takes its line out
                 self.lines[f"{area}.are"] = line
@@ -291,7 +335,7 @@ class Open(plans.Still):
         if self.nothing_to_save():
             return True, f"Nothing to save: {self.module.name} has no changes since the last save."
         was, head = self.on_disk, self.head
-        passed, said = self.put_down(self.rounded_off)
+        passed, said = self.put_down(self.finished)
         if passed:
             self.remember(was, head)
         return passed, said
@@ -551,6 +595,9 @@ class Work(sheets.Sheets):
             self.drv.palettes()
         else:
             self.drv.take(files if replace else {name: data for name, data in files.items() if name not in self.drv.check.kept})
+
+    def keep_journal(self, data):
+        self.handed({"module.jrl": data})
 
     def handed(self, files):
         self.drv.take(files)

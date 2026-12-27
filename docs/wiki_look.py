@@ -37,6 +37,7 @@ PAGES = {
         "SPEED": Page("Speed", "⏱️", "Speed", "How often each wish makes the toolset wait, in the usual way and in fast mode"),
         "WITHOUT_TOOLSET": Page("Without-a-toolset", "📦", "Without a toolset", "Which tools make a module from files alone, and what still needs the toolset"),
         "STATUS": Page("Status", "✅", "Status", "What is proven, and what is not"),
+        "TOOLSET_PARITY": Page("By-hand-and-by-agent", "⚖️", "By hand and by an agent", "What our own toolset has of Aurora and of Moonglow, line for line"),
         "DEVELOPING": Page("Working-on-it", "🛠️", "Working on it", "For people who change the tool"),
         "PITFALLS": Page("Pitfalls-for-builders", "🕳️", "Pitfalls for builders", "What went wrong once, and what keeps it from coming back"),
         "ENGINE": Page("Engine-and-libraries", "📚", "Engine and libraries", "What a library may use, and where it hangs itself up"),
@@ -64,6 +65,7 @@ GUIDE_GROUPS = {
     "Rules and magic": {},
     "Stories and scripts": {
         "conversations": Page("", "📜", "Conversations", "Talking, quests and the journal", "conversation.gif"),
+        "colors": Page("", "🌈", "Text in color", "Colors and styles for talks, names, descriptions and scripts", "colortext_talk.webp"),
         "scripts": Page("", "🧩", "Scripts", "Writing, compiling and changing scripts", "script.gif"),
         "events": Page("", "🔔", "Events", "When a script runs, and what it can ask for"),
         "recipes": Page("", "🍲", "Script recipes", "Ready-made pieces of NWScript"),

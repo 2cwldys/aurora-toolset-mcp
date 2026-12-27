@@ -15,7 +15,8 @@ This is Ironford. Behind the door of the house in front lies the miller's house,
 |---|---|
 | *"Behind the house is the miller's home: a kitchen, a bedroom and stairs down"* | The inside, with both doors, linked |
 | *"Below the stairs is a cellar"* | A third area behind the stair, linked too |
-| *"Link the two road ends of the forest and the village"* | Two triggers or doors that are there, joined both ways |
+| *"The road in the east of the village leads to the west of the forest"* | A way across each road where it leaves the map, joined both ways |
+| *"Link these two doors"* | Doors that are there, joined both ways |
 | *"Where can a door stand here?"* | The exact spots that the buildings and walls have for one |
 | *"Do all doors lead somewhere?"* | A check of every link, and of the way back |
 
@@ -52,7 +53,11 @@ thecellar      thecellar_to_millershouse    millershouse_to_thecellar    millers
 
 ## Two areas that exist already
 
-When both places are there, you only have to join them. Put a door into each, or draw a trigger across the path where a road leaves the map, give each a tag of its own, and ask to link them. Players arrive beside a trigger and not in it, so they are not sent straight back.
+When both places are there, you only have to join them. Say on which side the way leaves each of them, and a strip of ground is laid across the road there. Whoever walks onto it comes to the other area. If no road leads out on that side, the strip lies where people can walk, up to 20 meters wide.
+
+In the game nobody sees such a strip. So the page shows it to you as a low fence of light before you say yes. Players arrive beside it and not in it, or they would be sent straight back.
+
+Doors are joined in the same way, each by its tag.
 
 ## When it goes wrong
 
@@ -76,6 +81,7 @@ verify_transitions()
 
 - `inside_of` is `"AREA > what"`: a building, a cave mouth, a stair. Tileset, size, rooms and link come with it; what you give yourself counts more.
 - Numbers after `at` are tiles or meters.
-- For two areas that are there: `link_areas(area, tag, to_area, to_tag)`. Both placed, saved, and with unique tags.
+- For two areas that are there: `link_areas("Village", "east", "Forest", "west")` lays the two triggers, with tags like `TO_FOREST`. Doors, and triggers that are there, go by their tags, which have to be unique.
+- A trigger of another shape or place: `place(area, [{"kind": "trigger", "what": "Way to the mine", "x": 12, "y": 40, "size": [6, 4], "tag": "TO_MINE"}])`, then link it by that tag.
 - `list_door_slots` wants a saved area.
 - Never report a link without `verify_transitions`.

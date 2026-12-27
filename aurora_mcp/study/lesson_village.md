@@ -1,7 +1,7 @@
 <!-- study: lesson | 🕳️ | A village with a secret below | A road, a well, four people, and a cellar under the house: a whole small wish, and what the checks say about it | none | lesson_wellby.webp -->
 # A village with a secret below
 
-A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
+([A harbor village in eight sentences](lesson_long_wish.md) is the longer one.) A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
 
 <div align="center">
 <img src="../../docs/images/lesson_wellby.webp" alt="Wellby on the preview page: an old woman in a brown dress, a baker in a white apron and a child at a well, between a timbered house and a sandy road" width="100%">
@@ -48,7 +48,7 @@ new_area(name="The Secret Cellar", inside_of="grans_house > Stairs Down", rooms=
 <img src="../../docs/images/lesson_cellar.webp" alt="The cellar from above: barrels, crates and sacks on a plank floor, and on the right the list of what was asked for" width="100%">
 </div>
 
-The list on the right counts the whole preview, so it finds the chest in the cellar: nine of eleven. A small village with one house is not quite what was said, and whether something under a house is a secret is for the user.
+The list on the right counts the whole preview, so it finds the chest in the cellar: nine of eleven. A small village with one house may not be what was meant, and whether something under a house is a secret is for the user.
 
 **4. Look, and check the ways.**
 
@@ -61,7 +61,7 @@ verify_transitions()
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 7 of 11. `review_area` of one area looks only there: the chest is in the cellar, so it is "missing" here. A small village with one house is `Not as they said`, and the secret and the cellar are for your own eyes |
+| The list of the wish | 8 of 11. The chest lies behind the stairs, and the answer counts it: `Of these in The Secret Cellar, where a way leads from here: a chest`. A small village with one house is `Not as they said` (`only 1 buildings stand there`), and what lies under the house is for your own eyes |
 | The links | `PASSED: 4 links.` From the village into the house and down into the cellar, and back |
 | The road | It comes in at the east border, passes behind the house and leaves in the west |
 | The people | Each stands in the village, nobody in a tree |
@@ -73,7 +73,7 @@ verify_transitions()
 |---|---|---|
 | The road is drawn a second time with `shape_terrain` | The agent knows the tool and did not read the answer | The answer says where the road runs. Move it only if the user wants it elsewhere |
 | "Mountains around it" is taken for granted | It was in the sentence | Rural has none. Read `LEFT OVER`, and tell the user before they look for them |
-| The agent says the chest is missing | It asked only about the village | Look at the list of the whole preview, or check the cellar too |
+| The agent says the chest is missing | It read only the first lines of the answer | What lies behind a door is counted too: read `Of these in ...` |
 | `a small village` is called done | The words were close enough | One house is one house. Say it, and ask whether more shall come |
 | The inside of the house is described with rooms the user never said | The model likes to add | Keep to the words; what they didn't name comes by itself |
 | Two houses, and `inside_of` refuses | There are two of one name | Say which, with `at` and a spot |

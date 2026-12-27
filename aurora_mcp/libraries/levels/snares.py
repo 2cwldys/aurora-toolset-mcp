@@ -23,6 +23,7 @@ KINDS = {"fire": r"fire|flame|burning", "electrical": r"electric\w*|lightning|sh
 WAY = re.compile(r"\b(?:corridors?|passages?|passageways?|hall(?:way)?s?|floor|ground|path|way|road|tunnels?|stairs|doorways?|entry|bridge)\b", re.I)
 BEFORE = re.compile(r"\b(?:before|in front of|next to|near|around|by)\b", re.I)
 DOOR = re.compile(r"\b(?:doors?|gates?|portcullis)\b", re.I)
+OUT = re.compile(r"\b(?:ways? out|exits?)\b", re.I)  # "before each way out": where it leads into another area, too
 GONE = re.compile(r"\b(?:remove|take away|get rid of|clear|delete)\b[^,;]*?\btraps?\b|\b(?:no|without)(?: any)?(?: more)? traps?\b(?! (?:with|of))", re.I)
 JOINT = re.compile(r"\s*(?:[,;.]|\band\b|\bbut\b)\s*", re.I)
 WITHOUT = re.compile(r"\b(?:no|not|without|never)\b(?:\s+[\w-]+){0,3}?\s+KIND(?:\s*(?:\bor\b|\bnor\b|/)\s*(?:\w+\s+)?KIND)*(?:\s+(?:traps?|ones?)\b)?".replace("KIND", rf"\b(?:{'|'.join(KINDS.values())})\b"), re.I)
@@ -114,7 +115,7 @@ def read(what):
         chest = re.search(hoard.RICH.pattern + "|" + hoard.POOR.pattern + r"|\bcontainers?\b", place, re.I)
         if goal := TOWARDS.search(what, start, end) if rooms and not chest and not DOOR.search(place) else None:
             rooms = tuple(roomsense.numbers(roomsense.NUMBERS.match(what, goal.end())[0]))
-        where = "before" if BEFORE.search(place) and (chest or DOOR.search(place)) else ("entry" if goal["entry"] else "to") if goal else "way" if WAY.search(place) else "chest" if chest else "door" if DOOR.search(place) else "way"
+        where = "before" if BEFORE.search(place) and (chest or DOOR.search(place) or OUT.search(place)) else ("entry" if goal["entry"] else "to") if goal else "way" if WAY.search(place) else "chest" if chest else "door" if DOOR.search(place) else "way"
         number = (found[1] or "").lower() if found else ""
         many = int(number) if number.isdigit() else NUMBERS.get(number, 0)
         those = r"(?:chests|doors|gates|barrels|crates|containers)\b"
@@ -281,22 +282,28 @@ def said_before(root, every, orders, limit, but, ways):
 
 
 def goals_of(root, kind, inside):
-    """The containers of those rooms, or their doors that don't lead out of the area. kind: "chest" or "door" """
-    key, fits, slack = ("Placeable List", yardstick.opened, 0.0) if kind == "chest" else ("Door List", lambda one: not str(one.get("LinkedTo", "")), yardstick.AT_A_DOOR)
+    """The containers of those rooms, their doors that don't lead out of the area, or those that do. kind: "chest", "door" or "out" """
+    key, fits, slack = ("Placeable List", yardstick.opened, 0.0) if kind == "chest" else ("Door List", lambda one: bool(str(one.get("LinkedTo", ""))), yardstick.AT_A_DOOR) if kind == "out" else ("Door List", lambda one: not str(one.get("LinkedTo", "")), yardstick.AT_A_DOOR)
     return [one for one in root.get(key) or () if fits(one) and inside(*yardstick.spot(one), slack)]
 
 
 def on_foot(root, order, ways, every, room, but, apart=NEAREST):
     """[(how good, which goal, how many steps from the entrance, the spot, its way)] of all places on the ground for an order. room: the number of one, or () for the whole area"""
     inside, allowed, spots = yardstick.within(every, room, () if order.where in ("entry", "to") else but), yardstick.within(every, (), but), []  # on the way to a room that has a level of its own
-    goals = goals_of(root, "door", inside) if order.where == "before" and DOOR.search(order.what) else goals_of(root, "chest", inside) if order.where in ("before", "way") else []
-    goals = named(goals, order.what) if order.where == "before" else goals
+    goals = goals_of(root, "out", inside) if order.where == "before" and OUT.search(order.what) else goals_of(root, "door", inside) if order.where == "before" and DOOR.search(order.what) else goals_of(root, "chest", inside) if order.where in ("before", "way") else []
+    goals = named(goals, order.what) if order.where == "before" and not OUT.search(order.what) else goals
     goals = [yardstick.spot(one) for one in (hoard.ranked(goals, ways) if goals else [])]
     if room and order.where != "before":  # all over the room, for people walk through it, too
         middles = [((x + 0.5) * yardstick.TILE, (y + 0.5) * yardstick.TILE) for x, y in every[room[0]]]
         goals += sorted(middles, key=lambda spot: (-ways.meters(*spot), spot))
     for number, goal in enumerate(goals[:30] if room or order.where == "before" else (goals or farthest(ways))[:6]):
         way = ways.way(*goal)
+        if order.where == "before" and OUT.search(order.what) and ways.meters(*goal) <= apart:  # one comes in there, too, so the trap lies a little farther off
+            some = [spot for cell, far in ways.far.items() if apart <= far <= apart + 2 and math.dist(spot := ways.spot(cell), goal) <= apart + 2 and inside(*spot) and allowed(*spot)]
+            for spot in sorted(some, key=lambda spot: ways.wide(*spot))[:12]:  # where it is narrow, nobody walks around it
+                there = ways.way(*spot)
+                spots.append((ways.wide(*spot), number, len(there) - 1, spot, there))
+            continue
         comes = next((n for n, spot in enumerate(way) if inside(*spot)), 0) if order.where in ("entry", "to") else 0
         for n, spot in enumerate(way):
             left = math.dist(spot, way[-1])
@@ -368,14 +375,19 @@ def put(root, yard, level_at, order, never, ways, seed, given, up, taken, lacks,
     for (spot, corners), (level, trap) in zip(out, fit([spot for spot, _ in out])):
         new.append(trigger(trap, level, *spot, up(*spot) or 0.0, corners, given.get(trap.row)))
         rows.append(("The ground", (round(spot[0], 1), round(spot[1], 1)), told(trap)))
+    if climbs:  # harder is harder to find as well, and that one sees before it hurts
+        least = 0
+        for one in sorted(new, key=lambda one: climbs * ways.meters(*yardstick.spot(one))):
+            least = max(least + 1, int(one["TrapDetectDC"]))
+            one["TrapDetectDC"] = gff.Byte(min(250, least))
     root["TriggerList"] = gff.List([*(root.get("TriggerList") or ()), *new])
-    goal = "door" if DOOR.search(order.what) else "chest"
+    goal = "out" if OUT.search(order.what) else "door" if DOOR.search(order.what) else "chest"
     those = goals_of(root, goal, inside) if order.where == "before" else []
     lost = many - len(out) if order.many < ALL else int(not out)
     if those and order.many == ALL:  # one trap is enough for two chests side by side
-        lost = sum(all(math.dist(yardstick.spot(one), yardstick.spot(trap)) > 5.5 for trap in root["TriggerList"] if is_trap(trap)) for one in named(those, order.what))
+        lost = sum(all(math.dist(yardstick.spot(one), yardstick.spot(trap)) > (apart + 3 if goal == "out" else 5.5) for trap in root["TriggerList"] if is_trap(trap)) for one in (those if goal == "out" else named(those, order.what)))
     if lost:
-        where = f" before a {goal}{there}" if order.where == "before" else {"entry": f" at the entrance of room {room[0]}", "to": f" on the way to room {room[0]}"}.get(order.where, there) if room else ""
+        where = f" before a {'way out' if goal == 'out' else goal}{there}" if order.where == "before" else {"entry": f" at the entrance of room {room[0]}", "to": f" on the way to room {room[0]}"}.get(order.where, there) if room else ""
         why = "there is none" if order.where == "before" and not those else "no other place on the way is far enough from the entrance and from the others"
         lacks.append(f"NOT POSSIBLE: {lost} {'more ' if out else ''}on the ground{where}, for {why}")
     return rows

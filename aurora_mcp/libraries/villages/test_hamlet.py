@@ -10,6 +10,7 @@ import find_game  # noqa: E402, F401  must come before nwn.environ is used
 import jobs
 import plans
 import shelf
+import whereto
 from land import edge
 from terrain import Tileset
 
@@ -20,7 +21,7 @@ NAMES = ("House 1", "Turf House", "Well", "Temple", "Burned House", "Slum Inn", 
 
 
 def meadow(wood=False):
-    """The file of a made-up tileset: a meadow with these buildings. wood: with trees, too, so that there is something between two places"""
+    """The file of a made-up tileset: a meadow with these buildings. wood: with trees, too, so that there is something between two places. See also roads()"""
     grass, mixed = ("Grass",) * 4, [["Trees" if corner in those else "Grass" for corner in range(4)] for those in ((0,), (0, 1), (0, 2), (0, 1, 2), (0, 1, 2, 3))] if wood else []
     parts = ["[GENERAL]\nName=TGREEN\nInterior=0\nDefault=Grass\nBorder=Grass\nFloor=Grass\nHasHeightTransition=0\n[GRASS]\nGrass=0\n[TERRAIN TYPES]\nCount=1\n[TERRAIN0]\nName=Grass\n[CROSSER TYPES]\nCount=0\n"
              f"[PRIMARY RULES]\nCount=0\n[TILES]\nCount={len(NAMES) + 1}\n[GROUPS]\nCount={len(NAMES)}", *(["[TERRAIN1]\nName=Trees"] if wood else [])]
@@ -30,6 +31,20 @@ def meadow(wood=False):
         parts += [f"[TILE{n}DOOR0]\nType=0\nX=0\nY=-5\nZ=0\nOrientation=0"] if door else []
     parts += [f"[GROUP{n}]\nName={name}\nRows=1\nColumns=1\nTile0={n + 1}" for n, name in enumerate(NAMES)]
     return "\n".join(parts).encode()
+
+
+def roads():
+    """The same meadow with a road, a wall and a gate in it, where the road goes through"""
+    text, ways = meadow(wood=True).decode(), [("Road", "", "", ""), ("Road", "", "Road", ""), ("Road", "Road", "", ""), ("Road", "Road", "Road", ""), ("Road",) * 4, ("Wall", "", "", ""), ("Road", "Wall", "Road", "Wall")]
+    many = text.count("\nModel=")
+    text = text.replace("[CROSSER TYPES]\nCount=0", "[CROSSER TYPES]\nCount=2\n[CROSSER0]\nName=Road\n[CROSSER1]\nName=Wall").replace(f"[TILES]\nCount={len(NAMES) + 1}", f"[TILES]\nCount={many + len(ways)}")
+    text = text.replace("[TERRAIN TYPES]\nCount=1", "[TERRAIN TYPES]\nCount=2").replace(f"[GROUPS]\nCount={len(NAMES)}", f"[GROUPS]\nCount={len(NAMES) + 1}")
+    for n, sides in enumerate(ways, many):
+        text += f"\n[TILE{n}]\nModel=tgreen_{n}\nDoors=0\n" + "\n".join(f"{c}=Grass\n{c}Height=0" for c in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")) + "".join(
+            f"\n{side}={what}" for side, what in zip(("Top", "Right", "Bottom", "Left"), sides))
+    made = Tileset((text + f"\n[GROUP{len(NAMES)}]\nName=Wall Gate w/ Road\nRows=1\nColumns=1\nTile0={many + len(ways) - 1}").encode())
+    made.file, made.title, made.haks = "tgreen", "Green", ()
+    return made
 
 
 def green():
@@ -50,7 +65,7 @@ def world():
     return paper.World(files)
 
 
-GREEN = green()
+GREEN, ROADS = green(), roads()
 
 
 class Hamlet(unittest.TestCase):
@@ -109,12 +124,82 @@ class Hamlet(unittest.TestCase):
             land.paint([(4, 4), (5, 4), (4, 5), (5, 5)], "water")
             self.assertEqual([what for what, *_ in hamlet.named(land, words)], [])  # over a lake, too
 
+    def test_that_crossing_is_found_by_the_word_bridge(self):
+        """The answer of new_area named the bridge, and "a guard on the bridge" was told that none is there"""
+        land = self.plan.land(self.area)
+        self.plan.land = lambda _: land
+        land.edge = {edge(4, 4, side): what for side, what in enumerate(("road", "stream", "road", "stream"))} | {edge(4, 6, 0): "road"}
+        self.assertEqual(self.plan.bridges(self.area), [[(4, 4)]])
+        self.assertTrue(self.plan.finds(self.area, "the bridge"))
+        self.assertEqual(self.plan.meant(self.area, "the bridge")[3], (40, 40, 50, 50))
+        land.edge = {edge(4, 4, 1): "stream", edge(4, 4, 3): "stream", edge(4, 6, 0): "road"}
+        self.assertFalse(self.plan.bridges(self.area) or self.plan.finds(self.area, "the bridge"))
+
+    def test_the_green_is_the_open_middle_between_the_houses(self):
+        """"Three villagers who chat on the green" stood somewhere else: 'green' was a word that nobody used"""
+        for x, y in ((3, 3), (7, 3), (3, 7), (7, 7)):
+            self.plan.place(self.area, [{"kind": "building", "what": "House 1", "x": x, "y": y}])
+        land = self.plan.land(self.area)
+        self.plan.land = lambda _: land
+        self.assertEqual(self.plan.green(self.area), (55, 55))
+        land.edge = {edge(5, y, 0): "road" for y in range(12)}
+        green = self.plan.green(self.area)
+        self.assertTrue(green[0] in (45, 65) and 40 < green[1] < 70, green)  # beside the road
+        land.edge = {}
+        for corner in [corner for corner in land.corner if corner[0] > 8 or corner[1] > 8 or corner[0] < 3]:  # more forest than meadow, and nobody meets among the trees
+            land.corner[corner] = ("trees", 0)
+        self.assertEqual(self.plan.green(self.area), (55, 55))
+        land.paint([(5, 5), (6, 5), (5, 6), (6, 6)], "water")
+        x, y = self.plan.green(self.area)
+        self.assertFalse(any("water" in name for name, _ in land.corners_of(int(x // 10), int(y // 10))))
+        self.assertTrue(self.plan.finds(self.area, "the village green"))
+        self.assertEqual(self.plan.meant(self.area, "the green")[:2], (x, y))
+        for words, there in (("three villagers on the green", True), ("a well on the village green, with a roof", True), ("a man in the green dress", False), ("a woman in green", False), ("a hut on the greenery", False)):
+            self.assertEqual(bool(whereto.re.search(whereto.GREEN, words)), there, words)
+
     def test_what_was_built_was_understood(self):
         self.plan.shape = lambda area, steps: ["", "Not understood: three cottages around it; a purple zeppelin", "No room for: Turf House", "No room for: Zeppelin"]  # of the ground
         area, told = self.plan.begin("Millbrook", "tgreen", 12, 12, "a square with a well in the center, three cottages around it, a purple zeppelin")
         self.assertIn("Turf House", "".join(told))
         self.assertIn("Not understood: a purple zeppelin", told)
         self.assertEqual([line for line in told if "No room" in line], ["No room for: Zeppelin"])  # "No room for: Boat", and three of them lay there
+
+    def test_what_another_library_built_was_understood(self):
+        self.plan.shape = lambda area, steps: ["", "Not understood: a crooked lighthouse; a purple zeppelin"]
+        with mock.patch.object(jobs, "MORE", [lambda plan, area, words: ["Lighthouse at tile 3, 3"]]):
+            told = self.plan.begin("Skerry", "tgreen", 12, 12, "a crooked lighthouse, a purple zeppelin")[1]
+        self.assertIn("Not understood: a purple zeppelin", told)
+
+    def test_a_road_goes_through_open_ground(self):
+        self.assertEqual(hamlet.road(self.plan, self.area), [])  # this tileset has none, and nobody is told of one
+        self.assertTrue(hamlet.ROAD.search("a hamlet at an old trail"))
+        self.assertFalse(hamlet.ROAD.search("a roadside inn"))
+        self.assertIn((5, 5), hamlet.clear(self.plan.land(self.area)))
+
+    def test_a_road_begins_where_people_come_in(self):
+        """It lay in a far corner of the wood, from nowhere to nowhere, and the gate stood in the grass beside it"""
+        self.plan = plans.Plan({}, (), lambda name: ROADS)
+        self.area = self.plan.new_area("Green", "tgreen", 12, 12)
+        with mock.patch.object(hamlet, "way_in", lambda plan, area: (0.0, 5.0)):
+            for what, x, y in (("House 1", 9, 2), ("Turf House", 8, 9)):
+                self.plan.place(self.area, [{"kind": "building", "what": what, "x": x, "y": y}])
+            self.plan.shape(self.area, [{"do": "paint", "what": "Trees", "box": [4, 3, 6, 8]}])
+            told = "\n".join(hamlet.built(self.plan, self.area, "a village with a road to the gate"))
+            land = self.plan.land(self.area)
+        self.assertIn("Road from the way in at tile (0, 5) to House 1, Turf House", told)  # a third house came, for nobody said how many a village has
+        road = {tile for tile in ((x, y) for x in range(12) for y in range(12)) if "road" in land.edges_of(*tile)}
+        self.assertIn((0, 5), road)
+        for house in (9, 2), (8, 9):
+            self.assertTrue(any(abs(x - house[0]) + abs(y - house[1]) == 1 for x, y in road), (house, road))
+        gate, = [one["covers"] for one in self.plan.standing(self.area) if "Gate" in one["name"]]
+        (x, y), = gate
+        self.assertIn((x, y), road)
+        self.assertTrue(1.5 < x + abs(y - 5) < 5, gate)  # near the way in, and nobody begins inside of it
+
+    def test_where_no_hill_can_be_the_ground_stays(self):
+        before = dict(self.plan.drv.check.kept)
+        self.assertEqual(hamlet.hill(self.plan, self.area, "grotto"), [])  # this tileset has neither slopes nor a cave
+        self.assertEqual(self.plan.drv.check.kept, before)
 
     def test_a_building_is_found_by_everyday_words(self):
         self.plan.place(self.area, [{"kind": "building", "what": "Inn 2", "x": 3, "y": 3}, {"kind": "building", "what": "House 1", "x": 8, "y": 8}])

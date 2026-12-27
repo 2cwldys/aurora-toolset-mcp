@@ -1,0 +1,19 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide new_monsters ~ Choose a creature of the game: new monster; own creature; monster that does not exist in the game; model of a beast; import a creature model; own body for a creature
+guide new_monsters ~ Soft bodies: slime; ooze; worm; how do I model a soft creature
+guide new_monsters ~ Hard pieces: golem; monster of stone; parts of a monster turn with the bones
+guide new_monsters ~ `size` makes it larger: giant version of a monster; tiny dragon; bigger spider; baby
+guide new_monsters ~ Leave out `model`: other color for a monster; blue troll; white wolf; red spider; recolor a creature; ghostly monster; black dragon with green eyes; reskin
+guide new_monsters ~ Study first: movements of a troll; how does a creature move; animations of a monster
+guide new_monsters ~ It begins against its direction: own attack animation; how does a blow look right
+guide new_monsters ~ One foot is always on the ground: walking animation; idle animation; feet slide
+guide new_monsters ~ the donor's changed: change the animation of a monster; other attack movement
+guide new_monsters ~ In Blender: animate a monster in blender; keyframes; bones; rig; skeleton
+guide new_monsters ~ sounds={"attack": roar of a monster; own battle cry; scream when it dies; voice of a creature
+
+lesson monsters: own monster; other color; own movements; place or encounter
+
+about make_monster: new monster; other color for a creature; blue dragon; own animations; monster from my model; giant spider; own voice for a monster; giant ant; two headed dragon; walking tree
+about make_monster: monster made of fire; undead bear; my own dragon; purple slime; the troll should be white; spider as big as a house; robot; mechanical guard; faster zombie movement; other roar
+about make_monster: beast that nobody has seen; crab

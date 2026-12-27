@@ -13,19 +13,19 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints, copying and deleting areas, and after that conversations and scripts.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet, copying and deleting areas, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->
 **By hand: 51 %.** 120 of 264 things, 34 partly, 110 not yet. Of what the Aurora toolset has it is 58 %, and of what Moonglow has 52 %.
 
-**By an agent: 84 %.** 178 of 232 things, 34 partly, 20 not yet.
+**By an agent: 84 %.** 179 of 232 things, 34 partly, 19 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 52 % | 85 % |
+| What stands in an area | 35 | 52 % | 88 % |
 | The ground | 17 | 52 % | 64 % |
 | Settings windows | 75 | 87 % | 95 % |
 | Palettes, blueprints and wizards | 21 | 40 % | 85 % |
@@ -98,7 +98,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
-| Draw a trigger | palette, corners | palette, corners | not yet | not yet | |
+| Draw a trigger | palette, corners | palette, corners | not yet | yes | `place` with a size or with corners |
 | Draw an encounter | palette, corners | palette, corners | not yet | yes | `make_encounter` |
 | Change the outline of one | right click > Redraw Polygon | Reshaping | not yet | not yet | |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |

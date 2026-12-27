@@ -9,6 +9,7 @@ from pathlib import Path
 
 from nwn import gff
 
+import gfftree
 import modfile
 from module_check import load_gff, packed, read_module
 
@@ -106,7 +107,7 @@ def into_module(module, files, start=None, gone=()):
         for name, value in zip(("X", "Y", "Z", "Dir_X", "Dir_Y"), start[1:]):
             info[f"Mod_Entry_{name}"] = gff.Float(value)
     out = io.BytesIO()
-    gff.write(out, info, kind)
+    gfftree.write(out, info, kind)
     after = {name: data for name, data in before.items() if name.lower() not in gone} | {name.lower(): data for name, data in files.items()} | {"module.ifo": out.getvalue()}
     partial = Path(module).with_name(f"{Path(module).name}.partial")
     try:

@@ -44,6 +44,17 @@ class Room(unittest.TestCase):
         self.assertLessEqual(sum(each.values()), toolroom.LIBRARIES, f"Too long: {sorted(each.items(), key=lambda one: -one[1])}")
         self.assertLessEqual(toolroom.ENGINE + toolroom.LIBRARIES, 56_000)
 
+    def test_the_last_step_leaves_out_what_the_arguments_say_anyway(self):
+        """With campaigns, texts on the screen and rare finds there was no room left, though each of their texts was as short as can be"""
+        lamp = tool("make_lamp", "Hang up a lamp.", "what", "area")
+        self.assertEqual(toolroom.brief(lamp, toolroom.BARE), "Hang up a lamp. Rest: guide.")
+        lamp.parameters["properties"] = {"what": {"type": "string"}, "hak": {"default": "my_things", "type": "string"}}
+        spent = toolroom.cost(lamp)
+        self.assertEqual((toolroom.fitted([lamp], room=spent), lamp.parameters["properties"]["hak"]), ({}, {"default": "my_things", "type": "string"}))  # not before it is needed
+        toolroom.fitted([lamp], room=spent - 10)
+        self.assertEqual((lamp.parameters["properties"]["hak"], lamp.parameters["required"]), ({"type": "string"}, ["what", "area"]))
+        self.assertLess(toolroom.cost(lamp), spent - 10)
+
     def test_a_short_text_says_what_for_and_what_it_needs(self):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
         self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')
@@ -57,7 +68,7 @@ class Room(unittest.TestCase):
         self.assertEqual(toolroom.fitted(some, room=5000), {})
         self.assertEqual([*toolroom.fitted(some, last={"c"}, room=1500)], ["b"])
         self.assertEqual([one.description == text for one, text in zip(some, before)], [True, False, True, True])
-        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=0)], ["a", "c"])  # what is short stays, "b" had been cut before
+        self.assertEqual([*toolroom.fitted(some, last={"c"}, room=100 + sum(map(toolroom.cost, some[1::2])))], ["a", "c"])  # what is short stays, "b" had been cut before
 
     def test_the_tighter_it_is_the_closer_they_are_cut(self):
         """The longest first, always from the whole text, and no closer than there is need for"""
@@ -69,11 +80,12 @@ class Room(unittest.TestCase):
                 one.description = whole
             before = toolroom.fitted(some, room=room)
             self.assertEqual(before.get("long"), text)
-            self.assertTrue(some[0].description.startswith("It makes a lamp of oak or iron") and some[0].description.endswith(". Rest: guide('long')."), some[0].description)
+            self.assertRegex(some[0].description, r"^It makes a lamp of oak or iron.*[.] Rest: guide(\('long'\))?[.]$")
             sizes.append(len(some[0].description))
         self.assertEqual(sizes, sorted(sizes, reverse=True))
         self.assertGreater(len({*sizes}), 3)
-        self.assertEqual(some[1].description, "It makes a bell. Rest: guide('short').")
+        self.assertEqual([one.description.partition(" Rest: ")[2] for one in some], ["guide.", "guide."])  # its name goes last of all
+        self.assertEqual(toolroom.brief(some[1], 60, "It makes a bell. And more."), "It makes a bell. Rest: guide('short').")
 
     def test_many_libraries_cost_little(self):
         some = [tool(f"make_{n}", f"Make thing number {n} from a sentence. " + "All about it. " * 30, "what") for n in range(25)]
@@ -104,7 +116,7 @@ class Server(unittest.TestCase):
         self.assertGreater(len(aurora_mcp.untold), 8)
         for name in aurora_mcp.untold:
             self.assertLess(len(self.known[name].description), len(self.whole[name]))
-            for need in needs if len(needs := self.known[name].parameters.get("required", ())) > 1 else ():  # a single one stands in the form of the tool
+            for need in needs if len(needs := self.known[name].parameters.get("required", ())) > 1 and "guide('" in self.known[name].description else ():  # else it stands in the form of the tool alone
                 self.assertIn(need, self.known[name].description)
             self.assertIn(self.words[name], aurora_mcp.guide(name))
 

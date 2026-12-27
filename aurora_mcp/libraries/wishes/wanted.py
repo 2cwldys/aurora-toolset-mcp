@@ -8,6 +8,8 @@ from module_check import load_gff
 
 NOT = re.compile(r"\b(?:without|instead of|except|remove|delete|get rid of|take away|no|not|don't|never|hears?|hearing|sounds?|noises?)\b[^,.;]*", re.I)  # what they do not want, or only want to hear
 NAMED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*'(?!\w)|\b(?:called|named)\s+(?:[Tt]he\s+)?(?:[A-Z][\w'’]*\s*)+")  # The Rusty Anchor has no anchor
+NO_THING = re.compile(r"\bstands?\b(?=\s+(?:behind|before|at|on|in|by|near|beside|next|around|under|over|there|here|guard|ready|still|alone|together|and|with|watch|up)\b)"
+                      r"|\b\d[\d,.]*\s+(?:gold|silver|copper)\b", re.I)  # "Marta stands behind the bar and pays 100 gold": neither is furniture
 FULL = re.compile(r"\b(?:filled|full|crowded|packed|bustling|busy|teeming|swarming|thronged|overcrowded)\b(?P<who>(?:\s+(?:with|of|by)\s+[^,.;]+)?)", re.I)
 SEATS = {"chair": 0, "stool": 0, "armchair": 0, "throne": 0, "bench": 0.8, "pew": 0.8, "couch": 0.8}  # meters that each of them needs, 0: only one sits there
 FEW, MOST = 8, 24  # people of a place that shall be full. More of them in one area make the game slow
@@ -33,9 +35,23 @@ def named(wish, creatures=(), placeables=(), haks=()):
     return [one[1:] for one in spots(wish, creatures, placeables, haks)]
 
 
+BEASTS = re.compile(r"animals|dragons|giant|insects|constructs|elementals|undead", re.I)  # folders of the palette
+NO_BEAST = re.compile(r"mother|leader|horror|guardian|queen|king|lord|knight|mage|priest|warrior|commander|chieftain|shaman|form|eye|walking|berserker|common|noble", re.I)
+
+
+def beasts(creatures):
+    """What kinds of beasts the palette has: a black bear and a dire bear are bears, and nobody says more than "two bears" """
+    out = set()
+    for row in creatures:
+        words = re.split(r",| - ", row["path"][-1])[0].split()
+        if len(words) > 1 and any(BEASTS.fullmatch(folder) for folder in row["path"][:-1]) and words[-1].isalpha() and len(words[-1]) > 2 and not NO_BEAST.fullmatch(words[-1]):
+            out.add(words[-1].lower())
+    return out
+
+
 def spots(wish, creatures=(), placeables=(), haks=()):
     """The same, each with the place in the wish where it stands before it"""
-    text = NAMED.sub(blank, NOT.sub(blank, wish))
+    text = NO_THING.sub(blank, NAMED.sub(blank, NOT.sub(blank, wish)))
     low, found, taken, kinds = text.lower(), [], [], []
     def take(start, end, what, role=""):
         before, after = text[:start], text[end:]
@@ -56,7 +72,7 @@ def spots(wish, creatures=(), placeables=(), haks=()):
             return
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
         found.append((start, low[start:end], what, many_before(clause), role))
-    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in furniture.names_in(creatures)), key=len, reverse=True)) or "(?!)"
+    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=len, reverse=True)) or "(?!)"
     trades = "|".join((*(kind.words for kind in people.KINDS.values()), *(job.words for job in people.JOBS), people.TITLES, people.CHILD, OTHERS.removesuffix(r"|\w+keepers?")))
     races = r"humans?|dwar(?:f|fs|ves)|elf|elves|gnomes?|halflings?|orcs?|half-(?:elf|elves|orcs?)"  # only as a noun: "two dwarves", not "a dwarven hall"
     for words in (trades, animals, races):

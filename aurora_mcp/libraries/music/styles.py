@@ -27,6 +27,11 @@ class Style(NamedTuple):
 
 
 BATTLE = Style("battle music", "minor", 138, "4/4", "horns", "strings", "low strings", "driving", "low strings", "strings", "war", "battle", 1, 0.35)
+# These two are sounds of machines, so they are computed always. In front of a kind of music they are its other dress: "a chiptune for the tavern" is the tavern's dance, played by an old game
+CHIPTUNE = Style("a chiptune", "major", 138, "4/4", "square wave", "pulse wave", "pulse wave", "arpeggio", "triangle wave", "", "chip drums", "reel", 2, 0.05)
+SYNTH = Style("dungeon synth", "minor", 58, "4/4", "synth lead", "soft keys", "soft keys", "broken", "synth bass", "warm pad", "", "", 0, 0.95)
+MACHINES = ((r"chip ?tunes?|chip ?music|(?:8|16|eight|sixteen)[ -]?bits?|retro(?: (?:(?:video|computer) )?games?)?|(?:old|classic) (?:video|computer) ?games?|video ?games?|game ?boy|arcade|square waves?|chip ?sounds?", CHIPTUNE),
+            (r"dungeon ?synths?|synth(?:esi[sz]er)?s?|synth ?wave|dark ambient|analog(?:ue)? pads?|warm pads?", SYNTH))
 COURT = Style("a dance of the court", "dorian", 80, "4/4", "recorder", "strings", "harpsichord", "broken", "bass lute", "", "tabor", "stately", 1, 0.4)
 # the first that fits counts, so what is special stands first
 STYLES = (
@@ -86,6 +91,7 @@ class Wish(NamedTuple):
     when: tuple
     unused: list
     known: bool  # whether the words say what kind of tune it is
+    machine: bool = False  # an old game or an old synthesizer plays it: that is computed, also where recordings are
 
 
 def understood(words, place=""):
@@ -97,6 +103,8 @@ def understood(words, place=""):
         out = [found for found in re.finditer(rf"{HERE}(?:{pattern}){END}", text)]
         used.extend(found.span() for found in out)
         return out
+    machine = next((row for pattern, row in MACHINES if hit(pattern)), None)  # its words come first: the "dungeon" in "dungeon synth" is no place
+    text = "".join("," if any(a <= n < b for a, b in used) else letter for n, letter in enumerate(text)) if machine else text
     long = re.search(rf"{HERE}(?:about |around |for )?(\d+(?:\.\d+)?|{'|'.join(sorted(COUNT, key=len, reverse=True))})[ -](minutes?|min|seconds?|secs?)(?: long)?{END}", text)
     seconds = None
     if long:
@@ -116,6 +124,8 @@ def understood(words, place=""):
     if len(rows) > 1 and any(row is WALTZ for row, _ in rows):  # in a haunted manor a waltz goes like a waltz, and sounds like the manor
         its = next(row for row, _ in rows if row is not WALTZ)
         style = WALTZ._replace(mode=its.mode, lead=its.lead, second=its.second, room=its.room)
+    if machine:
+        style = dressed(machine, style if rows or there else None)
     if "battle" not in when and rows and rows[0][0] is BATTLE:
         when = ("battle",)
     without = [span.span() for span in re.finditer(rf"{HERE}(?:without|no)\s+(?:an?\s+|any\s+)?[\w -]+?(?=$|[,.;]| with | and with | but )", text)]
@@ -130,6 +140,8 @@ def understood(words, place=""):
     used += taken + without
     own = {name for pattern, name, can in PLAYERS if "chords" in can and re.search(rf"{HERE}(?:{pattern})\s+(?:music|songs?|tunes?|melod(?:y|ies)|pieces?|solos?|ballads?){END}", text)}  # "harp music" is a harp alone
     style = named(style, sorted(who, key=lambda one: one[2]), {name for name, *_ in never}, bool(hit(r"only|solo|alone|just|single|lone") or own and len({name for name, *_ in who}) == 1))
+    if machine is CHIPTUNE and style.drums:  # it has one kind of drum, whatever it is called
+        style = style._replace(drums=CHIPTUNE.drums)
     if sad and not glad:
         style = style._replace(mode=SAD.get(style.mode, style.mode), beats=round(style.beats * 0.86) if style.beats > 80 and not quick else style.beats)
     if glad and not sad:
@@ -141,7 +153,19 @@ def understood(words, place=""):
         left[a:b] = "," * (b - a)
     small = "about with and the for that some this very from into over have has want its own new area areas room rooms place under little old great huge through while where near inside when they their there make made give like kind type style stylish more bit some want would should could please"
     unused = [word for word in re.findall(r"[^\W\d_][\w'’-]{2,}", "".join(left)) if word not in small.split()]
-    return Wish(style, seconds, when, unused, bool(rows or there or who or sad or glad or quick or slow))
+    return Wish(style, seconds, when, unused, bool(machine or rows or there or who or sad or glad or quick or slow), bool(machine))
+
+
+def dressed(machine, its):
+    """The chiptune or the dungeon synth of a kind of music: its scale, its beat and its place, with voices of the machine. its: None if the words name none"""
+    if its is None:
+        return machine
+    if machine is CHIPTUNE:
+        return machine._replace(called=f"{its.called} as a chiptune", mode=its.mode, beats=round(its.beats * 1.5) if its.beats < 80 else its.beats, meter=its.meter, drums=machine.drums if its.beat not in ("", "sparks") else "",
+                                beat=its.beat, walk=max(1, its.walk), room=min(0.3, its.room / 4))
+    calm = {"major": "minor", "lydian": "minor", "mixolydian": "dorian"}
+    return machine._replace(called=f"{its.called} as dungeon synth", mode=calm.get(its.mode, its.mode), beats=max(46, min(72, its.beats * 5 // 8)), meter=its.meter, bass="drone" if its.bass == "drone" else machine.bass,
+                            **({"drums": "war", "beat": "slow"} if its.drums in ("war", "snare") else {}))
 
 
 def named(style, who, never, alone):

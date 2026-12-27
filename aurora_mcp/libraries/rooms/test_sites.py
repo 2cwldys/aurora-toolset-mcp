@@ -1,0 +1,119 @@
+"""Tests of the places of a wish: which there are, what lies behind what, and who and what belongs into which. Neither the game nor the toolset is needed"""
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+
+import demands
+import palette
+import ready
+import shelf
+
+shelf.load()
+import sites  # noqa: E402  the shelf knows where it stands
+
+
+GHOUL = {"path": ["Undead", "Ghoul"], "resref": "ghoul", "tab": "Standard"}
+
+
+class Sites(unittest.TestCase):
+    def calls(self, wish):
+        """{the name of a place: its call}"""
+        return {given["name"]: given for one in demands.heard(wish) for tool, given in ready.calls(one.how) if tool == "new_area"}
+
+    def places(self, wish):
+        return {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
+
+    def test_a_building_and_its_inside_are_two_places(self):
+        wish = "A frozen valley with a mill. A shepherd waits there. Inside the mill a miller sleeps."
+        made = self.calls(wish)
+        self.assertEqual([*made], ["Frozen Valley", "Mill"])
+        self.assertEqual((made["Frozen Valley"]["rooms"], made["Mill"]["inside_of"]), ("a mill", "Frozen Valley > mill"))
+        self.assertEqual({one.words: one.place for one in demands.heard(wish) if one.kind == "person"}, {"A shepherd": "Frozen Valley", "a miller": "Mill"})
+
+    def test_a_tavern_with_a_name_is_a_place_of_its_own(self):
+        """The cellar below it was made behind a cave in the village square, or its barrels stood in the square"""
+        wish = ("A harbor village on a rainy night, with a tavern called The Salt Lantern. Under the tavern there is a cellar with four barrels and three smugglers in black. An old sailor stands behind the bar. "
+                "Outside a beggar sleeps.")
+        made = self.calls(wish)
+        self.assertEqual({name: (one.get("inside_of"), one.get("rooms")) for name, one in made.items()}, {"Harbor Village": (None, "a tavern"), "The Salt Lantern": ("Harbor Village > tavern", "a tavern, an exit, stairs down"),
+                                                                                                          "Cellar": ("The Salt Lantern > Stairs Down", "a storage room")})
+        there = {one.words: one.place for one in demands.heard(wish) if one.kind in ("person", "thing", "room")}
+        self.assertEqual({there[words] for words in ("four barrels", "three smugglers")}, {"Cellar"})
+        self.assertEqual((there["An old sailor"], there["a beggar"]), ("The Salt Lantern", "Harbor Village"))
+        self.assertNotIn("the tavern", there)  # it is there already
+        self.assertEqual([*self.calls("A forest with a hut. Under the hut lies a crypt with a ghoul.")], ["Forest", "Hut", "Crypt"])  # what lies below it is reason enough
+        self.assertEqual([*self.calls("A village with a tavern and a well. Two guards drink at a table.")], ["Village"])
+
+    @mock.patch.object(palette, "rows", lambda kind, *_: [GHOUL] if kind == "creature" else [])
+    def test_levels(self):
+        wish = "A sunken crypt on two levels. Above: a chapel. Below: three groups of ghouls and a coffin. A bench stands there. It gets darker the deeper one goes."
+        made = self.calls(wish)
+        self.assertEqual((made["Sunken Crypt"]["rooms"], made["Sunken Crypt, Level 2"]["inside_of"]), ("a sunken crypt, a chapel, stairs down", "Sunken Crypt > Stairs Down"))
+        self.assertIn("five chambers", made["Sunken Crypt, Level 2"]["rooms"])  # one to come in, one for each group, one at the end
+        self.assertEqual([self.places(wish)[words] for words in ("a coffin", "A bench")], ["Sunken Crypt, Level 2"] * 2)  # what is told after "Below:" lies there, too
+        light = [given["steps"][0]["what"] for one in demands.heard(wish) if one.kind == "mood" for _, given in ready.calls(one.how)]
+        self.assertEqual(light, ["dim", "pitch black"])
+
+    def test_ways_out(self):
+        wish = "A bandit hideout with two ways out: to the forest, and a hidden one behind barrels. A strongbox with a note that says that the bridge burns tonight."
+        made = self.calls(wish)
+        self.assertEqual([*made], ["Forest", "Bandit Hideout", "Secret Way Out"])  # one comes from the open, so it is made first
+        self.assertEqual((made["Bandit Hideout"]["inside_of"], made["Secret Way Out"]["inside_of"]), ("Forest > hideout", "Bandit Hideout > stairs down"))
+        self.assertNotIn("bridge", str(made))  # that is only written in the note
+        hides, = [given["things"] for one in demands.heard(wish) if one.words == "behind barrels" for _, given in ready.calls(one.how)]
+        self.assertEqual({(one["what"], one["next_to"]) for one in hides}, {("plc_barrel", "bandithideout_to_secretwayout")})
+
+    def test_a_place_that_is_only_spoken_of_is_none(self):
+        for wish in ("Two guards stand at the gate", "A sailor walks from the quay to the inn", "a kitchen table", "the inn's old dog"):
+            self.assertEqual(self.calls(wish), {}, wish)
+        self.assertEqual([*self.calls("An army lies before the gate of a castle")], ["Castle Gate"])
+
+    def test_a_room_is_not_made_twice(self):
+        wish = "A temple with a library and a kitchen. In the library a monk reads."
+        self.assertEqual([one.words for one in demands.heard(wish) if one.kind == "room" and "library" in one.words], ["a library"])
+
+    def test_tracks_of_an_animal_are_no_rails(self):
+        self.assertNotIn("tracks", self.calls("A forest with a cave. Bear tracks lead to it.")["Forest"]["rooms"])
+
+    def test_a_place_without_a_known_word_is_what_stands_before_the_list(self):
+        self.assertEqual([*self.calls("Make a printing house after a flood: two wet presses, a clerk and a cat.")], ["Printing House"])
+        self.assertEqual([*self.calls("Please build me a bakery: an oven and a baker.")], ["Bakery"])
+        self.assertEqual(self.calls("make a grey cat"), {})  # no list, so nothing says that it is a place
+
+    def test_so_many_chambers_are_counted(self):
+        self.assertEqual([(one.words, one.many) for one in demands.heard("A frozen cave with four chambers. In the last a wolf sleeps.") if one.kind == "room" and "chambers" in one.words], [("four chambers", 4)])
+        self.assertEqual([(one.words, one.many) for one in demands.heard("Three chambers in a row. A chest.") if one.kind != "thing"], [("Three chambers in a row", 3)])  # and "row" is nothing by itself
+
+    def test_whose_it_is_does_not_come_along_and_water_in_a_bucket_is_no_lake(self):
+        some = demands.heard("Make a smuggler ship's hold: two boys carry water, a mate drinks. The sea is heard.")
+        self.assertFalse([one.words for one in some if one.kind == "person" and "smuggler" in one.words])
+        self.assertFalse([one.words for one in some if one.kind == "area" and one.words.lower().endswith(("water", "sea"))])
+
+    def test_names(self):
+        for words, name in (("the gate of a castle", "Castle Gate"), ("an old harbor town", "Old Harbor Town"), ("a school of magic", "School of Magic")):
+            self.assertEqual(sites.titled(words), name)
+        self.assertLessEqual(len(sites.titled("a very long winding underground river valley behind the northern mountains")), sites.MOST)
+
+
+    def test_a_further_place_in_a_sentence_of_its_own(self):
+        for wish, places in (("A lighthouse with a keeper. Below is a vault with a chest.", [("Lighthouse", ""), ("Vault", "Lighthouse > Stairs Down")]),
+                             ("A bakery with an oven. A hatch leads to the cellar, where a rat sits.", [("Bakery", ""), ("Cellar", "Bakery > Stairs Down")]),
+                             ("A graveyard at night. When one goes into the crypt behind the chapel, there is a ghost.", [("Graveyard", ""), ("Crypt", "Graveyard > crypt")]),
+                             ("A forest at noon. There one finds the bandits' cave with a chest.", [("Forest", ""), ("Bandits' Cave", "Forest > cave")]),
+                             ("A forest with a hunter's hut on a hill. Inside are a bed and a stove.", [("Forest", ""), ("Hunter's Hut", "Forest > hut")]),
+                             ("A dungeon with a guard. A tunnel leads out to the river.", [("River", ""), ("Dungeon", "River > cave")]),
+                             ("An inn with a cook. A door leads to the kitchen.", [("Inn", "")])):
+            with self.subTest(wish):
+                self.assertEqual([(one.name, one.of) for one in sites.sites(wish, demands.in_order(demands.heard(wish)))], places)
+
+    def test_what_is_told_of_the_further_place_lies_there(self):
+        some = demands.heard("A forest at noon with a well. There one finds the bandits' cave with a chest. In the back of the cave a boy sits. A table stands in front of the cave.")
+        self.assertEqual({one.words: one.place for one in some if one.words in ("a well", "a chest", "a boy", "A table")}, {"a well": "Forest", "a chest": "Bandits' Cave", "a boy": "Bandits' Cave", "A table": "Forest"})
+
+
+if __name__ == "__main__":
+    unittest.main()

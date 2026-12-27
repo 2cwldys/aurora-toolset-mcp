@@ -25,7 +25,7 @@ for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
 os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
-os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "MOONGLOW")})  # what the user has fetched besides (tools/) has no part in a test
+os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "INSTRUMENTS", "MOONGLOW")})  # what the user has fetched besides (tools/) has no part in a test
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff
@@ -1760,9 +1760,11 @@ class Tests(WithToolset):
         self.assertRegex(ground.group_problem(0, 6, 1, 0), "outside")
         self.assertIsNone(ground.group_problem(1, 3, 3, 0))  # the road beside the gate comes along
         self.assertRegex(ground.group_problem(1, 3, 3, 0, exact=True), "needs road")
+        self.assertRegex(ground.comes_along(1, 3, 3, 0), "^road goes on from it to the (north|east) and (south|west)$")  # said of a gate that stands: nothing is missing
         self.assertRegex(ground.group_problem(1, 2, 1, 0), "needs road")  # there the hut is in the way
         ground.link([(3, 4), (4, 4), (5, 4)], "road")
         self.assertEqual(ground.spots_for(1), [(4, 4, 0), (4, 4, 2)])  # where a road is, only there
+        self.assertEqual(ground.comes_along(1, 4, 4, 0), "")
         ground.set_heights({(4, 1): 1})
         self.assertRegex(ground.group_problem(0, 3, 1, 0), "ground of tile")
         ground.plan([{"do": "remove", "tiles": [[1, 1]]}, {"do": "clear", "box": [0, 0, 2, 2]}])
@@ -2042,7 +2044,7 @@ class Tests(WithToolset):
         there = [{"guard"}, {"guard"}, {"king aldric"}, {"dwarf guard"}, {"old cook"}, {"barmaid"}]
         for line, meant in (("the king in a blue robe", ([2], "in a blue robe")), ("the guards in red cloaks", ([0, 1, 3], "in red cloaks")), ("his guards wear red cloaks", ([0, 1, 3], "in red cloaks")), ("both guards should carry torches", ([0, 1], "with torches")),
                             ("the two guards", ([0, 1], "")), ("the guard in a red cloak", ([0, 1], None)), ("the old cook in white", ([4], "in white")), ("the fat old king has a beard", ([2], "fat old, with a beard")), ("the king, in red", ([2], "in red")),
-                            ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("the king \ue000", ([2], "\ue000")), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
+                            ("the dwarf guard is bald", ([3], "bald")), ("the guard captain in plate", None), ("the king of the north in red", None), ("the guards of the king in red", ([0, 1, 3], "of the king in red")), ("the king \ue000", ([2], "\ue000")), ("a guard in plate", None), ("two guards", None), ("the queen in green", None), ("the kingdom in ruins", None)):
             self.assertEqual(whereto.those_said(line, there), meant, line)
         self.assertEqual([whereto.meant_by(said, there) for said in ("guard", "guards", "king", "cook", "maid")], [[0, 1], [0, 1, 3], [2], [4], []])
 
@@ -2646,6 +2648,18 @@ class Tests(WithToolset):
         with mock.patch.object(terrain.resman, "create", dict):  # so that it doesn't need the game
             self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
 
+    def test_a_script_is_read_by_what_it_does_if_a_library_knows_which_one_is_meant(self):
+        import reference
+        import terrain
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "nw_lamp.nss": b"void main() { int nLamp; }"})
+        known = {"a lamp that burns": ("nw_lamp", "It lights the lamp."), "a lamp that sings": ("", "No script makes a lamp sing.")}
+        with mock.patch.object(terrain.resman, "create", dict), mock.patch.object(reference, "MEANT", [lambda *_: None, lambda name, haks, data: known.get(name)]):
+            error, text, _ = self.call("read_script", name="a lamp that burns")
+            self.assertEqual((error, text), (False, "It lights the lamp.\nnw_lamp, 1 lines, from the hak core. From line 1 to the end.\n    1  void main() { int nLamp; }"))
+            error, text, _ = self.call("read_script", name="a lamp that sings")
+            self.assertTrue(error and "There is no script a lamp that sings" in text and text.endswith("No script makes a lamp sing."), text)
+            self.assertIn("There is no script a lamp that hums", self.call("read_script", name="a lamp that hums")[1])
+
     def test_changed_name_of_a_copied_item_is_plain(self):
         english = GenderedLanguage.from_id(0)
         for number in (166, 0xFFFFFFFF):
@@ -2715,9 +2729,17 @@ class Tests(WithToolset):
 
     def test_the_original_game_can_be_searched(self):
         import reference
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(reference.tilebook, "shipped", dict):
             with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
                 reference.search("GetLastKiller")
+            # without those files the installed game itself is searched
+            game = {"nw_door.nss": b"void main()\r\n{\r\n    ActionOpenDoor(oDoor);\r\n}", "doors.2da": b"2DA V2.0\n\n   LABEL SOUND\n0  Oak  1\n", "nw_door.ncs": b"ActionOpenDoor"}
+            with mock.patch.object(reference.tilebook, "shipped", lambda: game):
+                self.assertEqual(reference.search("actionopendoor"), ["nw_door:3  ActionOpenDoor(oDoor);"])
+                self.assertEqual(reference.search("oak", "tables"), ["doors.2da  LABEL SOUND", "    0 Oak 1"])
+                self.assertEqual(reference.search("doors.2da", "tables"), ["doors.2da\n2DA V2.0\n\n   LABEL SOUND\n0  Oak  1"])
+                with self.assertRaisesRegex(ValueError, "submodule update"):  # the campaigns are nowhere else
+                    reference.search("actionopendoor", "campaigns")
             self.assertIsNone(reference.script("notice"))
             for name, text in {"NWNEEGameData/nwscript/game/nw_flee.nss": "void main()\r\n{\r\n    ActionMoveAwayFromObject(oPC);\r\n}",
                                "NWNEEGameData/nwscript/module/One/notice.nss": "// one", "NWNEEGameData/nwscript/module/Two/notice.nss": "// two",
@@ -3382,6 +3404,12 @@ endnode
         self.assertTrue(len(nine) == 9 and min(walk.math.dist(a, b) for a in nine for b in nine if a != b) > 1.3 and max(walk.math.dist(spot, (5, 5)) for spot in nine) < 5, nine)
         self.assertTrue(walk.math.dist(nine[0], nine[1]) < 2)  # close together
         self.assertEqual(set(self.field(chest).beside(chest, 0.4, 4, close=False)), {(6.5, 5), (5, 6.5), (5, 3.5), (3.5, 5)})  # chairs around it
+        fire = (20, 10, 0, (-0.5, -0.5, 0.5, 0.5))
+        tents = self.field(fire).beside(fire, 1.5, 8, close=False)  # who sits at the fire was shut in between them
+        self.assertTrue(len(tents) == 8 and all(walk.math.dist(spot, (20, 10)) >= 4.5 for spot in tents) and min(walk.math.dist(a, b) for a in tents for b in tents if a != b) > 2 * 1.5 + 1.4, tents)
+        rock = (20, 16, 0, (-1, -1, 1, 1))
+        self.assertGreater(min(walk.math.dist(a, b) for tents in [self.field(fire, rock).beside(fire, 1.5, 5, close=False)] for a in tents for b in (*tents, rock[:2]) if a != b), 2.4)
+        self.assertEqual(len(self.field(chest).beside(chest, 1.5, 8, close=False)), 8)  # in a corner there is no room for a circle
         work = jobs.Jobs(self.drv, None, None)
         work.ground = lambda area: self.field(chest, guard)
         self.assertEqual(work.next_to("a", whereto.THERE, 6.5, 5), (8, 5))  # beside the guard, who is there
@@ -3897,6 +3925,9 @@ endnode
         stands.append({"name": "Well", "covers": [(1, 1)]})
         with self.assertRaisesRegex(ValueError, "2 that fit"):
             job.meant(area, "Well")
+        job.notes = []  # "a well" is any of them, and the guard stands at the first one
+        self.assertEqual(tuple(jobs.middle_of(job.meant(area, "a well"))[:2]), (5, 5))
+        self.assertRegex(job.notes[0], r"2 fit 'a well'. The one at \(5, 5\) m was taken")
         job.notes = []  # three fishermen "next to Boat" where three boats lie: one of the calls was refused, and then none of them stood anywhere
         self.assertEqual({job.next_to(area, "Well") for _ in range(2)}, {job.next_to(area, "Well", 5, 5), job.next_to(area, "Well", 15, 15)})
         self.assertRegex(job.notes[0], r"2 are called 'Well': \(5, 5\), \(15, 15\) m. The one at .* was taken, with the least beside it")

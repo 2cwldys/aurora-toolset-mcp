@@ -26,6 +26,7 @@ All of it also for one room or some of them: "make this fit for level 5, but the
 
 ## Loot
 grade(area, "make this fit for a level 5 party of four") or "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes".
+- One chest by its words: grade(area, "a locked chest holds gold, gems and a letter that says that the mill burns tonight; the miller has the key"), or "a chest beside the troll holds a magic sword called Frostbite". No level is needed for that.
 - The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
   players can open draws from one of them when it is opened or smashed (script au_loot). The better ones lie beside the chief, or whoever is much stronger than the rest, else far from the entrance, behind
   a lock, and rather in a chest than in a barrel. One best, one good one for two players, small things in all others. "richer", "poorer", "only once".

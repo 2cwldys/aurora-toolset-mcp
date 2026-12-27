@@ -8,6 +8,7 @@ from nwn import gff
 
 import colors
 import crowds
+import dialogs
 import faces
 import groups
 import hakbox
@@ -857,6 +858,7 @@ class Sentence:
         whole = self.whole
         for part in self.beyond:  # "a bard sings for the queen" is no woman because of her, but "a bard sings her song" is one
             whole = whole.replace(part, " ".join(re.findall(r"(?<![\w-])(?:he|she|his|hers?(?=\s+\w))(?![\w-])", part)), 1)
+        whole = re.sub(r"^((?:[^:.,;]{1,40}:)?\s*)(?:his|her)\s+(?=[\w-])", r"\1", whole, flags=re.I)  # "Pim: her son" is no woman: "her" is somebody else there
         said = [(m.start(), female, m[0]) for female, words in ((True, WOMAN), (False, MAN)) if (m := re.search(rf"(?<![\w-])(?:{words})(?![\w-])", whole))]
         said = said or [(0, True, "woman") for t in read.things if t.kind == "dress" and not old]
         if not old and not said and re.fullmatch(LADIES, self.first_name(), re.I):
@@ -912,7 +914,9 @@ class Sentence:
         if inner:
             read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
             self.told.append(f"{', '.join(map(repr, dict.fromkeys(inner)))} can show only in what {'they say' if self.many > 1 else 'is said'}")
-        return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [w for w in read.unused if w])
+        own = {*str(title).lower().split()}  # "Berta: a baker. Berta bows"
+        unused = [" ".join(word for word in one.split() if word.lower() not in own) for one in read.unused]
+        return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [one for one in unused if one])
 
     def again(self):
         """-> Person, if it is there already: only its name was said, or a sentence from which somebody was made before. Else None"""
@@ -1496,6 +1500,12 @@ INTRODUCED = re.compile(r"(?:^|\s*,?\s+and\s+|\s*,\s+)((?:his|her|their|my|our)\
 ANYBODY = "|".join((*RACES.values(), r"(?:wo)?m[ae]n|person|figure|fellow|noble|lady|lord|ruler"))  # what may be said of somebody with a title
 
 
+@functools.cache
+def do_all():
+    """The first people of some words with what they do behind them, where that is said of several: "two guards sweep", but not "a guard sweeps" """
+    return re.compile(rf"(?:(?!\b(?:with|who|that|which|{groups.AT}|of)\b)[^,.;:])*?(?<![\w'’-])(?:{beings()}|{groups.COMPANIONS})(?=\s*,?\s+(?:(?:both|all|each)\s+)?(?:{groups.DEEDS}){groups.END})", re.I)
+
+
 def introduced(line):
     """"King Aldric, an old king with a white beard and a golden crown" is one, and "Mira, a young bard, and Tom, an old smith" are two -> [the sentences], each with its name before it: "Mira: a young bard".
     "King Aldric, a guard and two servants" are four, so it stays as it is"""
@@ -1509,6 +1519,14 @@ def introduced(line):
     if not hits or not all(others or told for told, others in each):
         return [line]
     out, sure = [text[:hits[0].start()].strip(" ,")], any(not others for _, others in each)
+    *_, (told, others) = each
+    if (len(hits) > 1 or others) and (all_ := do_all().match(others[-1] if others else told)):  # "Berta, a baker, and two guards sweep the floor": she does, too
+        does, more = re.match(r"\s*,?\s*([^.;]*)(.*)$", (others[-1] if others else told)[all_.end():], re.S).groups()
+        with_it = lambda one: f"{one.rstrip(' ,')}{groups.of_one(f' {does}') if groups.is_single(one) else f' {does}'}"
+        each[-1] = (told, [*others[:-1], all_[0]]) if others else (all_[0], [])
+        each = [(with_it(told), [*map(with_it, others)]) for told, others in each]
+        told, others = each[-1]
+        each[-1] = (told, [*others[:-1], others[-1] + more]) if others else (told + more, [])
     for hit, (told, others) in zip(hits, each):
         title, trade = (next((one[0].lower() for one in re.finditer(rf"(?<![\w-])(?:{beings()})(?!['’\w-])", words, re.I)), "") for words in (hit[2], re.split(r",|\s(?:with|in|who|that|which)\s", told)[0]))
         if others and not sure and title and trade and singular(trade) != singular(title) and not re.fullmatch(ANYBODY, trade, re.I):
@@ -1531,7 +1549,8 @@ def listed_after(text):
             sure = sure or named or whose
         else:
             told += joint + piece  # what they have: "and a golden crown"
-    if len(others) == 1 and not sure and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
+    apart = bool(others) and (do_all().match(others[0]) or "," in more[0] and re.search(rf"\s(?:{groups.AT})\s|{dialogs.MARK}", others[0]))  # "Hilda, a smith, and a guard on the bridge"
+    if len(others) == 1 and not sure and not apart and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
         return text, []
     return told, others
 
@@ -1539,7 +1558,7 @@ def listed_after(text):
 def somebody_in(words):
     """Whether words begin with somebody: "two old servants with trays", but not "a golden crown" or "a king's crown" """
     head = re.split(r"[,.;:]|\s(?:with(?:out)?|in|on|of|at|by|for|from|next|near|beside|who|that|which|wearing|holding|carrying)\s", words, maxsplit=1)[0]
-    return bool(re.search(rf"(?<![\w-])(?:{beings()})$", head.strip(), re.I))
+    return bool(re.search(rf"(?<![\w-])(?:{beings()})(?:$|\s+(?:{groups.DEEDS})(?:e?s)?{groups.END}|\s*{dialogs.MARK})", head.strip(), re.I))
 
 
 def each_in(line):

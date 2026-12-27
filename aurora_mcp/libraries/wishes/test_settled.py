@@ -1,0 +1,265 @@
+"""Tests of the calls that a whole wish leads to: who comes and how, what they say, what they sell and what they need for it. The palette is made up, neither the game nor the toolset is needed"""
+import io
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the engine
+import find_game  # noqa: E402, F401  must come before nwn.environ is used
+from nwn import gff
+
+import creatures
+import demands
+import ready
+import shelf
+
+shelf.load()
+import asked  # noqa: E402  the shelf knows where it stands
+import cast  # noqa: E402
+import favors  # noqa: E402
+import props  # noqa: E402
+import telling  # noqa: E402
+import trimmings  # noqa: E402
+from demands import Demand  # noqa: E402
+
+ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Bear", "Troll", "Ghoul")]
+
+
+class Settled(unittest.TestCase):
+    def of(self, wish, kind=""):
+        with mock.patch.object(asked, "rows", lambda: ROWS):
+            return [one for one in demands.heard(wish) if one.kind == kind or not kind]
+
+    def lines(self, wish):
+        """All lines for make_person"""
+        return [line for one in self.of(wish, "person") for _, given in ready.calls(one.how) for line in given["who"].split("\n")]
+
+    def calls(self, wish, kind):
+        return [call for one in self.of(wish, kind) for call in ready.calls(one.how.split("\n")[0])]
+
+    # ---- cast.py: who comes, in whole lines
+    def test_each_of_a_group_gets_what_is_said_of_them(self):
+        self.assertEqual(self.lines("Six robbers live there. Three play dice at a round table, one sleeps on a bedroll, one works at an anvil."),
+                         ["a robber", "three robbers sit at the round table", "a robber sleeps on the bedroll", "a robber works at the anvil"])
+        self.assertEqual(self.lines("Six knights, one of them a squire, stand in the yard"), ["five knights stand in the yard", "a squire stands in the yard"])
+
+    def test_how_one_lies_sits_and_grows_so_that_somebody_can_do_it(self):
+        for wish, line in (("Three hunters sit around the campfire", "three hunters sit on the ground around the campfire"), ("Two wounded lie on the ground", "two wounded sleep on the ground"),
+                           ("A trapper in fur waits", "A trapper in a fur coat waits"), ("Two bears and a bigger one guard a cave", "a bear guards the cave, level 5"), ("A bard plays for the guests", "A bard plays beside the guests")):
+            self.assertIn(line.lower(), [one.lower() for one in self.lines(wish)], wish)
+
+    def test_who_is_looked_for_does_not_do_what_the_other_one_does(self):
+        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["Pim: a son"])
+
+    def test_her_son_is_the_same_one_when_he_is_there(self):
+        """With a Pim among the creatures of the module "son Pim" is one name, and the check of the wish said that nobody is called so"""
+        wish = "Marta begs the player to find her son Pim. Pim is a frightened boy who hides in the cellar."
+        spots = lambda *words: [(wish.index(one), wish.index(one) + len(one), one.split(" ", 1)[1]) for one in words]
+        for words in (("her son", "a frightened boy"), ("her son Pim", "a frightened boy")):
+            self.assertEqual([(one.title, one.what) for one in cast.figures(wish, spots(*words))], [("Pim", "frightened boy")], words)
+
+    def test_who_is_named_in_a_sentence_keeps_the_name(self):
+        """The boy had none, and "her son Pim" from the sentence before stood there as a second one"""
+        for wish, lines in (("Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]), ("Old Tom is a fisherman who sits at the well.", ["Old Tom: a fisherman who sits at the well"]),
+                            ("Marta begs the player to find her son Pim and pays 100 gold for it. Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]),
+                            ("Ruga is an orc chief who sits on the throne, and his brother Gor is a shaman who stands beside him.", ["Ruga: an orc chief who sits on the throne", "Gor: a shaman who stands beside Ruga"]),
+                            ("An old miller lives here with his daughter Rosa.", ["An old miller with Rosa", "Rosa: a daughter stands beside the miller"]),
+                            ("This is a guard who sleeps.", ["a guard who sleeps"]), ("There is a guard at the door.", ["a guard at the door"]), ("He is a smith.", ["a smith"])):
+            self.assertEqual(self.lines(wish), lines, wish)
+        self.assertEqual(self.lines("A village where a smith and a baker live"), ["a smith", "a baker"])
+
+    def test_one_place_is_heard_once(self):
+        """"a cave" was an area and also a room of it: one that nobody can check"""
+        self.assertEqual([one.kind for one in self.of("Make a goblin lair in a cave: three chambers") if one.words == "a cave"], ["area"])
+
+    def test_groups_stand_apart(self):
+        self.assertEqual(self.lines("Below: three groups of ghouls"), ["two ghouls stand in the second chamber", "two ghouls stand in the third chamber", "two ghouls stand in the last chamber"])
+
+    def test_who_is_bound_has_no_weapon(self):
+        self.assertIn("without weapons", self.lines("A captured scout in chains sits in a corner")[0])
+
+    def test_where_somebody_comes_from_is_seen_and_said(self):
+        line, *_ = self.lines("The old captain, an elf from the desert, kneels before the queen")
+        self.assertRegex(line, r"^Old captain: an elf with tan skin, kneels before the queen, says '[^']*desert")
+
+    def test_who_asks_for_help_is_not_called_by_what_they_say(self):
+        self.assertEqual(self.lines("A baker asks for help: his flour is gone"), ["A baker"])
+
+    def test_trades_are_people(self):
+        self.assertEqual([one.words for one in self.of("A potter and an old cheesemonger sit there", "person")], ["A potter", "an old cheesemonger"])
+
+    def test_a_place_named_after_people_is_nobody(self):
+        self.assertEqual(self.of("a bandit hideout", "person") + self.of("bear tracks", "person"), [])
+
+    # ---- telling.py: what they say
+    def test_a_talk_is_written_whole(self):
+        (tool, given), = self.calls("A gravedigger warns of the ghouls", "talk")
+        self.assertEqual((tool, given["speaker"]), ("write_conversation", "gravedigger"))
+        asked_, = given["lines"][0]["replies"]
+        self.assertEqual(asked_["text"], "What do you warn me of?")
+        self.assertIn("Beware of the ghouls", asked_["replies"][0]["text"])
+
+    def test_a_quest_reaches_the_journal_and_gives_its_reward(self):
+        calls = self.calls("A baker asks for help: his flour is gone. Make a quest of it, with a reward.", "quest")
+        self.assertEqual([given["name"] for tool, given in calls if tool == "make_script"][:2], ["quest_at", "quest_reward"])
+        talk = str([given for tool, given in calls if tool == "write_conversation"])
+        self.assertTrue("quest_entry" in talk and "quest_reward" in talk, talk)
+
+    def test_whoever_is_looked_for_knows_of_the_quest(self):
+        wish = "A baker asks for help: her brother, a hunter, never came back. In a cave two bears guard him; he is wounded. When one brings him the news, he tells how he was robbed. Make a quest of it, with a journal."
+        for one in self.of(wish, "talk"):
+            self.assertGreaterEqual(len([1 for tool, _ in ready.calls(one.how) if tool == "write_conversation"]), 2, one)
+
+    def test_who_is_lost_and_found_nowhere_is_nobody_to_make(self):
+        self.assertEqual(self.lines("A baker asks for help: her daughter is lost. Make a quest of it."), ["A baker"])
+        self.assertEqual(len(self.lines("A baker asks for help: her daughter is lost. In a cave two bears guard her.")), 3)
+        for wish in ("A captain tells of a ship that never came back", "A farmer whose dog is missing"):  # it isn't they who are gone
+            self.assertEqual(len(self.lines(wish)), 1, wish)
+
+    # ---- wares.py: who sells what
+    def test_who_died_is_only_told_of_unless_they_lie_there(self):
+        self.assertFalse([one for one in self.lines("A baker mourns in the kitchen. Her husband fell in the war.") if "husband" in one])
+        self.assertTrue([one for one in self.lines("A hunter who fell in the snow lies there.") if "hunter" in one])
+
+    def test_the_reward_is_the_one_they_named(self):
+        some = self.of("A miller asks for help: his flour is gone. Make a quest of it, with a reward of 350 gold.")
+        self.assertIn('"gold": "350"', " ".join(one.how for one in some))
+
+    def test_a_stall_shows_what_is_sold_there(self):
+        self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "A potter called Ulla stands behind the stall")
+        self.assertIn(("make_thing", {"what": "a market stall", "name": "Pottery Stall", "area": "AREA"}), self.calls("A potter called Ulla sells pots at a stall", "thing"))
+
+    def test_who_sells_has_one_shop_and_stands_behind_the_stall(self):
+        """Two libraries read "sells pots", and so there were two shops at one stall"""
+        for wish, who in (("A potter called Ulla sells pots at a stall", "A potter called Ulla stands behind the stall"), ("A cook sells bread at a stall", "A cook stands behind the stall"),
+                          ("A woman cooks at a stall", "A woman cooks at the stall"), ("A merchant sits at a stall and sells swords", "A merchant sits at the stall")):
+            self.assertTrue(self.lines(wish)[0].startswith(who), (wish, self.lines(wish)))
+            shops = [one for one in self.of(wish) if "make_shop" in one.how or '"kind": "merchant"' in one.how]
+            self.assertEqual(len(shops), "sells" in wish, (wish, shops))
+
+    def test_so_many_stalls_and_no_stable(self):
+        stalls = next(one for one in self.of("Six stalls with cheese, books and pottery stand around a well", "thing") if one.words == "Six stalls")
+        self.assertEqual([given["name"] for _, given in ready.calls(stalls.how)], ["Book Stall", "Pottery Stall", "Market Stall"])
+        self.assertTrue(all(given["next_to"] == "well" for _, given in ready.calls(stalls.how)))
+        self.assertNotIn("Market Stall", str(self.of("a stable with six stalls for the horses")))
+
+    def test_what_stands_around_who_sells_comes_with_the_stall(self):
+        calls = [call for call in self.calls("A cook sells bread at a stall, with sacks around him", "thing") if call[1].get("name") == "Bread Stall"]
+        self.assertEqual(len(calls), 1)
+        how = next(one.how for one in self.of("A cook sells bread at a stall, with sacks around him", "thing") if one.words == "a stall")
+        self.assertEqual([tool for tool, _ in ready.calls(how)], ["make_thing", "place"])
+
+    # ---- props.py: what somebody sits or works at
+    def test_what_they_need_stands_there_before_they_come(self):
+        calls = self.calls("A cook works at an anvil. Three monks sit at a table with a map.", "thing")
+        self.assertEqual([given["what"] for _, given in calls], ["an anvil", "a table and 3 chairs", "a map on the table"])
+
+    def test_a_table_for_three_has_three_seats(self):
+        """A small table at the wall was right for "three monks play cards at a table" """
+        thing = lambda name, x: gff.Struct(9, LocName=creatures.text(name), Tag=gff.CExoString("T"), TemplateResRef=gff.ResRef("x"), X=gff.Float(x), Y=gff.Float(5), Z=gff.Float(0))
+        def state(*those):
+            out, root = io.BytesIO(), gff.Struct(0xFFFFFFFF)
+            root["Placeable List"] = gff.List([*those])
+            gff.write(out, root, b"GIT ")
+            wanted = Demand("at a table", "thing", how='furnish(area="AREA", what="a table and 3 chairs")')
+            with mock.patch.object(demands, "meant", lambda words, files, areas: [("hall", one) for one in those if words in creatures.called(one).lower()]):
+                return (props.checks(wanted, {"hall.git": out.getvalue()}, ("hall",)) or ("",))[0]
+        table = thing("Table", 5)
+        self.assertEqual([state(table), state(table, thing("Chair", 4), thing("Chair", 6), thing("Chair", 30)), state(table, thing("Chair", 4), thing("Chair", 6), thing("Stool", 5))], [demands.MISSING, demands.MISSING, demands.THERE])
+        self.assertIsNone(props.checks(Demand("a table", "thing", how='furnish(area="AREA", what="a table")'), {}, ()))
+
+    def test_chains_are_those_beside_who_is_bound(self):
+        """A chain at the wall of the cellar was right for a scout who stood free in the hall"""
+        thing = lambda name, x: gff.Struct(9, LocName=creatures.text(name), X=gff.Float(x), Y=gff.Float(5), Z=gff.Float(0))
+        scout, wanted = gff.Struct(4, FirstName=creatures.text("Scout"), XPosition=gff.Float(5), YPosition=gff.Float(5), ZPosition=gff.Float(0)), next(one for one in self.of("A captured scout in chains sits in a corner") if one.words == "in chains")
+        for x, state in ((6, demands.THERE), (40, demands.MISSING)):
+            with mock.patch.object(demands, "meant", lambda *_: [("hall", scout)]), mock.patch.object(trimmings, "named", lambda *_: [thing("Shackles", x)]):
+                self.assertEqual(trimmings.checks(wanted, {}, ("hall",))[0], state)
+
+    def test_what_is_known_is_not_made_again(self):
+        self.assertEqual(self.calls("A monk sits at the table. A smith works at his anvil.", "thing"), [])
+        self.assertEqual(len([one for one in self.of("Two tables stand in a hall. A monk sits at a table.", "thing") if "table" in one.words]), 1)
+
+    # ---- trimmings.py: what belongs to them
+    def test_chains_colors_and_dice(self):
+        things = [given["things"][0] for tool, given in self.calls("A captured scout in chains sits in a corner", "looks") if tool == "place"]
+        self.assertEqual(things, [{"kind": "placeable", "what": "plc_flrshackles", "next_to": "captured scout"}])
+        self.assertIn(("make_thing", "Green and White Banner"), [(tool, given.get("name")) for tool, given in self.calls("Two banners in green and white hang in a hall", "thing")])
+        self.assertIn(("make_thing", "Dice", "a table"), [(tool, given.get("name"), given.get("next_to")) for tool, given in self.calls("Three robbers play dice at a round table", "looks")])
+
+    def test_an_inn_has_its_name_on_a_sign(self):
+        wish = "a village with an inn called The Merry Otter, and a cook named Bram"
+        named = {one.words: one.how for one in self.of(wish, "looks")}
+        self.assertEqual([one.place for one in self.of(wish, "looks") if "Otter" in one.words], ["Village"])  # out there, though the inn is a place of its own
+        self.assertEqual(ready.calls(named["called The Merry Otter"]), [("make_thing", {"what": "an inn sign", "name": "The Merry Otter", "area": "AREA", "next_to": "inn"})])
+        self.assertNotIn("sign", named["named Bram"])
+
+    def test_what_fell_from_a_wagon_is_not_all_broken(self):
+        (_, given), = [call for call in self.calls("An overturned wagon with spilled barrels blocks the road", "thing") if "tm_pl_brokecrate" in str(call)]
+        self.assertEqual([one["what"] for one in given["things"]], ["tm_pl_brokecrate"] * 3 + ["plc_barrel"] * 2)
+
+    def test_a_broken_wish_is_left_as_it_is(self):
+        for wish in ("", "?", ": , ;", "with with with", "sells", "in chains", "a quest", "one of them", "Below:", "called called"):
+            self.assertEqual([one.words for one in self.of(wish) if one.words not in wish], [], wish)
+        self.assertFalse(re.search("Traceback", str(self.of("a stall"))))
+
+
+    def test_what_one_of_them_does_is_said_of_one(self):
+        self.assertEqual(self.lines("Four guards in blue play dice, and one sleeps on the floor"), ["three guards in blue sit together", "a guard in blue sleeps on the floor"])
+        self.assertEqual(self.lines("Two guards play dice, a third one walks around"), ["two guards sit together", "a guard wanders around"])
+
+    def test_what_they_wear_stands_with_who_they_are(self):
+        self.assertEqual(self.lines("Three nuns in white robes live there: two pray in the chapel, one works at the desk"), ["two nuns in white robes pray in the chapel", "a nun in white robes works at the desk"])
+
+    def test_what_nobody_can_do_becomes_the_nearest_thing(self):
+        for wish, line in (("Two men chop wood", "two men work"), ("A priest hands out soup from a kettle", "a priest stands beside the kettle"), ("Four students hide behind a cart", "four students stand behind the cart"), ("A boy runs from tent to tent", "a boy wanders around")):
+            self.assertEqual([one.lower() for one in self.lines(wish)], [line], wish)
+
+    # ---- favors.py: a quest without the word
+    def test_a_favor_is_a_quest(self):
+        for wish, task, gold, gift in (("A miller begs the player to drive the rats out of his mill. He pays 80 gold.", "drive the rats out of his mill", 80, ""), ("A nun needs five candles from the harbor and gives a silver ring for them.", "bring me five candles from the harbor", 0, "a silver ring"),
+                                       ("A baron pays 300 gold to whoever finds his horse.", "find his horse", 300, "")):
+            self.assertEqual([one[2:] for one in favors.favor(wish)], [(task, gold, gift)], wish)
+        self.assertEqual(favors.favor("A sailor needs a rest. He asks for beer."), [])
+
+    def test_who_asks_a_favor_gives_the_quest_and_the_reward(self):
+        with mock.patch.object(telling.palette, "rows", lambda *_: [{"path": ["Jewelry", "Ring"], "resref": "nw_it_mring021", "tab": "Standard"}]):
+            how = next(one.how for one in self.of("A bakery with an old nun. The nun begs the player to bring her the lost bell. She gives a silver ring.", "quest"))
+        self.assertIn('edit_blueprint(name="Silver Ring", kind="item", copy_of="nw_it_mring021"', how)
+        self.assertIn("bring me the lost bell", how)
+        self.assertRegex(how, r'write_conversation\(name="[^"]*", speaker="nun".*"quest": "Lost Bell"')
+
+
+    def test_those_who_are_named_after_a_group_are_that_group(self):
+        self.assertEqual(self.lines("Two smiths work there: a dwarf with a red beard and an old woman in gray"), ["a dwarf smith with a red beard works there", "an old woman smith in gray works there"])
+        self.assertEqual(self.lines("Two bards sit there. Odilia, a woman in blue, sings, and Ruprecht, an old man in black, listens."), ["Odilia: a woman bard in blue, sings", "Ruprecht: an old man bard in black, listens"])
+
+    def test_some_of_them_are_among_those_who_were_named_before(self):
+        self.assertEqual(self.lines("Six sailors sit at the table. Two of them are dwarves."), ["four sailors sit at the table", "two dwarf sailors called Dwarf Sailor sit at the table"])  # a name of their own: two lines about one name are refused, and then nobody comes
+
+    def test_each_has_one(self):
+        self.assertEqual(self.lines("A guard stands beside each door"), ["A guard stands beside the door"] * 2)
+        self.assertEqual(self.lines("A monk sleeps in each of three cells"), ["A monk sleeps in the cell"] * 3)
+
+    def test_whoever_is_wounded_or_dead_lies_there(self):
+        for wish, line in (("A wounded sailor and a nurse", "a wounded sailor sleeps on the ground"), ("A dead orc lies in the snow, and tracks lead to the hills", "a dead orc sleeps on the ground"), ("A sick boy lies in a tent", "a sick boy sleeps on the ground")):
+            self.assertIn(line, [one.lower() for one in self.lines(wish)], wish)
+
+    def test_one_place_is_enough_for_somebody(self):
+        self.assertEqual(self.lines("A cook stirs a big pot in front of the inn"), ["A cook stands beside the pot"])
+
+    def test_the_dead_are_not_made_again_because_they_lie_somewhere(self):
+        self.assertEqual({call[1]["who"] for call in self.calls("A dead troll lies in the field", "doing")}, {"A dead troll sleeps on the ground"})
+
+    def test_whose_they_are_takes_nothing_from_what_they_do_and_wear(self):
+        self.assertIn("a wife in a gray dress dances", self.lines("An innkeeper stands behind the bar. His wife in a gray dress dances"))
+
+    def test_what_somebody_knows_confesses_or_wants_for_it_is_said(self):
+        for wish, said in (("A page confesses that he stole the seal", "I stole the seal"), ("A monk knows of a hidden door", "a hidden door"), ("A trader wants ninety gold for his furs", "Ninety gold for my furs")):
+            self.assertTrue([one for one in self.of(wish, "talk") if said in one.how], wish)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,14 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide helper ~ Only if the user wants it: use the local model; switch on the helper; ollama as a helper
+guide helper ~ helper(task: give a job to the local agent; let the small model furnish a room; second agent; work in parallel; save tokens; save credits; cheaper
+guide helper ~ All it makes is a draft: is the work of the helper good; check what the helper made
+guide helper ~ think_tank: ideas for a quest; names for a tavern; rumors; story ideas; what could happen here; inspiration; plot hooks; brainstorm; make it more interesting
+
+lesson helper: local model as a helper; ideas; work in parallel
+
+about helper: let the local model help; small jobs for ollama; save credits; second agent; work at the same time; my own model should do the small things; let someone else do the boring part
+about helper: use ollama for that; do it on my own computer; two at once; costs too many tokens
+about think_tank: ideas; names for a village; rumors for the inn; what could happen; plot; quest ideas; suggestions; brainstorm; what could be in this chest; I have no idea; give the inn a name
+about think_tank: who could live here; what might happen next; twist for the story; funny names; how could the quest end; make it more exciting; five rumors; background story for the king
+about think_tank: village needs a problem

@@ -11,14 +11,17 @@ import json
 import re
 from typing import NamedTuple
 
+import colortext
 import creatures
+import gfftree
 import hakbox
+import hanging
 import palette
 import plans
 import ratings
 import wardrobe
 from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of
-from module_check import digest, load_gff
+from module_check import LISTS, digest, load_gff, packed
 from nwn import gff
 from nwn.types import FileMagic
 
@@ -172,7 +175,7 @@ class Rehearsal:
         """Whether the toolset takes such a file into an open module, see Jobs.brought. A script needs its compiled one, unless it is only a part of others"""
         if name.endswith(".nss"):
             return f"{name[:-4]}.ncs" in files or not re.search(rb"\b(?:void\s+main|int\s+StartingConditional)\s*\(", files[name])
-        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp")
+        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp", ".jrl")
 
     def about(self, given, before, after):
         """Whether a call has to do with what is only shown so far: it changed files of that, or names an area of it"""
@@ -289,7 +292,7 @@ class Shown(plans.Kept):
                            **({"CR": gff.Float(one["ChallengeRating"])} if "ChallengeRating" in one else {})) for one in things if one.get("TemplateResRef")]
         root["MAIN"] = gff.List([*root.get("MAIN", []), gff.Struct(0, NAME=gff.CExoString("New"), LIST=gff.List(rows))])
         out = io.BytesIO()
-        gff.write(out, root, kind)
+        gfftree.write(out, root, kind)
         self.kept[file] = out.getvalue()
 
 
@@ -331,6 +334,11 @@ class OnStage(plans.Still):
     def added(self, files, blueprints=None):
         """What a tool made. files: for a hak. One with a new name that isn't there stands above the others then: who read them and kept that reads them anew -> [what to say of what stands there]"""
         before = {name: self.check.kept[name] for name in blueprints or () if name in self.check.kept}
+        for name, data in before.items():
+            if b"<c" in data:
+                root, kind = load_gff(blueprints[name])
+                if colortext.kept(root, load_gff(data)[0]):
+                    blueprints = {**blueprints, name: packed(root, kind)}
         self.check.kept |= blueprints or {}
         copies, said = followed(self.check.kept, before)
         self.check.kept |= copies
@@ -356,6 +364,7 @@ class Staged(Jobs):
     """The jobs of the toolset on the files of a plan. What its windows would do is written by the plan"""
     planned = property(lambda self: self.its.planned)
     dyes = {}  # what is written here has its colors already, so nobody looks after them in a window
+    compiled_later = True
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
@@ -390,6 +399,9 @@ class Staged(Jobs):
     def bring_in(self, more=None):
         self.by_plan("bring_in", more)
 
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
+
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files
     while_closed = imported
@@ -411,11 +423,11 @@ class Staged(Jobs):
     def put_down(self, *given):
         return self.by_plan("put_down", *given)
 
+    def outlined(self, *given):
+        return self.by_plan("outlined", *given)
+
     def link(self, area, tag, to_area, to_tag, door=None):
-        area, to_area = self.area(area), self.area(to_area)
-        if {self.passage(area, tag), self.passage(to_area, to_tag)} != {"door"}:
-            raise Later("a trigger")
-        self.its.link(area, tag, to_area, to_tag)
+        self.by_plan("link", area, tag, to_area, to_tag)
 
     def start_at(self, area, x, y, facing=0.0):
         raise Later("where players begin")  # which stands in the file of the module, and is painted in the toolset
@@ -444,14 +456,19 @@ class Staged(Jobs):
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
         self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values, self.notes))
 
+    def by_file(self, fields, variables):
+        """All of it is, in edit"""
+        return False
+
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):
-        """Writes what one sees of it, and its tag and its conversation. All else is for the toolset"""
+        """Writes what one sees of it, its tag and its conversation, and what hangs on it. All else is for the toolset"""
         simple, files, haks = {"Tag": gff.CExoString, "Conversation": gff.ResRef}, self.files(), self.haks()
-        left = {name: value for name, value in values.items() if name not in simple}
+        fields, variables, left = hanging.taken(LISTS.get(path[1], ""), {name: value for name, value in values.items() if name not in simple})
 
         def changed(entry):
             nonlocal left
             entry |= {name: kind(str(values[name])) for name, kind in simple.items() if name in values}
+            hanging.hang(entry, fields, variables)
             if "Appearance_Type" in entry and (left or puts):
                 data, left = creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), left, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()},
                                                lambda name: wardrobe.blueprint(name, files, haks), files, haks)

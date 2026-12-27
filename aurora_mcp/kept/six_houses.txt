@@ -2,11 +2,11 @@
 world: installed
 call: new_area(name="Millbrook", tileset="Rural", width=16, height=16, rooms="a village with six houses, a well, and a road to the gate")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
-accepted: after update 225, 2026-12-25, 76d49796: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, 9f6bb0a0: two changes came together: LEFT OVER is told, and players begin at the way in
 accepted: after update 308, 2026-12-26, c73b02de: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 accepted: after update 308, 2026-12-26, 449336b0: a village is one green with houses around the well, and the road that was asked for is drawn
 accepted: after update 321, 2026-12-26, db144f7e: two changes came together: the sky of its ground, and a village with one green
+accepted: after update 359, 2026-12-27, 152c9fb7: the gate of the wish stands on the road in the south, looked at from both sides; the answer says that its wall goes on, and no longer that something is missing
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 16 x 16 tiles
@@ -24,9 +24,9 @@ said 1
   - House 2 at tile (3, 4), turned 1x
   - Doors: in 6 doorways
   - Every room can be reached on foot.
+  - Buildings from the words: Wall 1 Gate w/ Road at tile (12, 2). The tiles around went with it: wall1 goes on from it to the east and west
   - Players begin in Millbrook at 132.9, 7.1, looking northwest
   - 6 doors in Millbrook lead nowhere yet, so they are locked and say "Barred from the other side.": NormalDoor at (36.0, 42.3), NormalDoor at (67.7, 43.0), NormalDoor at (93.0, 42.3), NormalDoor at (32.3, 74.0), NormalDoor at (92.3, 74.0), NormalDoor at (62.3, 107.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
-  - LEFT OVER: 'gate'. No tool knows these words: say them another way, or tell the user. guide('who') names who does what
 module
   au_barred.nss: as in libraries/life/scripts
   millbrook.are: "Millbrook", tileset ttr01, 16 x 16 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
@@ -37,6 +37,7 @@ module
       House 2: at 3 4, turned 1
       House 2: at 3 7, turned 0
       House 2: at 9 7, turned 0
+      Wall 1 Gate w/ Road: at 12 2, turned 0
       Well: at 6 7, turned 3
     tiles, north on top: number/turns^height
       | 201/2 38/1 68/2 36/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0
@@ -52,8 +53,8 @@ module
       | 49/1 36/2 125/1 120/1 119/3 65/0 123/0 109/1 109/3 124/1 119/1 36/0 49/1 49/0 49/3 49/2
       | 49/0 202/2 124/1 233/1 121/1 209/2 213/2 114/1 114/2 213/1 109/3 204/3 36/1 201/0 49/2 49/1
       | 49/3 36/2 119/0 115/1 124/1 64/2 65/3 65/1 209/3 209/1 65/3 65/1 208/0 38/3 201/0 49/0
-      | 49/2 201/2 36/3 202/3 36/3 202/3 36/3 202/3 36/3 202/3 36/3 204/1 209/0 204/2 35/3 49/3
-      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 36/2 65/2 38/3 201/0 49/2
+      | 49/2 201/2 36/3 202/3 36/3 202/3 36/3 202/3 36/3 202/3 38/1 81/3 75/0 81/1 36/0 49/3
+      | 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 201/2 38/1 65/2 115/0 202/0 49/2
       | 49/0 49/3 49/2 49/1 49/0 49/3 49/2 49/1 49/0 49/3 49/2 202/2 68/0 122/3 36/0 49/1
     lights: a is 0 0 0 0
   millbrook.git
@@ -69,4 +70,5 @@ module
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 93.0 42.3, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    door nw_door_ttr_01: at 125.0 25.0, 0°, Appearance 1
   module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 132.88, Mod_Entry_Y 7.12, Mod_Entry_Z 0.26

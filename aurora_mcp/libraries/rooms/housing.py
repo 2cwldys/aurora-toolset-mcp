@@ -1,4 +1,5 @@
 """What the engine asks this library: which rooms belong into a new place, what lies behind a door, and furniture for the rooms of an area. The knowledge stands in insides.py, rooms.py and interiors.py"""
+import contextlib
 import math
 import re
 
@@ -17,6 +18,15 @@ from rooms import SQUARE
 from terrain import TILE
 
 
+def space(work, name, kind, rooms, width, height):
+    """How many tiles a side the rooms of an inside need. One of the game is as large as they are, one from a hak has its usual size if they fit into it"""
+    if not insides.roofed(kind):
+        with contextlib.suppress(ValueError):
+            work.tried(name, kind, width, height, [{"do": "rooms", "what": rooms}])
+            return max(width, height)
+    return work.roomy(name, kind, rooms)
+
+
 def left_open(work, name, tileset, width, height, rooms, mood):
     """What the user didn't say about a new area. Words such as "castle", "cave" or "forest" tell the tileset, and what shall be in it how large it must be.
     -> (tileset, width, height, rooms, mood, [what was chosen])"""
@@ -33,10 +43,13 @@ def left_open(work, name, tileset, width, height, rooms, mood):
         rooms, width, height = usual, width or wide, height or deep
     elif not (width and height):
         words = f"{name} {rooms} {mood}"
+        under = insides.roofed(kind) or bool(getattr(work.set(kind), "interior", False))  # the list knows only those of the game, and a hak brings its own castles
         sized = lambda words: next((side for said, side in ((r"tiny", 6), (r"small|little", 8), (r"huge|vast|giant", 24), (r"large|big|wide|great", 18)) if re.search(rf"\b(?:{said})\b", words, re.I)), 0)
         side = sized(words) or not insides.roofed(kind) and sized(world.size()) or 12
         side = max(side, 12) if not insides.roofed(kind) and SQUARE.search(words.lower()) else side  # houses stand around a square, too
-        side = work.roomy(name, kind, rooms) if rooms and insides.roofed(kind) else side
+        if not under and len([part for part in re.split(r",|\band\b", rooms) if part.strip()]) > 3 and not SQUARE.search(words.lower()):  # an inn, a cave, a road and a river need open ground
+            side, rooms = max(side, 16 if not sized(words) else 0), rooms if re.search(r"\b(?:clearings?|meadows?|glades?)\b", rooms, re.I) or kind in ("tcn01", "tno01") else f"a large clearing, {rooms}"
+        side = space(work, name, kind, rooms, width or side, height or side) if rooms and under else side
         width, height = width or side, height or side
     came = " and ".join(word for word, open_ in (("tileset", not tileset), ("size", True)) if open_)
     return kind, width, height, rooms, mood or light, [f"Nobody named {'its' if came == 'size' else 'a'} {came}, so {'they were' if ' and ' in came else 'it was'} chosen to fit. Give your own if the user wants another."]
@@ -91,7 +104,7 @@ def furnished(plan, area, goal):
     first = goal.way_in and tuple((sum(v) / len(goal.way_in) + 0.5) * TILE for v in zip(*goal.way_in))
     ground, out = walk.Walk(kept[f"{area}.are"], goal.set, plan.haks()), []
     for n, recipe in sorted(recipes.items(), key=lambda one: one[0]):
-        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.for_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
+        if made := interiors.furnish(ground, goal.rooms[n], doors, goal.kinds[n].said, name, f"{interiors.of_all(goal)} {mood}", store, first or None, asks=asks[n], recipe=recipe, none=none.get(n, ())):
             plan.layouts[area, n] = made
             kept[f"{area}.git"] = placed.written(kept[f"{area}.git"], [thing.told() for thing in made.new], store)
             left = ", ".join(placed.counted(role, many) for role, many, _ in made.missing)

@@ -44,9 +44,9 @@ def exactly(resource, at, files):
     return whereabouts(str(resource), files) if str(resource).lower() in files else ""
 
 
-def own(module, files):
-    """[(words, KEY, hint)]"""
-    found = [(line, whereabouts(line, files), False) for line in checkup.wrong(module)]
+def own(module, files, **how):
+    """[(words, KEY, hint)]. how: see checkup.wrong"""
+    found = [(line, whereabouts(line, files), False) for line in checkup.wrong(module, **how)]
     found += [(line, whereabouts(line, files), True) for line in gameplay.transitions(files)[1] if line.startswith("one way: ")]
     for area in sorted(name[:-4] for name in files if name.endswith(".git")):
         called = {n: name for kind, n, name, *_ in panels.standing(files[f"{area}.git"]) if kind == "placeable"}  # whoever looks for it knows its name, not its tag

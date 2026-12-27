@@ -13,7 +13,7 @@ toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor",
 - All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
 - All settings have the names that they have in its windows: `set_properties`, `edit_blueprint`. What takes the mouse there is one more setting here: `{"Inventory": "Torch x2, Tide Blade"}` for a chest, a
   person or a shop (`Torch (infinite)` never runs out in a shop, `Dagger (drops)` is left behind by who dies), `"Add Items"`, `"Remove Items"`, and `{"Variables": "nDoor = 1, sName = 'Bob'"}`.
-- Not there yet: a trigger of your own, such as a way to another area without a door. Ambushes, nests and waves are there (`make_encounter`), and so are traps (`grade`).
+- What lies on the ground is made there, too: triggers (`place`, kind "trigger"), ways to another area without a door (`link_areas`), ambushes, nests and waves (`make_encounter`), traps (`grade`).
 - Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
 - The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
 
@@ -60,7 +60,8 @@ Entries appear only when a script runs, usually a conversation "Actions Taken":
 `AddJournalQuestEntry("quest_tag", 10, GetPCSpeaker());`  Tags must match exactly.
 
 ## Plots and variables
-Variables button (module, area or object): name, type (int, float, string, object, location), value: saved in VarTable.
+Of an area, or of something in it: `set_properties("millbrook > LEVER", {"Variable Count": 3, "Variable Target": "WP_CELLAR"})`. 3 is a whole number, 2.5 one with a point, all else a text; "" takes it away.
+Of the module itself: `set_properties("module", {"Variable Realm": "North"})`. All are saved in VarTable.
 Scripts read them with GetLocalInt and friends. Quest state is usually a local int on the player, or the journal state.
 Local variables on players don't survive a server restart; campaign database functions do.
 Conversations test state in "Text Appears When". The Plot Wizard generates quest scripts and dialogue (Wizards menu).

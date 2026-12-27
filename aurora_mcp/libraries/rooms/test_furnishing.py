@@ -302,6 +302,15 @@ class Furnishing(unittest.TestCase):
         self.assertEqual(set(interiors.recipes(goal("Crypt"), "Tomb of the Kings").values()), {interiors.crypt})
         self.assertEqual(interiors.recipes(goal("Dungeon"), "Depths")[3], interiors.VARIED[""][0])
 
+    def test_what_is_said_of_one_place_is_that_ones(self):
+        """The smithy of a village with a temple was furnished as "a smithy, holy\""""
+        goal = lambda said, interior=False, whole=(): SimpleNamespace(set=SimpleNamespace(interior=interior), said=said, kinds={1: rooms.Kind("a smithy", whole=whole)})
+        for said, style in (("a village with a road, a bridge over a stream, an inn, a temple and a smithy", "plain"), ("a village with an inn, temple and smithy", "plain"),
+                            ("a holy village with a smithy", "holy"), ("a temple in the woods with a well", "holy"), ("a village with a smithy, all shabby", "poor")):
+            self.assertEqual(furniture.style_of(interiors.of_all(goal(said))), style, said)
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a keep with a chapel and a kitchen", "a keep")))), "plain")
+        self.assertEqual(furniture.style_of(interiors.of_all(goal("", True, ("a holy keep with a kitchen", "a holy keep")))), "holy")
+
     # ---- rooms that are there already -------------------------------------------------------------------------------
     def test_what_the_user_calls_a_room_counts_first(self):
         """In a castle a prison lies on ground that is called "Guard room\""""
@@ -331,7 +340,8 @@ class Furnishing(unittest.TestCase):
             others = set().union(*(arrange.cells(one.x, one.y, one.piece.wide, one.piece.deep, one.turn) for one in layout.things if one is not thing and not one.piece.flat and one.low < 1.2))
             self.assertLessEqual(back, layout.room.high.keys() - others, words)
             placed = load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"]
-            self.assertEqual([layout.store.standing(one)[1] for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02], [role], words)
+            it, = [one for one in placed if math.dist((float(one["X"]), float(one["Y"])), (thing.x, thing.y)) < 0.02]
+            self.assertEqual((layout.store.standing(it)[1], next(iter(it["LocName"].entries.values()))), (role, role.capitalize()), words)  # and who points at it reads "Bar"
 
     def test_a_bar_without_room_behind_it_comes_all_the_same(self):
         _, _, layout, _ = self.hall("a tavern")

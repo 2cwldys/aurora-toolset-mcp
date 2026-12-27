@@ -79,6 +79,7 @@ Whatever is new is shown to you first, without your asking. Your browser opens a
 
 The hall appears on the page after a few seconds, then the king, his clothes, his servants and what they say. **All of a wish is one preview, and one question at the end:** shall I make it like that?
 Say yes, or what should be different. Then only that changes, and you are asked again. "Forget it" drops all of it.
+A wish of many sentences works too: [a long wish, made whole](../aurora_mcp/study/long_wish.md) says what happens to it and where to look afterwards.
 
 <img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
 
@@ -173,7 +174,7 @@ Want to watch from the beginning? Say "show me the village while you build". The
 
 ## Change it yourself
 Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
-It is the first part of it: placing and moving things with the mouse isn't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+It is the first part of it: you place and move things with the mouse, say in your own words what is not there yet, and make new areas, but painting the ground and writing conversations or scripts aren't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
 
 ## Your world stays one world
 Say once what counts for all of it, in your own words:
@@ -212,6 +213,15 @@ Say it in a sentence, and look at it before it is made:
 - **Somebody who has it:** "a frost dwarf storm knight, level 8, who knows Ice Burst".
 
 Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
+
+## House rules in plain words
+"Arrows stack to 500." "Potions weigh nothing, and a longsword costs 10 gold." "Wizards have a d6." "Half of the experience up to level 10." "Goblins walk faster." What the game does already, you change
+by saying it, and you need not know in which table it stands.
+
+You see what it was and what it will be, with a picture of the thing, before anything is written. After your yes it goes into a hak of your own, and is read back and compared. Several wishes in one
+sentence need one yes. "What have I changed so far?" lists it all, and "arrows back to how they were" takes one thing back. "What can I change?" has an example for each.
+
+Some wishes no table can grant, such as more damage for Fireball or larger ogres: then you hear why, and what does it instead.
 
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
@@ -285,6 +295,8 @@ What it makes is a new building of that tileset. You find it in the palette, and
 Ask for the picture from above: green is where people can walk.
 
 ## Haks and 2da tables
+A change to the game's own numbers can be said as it is: "arrows stack to 500", "wizards have a d6". [What can be said](../aurora_mcp/libraries/recipes/study/tweaks.md).
+
 Ask what is in a hak, what is broken in it, why two haks don't work together, or what a table, a column or a row means. The agent can change rows and add new
 ones: it starts from the table your module uses now, and puts the result into a hak of your own. It can also join the tables of several haks, so that the
 rows of all of them count. It never changes a hak that someone else made.
@@ -300,6 +312,10 @@ module is only read.
 **What others made is theirs:** for the work of somebody else you are asked once, also in fast mode and without previews, and you ask its maker before you publish a module with it. Each part keeps a
 note of where it came from, and `make_release` lists them. Your own modules and what you put into the store yourself need no yes.
 "Put my tavern into the store" keeps an area of yours at hand for the next module. "Export the Old Mill as mill.erf" makes a file of it for others.
+
+## Text in color, and on the screen
+- **In color:** every text that players read can have colors, written in words: [words in color](../aurora_mcp/study/colors.md).
+- **On the screen:** "when they open the chest: 'Empty...'" appears for a moment and goes: [texts on the screen](../aurora_mcp/libraries/messages/study/screen_texts.md). Nobody has seen these in the running game yet.
 
 ## People from a sentence
 Say who it is, and where: "a red skinned tiefling blackguard in black armor with a purplish red glowing axe, next to the well".
@@ -445,6 +461,37 @@ It is made of encounters, triggers and waypoints, as you would draw them, so you
 
 [Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
 
+## Quests
+Say who asks for what, where it is, and what they pay. That is the whole quest: the journal, the lines, the ring in the farthest room of the crypt, and the reward, once.
+
+> Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp
+
+- **Find and bring back:** "the priest wants the holy book back", "the smith needs five iron ingots from the mine".
+- **Fight:** "the captain wants the goblin chief dead", "all wolves in the forest dead". Whoever isn't there yet is made.
+- **People:** "bring a letter to Rolf", "find her daughter and bring her home", "escort the merchant to Fort Elm", "talk to the hermit".
+- **Your own words:** asks: "Please find my ring!" thanks: "Bless you!" What you leave out is there in plain words.
+- **One after the other:** "only after The Lost Ring".
+- **A campaign of several modules:** "the story goes on in the module Storm Coast, after The Dragon". The next module knows what was done in this one.
+- **Change it:** "the quest The Lost Ring pays 300 gold", "remove the quest The Lost Ring", "which quests are there?".
+
+[Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
+
+## The game's own scripts
+The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
+
+<div align="center">
+<img src="images/game_scripts_inn.svg" alt="An inn from above with seven numbers: the innkeeper, a stool, a chair, a torch, a trap door, a chest and barrels" width="70%">
+</div>
+
+- **What happens:** "the innkeeper opens his shop in the talk", "the players can sit on the stools", "the torch burns only at night", "rats come out of the barrels".
+- **Who hears a line:** "only elves", "only if he has 100 gold", "only at the first meeting", "only once".
+- **How creatures behave:** "an old man sits on this chair from the start", "the monster blows up when it dies", "everybody goes home at night".
+- **Treasure and traps:** "treasure in the chest that fits the level", "a campfire that burns whoever stands in it".
+- **What the game has nothing for** is said, too: "a lever opens the door at the end of the hall". Then your agent writes the script.
+
+When you ask for the first time, the scripts of your own game are read. That takes a few seconds, and never again until the game gets an update.
+[The game's own scripts](../aurora_mcp/libraries/gamescripts/study/game_scripts.md) shows all of it, step by step.
+
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:
 
@@ -495,7 +542,11 @@ Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt
 - **Your own music:** put an `.mp3` or `.wav` into the `workspace` folder and name it: "play inn.mp3 in the Old Inn by night".
 - **The game's own again:** "the game's own tavern music for the Old Inn". For those pieces nobody needs a hak.
 
-The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
+- **Like an old game, or an old tape:** "a chiptune for the tavern", "dungeon synth for the crypt".
+- **Real instruments:** the switch with this name on the preview page fetches recorded ones, 32 MB, once and after your yes, and they play from then on. "Without the recordings" gives the computed ones again.
+  You can also put a SoundFont of your own (`.sf2`) into the `workspace` folder.
+
+The tunes are played on your computer, and nothing leaves it. Until you turn real instruments on, this program computes its own: they sound plain, like a small band of an old game. Players need your hak to hear them: about
 1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
 
 ## Skies of your own
@@ -566,7 +617,7 @@ and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
 
-- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs.
+- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs. That is how its makers describe it: nobody here has looked at it in a running game yet.
 - An area shows them when you enter it again. Tables (.2da) count when you load the module again. Areas, blueprints and scripts are in the module itself, so save it and load it again.
 - `I'm done.` or `Take it away again.` Do say it: what lies there counts in every module, on every server, and in the toolset. Only what the agent put there goes away.
 - `Always show changes in my game.` Then every change goes there at once. It is the line `development: on` in `settings.txt`.

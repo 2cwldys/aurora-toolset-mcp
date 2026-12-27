@@ -76,6 +76,7 @@ class Stand(NamedTuple):
 STANDS = {
     "Work.by_import": Stand("jobs.py", "Jobs.by_import", 'self.do("menu", command="fileimport")', "New things come into the module, through an import"),
     "Work.handed": Stand("jobs.py", "Jobs.handed", 'self.do("tab", tab=area, then="Close")', "Changed areas come into the module. They are closed for that and opened again"),
+    "Work.keep_journal": Stand("jobs.py", "Jobs.keep_journal", 'self.do("menu", command="module properties")', "The journal comes into the folder where the toolset has the module unpacked, and the next save packs it"),
     "Work.slipped_in": Stand("jobs.py", "Jobs.slipped_in", "handover.put(folder, files)", "Scripts come into the folder where the toolset has the module unpacked"),
     "Work.taken_in": Stand("jobs.py", "Jobs.taken_in", 'self.do("tab", tab=area, then="Close")', "A whole area takes the place of the one there is"),
     "Work.renewed": Stand("jobs.py", "Jobs.renewed", "self.drv.anew(between)", "The module is closed, its file is changed, and it is opened again"),
@@ -98,6 +99,7 @@ STANDS = {
     "Work.effects": Stand("jobs.py", "Jobs.effects", 'self.do("button", text="bAdd")', "An item gets its magic from two lists"),
     "Work.while_closed": Stand("jobs.py", "Jobs.while_closed", "", "Quests and factions come into their files while the module is closed"),
     "Work.link": Stand("jobs.py", "Jobs.link", 'self.do("button", text="Setup Area Transition")', "Two doors lead to each other"),
+    "Work.outlined": Stand("jobs.py", "Jobs.outlined", "self.brought(plan, area)", "A trigger is laid on the ground, a piece of it with an outline"),
     "Work.renamed": Stand("jobs.py", "Jobs.renamed", 'self.edit(path, {"Tag": tag}, number=number)', "A thing gets another tag"),
     "Open.edits": Stand("aurora_mcp.py", "open_script", 'work.do("menu", command="script editor")', "Scripts are written and compiled in the script editor. Here the game's own compiler does it"),
     "Open.save": Stand("driver.py", "Driver.save", 'self.act("save", {})', "The module is saved"),
@@ -106,11 +108,10 @@ STANDS = {
 BOOKS = {"Open.act", "Open.verdict", "Open.areas", "Open.front_area", "Open.nothing_to_save", "Open.question", "Open.save_often", "Open.show_area", "Open.stamp", "Open.start_lost", "Work.any_area", "Work.do", "Work.opened", "Work.in_the_editor"}
 # The windows for which there is nothing else yet: (the function that wants one, a part of its statement, how the situation begins, what is done there, whether files could do it, and why)
 WINDOWS = (
-    ("Plan.link", "", "", "Triggers get their goal in the window for it, and a waypoint where players arrive", "yes", "it is two fields of a trigger, as of a door, and the waypoint. What is there knows only doors"),
     ("do_steps", "", "", "Clicks, keys and texts in one go, one after the other", "no", "they are steps of the tools for hands, and each of those says what does its work"),
 )
 BEHIND = (  # the windows that the source of jobs.py reaches in the editor for files, too, and that nobody ever gets to there: (the function, a part of its statement, why)
-    ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files saves it, and nobody is moved"),
+    ("Jobs.free_creatures", "self.view(area)", "only after the toolset has refused to save an area because somebody stands in a wall there. The editor for files moves them itself when it saves, see Open.freed in byfiles.py"),
     ("Jobs.expect", "self.desk.until(", "only while a second script is opened in the script editor. In the editor for files a script is opened by its name"),
     ("Jobs.packs", 'self.do("menu", command="module properties")', "only after the toolset has left out of its save what it has never heard of, such as the colors of single pieces of an armor. The editor for files leaves nothing out"),
 )
@@ -388,20 +389,6 @@ def another_module(module, by_then):
         (module.home / "modules" / f"{name}.mod").write_bytes(data)
 
 
-def two_triggers(module, _):
-    """The user has drawn one in each area, which only the toolset can"""
-    import aurora_mcp
-    from module_check import load_gff, packed
-    from nwn import gff
-    kept = aurora_mcp.session.check.kept if aurora_mcp.session else {}
-    for area in ("hall", "cellar") if kept else ():
-        for ending, fields in (("gic", {"Comment": gff.CExoString("")}), ("git", {"Tag": gff.CExoString(f"{area.upper()}_GATE"), "XPosition": gff.Float(5.0), "YPosition": gff.Float(5.0), "Geometry": gff.List([
-                gff.Struct(3, PointX=gff.Float(x), PointY=gff.Float(y), PointZ=gff.Float(0.0)) for x, y in ((0, 0), (3, 0), (3, 3), (0, 3))])})):
-            root, kind = load_gff(kept[f"{area}.{ending}"])
-            root["TriggerList"] = gff.List([gff.Struct(1, **fields)])
-            kept[f"{area}.{ending}"] = packed(root, kind)
-
-
 def a_download(module, by_then):
     """The user got a hak and an .erf from somebody"""
     for file, name in ((module.home / "hak" / "my_things.hak", "gift.hak"), (module.home / "erf" / "gift.erf", "gift.erf")):
@@ -433,8 +420,10 @@ CALLS = [
     ("place", "", {"area": HALL, "things": [{"kind": "placeable", "what": "Chest", "x": 25, "y": 25, "tag": "HALL_CHEST"}, {"kind": "creature", "what": "Commoner", "x": 25, "y": 15},
                                             {"kind": "door", "what": "nw_door_normal", "x": 5, "y": 51, "tag": "HALL_DOOR"}]}),
     ("place", "", {"area": "Cellar", "things": [{"kind": "door", "what": "nw_door_normal", "x": 15, "y": 11, "tag": "CELLAR_DOOR"}]}),
-    ("link_areas", "", {"area": HALL, "tag": "HALL_DOOR", "to_area": "Cellar", "to_tag": "CELLAR_DOOR"}), two_triggers,
-    ("link_areas", "with a trigger instead of a door", {"area": HALL, "tag": "HALL_GATE", "to_area": "Cellar", "to_tag": "CELLAR_GATE"}),
+    ("link_areas", "", {"area": HALL, "tag": "HALL_DOOR", "to_area": "Cellar", "to_tag": "CELLAR_DOOR"}),
+    ("place", "triggers", {"area": HALL, "things": [{"kind": "trigger", "what": "Area Transition", "x": 25, "y": 5, "tag": "HALL_GATE"}, {"kind": "trigger", "what": "Ghost at the chest", "x": 25, "y": 25, "size": [6, 4], "tag": "GHOST"}]}),
+    ("place", "triggers", {"area": "Cellar", "things": [{"kind": "trigger", "what": "Area Transition", "x": 15, "y": 15, "tag": "CELLAR_GATE"}]}),
+    ("link_areas", "with triggers instead of doors", {"area": HALL, "tag": "HALL_GATE", "to_area": "Cellar", "to_tag": "CELLAR_GATE"}),
     ("make_script", "", {"name": "lever", "code": "void main()\n{\n    SpeakString(\"Click\");\n}"}), ("change_script", "", {"name": "lever", "changes": [{"old": "Click", "new": "Clack"}]}),
     ("write_script", "", {"name": "lever", "code": "void main() {}"}), ("compile_script", "", {"name": "lever"}),
     ("guide", "", {"topic": "start"}), ("color_chart", "", {"what": "skin"}), ("list_tilesets", "", {}), ("describe_tiles", "", {"tileset": "tkeep"}), ("original_areas", "", {"tileset": "tkeep"}),
@@ -476,7 +465,7 @@ CALLS = [
     # ---- what is there
     ("area_map", "", {"area": HALL}), ("list_door_slots", "", {"area": HALL}), ("verify_terrain", "", {"area": HALL, "corners": [{"x": 3, "y": 3, "terrain": "Water"}]}), ("save_module", "", {}),
     ("inspect_module", "", {}), ("read_fields", "", {"resource": "module.ifo"}), ("verify_field", "", {"resource": "hall.are", "path": "Tileset", "expected": "tkeep"}),
-    ("verify_object", "", {"area": HALL, "match": "OLD_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("inspect_monsters", "", {"area": HALL}),
+    ("verify_object", "", {"area": HALL, "match": "OLD_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("triage", "", {}), ("inspect_monsters", "", {"area": HALL}),
     ("verify_creature", "", {"area": HALL, "match": "Commoner"}), ("where_fits", "", {"area": HALL, "what": "Storage Room 1"}), ("review_area", "", {"area": HALL}), ("resume", "", {}),
     ("list_custom_content", "", {}), ("read_2da", "", {"table": "placeables"}), ("study_2da", "", {"table": "placeables"}),
     # ---- models and haks

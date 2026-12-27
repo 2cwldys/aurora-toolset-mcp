@@ -54,7 +54,7 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- draw a trigger or an encounter. Those that are there can be moved, copied and changed,
+- draw a trigger or an encounter. Your agent lays both from your words, and those that are there can be moved, copied and changed,
 - make a blueprint out of one that is there. What is new comes from your own words,
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.

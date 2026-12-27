@@ -399,6 +399,14 @@ class Digests(unittest.TestCase):
         self.assertEqual(self.told("chest.utp", signed, before={"chest.utp": print_}), [])  # our line alone is no change
         self.assertRegex(self.told("chest.utp", b"UTP V3.2 broken")[0], r"^chest\.utp: 15 bytes, [0-9a-f]{8}, can't be read \(\w+\)$")
 
+    def test_which_version_made_a_module_is_no_result(self):
+        """It holds the number of the update and the day, so no result of a tool that changes the module itself could be kept"""
+        mark = gff.Struct(0, Name=gff.CExoString("aurora_mcp"), Type=gff.Dword(3), Value=gff.CExoString(f"{footprint.SIGN.decode()}, update 74 | 2026-12-25"))
+        year = gff.Struct(0, Name=gff.CExoString("Year"), Type=gff.Dword(1), Value=gff.Int(1372))
+        for table, said in (([mark, year], ["  VarTable: Year 1372"]), ([mark], [])):
+            info = packed(gff.Struct(0xFFFFFFFF, Mod_Tag=gff.CExoString("KEEP"), VarTable=gff.List(table)), FileMagic(b"IFO "))
+            self.assertEqual(self.told("module.ifo", info)[1:], said)
+
     def test_who_wears_the_same_in_other_colors_is_told(self):
         """Eight villagers had eight outfits, and their kept result said nothing about the clothes of the men: each was a copy of the first coat by its name"""
         coat = {"LocalizedName": whole.words("Brown Coat"), "Cloth1Color": gff.Byte(5), "Leather1Color": gff.Byte(3), "ArmorPart_Torso": gff.Byte(1)}
@@ -594,12 +602,12 @@ class Keeping(unittest.TestCase):
 
     def test_what_the_user_said_comes_along(self):
         """And what is told of it while all of it is only shown belongs to the result"""
-        bells = lambda one, files, areas: (demands.MISSING, "")
+        bells = lambda one, files, areas: (demands.MISSING, "") if one.words == "a bell" else (demands.THERE, "")  # the meadow is a wish, too
         with mock.patch.multiple(demands, HEARS=(lambda wish, so_far: [demands.Demand("a bell", "thing", how="ring(area=\"AREA\")")],), CHECKS=(bells,)):
             case = self.new(shown_first=True, user="a meadow with a bell")
             self.assertIn("\nuser: a meadow with a bell\n", case.path.read_text("utf-8"))
             self.assertEqual(case.user, kept.read(case.path).user)
-            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: 0 of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
+            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: \d of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
         self.assertEqual(aurora_mcp.told_along(None), ("", ""))  # and is gone afterwards
 
     def drawing(self, here=True, **other):

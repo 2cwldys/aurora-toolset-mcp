@@ -14,6 +14,9 @@ COUNTS = r"two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|a 
 LEFT = r"(?:[\s,]*\b(?:(?:put|place|set|stand)\s+(?:him|her|it|them|one|these|those)|and|then|also|please|put|placed?|stands?|standing|sitting|waiting|there|should|who|which|that|is|are|be))+[\s,]*$|[\s,]+$"
 THEY = r"him|her|it|them|that one|this one"
 THERE = "(what stands there)"  # as next_to: whatever is at x, y
+GREEN = (r"(?:(?:village|town|common) green|village common|(?<=\bthe )green)(?=\s*(?:$|[,.;:!?\0]|(?:and|with|near|next|beside|by|at|in|on|under|before|behind|between|from|to|around|who|that|which|while|when|all|"
+         r"until|every|each|together|then|is|are|by day|by night)\b))")  # the open middle of a village, but not "the green dress", and nobody "in green"
+IS_GREEN = re.compile(r"(?:the )?(?:(?:(?:village|town|common) )?green|village common)", re.I)  # the same as all that is said
 UP = r"\s*,?\s*(\d+(?:\.\d+)?)\s*m(?:eters)?\s+(?:up|high|above the (?:ground|floor))\b"
 ON = re.compile(r"\s*(?:(?:standing|lying|placed|right)\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|their|its)\s+)?(?=[^\W\d])", re.I)
 ON_IT = r"\b(?:standing\s+|lying\s+)?(?:on\s+top\s+of|on|onto|upon|atop)\s+(?:(?:the|an?|my|our|his|her|that)\s+)?"
@@ -196,6 +199,8 @@ def those_said(line, named):
         for n in range(min(5, len(words)), 0, -1):
             called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
             if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, r"[\ue000-\uf8ff].*", *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard. Such a sign is what they say, see dialogs.MARK
+                continue
+            if rest and rest[0].lower() == "of" and not re.search(r"(?:[^s]s|men)$", called, re.I):  # "the king of the north" is another king, unless one is called so. "The guards of the king" are his guards
                 continue
             called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
             those = meant_by(f"{said}{called}", named)

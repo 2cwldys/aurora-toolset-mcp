@@ -3,6 +3,7 @@ module or of a preview"""
 import json
 import re
 
+import creatures
 import demands
 import furniture
 import hamlet
@@ -15,6 +16,7 @@ TOWN = r"villages?|towns?|cit(?:y|ies)|hamlets?|settlements?|ports?|harbou?rs?"
 MORE = r"smith(?:y|ies)|warehouses?|shops?|stores?|bakery|lighthouses?|guild ?halls?|boat ?houses?|boats?|ships?|town ?halls?|libraries|library|school|towers?|gatehouses?"
 FEW = r"fields?|gardens?|crops?|camps?|graves?|carts?|wagons?|caravans?|crypts?|tombs?|stalls?|wells?|fountains?|homes?"  # these can be things or rooms as well, and others hear them
 HOUSES = re.compile(rf"\b(?!(?:{FEW})\b)(?:{'|'.join(same.pattern[5:-6].replace('|', 's?|') + 's?' for same in hamlet.SAME)}|{MORE})\b(?!['’]|\s+(?:interior|inside|door|yard|keeper|table|bell|{TOWN})\b)", re.I)
+SIGNED = r"warehouse|shop|store|bakery|library|school"
 OTHERS = re.compile(r"\b(?:wells?|fountains?|gardens?|fields?|graveyards?|camps?)\b(?!['’])", re.I)  # where nobody knows a thing of that name, it can still be a part of the ground
 # words for the ground: what the terrains and the crossings of a tileset are called then
 GROUND = {r"rivers?|streams?|brooks?|creeks?": "stream|river|water", r"lakes?|ponds?|seas?|oceans?|water|bays?|shores?|coast|beach": "water|sea|lake|sand|beach", r"quays?|piers?|docks?|jett(?:y|ies)|whar(?:f|ves)": "dock|pier|quay|wharf",
@@ -54,6 +56,24 @@ def hears(wish, so_far=()):
     return out
 
 
+def settles(wish, some):
+    """demands.PLACED: "a warehouse" of a town for which no tileset has a building is one of its houses with a sign, and only then a yard with crates"""
+    towns = {one.place for one in some if one.kind == "area" and one.many and TOWNS.search(one.words)}
+    out = []
+    for one in some:
+        trade = furniture.one_of(one.words.lower().split()[-1]) if one.kind == "room" and one.many == 1 and one.words.split() else ""
+        if trade and one.place in towns and re.fullmatch(SIGNED, trade) and "sign" not in one.how:
+            sign = f'make_thing(what="a shop sign", name="{trade.title()}", area="AREA", next_to="house")'
+            one = one._replace(how=", then ".join(['place(area="AREA", things=[{"kind": "building", "what": "house"}])', sign, *([one.how] if one.how.startswith("furnish(") else [])]))
+        out.append(one)
+    return out
+
+
+def signs(trade, files, areas):
+    """How many signs outside say that this is a warehouse"""
+    return sum(creatures.called(one).lower() == trade for area in areas for one in demands.opened(files[f"{area}.git"]).get("Placeable List", ())) if re.fullmatch(SIGNED, trade) else 0
+
+
 def plan_of(files):
     return plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ())
 
@@ -80,7 +100,7 @@ def checks(demand, files, areas):
         if not outside:
             return MISSING, "there is no area outside yet"
         most = max(sum(one["name"].lower() not in ("well", "boat") for one in plan.standing(area)) for area in outside)
-        return (THERE, "") if most > 2 or any(name == "building" for area in outside for name, _ in plan.land(area).corner.values()) else (WRONG, f"only {most} buildings stand there")
+        return (THERE, "") if most > 2 or any(name == "building" for area in outside for name, _ in plan.land(area).corner.values()) else (WRONG, f"only {most} buildings stand there", True, 'place(area="AREA", things=[{"kind": "building", "what": "house"}])')
     if demand.kind == "area" and (hit := LAND.search(low)):
         every = [area for area in areas if f"{area}.are" in files]
         if not every:
@@ -94,7 +114,7 @@ def checks(demand, files, areas):
         good = good or bool(demands.meant(hit[0], files, areas))
         return ((WRONG, "it is still there") if good else (THERE, "")) if demand.many == 0 else (THERE, "") if good else (MISSING, "the ground has none")
     if demand.kind == "room" and outside and (hit := HOUSES.search(low) or OTHERS.search(low)):
-        have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas))
+        have = sum(bool(one.get("Building")) for _, one in demands.meant(hit[0], files, areas)) or signs(furniture.one_of(hit[0]), files, outside)
         if demand.many == 0:
             return (WRONG, f"{have} still there") if have else (THERE, "")
         return (THERE, "") if have >= demand.many else (MISSING, f"{have} of {demand.many} stand there")

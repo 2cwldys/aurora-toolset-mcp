@@ -34,7 +34,7 @@ ANSWERS = {"on": "Go on", "back": "Take the last step back", "other": "Something
 FREE = {"resume", "fast_mode", "mobile_mode", "look", "list_controls", "wait", "scroll", "move_camera", "fit_view", "calibrate_view", "read_script", "read_lists", "read_form", "read_table",
         "read_choices", "save_preview", "clear_previews", "start_recording", "stop_recording", "save_module", "verify_script", "verify_custom_content", "list_custom_content", "check_haks",
         "preview", "model_for_blender", "save_skill", "world", "prefer", "save_note"}  # they change nothing of what the user has made. A tool that nobody sorted needs a click: see test_held.py
-EACH = {"open_module", "close_toolset", "update_original"}  # what may throw something away or replaces the user's own: each time a click of its own
+EACH = {"open_module", "close_toolset", "update_original", "triage"}  # what may throw something away or replaces the user's own: each time a click of its own
 # What the user's words mean after a stop. Only the beginning of what they say counts, for "the player shall bring it back" and "a curse that the priest can undo" are wishes, and take nothing back
 OPENS = re.compile(r"(?:\W*(?:please|no+|nope|stop|wait|hey|hm+|oh|ok(?:ay)?|well|then|now|just|so|but|and|better|rather|actually|sorry|yes|first|i (?:want|would like|'?d like) (?:you )?to|i want(?= (?:it|that|this|everything|all)\b)|"
                    r"(?:can|could|would|will) you|you (?:can|should|must|have to)|let'?s|let us)\b)*\W*", re.I)  # before what they really say

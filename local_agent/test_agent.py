@@ -1166,6 +1166,68 @@ class Tests(unittest.TestCase):
             self.assertEqual("1. The place, in one new_area call with rooms and mood: a hall\n2. Who is there" in told, ordered, told)
             self.assertEqual(it.wished, wish)  # the order is no part of what they said
 
+    def test_the_program_makes_the_ready_calls_of_a_long_wish(self):
+        """What a library has written out needs no model: it only hears what is left. Whatever fails goes to it, and nothing is made twice"""
+        hall, guards = 'new_area(name="Hall", rooms="a hall")', [f"guard {n}" for n in range(10)]
+
+        class Makes(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                seen = str([args for tool, args in self.did if tool == "make_person"])
+                some = [demands.Demand("a hall", "room", start=0, state="there" if any(tool == "new_area" for tool, _ in self.did) else "missing", how=hall)]
+                some += [demands.Demand(one, "person", start=5 + n, state="there" if one in seen else "missing", how=f'make_person(area="AREA", who="{one}")') for n, one in enumerate(guards)]
+                some += [demands.Demand("a riddle", "talk", start=90, state="missing", how="Write that talk yourself")]
+                return SimpleNamespace(is_error=False, content=[SimpleNamespace(type="text", text=f"Made {name}")], meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        it = self.make([[use("new_area", name="hall", rooms="a hall with guards")], *([words("I can't.")] for _ in range(6))], more=("guide", "new_area", "make_person"))
+        it.client, it.looks = Makes(), False
+        asyncio.run(it.work("a hall with ten guards and a riddle " * 5))
+        built = [(name, args) for name, args in it.client.did if name in ("new_area", "make_person")]
+        self.assertEqual([name for name, _ in built], ["new_area", "make_person"])  # the hall that the model wanted anew would have taken the guards away
+        self.assertIn("NOT RUN: hall is there already", next(one["content"] for one in it.messages if one["role"] == "tool"))
+        self.assertEqual("\n".join(args["who"] for _, args in built[1:]).split("\n"), guards)
+        self.assertEqual({args["area"] for _, args in built[1:]}, {"Hall"})
+        told = next(one["content"] for one in it.messages if one["role"] == "user")
+        self.assertIn("do none of them again", told)
+        self.assertIn("isn't there yet as I said it:\n- a riddle\n", told)
+
+    def test_the_ready_calls_wait_for_a_module(self):
+        """Without one each of them failed, three times over, and the model heard that they were done"""
+        class Closed(Toolset):
+            async def call_tool(self, name, args, **more):
+                self.did.append((name, args))
+                there = [tool for tool, _ in self.did]
+                fine = "open_module" in there or name == "guide"
+                stands = "open_module" in there and "new_area" in there[there.index("open_module"):]
+                some = [demands.Demand("a mill", "room", start=0, state="there" if stands else "missing", how='new_area(name="Mill", rooms="a mill")')]
+                some += [demands.Demand(f"wheel {n}", "thing", start=9 + n, state=some[0].state) for n in range(demands.LONG)]
+                return SimpleNamespace(is_error=not fine, content=[SimpleNamespace(type="text", text=f"Made {name}" if fine else "No module is open. Did the user name one?")],
+                                       meta={"aurora": {"worked": [], "demands": demands.plain(some)}})
+        it = self.make([[use("open_module", module="mill", create=True), use("new_area", name="Another")], *([words("There it is.")] for _ in range(4))], more=("guide", "new_area"))
+        it.client, it.looks = Closed(), False
+        asyncio.run(it.work("a mill by a slow river " * 15))
+        built = [(name, args.get("name")) for name, args in it.client.did if name in ("new_area", "open_module")]
+        self.assertEqual(built, [("new_area", "Mill"), ("open_module", None), ("new_area", "Mill")])  # and the area that the model wanted beside it is not made
+        self.assertIn("Call only open_module now", next(one["content"] for one in it.messages if one["role"] == "user"))
+        opened, other = [one["content"] for one in it.messages if one["role"] == "tool"][:2]
+        self.assertIn("All that can be counted is there", opened)
+        self.assertIn("NOT RUN: the program has made the ready steps", other)
+
+    def test_what_is_ready_is_offered_although_the_model_goes_on(self):
+        """It added to the preview until the time was up, and nothing of a whole wish was made"""
+        some = [demands.Demand("a mill", "room", start=0, state="there")] + [demands.Demand(f"wheel {n}", "thing", start=9 + n, state="missing") for n in range(demands.LONG)]
+        for waiting, asked in ((6, 1), (0, 0)):
+            it = self.make([[use("place", things=[{"what": f"wheel {n}"}])] for n in range(agent.REST + 6)] + [[words("Done.")] for _ in range(9)], more=("place",))
+            job, offered = agent.Job("a mill"), []
+            job.rest, it.waiting, it.wanted, it.looks = agent.REST, waiting, some, False
+            it.messages.append({"role": "user", "content": "a mill"})
+
+            async def shown_all(job):
+                offered.append(sum(one["role"] == "tool" for one in it.messages))
+                return False
+            it.shown_all = shown_all
+            asyncio.run(it._work("", job))
+            self.assertEqual(offered[0] < agent.REST + 1, bool(asked))
+
     def test_what_is_missing_is_asked_for_in_small_groups(self):
         """The program keeps the list, tells the model what the files don't show, each time another way, and stops after the third"""
         def rows(cook):
@@ -1845,7 +1907,20 @@ class Trials(unittest.TestCase):
             self.assertEqual((sum(fine for _, fine in right), len({what for what, _ in right})), (0, len(checks)), name)
             self.assertTrue(15 <= len(checks) <= 60, name)
             self.assertIn(name, self.trials.LONG_ONES)  # an hour of them runs only when they are named
-        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 10, True))
+        self.assertEqual((broken, len(hard.HARD), {*hard.APART} <= {*hard.HARD}), ([], 20, True))
+
+    def test_who_walks_sits_and_sells_is_counted_however_it_was_made(self):
+        """The game walks its people by waypoints alone, "rest" sits with crossed legs, and a weapon stall is a stall. A weapon rack is none"""
+        hard, built = self.trials.hardones, self.saved.Built()
+        one = {"area": "a", "fields": {}, "words": ""}
+        for spots, walks in (([], False), ([(1, 1)], False), ([(1, 1), (9, 9)], True)):
+            with mock.patch.object(hard, "route", lambda b, one: spots), mock.patch.object(hard, "has", lambda one, name: ""):
+                self.assertEqual(bool(hard.moves(built, one)), walks, spots)
+        for doing, sits in (("sit", True), ("rest", True), ("sleep", False), ("stand", False)):
+            with mock.patch.object(hard, "has", lambda one, name: doing):
+                self.assertEqual(bool(hard.sits(built, one)), sits, doing)
+        built.things = [{"words": words} for words in ("weapon stall", "armor stall", "weapon stand", "armor rack")]
+        self.assertEqual([one["words"] for one in built.what(hard.STALLS)], ["weapon stall", "armor stall"])
 
     def test_a_word_counts_only_where_a_word_begins(self):
         """A stool was a tool, a meat rack a cart track, a breastplate a plate on the table, and the flap of a wing was the sound of waves. The game's own candelabra was no candle, and its gusts were no wind"""
@@ -1921,6 +1996,11 @@ class Trials(unittest.TestCase):
         with mock.patch.object(hard, "held", lambda _: [({"locked": 1}, "gold piece"), ({"locked": 0}, "a letter to the mayor")]):
             self.assertEqual([many(check) for check in (hard.locked_in("gold"), hard.locked_in("letter"), hard.carried("letter"))], [True, False, True])
 
+    def test_red_hair_is_red_though_it_is_no_flag(self):
+        hard, built, rows = self.trials.hardones, self.saved.Built(), [(152, 102, 36), (133, 55, 31), (82, 12, 17), (23, 30, 38), (191, 99, 96)]
+        with mock.patch.object(hard.colors, "seen", lambda *_: rows), mock.patch.object(hard.colors, "MOST", 4):
+            self.assertEqual([bool(hard.haired("red")(built, {"fields": {"Color_Hair": n}})) for n in range(5)], [False, True, True, False, True])
+
     def test_a_count_is_never_rounded_up(self):
         counted = self.trials.hardones.counted
         self.assertEqual(counted([("a", n < 94) for n in range(99)]), "94 of 99, 94 %")  # 94.9
@@ -1934,6 +2014,7 @@ class Trials(unittest.TestCase):
         good = one(0, worn={2: "a robe", 16: "Halberd"}, says="My ship is lost.", fields={"Equip_ItemList": [robe], "VarTable": [{"Name": "AU_DO", "Value": "patrol"}], "Race": 1, "Gender": 1, "ClassList": [{"ClassLevel": 3}, {"ClassLevel": 2}], "FactionID": 1})
         bad, built = one(9, fields={"Race": 6}), self.saved.Built()
         built.areas = {"a": {}}
+        self.enterContext(mock.patch.object(hard, "git", lambda *_: {}))  # no waypoints there
         with mock.patch.object(hard.colors, "seen", lambda layer, haks: [(20, 20, 20), (200, 20, 20), (40, 60, 220)]):
             for check in (hard.color("red"), hard.wears("robe"), hard.holds("Halberd"), hard.moves, hard.says("ship"), hard.woman, hard.race(1), hard.level(5, 5), hard.foe):
                 self.assertEqual((bool(check(built, good)), bool(check(built, bad))), (True, False))
@@ -2130,7 +2211,7 @@ class Parity(unittest.TestCase):
         box.all["boats"] = box.all["boats"]._replace(words=r"\b(?:boats?|harbou?rs?|candles?)\b")
         box.all["kites"] = box.all["kites"]._replace(words=r"\w+")  # one that is written too greedily
         box.all["bells"] = box.all["bells"]._replace(words=r"\bquests?\b|")
-        for words, groups in (("a harbor with two boats and a candle in each window", ["candles", "boats"]), ("a quest about a lost ring", ["windows", "bells"]), ("a hall with a king on his throne and four guards", ["kites"])):
+        for words, groups in (("a harbor with two boats and a candle in each window", ["candles", "boats"]), ("a quest about a lost ring", ["bells", "campaigns"]), ("a hall with a king on his throne and four guards", ["kites"])):
             box.close()
             self.assertEqual(box.heard(words), groups, words)
         parts = [("a boat", re.compile("boats?"), {"boat_0"}, "boat_0"), ("a rowing boat", re.compile("rowing boats?"), {"row"}, "row"), *((f"part {n}", re.compile(f"thing{n}"), {f"t{n}"}, f"t{n}") for n in range(9))]
@@ -2161,8 +2242,10 @@ class Parity(unittest.TestCase):
     def test_words_open_the_right_groups(self):
         for words, group in (("a village in a forest with a well and three houses", None), ("a black metal box with an X lattice on the texture", None), ("make the area larger by 4 tiles", None),
                              ("a guard who always says hello and never leaves his post", None), ("put a picture on the wall and close the door", None), ("a knight on open ground with a pack of wolves", None),
-                             ("a merchant who sells swords", "windows shops"), ("a quest about a lost ring", "windows"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
+                             ("a merchant who sells swords", "windows shops"), ("a quest about a lost ring", "windows campaigns"), ("sharpen the faces of the monsters", "textures"), ("the house needs better textures", "models textures"),
                              ("a custom monster with a human head", "models monsters"), ("change the script of the door", "scripts"), ("take the Old Mill from Chapter1 over into my module", "scripts"), ("bring the inn out of my old module", "scripts"), ("which function makes a creature sit?", "scripts"), ("what constants are there for object types", "scripts"), ("is everything saved?", "checks"), ("use the CEP", "haks"),
+                             ("my module won't open", "broken"), ("something is broken", "broken"), ("the cellar is gone!", "broken"), ("the door leads nowhere", "broken"), ("can you fix my mod?", "broken"),
+                             ("a broken bridge over the river", None), ("a thief who broke into the house", None), ("a damaged ship at the harbor", None), ("the king lost his crown", None), ("save my module", None),
                              ("my own race, half dragon", "rules"), ("a spell that throws a ball of ice", "rules"), ("make me a new prestige class", "rules"), ("a tavern built into the cliff", "tilesets"), ("bigger shoulder plates for the knight", "looks"), ("pack it for my players", "players"), ("pack the harbor for Anna", "sharing"), ("hand my part over to the others", "sharing"),
                              ("take a screenshot of the village", "keep"), ("save this as a recipe", "keep"), ("make a guard_post at the old bridge", "keep"), ("make a guard post at the old bridge", ""), ("don't open the browser any more", "keep"), ("run my module on a server", "nwnx")):
             self.assertEqual(self.box().heard(words), group.split() if group else [], words)

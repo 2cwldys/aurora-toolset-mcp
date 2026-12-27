@@ -32,7 +32,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 | `settings` | `{"lanterns": ({"warm": "as candles", "cold": "as the moon"}, "The light of lanterns")}`: what the user may choose. The first choice counts until they do. `settings.of("lanterns")` reads it |
 | `start` | A line for `guide("start")`, for a tool that an agent should know from the beginning, or a function that gives this line or `""`. Rarely needed |
 | `rule` | A line that a local model hears in each talk. Only for tools that are always in front |
-| `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`. `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
+| `tries` | One or two wishes that show that a local model can use it, each with its checks: `[("hang a lantern over the door", {"a lantern": lambda old, new: bool(new.what(".*lantern"))})]`. `old` and `new` are the saved module before and after, as `Built` in `local_agent/trials.py`: `new.what(pattern)` things, `new.who(pattern)` people, `new.areas`, `new.sounds`, `new.files`, `new.haks` (only their names). `trials.py lib-lanterns` types them, `trials.py proven` lists what came out |
 | `traps` | `{"make_lantern": "It needs a wall: next_to a door is best"}`: how one goes wrong with a tool, and the way around. Told only with that tool, in its guide and to a local agent that has it in front |
 | `needs` | `("sounds",)`: other libraries whose files it imports. They are opened first, and without them this one is left out |
 | `ahead_of` | `("bodies",)`: libraries that are opened after this one, if they are there. Those that are opened first are asked first, so of "a helmet with horns" the library for helmets takes the horns before the one that lets them grow on heads. Without it the alphabet decides |
@@ -41,7 +41,7 @@ doesn't name, tool texts that are too long, words that fit everything a user say
 only given by `guide("make_lantern")`.
 
 **All libraries share one room for these texts** (`toolroom.py`), beside that of the engine's own tools. Nobody has to count: while the room is too full, the longest texts are sent short, as their
-first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. The more libraries there are, the closer they are cut, down to 75 characters. So let the
+first sentence, the arguments that the tool must have if there are several, and `Rest: guide('make_lantern')`. The more libraries there are, the closer they are cut, down to 60 characters, and at last the ending is only `Rest: guide.` So let the
 first sentence begin with what the tool is for, and put its examples behind a colon: there it is cut first. The whole text comes with `guide`, with the answer to the first wrong call, and always to local agents. Arguments are never shortened: a tool that takes one sentence costs
 less than one with ten arguments. `test_toolroom.py` measures both rooms and says which library takes how much.
 
@@ -55,7 +55,7 @@ less than one with ten arguments. `test_toolroom.py` measures both rooms and say
 | `less` | Arguments that a local model doesn't need: `("wait",)` |
 | `sees` | `sees(**arguments) -> (scene, title, [what to say])`: shows what it would make. It also says that this tool makes something new, so nothing of it is made without the user's yes, see below |
 | `means` | `means(sentence, haks) -> bool`: whether `preview` shall take that sentence for this tool. Without it `preview` shows it only by its name and `values` |
-| `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
+| `looks` | `looks(arguments) -> bool`: whether this call only tells something about the module. Then it finds what is only shown so far, too. If not, it is always shown first, however little there is to see: for a tool that goes through what the user has made. `None`: this call is like one of a tool without `looks`, so a tool that makes something can answer questions, too. `looks=True`: it only looks at something else, such as a tileset. A helper may use both, see [Helpers](#helpers) |
 | `in_hak` | It only writes into the user's own hak: `make_it` then brings that hak into the module |
 | `adds` | It goes by what stands in its `area`, such as chests that get loot. What the engine puts there later in the same wish is done before it, and yours once more after that |
 | `instead` | An `area` has only one of it, such as a loading screen: called once more for that area while the wish is only shown, it takes the place of the step before |
@@ -173,15 +173,18 @@ A library may have a hook, too, for those that need it: `ASKED = shelf.Hook("gra
 | `jobs.LACKS` | `review_area` compares a wish with the saved area | `lacks(wish, area, jobs) -> [a line for each, with the call that brings it]` | wishes: "nobody is called king" |
 | `demands.HEARS` | A wish is taken apart, before anybody begins | `hears(wish, what all heard before) -> [Demand]`, see below | wishes: "two guards in blue with halberds" are three demands |
 | `demands.WHOLE` | The same, before all others | as `demands.HEARS`. Nobody else hears anything inside of the words of these demands. What your own tool `takes` of them, and belongs to nobody (`about`), never reaches `new_area`, `furnish`, `place`, `make_person` and the rooms of `shape_terrain`: it is taken out of their words first and done after them, each demand with a call of its own (`where.alone`) | life: in "greets dwarves with 'Well met!'" are no dwarves to be made, and no well. encounters: whoever ambushes the party stands nowhere yet |
-| `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell | wishes: "Guard 2: outfit isn't red" |
+| `demands.CHECKS` | Somebody asks whether a wish came true, such as `review_area` with the user's words | `check(demand, {name: bytes}, the names of the areas) -> (state, why)`, or None if this library can't tell. The first THERE counts, but `(MISSING, why, True)` is the last word: nobody after it is asked | wishes: "Guard 2: outfit isn't red", "2 of 4 seats are at a table" |
+| `demands.PLACED` | All is heard, and nobody has begun | `settles(wish, [Demand]) -> [Demand]`: the same ones, each with its `place` and a better `how`, and some more or fewer | rooms: "an inn, and in the inn a cook" are two areas, and the cook belongs into the second |
 | `demands.MEANT` | A check looks for something that another library knows, by `demands.meant(words, files, areas)` | `finds("the long table", {name: bytes}, areas) -> [(area, its entry in the .git)]` | wishes finds the king, rooms his throne, and life says whether he sits on it |
 | `jobs.FINISHES` | An area was made or changed, before it goes into the module | `finish(plan, area, {name: bytes} of the module before) -> [what is told]` | Doors that lead nowhere are locked |
 | `tilebook.ABOUT` | `describe_tileset` is asked about a whole tileset | `about(tileset, haks) -> a line or ""` | tilesets: which picture lies on which ground |
 | `grading.ASKED` | Somebody asks something with `grade`, about an area or, with `""`, about the whole module. It belongs to the library levels | `(means(area, what) -> bool, answer(area, what, {name: bytes}, haks) -> [lines])`. Only questions come here, never an order | scaling: "is it too empty?", "is my module enough for levels 1 to 5?" |
+| `rules.ASKED` | `make_rule` or its preview gets a line that is no new spell, feat, class or race. It belongs to the library rules | `Asked(means, made, sees, asks)`: `means(line, haks, sure) -> bool`, sure if the words could be for a rule, too; `made(lines, hak) -> text` in the turn of `make_rule`, shown first as anything else; `sees(lines, hak) -> (scene, title, [lines])`; `asks(lines) -> bool`, whether it only wants to know something | recipes: "arrows stack to 500" |
 | `scenes.PLANS` | The preview shows somebody alone | `plan(stage, their fields) -> {"title", "wide", "high", "places": [...]}` or None, see `Stage.planned`. The page draws the places with their pictures, tells what lies in the one that is clicked, and shows that thing alone. The page for the phone gets one picture with numbers | equipment: what a knight wears, laid out as in the game |
 | `scenes.POSERS` | The preview shows somebody who stands in an area | `poser(entry, the placeables of the area) -> (a movement or "", what they sit on or None)` | A king sits on his throne |
 | `scenes.AFTER` | The preview shows an item that has a model | `after(its fields) -> [(title, PIL.Image)]`: the picture that it was built after, shown beside it, so that everybody can compare the two | pictures: the painted hammer beside the model |
 | `scenes.COMES` | The preview shows an area | `comes(the fields of its .git) -> [(blueprint, x, y, z, the way they look to in degrees from north against the clock, when they come)]`: who isn't there yet. They are drawn pale and seen through walls, the first 24 of them, with these words beside them. Never in a picture that a player sees | encounters: "Ambush 1, at once: 4 × Goblin" |
+| `scenes.SHOWS` | The preview shows an area | `shows(the fields of its .are, of its .git) -> [{"text", "how", "at", "seconds", "color", "fades", "chat", "title", "when", "spot"}]`: texts that appear for a moment in the game, the newest one last. The page lists them beside the picture and plays each as a player sees it. `how` is `screen`, `above`, `window`, `black` or `chat`, `spot` where it comes, or None for the whole area | messages: "Empty..." over the head of whoever opens the chest |
 | `scenes.LINES` | `preview` is asked for something in an area that the engine doesn't know, `"Old Crypt > patrols"` | `lines(those words, {name: bytes}, haks, area) -> (rows, [lines for the answer])`, or None if they mean something else. A row is `{"who", "said", "night", "stops", "ways", "gaps", "lost"}`: ways are lists of spots `[x, y, z]`, `gaps` the same where no way leads, stops and lost `[x, y, z, words]`, a stop also with the way it points. The page draws each row in a color of its own, seen through walls, and what is wrong in red. Another kind of picture of an area with such rows is `on.area(..., **scenes.lined(rows, are))` | waypoints: who walks where, and the notes on the map |
 | `scenes.TELLS` | The preview shows somebody, or an area where they stand | `tells(entry) -> [(title, words)]` for the card beside the picture | life: "Greets dwarves: Well met, cousin!" |
 | `shelf.GIVERS` | A sentence about somebody is read, by `make_person` and `preview` | `Giver(heard, give, told)`: `heard(line, haks) -> (the line without it, the gift or None)`; `give(fields, gift, files, haks, title) -> [what to say]`, called for everybody; `told(gift) -> text`. Two more may follow: `named(line, names) -> (whose name, what they get) or None` for "give the guard a scar"; `before(person, gift, their fields until now or None, tools) -> (person, {file: bytes}, {blueprint: bytes}, [what to say])` makes what has to be there before they are, `tools` as from `bench.made_for`; `after([(file name, gift, name, their fields before or None)], hak) -> [what to say]` is asked once for all of a step, when they stand there; `seen(fields, gift, stage)` lets the preview show what only comes `after` | rules: "who knows Ice Burst"; bodies: "a forked tail"; portraits: "a portrait of his own" |
@@ -207,13 +210,45 @@ A library may have a hook, too, for those that need it: `ASKED = shelf.Hook("gra
 | `compiler.HINTS` | The compiler reports an error in a script of ours | `hint(code, line number, message) -> [lines]` | scripts: the right signature |
 | `compiler.AFTER` | A script that the agent changed was compiled | `after(script, good, code, the code before, errors, data) -> [lines]` | scripts: what it was that helped |
 | `reference.ALSO` | `look_up` found something, or nothing | `also(text, where, haks, said, data) -> said` | scripts: the function's signature above it |
-| `lookup.FINDS` | `look_up` is asked something, or a tool refused the same twice | `finds(haks, data) -> [lookup.Find(where, call, text, words)]`: all that the library knows, a passage each, with the call that opens the whole. It is asked each time, so keep what doesn't change. Guides, the texts of tools, `traps` and `places` need no line here: they are found by themselves | scripts: every engine function, and our notes |
+| `lookup.FINDS` | `look_up` is asked something, or a tool refused the same twice | `finds(haks, data) -> [lookup.Find(where, call, text, words)]`: all that the library knows, a passage each, with the call that opens the whole. It is asked each time. Is it much, or does it take its time? Then `lookup.Steady(finds, goes_by)` keeps it, see [What people ask](#what-people-ask). Guides, the texts of tools, `traps` and `places` need no line here: they are found by themselves | scripts: every engine function, and our notes |
+| `lookup.MEETS` | `look_up` is asked something | `meets(question, haks, data) -> [(how well it answers, lookup.Find(where, call, text))]`, for a library that understands the whole question and not only its words. 1 is an answer to all of it, as with the passages of the guides, and it stands before the first of them that answers less. Above 1 is only what was meant word for word: that stands before all of them. Say nothing rather than something that only sounds alike, and never more than three | "a lamp that anybody can light": the script that does it, and the call that hangs it up |
+| `reference.MEANT` | `read_script` is called with a name that no file has: with words, or mistyped | `meant(name, haks, data) -> (the name of the script, a line about it)`, `("", why there is none)`, or None if the library knows nothing | "the innkeeper opens his shop" |
 | `lookup.ALIKE` | The words of a question are read | `{"shop": "store merchant"}`: what people say, and how it is called here | scripts: "npc" is a creature |
 | `skills.KEEPERS` | `save_note` is called | `keep(text, data) -> what was done, or None` if it isn't its kind of note | scripts: "script TOPIC: ..." |
 | `store.ABOUT` | Something of another module is put into the store | `about(file, kind, raw) -> words by which it is found, or ""`: `kind` is "script", "door", "area", "table" and so on, `raw` the text of a script, the fields of a thing, or a `Table` | "a shop", "a trap" |
 | `editors.EDITORS` | A module is opened | An `Editor`: another program that can have it open, or none at all. See [Editors](#editors) for all that it is asked. The user chooses it by its name with the setting "editor", the first one is the usual one | The Aurora toolset and the editor for files hang themselves up here, too |
 | `hakbox.after` | A hak was written | `call(its path)`: forget what you have read from it | Tables and models are read again |
 | `module_check.CHAINS` | A script is put into an event that has one | `{"au_react": "AU_NEXT_OPENED"}`: your script, and the variable in which it keeps the one before it, which it runs first. Or `{event: variable}` in place of the variable | life, encounters: a chest that somebody watches gets its loot all the same |
+
+### What people ask
+`look_up` finds a passage by its own words, by words that mean the same, and by the questions that people ask about it. A library brings all three.
+
+**`questions.txt`** lies in the folder of the library, beside `library.py` (the engine has one of its own). Each line leads questions to a passage:
+
+```text
+guide lamps ~ burns for an hour: the lamp goes out; how long does the light last; torch burns down
+about make_lamp: something that glows; street light; candle on the table
+```
+
+Before the last colon stands the place: a guide (`guide lamps`), a tool (`about make_lamp`), a page of the wiki (`lesson lamps`), or what `finds` calls its passages, up to the first comma. Behind the `~` stand words of the
+passage, as they are written there. Without them all of that place is meant. A test looks whether each place is still there.
+- Write what somebody says who doesn't know our words: "it is too dark" and not "ambient light". Two or three of a kind are enough, for a question only has to be like one of them.
+- A question of `aurora_mcp/test_questions.txt` never stands there. That file has some hundred real ones and where each is answered, and all of them are asked before each push. Write yours there, too.
+- `aurora_mcp/synonyms.txt` has words that mean the same for everybody, `lookup.ALIKE` those of one library.
+
+**`lookup.Steady`** is for a library that knows much. Its passages are read once and kept for all servers of this computer, until something changes that they were made of:
+
+```python
+def finds(haks, data):     # a thousand lamps take a second
+    return [lookup.Find(f"lamp {name}", f'read_lamp("{name}")', text) for name, text in lamps.all_of(FOLDER)]
+
+lookup.FINDS.append(lookup.Steady(finds, lambda haks, data: [FOLDER, str(haks)]))
+```
+
+- The second function says what the first one depends on: texts, bytes, and `Path`s of files, or of folders for all that is in them. It is asked at each question, so it has to be quick. Your own code counts by itself.
+- Forgot something there? Then an old answer stays. `terrain.sign_of("name.2da", haks)` stands for a file of the game or of the module's haks.
+- What is only the user's, such as notes that were kept here, stays outside of `Steady`, in a function of its own. Then it lies in no file, and no name out of it goes to the web.
+- Ten thousand passages are no trouble. They don't push the guides aside either: a large source counts like one of fifteen hundred when it is about how rare a word is.
 
 ### What a wish asks for
 `demands.heard(wish)` gives all that a wish asks for, in the user's own words, one `Demand` after another. The engine knows none of the words: each library says in `demands.HEARS` what it knows.
@@ -224,19 +259,22 @@ def hears(wish, so_far):   # in library.py: demands.HEARS.append(lamps.hears)
 ```
 
 - `words` are cut out of the wish as they stand there, and `start` is their place. Words that the user never said are left out.
-- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
+- `kind` is one of `demands.KINDS`, which stand in the order in which things are made. The last one, `rule`, is for what no area shows, such as a number in the game's tables. `many` is how many of it, and 0 if none of it shall be there. `about` holds the words of the demand to which this one belongs.
 - Each library is asked three times, and `so_far` is empty the first time. After that it holds what all of them heard, so that a halberd in somebody's hand is no furniture. Only the last answer counts.
 - `demands.whole(wish, start)` is where the words around a noun begin ("three old servants"), `demands.number(words, noun)` how many it means.
 - What no library hears stays in the list and counts as not met. "Scary" or "beautiful" is for the user's eyes, outside of the count.
 - `demands.checked(some, files, areas)` asks `demands.CHECKS` about each. A check reads the files of the module or of a preview, never what an agent says of its work, and gives `demands.THERE`, `WRONG` or
   `MISSING` with a reason that helps to mend it. It gives None rather than guess: what nobody can check counts as not met, and so does what a broken check would have said.
 - `how` is the call that brings it, written out, such as `make_person(area="AREA", who="two guards in blue")`: a local model gets it as it stands when something is missing. A second line in it is another way, which it gets when the first one didn't help.
+- `place` is the name of the area where something belongs, if a wish has several. `demands.PLACED` sets it, once all is heard: `demands.PLACED.append(mill.settles)`. As soon as there is an area of that name, the
+  demand is looked for only there, and `AREA` in its call stands for it. Several calls in one `how` are joined with ", then ".
+- `ready.next_calls(some, tries, area)` takes the whole calls out of the demands that are still missing, so that a program can make them one after another. A call with "..." or "its name" in it is left for whoever reads it.
 - A check reads a file with `demands.opened(files["hall.git"])`, which reads it once for all of them, and never changes what it gets.
 - `demands.apart(wish)` gives what the libraries in `demands.WHOLE` hear, and the wish without that. Whoever looks for people and things in a wish by itself, as those in `jobs.LACKS`, looks into that one. `demands.without(wish, some)` is the wish as somebody would say it without these demands: "a crypt where four skeletons ambush the party, and an old priest" -> "a crypt, and an old priest".
 - `demands.gap(some, area)` is the count at the end of a preview's answer, only while something is missing, with the call that brings the first of it. Answers have it if the client tells the user's words.
 - `demands.outline(some)` puts a long wish into the order in which it is best made: the place, its things, its people, their talks.
 - `demands.Ledger` holds the wish that is worked on. The server counts again after each call of a client that tells the user's words, over the areas that changed since the wish began, with what is only
-  shown so far. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
+  shown so far, also the tables among it that go into a hak, and once more after a hak was written. The list goes along in the `meta` of the answer, as `{"aurora": {"demands": [...]}}`. `demands.next_ones(some, tries)` are the few that come next.
 - The row of a preview in `agent_data/stage/shown.json` holds the list for the page as `asked`: `[{"words": "blue", "state": "wrong", "why": "...", "area": "hall", "about": "two guards"}]`. The page crosses
   one out by saying `Leave out: "a dog"` in the user's name; they may type that as well.
 - `demands.counted(some)` is `(31, 33)`, and `demands.told(some)` says it in a few lines. The share is never rounded up.
@@ -338,6 +376,8 @@ Import these files by their name, as any other.
 | File | For |
 |---|---|
 | `naming.py` | `how_many("two oak barrels")`, `singular(word)`. `lines_of(text)`: one thing in each line, "Old Chest: a mossy oak chest". `code_of(title)`: a short file name. `named(...)`: the same sentence means the same thing again. `with_more("a longsword with blue runes", "black steel", ["a wolf's head"])` puts what was given beside a sentence where it is understood |
+| `colortext.py` | Text in color. A library has nothing to do for it: the words come as marks that no word reader sees, `gfftree.write` and `script_file(code)` make the game's signs of them, and answers tell them in words. `plain(text)`: without any color, for a search or a file's name. `colorless(text)`: the same, but with what the toolset puts into a talk. `pieces(text)`: each piece with its color. `NAMED`, `STYLES`: what there is |
+| `gfftree.py` | `read(data)`: the fields of a file, quickly also for the hundredth time. `write(out, fields, kind)`: **the one way to write such a file**, never `gff.write`, for only here color comes in |
 | `whereto.py` | `apart(lines, own)`: "a chest and a table" are two lines, and with `People(somebody, folk)` as `own` also "the king and his squire", with "before him" as "before the king". `meant_by("king", [names of each])`: whose name fits. `those_said("the old guards in red cloaks", ...)`: the same for a line, and what it says of them |
 | `hakbox.py` | `read_table(name, haks)`, `hak_path(name)`, `ours(path)`. `all_names(*haks)` and `all_files(*haks, like=...)`: a hak as the open wish leaves it, for whoever needs a free number or one of its own; on the disk there is nothing of a wish before the yes. Write with `bench.brought_in`, not past it |
 | `dialogs.py` | What people say. `said_in(data)`: the lines of a saved conversation, each with its number, speaker, text and sound. `sounding(data, {number: "a_wav"})`: the same file with other sounds and nothing else touched. `sound_name(talk, text, voice, ...)`: the name for the .wav of a line, the same each time as long as nothing about it changes, so only what is not in the hak yet has to be made. `is_spoken(name, talk)`: whether a sound has such a name; any other is the user's own. The preview page plays each line that has one |

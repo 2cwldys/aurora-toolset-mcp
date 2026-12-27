@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import allowed
+import colortext
 import compiler
 import copies
 import editors
@@ -236,7 +237,7 @@ class Driver(editors.Session):
         elif name == "scroll":
             desk.scroll(points[0], data["direction"], data["amount"], held)
         elif name == "type":
-            desk.type(data["text"])
+            desk.type(colortext.written(data["text"]))
         elif name == "key":
             if re.sub(r"left|right|\s", "", str(data["keys"]).lower()) == "ctrl+o" and desk.front() == "TfrmFrame":
                 raise ValueError("Opening another module here is locked. Use open_module.")

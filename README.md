@@ -131,8 +131,13 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
-| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
+| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight; with recorded instruments after your yes |
 | 🌌&nbsp;**Skies** | [Painted from your words](docs/USING.md#skies-of-your-own): two moons, northern lights, a storm over the sea |
+| 🛡️&nbsp;**Clothes&nbsp;and&nbsp;gear** | [Dress somebody in one sentence](aurora_mcp/libraries/equipment/study/dressing.md), from the helmet to the boots, and [change colors later](aurora_mcp/libraries/equipment/study/dyes.md) |
+| 🌈&nbsp;**Text&nbsp;in&nbsp;color** | [Gestures, warnings and names in color](aurora_mcp/study/colors.md), written in words, in every text that players read |
+| 💬&nbsp;**Texts&nbsp;on&nbsp;the&nbsp;screen** | [A line that appears and goes](aurora_mcp/libraries/messages/study/screen_texts.md): on entering, over a head, on black |
+| ✋&nbsp;**By&nbsp;hand,&nbsp;too** | [`toolset.cmd`](#or-change-it-with-your-own-hands): look, place, move and change it yourself, with your agent beside you or without one |
+| 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
 | 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
@@ -140,6 +145,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 💎&nbsp;**Loot&nbsp;and&nbsp;shops** | Items with names, effects and descriptions, locked chests, traps, random treasure, merchants |
 | 📜&nbsp;**Stories** | Conversations with conditions, actions and script parameters, and journal entries |
 | 🧩&nbsp;**Scripts** | Written, compiled and attached, errors explained; changes to the game's default scripts, too |
+| 📜&nbsp;**Quests** | "Marta has lost her ring in the Old Crypt, for 200 gold": [one sentence](docs/USING.md#quests), and the journal, what everybody says, the ring and the reward are there. A story can go on in the next module |
+| 🗝️&nbsp;**The&nbsp;game's&nbsp;own&nbsp;scripts** | [Say what shall happen](docs/USING.md#the-games-own-scripts), and the one of its 4,000 scripts that does it is found and hung up |
 | 🔎&nbsp;**The&nbsp;game&nbsp;as&nbsp;an&nbsp;example** | Searches the game's own scripts and tables to see how something was done |
 | 📊&nbsp;**Haks&nbsp;and&nbsp;2da&nbsp;tables** | Explains any table in plain words, finds what is broken, joins tables that fight, packs your own |
 | 🪄&nbsp;**Things** | *"A box of black metal with an X lattice"*: [it makes one](#-things-from-a-sentence), with texture, sounds and light |
@@ -147,6 +154,8 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔨&nbsp;**New&nbsp;models** | [Placeables, items, armor and monsters](#-new-models) from Blender, with icons and portraits |
 | 📦&nbsp;**Files** | Exports to the folder you name, and tells you the full path |
 | 🎁&nbsp;**Ready&nbsp;for&nbsp;others** | Packs [one folder and one .zip](#-give-it-to-others), and checks that nothing is missing |
+| 🔍&nbsp;**Ask&nbsp;in&nbsp;your&nbsp;words** | `look_up` finds a tool, a guide, a library, a function of the game or a script, with one index for Claude and local agents. On one computer: about 5 seconds the first time, under 1 second for the first question of a later session, then a quarter of a second or less |
+| 🎲&nbsp;**In&nbsp;the&nbsp;game** | Nobody has played any of it yet: [what is checked, and how](docs/STATUS.md) |
 
 </details>
 
@@ -254,7 +263,7 @@ Pictures from the real toolset, one after each step.
 
 ## 🖌️ Get started
 
-**You need:** Windows, the Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
+**You need:** Windows, the Enhanced Edition, and Claude Code or [Claude Desktop](docs/SETUP.md). The game's toolset is used where it is there, and [without it](docs/SETUP.md#without-the-aurora-toolset) modules are built from their files.<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
 
 1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
@@ -375,7 +384,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
 It has undo, a check, and hands your module over when you are done.<br>
 It needs the game and nothing else: no Aurora toolset, and no agent.<br>
-It is the first part. Placing with the mouse and painting the ground come next. [What it can do today](aurora_mcp/study/toolset.md)
+It is the first part: you place and move things with the mouse, say in your own words what is not there yet, and make new areas. Painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
@@ -817,7 +826,7 @@ Millbrook 1.0
 
 > *Show it in my game.*
 
-- **No closing, no waiting:** a new color or model is there when you enter the area again.
+- **No closing:** as the game's makers describe it, a new color or model is there when you enter the area again. Nobody here has looked at that in a running game yet.
 - **It cleans up:** say *I'm done*, and only what was put there is taken away.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
@@ -927,7 +936,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for three things only,** and after your yes: free sounds, known faults of the toolset, and a question about building that nothing here answers.
+- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).

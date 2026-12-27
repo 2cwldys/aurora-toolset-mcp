@@ -8,6 +8,8 @@ You say *"a tavern with a dwarf behind the bar"*. A little later the tavern stan
   <img src="../../docs/images/flow_sentence.svg" alt="You say one sentence, the agent calls tools, they play it through on a copy of the module in memory, the preview page shows it, make_it does it after your yes, the module is saved and checks read the saved file" width="100%">
 </picture>
 
+Is your wish many sentences long? [A long wish, made whole](long_wish.md) says how it is taken apart.
+
 ## Why it is like that
 
 A builder can't judge a room from a list of blueprint names. So whatever is new is **shown first**, and your module is not touched until you say yes. And a click in a window can go wrong without a sound, so what was made is **read back from the saved file** before anybody calls it done.

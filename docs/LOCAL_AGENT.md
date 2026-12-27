@@ -81,6 +81,9 @@ Type what you want, as you would to Claude. It shows each step while it works.
 not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
 really ran, and sends it back for what is missing.
 
+**Of a long wish the program does the most itself.** The libraries know many calls from your words alone: which place, who comes and what they do, what lies where. For a wish of 30 words or more the program makes these, one after
+another, all in one preview and for one yes. The model gets only what is left.
+
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
@@ -183,6 +186,10 @@ Claude and the local agent share them, and they speak English.
 
 **They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
 
+## Real instruments
+Music from your words ([how](USING.md#music-of-your-own)) is computed at first. With the switch **Real instruments** on the preview page, or with "turn real instruments on", recorded ones play it: [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)
+by [S. Christian Collins](http://www.schristiancollins.com), free for any music. They are fetched once, 32 MB, into `tools\instruments`, by your agent or with `tools\install_instruments.cmd`. Claude and the local agent share them, and they use no graphics card.
+
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).
 If your local agent is open at the same time, both use one model, so your graphics card holds it only once.
@@ -198,8 +205,8 @@ It cleans up after itself: the last 10 talks are kept, for at most 30 days.
 - It asks you before it closes the toolset, installs custom content or replaces your own module ([`dont_ask.txt`](SAFETY.md) turns only the last one off). It can never use your real mouse.
 - It asks you before it opens a file outside of its own folders, and you answer with a number: 1 only now, 2 always this folder, 3 no. The model can't
   answer that itself. More in [Safety](SAFETY.md).
-- The server and the model run on this computer, and nothing is sent elsewhere. Only the install needs the internet, and [free sounds](USING.md#sounds) or [a question that nothing here answers](USING.md#when-it-is-stuck): then
-  you are asked first.
+- The server and the model run on this computer, and what you say stays on it. The install needs the internet. After it, only [a few things](SAFETY.md#the-internet) go online, such as [free sounds](USING.md#sounds) or
+  [a question that nothing here answers](USING.md#when-it-is-stuck), and you are asked first.
 - Running a model and the game together may be too much for one graphics card.
 
 Settings, as environment variables: `AURORA_MODEL` (another model) and `AURORA_OLLAMA`. Set the second to `http://127.0.0.1:11434` to

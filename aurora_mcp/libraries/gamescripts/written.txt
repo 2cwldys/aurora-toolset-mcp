@@ -1,0 +1,488 @@
+# New scripts as an agent writes them, for test_gamescripts.py. ## the scripts of the game that do the same, or - if there is none | what it is for
+## x0_d1_stor_open x1_openstore x2_am_store | open the shop
+void main()
+{
+    object oStore = GetNearestObjectByTag("INN_STORE");
+    if (GetObjectType(oStore) == OBJECT_TYPE_STORE)
+        OpenStore(oStore, GetPCSpeaker());
+}
+## x0_d1_stor_open x1_openstore x2_am_store | open the shop, nearest
+void main()
+{
+    object oPC = GetPCSpeaker();
+    object oStore = GetNearestObject(OBJECT_TYPE_STORE, OBJECT_SELF);
+    OpenStore(oStore, oPC);
+}
+## x2_plc_used_sit x0_o2_use_chair x2_am_sit | sit on the chair
+void main()
+{
+    object oPC = GetLastUsedBy();
+    if (GetIsObjectValid(oPC) && !GetIsObjectValid(GetSittingCreature(OBJECT_SELF)))
+    {
+        AssignCommand(oPC, ActionSit(OBJECT_SELF));
+    }
+}
+## x2_plc_used_sit x0_o2_use_chair x2_am_sit | sit, short
+void main() { AssignCommand(GetLastUsedBy(), ActionSit(OBJECT_SELF)); }
+## nw_c2_sitting | npc sits from the start
+void main()
+{
+    object oChair = GetNearestObjectByTag("Chair");
+    DelayCommand(1.0, ActionSit(oChair));
+}
+## nw_o2_torchonoff nw_o2_onoff nw_02_onoff | torch at night
+void main()
+{
+    if (GetIsNight() && GetLocalInt(OBJECT_SELF, "LIT") == 0)
+    {
+        PlayAnimation(ANIMATION_PLACEABLE_ACTIVATE);
+        SetLocalInt(OBJECT_SELF, "LIT", 1);
+    }
+    else if (GetIsDay() && GetLocalInt(OBJECT_SELF, "LIT") == 1)
+    {
+        PlayAnimation(ANIMATION_PLACEABLE_DEACTIVATE);
+        SetLocalInt(OBJECT_SELF, "LIT", 0);
+    }
+}
+## nw_d1_gv100gp nw_d1_j_adv100gp nw_d1_j_story03 | give 100 gold
+void main()
+{
+    GiveGoldToCreature(GetPCSpeaker(), 100);
+}
+## nw_d1_gv100gp nw_d1_j_adv100gp nw_d1_j_story03 | give 25 gold
+void main()
+{
+    object oPC = GetPCSpeaker();
+    GiveGoldToCreature(oPC, 25);
+}
+## nw_d1_henchmen02 | take 100 gold
+void main()
+{
+    object oPC = GetPCSpeaker();
+    TakeGoldFromCreature(100, oPC, TRUE);
+}
+## x0_d1_attack_one nw_d1_attonend | attack after the talk
+#include "nw_i0_generic"
+void main()
+{
+    object oPC = GetPCSpeaker();
+    AdjustReputation(oPC, OBJECT_SELF, -100);
+    ActionAttack(oPC);
+}
+## nw_d1_attonend | attack, hostile faction
+#include "nw_i0_generic"
+void main()
+{
+    ChangeToStandardFaction(OBJECT_SELF, STANDARD_FACTION_HOSTILE);
+    ActionAttack(GetPCSpeaker());
+}
+## nw_d1_templeheal x0_d1_heal_pc | heal the player
+void main()
+{
+    object oPC = GetPCSpeaker();
+    int nHeal = GetMaxHitPoints(oPC) - GetCurrentHitPoints(oPC);
+    ActionCastFakeSpellAtObject(SPELL_HEAL, oPC);
+    ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectHeal(nHeal), oPC);
+}
+## xp1_pciself xp1_pciselven | elf only
+int StartingConditional()
+{
+    object oPC = GetPCSpeaker();
+    return GetRacialType(oPC) == RACIAL_TYPE_ELF;
+}
+## xp1_pcisdwarf | dwarf only
+int StartingConditional()
+{
+    if (GetRacialType(GetPCSpeaker()) == RACIAL_TYPE_DWARF)
+        return TRUE;
+    return FALSE;
+}
+## nw_d2_female | woman only
+int StartingConditional()
+{
+    return GetGender(GetPCSpeaker()) == GENDER_FEMALE;
+}
+## xp1_pciswizard nw_d2_arcane | wizard only
+int StartingConditional()
+{
+    return GetLevelByClass(CLASS_TYPE_WIZARD, GetPCSpeaker()) > 0;
+}
+## xp1_pcisrogue nw_d2_shady | rogue only
+int StartingConditional()
+{
+    object oPC = GetPCSpeaker();
+    if (GetLevelByClass(CLASS_TYPE_ROGUE, oPC) >= 1)
+    {
+        return TRUE;
+    }
+    return FALSE;
+}
+## nw_d2_henchmen03 | has 100 gold
+int StartingConditional()
+{
+    return GetGold(GetPCSpeaker()) >= 100;
+}
+## nw_d2_intl | stupid
+int StartingConditional()
+{
+    return GetAbilityScore(GetPCSpeaker(), ABILITY_INTELLIGENCE) < 9;
+}
+## nw_d2_chrh | charming
+int StartingConditional()
+{
+    return GetAbilityScore(GetPCSpeaker(), ABILITY_CHARISMA) > 14;
+}
+## x0_d2_isevil | evil
+int StartingConditional()
+{
+    return GetAlignmentGoodEvil(GetPCSpeaker()) == ALIGNMENT_EVIL;
+}
+## x0_d2_isgood | good
+int StartingConditional()
+{
+    if (GetAlignmentGoodEvil(GetPCSpeaker()) == ALIGNMENT_GOOD) return TRUE;
+    return FALSE;
+}
+## nw_d2_int_night x0_d2_isnight nw_d2_isnight | only at night
+int StartingConditional()
+{
+    return GetIsNight();
+}
+## x0_d2_skpersmed nw_d2_persmed nw_d2_perseasy | persuade
+int StartingConditional()
+{
+    return GetIsSkillSuccessful(GetPCSpeaker(), SKILL_PERSUADE, 15);
+}
+## nw_o2_generalmed nw_o2_generallow x2_02_medium | random treasure
+#include "nw_o2_coninclude"
+void main()
+{
+    if (GetLocalInt(OBJECT_SELF, "DONE")) return;
+    SetLocalInt(OBJECT_SELF, "DONE", 1);
+    object oPC = GetLastOpenedBy();
+    GenerateMediumTreasure(oPC, OBJECT_SELF);
+}
+## x0_o2_use_portal nw_o2_trapdoor | teleport with a portal
+void main()
+{
+    object oPC = GetLastUsedBy();
+    object oTarget = GetWaypointByTag("WP_CELLAR");
+    AssignCommand(oPC, ActionJumpToObject(oTarget));
+}
+## x0_o2_use_portal nw_o2_trapdoor | portal, location
+void main()
+{
+    object oPC = GetLastUsedBy();
+    if (!GetIsPC(oPC)) return;
+    location lTarget = GetLocation(GetObjectByTag("DST_PORTAL"));
+    AssignCommand(oPC, ClearAllActions());
+    AssignCommand(oPC, JumpToLocation(lTarget));
+}
+## x2_plc_used_act | lever moves
+void main()
+{
+    int nState = GetLocalInt(OBJECT_SELF, "STATE");
+    if (nState == 0)
+    {
+        ActionPlayAnimation(ANIMATION_PLACEABLE_ACTIVATE);
+        SetLocalInt(OBJECT_SELF, "STATE", 1);
+    }
+    else
+    {
+        ActionPlayAnimation(ANIMATION_PLACEABLE_DEACTIVATE);
+        SetLocalInt(OBJECT_SELF, "STATE", 0);
+    }
+}
+## x2_plc_used_pray | pray at the altar
+void main()
+{
+    object oPC = GetLastUsedBy();
+    AssignCommand(oPC, ActionPlayAnimation(ANIMATION_LOOPING_MEDITATE, 1.0, 10.0));
+}
+## nw_ch_join nw_g1_henchjoin | hire henchman
+#include "nw_i0_henchman"
+void main()
+{
+    AddHenchman(GetPCSpeaker(), OBJECT_SELF);
+}
+## nw_ch_leave x0_d1_hen_leave | henchman leaves
+void main()
+{
+    RemoveHenchman(GetPCSpeaker(), OBJECT_SELF);
+}
+## nw_d1_runaway x0_d1_runaway nw_d1_escape | walks away and is gone
+void main()
+{
+    ActionMoveAwayFromObject(GetPCSpeaker(), TRUE, 30.0);
+    DestroyObject(OBJECT_SELF, 5.0);
+}
+## x0_c2_dth_explod | explodes
+void main()
+{
+    location lHere = GetLocation(OBJECT_SELF);
+    ApplyEffectAtLocation(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_FNF_FIREBALL), lHere);
+    object oNear = GetFirstObjectInShape(SHAPE_SPHERE, 5.0, lHere);
+    while (GetIsObjectValid(oNear))
+    {
+        ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(d6(4), DAMAGE_TYPE_FIRE), oNear);
+        oNear = GetNextObjectInShape(SHAPE_SPHERE, 5.0, lHere);
+    }
+}
+## nw_t1_fireminoc nw_t1_fireavgc nw_t1_firestrc | fire hurts who steps in
+void main()
+{
+    object oPC = GetEnteringObject();
+    ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(d6(2), DAMAGE_TYPE_FIRE), oPC);
+    ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_FLAME_M), oPC);
+}
+## x0_d2_oneshot x0_d2_seennode01 x0_d2_notmet | only the first time
+int StartingConditional()
+{
+    object oPC = GetPCSpeaker();
+    if (GetLocalInt(oPC, "MET_" + GetTag(OBJECT_SELF)) == 0)
+        return TRUE;
+    return FALSE;
+}
+## x0_d1_oneshot x0_d1_seennode01 x0_d1_meet | remember the talk
+void main()
+{
+    SetLocalInt(GetPCSpeaker(), "MET_" + GetTag(OBJECT_SELF), 1);
+}
+## x2_spn_rndwalk nw_c2_dropin9 | walks about
+void main()
+{
+    ActionRandomWalk();
+}
+## x2_spn_dead x0_c2_spwn_corp | corpse
+void main()
+{
+    SetIsDestroyable(FALSE, TRUE, TRUE);
+    ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDeath(), OBJECT_SELF);
+}
+## x0_d2_is_hostile | is an enemy
+int StartingConditional()
+{
+    return GetIsEnemy(GetPCSpeaker(), OBJECT_SELF);
+}
+## xp1_less50hp | he is wounded
+int StartingConditional()
+{
+    return GetCurrentHitPoints(OBJECT_SELF) < GetMaxHitPoints(OBJECT_SELF) / 2;
+}
+## nw_g0_convplac | the statue speaks when used
+void main()
+{
+    object oPC = GetLastUsedBy();
+    ActionStartConversation(oPC, "statue", TRUE);
+}
+## - | a lever opens a door elsewhere
+void main()
+{
+    object oDoor = GetObjectByTag("GATE");
+    SetLocked(oDoor, FALSE);
+    AssignCommand(oDoor, ActionOpenDoor(oDoor));
+    ActionPlayAnimation(ANIMATION_PLACEABLE_ACTIVATE);
+}
+## - | the door closes by itself
+void main()
+{
+    DelayCommand(10.0, ActionCloseDoor(OBJECT_SELF));
+}
+## - | the door closes and locks by itself
+void main()
+{
+    DelayCommand(10.0, ActionCloseDoor(OBJECT_SELF));
+    DelayCommand(10.5, SetLocked(OBJECT_SELF, TRUE));
+}
+## - | has the player the key
+int StartingConditional()
+{
+    return GetIsObjectValid(GetItemPossessedBy(GetPCSpeaker(), "CRYPT_KEY"));
+}
+## - | take the letter
+void main()
+{
+    object oItem = GetItemPossessedBy(GetPCSpeaker(), "LETTER");
+    DestroyObject(oItem);
+}
+## - | give a sword
+void main()
+{
+    CreateItemOnObject("nw_wswls001", GetPCSpeaker());
+}
+## - | give 100 experience
+void main()
+{
+    GiveXPToCreature(GetPCSpeaker(), 100);
+}
+## - | give experience and gold once and write the journal
+void main()
+{
+    object oPC = GetPCSpeaker();
+    if (GetLocalInt(oPC, "QUEST_DONE")) return;
+    SetLocalInt(oPC, "QUEST_DONE", 1);
+    GiveXPToCreature(oPC, 500);
+    GiveGoldToCreature(oPC, 200);
+    AddJournalQuestEntry("rats", 10, oPC);
+}
+## - | teleport from a talk
+void main()
+{
+    AssignCommand(GetPCSpeaker(), ActionJumpToObject(GetWaypointByTag("WP_INN")));
+}
+## - | spawn a wolf when somebody enters
+void main()
+{
+    object oPC = GetEnteringObject();
+    if (!GetIsPC(oPC)) return;
+    if (GetLocalInt(OBJECT_SELF, "DONE")) return;
+    SetLocalInt(OBJECT_SELF, "DONE", 1);
+    CreateObject(OBJECT_TYPE_CREATURE, "nw_wolf", GetLocation(GetWaypointByTag("WP_WOLF")));
+}
+## - | message when entering
+void main()
+{
+    object oPC = GetEnteringObject();
+    if (GetIsPC(oPC))
+        FloatingTextStringOnCreature("You smell smoke.", oPC, FALSE);
+}
+## - | sign that says something
+void main()
+{
+    ActionSpeakString("Beware of the dog!");
+}
+## - | quest state
+int StartingConditional()
+{
+    return GetLocalInt(GetPCSpeaker(), "NW_JOURNAL_ENTRYrats") == 10;
+}
+## - | level at least 5
+int StartingConditional()
+{
+    return GetHitDice(GetPCSpeaker()) >= 5;
+}
+## - | the chest fills again after an hour
+void main()
+{
+    if (GetLocalInt(OBJECT_SELF, "EMPTY")) return;
+    SetLocalInt(OBJECT_SELF, "EMPTY", 1);
+    CreateItemOnObject("nw_it_gold001", OBJECT_SELF, d20(3));
+    DelayCommand(3600.0, SetLocalInt(OBJECT_SELF, "EMPTY", 0));
+}
+## - | music changes
+void main()
+{
+    object oArea = GetArea(OBJECT_SELF);
+    MusicBackgroundChangeDay(oArea, 45);
+    MusicBackgroundPlay(oArea);
+}
+## - | rain begins
+void main()
+{
+    SetWeather(GetArea(OBJECT_SELF), WEATHER_RAIN);
+}
+## - | poison
+void main()
+{
+    object oPC = GetLastUsedBy();
+    ApplyEffectToObject(DURATION_TYPE_PERMANENT, EffectPoison(POISON_ARSENIC), oPC);
+}
+## - | haste for a minute
+void main()
+{
+    object oPC = GetLastUsedBy();
+    ApplyEffectToObject(DURATION_TYPE_TEMPORARY, EffectHaste(), oPC, 60.0);
+}
+## - | the well heals ten points
+void main()
+{
+    object oPC = GetLastUsedBy();
+    ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectHeal(10), oPC);
+}
+## - | portal with key and level
+void main()
+{
+    object oPC = GetLastUsedBy();
+    if (GetHitDice(oPC) < 10)
+    {
+        SendMessageToPC(oPC, "You are too weak.");
+        return;
+    }
+    if (!GetIsObjectValid(GetItemPossessedBy(oPC, "PORTAL_STONE")))
+    {
+        SendMessageToPC(oPC, "The portal stays dark.");
+        return;
+    }
+    AssignCommand(oPC, JumpToObject(GetWaypointByTag("WP_TOWER")));
+}
+## - | nobody may rest here
+void main()
+{
+    object oPC = GetLastPCRested();
+    if (GetLastRestEventType() == REST_EVENTTYPE_REST_STARTED)
+    {
+        AssignCommand(oPC, ClearAllActions());
+        SendMessageToPC(oPC, "It is too dangerous to rest here.");
+    }
+}
+## - | the shop opens only by day
+void main()
+{
+    if (GetIsNight())
+    {
+        SpeakString("Come back tomorrow.");
+        return;
+    }
+    OpenStore(GetNearestObjectByTag("SMITH_STORE"), GetPCSpeaker());
+}
+## - | pays and sleeps
+void main()
+{
+    object oPC = GetPCSpeaker();
+    TakeGoldFromCreature(5, oPC, TRUE);
+    AssignCommand(oPC, ActionJumpToObject(GetWaypointByTag("WP_ROOM")));
+    DelayCommand(2.0, ForceRest(oPC));
+}
+## - | alarm
+void main()
+{
+    object oPC = GetEnteringObject();
+    if (!GetIsPC(oPC)) return;
+    object oGuard = GetFirstObjectInArea();
+    while (GetIsObjectValid(oGuard))
+    {
+        if (GetTag(oGuard) == "GUARD")
+        {
+            ChangeToStandardFaction(oGuard, STANDARD_FACTION_HOSTILE);
+            AssignCommand(oGuard, ActionAttack(oPC));
+        }
+        oGuard = GetNextObjectInArea();
+    }
+}
+## - | counts the dead
+void main()
+{
+    object oModule = GetModule();
+    int nDead = GetLocalInt(oModule, "RATS_DEAD") + 1;
+    SetLocalInt(oModule, "RATS_DEAD", nDead);
+    if (nDead >= 5)
+        AddJournalQuestEntry("rats", 20, GetLastKiller());
+    ExecuteScript("nw_c2_default7", OBJECT_SELF);
+}
+## - | the king speaks and the doors open
+void main()
+{
+    SpeakString("Open the gates!");
+    AssignCommand(GetObjectByTag("GATE_1"), ActionOpenDoor(GetObjectByTag("GATE_1")));
+    AssignCommand(GetObjectByTag("GATE_2"), ActionOpenDoor(GetObjectByTag("GATE_2")));
+}
+## - | follows the player
+void main()
+{
+    ActionForceFollowObject(GetPCSpeaker(), 2.0);
+}
+## - | turns to stone
+void main()
+{
+    ApplyEffectToObject(DURATION_TYPE_PERMANENT, EffectPetrify(), GetEnteringObject());
+}

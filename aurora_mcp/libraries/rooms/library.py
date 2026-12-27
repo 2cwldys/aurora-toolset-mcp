@@ -6,6 +6,7 @@ import housing
 import insides
 import interiors
 import rooms
+import sites
 from shelf import PLANNERS, Library, Planner
 
 here = Library(__file__, "1.0", "rooms planned from words, what lies behind doors and stairs, and furniture where it makes sense",
@@ -16,6 +17,7 @@ here = Library(__file__, "1.0", "rooms planned from words, what lies behind door
                        "stores": lambda old, new: bool(new.what(".*(?:crate|barrel|sack|box|chest|shel)"))})])
 PLANNERS.append(Planner(rooms.plan, lambda words, tileset: rooms.Wish(words, tileset, 144).side(), housing.begun, housing.behind, insides.door, insides.front, housing.furnished, housing.fitted_out,
                         interiors.kind_of, interiors.recipe_of, housing.stands))
-demands.HEARS.append(fittings.hears)
+demands.HEARS += [fittings.hears, sites.hears]
+demands.PLACED.insert(0, sites.settles)  # before all who want to know in which place somebody is
 demands.MEANT.append(fittings.meant_by)
-demands.CHECKS.append(fittings.checks)
+demands.CHECKS += [fittings.checks, sites.checks]
