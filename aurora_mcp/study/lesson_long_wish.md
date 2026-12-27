@@ -85,7 +85,7 @@ review_area(area="The Salt Lantern", wish="A harbor village on a rainy night, wi
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 26 of 32. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
+| The list of the wish | 24 of 29. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
 | The same for `Harbor Village` and `Cellar` | They count the same way, through the doors. A thing that has to be in one certain place may be missing in the list of another |
 | `Missing` | Nothing. Pim is there by his name. Whose son he is no file tells, so say it to the user |
 | `No library can check` | *Under the tavern*, *pays 100 gold* and others: look at them yourself |
