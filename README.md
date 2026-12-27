@@ -383,7 +383,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
 It has undo, a check, and hands your module over when you are done.<br>
 It needs the game and nothing else: no Aurora toolset, and no agent.<br>
-It is the first part: you place and move things with the mouse, and painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
+It is the first part: you place and move things with the mouse, say in your own words what is not there yet, and make new areas. Painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 

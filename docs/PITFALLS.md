@@ -1433,6 +1433,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A gate stands as it should, and the agent goes to repair it** (`land.py`): the answer gave the reason why it could *not* have stood there ("it needs wall1, and there is nothing"), though the tiles
+  around had gone along with it. What is said of something that stands is said in its own words: "wall1 goes on from it to the east and west" (`comes_along`). Test:
+  `test_buildings_only_where_the_toolset_takes_them`
 - **"A crate against the wall" of a village went into its largest open place** (`aurora_mcp.py`): since a number can mean a place outdoors, the words for where a thing lies in a room counted there,
   too. Only a sentence with a number asks for the rooms outdoors now. Test: test_the_smithy_of_a_village_is_a_place
 - **"On the green" was a word that nobody used, and the first try put the green into the forest** (`jobs.py`): it is the free ground nearest to the houses, and the commonest ground of an area can be

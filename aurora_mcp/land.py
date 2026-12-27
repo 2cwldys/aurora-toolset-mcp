@@ -245,6 +245,24 @@ class Land:
         finally:
             self.corner, self.edge = before
 
+    def comes_along(self, group, x, y, turns):
+        """What changes around a feature or group that stands there, in words, or "" if all of it fits already. "It needs wall1, and there is nothing" is why
+        it could not stand there; where it can, whoever reads that goes and repairs a gate that is as it should be."""
+        place, goes, ends, ground = self.covers(group, x, y, turns), {}, {}, set()
+        for spot, number in place.items():
+            corners, edges = turned(self.set.tiles[number], turns), turned(self.set.edges[number], turns)
+            if shape(corners, "")[0] != shape(self.corners_of(*spot), "")[0]:
+                ground |= {name for name, _ in corners}
+            for side, (dx, dy) in enumerate(SIDES):
+                here = self.edge.get(edge(*spot, side), "")
+                if (spot[0] + dx, spot[1] + dy) not in place and here != edges[side]:
+                    for what, where in ((edges[side], goes), (here, ends)):
+                        if what:
+                            where.setdefault(what, []).append(SIDE_NAMES[side])
+        said = [f"{what} goes on from it to the {' and '.join(sides)}" for what, sides in goes.items()]
+        said += [f"{what} ends at its {' and '.join(sides)}" for what, sides in ends.items()]
+        return ", ".join(said + [f"the ground under it is {' and '.join(sorted(ground))} now"] * bool(ground))
+
     def prepared(self, group, x, y, turns):
         """This land with the heights and terrain the building needs there, as a new Land, or None if its tiles can't lie there. The tileset
         may still have no tiles for it: ask missing()."""
