@@ -9,6 +9,7 @@ call: screen_text(area="Hall", what="remove the text at the table")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, messages screen_text, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, e0f58db2: the first one
+accepted: after update 359, 2026-12-27, e63a2b1f: the answer names the color, and where it goes to
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 12 x 12 tiles
@@ -23,14 +24,14 @@ said 1
   - Players begin in Hall at 5.0, 55.0, looking north
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 51.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - "The Drowned Bell": when somebody enters, after 2 seconds, on the screen, at the top, for 6 seconds, once for each player, not in the chat.
+  - "The Drowned Bell": when somebody enters, after 2 seconds, on the screen, at the top, in gold fading to dark red, for 6 seconds, once for each player, not in the chat.
 said 3
   - "Empty...": when somebody uses the plc_chest1, over the head of the player, each time, also in the chat.
   - plc_chest1 can be used now. It couldn't before.
 said 4
   - "The wine is still warm.": when somebody comes to the table, on the screen, at the bottom, for 4 seconds, for the whole party, once for each player, not in the chat.
 said 5
-  - Now "Empty...": when somebody uses the plc_chest1, over the head of the player, each time, not in the chat.
+  - Now "Empty...": when somebody uses the plc_chest1, over the head of the player, in red, each time, not in the chat.
 said 6
   - Gone from Hall: "The wine is still warm.". What was in those events before is there again.
 module

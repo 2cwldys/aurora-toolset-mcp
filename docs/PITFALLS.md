@@ -708,6 +708,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
+  thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
+- **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
+  for whom. Test: test_every_time_is_not_every_text
+- **"Show 'Run!' to everybody when the ogre is dead" was read by one player only** (`libraries/messages/notices.py`): "to everybody" was left out without a word, because it stood among the words that
+  mean nothing. Before a word goes into such a list, look whether it can be an order. The same with "in the middle", which became a place in the area. Test: test_everybody_reads_it,
+  test_in_the_middle_is_the_middle_of_the_screen
 - **"Pim is a frightened boy who hides in the cellar" made a boy without a name** (`libraries/wishes/cast.py`), and "her son Pim" from the sentence before stood in the tavern as a second one. A name
   before "is a" now belongs to whoever is told of, and "her son Pim" is nobody new if such a sentence follows. "This is a guard" and "He is a smith" have no name in them. Test:
   test_who_is_named_in_a_sentence_keeps_the_name

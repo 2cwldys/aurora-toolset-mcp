@@ -24,9 +24,10 @@ NEAR = 5.0     # meters to each side of a thing in the open where its text comes
 ASKS = re.compile(r"^\W*(?:(?:please|can\s+you|tell\s+me|show\s+me)\s+)*(?:which|what|list|are\s+there|is\s+there|do\s+we\s+have|have\s+we|how\s+many)\b", re.I)
 GONE = re.compile(r"^\W*(?:please\s+)?(?:remove|delete|take\s+(?:away|out|off)|get\s+rid\s+of|drop|switch\s+off|turn\s+off|no\s+more)\b(?P<what>.*)", re.I | re.S)
 CHANGES = re.compile(r"\b(?:change|replace|rewrite|reword|rephrase|correct)\b|\b(?:should|shall|must|let\s+it|make\s+it|make\s+them)\s+(?:now\s+)?(?:say|read)\b|\binstead\b", re.I)
-ALL = re.compile(r"\b(?:all|every|each|both)\b|\btexts\b|\bmessages\b", re.I)
+ALL = re.compile(r"\b(?:all|every|each|both)\b(?!\s+(?:(?:single\s+)?time|night|day|player|character|one\s+of\s+the\s+party|the\s+(?:time|players?)))|\btexts\b|\bmessages\b", re.I)
 A_ROOM = re.compile(r"^room\s+\d+$", re.I)
 EVERY = re.compile(r"^(?:all|every|each|both|any)\b|^(?:one\s+)?of\s+the\b", re.I)
+OPENS = re.compile(r"chest|crate|barrel|coffin|sarcoph|cabinet|cupboard|wardrobe|drawer|trunk|safe\b|casket|strongbox|\b(?:box|urn|keg|desk|sack)\b", re.I)
 SMALL = {"text", "texts", "message", "messages", "line", "notice", "words", "window", "that", "this", "with", "from", "when", "they", "show", "shows", "make", "should", "comes", "says", "over", "head", "the", "and", "for", "its", "but", "not", "you"}
 
 
@@ -203,6 +204,21 @@ def fitting(when, holder):
     return "used" if when == "opened" else when
 
 
+def the_only(site, when, told):
+    """"A crypt with a chest. When somebody opens it": what is meant if nothing else there can be opened. A door only counts if there is no chest"""
+    all_ = [Holder(kind_of(one, key), one, one, name_of(one), waves.spot(one)) for key in ("Placeable List", "Door List", "Creature List") for one in site.git.get(key) or ()]
+    fits = {"dies": lambda one: one.kind == "somebody", "opened": lambda one: one.kind == "door" or one.kind == "thing" and (int(one.events.get("HasInventory", 0)) or OPENS.search(f"{one.name} {one.events.get('TemplateResRef', '')}")),
+            "used": lambda one: one.kind == "thing" and int(one.events.get("Useable", 0)), "broken": lambda one: one.kind == "door" or one.kind == "thing" and int(one.events.get("Useable", 0))}[when]
+    can = [one for one in all_ if fits(one)]
+    can = [one for one in can if one.kind == "thing"] or can
+    names = sorted({bare(one.name) for one in can})
+    if len(names) > 1:
+        raise ValueError(f"{'Who is meant' if when == 'dies' else f'What has to be {when}'}? There are {', '.join(names[:8])}. Say its name instead of \"it\". Nothing was changed.")
+    if names:
+        told.append(f"What is meant is the {names[0]}, for nothing else there can be {when}." if when != "dies" else f"What is meant is {names[0]}, for nobody else is there.")
+    return sorted(can, key=lambda one: site.lairs.ways.meters(*one.spot))
+
+
 def where(site, one, told):
     """What a new text hangs on -> [Holder, one for each]"""
     when = one.when or ("enter" if not one.of or is_the_area(site, one.of) else "")
@@ -216,9 +232,9 @@ def where(site, one, told):
         room = bool(A_ROOM.match(bare(name)))
         strip = site.lairs.strip(f"in {name}" if room else f"at {name}")
         return [trigger(site, strip, name, room or bool(re.search(r"\b(?:bridge|gate|door|way|road|path|entrance|exit|corridor|tunnel|pass|street)s?\b", name, re.I)))]
-    those = things(site, one.of) if one.of else []
+    those = things(site, one.of) if one.of and not notices.IT.fullmatch(one.of) else the_only(site, when, told)
     if not those:
-        raise ValueError(f"What has to be {when}? Say it: \"when they open the chest: ...\". Nothing was changed.")
+        raise ValueError(f"{'Nobody is there who could die' if when == 'dies' else f'What has to be {when}'}? Say it: \"when they open the chest: ...\", \"when the ogre dies: ...\". Nothing was changed.")
     if one.when in ("dies", "broken", "used", "opened") and not any(fitting(when, holder) for holder in those):
         raise ValueError(f"{those[0].name} is somebody, and is talked to: write_conversation makes what they say. A text can come when they die: \"when {those[0].name} dies: ...\". Nothing was changed.")
     those = [holder for holder in those if fitting(when, holder)]
@@ -300,8 +316,9 @@ def posted(site, words):
             raise ValueError("What shall it say? Put its words into quotes: screen_text(area, \"when they open the chest: 'The lid creaks...'\"). Nothing was changed.")
         else:
             out += made(site, one, words)
-        if one.lost:
-            out.append(f"Not understood: {'; '.join(one.lost)}.")
+        known = {word for holder, other in everything(site.are, site.git) for word in re.findall(r"\w+", f"{colortext.plain(other.text)} {holder.name}".lower())} if not one.text else set()  # "make the dripping text blue" says which
+        if lost := [piece for piece in one.lost if not known >= set(re.findall(r"\w+", piece.lower()))]:
+            out.append(f"Not understood: {'; '.join(lost)}.")
     return out
 
 
@@ -316,7 +333,7 @@ def made(site, one, words):
     for holder in where(site, one, told):
         when = fitting(one.when, holder) if holder.kind in ("thing", "door", "somebody") else one.when or "enter"
         those = shown(holder)
-        full = notices.whole(one._replace(when=when))
+        full = notices.whole(one._replace(when=when, of="" if holder.kind == "area" else one.of))  # "when they enter the crypt" is the area itself
         new, old = full._replace(of="", lost=()), next((other for other in those if other.when == when and same_words(other.text, one.text)), None)
         if re.search(r"\binstead\b", words, re.I):
             those = [other for other in those if other.when != when]

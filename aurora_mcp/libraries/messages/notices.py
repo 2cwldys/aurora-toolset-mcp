@@ -47,7 +47,7 @@ HOW = [("black", r"(?:on|over|with|to|behind\s+it)\s+(?:a\s+|the\s+)?(?:black|da
 CHAT = re.compile(r"(?P<no>\b(?:not|never|without|isn't|is\s+not|don't|doesn't|no)\s+(?:(?:also|be|show(?:n)?|appear|write|written|put|it|going|go|a\s+line)\s+)*)?(?P<only>\b(?:only|just)\s+)?\b(?:in|to|into)\s+(?:the|their)\s+(?:chat|combat|message|server)s?(?:\s*(?:box|boxes|log|window|messages?))?(?P<too>(?:\s+(?:only|too|also|as\s+well))?)\b", re.I)
 SERVER = re.compile(r"\b(?:server\s+message|chat\s+message|line\s+in\s+the\s+chat)\b", re.I)
 WHO = [("all", r"(?:everybody|everyone|all\s+(?:the\s+)?players?|players?)\s+(?:on\s+the\s+(?:whole\s+)?server|in\s+the\s+(?:whole\s+)?(?:module|game|world))|(?:the\s+)?whole\s+(?:server|module|world)|all\s+players|server-?wide"),
-       ("area", r"(?:for\s+|to\s+)?(?:everybody|everyone|all(?:\s+(?:the\s+)?players?|\s+of\s+them)?)\s+(?:in\s+(?:the|this|that)\s+(?:same\s+)?area|there|here|who\s+(?:is|are)\s+(?:there|in\s+the\s+area)|nearby)"),
+       ("area", r"(?:for\s+|to\s+)?(?:everybody|everyone|all(?:\s+(?:the\s+)?players?|\s+of\s+them)?)\s+(?:in\s+(?:the|this|that)\s+(?:same\s+)?area|there|here|who\s+(?:is|are)\s+(?:there|in\s+the\s+area)|nearby)|(?:for|to|tells?|shows?)\s+(?:everybody|everyone|all(?:\s+of\s+(?:them|you)|\s+(?:the\s+)?players)?)(?!\s+(?:who|that|in|on|of)\b)"),
        ("party", r"(?:for|to)\s+(?:the|their|his|her)\s+(?:whole\s+|entire\s+)?(?:party|group)|(?:the|their)\s+(?:whole|entire)\s+(?:party|group)|(?:the\s+|their\s+)?(?:party|group)\s+(?:sees|reads|members)|every(?:body|one)\s+in\s+(?:the|their)\s+(?:party|group)")]
 OFTEN = [("ever", r"(?:only\s+)?once\s+(?:for\s+(?:ever|good|all)|and\s+(?:for\s+all|never\s+again)|per\s+character|ever)|never\s+again|(?:only\s+)?(?:the\s+)?(?:very\s+)?first\s+time\s+ever|even\s+after\s+(?:a\s+)?(?:reload|restart|reset|save|loading)"),
          ("always", r"(?:each|every)\s+(?:single\s+)?time|always|again\s+and\s+again|as\s+often\s+as\b|whenever"),
@@ -59,7 +59,7 @@ _COLOR = rf"(?:#[0-9a-f]{{6}}\b|(?:(?:dark|deep|light|bright|pale|blood|ghostly|
 FADES = re.compile(rf"(?:\b(?P<first3>{_COLOR})\s+(?:and\s+|then\s+)*)?\b(?:fad(?:es?|ing)|turn(?:s|ing)?|chang(?:es?|ing)|go(?:es|ing)?|blend(?:s|ing)?)\s+(?:slowly\s+)?(?:from\s+(?P<first>{_COLOR})\s+)?(?:in)?to\s+(?P<last>{_COLOR})|\bfrom\s+(?P<first2>{_COLOR})\s+to\s+(?P<last2>{_COLOR})", re.I)
 COLOR = re.compile(rf"\b(?:in|as|with|make\s+(?:it|them|the\s+(?:text|message|letters|words))|color(?:ed)?(?:\s+it)?|colou?r)\s+(?:big\s+|large\s+|old\s+)?(?P<a>{_COLOR})|(?P<b>{_COLOR})(?:\s+(?:floating|glowing|big|large|short))*\s+(?:letters|text|words|writing|message|line|font|note|warning)|(?<![\w#])(?P<c>#[0-9a-f]{{6}})\b", re.I)
 SHADES = {"dark": 0.6, "deep": 0.7, "blood": 0.65, "light": 1.35, "bright": 1.2, "pale": 1.35, "ghostly": 1.35, "glowing": 1.2}
-FILLS = re.compile(rf"\b(?:please|can\s+you|could\s+you|i\s+want|i'd\s+like|there\s+(?:should|shall|must)\s+be|let|show|shows?|shown|display(?:s|ed)?|print|write|written|put|add|make|have|has|appears?|pops?\s+up|pop-?up|comes?|flash(?:es)?|briefly|for\s+a\s+moment|for\s+a\s+(?:short\s+)?while|"
+FILLS = re.compile(rf"\b(?:the\s+(?:first|second|third|fourth|fifth|last|newest)\s+(?:one|text|message)|(?:much\s+|far\s+)?too\s+(?:long|short|fast|quick|slow|bright|dark)|please|can\s+you|could\s+you|i\s+want|i'd\s+like|there\s+(?:should|shall|must)\s+be|let|show|shows?|shown|display(?:s|ed)?|print|write|written|put|add|make|have|has|appears?|pops?\s+up|pop-?up|comes?|flash(?:es)?|briefly|for\s+a\s+moment|for\s+a\s+(?:short\s+)?while|"
                    rf"a|an|the|some|text|texts|titled|entitled|named|heading|message|messages|line|lines|words?|letters?|notice|hint|warning|note|title|on|screen|in|of|at|to|it|its|that|this|which|with|says?|saying|reads?|reading|should|shall|will|be|is|are|and|then|there|also|too|but|only|just|big|large|small|over|"
                    rf"they|he|she|their|his|her|them|him|see|sees|stands?|stays?|new|another|one|more|where|as|by|for|from|when|whenever|if|player|players|native|so|like|visible|text|up|color|colour|colored|everybody|everyone|tells?|telling|gets?|called|who|you|we)\b|[{HOLE}\s,.;:!?()\"'“”-]+", re.I)
 
@@ -203,6 +203,8 @@ def one_of(words, text, title=""):
             if hit := take(pattern):
                 found.setdefault(name, value)
                 break
+    if "at" not in found and (hit := take(r"(?:right\s+|just\s+)?in\s+the\s+(?:very\s+)?(?:middle|cent(?:er|re))(?!\s+(?:of|room|chamber|hall|tile))")):  # of the screen, for no verb takes it: "when they step into the middle" is read by now
+        found["at"] = "middle"
     if not found.get("of") and (hit := PLACE.search(left)) and not re.search(r"\bscreen\b", hit["thing"], re.I):
         found |= {"of": thing_of(hit["thing"]), "when": found.get("when", "")}
         left = f"{left[:hit.start()]} \ue121 {left[hit.end():]}"
@@ -210,6 +212,9 @@ def one_of(words, text, title=""):
     if own := found.pop("first", ""):
         found |= {"color": own} if found.get("how", "screen") in ("screen", "black") else {}
     return Notice(**found, lost=tuple(piece for piece in rest if re.search(r"[a-z0-9]{2,}", piece, re.I)))
+
+
+IT = re.compile(r"(?:it|them|him|her|that|that\s+one)", re.I)
 
 
 def thing_of(words):
@@ -283,6 +288,14 @@ def of_row(line):
     return Notice(text=text, mark=values.get("id", ""), seconds=float(values.get("for", 0)), after=float(values.get("after", 0)), chat=values.get("chat", "0"), **{name: values.get(name, "") for name in ("when", "how", "at", "color", "fades", "who", "often", "only", "title")})
 
 
+SPOKEN = {color(f"{how} {name}".strip()): f"{how} {name}".strip() for how in (*reversed(SHADES), "") for name in colortext.NAMED if how or name != "white"} | {"ffffff": "white"}  # of two with the same number the later one counts: "light" before "pale", and the plain names before all
+
+
+def named(shade):
+    """"f0c458" -> "gold": the name that a color was asked for by, or its number"""
+    return SPOKEN.get(shade, f"#{shade}") if shade else ""
+
+
 def told(notice, of=""):
     """In a sentence: "when somebody enters: on the screen, at the top, for 5 seconds, once for each player" """
     one = whole(notice)
@@ -291,6 +304,7 @@ def told(notice, of=""):
     where = {"screen": f"on the screen, {'in the ' if one.at == 'middle' or ' ' in one.at else 'at the '}{one.at}", "black": f"on a black screen, {'in the' if one.at == 'middle' or ' ' in one.at else 'at the'} {one.at}", "above": "over the head of the player",
              "window": f"in a window{f' named {one.title!r}' if one.title else ''}, until it is closed", "chat": "only as a line in the chat"}[one.how]
     drawn = one.how in ("screen", "black")
-    return ", ".join(filter(None, [when, f"after {number_text(one.after)} second{'s' * (one.after != 1)}" if one.after else "", where, f"for {number_text(one.seconds)} seconds" if drawn else "", 
+    shade = "" if one.how == "window" or one.color == "ffffff" and not one.fades else named(one.color)
+    return ", ".join(filter(None, [when, f"after {number_text(one.after)} second{'s' * (one.after != 1)}" if one.after else "", where, f"in {shade}{f' fading to {named(one.fades)}' if one.fades and drawn else ''}" if shade else "", f"for {number_text(one.seconds)} seconds" if drawn else "", 
                                    {"one": "", "party": "for the whole party", "area": "for everybody in the area", "all": "for all players"}[one.who], {"always": "each time", "once": "once for each player", "ever": "once for each character, for ever"}[one.often],
                                    f"only {'at night' if one.only == 'night' else 'by day'}" if one.only else "", ("" if one.how == "chat" else "also in the chat") if one.chat == "1" else "not in the chat"]))

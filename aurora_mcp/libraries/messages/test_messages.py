@@ -41,6 +41,22 @@ class Words(unittest.TestCase):
             self.assertEqual((one.how, one.at, one.chat), (how, at, chat), said)
         self.assertEqual(self.one("when they come to the top of the stairs \"High up\"").at, "")  # a place in the area, not on the screen
 
+    def test_everybody_reads_it(self):
+        """It was left out without a word, and only the one who did it read the text"""
+        for said in ("show \"Run!\" to everybody when the ogre is killed", "tell everyone \"Run!\" when they enter", "when the ogre dies, \"Run!\" for everybody"):
+            self.assertEqual((self.one(said).who, self.one(said).lost), ("area", ()), said)
+        self.assertEqual(self.one("when everybody enters: \"Run!\"").who, "")
+        for said in ("\"Run!\" for everybody on the server when they enter", "when somebody enters: \"Run!\" for all players"):
+            self.assertEqual(self.one(said).who, "all")
+
+    def test_in_the_middle_is_the_middle_of_the_screen(self):
+        one = self.one("\"Now!\" to everybody when they enter, in the middle")
+        self.assertEqual((one.at, one.of, one.when), ("middle", "", "enter"))
+        self.assertEqual((self.one("when they step into the middle: \"Now!\"").of, self.one("\"Now!\" in the middle of the hall").at), ("the middle", ""))
+
+    def test_what_only_says_which_one_is_understood(self):
+        self.assertEqual(self.one("the first one is too long, let it stay for four seconds").lost, ())
+
     def test_how_long_in_which_color_and_how_often(self):
         one = self.one("when somebody enters, 3 seconds later, \"Hm.\" in gold fading to dark red for half a minute, for the whole party, only once, at night")
         self.assertEqual((one.after, one.color, one.fades, one.seconds, one.who, one.often, one.only), (3, "f0c458", "982b2b", 30, "party", "once", "night"))
@@ -125,6 +141,33 @@ class Area(unittest.TestCase):
         self.assertEqual(scripts_of(chest(), "OnUsed"), ["au_show", "my_lever"])
         self.says("remove the text at the chest")
         self.assertEqual((str(chest()["OnUsed"]), [name for name in variables_of(chest()) if name.startswith("AU_SHOW")]), ("my_lever", []))
+
+    def test_the_answer_names_the_color(self):
+        """"Make it gold" was answered with the same words as before, so nobody knew whether it was done"""
+        self.assertIn("at the top, in light blue, for 5 seconds", self.says("when somebody enters: \"Cold.\" in pale blue for 5 seconds"))
+        self.assertIn("in gold", self.says("make it gold"))
+        self.assertIn("in gold fading to dark red", self.says("it fades to dark red"))
+        self.assertIn("in #12ab9f", self.says("when they use the chest, \"Dust.\" in #12ab9f over their head"))
+
+    def test_it_is_the_one_thing_that_can_be_opened(self):
+        """"A crypt with a chest. When somebody opens it": this library only hears the second sentence, and asked what has to be opened"""
+        said = self.says("When somebody opens it, \"Empty...\" appears over their head")
+        self.assertIn("What is meant is the plc_chest1", said)
+        self.assertEqual(self.there()[-1][:2], ("thing", "used"))
+        self.assertIn("Nobody is there who could die", self.refused("when somebody kills it: \"Quiet.\""))
+
+    def test_every_time_is_not_every_text(self):
+        """"Show it every time" changed all texts of the area"""
+        for text in ("Cold.", "Dark."):
+            self.says(f"when somebody enters: \"{text}\" for 5 seconds")
+        self.says("show it every time")
+        self.assertEqual([one.often for _, one in posting.everything(*self.root)], ["once", "always"])
+        self.says("show all texts every time")
+        self.assertEqual([one.often for _, one in posting.everything(*self.root)], ["always", "always"])
+
+    def test_the_area_by_its_own_name_is_the_area(self):
+        """"When they enter the crypt" stood in the middle and at once, "when somebody enters" at the top and after a moment"""
+        self.assertIn("when somebody enters, after 2 seconds, on the screen, at the top", self.says("when they enter the hall \"Cold.\""))
 
     def test_changed_by_words_about_it(self):
         self.says("when somebody enters: \"Cold.\"")
