@@ -208,7 +208,8 @@ class Giver(NamedTuple):
     after: Callable | None = None  # after([(file name, that gift, their name, their fields before or None if they are new)], hak) -> [what to say]: what can only be done once they are there,
     # dressed and in their places, such as a picture of them. Asked once for all who were made or changed in a step
     seen: Callable | None = None  # seen(their fields as they would be, that gift, the scenes.Stage): lets the preview of a sentence show what only comes after: changes the fields, adds files to
-    # stage.pictures.files
+    # stage.pictures.files. Asked for everybody, also without a gift
+    needs: Callable | None = None  # needs(their fields) -> {file: bytes} that the module has to have for what stands in them, such as the script of an event. Asked after give, for everybody
 
 
 class Shape(NamedTuple):

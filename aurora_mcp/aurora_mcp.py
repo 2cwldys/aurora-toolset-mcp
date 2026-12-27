@@ -4083,9 +4083,9 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
         todo = [one for one in todo if one.code not in same]
         if not hurried() and (seen := [figure for _, figure in done if figure]):
             pictures = [picture(beside_each_other(seen)), *pictures]
-        if before := {one.code: there[one.code] for one in todo if not one.base}:
-            work.notes += work.renew(before)
     work.notes += gifted([(one.code, given[n], one.title) for one, n in zip(crowd, first.values())], haks)
+    if before := {one.code: there[one.code] for one, n in zip(crowd, first.values()) if not one.base and one.code in there and (not one.ready or any(gift is not None for gift in given[n]))}:
+        work.notes += work.renew(before)  # last of all: who stands there gets what a library gave to the blueprint, too
     later = [(one.code, given[n], one.title, None if one.base else there.get(one.code)) for one, n in zip(crowd, first.values()) if not one.ready or any(gift is not None for gift in given[n])]
     files = own_files()
     text = [shelf.folk().told_of(one, load_gff(files[f"{one.code}.utc"])[0], files, haks) for one in crowd]
@@ -4417,6 +4417,8 @@ def gifted(gifts, haks):
             said += giver.give(fields, gift, files, haks, title)
         if (after := packed(fields, kind)) != before:
             changed[f"{code}.utc"] = after
+        for giver in shelf.GIVERS:
+            changed |= {file: data for file, data in (giver.needs(fields) if giver.needs else {}).items() if file not in files}  # one that the user changed stays theirs
     if changed:
         jobs().imported(changed, DATA / "import")
     return said
@@ -4452,7 +4454,7 @@ def seen_people(who, name, hak):
     on, fields = stage_for(files, there, hak), [load_gff(there[f"{one.code}.utc"])[0] for one in crowd]
     for entry, some in zip(fields, given):
         for giver, gift in zip(shelf.GIVERS, some):
-            if giver.seen and gift is not None:
+            if giver.seen:
                 giver.seen(entry, gift, on)
     for entry, line in zip(fields, whole if life else ()):
         life.seen(entry, line)

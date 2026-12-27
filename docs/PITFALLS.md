@@ -1302,6 +1302,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The blueprint has what a library gives, and the one who stands in the area has not** (`persons` in `aurora_mcp.py`): the placed copies were brought up to date before the libraries had their turn,
+  so a feat of their own or a script came only to those who were placed later. The copies come last now. And a script in an event needs its file: `shelf.Giver.needs` names it. Test:
+  `test_what_a_library_writes_into_somebody_brings_its_files_and_reaches_who_stands_there`.
 - **A wolf's death counts for the quest until somebody tells the wolf to patrol** (`does` in `libraries/life/living.py`): whoever got something to do lost every variable that begins with `AU_`, also
   those of a quest, of a text for when they die and the name of the script that ran before one of ours. The scripts stayed and found nothing. A library clears only what it writes itself: `doing.OURS`.
   Test: `test_what_others_keep_on_somebody_stays_there`.
