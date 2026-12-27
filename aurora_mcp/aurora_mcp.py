@@ -2601,11 +2601,24 @@ def went_in(script):
     return not file or normal_code(file.read_bytes().decode(colortext.WHOLE)) == normal_code(drv.codes.get(script, ""))
 
 
+def all_compiled(drv):
+    """Every script of the module through the compiler, in one step"""
+    if not windowless():
+        raise ToolError("Only an open module without Aurora's windows can do that in one step. In Aurora its menu does it: choose_menu, Build > Build Module.")
+    try:
+        told = drv.every_script()
+    except ValueError as err:
+        raise ToolError(str(err)) from None
+    jobs().saved()
+    return shown(told, 0)
+
+
 @tool
 def compile_script(name: str):
-    """Save and compile the script tab that is in front, under this name, and read the compiler's answer. Errors come with
-    their line, the code around it and the likely cause. Use after write_script."""
+    """Save and compile the script tab in front under this name. Errors come with their line, the code around it and the likely cause. Use after write_script. "*": all scripts of the module."""
     drv, desk = now(), background()
+    if name.strip() == "*":
+        return all_compiled(drv)
     script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
     if windowless():
         if desk.script != script:

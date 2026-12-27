@@ -1,9 +1,11 @@
 """Tests of two servers at work on one module (nextdoor.py): the window of our own toolset and an agent. No save of either may be lost, and one row of undo holds what both did. None of them needs the game"""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -16,6 +18,7 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 import aurora_mcp  # noqa: E402
 import books  # noqa: E402
 import byfiles  # noqa: E402
+import copies  # noqa: E402
 import driver  # noqa: E402
 import modfile  # noqa: E402
 import nextdoor  # noqa: E402
@@ -69,6 +72,25 @@ class Together(unittest.TestCase):
             self.assertEqual(out.split()[1], "20", "each change was saved once")
         self.assertEqual([one for one in quests(folder / "yard_agent.mod") if one != "RATS"], sorted(f"{name}{n}" for name in "AB" for n in range(20)))
         self.assertEqual([path.name for path in folder.glob("yard*")], ["yard.mod", "yard_agent.mod"])  # neither a lock nor half a module stays behind
+
+    def test_a_module_is_opened_while_another_program_writes_the_same_backup(self):
+        """Two windows opened one module in the same second. Both wrote the same backup, and the second one was told that the file is in use"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
+        (module := folder / "yard_agent.mod").write_bytes(b"whole")
+        copy, busy = shutil.copy2, [PermissionError(13, "in use")] * 3
+        with mock.patch.object(copies.shutil, "copy2", side_effect=lambda *given: (_ for _ in ()).throw(busy.pop()) if busy else copy(*given)), mock.patch.object(copies.time, "sleep"):
+            kept = copies.back_up(module, folder / "backups")
+        self.assertEqual((kept.read_bytes(), busy, [one.name for one in (folder / "backups").iterdir()]), (b"whole", [], [kept.name]))
+        with mock.patch.object(copies.os, "replace", side_effect=PermissionError(13, "in use")), mock.patch.object(copies.time, "sleep"), self.assertRaises(PermissionError):  # it isn't tried for ever
+            copies.back_up(module, folder / "backups")
+        self.assertEqual([one.suffix for one in (folder / "backups").iterdir()], [".mod"])  # no half of a copy stays behind
+        many = [threading.Thread(target=copies.back_up, args=(module, folder / "backups")) for _ in range(12)]
+        with mock.patch.object(threading, "excepthook") as wrong:
+            for one in many:
+                one.start()
+            for one in many:
+                one.join()
+        self.assertEqual(wrong.call_args_list, [])
 
     def test_a_lock_goes_with_the_program_that_held_it(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()

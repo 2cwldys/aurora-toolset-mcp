@@ -48,7 +48,7 @@ CAUSES = [
           "Run that test alone a few times. Red now and then: a wait of a fixed time, or an event that a browser doesn't always send. Mend the page first, a finger or a slow computer meets the same.",
           'AssertionError: 1 != 0 : Error: never: [...document.querySelectorAll(".tag.own")].some((one) => one.n === 7)'),
     Cause(r"nothing came for \d+ s|The page crashed|The browser ended by itself|The browser didn't start", "A browser without a window never answered, or crashed, and the second one that was tried as well.",
-          "The words before it say what was waited for, and in the brackets stand the browser and what it said last. Was it the same place twice? Then that is what this browser can't do any more: try it in the same version.",
+          "The words before it say what was waited for, and in the brackets stand the browser and what it said last. Was it the same place twice? Then that is what this browser can't do any more: try it in the same version. If it was all of it together, the computer had too much else to do: give the file more parts, harness.PARTS.",
           "Input.dispatchTouchEvent {\"type\":\"touchStart\"}: nothing came for 45 s (Edg/159.0.4402.78: DevTools listening on ws://127.0.0.1:5/)"),
     Cause(r"is run by nobody", "A test file lies where nobody looks for one.", "Put it beside the other tests: aurora_mcp, a library's own folder, local_agent, tools, toolset, window or workflow_harness.",
           "tools/lamps/test_oil.py is run by nobody: all_tests.py finds what lies in FOLDER/test_x.py, and below such a folder"),

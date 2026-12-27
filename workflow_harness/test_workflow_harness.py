@@ -125,7 +125,7 @@ class Here(unittest.TestCase):
             self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
             self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
             self.assertIn("utf-8 \u2192", told)
-        for part, red in (("1/2", ""), ("2/2", "window/test_window.py, aurora_mcp/libraries/lamps/test_lamps.py")):  # two computers on GitHub share the same eight: one has more of the long ones
+        for part, red in (("1/2", ""), ("2/2", "aurora_mcp/libraries/lamps/test_lamps.py, window/test_window.py")):  # two computers on GitHub share the same eight: one has more of the long ones
             said = []
             with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}):
                 self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), int(bool(red)))
@@ -139,7 +139,7 @@ class Here(unittest.TestCase):
     def test_the_computers_that_share_the_tests_do_all_of_them(self):
         """Each test on one of them, the long ones spread, and none of the shares forgotten in the workflow"""
         every = all_tests.parts(HERE.parent, github=True)
-        for many in (2, 4):
+        for many in (2, 6):
             shares = [all_tests.portion(every, f"{n + 1}/{many}") for n in range(many)]
             self.assertEqual(sorted(one.name for some in shares for one in some), sorted(one.name for one in every))
             long = [sum(map(all_tests.seconds, some)) for some in shares]
@@ -157,12 +157,24 @@ class Here(unittest.TestCase):
             self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
             self.assertIn("--part ${{ matrix.part }}", body)
 
+    def test_a_long_file_is_shared_by_computers_of_its_own(self):
+        """The toolset's window got 18 more tests in a real browser, and the one computer that ran them was cut off after ten minutes, with nothing red to read"""
+        text = (HERE.parent / ".github/workflows/previewer.yml").read_text("utf-8")
+        parts = re.findall(r'"(\d+/\d+)"', re.search(r"(?m)^        part: \[(.+?)\]", text)[1])
+        file = re.search(r"all_tests\.py --part \$\{\{ matrix\.part \}\} (\S+)", text)[1]
+        self.assertEqual(parts, [name.split()[-1] for name, _ in harness.in_parts(HERE.parent, file)])
+        with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            self.assertEqual({all_tests.main(["--part", part, file]) for part in parts}, {0})
+        self.assertEqual(sorted(name for call in run.call_args_list for name in call.args[0][4:]), sorted(harness.tests_in(HERE.parent, file)))
+        with self.assertRaises(SystemExit):
+            all_tests.main(["--part", "9/3", file])
+
     def test_it_is_said_when_one_of_these_computers_gets_much_more_to_do(self):
         """The list of times was a day old, and one of three got 1845 seconds of work while the others had 1034 and 1360. GitHub cut it off, and no test had failed"""
         every = all_tests.parts(HERE.parent, github=True)
         took = {one.name: all_tests.seconds(one) for one in every}
         self.assertEqual(all_tests.uneven(took), [])
-        slow = all_tests.portion(every, "2/4")[-9:]  # files that nobody named, and each of them takes long now
+        slow = all_tests.portion(every, "2/6")[-9:]  # files that nobody named, and each of them takes long now
         said = all_tests.uneven(took | {one.name: 200 for one in slow})
         self.assertIn("one of them may be cut off", said[0])
         for one in slow:
@@ -174,6 +186,15 @@ class Here(unittest.TestCase):
         self.write("t.py", "raise SystemExit\nclass A:\n    def test_x(self): pass\n    def help(self): pass\nclass B:\n    def test_y(self): pass\n")
         self.assertEqual(harness.tests_in(self.dir, "t.py"), ["A.test_x", "B.test_y"])
 
+    def test_the_line_that_says_what_was_wrong_is_never_left_out(self):
+        """GitHub told in its middle that the browser never answered. The harness left the middle out and said that the cause isn't known"""
+        text = "\n".join(["FAIL: test_x (A.test_x)", "-" * 70, "Traceback (most recent call last):", *["  File x"] * 5, "AssertionError: 1 != 0 : All of it together: nothing came for 130 s (Edg/159", *["  a thread"] * 60, "Ran 1 test in 3 s"])
+        said = harness.told("windows", text)
+        self.assertIn("nothing came for 130 s", said)
+        self.assertIn("never answered", said.splitlines()[-1])
+        self.assertLess(len(said.splitlines()), 30)
+        self.assertEqual(harness.first_of("FAIL: test_x\nshort\nAssertionError: 1"), "FAIL: test_x\nshort\nAssertionError: 1")
+
     def test_checks_run_side_by_side_and_the_red_ones_come_back(self):
         one = lambda name, code: harness.Check(name, [sys.executable, "-c", code], self.dir)
         said = []
@@ -184,6 +205,20 @@ class Here(unittest.TestCase):
         self.assertIn("oh", texts["bad"])
         self.assertIn("longer than it may", causes.explained(texts["slow"]))
         self.assertEqual(sorted(line.split()[0] for line in said), ["RED", "RED", "green"])
+
+    def test_one_browser_at_a_time_draws_on_a_computer_of_github(self):
+        """Three of them drew rooms side by side without a graphics card. What takes two minutes took eleven, or never came"""
+        (log := self.dir / "log.txt").write_text("")
+        code = "import sys, time; f = open('log.txt', 'a'); f.write(sys.argv[1] + ' begins\\n'); f.flush(); time.sleep(0.3); f.write(sys.argv[1] + ' ends\\n')"
+        every = [harness.Check(name, [sys.executable, "-c", code, name], self.dir, draws=name.startswith("page")) for name in ("plain", "page_a", "page_b", "page_c")]
+        self.assertEqual(harness.run_all(every, 4, lambda line: None, browsers=1), [])
+        drawn = [line for line in log.read_text().splitlines() if line.startswith("page")]
+        self.assertEqual([line.split()[1] for line in drawn], ["begins", "ends"] * 3)
+        every = all_tests.parts(HERE.parent, github=True)
+        draws = [one.name for one in every if one.draws]
+        self.assertLessEqual({"test_by_hand 1/3", "test_by_hand 2/3", "test_by_hand 3/3", "aurora_mcp/test_page.py"}, {*draws})
+        shares = [sum(one.draws for one in all_tests.portion(every, f"{n}/6")) for n in range(1, 7)]
+        self.assertLessEqual(max(shares) - min(shares), 1, draws)
 
     def test_as_soon_as_a_game_runs_the_rest_goes_slowly(self):
         """Half of the processor is for a check that somebody waits for, and not for one beside a game that began meanwhile"""
@@ -254,6 +289,12 @@ class Here(unittest.TestCase):
             return harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", f"A.{test}"], capture_output=True, creationflags=harness.NO_WINDOW).returncode
         self.assertEqual([run(system, test) for system in ("windows", "plain") for test in ("test_picture", "test_own")], [0, 0, 1, 0])
         self.assertEqual(run("plain", "test_windows"), 1)
+        self.write("aurora_mcp/other.py", "import sys\nassert sys.argv[1:] == ['a b'], sys.argv\nimport PIL\n")
+        self.write("aurora_mcp/test_x.py", "import pathlib, subprocess, sys, unittest\nHERE = str(pathlib.Path(__file__).parent)\nstart = lambda *args: subprocess.run([sys.executable, *args], capture_output=True, text=True, creationflags="
+                   f"{harness.NO_WINDOW})\nclass A(unittest.TestCase):\n    def test_file(self): self.assertEqual(start('-X', 'utf8', HERE + '/other.py', 'a b').returncode, 0)\n    def test_code(self): self.assertEqual(start('-c', 'import PIL').returncode, 0)\n"
+                   "    def test_asks(self):\n        if start('-c', 'import PIL').returncode: self.skipTest('needs our packages')\n        print('asked')\n"
+                   "    def test_wrong(self):\n        if start('-c', 'import PIL').returncode: self.skipTest('needs our packages')\n        self.fail('no')\nunittest.main()\n")
+        self.assertEqual([run(system, test) for system in ("windows", "plain") for test in ("test_file", "test_code", "test_asks", "test_wrong")], [0, 0, 0, 1, 1, 1, 0, 1], "a Python that a test starts has none either, and what is left out for that is asked with them")
         some = [one for one in harness.checks(harness.ROOT) if "plain" in one.command]
         self.assertEqual([(one.command[-1], one.jobs) for one in some], [("workflow_harness/test_docs.py", ("docs",))])
 

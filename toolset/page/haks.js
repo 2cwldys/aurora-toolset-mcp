@@ -1,13 +1,13 @@
 // The haks of the module: which it has, which of them wins, and what else lies in the game's hak folder. Nothing is written before "Take these"
-import { element, read } from './small.js';
+import { element, notice, read } from './small.js';
 import { show } from './handover.js';
 
 const MOST = 120; // rows of the folder that are shown at once. The search finds the others
 
 const megabytes = (size) => (size === null ? '' : size < 0.1 ? 'less than 0.1 MB' : `${size < 10 ? size : Math.round(size)} MB`);
 
-/** does(tool, given, hand): one step in the module -> whether it was done */
-export async function haks(does) {
+/** does(tool, given, hand): one step in the module -> whether it was done. tables: what looks into a hak and shows the tables of the game */
+export async function haks(does, tables) {
   const { rows, others, folder, tlk, tlks } = await read('choices', 'haks');
   const known = new Map([...rows.map((row) => [row[0], row]), ...others.map(([name, size]) => [name, [name, size, '', []]])]);
   let mine = rows.map(([name]) => name);
@@ -20,6 +20,7 @@ export async function haks(does) {
   label.append(words);
 
   const small = (sign, title, run, off = false) => { const one = element('button', sign, { type: 'button', title, disabled: off }); one.setAttribute('aria-label', title); one.addEventListener('click', run); return one; };
+  const into = (run) => { document.getElementById('ask').close(); run().catch((err) => notice(err.message, { bad: true, long: 12000 })); };
   const move = (n, by) => { [mine[n], mine[n + by]] = [mine[n + by], mine[n]]; draw(); };
   const row = (name, said, ...buttons) => {
     const one = element('div'), about = element('p');
@@ -31,7 +32,7 @@ export async function haks(does) {
   function draw() {
     list.replaceChildren(...mine.map((name, n) => {
       const [, size, said, areas] = known.get(name), needed = areas.length ? `. ${areas.slice(0, 3).join(', ')}${areas.length > 3 ? ' and others' : ''} ${areas.length > 1 ? 'stand' : 'stands'} on its ground` : '';
-      return row(name, [megabytes(size), said].filter(Boolean).join(' \u00b7 ') + needed, small('\u2191', `${name} further up: it wins over those below it`, () => move(n, -1), !n), small('\u2193', `${name} further down`, () => move(n, 1), n === mine.length - 1),
+      return row(name, [megabytes(size), said].filter(Boolean).join(' \u00b7 ') + needed, small('Look', `What lies in ${name}`, () => into(() => tables.look(name)), size === null), small('\u2191', `${name} further up: it wins over those below it`, () => move(n, -1), !n), small('\u2193', `${name} further down`, () => move(n, 1), n === mine.length - 1),
         small('\u00d7', needed ? `${name} can't go while an area stands on its ground` : `Without ${name}`, () => { mine = mine.filter((one) => one !== name); draw(); }, Boolean(needed)));
     }), ...(mine.length ? [] : [element('p', 'None yet. This module only uses what the game has.', { className: 'note' })]));
     const asked = find.value.trim().toLowerCase(), those = [...known.keys()].filter((name) => !mine.includes(name) && name.toLowerCase().includes(asked));
@@ -47,5 +48,5 @@ export async function haks(does) {
     if (Object.keys(values).length) does('set_properties', { what: 'module', values }, `Haks: ${mine.join(', ') || 'none'}`);
   };
   show('Haks of this module', [element('p', 'A hak brings new looks, creatures, things, sounds or whole tilesets. If two have the same file, the upper one wins.', { className: 'word' }), list, label,
-    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it.`, { className: 'note' })], [['Cancel', null], ['Take these', take, true]]);
+    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it.`, { className: 'note' })], [['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Cancel', null], ['Take these', take, true]]);
 }

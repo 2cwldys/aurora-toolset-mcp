@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 471 | 2026-12-27 | [Find every button by a word, and cut and paste](0471-find-every-button-by-a-word-and-cut-and-paste.md) |
+| 470 | 2026-12-27 | [The tables of the game in our toolset, and a look into every hak](0470-the-tables-of-the-game-in-our-toolset-and-a-look-i.md) |
+| 469 | 2026-12-27 | [Fold a long talk, find in a script, compile all scripts at once](0469-fold-a-long-talk-find-in-a-script-compile-all-scri.md) |
 | 468 | 2026-12-27 | [Keep a camp as a set, and place it again anywhere](0468-keep-a-camp-as-a-set-and-place-it-again-anywhere.md) |
 | 467 | 2026-12-27 | [Hear a voice, a sound or music before you take it](0467-hear-a-voice-a-sound-or-music-before-you-take-it.md) |
 | 466 | 2026-12-27 | [A File menu: another name, an earlier state, and .erf files in and out](0466-a-file-menu-another-name-an-earlier-state-and-erf.md) |

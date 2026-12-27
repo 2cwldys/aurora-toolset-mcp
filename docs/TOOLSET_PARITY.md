@@ -16,25 +16,25 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 69 %.** 166 of 266 things, 37 partly, 63 not yet. Of what the Aurora toolset has it is 75 %, and of what Moonglow has 70 %.
+**By hand: 72 %.** 174 of 266 things, 37 partly, 55 not yet. Of what the Aurora toolset has it is 78 %, and of what Moonglow has 73 %.
 
-**By an agent: 89 %.** 194 of 233 things, 28 partly, 11 not yet.
+**By an agent: 89 %.** 195 of 233 things, 27 partly, 11 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 66 % | 85 % |
-| What stands in an area | 35 | 75 % | 92 % |
+| What stands in an area | 35 | 78 % | 92 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
-| Conversations | 18 | 69 % | 92 % |
-| Scripts | 16 | 50 % | 87 % |
-| Journal, factions and plots | 9 | 66 % | 83 % |
-| Haks, tables and other content | 12 | 8 % | 83 % |
+| Conversations | 18 | 75 % | 92 % |
+| Scripts | 16 | 62 % | 91 % |
+| Journal, factions and plots | 9 | 72 % | 83 % |
+| Haks, tables and other content | 12 | 29 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
-| The window itself | 8 | 56 % | 100 % |
+| The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -103,13 +103,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
-| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
-| Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
+| Turn a door around | right click > Reverse Door | Reverse Door | yes | yes | `hands.js: around`, `set_properties` |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | yes | yes | `many.js: asSet`, `store` |
 | Snap to a grid or an angle | - | Placing | yes | - | `hands.js: snapped` |
 | Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
@@ -271,9 +271,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
-| Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | not yet | - | |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
 | Add, change and take away lines | Add, Delete, Text | the tree | yes | yes | `talk.js: ask`, `set_properties`, `write_conversation` |
 | Copy, cut and paste lines | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | `talk.js: paste`, `set_properties` |
@@ -291,15 +291,15 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
-| Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
 | Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
+| Find and replace | Find, Search Again, F3, Replace | Find, Replace | yes | yes | `script.js: replaceAll`, `read_script`, `change_script` |
 | Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
 | Find in all scripts | Find in Files | Find In Files | yes | yes | `everywhere.js: look`, `look_up` |
 | Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | yes | yes | `newarea.js: newScript`, `script.js: write`, `make_script`, `change_script` |
@@ -313,8 +313,8 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `set_properties` |
-| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | not yet | partly | `set_properties` makes one |
 | A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
+| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | partly | partly | a new one: `newarea.js: newFaction`, `set_properties` |
 | A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `newarea.js: newQuest`, `acts.js: away`, `set_properties` |
 | All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |
@@ -326,18 +326,18 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | not yet | yes | `look_in_hak`, `make_hak` |
-| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | not yet | yes | `check_haks`, `look_in_hak` |
 | All files, and where each is from | - | Tools > Resource Browser | not yet | partly | `look_in_hak`, `find_textures` |
-| Read and change a table (.2da) | - | Tools > 2DA File | not yet | yes | `read_2da`, `change_2da` |
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
 | Changed haks count without opening the module anew | - | Reload Resources | not yet | yes | `show_in_game` |
 | Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
+| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
 | Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
+| Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |
 
 ## Check, build and play
 
@@ -362,10 +362,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
-| A list of all commands | - | Command Palette | not yet | - | |
 | Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| A list of all commands | - | Command Palette | yes | - | Ctrl+K: `commands.js: commands` |
 | Make panels wider | drag | drag | yes | - | `sides.js: sides` |
 | Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |
 | Larger letters | - | Interface Size | yes | - | Ctrl and + of the browser |
