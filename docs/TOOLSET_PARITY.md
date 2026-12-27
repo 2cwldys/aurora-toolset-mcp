@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet and several things in one window.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 61 %.** 145 of 266 things, 37 partly, 84 not yet. Of what the Aurora toolset has it is 69 %, and of what Moonglow has 62 %.
+**By hand: 61 %.** 146 of 266 things, 36 partly, 84 not yet. Of what the Aurora toolset has it is 69 %, and of what Moonglow has 62 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -26,7 +26,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
 | What stands in an area | 35 | 64 % | 91 % |
-| The ground | 17 | 64 % | 73 % |
+| The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 88 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
@@ -143,7 +143,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
 | Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
-| Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
+| Where players begin | palette > Paint Start Location | Start Location | yes | yes | `hands.js: begin`, `set_properties` |
 | Copy an area | right click > Create Copy | right click | yes | yes | `acts.js: copy`, `set_properties` |
 | Take an area away | right click > Delete | right click | yes | yes | `acts.js: away`, `set_properties` |
 | Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | yes | yes | `ground.js: Ground`, `hands.js: brush`, `shape_terrain` |

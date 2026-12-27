@@ -1,6 +1,7 @@
 """Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
 on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -483,9 +484,9 @@ class ByHand(unittest.TestCase):
         """Whoever opens the window for the first time sees at once that they can build with it (the owner didn't, 2026-12-27)"""
         saw, _ = self.seen("with_kit.mjs")
         self.assertEqual(saw["errors"], [])
-        self.assertEqual(saw["buttons"], ["Choose", "Ground", "Buildings", "Creatures", "Placeables", "Doors", "Items", "Shops", "Waypoints", "Sounds", "Triggers", "Encounters", "New area", "Haks"])
+        self.assertEqual(saw["buttons"], ["Choose", "Ground", "Buildings", "Creatures", "Placeables", "Doors", "Items", "Shops", "Waypoints", "Sounds", "Triggers", "Encounters", "Start", "New area", "Haks"])
         self.assertEqual((saw["cut"], saw["begins"]), ([], ["Choose"]))  # each is wholly in the picture, and nothing is in the hand
-        for name in saw["buttons"][1:-2]:
+        for name in saw["buttons"][1:-3]:
             with self.subTest(name):
                 self.assertEqual((saw["opened"][name]["pressed"], saw["opened"][name]["search"]), ([name], f"Search {name.lower()} (/)"))
                 if name in ("Shops", "Waypoints"):  # the small game has none
@@ -494,6 +495,13 @@ class ByHand(unittest.TestCase):
                     self.assertGreater(saw["opened"][name]["rows"], 0)
         self.assertEqual((saw["chest"], saw["placed"]), (1, "Undo: plc_chest1 put there (Ctrl+Z)"))
         self.assertEqual((saw["painted"][:6], saw["free"], saw["all"]), ("Undo: ", "", 10))
+        with self.subTest("where players begin is put somewhere, dragged and turned"):
+            _, put, moved, turned = saw["starts"]
+            self.assertEqual((put[0], moved[0], turned[0], saw["start"], saw["bad"]), ("hall", "hall", "hall", ["Turn left", "Turn right"], ""))
+            self.assertGreater(abs(moved[1] - put[1]) + abs(moved[2] - put[2]), 1)
+            self.assertEqual((moved[4:], turned[1:3]), (put[4:], moved[1:3]))  # it looks where it looked, and stands where it stood
+            looks = [math.degrees(math.atan2(-one[4], one[5])) for one in (moved, turned)]
+            self.assertAlmostEqual((looks[1] - looks[0]) % 360, 15, delta=1)
 
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""

@@ -34,7 +34,7 @@ const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), 
 const script = new Script($('read'), { does: (...step) => does(...step) });
 Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
 /** The row at the left that a key belongs to: a line has none of its own */
-const rowOf = (key) => (key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
+const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
   const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
@@ -74,7 +74,7 @@ const nameOf = (key) => { const { title, tag } = tree.way(key).at(-1) ?? {}; ret
 let called = []; // what they were called when they were chosen: by a change of somebody else a number can be that of another one
 
 function showFields(key) {
-  if (!(middle?.many.length > 1)) return fields.show(key, nodeOf(key));
+  if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
   fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong));
   return Promise.resolve();
 }
@@ -133,6 +133,7 @@ async function known() {
   document.title = `${module.title || module.name} - Toolset`;
   $('module').replaceChildren(element('b', module.title || module.name), ` ${module.file}`);
   state(module);
+  middle?.start(module.start);
 }
 
 /** After a change: the tree, the picture and the settings show what is in the module now. Until all three do, it stands above that something is at work */
@@ -365,6 +366,7 @@ async function enter(at = '') {
     hands.buttons();
   }
   middle.clear();
+  middle.start(module.start);
   tree.show(module);
   const start = module.areas.find(({ code }) => code === module.start?.[0]) ?? module.areas[0];
   if (start) tree.open.add(`area:${start.code}`);
@@ -402,7 +404,8 @@ setInterval(() => look().catch(() => {}), 5000);
 kit($('kit'), (kind) => {
   preview.front(false);
   hands?.free();
-  if (kind) placing(kind).catch(wrong);
+  if (kind === 'start') into().then(() => hands.take({ key: 'put:start', kind, title: 'Players begin', things: [] })).catch(wrong);
+  else if (kind) placing(kind).catch(wrong);
 }, [['area', 'New area', 'A new place in this module (Ctrl+Alt+A)', () => another().catch(wrong)],
   ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) during('Looking into your hak folder', haks(more)).catch(wrong); }]]);
 /** Other haks: other palettes, other ground, other looks */

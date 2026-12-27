@@ -10,7 +10,7 @@ const PUTS = ['creature', 'placeable', 'door', 'item', 'waypoint', 'merchant', '
 const KIT = [['', 'Choose', 'Choose, move and turn what stands there (Esc)'], ['ground', 'Ground', 'Water, trees, hills, roads, walls: paint them with the mouse'], ['building', 'Buildings', 'Houses, bridges, mills and other pieces of several tiles'],
   ['creature', 'Creatures', 'People, animals and monsters'], ['placeable', 'Placeables', 'Furniture, chests, trees, lights and all other things'], ['door', 'Doors', 'They go into the nearest doorway'], ['item', 'Items', 'Weapons, armor, potions and more, to lie on the ground'],
   ['merchant', 'Shops', 'Merchants: what a shop sells'], ['waypoint', 'Waypoints', 'Spots that scripts, walks and doors use'], ['sound', 'Sounds', 'What one hears there'], ['trigger', 'Triggers', 'A piece of ground where something happens: draw its corners'],
-  ['encounter', 'Encounters', 'Monsters that appear when somebody comes: draw its corners']];
+  ['encounter', 'Encounters', 'Monsters that appear when somebody comes: draw its corners'], ['start', 'Start', 'Where players begin when they enter this module']];
 
 /** pick(kind): one of these buttons was clicked. more: [[sign, words, title, what it does]] for the right end, which has nothing to do with the mouse */
 export function kit(place, pick, more = []) {

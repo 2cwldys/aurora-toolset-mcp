@@ -18,8 +18,8 @@ export function counted(keys) {
 
 /** The key that a click with Shift or Ctrl adds, or takes out again. those: what is chosen by now */
 export function toggled(those, key) {
-  if (!key.startsWith('thing:')) return those;
-  const here = those.filter((one) => one.split('/')[0] === key.split('/')[0]); // what stands in another area can't be moved together with it
+  if (!key.startsWith('thing:') || kindOf(key) === 'start') return those; // there is only one beginning
+  const here = those.filter((one) => kindOf(one) !== 'start' && one.split('/')[0] === key.split('/')[0]); // what stands in another area can't be moved together with it
   return here.includes(key) ? here.filter((one) => one !== key) : [...here, key];
 }
 
@@ -75,7 +75,7 @@ export class Many {
       const [across, down] = [left + ((x + 1) / 2) * width, top + ((1 - y) / 2) * height];
       return z < 1 && across >= at.left && across <= at.right && down >= at.top && down <= at.bottom;
     };
-    return [...middle.things.filter((one) => inside(new THREE.Box3().setFromObject(middle.world.models[one.at].root).getCenter(new THREE.Vector3()))), ...middle.signs.filter((one) => inside(one.at))].map(({ key }) => key);
+    return [...middle.things.filter((one) => inside(new THREE.Box3().setFromObject(middle.world.models[one.at].root).getCenter(new THREE.Vector3()))), ...middle.signs.filter((one) => inside(one.at))].map(({ key }) => key).filter((key) => kindOf(key) !== 'start');
   }
 
   // ---- together ----------------------------------------------------------------------------

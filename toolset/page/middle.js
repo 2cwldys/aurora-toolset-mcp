@@ -92,7 +92,8 @@ export class Middle {
   /** Signs for what has no model, and lines around what is a piece of ground */
   draw() {
     this.lines.clear();
-    this.signs = this.marks.map((mark) => {
+    const [where, x, y, z = 0] = this.begins ?? [];
+    this.signs = [...this.marks, ...(where && where === this.area ? [{ kind: 'start', n: 0, name: 'here', at: [x, y, z] }] : [])].map((mark) => {
       const key = `thing:${this.area}/${mark.kind}/${mark.n}`;
       if (mark.round) {
         const corners = mark.round.map(([x, y, z]) => spot(x, y, z + 0.06));
@@ -265,6 +266,13 @@ export class Middle {
     this.light = name;
     this.world.lit(name);
     for (const button of document.querySelectorAll('#tools [data-light]')) button.setAttribute('aria-pressed', button.dataset.light === name);
+  }
+
+  /** Where players begin: [area, x, y, z, east, north] -> it is drawn, if that is here */
+  start(begins) {
+    const same = JSON.stringify(begins) === JSON.stringify(this.begins);
+    this.begins = begins;
+    if (!same && this.area && this.about) { this.draw(); this.choose(this.picked); }
   }
 
   /** What an engine's tool calls the thing with this key: "hall > placeable/3" */

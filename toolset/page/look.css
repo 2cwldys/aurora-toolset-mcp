@@ -377,14 +377,14 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 .many b { font-weight: 500; overflow-wrap: anywhere; }
 .many span { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--soft); }
 .many button:last-child { width: 32px; font-size: 16px; color: var(--soft); }
-#does[data-kind=many] [data-does=anew] { display: none; }
+#does[data-kind=many] [data-does=anew], #does[data-kind=start] :is([data-does=copy], [data-does=away]) { display: none; }
 
 /* ---- what one can put into the area ---- */
 #kit { grid-column: 1 / -1; display: flex; gap: 2px; padding: 4px 10px; overflow-x: auto; scrollbar-width: thin; background: var(--deep); border-bottom: 1px solid var(--line); }
 #kit button { flex: none; min-width: 66px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px 3px; font-size: 12px; line-height: 1.2; color: var(--soft); }
 #kit svg { width: 23px; height: 23px; }
 #kit button:hover { color: var(--ink); }
-#kit button[aria-pressed=true], :root:not([data-held]) #kit:not(:has([aria-pressed=true])) [data-kit=''] { background: var(--press); color: var(--light); }
+#kit button[aria-pressed=true], [data-held='put:start'] [data-kit=start], :root:not([data-held]) #kit:not(:has([aria-pressed=true])) [data-kit=''] { background: var(--press); color: var(--light); }
 #kit button[aria-pressed=true] svg { stroke: var(--gold); }
 #kit i { flex: none; width: 1px; margin: 6px 7px; background: var(--edge); }
 #kit i.far { margin-left: auto; }

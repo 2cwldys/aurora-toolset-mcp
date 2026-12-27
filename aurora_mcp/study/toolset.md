@@ -22,6 +22,7 @@ Here you say nothing, you click. This is what is there today:
 | Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
+| Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
 | Use a hak | *Haks* at the right end of the bar |
 | Lay a trigger or an encounter | *Triggers* or *Encounters* in the bar, then a click for each corner |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
@@ -72,7 +73,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 ## The bar at the top
 
 <div align="center">
-<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, and at the right end New area and Haks. Below it the tree of the module, a hall in the middle and its settings at the right." width="100%">
+<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, Start, and at the right end New area and Haks. Below it the tree of the module, a hall in the middle and its settings at the right." width="100%">
 </div>
 
 Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.

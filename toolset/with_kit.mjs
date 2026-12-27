@@ -13,7 +13,7 @@ drive(async ({ call, run, shot }) => {
   out.begins = await lit();
   await shot('with_kit_1');
   const open = async (name) => { await run(`[...document.querySelectorAll('#kit button')].find((one) => one.innerText === '${name}').click()`); await until(`document.querySelector('#kit [aria-pressed=true]')?.innerText === '${name}' && !$('palette').hidden`); await calm(); };
-  for (const name of out.buttons.slice(1, -2)) {
+  for (const name of out.buttons.slice(1, -3)) {
     await open(name);
     out.opened[name] = { pressed: await lit(), rows: await run("return document.querySelectorAll('#palette .row').length"), none: await run("return document.querySelector('#palette .none')?.innerText ?? ''"), search: await run("return $('search').placeholder") };
   }
@@ -34,6 +34,27 @@ drive(async ({ call, run, shot }) => {
   out.painted = await run("return $('undo').title");
   await run("document.querySelector('#kit [data-kit=\"\"]').click()");
   out.free = await run("return document.documentElement.dataset.held ?? ''");
+  const begins = () => run("return import('./page/small.js').then(({ read }) => read('module')).then(({ start }) => start)");
+  out.starts = [await begins()];
+  await run("document.querySelector('#kit [data-kit=start]').click()");
+  await until("document.documentElement.dataset.inhand === 'put:start'");
+  await worked(() => click(at(0.4, 0.6)));
+  out.starts.push(await begins());
+  const flag = () => run("const { left, top, width, height } = document.querySelector('#signs [title^=\"Players begin\"]').getBoundingClientRect(); return [left + width / 2, top + height / 2].map(Math.round)");
+  const from = await flag();
+  await click(from);
+  await until("document.querySelector('#does').dataset.kind === 'start'");
+  await calm();
+  out.start = await run("return [...$('does').children].filter((one) => one.checkVisibility()).map((one) => one.innerText)");
+  await shot('with_kit_3');
+  await mouse('mouseMoved', from);
+  await mouse('mousePressed', from);
+  for (let n = 1; n <= 6; n += 1) await mouse('mouseMoved', [from[0] + n * 8, from[1] - n * 2], { buttons: 1, button: 'left' });
+  await worked(() => mouse('mouseReleased', [from[0] + 48, from[1] - 12]));
+  out.starts.push(await begins());
+  await worked(() => press(','));
+  out.starts.push(await begins());
+  out.bad = await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''");
   await run("document.querySelector('[data-side=palette]').click()");
   await calm();
   out.all = await run("return document.querySelectorAll('#palette .row:not([style*=\"--deep-in: 1\"], [style*=\"--deep-in: 2\"])').length");
