@@ -1,10 +1,13 @@
-"""Searches the original game's scripts and tables, and Finaldeath's utility scripts, if their submodules are there. Only reads.
+"""Searches the original game's scripts and tables, those of its campaigns, and Finaldeath's utility scripts, if their submodules are there. The game's own scripts and tables are read from the installed
+game, if they aren't. Only reads.
 
 The game's files belong to its makers and are only for looking things up. Nothing here copies them into a module.
 """
+import functools
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import tilebook
 from shelf import Hook, Place
 
 HOME = Path(__file__).resolve().parent.parent / "submodules"
@@ -31,12 +34,29 @@ def files(where):
     return folder, found
 
 
+def plain(data):
+    return data.decode("cp1252", "replace").replace("\r\n", "\n")
+
+
 def read(path):
-    return path.read_bytes().decode("cp1252", "replace").replace("\r\n", "\n")
+    return plain(path.read_bytes())
 
 
 def named(path, folder):
     return path.relative_to(folder).with_suffix("" if path.suffix.lower() == ".nss" else path.suffix).as_posix()
+
+
+def sources(where):
+    """[(how a file is called, what gives its bytes)], and how many may be read at once. The game's own scripts and tables lie in the game, too, for whoever doesn't have the optional files"""
+    try:
+        folder, found = files(where)
+    except ValueError:
+        there = tilebook.shipped() if where in ("game", "tables") else {}
+        if not there:
+            raise
+        kind = PLACES[where].kind
+        return [(name.removesuffix(".nss"), functools.partial(there.__getitem__, name)) for name in sorted(there) if name.lower().endswith(kind)], 1
+    return [(named(path, folder), path.read_bytes) for path in found], 8
 
 
 def search(text, where="game", most=60):
@@ -44,23 +64,24 @@ def search(text, where="game", most=60):
     wanted = text.strip().lower()
     if len(wanted) < 3:
         raise ValueError("Search for at least 3 characters")
-    folder, found = files(where)
+    found, at_once = sources(where)
     if where == "tables" and wanted.endswith(".2da"):
-        tables = [p for p in found if p.name.lower() == wanted]
+        tables = [one for one in found if one[0].rpartition("/")[2].lower() == wanted]
         if not tables:
             raise ValueError(f"There is no table {text}")
-        return [f"{named(p, folder)}\n{read(p).rstrip()}" for p in tables]
+        return [f"{name}\n{plain(raw()).rstrip()}" for name, raw in tables]
 
-    def hits(path):
-        if wanted.encode("cp1252", "replace") not in path.read_bytes().lower():
+    def hits(one):
+        name, data = one[0], one[1]()
+        if wanted.encode("cp1252", "replace") not in data.lower():
             return []
-        lines = read(path).split("\n")
+        lines = plain(data).split("\n")
         rows = [(n, line) for n, line in enumerate(lines, 1) if wanted in line.lower()]
         if where != "tables":
-            return [f"{named(path, folder)}:{n}  {line.strip()[:200]}" for n, line in rows]
+            return [f"{name}:{n}  {line.strip()[:200]}" for n, line in rows]
         columns = next((line for line in lines[1:] if line.strip() and not line.upper().startswith("DEFAULT")), "")
-        return [f"{named(path, folder)}  {' '.join(columns.split())}", *(f"    {' '.join(line.split())}" for _, line in rows if line != columns)]
-    with ThreadPoolExecutor(8) as pool:
+        return [f"{name}  {' '.join(columns.split())}", *(f"    {' '.join(line.split())}" for _, line in rows if line != columns)]
+    with ThreadPoolExecutor(at_once) as pool:
         per_file = [h for h in pool.map(hits, found) if h]
     # The files with the most matches would hide the others: a few lines from each first
     few = max(3, most // max(1, len(per_file)))

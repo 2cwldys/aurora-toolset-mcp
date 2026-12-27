@@ -2631,9 +2631,17 @@ class Tests(WithToolset):
 
     def test_the_original_game_can_be_searched(self):
         import reference
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(reference.tilebook, "shipped", dict):
             with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
                 reference.search("GetLastKiller")
+            # without those files the installed game itself is searched
+            game = {"nw_door.nss": b"void main()\r\n{\r\n    ActionOpenDoor(oDoor);\r\n}", "doors.2da": b"2DA V2.0\n\n   LABEL SOUND\n0  Oak  1\n", "nw_door.ncs": b"ActionOpenDoor"}
+            with mock.patch.object(reference.tilebook, "shipped", lambda: game):
+                self.assertEqual(reference.search("actionopendoor"), ["nw_door:3  ActionOpenDoor(oDoor);"])
+                self.assertEqual(reference.search("oak", "tables"), ["doors.2da  LABEL SOUND", "    0 Oak 1"])
+                self.assertEqual(reference.search("doors.2da", "tables"), ["doors.2da\n2DA V2.0\n\n   LABEL SOUND\n0  Oak  1"])
+                with self.assertRaisesRegex(ValueError, "submodule update"):  # the campaigns are nowhere else
+                    reference.search("actionopendoor", "campaigns")
             self.assertIsNone(reference.script("notice"))
             for name, text in {"NWNEEGameData/nwscript/game/nw_flee.nss": "void main()\r\n{\r\n    ActionMoveAwayFromObject(oPC);\r\n}",
                                "NWNEEGameData/nwscript/module/One/notice.nss": "// one", "NWNEEGameData/nwscript/module/Two/notice.nss": "// two",
