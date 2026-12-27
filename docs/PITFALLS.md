@@ -2288,6 +2288,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"There are no backups of … yet", though the module had been changed.** The first copy of a module wasn't kept as a state of its own, so nobody could go back to how all began, only to what came
+  after the first minutes. It is kept now. For a module that was opened before this: the user's own file, without _agent in its name, is still how it began.
 - **A thing stands 20 cm beside the spot that was asked for.** Where four tiles meet, Aurora's mouse finds no ground now and then, so things are put a hand's breadth beside it. A plan that writes the
   files did the same, though a file has no mouse, and nothing stood on a grid of 5 m. A detour for a window belongs only to the way through that window: `Plan.put_down` takes the spot itself.
 - **"Set and saved: Cleave", and nobody had it** (`rehearsal.py` `edit`): of a person who stands in an area the short way kept only what one sees, and took a feat, their strength, their side and their

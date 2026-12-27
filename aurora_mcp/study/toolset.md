@@ -78,6 +78,20 @@ Whatever one can put into an area has its button here. A click opens what there 
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
 
+## The File menu
+
+Each step in the window is saved at once, so there is no button for that. **File**, beside the name of the module, has the rest:
+
+<img src="../../docs/images/toolset_files.webp" alt="Three windows. File: Save under another name, How it was earlier, Bring in an .erf, Give away as an .erf, Another module. Give away as an .erf: a list with the area Hall chosen, and below it Ada, a dress, a talk and scripts. How it was earlier: a state of Sunday 12:37, and below it Great Hall: called Hall before, with the button Go back to that" width="1218">
+
+- **Save under another name** makes a second module of all that is there, and you go on in that one. The first stays as it is. A module that is there is never written over.
+- **How it was earlier** lists the states that were kept: how all began, each time you opened the module, and every few minutes while you worked. A click on one says what has changed since. *Go back to that* returns to it, and how it is now is kept as well, so you can come back.
+- **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
+- **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
+- **Another module** leads to all modules of your game.
+
+**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)` and `make_hak("mill.erf", files=["The Old Mill"])`.
+
 ## Your own haks
 
 A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:

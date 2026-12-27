@@ -16,13 +16,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 66 %.** 160 of 266 things, 36 partly, 70 not yet. Of what the Aurora toolset has it is 73 %, and of what Moonglow has 68 %.
+**By hand: 68 %.** 164 of 266 things, 36 partly, 66 not yet. Of what the Aurora toolset has it is 74 %, and of what Moonglow has 69 %.
 
-**By an agent: 88 %.** 191 of 233 things, 30 partly, 12 not yet.
+**By an agent: 89 %.** 193 of 233 things, 29 partly, 11 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
-| The module and its file | 14 | 50 % | 79 % |
+| The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 63 % | 85 % |
 | What stands in an area | 35 | 72 % | 91 % |
@@ -41,13 +41,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Save it under another name | File > Save As | File > Save As | not yet | not yet | |
-| Go back to how it was earlier | - | recovery copies, .bak | not yet | yes | `open_module` |
-| Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | not yet | yes | `install_custom_content`, `store` |
-| Write an .erf | File > Export, right click > Export Area | File > Export, Export Changed Resources | not yet | partly | `share_work` packs an area with all it needs |
 | Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
 | Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
 | Say what the program shall do by itself | Tools > Options | Tools > Options | not yet | yes | `prefer` |
+| Save it under another name | File > Save As | File > Save As | yes | yes | `files.js: another`, `save_module` |
+| Go back to how it was earlier | - | recovery copies, .bak | yes | yes | `files.js: earlier`, `open_module` |
+| Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | yes | yes | `files.js: bring`, `install_custom_content`, `store` |
+| Write an .erf | File > Export, right click > Export Area | File > Export, Export Changed Resources | yes | yes | `files.js: give`, `make_hak` |
 | Begin a new module | File > New, Ctrl+N, Module wizard | File > New Module | yes | yes | `first.js: first`, `open_module` |
 | Open one | File > Open, Ctrl+O | File > Open Module | yes | yes | `first.js: first`, `open_module` |
 | The modules that were open last | - | File > Recent Modules | yes | - | `first.js: when` |
