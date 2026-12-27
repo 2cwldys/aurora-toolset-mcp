@@ -99,6 +99,8 @@ def hears(wish, so_far=()):
             if place := PLACE.match(wish, hit.end(), till):
                 add(hit.start(), place.end(), "doing", one.words, demands.number(hit["many"], "x"), with_place(f'make_person(area="AREA", who="{hit["many"]} of {who} stand{place[0]}")', place[0]))
         for hit in DEED.finditer(wish, one.end, till):
+            if any(other.start <= hit.start() < other.end for other in so_far if other.kind == "quest"):
+                continue  # "begs the player to find her son" is the quest, and nothing that she does besides
             if any(one.start < other.start and wish[other.end:hit.start()].strip().lower() in ("who", "that") for other in so_far if other.kind == "person" and other.end <= hit.start()):
                 continue  # "the teacher speaks to six pupils who sit at desks": it is they who sit
             if re.search(doing.A_NOUN, wish[:hit.start()], re.I) or re.match(r"\s+of\b", wish[hit.end():]) and not re.search(r"(?:s|ing)$", hit[0], re.I) or any(other.start <= hit.start() < other.end for other in so_far if other.kind in ("person", "thing", "room")):

@@ -48,7 +48,7 @@ new_area(name="The Secret Cellar", inside_of="grans_house > Stairs Down", rooms=
 <img src="../../docs/images/lesson_cellar.webp" alt="The cellar from above: barrels, crates and sacks on a plank floor, and on the right the list of what was asked for" width="100%">
 </div>
 
-The list on the right counts the whole preview, so it finds the chest in the cellar: today nine of twelve (the picture is from an earlier count, with one demand less). A small village with one house may not be what was meant, and whether something under a house is a secret is for the user.
+The list on the right counts the whole preview, so it finds the chest in the cellar: nine of eleven. A small village with one house may not be what was meant, and whether something under a house is a secret is for the user.
 
 **4. Look, and check the ways.**
 
@@ -61,7 +61,7 @@ verify_transitions()
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 7 of 12. `review_area` of one area looks only there: the chest is in the cellar, so it is "missing" here. So are `a secret`, which the count takes for a thing, and `a small village`, of which it says `no area has this name` although Wellby is it. Don't follow the advice to make a second village. The cellar is for your own eyes |
+| The list of the wish | 8 of 11. The chest lies behind the stairs, and the answer counts it: `Of these in The Secret Cellar, where a way leads from here: a chest`. A small village with one house is `Not as they said` (`only 1 buildings stand there`), and what lies under the house is for your own eyes |
 | The links | `PASSED: 4 links.` From the village into the house and down into the cellar, and back |
 | The road | It comes in at the east border, passes behind the house and leaves in the west |
 | The people | Each stands in the village, nobody in a tree |
@@ -73,7 +73,7 @@ verify_transitions()
 |---|---|---|
 | The road is drawn a second time with `shape_terrain` | The agent knows the tool and did not read the answer | The answer says where the road runs. Move it only if the user wants it elsewhere |
 | "Mountains around it" is taken for granted | It was in the sentence | Rural has none. Read `LEFT OVER`, and tell the user before they look for them |
-| The agent says the chest is missing | It asked only about the village | Look at the list of the whole preview, or check the cellar too |
+| The agent says the chest is missing | It read only the first lines of the answer | What lies behind a door is counted too: read `Of these in ...` |
 | `a small village` is called done | The words were close enough | One house is one house. Say it, and ask whether more shall come |
 | The inside of the house is described with rooms the user never said | The model likes to add | Keep to the words; what they didn't name comes by itself |
 | Two houses, and `inside_of` refuses | There are two of one name | Say which, with `at` and a spot |

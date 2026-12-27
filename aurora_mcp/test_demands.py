@@ -241,6 +241,14 @@ class Demands(unittest.TestCase):
             self.assertEqual(state("hang up two red lamps", old | {"new.git": b"1"}), demands.MISSING)  # another wish begins with what is there
             self.assertEqual(state("hang up two red lamps", {"other.git": b"1"}, "b"), demands.MISSING)  # and so does another module
 
+    def test_what_was_made_for_another_place_of_the_wish_counts(self):
+        """The four barrels stood in the cellar, and the list of the preview had them as missing in the village"""
+        hears = lambda wish, so_far: [Demand("a village", "area", place="Village"), Demand("four barrels", "thing", place="Village"), Demand("a bed", "thing", place="Tavern")]
+        look = lambda one, files, areas: (demands.THERE, "") if one.kind == "area" or areas == ("cellar",) else (demands.MISSING, "")
+        with mock.patch.multiple(demands, HEARS=(hears,), CHECKS=(look,)), mock.patch.object(demands, "homes", lambda some, files, areas: {name: name.lower() for name in ("Village", "Tavern") if name.lower() in areas}):
+            some = demands.Ledger().now("a village with a tavern, four barrels, a bed", "a", {f"{name}.git": b"1" for name in ("village", "tavern", "cellar")}, {"module.ifo": b"1"})
+        self.assertEqual([(one.words, one.state, one.area) for one in some if one.kind], [("a village", demands.THERE, "village"), ("four barrels", demands.THERE, "cellar"), ("a bed", demands.MISSING, "tavern")])
+
     def test_a_rule_of_the_game_is_looked_for_in_the_tables(self):
         """No area tells of it: a table that is only shown counts at once, and after a hak was written each check looks again"""
         hak = {}

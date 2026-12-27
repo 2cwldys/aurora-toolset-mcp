@@ -101,6 +101,9 @@ def meant_by(words, files, areas):
     return [(one[3], one[1]) for one in those(words, files, areas)[0]] if noun else []
 
 
+OF_THEIRS = re.compile(r'who="(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?([A-Z][\w-]+)')
+
+
 def person(demand, files, areas):
     if re.search(r"\bone$|^another$", demand.words, re.I) and (kind := re.search(r'who="(?:[^":]*:\s*)?(?:an?|another)\s+([\w-]+)', demand.how)):  # "three wolves and a bigger one": a second kind of them
         kinds = {str(one.get("TemplateResRef", "")).lower() for words, one, *_ in folk(files, areas) if re.search(rf"\b{re.escape(kind[1].lower())}", words)}
@@ -108,6 +111,8 @@ def person(demand, files, areas):
     called, good, wrong, left = those(demand.words, files, areas)
     if demand.many == 0:
         return (WRONG, f"{len(good)} still there") if good else (THERE, "")
+    if not called and (name := OF_THEIRS.search(demand.how)):  # "her son Pim": he stands there as Pim, and whose son he is no file tells
+        called, good, wrong, left = those(name[1], files, areas)
     if not called:
         return MISSING, "nobody there is called so"
     if len(good) < demand.many:

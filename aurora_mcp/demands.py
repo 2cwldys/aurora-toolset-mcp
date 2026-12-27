@@ -354,8 +354,18 @@ class Ledger:
             self.cross(words)  # with what they crossed out before
         if self.seen != parts:
             areas = tuple(sorted({name[:-4] for name, data in parts.items() if name[-4:] in (".are", ".git") and self.before.get(name) != data}))
-            self.some, self.seen = checked(self.some, files, areas), parts
+            self.some, self.seen = self.elsewhere(checked(self.some, files, areas), files, areas), parts
         return self.some
+
+    @staticmethod
+    def elsewhere(some, files, areas):
+        """What belongs to the first place of a wish only because no other one is said for it, is looked for in all that was made for this wish: the barrels stand in the cellar, and were missing in the village"""
+        first = next((one.place for one in sorted(some, key=lambda one: one.start) if one.kind == "area" and one.place), "")
+        if len(areas) < 2 or not first or not (home := homes(some, files, areas).get(first)):
+            return some
+        mine = [one for one in some if one.place == first and one.kind != "area"]
+        found = iter(next_door(mine, files, [{"from_area": home, "to_area": other} for other in areas if other != home], home)[0])
+        return [next(found) if one.place == first and one.kind != "area" else one for one in some]
 
     def look_again(self):
         """A hak was written. A rule of the game that was asked for stands in there, and no file of the module tells of it"""
