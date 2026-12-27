@@ -33,4 +33,4 @@ Things that have it keep what they got. So take it off them first (`remove_effec
 In the hak: a row in itempropdef.2da and one in itemprops.2da, behind the last one of the game and of the user's own haks; tables for choices (ipx_) and strengths (ipc_); prop_parts.2da, which says what of the game belongs to it; for a hit a row in spells.2da and one in
 iprp_onhitspell.2da. The names go into the .tlk. In the module: `prop_put_on`, `prop_on_equip` for the event OnPlayerEquipItem (it calls the script that was there before), and hit_ scripts.
 
-Not tried yet in the running game, nor by hand in the toolset's own window: say so, and ask the user to put the thing on and strike once before players do.
+In the toolset it was seen: in the list of an item, given with `edit_blueprint` and by hand. In the running game it wasn't tried yet: say so, and ask the user to put the thing on and strike once before players do.

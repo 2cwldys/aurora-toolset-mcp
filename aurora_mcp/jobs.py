@@ -28,6 +28,7 @@ import guests
 import hakbox
 import handover
 import hanging
+import itemeffects
 import journal
 import levels
 import meant
@@ -40,6 +41,7 @@ import pieces
 import placed
 import popups
 import progress
+import reckoning
 import roomsense
 import shelf
 import stage
@@ -395,7 +397,7 @@ class Jobs:
         self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
         self.opened(new_name=bool(copy_of))
         try:
-            listed_now = self.effects(effects, remove) if effects or remove else []
+            listed_now = self.effects(*itemeffects.Effects(source, reckoning.Book(self.haks())).whole(effects, remove)) if effects or remove else []
         except (ValueError, RuntimeError):
             if not self.drv.question():
                 self.do("button", text="Cancel")
