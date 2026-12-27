@@ -6,6 +6,7 @@ import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { files } from './files.js';
+import { commands } from './commands.js';
 import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
@@ -432,10 +433,20 @@ async function modules() {
 }
 
 $('all').addEventListener('click', () => modules().catch(wrong));
+const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, go: (key) => choose(key, true).catch(wrong) });
+/** All that one can do now, in one list */
+function every() {
+  if ($('ask').open) return;
+  preview.front(false);
+  const pressed = (key, more = {}) => () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more }));
+  const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
+  commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ['Search', '/', () => $('search').focus()]], filing());
+}
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
   preview.front(false);
-  files({ name: module.name, does: more, open, back, modules, renew, go: (key) => choose(key, true).catch(wrong) });
+  files(filing());
 });
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
@@ -492,6 +503,7 @@ $('search').addEventListener('keydown', (event) => {
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
+  if (event.ctrlKey && event.key.toLowerCase() === 'k') { event.preventDefault(); every(); return; }
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }

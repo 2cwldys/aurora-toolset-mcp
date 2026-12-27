@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 71 %.** 171 of 266 things, 39 partly, 56 not yet. Of what the Aurora toolset has it is 77 %, and of what Moonglow has 72 %.
+**By hand: 72 %.** 174 of 266 things, 37 partly, 55 not yet. Of what the Aurora toolset has it is 78 %, and of what Moonglow has 73 %.
 
 **By an agent: 89 %.** 195 of 233 things, 27 partly, 11 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 66 % | 85 % |
-| What stands in an area | 35 | 75 % | 92 % |
+| What stands in an area | 35 | 78 % | 92 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 91 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -34,7 +34,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
-| The window itself | 8 | 56 % | 100 % |
+| The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -103,13 +103,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
-| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
-| Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
+| Turn a door around | right click > Reverse Door | Reverse Door | yes | yes | `hands.js: around`, `set_properties` |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | yes | yes | `many.js: asSet`, `store` |
 | Snap to a grid or an angle | - | Placing | yes | - | `hands.js: snapped` |
 | Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
@@ -362,10 +362,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
-| A list of all commands | - | Command Palette | not yet | - | |
 | Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| A list of all commands | - | Command Palette | yes | - | Ctrl+K: `commands.js: commands` |
 | Make panels wider | drag | drag | yes | - | `sides.js: sides` |
 | Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |
 | Larger letters | - | Interface Size | yes | - | Ctrl and + of the browser |

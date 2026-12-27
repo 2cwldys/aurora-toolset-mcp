@@ -517,6 +517,26 @@ class ByHand(unittest.TestCase):
             looks = [math.degrees(math.atan2(-one[4], one[5])) for one in (moved, turned)]
             self.assertAlmostEqual((looks[1] - looks[0]) % 360, 15, delta=1)
 
+    def test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted(self):
+        """Ctrl+K: whoever doesn't know where a button is types what it does. What is cut out stays until it stands elsewhere, and one Undo brings it back"""
+        saw, _ = self.seen("with_list.mjs")
+        self.assertEqual(saw["errors"], [])
+        first, chosen = [[words for words, _ in saw[when]] for when in ("first", "chosen")]
+        for words in ("Creatures", "Haks", "New area", "Check", "Hand over", "Night", "Copy", "Take away", "Save under another name", "Search", "Choose all that is in the area"):
+            self.assertEqual(first.count(words), 1, words)
+        self.assertNotIn("Undo", first)  # nothing was done yet
+        self.assertEqual(([one in first for one in ("Cut", "Turn left", "File")], [one in chosen for one in ("Cut", "Turn left", "Undo")]), ([False] * 3, [True] * 3))
+        self.assertEqual((saw["none"], saw["copy"][0][0]), ([], "Copy"))
+        (hall, many), (north, same) = sorted(saw["areas"], key=lambda row: row[0] != "hall")
+        self.assertEqual((hall, many), ("hall", same))
+        self.assertEqual(saw["said"], "Chest: Ctrl+V moves it to where you click, also into another area")
+        self.assertEqual(dict(saw["still"]), {"hall": many, north: many})
+        self.assertEqual((dict(saw["moved"][0]), saw["moved"][1:], saw["twice"]), ({"hall": many - 1, north: many + 1}, ["Undo: Chest moved to another place (Ctrl+Z)", ""], ""))
+        self.assertEqual(saw["back"], saw["was"])
+        with self.subTest("a door opens to its other side"):
+            buttons, was, now = saw["door"]
+            self.assertEqual((buttons, (now - was) % 360), (["Turn around", "Take away"], 180))
+
     def test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own(self):
         """From the hak in which it lies. The first change asks for a name, the own hak comes above the other, and the one of others stays as it is"""
         lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n1  Tin   ****\r\n"

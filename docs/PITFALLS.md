@@ -2382,6 +2382,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is
+  until Ctrl+V has put it elsewhere, and copy and removal are one step, so one Undo brings it back. Test: `test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted`.
 - **A new faction was made, and the page went on showing what was there before** (`toolset/page/tree.js`, `keys`): only what stands in that list can be chosen as new. A new kind of thing in the tree
   belongs into it. Test: `test_a_conversation_is_written_line_by_line_and_played_through`.
 - **The rows of a table stood 17 pixels beside their headings** (`toolset/page/tables.js`, `toolset/page/look.css`): they were called `row` in `rows`, and a list elsewhere has a style for just that.

@@ -186,7 +186,12 @@ export class Hands {
   }
 
   async put(at) {
-    if (this.held.parts) { await this.many.put(this.held, at, this.facing, this.middle.area); return; }
+    if (this.held.parts) {
+      const { held, facing } = this;
+      if (held.cut) this.free(); // it is there once, so it is put somewhere once
+      if (await this.many.put(held, at, facing, this.middle.area) && held.cut) this.kept = null;
+      return;
+    }
     const { kind, code, key, title, what } = this.held;
     const [x, y] = [round(at.x), round(-at.z)];
     if (kind === 'start') { const facing = this.facing; this.free(); await this.begin(x, y, facing); return; }
@@ -410,14 +415,30 @@ export class Hands {
     const held = event.ctrlKey && event.key.toLowerCase();
     if (held === 'c' && this.many.on) { this.many.asked().then((all) => { this.kept = all; if (all) notice(`${all.title}: Ctrl+V puts all of them somewhere once more, also in another area`); }).catch((err) => notice(err.message, { bad: true })); return true; }
     if (held === 'c') { this.kept = this.asked(one); notice(`${one.name}: Ctrl+V puts another one like it somewhere, also in another area`); return true; }
+    if (held === 'x') { this.cut(one).catch((err) => notice(err.message, { bad: true })); return true; }
     if (held === 'd') { this.copy(); return true; }
     return false;
+  }
+
+  /** A door stays in its doorway, and opens to the other side then */
+  async around() {
+    const one = this.chosen();
+    if (one) await this.does('set_properties', { what: this.middle.said(one.key), values: { Facing: (await this.many.facing(one.key) + 180) % 360 } }, `${one.name} turned around`);
   }
 
   away() {
     if (this.many.on) { this.many.away(); return; }
     const one = this.chosen();
     if (one) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
+  }
+
+  /** It stays where it is until Ctrl+V has put it somewhere else: so nothing is lost if somebody changes their mind */
+  async cut(one) {
+    const all = this.many.on ? await this.many.asked() : { ...this.asked(one), key: 'thing:many', kind: 'many', parts: [{ ...this.asked(one), off: new THREE.Vector3(), facing: await this.many.facing(one.key) }] };
+    if (!all) return;
+    if (all.parts.some(({ kind }) => kind === 'door')) { notice('A door stays in its doorway. It can be taken away with Delete.', { bad: true }); return; }
+    this.kept = { ...all, cut: true };
+    notice(`${all.title}: Ctrl+V moves ${all.parts.length > 1 ? 'all of them' : 'it'} to where you click, also into another area`, { long: 7000 });
   }
 
   /** What take() wants to know of a thing that stands there. Its look is kept with it, for in another area nobody could ask for that. what: found by its tag and its spot, because its number is that of
@@ -437,7 +458,7 @@ export class Hands {
   /** The row of buttons for what is chosen */
   buttons() {
     const row = $('does');
-    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(this.step)], ['right', 'Turn right', '.', () => this.turn(-this.step)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['away', 'Take away', 'Delete', () => this.away()]]) {
+    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(this.step)], ['right', 'Turn right', '.', () => this.turn(-this.step)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['around', 'Turn around', 'its other side comes to the front', () => this.around().catch((err) => notice(err.message, { bad: true }))], ['away', 'Take away', 'Delete', () => this.away()]]) {
       const button = document.createElement('button');
       Object.assign(button, { type: 'button', textContent: words, title: `${words} (${title})` });
       button.dataset.does = name;

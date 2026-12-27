@@ -31,6 +31,8 @@ Here you say nothing, you click. This is what is there today:
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
+| Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
+| Turn a door around | Choose it, and press *Turn around* below the picture |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
@@ -40,6 +42,7 @@ Here you say nothing, you click. This is what is there today:
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
 | Hear a conversation through | Choose it and press **Play** |
+| Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type |
 | Play it in the game | **Hand over**, which says where it lies and what opens it |
 
@@ -77,6 +80,22 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
+
+## All that you can do, in one list
+
+You know what you want, but not where its button is? Press **Ctrl+K** and type a word of it. The list holds everything that can be done right now, with its key, and what can't be done now isn't in it:
+
+1. Choose the chest by the door.
+2. **Ctrl+K**, type `cut`, **Enter**. The chest stays where it is for now.
+3. Click the attic in the list of the module.
+4. **Ctrl+K**, `paste`, **Enter**, and a click where it shall stand. Now it is in the attic, with its lock and all that lies in it, and it is gone below.
+5. One **Undo** takes all of that back.
+
+<img src="../../docs/images/toolset_list.webp" alt="A chest is chosen, and above the window lies the list What you can do now, with a search. First stands what one can do with the chest and with the area: Cut, Copy, Choose all, Search, Turn left, Turn right, Take away and Into the palette. Below it what can be put into the area" width="100%">
+
+The arrow keys go through the list, and Esc shuts it. *File > All that you can do now* opens it, too.
+
+**For an agent** moving something into another area is one call: `do_steps([{"tool": "set_properties", "what": "Inn > Chest", "values": {"Copy To": "Attic at 12, 8"}}, {"tool": "set_properties", "what": "Inn > Chest", "values": {"Remove": true}}])`.
 
 ## The File menu
 
