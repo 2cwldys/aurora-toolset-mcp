@@ -54,6 +54,7 @@ def screen_text(area: str, what: str) -> str:
     lost, rooms, halls = [], [], work.indoors(code)
     texts = notices.split(what)[1]
     held = notices.QUOTE.sub(lambda hit: f"\"{texts.index(next(filter(None, hit.groups())))}\"", what)  # a room that somebody only reads of is no room to look for
+    held = posting.all_of_it(held, title)
     said, there = bench.rooms_named(held, area, lost=lost, told=rooms, anywhere=True) if halls else (held, True)
     if not there:
         return f"NOT DONE, nothing was changed. {' '.join(lost)}"
