@@ -364,7 +364,7 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
         if not spell.voice:
             spell.notes.append(f"No sound of the game fits {spell.noise!r}: find_sounds shows what there is")
     SHADE = "|".join(sorted([*spellfx.colors.SHADES, *spellfx.colors.ISH], key=len, reverse=True))
-    COLOR = "|".join(sorted({*spellfx.colors.NAMED} - {"ice", "fire", "flame", "acid", "blood"}, key=len, reverse=True)) + "|grey|golden|silvery|bloody"
+    COLOR = "|".join(sorted({*spellfx.colors.NAMED} - {"ice", "fire", "flame", "acid", "blood"}, key=len, reverse=True)).replace("sky", "(?<!the )sky") + "|grey|golden|silvery|bloody"  # what falls from the sky isn't blue
     if hit := words.take(rf"(?:(?:{SHADE})\s+)*(?:(?:{COLOR}|#[0-9a-f]{{6}})(?:\s+and\s+|[ -]))*(?:{COLOR}|#[0-9a-f]{{6}})"):
         spell.tone, spell.color = hit[0].strip(), spellfx.light(hit[0])
         if spell.color == (70, 20, 110):

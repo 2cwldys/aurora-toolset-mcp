@@ -104,7 +104,8 @@ export class Flame {
     if (!this.mesh || !passed) return;
     const a = this.about;
     this.node.updateWorldMatrix(true, false);
-    const rate = Math.max(0, one(a.birthrate, 0));
+    const rate = this.over ? 0 : Math.max(0, one(a.birthrate, 0));
+    if (this.over && this.kind === 'single') this.life = [];
     if (this.kind === 'single') {
       if (!this.life.length && rate > 0) this.life.push({ ...this.born(), long: Infinity });
     } else if (this.kind === 'fountain') {

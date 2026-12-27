@@ -607,6 +607,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
+- **The list of own spells showed any light at all for what stays on the ground** (`spelllist.py`): the number in EffectAreaOfEffect is a row of vfx_persistent.2da, and it was looked up in
+  visualeffects.2da, which has a row with that number, too. `spellstage.lights` knows both tables, for the list and for the preview. Test: test_what_stays_is_right_in_the_list_of_own_spells_too
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
@@ -949,6 +951,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_somebody_else_has_it
 - **"A morning star" was no weapon, "a morningstar" was one** (`wardrobe.py`): the names that people write in two words stand in a list, and this one was missing. Nothing was built after its picture.
   A new name of the game that has two words goes into `COMMON`. Test: test_a_name_in_one_word_or_in_two
+- **Fire that rains from the sky was light blue** (`spellbook.py`): "sky" is the name of a color. With "the" before it, it is a place. Test: test_what_falls_from_the_sky_is_not_blue
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
