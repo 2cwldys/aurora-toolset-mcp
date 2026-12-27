@@ -2324,6 +2324,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A test typed into a field of our window, and nothing was written** (`with_shared.mjs`): in a browser without a window no field ever has the focus, so `blur()` tells nobody. A test sets the value
+  and sends `change` itself. Test: test_several_things_get_the_same_setting
 - **A property of our own is on the thing, and its cold damage isn't** (`itemeffects.py`, `jobs.py`): the toolset's window adds one row for one click and knows nothing of prop_parts.2da, while on
   paper all parts came along, so every test was green. A list that belongs together is worked out once (`Effects.whole`), and both ways get it. What a window does is only known after the thing was
   read back from the saved file.

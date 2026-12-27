@@ -27,15 +27,18 @@ export class Fields {
     this.place.replaceChildren();
   }
 
-  /** Several things at once. What is set in each of them shows when it is chosen alone */
+  /** Several things at once: who they are, and below it what all of them have. What is different in them says so */
   many(rows, leave, go) {
-    this.key = this.shown = '';
-    this.about = null;
-    this.place.replaceChildren(...about(rows, leave, go));
+    const numbers = new Map();
+    for (const [, kind, n] of rows.map(({ key }) => key.split('/'))) numbers.set(kind, [...numbers.get(kind) ?? [], n]);
+    const key = `things:${rows[0].key.replace(/^thing:/, '').split('/')[0]}/${[...numbers].map(([kind, those]) => `${kind}/${those.join('.')}`).join('+')}`;
+    const top = about(rows, leave, go);
+    if (this.shown !== key) { this.place.replaceChildren(...top); this.shown = ''; this.about = null; } // the settings of three hundred things take a moment
+    return this.show(key, null, top);
   }
 
   /** Shows what is set in one thing. The tab and the place in it stay, as long as it is a thing of the same kind */
-  async show(key, node) {
+  async show(key, node, top = null) {
     this.key = key;
     if (['areas', 'talks'].includes(key)) return this.clear();
     const about = await read('settings', key);
@@ -65,7 +68,7 @@ export class Fields {
     }
     const body = element('div', undefined, { className: 'fields' });
     body.setAttribute('role', 'tabpanel');
-    this.place.replaceChildren(head, ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
+    this.place.replaceChildren(...(top ?? [head]), ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
     if (!about.tabs.length) return;
     this.turn(about.tabs.some(({ name }) => name === this.tab[about.kind]) ? this.tab[about.kind] : about.tabs[0].name, false);
     body.scrollTop = had ?? 0;
@@ -126,6 +129,12 @@ export class Fields {
     (made.className === 'both' ? made.firstChild : made).dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
     if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made); said.after(bar); made.after(seen); }
+    if (field.mixed) {
+      row.classList.add('mixed');
+      row.title = 'Not the same in all of them';
+      if (field.kind === 'tick') made.indeterminate = true;
+      for (const box of row.querySelectorAll('input, textarea')) box.placeholder = 'different';
+    }
     if (field.note) row.append(element('p', field.note, { className: 'note' }));
     return row;
   }
@@ -228,12 +237,12 @@ export class Fields {
   list(field, row) {
     if (field.rows) {
       const box = element('select');
-      const rows = field.rows.some(([value]) => value === field.now) ? field.rows : [[field.now, field.now === '' || field.now === null ? '' : `${field.now} (not in the list)`], ...field.rows];
+      const rows = field.rows.some(([value]) => value === field.now) ? field.rows : [[field.now, field.mixed ? 'different' : field.now === '' || field.now === null ? '' : `${field.now} (not in the list)`], ...field.rows];
       box.append(...rows.map(([value, name]) => element('option', name, { value: JSON.stringify(value), selected: value === field.now })));
       box.addEventListener('change', () => this.set(field, { [field.label]: JSON.parse(box.value) }, row));
       return box;
     }
-    const button = element('button', field.shown || '(none)', { type: 'button', className: 'choose' });
+    const button = element('button', field.mixed ? 'different' : field.shown || '(none)', { type: 'button', className: 'choose' });
     button.append(sign('fold', 'fold'));
     button.addEventListener('click', () => this.pick(field, (value) => this.set(field, { [field.label]: value }, row)));
     return button;
@@ -255,7 +264,7 @@ export class Fields {
 
   /** One of the game's 176 colors */
   dye(field, row) {
-    const button = element('button', `Color ${field.now}`, { type: 'button', className: 'choose dye' });
+    const button = element('button', field.mixed ? 'different' : `Color ${field.now}`, { type: 'button', className: 'choose dye' });
     const spot = element('i');
     button.prepend(spot);
     list(field.from).then(({ colors }) => { spot.style.background = colors[field.now] ?? 'transparent'; }).catch(() => {});

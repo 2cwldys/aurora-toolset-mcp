@@ -164,6 +164,19 @@ class Shown(Window):
                 self.change(key, given)
                 self.assertEqual({label: field["now"] for label, field in self.fields(key)[1].items()}, {label: field["now"] for label, field in fields.items()})
 
+    def test_what_several_things_have_in_common(self):
+        about, fields = self.fields("things:hall/placeable/0.1")
+        self.assertEqual((about["title"], about["tool"], about["given"]), ("2 placeables", "do_steps", {"each": ["hall > placeable/0", "hall > placeable/1"]}))
+        self.assertEqual(([fields["Tag"][name] for name in ("now", "mixed")], fields["Name"]["now"], "mixed" in fields["Name"]), (["", True], "Chest", False))
+        self.assertFalse({"X", "Facing", "Category", "Add Items"} & {*fields}, "each has a place and things of its own")
+        self.change("thing:hall/placeable/0", {"Locked": True})
+        self.assertEqual([self.fields("things:hall/placeable/0.1")[1]["Locked"][name] for name in ("now", "mixed")], [False, True])
+        about, fields = self.fields("things:hall/placeable/0.1+creature/0")
+        self.assertEqual(about["title"], "2 placeables and 1 creature")
+        self.assertIn("OnDeath", fields)
+        self.assertNotIn("Locked", fields)
+        self.assertIn("isn't in the module any more", reads(aurora_mcp.its_settings, "things:hall/placeable/0.9")["trouble"])
+
     def test_what_players_read_can_have_colors(self):
         """The window has buttons for that above a text, and only where a player sees it: a color in a tag would be a fault"""
         for key, those in (("module", {"Name", "Description"}), ("area:hall", {"Name"}), ("thing:hall/placeable/0", {"Name", "Description"}), ("thing:hall/creature/0", {"First Name", "Last Name", "Description"}), ("quest:RATS", {"Name"})):

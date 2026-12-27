@@ -13,6 +13,7 @@ import haklist
 import json
 import math
 import re
+from collections import Counter
 
 from nwn.gff import Byte, Dword, Int, Word
 
@@ -308,6 +309,37 @@ def filled(kind, fields, on, placed="", area=""):
     return dict(sorted(tabs.items(), key=lambda pair: order.index(pair[0]) if pair[0] in order else len(order)))
 
 
+SHARED = ("tick", "one", "number", "list", "text", "long", "dye")  # what several things can be given together
+
+
+def together(code, files, on):
+    """What several things of one area have in common, for "hall/placeable/0.1.2+creature/4". What isn't the same in all of them has "mixed", and nothing for "now" """
+    area, _, those = code.partition("/")
+    root, whats, all_tabs, kinds = load_gff(files[f"{area}.git"])[0] if f"{area}.git" in files else {}, [], [], []
+    for part in those.split("+"):
+        its, _, numbers = part.partition("/")
+        rows = root.get(ROWS.get(its), ())
+        for n in map(int, numbers.split(".")):
+            if n >= len(rows):
+                raise ValueError(f"{its} {n} isn't in the module any more")
+            kinds.append(its)
+            whats.append(f"{area} > {its}/{n}")
+            all_tabs.append(filled({"store": "merchant"}.get(its, its), dict(rows[n]), on))
+    out = {}
+    others = [{(tab, field["label"]): field for tab, fields in tabs.items() for field in fields} for tabs in all_tabs[1:]]
+    for tab, fields in all_tabs[0].items():
+        for field in fields:
+            same = [one.get((tab, field["label"])) for one in others]
+            if field["kind"] not in SHARED or field["label"] == "Category" or any(one is None or one["kind"] != field["kind"] for one in same):  # where the palette shows it is a matter of the blueprint
+                continue
+            if any(one["now"] != field["now"] for one in same):
+                field = {**field, "now": False if field["kind"] in ("tick", "one") else "", "mixed": True}
+            out.setdefault(tab, []).append(field)
+    kinds = Counter(kinds)
+    title = " and ".join(f"{many} {kind}{'s' * (many > 1)}" for kind, many in kinds.items()) if len(kinds) < 3 else f"{sum(kinds.values())} things"
+    return sheet(title, "several", "do_steps", {"each": whats}, out)
+
+
 def settings(key, session, haks):
     """All that a window shows of a KEY of panels.py. What it is isn't there: a ValueError"""
     kind, _, code = key.partition(":")
@@ -324,6 +356,8 @@ def settings(key, session, haks):
         tabs.setdefault("Basic", []).append({"label": "Size", "kind": "text", "now": f"{int(ground['Width'])} x {int(ground['Height'])}", "note": "In tiles of 10 m, or \"4 more in the west\". All that stands there stays where it is."})
         tabs["Visual"] = [{"label": "Mood", "kind": "text", "now": "", "note": "In words, such as \"stormy night\" or \"warm evening, light fog\": light, fog, weather, music and sounds follow."}, *tabs.get("Visual", ())]
         return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs)
+    if kind == "things":
+        return together(code, files, on)
     if kind == "thing":
         area, its, n = code.split("/")
         rows = load_gff(files[f"{area}.git"])[0].get(ROWS.get(its), ()) if f"{area}.git" in files else ()

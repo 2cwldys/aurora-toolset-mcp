@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet and several things in one window.
+**What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 62 %.** 148 of 266 things, 34 partly, 84 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
+**By hand: 62 %.** 149 of 266 things, 34 partly, 83 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 64 % | 91 % |
+| What stands in an area | 35 | 67 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -105,7 +105,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | not yet | partly | `edit_blueprint` copies the blueprint it was made from |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
-| Several things in one window | the window for several | Several blueprints together | not yet | yes | `do_steps` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
@@ -113,6 +112,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
 | Choose several at once | Shift, frame | Ctrl, frame | yes | yes | `many.js: end`, `do_steps` |
 | Draw a trigger | palette, corners | palette, corners | yes | yes | `corners.js: Corners`, `place` with a size or with corners |
 | Draw an encounter | palette, corners | palette, corners | yes | yes | with the spots where its creatures appear: `corners.js: Corners`, `place`, `make_encounter` |

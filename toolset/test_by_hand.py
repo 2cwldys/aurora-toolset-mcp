@@ -532,6 +532,15 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
+    def test_several_things_get_the_same_setting(self):
+        """What all of them have stands below their names, and a change of it is one step"""
+        saw, _ = self.seen("with_shared.mjs")
+        self.assertEqual((saw["errors"], saw["said"], saw["head"], saw["still"]), ([], "", "2 chosen", "2 chosen"))
+        self.assertNotIn("Location", saw["tabs"])
+        self.assertEqual(saw["tag"], ["", "different"])
+        self.assertEqual((saw["before"], saw["locked"], saw["undo"]), ([False, False], [True, True], "Undo: 2 placeables, Locked: yes (Ctrl+Z)"))
+        self.assertEqual((saw["tags"], saw["back"]), (["LOOT", "LOOT"], ["CHEST", ""]))
+
     def test_several_things_are_chosen_and_moved_together(self):
         saw, _ = self.seen("with_many.mjs")
         here = saw["begins"]

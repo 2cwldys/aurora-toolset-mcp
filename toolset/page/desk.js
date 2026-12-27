@@ -75,8 +75,7 @@ let called = []; // what they were called when they were chosen: by a change of 
 
 function showFields(key) {
   if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
-  fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong));
-  return Promise.resolve();
+  return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong));
 }
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
@@ -158,6 +157,7 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 function change({ title, tool, given }, field, values) {
   const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(field.colors ? value.replace(/<\/?#?\w*>/g, '') : value)}`).join(', ')}`;
+  if (given.each) return does(tool, { steps: given.each.map((what) => ({ tool: 'set_properties', what, values })) }, hand); // several things, and one step
   return does(tool, field.more ? { ...given, ...field.more } : { ...given, values }, hand);
 }
 
