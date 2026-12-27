@@ -34,6 +34,7 @@
   .several { display: block; border-color: var(--edge); }
   .several[aria-pressed=true] { background: var(--press); color: var(--light); }
   #left > .several { position: absolute; top: 4px; left: 74px; }
+  #left:has(#tree[hidden]) > .several { display: none; } /* in the palettes there is nothing to pick */
 
   #desk { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   #desk > * { grid-area: 1 / 1 / 3 / 2; visibility: hidden; border: 0; } /* the picture keeps its size, so the camera knows all the time where it stands */
