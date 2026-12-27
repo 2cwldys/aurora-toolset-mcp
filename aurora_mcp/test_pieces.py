@@ -11,10 +11,12 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
 import modfile  # noqa: E402
+import paper  # noqa: E402
 import pieces  # noqa: E402
 import test_panels  # noqa: E402
 import tilebook  # noqa: E402
 from module_check import load_gff, read_module  # noqa: E402
+from nwn import gff  # noqa: E402
 from test_panels import by_hand, called, reads  # noqa: E402
 
 
@@ -128,6 +130,33 @@ class Pieces(test_panels.Window):
         said = called("edit_blueprint", by_hand("Ada taken away"), name="ada", kind="creature", values={"Remove": True})
         self.assertIn("The blueprint Ada is gone. The one made after it stays where it stands", said)
         self.assertEqual(("ada.utc" in read_module(self.file), listed(), len(self.area()["Creature List"])), (False, False, 1))
+
+    def test_triggers_and_encounters_are_blueprints_like_all_others(self):
+        """Copied, changed with their copies in the areas, and taken away. Before, one could only read them"""
+        prints = paper.prints("trigger", {"plain": "New Generic"}) | paper.prints("encounter", {"pack": "Pack"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([]))
+        with paper.opened(test_panels.game().with_files(prints)) as small:
+            for tool, given in test_panels.MADE:
+                called(tool, **given)
+            fields = lambda name: load_gff(small.check.files()[name])[0]
+            self.assertIn("Saved poison_darts", called("edit_blueprint", name="Poison darts", copy_of="New Generic", values={"Trigger Type": "Trap", "OnEnter": "greet"}))
+            self.assertEqual([str(fields("poison_darts.utt")[one]) for one in ("TemplateResRef", "ScriptOnEnter", "Type")], ["poison_darts", "greet", "2"])
+            called("edit_blueprint", name="Poison darts", values={"Tag": "DARTS"})
+            called("place", area="Hall", things=[{"kind": "trigger", "what": "poison_darts", "corners": [[12, 12], [16, 12], [16, 16]]}])  # it has the tag of its blueprint, for scripts look for it
+            lies = lambda: fields("hall.git")["TriggerList"][-1]
+            shape = lies()["Geometry"]
+            self.assertIn("1 placed copy of poison_darts changed, too", called("edit_blueprint", name="Poison darts", values={"Detection DC": 33}))
+            self.assertEqual((int(lies()["TrapDetectDC"]), str(lies()["Tag"]), lies()["Geometry"] == shape, len(shape)), (33, "DARTS", True, 3))
+            called("edit_blueprint", name="wolves", kind="encounter", copy_of="pack", values={"Name": "Wolves", "Creatures": "Wolf, nw_wolf (single)", "Maximum Creatures": 2})
+            self.assertEqual([(str(one["ResRef"]), int(one["SingleSpawn"])) for one in fields("wolves.ute")["CreatureList"]], [("nw_wolf", 0), ("nw_wolf", 1)])
+            for given, why in (({"name": "wulves", "kind": "encounter"}, "no encounter blueprint 'wulves'.*There are: wolves"), ({"name": "wolves", "copy_of": "pack"}, "is there already"), ({"name": "wolves", "wears": ["a hat"]}, "No encounter has effects"),
+                               ({"name": "pack", "values": {"Remove": True}, "kind": "encounter"}, "no encounter blueprint 'pack'"), ({"name": "wolves", "values": {"Remove": True, "Name": "x"}}, "stands alone")):
+                with self.subTest(given), self.assertRaisesRegex(aurora_mcp.ToolError, why):
+                    called("edit_blueprint", **given)
+            settings = asking.settings("blueprint:wolves.ute", aurora_mcp.session, ())
+            self.assertEqual((settings["tool"], settings["given"]), ("edit_blueprint", {"name": "wolves", "kind": "encounter"}))
+            self.assertIn("The one made after it stays where it stands", called("edit_blueprint", name="poison_darts", values={"Remove": True}))
+            self.assertNotIn("poison_darts.utt", small.check.files())
+            self.assertEqual(str(lies()["Tag"]), "DARTS")
 
     def test_the_palettes_are_there_with_their_folders(self):
         for kind in ("placeable", "creature", "door", "item", "waypoint", "merchant", "sound"):

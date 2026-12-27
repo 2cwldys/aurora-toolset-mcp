@@ -7,12 +7,15 @@ from nwn import gff
 from nwn.types import Gender, GenderedLanguage, Language
 
 import creatures
+import fieldbook
 import meant
 import outlines
+import palette
 import release
 import whereto
 import whole
 from module_check import load_gff, packed
+from terrain import found_file
 
 GONE, LIKE = ("remove", "takeaway", "delete"), ("copyto", "copy", "copyat")
 ROUND, COME = ("corners", "outline", "polygon"), ("spawns", "spawnpoints")  # what the setting may be called, without its spaces
@@ -148,8 +151,6 @@ def blueprint_from(work, name, what):
     area = work.area(area.strip())
     kind, row, entry = work.one_of(area, tag.strip())
     kind = {"store": "merchant"}.get(kind, kind)
-    if row not in whole.TURNED:
-        raise ValueError(f"No blueprint can be made of {'an' if kind[0] in 'aeiou' else 'a'} {kind} that is there. Nothing was changed. It works for creatures, doors, placeables, shops, sounds and waypoints.")
     files, code = work.drv.check.files(), meant.file_name(name)
     if f"{code}.{whole.TURNED[row]}" in files:
         raise ValueError(f"There is a {kind} {code} already. Nothing was changed. Take another name.")
@@ -162,6 +163,43 @@ def blueprint_from(work, name, what):
     work.bring_in(made)
     more = f" What it has with a look or a power of its own became {'blueprints, too' if len(made) > 2 else 'a blueprint, too'}: {', '.join(one[:-4] for one in [*made][1:])}." if len(made) > 1 else ""
     return kind, code, f"Saved {code}: a blueprint of {what.strip()} as it stands there now.{more} The one that stands there stays as it is."
+
+
+FLAT = {"trigger": "utt", "encounter": "ute"}  # lies on the ground, and its blueprint is set in the file: the toolset's window for it asks for nothing more
+
+
+def flat_one(work, kind, name, copy=False):
+    """(kind, file name) of the blueprint of a trigger or an encounter that is called so, or None: then it is something else. kind can be empty. copy: one of the game will do, too"""
+    if kind and kind not in FLAT:
+        return None
+    said, files, found = name.strip().lower(), work.drv.check.files(), []
+    for its in ([kind] if kind else FLAT):
+        rows = [(row["resref"].lower(), row["path"][-1].lower()) for row in palette.rows(its, files, tuple(work.haks())) if copy or f"{row['resref'].lower()}.{FLAT[its]}" in files]
+        rows += [(file[:-4], (creatures.called(load_gff(data)[0]) or "").lower()) for file, data in files.items() if file.endswith(f".{FLAT[its]}")]
+        found += [(its, code) for code in dict.fromkeys(code for code, title in rows if code == said)] or [(its, code) for code in dict.fromkeys(code for code, title in rows if title == said)]
+    if not kind and (not found or any(f"{said}.{ending}" in files for ending in KIND_IN.values() if ending not in FLAT.values())):
+        return None
+    if len(found) == 1:
+        return found[0]
+    if found:
+        raise ValueError(f"{len(found)} blueprints are called {name!r}: {', '.join(f'{its} {code}' for its, code in found)}. Nothing was changed. Give kind, and its file name as name.")
+    those = [file[:-4] for file in sorted(files) if file.endswith(f".{FLAT[kind]}")]
+    raise ValueError(f"The module has no {kind} blueprint {name!r}. Nothing was changed. {'There are: ' + ', '.join(those[:20]) if those else 'It has none of its own yet'}. copy_of makes one of any other, also of the game.")
+
+
+def flat_blueprint(work, kind, name, values, copy_of=""):
+    """Changes the blueprint of a trigger or an encounter, with its copies in the areas, or makes one as a copy of another -> [what was set, and what else there is to say]"""
+    files, haks, ending = work.drv.check.files(), tuple(work.haks()), FLAT[kind]
+    if copy_of and f"{name}.{ending}" in files:
+        raise ValueError(f"{name} is there already. Nothing was changed. Leave out copy_of to change it, or take another name.")
+    data = files.get(f"{copy_of or name}.{ending}") or found_file(f"{copy_of or name}.{ending}", haks)[0]
+    before, magic = load_gff(data)
+    new = gff.Struct(before.struct_id, **before)
+    told = fieldbook.set_in(kind, new, dict(values), fieldbook.On(files, haks))
+    if copy_of:
+        new["TemplateResRef"] = gff.ResRef(name)
+    work.bring_in({f"{name}.{ending}": packed(new, magic)})
+    return [f"Saved {name}: {', '.join(told) or f'a copy of {copy_of}'}", *(() if copy_of else work.anew({name: before}, kind=kind))]
 
 
 def blueprint_gone(work, kind, code, ending):

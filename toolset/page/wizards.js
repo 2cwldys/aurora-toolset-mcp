@@ -12,9 +12,9 @@ const tick = (words, name) => {
   made.append(element('input', undefined, { type: 'checkbox', name }), element('span', words));
   return made;
 };
-/** These are only asked as long as the first one is answered so */
+/** These are only asked as long as the first one is answered so. Then nobody has to fill them in, either */
 const only = (asks, fits, ...those) => {
-  const one = asks.querySelector('select, input'), look = () => { for (const each of those) each.hidden = !fits(one.type === 'checkbox' ? one.checked : one.value); };
+  const one = asks.querySelector('select, input'), look = () => { for (const each of those) each.hidden = each.lastElementChild.disabled = each.firstElementChild.disabled = !fits(one.type === 'checkbox' ? one.checked : one.value); };
   one.addEventListener('change', look);
   look();
   return [asks, ...those];
@@ -34,7 +34,7 @@ async function like(kind, words) {
   return made;
 }
 
-/** ask(area): the questions. gives(said): [tool, what it is told]. drawn: it is no blueprint, and one draws where it lies. there: it comes into the area at once */
+/** ask(area): the questions. gives(said): [tool, what it is told] */
 export const WIZARDS = {
   door: { title: 'A new door', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'The iron door' }), await like('door', 'It looks like'),
     ...only(pick('Is it locked?', 'lock', [['', 'No'], ['pick', 'Yes, and somebody skilled can pick the lock'], ['key', 'Yes, and only its key opens it']]), Boolean, count('How hard the lock is to pick', 'hard', 250, { placeholder: '20' }),
@@ -56,20 +56,29 @@ export const WIZARDS = {
     pick('How often', 'often', [['on and on', 'On and on'], ['now and then', 'Now and then'], ['for scripts', 'Only when a script plays it']]), pick('When', 'when', [['', 'Always'], ['by day', 'By day'], ['at night', 'At night']]),
     pick('How loud', 'loud', [['', 'As it should be'], ['loud', 'Loud'], ['quietly', 'Quietly'], ['very quietly', 'Very quietly']]), count('How far away one hears it, in meters', 'far', 200, { min: 1, placeholder: '15' })],
   gives: ({ name, what, often, when, loud, far }) => ['make_sound', { name, what: [what, often, when, loud, far && `heard ${far} m far`].filter(Boolean).join(', ') }] },
-  trigger: { title: 'A new trigger', drawn: true, ask: async (area, { scripts }) => {
+  trigger: { title: 'A new trigger', ask: async (area, { scripts }) => {
     return [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'At the altar' }),
       pick('What happens when somebody walks in', 'script', [['', 'Nothing yet'], ...scripts.map(([file]) => file.replace(/\.nss$/, '')).map((code) => [code, `The script ${code}`])]), tagged('Its tag, for scripts'),
-      ...only(tick('It is a trap', 'trap'), Boolean, count('How hard the trap is to find', 'find', 250, { placeholder: '20' }), count('How hard it is to take apart', 'apart', 250, { placeholder: '20' }))];
+      ...only(tick('It is a trap', 'trap'), Boolean, count('How hard the trap is to find', 'find', 250, { placeholder: '20' }), count('How hard it is to take apart', 'apart', 250, { placeholder: '20' })), await like('trigger', 'It begins as')];
   },
-  gives: ({ name, script, tag, trap, find, apart }) => [name, tag || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 32), { Name: name, ...(script && { OnEnter: script }), ...(trap && { 'Trigger Type': 'Trap', 'Is Trapped': true, Detectable: true, Disarmable: true, 'Detection DC': Number(find ?? 20), 'Disarm DC': Number(apart ?? 20) }) }] },
-  encounter: { title: 'A new encounter', there: true, ask: async (area) => [field('Who comes', 'who', { required: true, maxLength: 200, placeholder: 'four wolves and a big one' }), field('Where. Something that stands there, or a room', 'where', { required: true, maxLength: 120, placeholder: 'at the bridge' }),
-    pick('When', 'when', [['', 'At any time'], ['only at night', 'Only at night'], ['only by day', 'Only by day']]), count('Minutes until they come again. Empty: only once', 'again', 1440)],
-  gives: ({ who, where, when, again }, area) => ['make_encounter', { area, what: [`${who} ${where}`, when, again ? `comes back after ${again} minutes` : 'only once'].filter(Boolean).join(', ') }] },
+  gives: ({ name, like: copy, script, tag, trap, find, apart }) => ['edit_blueprint', { name, kind: 'trigger', copy_of: copy, values: { Tag: tag || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 32), ...(script && { OnEnter: script }),
+    ...(trap && { 'Trigger Type': 'Trap', 'Is Trapped': true, Detectable: true, Disarmable: true, 'Detection DC': Number(find ?? 20), 'Disarm DC': Number(apart ?? 20) }) } }] },
+  encounter: { title: 'A new encounter', ask: async () => {
+    const how = pick('Where they come', 'how', [['draw', 'I draw on the ground where it lies'], ['say', 'I say it in words']]);
+    const mine = [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'Wolves by the road' }), field('Who comes, as they are called in the palette. (single): only one of that kind', 'those', { required: true, maxLength: 300, placeholder: 'Wolf, Dire Wolf (single)' }),
+      count('How many at least', 'least', 64, { min: 1, value: 1 }), count('and at most', 'most', 64, { min: 1, value: 4 }), tick('They come again when somebody walks in later', 'again_too'), await like('encounter', 'It begins as')];
+    const words = [field('Who comes', 'who', { required: true, maxLength: 200, placeholder: 'four wolves and a big one' }), field('Where. Something that stands there, or a room', 'where', { required: true, maxLength: 120, placeholder: 'at the bridge' }),
+      pick('When', 'when', [['', 'At any time'], ['only at night', 'Only at night'], ['only by day', 'Only by day']]), count('Minutes until they come again. Empty: only once', 'again', 1440)];
+    return [...only(how, (value) => value === 'draw', ...mine), ...only(how, (value) => value === 'say', ...words).slice(1)];
+  },
+  gives: ({ how, name, like: copy, those, least, most, again_too: more, who, where, when, again }, area) => (how === 'say'
+    ? ['make_encounter', { area, what: [`${who} ${where}`, when, again ? `comes back after ${again} minutes` : 'only once'].filter(Boolean).join(', ') }]
+    : ['edit_blueprint', { name, kind: 'encounter', copy_of: copy, values: { Creatures: those, 'Minimum Creatures': Math.min(Number(least ?? 1), Number(most ?? 4)), 'Maximum Creatures': Number(most ?? 4), 'Spawn Option': more ? 'Continuous' : 'Single Shot', 'Encounter Respawns': Boolean(more) } }]) },
 };
 
 /** -> what is to be done with their answers, or null after "Not now" */
 export async function wizard(kind, area, module) {
-  const { title, ask, gives } = WIZARDS[kind], said = await filled(title, kind === 'trigger' ? 'Draw it' : 'Make it', ...await ask(area, module));
+  const { title, ask, gives } = WIZARDS[kind], said = await filled(title, 'Make it', ...await ask(area, module));
   return said && { name: said.name ?? said.who, given: gives(said, area) };
 }
 

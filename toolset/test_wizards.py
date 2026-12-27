@@ -17,18 +17,21 @@ import test_foes  # noqa: E402
 import test_panels  # noqa: E402
 import test_shops  # noqa: E402
 from module_check import load_gff  # noqa: E402
+from nwn import gff  # noqa: E402
 
 NODE = shutil.which("node")
 ANSWERS = {"door": {"name": "The iron door", "like": "nw_door_normal", "lock": "pick", "hard": "25", "tag": "IRON"}, "waypoint": {"name": "By the old well", "like": "way", "tag": "WP_OLD", "note": "The old well"},
            "merchant": {"name": "The Copper Kettle", "like": "empty", "asks": "130", "pays": "30", "gold": "500", "stolen": True}, "sound": {"name": "The brook", "what": "a bell", "often": "on and on", "far": "12"},
-           "trigger": {"name": "At the altar", "script": "greet", "trap": True, "find": "15"}, "encounter": {"who": "two wolves", "where": "at the chest", "when": "only at night", "again": "10"}}
+           "trigger": {"name": "At the altar", "like": "newgeneric", "script": "greet", "trap": True, "find": "15"},
+           "encounter": {"how": "say", "who": "two wolves", "where": "at the chest", "when": "only at night", "again": "10"}}
 KEEPER = {"sells": "weapons, armor and three healing potions", "level": "5", "dear": "20 percent cheaper", "open": "open from 8 to 18", "stolen": True}
 ASKS = """
 const { WIZARDS, sells } = await import(process.argv[1]);
 const [answers, keeper] = JSON.parse(process.argv[2]);
 const refused = (kind, said) => { try { WIZARDS[kind].gives(said, 'hall'); return ''; } catch (err) { return err.message; } };
 console.log(JSON.stringify({ gives: Object.fromEntries(Object.entries(answers).map(([kind, said]) => [kind, WIZARDS[kind].gives(said, 'hall')])), sells: sells('Ada', 'hall', keeper), kinds: Object.keys(WIZARDS),
-  key: refused('door', { name: 'The iron door', like: 'nw_door_normal', lock: 'key' }), bare: WIZARDS.trigger.gives({ name: "The witch's circle!" }, 'hall') }));
+  key: refused('door', { name: 'The iron door', like: 'nw_door_normal', lock: 'key' }), bare: WIZARDS.trigger.gives({ name: "The witch's circle!", like: 'newgeneric' }, 'hall'),
+  drawn: WIZARDS.encounter.gives({ how: 'draw', name: 'By the road', like: 'pack', those: 'Ada, ada (single)', least: '6', most: '3', again_too: true }, 'hall') }));
 """
 
 
@@ -47,7 +50,7 @@ class Wizards(unittest.TestCase):
         return test_panels.called(tool, **given)
 
     def test_each_form_makes_what_was_answered(self):
-        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"}) | paper.prints("trigger", {"newgeneric": "New Generic"})
+        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"}) | paper.prints("trigger", {"newgeneric": "New Generic"}) | paper.prints("encounter", {"pack": "Pack"}, CreatureList=gff.List([]))
         self.assertEqual(set(self.told["gives"]), set(self.told["kinds"]))  # a new form is tried here, too
         with paper.opened(test_panels.game().with_files(prints)) as small:
             for tool, given in test_panels.MADE:
@@ -69,12 +72,16 @@ class Wizards(unittest.TestCase):
             with self.subTest("a sound"):
                 self.assertIn("on and on without a gap; at any time; heard up to 12 m", self.made(small, "sound"))
             with self.subTest("a trap that is drawn"):
-                name, tag, values = self.told["gives"]["trigger"]
-                corners = {"kind": "trigger", "what": "newgeneric", "corners": [[12, 12], [16, 12], [16, 16]], "tag": tag}
-                said = test_panels.called("do_steps", steps=[{"tool": "place", "area": "hall", "things": [corners]}, {"tool": "set_properties", "what": f"hall > {tag}", "values": values}])
-                self.assertIn("All 2 steps done", said)
+                self.made(small, "trigger")
+                test_panels.called("place", area="hall", things=[{"kind": "trigger", "what": "at_the_altar", "corners": [[12, 12], [16, 12], [16, 16]]}])
                 lies = fields("hall.git")["TriggerList"][-1]
                 self.assertEqual([int(lies[one]) for one in ("Type", "TrapFlag", "TrapDetectDC", "DisarmDC")] + [str(lies["ScriptOnEnter"]), str(lies["Tag"])], [2, 1, 15, 20, "greet", "AT_THE_ALTAR"])
+            with self.subTest("an encounter that is drawn"):
+                tool, given = self.told["drawn"]
+                test_panels.called(tool, **given)
+                comes = fields("by_the_road.ute")
+                self.assertEqual([int(comes[one]) for one in ("RecCreatures", "MaxCreatures", "SpawnOption", "Reset")], [3, 3, 0, 1])  # never more at least than at most
+                self.assertEqual([(str(one["ResRef"]), int(one["SingleSpawn"])) for one in comes["CreatureList"]], [("ada", 0), ("ada", 1)])
 
     def test_monsters_come_where_and_when_it_was_said(self):
         with paper.opened(test_foes.world()) as small:
@@ -88,7 +95,7 @@ class Wizards(unittest.TestCase):
         self.assertEqual(self.told["key"], "Which key opens it? Write the tag of the key")
 
     def test_a_trigger_without_more_gets_a_tag_that_scripts_can_use(self):
-        self.assertEqual(self.told["bare"], ["The witch's circle!", "THE_WITCH_S_CIRCLE_", {"Name": "The witch's circle!"}])
+        self.assertEqual(self.told["bare"], ["edit_blueprint", {"name": "The witch's circle!", "kind": "trigger", "copy_of": "newgeneric", "values": {"Tag": "THE_WITCH_S_CIRCLE_"}}])
 
     def test_somebody_opens_a_shop_with_these_words(self):
         """Every part of the form is a part that the library understands, and nothing of it is left over"""

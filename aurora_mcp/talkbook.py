@@ -22,6 +22,7 @@ import fieldbook
 import meant
 import palette
 import release
+import tokens
 from module_check import load_gff, packed
 
 NOBODY = 0xFFFFFFFF
@@ -419,6 +420,12 @@ def entry(said, on, fields, _):
     return n
 
 
+def spoken(said, on, fields, field):
+    """What is said, with the names in it that the game fills in, see tokens.py"""
+    on.notes += tokens.told(str(said), on.haks)
+    return fieldbook.paragraphs(said, on, fields, field)
+
+
 def wait(said, *_):
     """Seconds, or nothing: then the next line comes as soon as somebody clicks"""
     return gff.Dword(NOBODY) if str(said).strip().lower() in fieldbook.NOTHING else fieldbook.number(gff.Dword, 0, 600)(said)
@@ -431,7 +438,7 @@ def waits(fields, field, _):
 ask, Setting = fieldbook.asked, fieldbook.Setting
 sound = fieldbook.named(".wav", what="sound", maker="make_sound")
 LINE = {
-    "Text": {"Text": Setting("Text", fieldbook.paragraphs, ("line", "says", "words")), "Speaker": Setting("Speaker", ask(fieldbook.tag, "text", fieldbook.its_words, most=32), ("speaker tag", "who"))},
+    "Text": {"Text": Setting("Text", ask(spoken, "long", fieldbook.paragraphs.asks.now, colors=True, names=True), ("line", "says", "words")), "Speaker": Setting("Speaker", ask(fieldbook.tag, "text", fieldbook.its_words, most=32), ("speaker tag", "who"))},
     "Text Appears When": {"Appears When": Setting("Active", fieldbook.script, ("if", "condition", "text appears when")),
                           "Its Values": Setting("ConditionParams", ask(functools.partial(pairs), "long", in_pairs), ("if values", "condition values"))},
     "Actions Taken": {"Action": Setting("Script", fieldbook.script, ("do", "does", "actions taken", "action taken")), "Action Values": Setting("ActionParams", ask(functools.partial(pairs), "long", in_pairs), ("do values",))},

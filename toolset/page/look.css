@@ -285,6 +285,7 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .colors button.off { background: linear-gradient(135deg, transparent 45%, var(--bad) 45% 55%, transparent 55%); }
 .colors select { width: 22px; height: 19px; padding: 0; border-radius: 6px; }
 .colors option { background: #15161c; }
+.colors select.names { width: 68px; margin-left: 6px; font-size: 11px; }
 .seen { margin: 2px 0; padding: 5px 9px; border-radius: 7px; background: #15161c; color: #fefefe; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
 .field .choose { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 33px; padding: 5px 9px; text-align: left; background: var(--well); border-color: var(--line); border-radius: 7px; overflow-wrap: anywhere; }
 .field .choose .fold { width: 12px; height: 12px; margin-left: auto; color: var(--faint); transform: rotate(90deg); }

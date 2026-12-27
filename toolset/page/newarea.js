@@ -94,7 +94,7 @@ export function filled(title, does, ...parts) {
     not.addEventListener('click', () => end(null));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      end(Object.fromEntries([...form.elements].filter((one) => one.name).map((one) => [one.name, one.type === 'checkbox' ? one.checked : one.value.trim()]).filter(([, words]) => words)));
+      end(Object.fromEntries([...form.elements].filter((one) => one.name && !one.disabled).map((one) => [one.name, one.type === 'checkbox' ? one.checked : one.value.trim()]).filter(([, words]) => words)));
     });
   });
 }

@@ -101,8 +101,6 @@ export class Corners {
   end(area) {
     const { one } = this, [corners, spawns] = [this.points, this.spots].map((some) => some.map(([x, y]) => [round(x), round(y)])), said = (some) => some.map((at) => at.join(', ')).join('; ');
     if (one.anew) return ['set_properties', { what: one.what, values: { ...(corners.length ? { Corners: said(corners) } : {}), ...(spawns.length ? { Spawns: said(spawns) } : {}) } }, corners.length ? `${one.title} drawn anew` : `Where ${one.title} appear`];
-    const step = { area, things: [{ kind: one.kind, what: one.code, corners, ...(spawns.length ? { spawns } : {}), ...(one.tag ? { tag: one.tag } : {}) }] };
-    if (one.values) return ['do_steps', { steps: [{ tool: 'place', ...step }, { tool: 'set_properties', what: `${area} > ${one.tag}`, values: one.values }] }, `${one.title} drawn`]; // what was asked before it was drawn, see wizards.js
-    return ['place', step, `${one.title} drawn`];
+    return ['place', { area, things: [{ kind: one.kind, what: one.code, corners, ...(spawns.length ? { spawns } : {}) }] }, `${one.title} drawn`];
   }
 }

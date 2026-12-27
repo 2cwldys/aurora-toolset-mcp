@@ -3,7 +3,7 @@ import { element } from './small.js';
 import { show } from './handover.js';
 import { field, filled } from './newarea.js';
 
-const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint' }; // what the engine can copy and take away
+const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
 
 export class Acts {
   /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one */
@@ -16,7 +16,7 @@ export class Acts {
     const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
     const area = key.startsWith('area:') ? key.slice(5) : '';
     const [, book, name] = /^(talk|quest|script):(.+?)(?:\.dlg|\.nss)?$/.exec(key) ?? [];
-    const [, where, its, n] = /^thing:(.+)\/(creature|door|placeable|store|sound|waypoint)\/(\d+)$/.exec(key) ?? [];
+    const [, where, its, n] = /^thing:(.+)\/(creature|door|placeable|store|sound|waypoint|trigger|encounter)\/(\d+)$/.exec(key) ?? [];
     if (its) { // it is copied and taken away with the buttons below the picture
       this.now = null;
       const row = element('div', undefined, { className: 'acts' });

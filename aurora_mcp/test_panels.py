@@ -23,6 +23,7 @@ import checkup  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
+import outlines  # noqa: E402
 import ownsets  # noqa: E402
 import paper  # noqa: E402
 import test_sheets  # noqa: E402
@@ -626,6 +627,8 @@ class Turned(Window):
         files = read_module(self.file)
         ground, tried = load_gff(files["hall.git"])[0], set()
         ground["Placeable List"][0]["ItemList"] = gff.List([gff.Struct(0, InventoryRes=gff.ResRef("nw_wswdg001"), Repos_PosX=gff.Word(1), Repos_Posy=gff.Word(2))])
+        if not ground.get("Encounter List"):
+            ground["Encounter List"] = gff.List([outlines.written(gff.Struct(0, TemplateResRef=gff.ResRef("pack"), Tag=whole.text("E_PACK"), LocalizedName=whole.words("Pack"), CreatureList=gff.List([])), [(1, 1), (5, 1), (5, 5)], lambda *_: 0.0, [(2, 2, 0)])])
         for row in whole.TURNED:
             for n, entry in enumerate(ground.get(row, ())):
                 with self.subTest(row, n=n):
@@ -650,8 +653,9 @@ class Turned(Window):
         self.assertIn(["captain_ada.utc", "Captain Ada", "CAPTAIN"], reads(aurora_mcp.its_tree)["blueprints"]["creature"])
         with self.assertRaisesRegex(aurora_mcp.ToolError, "There is a creature captain_ada already"):
             called("edit_blueprint", name="Captain Ada", copy_of="hall > creature/0")
-        with self.assertRaisesRegex(aurora_mcp.ToolError, "No blueprint can be made of a trigger"):
-            called("edit_blueprint", name="arch_2", copy_of="hall > trigger/0")
+        called("edit_blueprint", name="arch_2", copy_of="hall > trigger/0", values={"Tag": "ARCH"})
+        arch = load_gff(read_module(self.file)["arch_2.utt"])[0]
+        self.assertEqual((str(arch["TemplateResRef"]), str(arch["Tag"]), {"Geometry", "XPosition", "LinkedTo"} & {*arch}), ("arch_2", "ARCH", set()), "where it lies and leads to is no part of it")
 
     def test_a_coat_in_a_color_of_its_own_becomes_a_blueprint_too(self):
         root, magic = load_gff(read_module(self.file)["hall.git"])

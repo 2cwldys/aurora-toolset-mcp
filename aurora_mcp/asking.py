@@ -38,6 +38,7 @@ import tablebook
 import talkbook
 import terrain
 import tilebook
+import tokens
 import unused
 import walk
 import wardrobe
@@ -52,7 +53,6 @@ from scenes import adjusted
 FEW = 12  # so many choices come along with a field
 ROWS = {kind: name for name, kind in LISTS.items()}  # "placeable": "Placeable List"
 KINDS = {"utc": "creature", "uti": "item", "utp": "placeable", "utd": "door", "utm": "merchant", "utw": "waypoint", "uts": "sound", "utt": "trigger", "ute": "encounter"}
-MADE_BY_TOOL = ("creature", "door", "item", "merchant", "placeable", "sound", "waypoint")  # whose blueprints edit_blueprint takes
 DYED, BODY = ({layer: SAVED[layer] for layer in those} for those in (colors.WORN, colors.BODY))
 GENDERS = ("Male", "Female", "Both", "Other", "None")
 READ_ONLY = "To be read only for now. An agent changes it, or the toolset's own window."
@@ -383,9 +383,6 @@ def settings(key, session, haks):
             raise gone
         fields = load_gff(files[code])[0]
         tabs = filled(its_kind, fields, on)
-        if its_kind not in MADE_BY_TOOL:
-            return sheet(creatures.called(fields) or code[:-4], its_kind, None, None, {tab: [{**one, "kind": "said", "now": plainly(one)} for one in those if plainly(one)] for tab, those in tabs.items()},
-                         [f"The blueprint of {'an' if its_kind[0] in 'aeiou' else 'a'} {its_kind} is only read here. One that stands in an area can be changed."])
         return sheet(creatures.called(fields) or code[:-4], its_kind, "edit_blueprint", {"name": code[:-4], "kind": its_kind}, tabs, ["A change goes to all of its copies in the areas, too."] if its_kind != "item" else ())
     if kind == "quest":
         return quest(code, files)
@@ -398,15 +395,6 @@ def settings(key, session, haks):
     if kind == "script" and code in files:
         return sheet(code[:-4], kind, "set_properties", {"what": f"script > {code[:-4]}"}, {"Functions": [{"label": "Functions", "kind": "functions", "now": ""}], "Where it hangs": [{"label": "Where it hangs", "kind": "page", "now": key}]})
     raise gone
-
-
-def plainly(one):
-    """What a field says now, for whoever can only read it"""
-    if one["kind"] in ("tick", "one"):
-        return "Yes" if one["now"] else ""
-    if one["kind"] in ("things", "variables", "several", "each", "worn", "powers"):
-        return ", ".join(" ".join(map(str, row[1:3] if one["kind"] in ("things", "each", "powers") else row)) if isinstance(row, list) else str(row) for row in one["now"])
-    return str(one.get("shown") or next((row[1] for row in one.get("rows", ()) if row[0] == one["now"]), one["now"]))
 
 
 def module(files, on):
@@ -528,6 +516,8 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
     if name == "text colors":  # for what players read
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
+    if name == "text names":  # what the game fills in, such as <FirstName>
+        return {"rows": [list(one) for one in tokens.table(tuple(haks)) if one[1]]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
     if name.startswith("ways of ") and f"{(code := name.removeprefix('ways of '))}.git" in files:  # where one can walk

@@ -16,20 +16,20 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 75 %.** 182 of 266 things, 39 partly, 45 not yet. Of what the Aurora toolset has it is 80 %, and of what Moonglow has 77 %.
+**By hand: 77 %.** 189 of 266 things, 35 partly, 42 not yet. Of what the Aurora toolset has it is 83 %, and of what Moonglow has 78 %.
 
-**By an agent: 90 %.** 196 of 233 things, 28 partly, 9 not yet.
+**By an agent: 90 %.** 199 of 233 things, 25 partly, 9 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 77 % | 85 % |
-| What stands in an area | 35 | 78 % | 92 % |
+| What stands in an area | 35 | 80 % | 94 % |
 | The ground | 17 | 67 % | 73 % |
-| Settings windows | 76 | 92 % | 96 % |
-| Palettes, blueprints and wizards | 21 | 69 % | 90 % |
-| Conversations | 18 | 75 % | 92 % |
+| Settings windows | 76 | 93 % | 96 % |
+| Palettes, blueprints and wizards | 21 | 80 % | 95 % |
+| Conversations | 18 | 83 % | 92 % |
 | Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
@@ -102,12 +102,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
-| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
 | Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
+| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | yes | yes | with all that was changed in it since: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | yes | yes | `hands.js: around`, `set_properties` |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | yes | yes | `many.js: asSet`, `store` |
@@ -164,7 +164,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
-| Check the spelling | String Edit > Spelling | - | not yet | - | |
+| Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
@@ -244,15 +244,15 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 |---|---|---|---|---|---|
 | Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
-| Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | partly | yes | it comes into the area, and not into the palette: `wizards.js: wizard`, `make_encounter` |
-| Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | partly | partly | it comes into the area, and not into the palette: `wizards.js: wizard`, `place`, `set_properties` |
-| Change a copy of one | Palette > Edit Copy | Edit Copy | partly | yes | not a trigger's and not an encounter's: `acts.js: copy`, `edit_blueprint` |
-| Take one away | Palette > Delete | Delete | partly | partly | not a trigger's and not an encounter's: `acts.js: away`, `edit_blueprint` |
 | Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
 | Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
-| Change one | Palette > Edit | Edit | partly | yes | not a trigger's and not an encounter's: `desk.js: change`, `edit_blueprint` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | yes | yes | drawn, and in the palette from then on, or in words: `wizards.js: wizard`, `edit_blueprint`, `make_encounter` |
+| Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | yes | yes | `wizards.js: wizard`, `edit_blueprint`, `place` |
+| Change a copy of one | Palette > Edit Copy | Edit Copy | yes | yes | `acts.js: copy`, `edit_blueprint` |
+| Take one away | Palette > Delete | Delete | yes | yes | what was made after it stays: `acts.js: away`, `edit_blueprint` |
+| Change one | Palette > Edit | Edit | yes | yes | its copies in the areas follow: `desk.js: change`, `edit_blueprint` |
 | Door wizard | Wizards > Door Wizard | Wizards > Door | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
 | Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
 | Sound wizard | Wizards > Sound Wizard | Wizards > Sound | yes | yes | `wizards.js: wizard`, `make_sound` |
@@ -268,11 +268,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
-| Check the spelling | Spelling, Check Spelling | - | not yet | - | |
+| Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
 | Add, change and take away lines | Add, Delete, Text | the tree | yes | yes | `talk.js: ask`, `set_properties`, `write_conversation` |

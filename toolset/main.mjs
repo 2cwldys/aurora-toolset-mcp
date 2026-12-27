@@ -22,6 +22,7 @@ const THERE = join(DATA, 'toolset_open.json'); // where this window is, for an a
 const SHOWN = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[\w-]{10,60}\/$/; // the page of such a server
 const WORD = process.env.TOOLSET_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const ALONE = Number(process.env.TOOLSET_ALONE ?? 30); // seconds without any page, after which nobody is there any more
+const FIRST = Number(process.env.TOOLSET_FIRST ?? 180); // and before the first one came: a browser can take its time on a busy computer
 const MOST = 1024 * 1024; // bytes that a page may send at once
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
@@ -116,9 +117,9 @@ function listen(req, res) {
 
 let alone;
 /** Nobody looks any more: the engine has saved all that was done, so there is nothing to ask */
-function leave() {
+function leave(seconds = ALONE) {
   clearTimeout(alone);
-  if (!pages.size) alone = setTimeout(end, ALONE * 1000);
+  if (!pages.size) alone = setTimeout(end, seconds * 1000);
 }
 
 async function end() {
@@ -202,7 +203,7 @@ server.listen(Number(process.env.TOOLSET_PORT ?? 0), '127.0.0.1', () => {
   mkdir(DATA, { recursive: true }).then(() => writeFile(`${THERE}.new`, JSON.stringify({ address }))).then(() => rename(`${THERE}.new`, THERE)).catch(() => {}) // without it an agent opens its page in the browser
     .then(() => process.stdout.write(`${JSON.stringify({ ready: address })}\n`));
   show(address, join(DATA, 'toolset'));
-  leave();
+  leave(FIRST);
 });
 setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
 setInterval(still, 4000).unref();

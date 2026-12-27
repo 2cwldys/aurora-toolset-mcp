@@ -400,7 +400,8 @@ class Plan(Jobs):
         fields = load_gff(self.drv.check.kept.get(f"{code}.{ending}") or found_file(f"{code}.{ending}", self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(code)
         root, file = load_gff(self.drv.check.kept[f"{area}.git"])
-        tag = str(thing.get("tag") or (self.free_tag("T_", area if row else what) if kind == "trigger" else self.free_tag("E_", row["path"][-1])))
+        own = str(fields.get("Tag", "")) if f"{code}.{ending}" in self.drv.check.kept and int(fields.get("Type", 0)) != 1 else ""  # what somebody gave their blueprint, for scripts look for it. A way needs one that nothing else has
+        tag = str(thing.get("tag") or own or (self.free_tag("T_", area if row else what) if kind == "trigger" else self.free_tag("E_", row["path"][-1])))
         text = f"{kind} {tag} around ({', '.join(f'{at:g}' for at in outlines.middle(points))}) m, {' x '.join(f'{max(side) - min(side):g}' for side in zip(*points))} m from west to east and from south to north"
         here = lambda one: one["kind"] == kind and one["tag"] == tag and math.dist((one["x"], one["y"]), points[0]) < 0.1
         if any(here(one) for one in self.standing_there(area)):

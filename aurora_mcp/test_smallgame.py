@@ -589,10 +589,19 @@ def few_pages():
     return mock.patch.object(findindex, "index", return_value={"wiki": findindex.WIKI, "stop": ["a", "the"], "same": [], "pages": pages})
 
 
+CALLED = {90001: "sir", 90002: "madam", 90003: "Sir", 90004: "Madam", 90005: "evening", 90006: "morning"}
+
+
+def filled_in():
+    """What the game fills into a text by itself"""
+    return {"stringtokens.2da": table("Token ActionCode Default StrRef1 StrRef2 StrRef3 StrRef4 Category", "FirstName 3 -1 -1 -1 -1 -1 0", "Sir/Madam 1 -1 90003 90004 -1 -1 0", "sir/madam 1 -1 90001 90002 -1 -1 0",
+                                      "quarterday 18 -1 90005 90006 90006 90005 1", "GameTime 16 -1 -1 -1 -1 -1 1", "StartAction 19 -1 -1 -1 -1 -1 1")}
+
+
 @functools.cache
 def world():
     """All of it, for paper.opened"""
-    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast() | waiting(), VOICES, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
+    return paper.World(tileset() | pieces() | pictures() | tables() | paper.prints("door", {"nw_door_normal": "Door"}) | arms() | sounds() | functions() | people() | beast() | waiting() | filled_in(), VOICES | CALLED, programs={"texture upscaler": (("upscaler/model", "upscaler/packages"), upscaled), "tile maker": (("node", "nwntilemaker/node_modules/zod"), laid)},
                        beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
 
 

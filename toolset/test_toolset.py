@@ -157,7 +157,18 @@ class Page(unittest.TestCase):
                 self.assertEqual(said[0]["answer"], told)
 
     def test_without_a_page_it_ends_by_itself(self):
-        with self.running(TOOLSET_ALONE="0.5"):
+        with self.running(TOOLSET_FIRST="0.5"):
+            self.assertEqual(self.process.wait(60), 0)
+
+    def test_a_slow_browser_still_finds_it(self):
+        """On a busy computer the browser took more than half a minute to start, and the toolset had ended by then. Only once somebody was there, and went, it ends that soon"""
+        with self.running(TOOLSET_ALONE="0.3"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.process.wait(2)
+            line = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+            line.request("GET", f"/{self.word}/news")
+            line.getresponse().close()
+            line.close()
             self.assertEqual(self.process.wait(60), 0)
 
     def test_each_file_can_be_read(self):

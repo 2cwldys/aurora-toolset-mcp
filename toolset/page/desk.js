@@ -302,20 +302,16 @@ async function siding() {
   if (said) await does('set_properties', { what: `faction > ${said[0]}`, values: { Parent: said[1] } }, `New faction ${said[0]}`, true);
 }
 
-/** Something of their own, from a few questions. A blueprint hangs at the mouse then, a trigger is drawn, and an encounter lies there at once */
+/** Something of their own, from a few questions. It hangs at the mouse then, or is drawn if it lies on the ground. An encounter in words is there at once */
 async function own(kind) {
   if ($('ask').open) return;
   await into();
   const said = await wizard(kind, middle.area, module);
   if (!said) return;
   const { name, given } = said;
-  if (WIZARDS[kind].drawn) {
-    const [code, tag, values] = given;
-    await hold({ key: `put:${kind}/own`, kind, code, title: name, tag, values });
-    return;
-  }
+  const there = given[0] === 'make_encounter'; // in words: it is no blueprint, and lies in the area at once
   const had = new Set((module.blueprints[kind === 'merchant' ? 'store' : kind] ?? []).map(([file]) => file));
-  if (!await (kind === 'sound' ? more : does)(...given, `${WIZARDS[kind].title}: ${name}`, Boolean(WIZARDS[kind].there)) || WIZARDS[kind].there) return; // a sound may bring a hak with it
+  if (!await (kind === 'sound' ? more : does)(...given, `${WIZARDS[kind].title}: ${name}`, there) || there) return; // a sound may bring a hak with it
   const [file] = (module.blueprints[kind === 'merchant' ? 'store' : kind] ?? []).find(([one]) => !had.has(one)) ?? [];
   await side('palette', kind);
   if (file) await hold({ key: `put:${kind}/${file.replace(/\.\w+$/, '')}`, kind, code: file.replace(/\.\w+$/, ''), title: name });
