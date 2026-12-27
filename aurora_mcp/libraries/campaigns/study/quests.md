@@ -115,9 +115,8 @@ You can play it as often as you like. Who plays alone and begins a module once m
 | "It isn't clear who asks for it" | The sentence has nobody who wants something | Who, what, where: *"the hunter wants ten wolf pelts"* |
 | "No area is called 'Blue Tower'" | A place in the sentence has to be the whole name of an area | Make the area, call it by its whole name, or leave the place out |
 | "No module is called 'Dragon Keep'" | The module that came before has to lie in the game's folder `modules` | Put it there, or say the whole path |
-| "LIES NOWHERE" before you have said yes | The list looks at what is made, and nothing is yet | Say yes, then ask for the list |
 | "No way leads into Old Crypt yet" | The ring lies somewhere, but not for sure at the far end | Link the areas, then say the same quest again |
-| "LIES NOWHERE" after you have made it | Somebody took the chest away, with the ring in it | Say the quest again |
+| The list says "LIES NOWHERE" | Somebody took the chest away, with the ring in it | Say the quest again |
 | "is no enemy of players, so they have to strike first" | A friendly person shall die | Make an enemy of them, or leave it as a hard choice |
 | Marta says nothing at a click | She is hostile, or somebody fights beside her | See *"faction"* in her properties |
 

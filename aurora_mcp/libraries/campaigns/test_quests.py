@@ -510,6 +510,17 @@ class Played(unittest.TestCase):
         self.assertEqual({name for name, data in self.module.files().items() if before.get(name) != data}, set())
 
 
+class Heard(unittest.TestCase):
+    """What the wiki's own sentences did not do when they were tried on paper"""
+    def test_what_is_lost_in_a_preview_lies_somewhere(self):
+        with paper.opened(world(), looks_first=True) as module:
+            for name in ("Millbrook", "Old Crypt"):
+                module.call("new_area", name=name, tileset="tkeep", rooms="a hall")
+            module.call("make_person", area="Millbrook", who="Marta: a young woman in a blue dress")
+            module.call("make_quest", what="Marta has lost her ring in the Old Crypt, for 200 gold")
+            self.assertRegex("\n".join(map(str, module.call("make_quest", what="which quests are there?"))), r"it lies in: plc_chest1 in Old Crypt; for 200 gold")
+
+
 class Chapters(unittest.TestCase):
     """A story in two modules: what was done in the first one is known in the second"""
     def test_what_is_said(self):
