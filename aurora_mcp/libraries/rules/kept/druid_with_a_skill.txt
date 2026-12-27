@@ -1,0 +1,123 @@
+# Somebody with ranks in a skill of one's own, and a ring that gives more of it
+world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
+call: make_rule(what="a skill called Herbalism that druids and rangers can learn, based on wisdom")
+call: make_person(who="a level 6 druid called Fenna with 8 ranks in Herbalism and 4 in Lore")
+call: edit_blueprint(kind="item", name="Ring of Moss", copy_of="nw_it_mring001", effects=[{"effect": "Skill Bonus > Herbalism", "value": "+4"}])
+shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS 2
+accepted: after update 383, 2026-12-27, 903b7aaf: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Written into my_things.hak.
+  - Made the skill Herbalism: row 28 of skills.2da.
+  - Ability: Wisdom.
+  - Requires Training: No.
+  - Classes: Druid and Ranger.
+  - Herbalism shows how well a character does in herbalism.
+  - Check: 20-sided die + ranks + the wisdom modifier, against the difficulty of what is tried.
+  - Use it: "8 ranks in Herbalism" for a person or a feat that needs it; "Skill Bonus > Herbalism" on an item; the scripts skill_check for a line of a talk and skill_use for a thing that is tried, guide("rules") under A skill; 28 is its number in scripts.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 2 scripts are compiled and saved.
+said 3
+  - Made 'Fenna', blueprint fenna: Human woman, Druid 6, True Neutral. Chosen or said: head 13; skin tan; hair blond; faction Commoner; portrait hu_f_02_; sound set Human, Female, Older, Strange Hermit. Wears: Woodsman Outfit, Quarterstaff.
+  - To place: make_person('Fenna', area=..., next_to=...).
+  - Fenna has 8 ranks in Herbalism and 4 ranks in Lore.
+said 4
+  - Saved ring_of_moss: Item Name = Ring of Moss, Its effects: AC Bonus [+1]; Skill Bonus : Herbalism [+4]
+module
+  fenna.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 5.00, Con 13, CurrentHitPoints 30, DecayTime 5000, Dex 13, Disarmable 1, FactionID 2, FirstName "Fenna", Gender 1, GoodEvil 50, HitPoints 30, Int 10, Interruptable 1, LawfulChaotic 50, MaxHitPoints 42, PaletteID 44, PerceptionRange 11, PortraitId 68, Race 6, SoundSetFile 127, StartingPackage 3, Str 14, WalkRate 7, Wis 17
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
+    ClassList 2: Class 3, ClassLevel 6
+      MemorizedList0 1: Spell 33, SpellFlags 1
+      MemorizedList0 2: Spell 416, SpellFlags 1
+      MemorizedList0 3: Spell 100, SpellFlags 1
+      MemorizedList0 4: Spell 151, SpellFlags 1
+      MemorizedList0 5: Spell 189, SpellFlags 1
+      MemorizedList1 1: Spell 32, SpellFlags 1
+      MemorizedList1 2: Spell 53, SpellFlags 1
+      MemorizedList1 3: Spell 66, SpellFlags 1
+      MemorizedList1 4: Spell 165, SpellFlags 1
+      MemorizedList2 1: Spell 3, SpellFlags 1
+      MemorizedList2 2: Spell 60, SpellFlags 1
+      MemorizedList2 3: Spell 81, SpellFlags 1
+      MemorizedList2 4: Spell 94, SpellFlags 1
+      MemorizedList3 1: Spell 11, SpellFlags 1
+      MemorizedList3 2: Spell 34, SpellFlags 1
+      MemorizedList3 3: Spell 43, SpellFlags 1
+    Equip_ItemList: nw_cloth001, nw_wdbqs001
+    FeatList: 199, 3, 4, 198, 258, 202, 32, 40, 201, 48, 305, 335, 200, 28, 6
+    SkillList: 0 is 5, 1 is 5, 4 is 5, 7 is 4, 10 is 5, 12 is 5, 18 is 2, 28 is 8
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00
+    Mod_HakList: my_things
+  ring_of_moss.uti: BaseItem 52, Cost 2081, DescIdentified text 13454, Identified 1, LocalizedName "Ring of Moss", ModelPart1 4, PaletteID 22, StackSize 1, Tag NW_IT_MRING001
+    PropertiesList 1: ChanceAppear 100, CostTable 2, CostValue 1, Param1 255, Param1Value 255, PropertyName 1
+    PropertiesList 2: ChanceAppear 100, CostTable 25, CostValue 4, Param1 255, PropertyName 52, Subtype 28
+  skill_check.nss: 21 lines
+    | int SkillNumber(string sSkill)
+    | {
+    |     if (sSkill == "0" || StringToInt(sSkill) > 0) return StringToInt(sSkill);
+    |     string sKey = "SKILL_NO_" + GetStringLowerCase(sSkill);
+    |     int nRow = GetLocalInt(GetModule(), sKey) - 1;
+    |     if (nRow >= 0) return nRow;
+    |     int nRows = Get2DARowCount("skills");
+    |     for (nRow = 0; nRow < nRows; nRow++)
+    |         if (GetStringLowerCase(GetStringByStrRef(StringToInt(Get2DAString("skills", "Name", nRow)))) == GetStringLowerCase(sSkill))
+    |         {
+    |             SetLocalInt(GetModule(), sKey, nRow + 1);
+    |             return nRow;
+    |         }
+    |     WriteTimestampedLogEntry("No skill is called " + sSkill);
+    |     return -1;
+    | }
+    | int StartingConditional()
+    | {
+    |     int nSkill = SkillNumber(GetScriptParam("skill"));
+    |     return nSkill >= 0 && GetIsSkillSuccessful(GetPCSpeaker(), nSkill, StringToInt(GetScriptParam("dc")));
+    | }
+  skill_use.nss: 34 lines, like skill_check.nss, without 3 of its 21 lines, and with
+    | void main()
+    |     object oPC = GetLastUsedBy();
+    |     if (GetLocalInt(OBJECT_SELF, "SKILL_TRIED"))
+    |     {
+    |         FloatingTextStringOnCreature("There is nothing to be had here for now.", oPC, FALSE);
+    |         return;
+    |     }
+    |     int nSkill = SkillNumber(GetLocalString(OBJECT_SELF, "SKILL"));
+    |     if (nSkill < 0) return;
+    |     int nMinutes = GetLocalInt(OBJECT_SELF, "AGAIN");
+    |     SetLocalInt(OBJECT_SELF, "SKILL_TRIED", TRUE);
+    |     DelayCommand(60.0 * (nMinutes > 0 ? nMinutes : 10), DeleteLocalInt(OBJECT_SELF, "SKILL_TRIED"));
+    |     int bGood = GetIsSkillSuccessful(oPC, nSkill, GetLocalInt(OBJECT_SELF, "DC"));
+    |     string sGives = GetLocalString(OBJECT_SELF, "GIVES"), sSays = GetLocalString(OBJECT_SELF, bGood ? "SAYS" : "FAILS");
+    |     if (bGood && sGives != "") CreateItemOnObject(sGives, oPC);
+    |     if (sSays != "") FloatingTextStringOnCreature(sSays, oPC, FALSE);
+hak my_things
+  cls_skill_dru.2da: 27 rows
+    row 26, new: SkillLabel Herbalism, SkillIndex 28, ClassSkill 1
+  cls_skill_rang.2da: 27 rows
+    row 26, new: SkillLabel Herbalism, SkillIndex 28, ClassSkill 1
+  isk_o_herbalism.tga: 32 x 32
+    | #000000 #060c02 #284219 #0c1506
+    | #030701 #7db65c #acfa7e #1f3611
+    | #0a1703 #a1f072 #75ac55 #040901
+    | #020300 #0c1a04 #030601 #000000
+  skills.2da: 29 rows
+    row 28, new: Label Herbalism, Name "Herbalism", Description "Ability: Wisdom.\nRequires Training: No.\n ...", Icon isk_o_herbalism, Untrained 1, KeyAbility WIS, ArmorCheckPenalty 0, AllClassesCanUse 0, Constant SKILL_HERBALISM, HostileSkill 0, HideFromLevelUp 0
+texts my_things.tlk
+  my_things.tlk: 3 texts
+    1: "Herbalism"
+    2: "Ability: Wisdom.\nRequires Training: No.\nClasses: Druid and Ranger.\n\nHerbalism shows how well a character does in herbalism.\n\nCheck: 20-sided die + ranks + the wisdom modifier, against the difficulty of what is tried."
