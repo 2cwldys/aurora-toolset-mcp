@@ -36,7 +36,7 @@ def first_of(text, most=MOST):
 def brief(tool, most=MOST, text=""):
     """The short text. A single argument isn't named: the tool's own form asks for it. text: the whole one, if the tool has a short one already"""
     needs = tool.parameters.get("required") or ()
-    rest = "Rest: guide." if most == BARE else f"Rest: guide('{tool.name}')."
+    rest = "See guide." if most == BARE else f"Rest: guide('{tool.name}')."
     return " ".join(filter(None, (first_of(text or tool.description, most or CLOSER[-1]), f"Needs {', '.join(needs)}." if len(needs) > 1 and most != BARE else "", rest)))
 
 
@@ -52,8 +52,17 @@ def free(one):
         return [free(each) for each in one]
     if not isinstance(one, dict):
         return one
+    one = together(one)
     names = one.get("properties")
     return {key: {name: free(each) for name, each in names.items()} if value is names else free(value) for key, value in one.items() if key != "additionalProperties" or not isinstance(value, dict)}
+
+
+def together(one):
+    """An argument that may be of several kinds, such as text or number, with all of them in one list: the same in a third fewer characters. Only where what else is said about each speaks of its own kind"""
+    kinds, more = one.get("anyOf") or (), [key for each in one.get("anyOf") or () for key in each if key != "type"]
+    if len(kinds) < 2 or not all(isinstance(each.get("type"), str) for each in kinds) or {*more} - {"items", "properties", "required", "additionalProperties"} or len({*more}) < len(more):
+        return one
+    return {**{key: value for key, value in one.items() if key != "anyOf"}, **{key: value for each in kinds for key, value in each.items()}, "type": [each["type"] for each in kinds]}
 
 
 def fitted(tools, last=(), room=LIBRARIES, taken=0):

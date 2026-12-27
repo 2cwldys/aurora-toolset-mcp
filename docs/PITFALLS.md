@@ -2070,6 +2070,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One tool more, and the room of all libraries is full** (`together` in `toolroom.py`): the shortest text and a single argument take 150 characters of 8,000, and nothing was left to cut but meaning. An argument
+  that may be of several kinds stood there as `anyOf` with a form for each. As one list of kinds, `"type": ["string", "number"]`, it says the same in a third fewer characters. Not where a kind has choices of its
+  own (`enum`), or two are lists: there it would say something else. The next tool finds the room full again: first ask whether a tool that is there can take the sentence. Test:
+  `test_toolroom.Room.test_each_budget_holds`.
 - **There was no room for one more tool** (`toolroom.py`, `free`): each text was as short as can be, and still ten arguments of one tool took as much as five whole tools. What an object with free
   names may hold is told by the whole text of the tool, so the form of the last step leaves it out. Names that are fixed stay. Test:
   test_what_free_names_hold_is_left_out_last_and_names_that_are_fixed_stay.

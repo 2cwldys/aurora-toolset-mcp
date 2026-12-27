@@ -39,7 +39,7 @@ def share_work(what: str):
 
 @here.tool(doing="Gets it ready for friends: {what}", beside=True)
 def play_with_friends(what: str):
-    """Friends on a server get the haks by themselves, with NWSync.
+    """Friends get your haks by themselves on a server (NWSync).
 
     what, in the user's words: "let my friends play this", "my address is https://files.example.org/inn".
 
