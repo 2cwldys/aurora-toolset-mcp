@@ -15,5 +15,5 @@ guide shops ~ A thing is sold out: it was bought once and is gone; wares run out
 guide shops ~ All of it is too weak or too dear: goods cost far too much for this level
 lesson shops: shop; trader; merchant sells; buying and selling
 
-about make_shop: trader; shopkeeper; vendor; somebody has to sell potions here; a store in the village; the armorer offers shields and helmets; sell food in the inn; magic shop; black market; goods for low level players
+about make_shop: trader; shopkeeper; open a store for armor; weapon shop; keeper who buys nothing; vendor; somebody has to sell potions here; a store in the village; the armorer offers shields and helmets; sell food in the inn; magic shop; black market; goods for low level players
 about make_shop: she buys everything; he pays badly; the trader has no more than 200 gold; cheaper goods; the smithy closes in the evening

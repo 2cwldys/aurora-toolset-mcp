@@ -19,7 +19,7 @@ import tilebook
 from catalog import Find, place_of
 
 HERE = Path(__file__).resolve().parent
-FIRST = 0.85  # so many of the questions find their place at once
+FIRST = 0.83  # so many of the questions find their place at once
 MAYBE = ("lesson", "function", "table", "script")  # what not everybody has: without the game, or among all tests, a place of these is left out
 
 

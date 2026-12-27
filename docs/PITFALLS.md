@@ -9,6 +9,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## Files and haks
 - **A search in the scripts of the game opened four thousand small files** (`reference.py`): each search took a second, and eight in those of the campaigns, most of it for opening. They are one text
   now with the place where each begins, made once and renewed when a script changes. Tests: `test_one_text_says_the_same_as_the_files`, `test_it_is_read_once_and_anew_when_a_script_changes`.
+- **"Nothing is broken", and the things of the last update are gone** (`beside_the_game` in `rulebook.py`): an old hak had the table as it was before that update, and the game takes the whole table of
+  the highest hak. `check_haks` holds each table against the game's own now, and `merge_2da` puts the two together, also if only one hak has it. Test:
+  `test_what_an_older_table_lost_and_where_new_rows_stand`.
+- **One sentence about goblins took three seconds** (`owntables.py`): `appearance.2da` has 15,000 rows, and was taken apart fifteen times for one answer. `owntables.read` keeps a table as long as its
+  bytes are the same, and whoever changes something takes `to_change`. Test: `test_a_table_is_read_once_and_changed_alone`.
+- **A longsword for 10 gold cost 20** (`recipebook/price.md`): the price of a plain piece is `BaseCost` times `ItemMultiplier`, and a weapon has a 2 there. A recipe says how the number that people
+  mean comes out of the cells (`set: BaseCost = n / ItemMultiplier`), and what can't be hit exactly is told. Test: `test_what_many_people_say`.
 - **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
   whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
   ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
@@ -147,6 +154,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **"What have I changed so far?" says nothing, while the page shows a change** (`first_in_any_case` in `aurora_mcp.py`): a tool that makes something was asked only for what lies in the hak already.
+  With `looks` it can say that this one call only asks, and then finds what is just shown; `None` leaves all its other calls as they were. Test:
+  `test_a_tool_that_makes_something_can_answer_questions_too`.
 - **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
   have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
   the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
@@ -670,14 +680,30 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A name out of a note could have gone to the web** (`aurora_mcp.py`): before a search there, words that only the module has are left out, but those of the notes were not among them, because a note
   is a guide like any other and so its words counted as known. Now they count as unknown, and they are never in the file that other programs read. Test:
   `test_a_name_from_the_users_own_notes_stays_here`.
-- **People do not ask in the words of the guides** (`lookup.py`): "portal", "skybox", "hwo do i lnik two doors" and "nobody can open the chest" found nothing, and of 374 real questions 164 had the
-  right place first. The search compared words letter by letter. Now it knows forms, slips and other names (`plainwords.py`, `synonyms.txt`), and for each passage what people ask when they need it
-  (`questions.txt`). Test: `test_each_question_finds_its_place_among_the_first_three`.
+- **People do not ask in the words of the guides** (`lookup.py`): "portal", "skybox", two letters in the wrong order and "nobody can open the chest" found nothing, and of 374 real questions 164 had
+  the right place first. The search compared words letter by letter. Now it knows forms, slips and other names (`plainwords.py`, `synonyms.txt`), and for each passage what people ask when they need it
+  (`questions.txt`). A slip must never be quoted in a text that is searched, such as this one: it would be a known word then. Test: `test_each_question_finds_its_place_among_the_first_three`.
 - **"Never" was read as if it stood nowhere** (`gamesearch.py`): "this npc must never die" was answered with the script by which he attacks. Words that say nothing alone are left out, and these were
   among them. A sentence that denies something now fits a fifth less to one that doesn't. Test: `test_what_is_denied_is_not_what_is_wanted`.
 - **Whoever understands whole sentences answers too many of them** (`gameanswers.py`, `lookup.py`): "the toolset crashed, is my work lost" got a script that leaves loot behind, before every guide. The
   library was sure as soon as something happens in a sentence. Now each of its answers stands before the first passage of the guides that answers less of the question, and each doubt makes it count
   less. Test: `test_what_a_library_understands_of_the_whole_question_stands_where_it_answers_best`.
+- **"Arrows back to how they were" found nothing to take back** (`restored` in `gamechanges.py`): recipes that go by the name of a rule alone (`say: *`) fit every sentence, so only their column was
+  looked for. Who asks which recipes fit leaves those out (`card.bare`). Test: `test_what_was_changed_so_far_and_back_again`.
+- **"Everything back to how it was" took back one table of fourteen** (`restored` in `gamechanges.py`): "everything" is also the word for all items, as in "make everything cheaper", so only their table
+  went back, and nothing was said of the others. A sentence with nothing but filling words means all tables. Each changed row knows whom it is about, so "fighters back" finds the lists of the fighter, too,
+  "the charisma of elves" leaves their strength alone, and a class or feat that somebody made keeps its lines. Tests: `test_everything_goes_back_in_all_tables`,
+  `test_a_class_goes_back_with_its_lists_and_nothing_else`, `test_only_what_was_named_goes_back`, `test_new_things_stay_when_everything_goes_back`.
+- **A dagger had done 1d4, and the list of changes said 1d100** (`changedrows.py`): the words of a recipe can come from several cells of a row, and only one of them was put back to say how it was. A row
+  is told as a whole now, once for each recipe. The list also took four seconds, because each of 15,000 rows looked for its columns by name again. Tests:
+  `test_what_stands_in_several_cells_is_told_as_it_was`, `test_tables_are_compared_without_looking_for_each_column_again`.
+- **"Players can't rest" let them rest in no time** (`recipebook/answers.md`): the words fit a recipe that takes a number, and "can't" was read as 0. What a table can't do has an entry of its own that
+  says what does it instead, and is asked before the numbers. Test: `test_what_no_table_can_do_is_said_with_what_can`.
+- **A line about a new class would have changed all classes** (`NEW` and `SOMEBODY` in `gamechanges.py`): "Class, d10 for hit points, 4 skill points" describes one that isn't there yet, and each part
+  of it is also a sentence about those that are. Words that describe something new, or somebody, are looked for first, and nothing of the game's own is touched then. Test:
+  `test_a_new_thing_or_somebody_is_no_number`.
+- **"A new icon for the longsword" became the spell Arcane Bolt** (`made` in `rules/rules.py`), with a script and a scroll: whatever was no feat, class or race counted as a spell. If no word speaks of one, none is
+  made now (`spellbook.says_nothing`). A library that knows such a line better says so in `rules.ASKED`. Test: `test_what_speaks_of_no_spell_becomes_none`.
 - **A blue robe with two ruby gems is a red robe** (`wardrobe.py`): gems have names of colors. The clothes of the game have no gems, so they are left out of the colors and told as not used.
   `test_gems_on_clothes_are_told_as_missing`.
 - **"A sunny morning" lies in the red light of a sunset** (`moods.py`): "morning" stood before "sunny" in the table, and the first word that fits counts. `test_a_sunny_morning_is_no_sunrise`.
@@ -1395,6 +1421,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   name that they know, beside its like: `setup_ollama.cmd`, `setup_stable_diffusion.cmd`.
 - **The short text of a tool breaks off within brackets** (`toolroom.py`): "a difficult place of a tileset (cliff, castle wall." It was cut at the last space that fits. If that lies within brackets or
   quotation marks, the cut goes in front of them now: rather no example than half of one.
+- **"Potions weigh nothing", and the preview asks for potions in a room** (`numbers_asked.py`): for a client that tells the user's words along, such as the local agent, the program hears what is asked for,
+  and it heard a thing that is missing: "First: furnish(...)". For "wizards have a d6" it was a call that makes a wizard. A sentence that is surely about a number of the game belongs to nobody else now
+  (`demands.WHOLE`), and whether it is changed stands in the tables, also in those that are only shown. "The wizard walks slowly" stays with those who make him:
+  `test_nobody_is_sent_to_make_wizards_and_potions`, `test_only_what_is_surely_a_number_is_heard`.
+- **A local model did all of it right, and its trial counts as failed** (`tries` in `recipes/library.py`): the check asked `new.haks` for files, and in there are only the names of the haks. It broke
+  off with an error, and that counts as missing for ever. `hakbox.read_table(name, new.haks)` reads a table as the game would take it. `shelf.py check` doesn't ask these checks,
+  `local_agent/test_agent.py` does: `test_the_checks_of_all_libraries_can_be_asked`.
 - **Two models share one graphics card, and both crawl** (`local_agent/agent.py`): the model that talks and the one that paints need most of its memory each. Before something is painted the talking
   one leaves the card, and it asks for nothing while somebody holds a place in the line `turns.CARD`, for at most four minutes.
 - **"Pack it for my players" also opened the tools for working together, and "a pack of wolves that waits for travelers" was told as a pack for somebody that is still missing**

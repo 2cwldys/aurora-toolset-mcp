@@ -358,7 +358,7 @@ givegoldtocreature | function GiveGoldToCreature
 endless zombies until the altar breaks | guide ambushes | about make_encounter | lesson ambushes
 half dragon with claws | guide races | guide tails | guide creatures ~ half-dragon | lesson tails
 list of the areas in my module | about inspect_module
-blacksmith buys old swords from the player | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops
+blacksmith buys old swords from the player | guide shops | about make_shop | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops
 ? oh no that was wrong, take it back | about open_module ~ back_to | guide pitfalls ~ Backups | lesson control ~ back
 keep in mind that the baron is dead | about story | guide memory | about world | lesson memory
 hwo do i lnik two doors | about link_areas | guide transitions | lesson ways
@@ -443,6 +443,18 @@ guards come when a chest is opened | guide life ~ opens the chest | guide ambush
 the baker goes home at night | guide life
 save a value for the whole module | guide module ~ Of the module itself | guide nwscript ~ Module and area locals
 remember across areas that the bridge is broken | guide module ~ Of the module itself | note local-variables
+
+# ---- the game's own numbers ----
+i want 500 arrows in one stack | recipe How many lie in one stack | guide tweaks ~ how many stack | about make_rule | lesson tweaks
+potions should not weigh anything | recipe* | guide tweaks | about make_rule | lesson tweaks
+give wizards more hit points per level | recipe Hit points of a class at each level | guide tweaks ~ hit die | about make_rule | lesson tweaks
+let everybody be a paladin whatever their alignment | recipe Which alignment a class needs | guide tweaks ~ alignment | about make_rule | guide rules ~ Who may be one
+how do i raise the level cap | recipe* | guide tweaks ~ level cap | lesson tweaks
+monsters give too much xp | recipe* | guide tweaks ~ experience for monsters | guide scaling | guide encounters ~ Kill XP
+i want my old numbers back | guide tweaks ~ takes back | guide tweaks ~ back to how it was | guide tweaks ~ takes back one thing | lesson tweaks
+what did i change in the tables of my game | guide tweaks ~ what have I changed so far | lesson tweaks
+do my friends need the hak with my house rules | guide tweaks ~ Everybody who plays needs the hak | guide haks ~ Everybody who plays | guide rules
+half of the placeables are gone since i added this hak | guide haks | about check_haks | about merge_2da
 
 # ---- what a script of the game does: only with the game ----
 a candle the player can light himself | script nw_02_onoff

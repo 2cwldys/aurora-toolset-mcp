@@ -1,0 +1,3 @@
+All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
+
+recipebook/names.txt is no file of the game: it says what people call things that the game's tables have, and was written for this program. It holds names and numbers of rows, and nothing else of the game.

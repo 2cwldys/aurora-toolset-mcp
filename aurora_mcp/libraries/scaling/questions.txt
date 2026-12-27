@@ -5,7 +5,7 @@ guide scaling ~ what belongs in a village: how many people live in a town; what 
 guide scaling ~ how many areas do I need: how long must my adventure be; how many maps for ten levels; plan of a whole campaign; from level 1 to 10
 guide scaling ~ is it too empty: players get bored here; nothing to do in the village; what could one do in this town; area feels empty; too few monsters; does it have enough in it; compare my area with those of the game; too much in one place; is it large enough; too small for the group; dungeon is too large for these levels; is there something to do everywhere
 guide scaling ~ how much experience does it give: xp of an area; experience of a whole dungeon; how many points for all fights
-guide scaling ~ is my module enough: do they reach level 5; what level will they be at the end; how far does my adventure lead; level of the group in the last chapter; how high can one get
+guide scaling ~ is my module enough: do they reach level 5; what level will they be at the end; total xp of my adventure when it is finished; how far does my adventure lead; level of the group in the last chapter; how high can one get
 guide scaling ~ NOT ENOUGH: too little experience; players level too slowly; they level up too fast
 guide scaling ~ What quests give: experience from quests; how much xp should a quest give
 guide scaling ~ xptable.2da: how is xp calculated; does the xp get less with more players; share of the experience

@@ -15,7 +15,7 @@ WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before al
 CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
-KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "shop", "mood", "loot", "trap", "fight", "way", "quest")
+KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "shop", "mood", "loot", "trap", "fight", "way", "quest", "rule")
 OPEN, THERE, WRONG, MISSING, CROSSED, EYES = "open", "there", "wrong", "missing", "crossed out", "for your eyes"
 UNHEARD = "no library knows how to check this"
 ASKED = "What was asked for:"  # so begins the count in the answer of a preview
@@ -251,7 +251,7 @@ def gap(some, area="", most=5):
 
 # In which order a long wish is made, for people and models alike: (what the part is called, the kinds in it)
 PARTS = (("The place, in one new_area call with rooms and mood", ("world", "area", "room", "way", "mood")), ("What stands there", ("thing",)), ("Who is there, all in one make_person call with a line for each, dressed and busy as I said", ("person",)),
-         ("What they say", ("talk", "quest")), ("What they sell", ("shop",)), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("",)))
+         ("What they say", ("talk", "quest")), ("What they sell", ("shop",)), ("What lies and waits there", ("loot", "trap", "fight")), ("And also", ("rule", "")))
 LONG = 12  # demands: a shorter wish needs no order
 
 
@@ -293,7 +293,7 @@ class Ledger:
     def now(self, words, module, files, before=None):
         """[Demand] of the user's words with their states. Only the areas count that changed since the wish began: who stood there before was not made for it. before: the files as they were then,
         if the wish is first heard of when a part of it is shown already"""
-        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".utd", ".utm", ".dlg", ".jrl")}
+        parts = {name: data for name, data in files.items() if name[-4:] in (".are", ".git", ".utc", ".uti", ".utp", ".utd", ".utm", ".dlg", ".jrl", ".2da")}  # a table: one for a hak, as it is only shown so far
         if not (self.words and words.startswith(self.words.rstrip(" ."))) or module != self.module:  # what they add to a wish belongs to it
             self.before, self.module, self.seen, self.crossed = before or parts, module, None, set()
         if words != self.words:
@@ -303,6 +303,10 @@ class Ledger:
             areas = tuple(sorted({name[:-4] for name, data in parts.items() if name[-4:] in (".are", ".git") and self.before.get(name) != data}))
             self.some, self.seen = checked(self.some, files, areas), parts
         return self.some
+
+    def look_again(self):
+        """A hak was written. A rule of the game that was asked for stands in there, and no file of the module tells of it"""
+        self.seen = None
 
 
 def in_order(some):

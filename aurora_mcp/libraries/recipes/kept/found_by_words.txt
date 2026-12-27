@@ -1,0 +1,12 @@
+# Somebody asks how it is done, and gets the sentence for it
+world: test_tweaks.small
+call: look_up(question="how many arrows fit in one stack?")
+shows: recipes lookup.FINDS
+accepted: after update 329, 2026-12-26, 69462f41: the first one
+---
+said 1
+  - - recipe How many lie in one stack [make_rule("arrows stack to 500")]: How many lie in one stack: "arrows stack to 500"; "make the stacks of potions twice as large"; "a quiver of bolts holds 250". What lies in the module keeps its number, and a shop sells as many as the blueprint says. ...
+  - - lesson House rules in plain words, Step by step [guide("study tweaks: 2")]: > How many lie in one stack (baseitems.2da): > - Arrow, Bolt, Bullet: 99 in one stack -> 500 in one stack
+  - - guide haks, Change a table [guide("haks")]: **A number the game has already**, such as how many arrows stack, a price, a hit die or the experience? No table by hand: `make_rule("arrows stack to 500")`, guide `tweaks`. Else:
+  - - lesson House rules in plain words [guide("study tweaks")]: How many arrows lie in a stack, what a longsword costs, how fast a goblin runs: all of it stands in the tables of the game. You need not know a single one of them. Say what shall be different, and look at it before it counts.
+  - Not enough? web=true asks the user for the web.

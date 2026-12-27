@@ -12,6 +12,7 @@ docs/PITFALLS.md merge=union
 aurora_mcp/synonyms.txt text eol=lf
 **/gamebook/*.txt text eol=lf
 aurora_mcp/libraries/gamescripts/*.txt text eol=lf
+aurora_mcp/libraries/recipes/recipebook/*.txt text eol=lf
 *.whl binary
 *.zip binary
 *.yml text eol=lf

@@ -1,0 +1,20 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide tweaks ~ how many stack: bigger stacks; more in one slot; weight of a thing; things are too heavy; change what a sword costs; longsword does more damage; who can wear this armor
+guide tweaks ~ hit die: classes are too weak; more life for a class; more skill points; fighters get another feat; elves with more dexterity; monks for every alignment; favored class of a race
+guide tweaks ~ from which level: feat without requirements; use a feat more often in a day; spell at an earlier level; take a spell away from everybody; forbid a feat
+guide tweaks ~ experience for monsters: higher level limit; how much experience for a level; people run too slowly; no attacks of opportunity; rules of multiclassing
+guide tweaks ~ Before and after: house rules; change the rules of the game; balance; own numbers
+guide tweaks ~ only read: does the change work for sure
+guide tweaks ~ what have I changed so far: list of my changes; which tables did I change so far; what did I change in the rules of my game; what have I changed in my game; how is my game different from the normal one
+guide tweaks ~ takes back one thing: undo a change of the rules; give me the old values again; the numbers were better before; take my changes back; as the game has it; restore the original values; everything normal again
+guide tweaks ~ A hak of somebody else: do my rules work beside a pack of somebody else
+guide tweaks ~ Everybody who plays needs the hak: players do not have my rules; house rules on a server
+
+recipe How many lie in one stack: bigger stacks of arrows; more bolts in one slot; stack size
+recipe Which alignment a class needs: evil paladins; class without an alignment; any alignment for monks
+recipe The highest level of the game: maximum level; higher level limit; nobody shall get beyond level 10
+
+lesson tweaks: house rules; tweak the game; change numbers of the game
+
+about make_rule: house rules; arrows in bigger stacks; potions weigh less; more hit points for a class; cheaper swords; another class may use this feat; less experience for monsters; faster walking; no level limit

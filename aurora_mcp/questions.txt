@@ -62,7 +62,7 @@ guide conversations ~ Script Wizard: simple condition without writing a script; 
 guide conversations ~ Other Actions: gesture while talking; npc laughs or bows while he speaks; sound in a dialog; quest entry from a line
 guide conversations ~ Comments: notes for myself in the dialog
 guide conversations ~ Speaker Tag: two npcs talk with each other; third person joins the talk; other speaker; conversation between several people; cutscene talk
-guide conversations ~ makes a faction that feels: orcs and dwarves are enemies; two groups that hate each other; new group of creatures; make friends of them
+guide conversations ~ makes a faction that feels: orcs and dwarves are enemies; the goblins shall be enemies of the wolves; two groups that hate each other; new group of creatures; make friends of them
 guide conversations ~ journal editor: quest log entry; new quest; update the quest; quest category
 guide conversations ~ faction editor: add a faction; own group
 guide creatures ~ Quickest for somebody new: new npc; make a character; add a villager; create a person
@@ -266,7 +266,7 @@ guide models ~ make_armor(hak: own armor from blender; new armor model; clothes 
 guide models ~ Bends and walking: armor clips through the body; cloth stretches when walking
 guide models ~ model_for_blender: take a model of the game as a template; how big is a troll; export a model from the game
 guide models ~ Call the tool again: new version of my model; replace the model later; change my model
-guide module ~ the editor for files: no toolset on this computer; aurora is not installed; I do not own the toolset; build without a window; toolset is missing; do not open the toolset; on linux or mac; only with files; without starting anything; use the other editor; take the toolset again; switch between the files and the toolset
+guide module ~ the editor for files: no toolset on this computer; aurora is not installed; can I make a module without the toolset; build modules when I have no toolset; I do not own the toolset; build without a window; toolset is missing; do not open the toolset; on linux or mac; only with files; without starting anything; use the other editor; take the toolset again; switch between the files and the toolset
 guide module ~ Not there yet: what does not work without the toolset
 guide module ~ The user has the copy open: may I open the module at the same time
 guide module ~ File > New: start a new module; create an empty module; first steps; begin my own adventure; I have never done this; what do I do first; how does one begin; I am a beginner
