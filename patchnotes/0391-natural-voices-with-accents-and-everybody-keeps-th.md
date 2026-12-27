@@ -21,6 +21,7 @@ The people of your module sound like who they are, and nobody changes their voic
 - They speak English only.
 - **Local agents** use them like Claude does: `give_voice`. Their own model leaves the graphics card for that time and comes back by itself.
 - **Pitfalls** three new ones under "Other programs" in [the list](../docs/PITFALLS.md): a dwarf who sounds like a lanky human, three lines that sound like three people, and shouting that makes a deep voice high.
+- The arrows in the README that lead back to its top stand at even distances again. A thin line was counted as a large picture.
 - **Wiki** feature: [Conversations and voices](../aurora_mcp/study/talk.md)
 
 ## Commits in it

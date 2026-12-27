@@ -434,6 +434,8 @@ It is still there next week, for Claude and for the local agent.
 **Each module has a story, too.** Ask *"where were we?"* and you hear what was made, what you decided, and what is still open.<br>
 *"The cellar comes later"* is kept until you say that you want it.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ## 🦇 Caves, castles and houses
 
 <img src="docs/images/caves.jpg" alt="Six insides as a player sees them: an old mine with a lake, a crypt in red light, a tavern, a bridge over a chasm in the Underdark, a slope up to a ledge there, and the hall of a castle" width="100%">
@@ -460,8 +462,6 @@ It is still there next week, for Claude and for the local agent.
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### Rooms furnish themselves
 
 <img src="docs/images/rooms.jpg" alt="Six furnished rooms as a player sees them: a royal dining hall with set tables and two thrones, a tavern with a bar and round tables, an evil temple with a purple carpet up to the altar, a treasure vault full of chests, a classroom with benches before the desk, and a goblin camp around a fire in a cave" width="100%">
@@ -476,6 +476,8 @@ It is still there next week, for Claude and for the local agent.
 - **Doorways and the ways between them stay free.**
 - **Rooms you have already, too.** What has a script or something in it stays.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🌄 An area that got too small
@@ -487,8 +489,6 @@ It is still there next week, for Claude and for the local agent.
 - **All that you built stays:** every tile, creature, thing, door, trigger, shop, sound, light, script and link.
 - **The new ground fits:** hills run out, roads and streams lead on, lakes and woods end after a bit.
 - **Nothing gets lost.** The new area is compared with the old one, and the old one is backed up.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -519,6 +519,8 @@ It is still there next week, for Claude and for the local agent.
 
 </details>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Change one, or base a new one on it
 
 > *Make an autumn version of the rural tileset, and add my cottage and my tower to it.*
@@ -533,8 +535,6 @@ It is still there next week, for Claude and for the local agent.
 <img src="docs/images/blend.jpg" alt="The same cottage in three tilesets: with shingles and plaster beside a house of the game, with clay tiles in the desert, and with a snowy roof in winter" width="100%">
 
 <sub>**They blend in:** the same cottage with shingles in the countryside, clay tiles in the desert, and snow in winter.</sub>
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Set buildings into cliffs, castles and walls
 
@@ -558,6 +558,8 @@ It is still there next week, for Claude and for the local agent.
 - **It fits wherever** that tileset has the same kind of place.
 
 </details>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Build one from scratch
 
@@ -585,8 +587,6 @@ Everything you make stays on your computer: git ignores your models, pictures an
 
 **The tile maker was made by Gryphoth,** and is published here with his permission. Thank you!
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🎨 People, clothes and colors
@@ -601,6 +601,8 @@ Everything you make stays on your computer: git ignores your models, pictures an
 - **What you don't say, it chooses:** head, clothes, weapons, portrait, voice, skills and spells that fit.
 - **Several at once:** *"two dwarf guards with red beards and red cloaks next to him"*.
 - **Change them later:** *"Give Old Marta long red hair and a blue dress."* Her placed copies change, too.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Clothes and colors
 
@@ -809,8 +811,6 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔨 New models
@@ -832,6 +832,8 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 
 </div>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -841,8 +843,6 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 
@@ -859,6 +859,8 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 <img src="docs/images/pieces.jpg" alt="A chainmail in the toolset's item window with a new torso, a spiked pad on one shoulder, other gloves and boots" width="70%">
 
 </div>
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Monsters
 
@@ -887,8 +889,6 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 ### It repairs its own mistakes
 
 <img src="docs/images/repaired.jpg" alt="A windmill and a well with a black roof, smeared walls and missing stones, and the same two after the repair, with shingles, planks and whole walls" width="100%">
@@ -897,6 +897,8 @@ You need a graphics card of NVIDIA with 6 GB, and 6.4 GB are fetched once. Witho
 - **The shape:** holes, faces turned inside out, missing backs, and surfaces that flicker.
 - **The textures:** missing, smeared, too large or small, with seams, or with a pale rim around leaves.
 - **Your file stays as it is.** You hear what was wrong, and what only you can decide.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### It finds textures by words
 

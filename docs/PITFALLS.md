@@ -1879,6 +1879,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A new sentence in the README, and the arrows back to its top are "not where they belong"** (`make_buttons.py`): the thin line between two sections counted as a picture of 420 dots, for the part
+  before it, although it goes with the next one. So whether the test was green hung on where the lines happened to be. A line counts as a line now. Test:
+  `test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back`
 - **The virus scanner gets no signatures on GitHub, three times within a second** (`clamav.yml`): on Ubuntu a guard (AppArmor) lets `freshclam` read and write only its own folders, /etc/clamav and
   /var/lib/clamav. A config file and a folder elsewhere are refused at once, whatever their rights are. It works in its own folders now, and what is kept is copied there and back. If none come, the
   job says why in freshclam's own words.

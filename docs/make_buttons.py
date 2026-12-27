@@ -21,7 +21,7 @@ START, END = "<!-- buttons: write a link between these marks, docs/make_buttons.
 STEPS, STEPS_END = "<!-- numbers: docs/make_buttons.py writes one for each section -->", "<!-- /numbers -->"
 TOP = '<a id="readme-top"></a>'  # GitHub has no name of its own for the top of a page
 ARROW = '<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>'
-FAR = 1700  # so many dots of the page lie between two arrows, or more: about two screens
+FAR = 1400  # so many dots of the page lie between two arrows, or more: about two screens
 HIGH, LOW = 44, 22
 HEAD = "Palatino Linotype,Palatino,Book Antiqua,Georgia,serif"
 SIGNS = "Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif"
@@ -100,7 +100,7 @@ def numbers(text):
 
 def tall(line):
     """About how many dots of the page a line takes"""
-    if "<img" in line:
+    if "<img" in line and "divider.svg" not in line:
         return 420 if re.search(r'width="(?:[5-9]\d|100)%"', line) else 60
     return 26 if line.strip() else 8
 
@@ -110,10 +110,10 @@ def with_arrows(text):
     lines, out, since, code = (text.rstrip("\n") + "\n\n").replace(f"{ARROW}\n\n", "").rstrip("\n").split("\n"), [], 0, False
     for line in lines:
         code ^= line.startswith("```")
-        if re.match(r"#{2,3} ", line) and not code and since > FAR:
+        if re.match(r"#{2,3} ", line) and not code:
             at = next((n for n in range(len(out) - 1, max(-1, len(out) - 5), -1) if "divider.svg" in out[n]), len(out))  # the line between two sections stays with the next one
-            out[at:at] = [ARROW, ""]
-            since = 0
+            if since - (goes := sum(map(tall, out[at:]))) > FAR:
+                out[at:at], since = [ARROW, ""], goes
         out.append(line)
         since += tall(line)
     return "\n".join([*out, "", ARROW, ""])
