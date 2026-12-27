@@ -54,13 +54,13 @@ VOICES = (
     ("old_wizard", "Old wizard", "\u201cThree stones guard \u2026\u201d"),
     ("spy", "Elf spy", "\u201cQuiet.\u201d She whispers"),
 )
-FETCHED = "https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs"
+LIES = "https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs"
 HEARD = (("tune", "music", TUNES), ("voice", "voices", VOICES))
 
 
 def listened(kind, folder, some):
     """The tunes or voices as the README shows them"""
-    rows = [f'<a href="{FETCHED}/{folder}/{name}.mp3"><img src="docs/images/{kind}_{name}.webp" alt="{title}: {line}" title="Listen to it" width="{SHOWN * 3 // 4}"></a>' for name, title, line in some]
+    rows = [f'<a href="{LIES}/{folder}/{name}.mp3"><img src="docs/images/{kind}_{name}.webp" alt="{title}: {line}" title="Listen to it" width="{SHOWN * 3 // 4}"></a>' for name, title, line in some]
     return "\n".join([f"<!-- {folder}: docs/make_cards.py writes it -->", *rows, f"<!-- /{folder} -->"])
 
 

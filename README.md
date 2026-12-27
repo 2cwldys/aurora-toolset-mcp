@@ -758,15 +758,15 @@ You listen in your browser and take the one you like. They come from three place
 
 ### Music from your words
 
-Each of these was composed here from a few words. Click one to get it and listen:
+Each of these was composed here from a few words. Click one to open it here on GitHub, then listen or download:
 
 <div align="center">
 
 <!-- music: docs/make_cards.py writes it -->
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
 <!-- /music -->
 
 </div>
@@ -775,15 +775,15 @@ The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natur
 
 ### Voices for conversations
 
-*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to get it and listen:
+*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to open it here on GitHub, then listen or download:
 
 <div align="center">
 
 <!-- voices: docs/make_cards.py writes it -->
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
 <!-- /voices -->
 
 </div>
