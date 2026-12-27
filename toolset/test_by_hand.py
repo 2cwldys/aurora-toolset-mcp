@@ -1,5 +1,7 @@
 """Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
 on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
+import contextlib
+import io
 import json
 import math
 import os
@@ -10,6 +12,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -27,6 +30,7 @@ import test_smallgame  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 NODE = shutil.which("node")
+STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
 import faulthandler, sys
@@ -71,7 +75,17 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
 
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
-    def seen(self, script, *more, before=None, haks=None):
+    def seen(self, script, *more, **given):
+        """What the page showed, and the folder of it all. A browser that got stuck gets a second try, with everything new: in what the first one left behind the module is open already and half of the work is done"""
+        for turn in (1, 2):
+            got, folder = self.tried(script, *more, **given)
+            if got.returncode != STUCK or turn == 2:
+                break
+            print(f"{script}: once more, with everything new.\n{got.stderr[-1500:]}", file=sys.stderr)
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
+        return json.loads(got.stdout), folder
+
+    def tried(self, script, *more, before=None, haks=None):
         """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
@@ -95,9 +109,24 @@ class ByHand(unittest.TestCase):
             for name, files in (haks or {}).items():
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
-                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
-        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
-        return json.loads(got.stdout), folder
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400, env=os.environ | {"AURORA_ONE_BROWSER": "240"})
+        return got, folder
+
+    def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
+        """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
+        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 240 s")
+        (folder := Path(self.enterContext(tempfile.TemporaryDirectory())) / "data").mkdir()
+        (folder / "stands.txt").write_text("in a queue", "utf-8")
+        for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
+            with self.subTest(answers), mock.patch.object(self, "tried", side_effect=[(ends(code, '{"errors": []}'), folder.parent) for code in answers]) as tried, contextlib.redirect_stderr(io.StringIO()):
+                if good:
+                    self.assertEqual(self.seen("x.mjs", before=len)[0], {"errors": []})
+                else:
+                    self.assertRaises(AssertionError, self.seen, "x.mjs", before=len)
+                self.assertEqual(tried.call_args_list, [mock.call("x.mjs", before=len)] * many)
+        (Path(folder) / "stuck.mjs").write_text(f"import {{ drive }} from {json.dumps((ENGINE / 'phone_browser.mjs').as_uri())};\ndrive(async () => new Promise(() => {{}}));\n", "utf-8")
+        got = subprocess.run([NODE, str(folder / "stuck.mjs"), browser.on_windows(), str(folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=60, env=os.environ | {"AURORA_ONE_BROWSER": "3"})
+        self.assertEqual((got.returncode, got.stderr.count("nothing came for 3 s"), "Once more" in got.stderr), (STUCK, 1, False), got.stderr)
 
     def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
         saw, folder = self.seen("by_hand.mjs")
