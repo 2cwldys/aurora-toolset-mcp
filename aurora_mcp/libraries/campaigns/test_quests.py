@@ -3,18 +3,22 @@ without the game, by the machine for scripts of the library "life"."""
 import hashlib
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), *(str(HERE.parent / name) for name in ("levels", "life", "shops", "encounters", "campaigns"))]
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
-from nwn import gff  # noqa: E402
+from nwn import erf, gff  # noqa: E402
 from nwn.nwscript import Object  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
+from nwn.types import FileMagic  # noqa: E402
 
 import aurora_mcp  # noqa: E402
 import books  # noqa: E402
+import chaptering  # noqa: E402
 import demands  # noqa: E402
 import dialogs  # noqa: E402
 import module_check  # noqa: E402
@@ -25,6 +29,7 @@ import questlines  # noqa: E402
 import questtalk  # noqa: E402
 import questwords  # noqa: E402
 import shelf  # noqa: E402
+import store  # noqa: E402
 import terrain  # noqa: E402
 import test_foes  # noqa: E402
 import test_scripts  # noqa: E402
@@ -228,7 +233,24 @@ class Game(test_scripts.World):
     def at(self, tag):
         return self.GetLocalInt(self.HERO, f"NW_JOURNAL_ENTRY{tag}")
 
+    def comes_in(self):
+        """The player comes into the module: from the one before, from a saved game, or once more to a server"""
+        if str(load_gff(self.files["module.ifo"])[0].get("Mod_OnClientEntr", "")).lower() == "au_quest":
+            self.runs("au_quest", IN)
+
     # ---- what the scripts ask for
+    went, dark, key = "", False, ""  # the key is empty for who plays alone
+    FadeToBlack = lambda self, *_: setattr(self, "dark", True)
+    FadeFromBlack = lambda self, *_: setattr(self, "dark", False)
+    SendMessageToPC = lambda self, who, text: self.did.append(("told", text))
+    GetPCPublicCDKey = lambda self, *_: self.key
+    GetModuleName = lambda self: store.spoken(load_gff(self.files["module.ifo"])[0]["Mod_Name"])
+    GetCampaignString = lambda self, base, name, _: self.kept.get(name, "")
+    SetCampaignString = lambda self, base, name, value, _: self.kept.__setitem__(name, value)
+
+    def StartNewModule(self, name, *_):
+        self.went = name
+
     GetPCSpeaker = lambda self: self.HERO if self.speaker != NOBODY else NOBODY
     GetEnteringObject = GetLastUsedBy = GetLastKiller = GetModuleItemAcquiredBy = lambda self, *_: self.HERO
     GetModuleItemAcquired = lambda self: self.event["item"]
@@ -417,6 +439,142 @@ class Played(unittest.TestCase):
             with self.assertRaisesRegex(Exception, re.escape(why), msg=words):
                 self.quest(words)
         self.assertEqual({name for name, data in self.module.files().items() if before.get(name) != data}, set())
+
+
+class Chapters(unittest.TestCase):
+    """A story in two modules: what was done in the first one is known in the second"""
+    def test_what_is_said(self):
+        titles, Story = ("The Dragon", "The Lost Ring"), chaptering.Story
+        for words, wanted in (("the story goes on in the module Storm Coast, after The Dragon", Story("on", "Storm Coast", after="The Dragon")),
+                              ("after The Dragon the story continues in the next module, \"Storm Coast\"", Story("on", "Storm Coast", after="The Dragon")),
+                              ("Captain Rolf sends the players to the next module Storm Coast once The Lost Ring is done", Story("on", "Storm Coast", after="The Lost Ring", who="Captain Rolf")),
+                              ("the next module is Chapter 2, campaign The Long Winter", Story("on", "Chapter 2", "The Long Winter")),
+                              ("Rolf takes them to the module Storm Coast. asks: \"The ship is ready.\"", Story("on", "Storm Coast", who="Rolf", says="The ship is ready.")),
+                              ("this module goes on after the module Dragon Keep", Story("before", "Dragon Keep")), ("this is chapter 2 of the campaign Winter, it follows the module Dragon Keep.mod", Story("before", "Dragon Keep", "Winter")),
+                              ("the quests stay when the server restarts", Story("keep")), ("remember how far everybody is in the campaign Winter", Story("keep", campaign="Winter")),
+                              ("the story ends here", Story("ends")), ("there is no next module", Story("ends")),
+                              ("Rolf sends the players to Fort Elm", None), ("Marta has lost her ring in the Old Crypt", None), ("Marta wants to keep her quest book", None)):
+            self.assertEqual(chaptering.read(words, titles), wanted, words)
+
+    def two(self, name, *calls):
+        """The files of a module made with these calls"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name=name, tileset="tkeep", rooms="a hall")
+            said = ["\n".join(module.call(tool, **given)) for tool, given in calls]
+            return dict(module.files()), said
+
+    def test_the_story_goes_on_in_the_next_module(self):
+        marta = ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"})
+        quest = lambda what: ("make_quest", {"what": what})
+        first, said = self.two("Millbrook", marta, quest("Marta has lost her ring, for 10 gold"), quest("the story goes on in the module Storm Coast, after Marta's Ring, campaign Long Winter"), quest("which quests are there?"))
+        self.assertIn("Marta in Millbrook sends all players there once Marta's Ring is over", said[2])
+        self.assertIn("the game looks for Storm Coast.mod", said[2])
+        self.assertRegex(said[3], r"kept in the campaign database LongWinter\.\nThe story goes on in the module Storm Coast: Marta sends all players there once Marta's Ring is over\.$")
+        game = self.play(first)
+        self.assertNotIn("The way to Storm Coast is open. Are you ready to go?", game.talks("Marta", questlines.YES))
+        game.opens()
+        self.assertEqual(game.talks("Marta"), ["You have found my ring! Thank you."])
+        self.assertEqual(game.talks("Marta", "Not now."), ["The way to Storm Coast is open. Are you ready to go?"])
+        self.assertEqual(game.went, "")
+        game.talks("Marta", "Let us go.")
+        game.passes(3)
+        self.assertEqual((game.went, game.kept, game.dark), ("Storm Coast", {"Q_MARTAS_RING": 30, "AU_KNOWS": " MARTAS_RING  "}, True))
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.saved(Path(folder) / "Millbrook.mod", first)
+            with mock.patch.object(chaptering, "found", lambda *_: path):
+                second, said = self.two("Storm Coast", ("make_person", {"area": "Storm Coast", "who": "Rolf: a guard in chainmail"}), quest("this module goes on after the module Millbrook"),
+                                        quest("Rolf wants a goblin chief dead, 5 gold, only after Marta's Ring"), quest("which quests are there?"))
+        self.assertIn("Quests from there: Marta's Ring", said[1])
+        self.assertIn("campaign database LongWinter", said[1])
+        self.assertIn("Marta's Ring (MARTAS_RING): begun in the module Millbrook.", said[3])
+        chief = re.search(r"\((GOBLIN_CHIEF\w*)\)", said[3])[1]
+        new = self.play(second)  # who begins in the second module
+        self.assertEqual(new.talks("Rolf"), ["Good day to you."])
+        came = self.play(second, game.kept)
+        self.assertEqual(came.at("MARTAS_RING"), 30)
+        came.talks("Rolf", questlines.YES)
+        self.assertEqual([came.at(tag) for tag in ("MARTAS_RING", chief)], [30, 10])
+        saved = self.play(second, came.kept | {f"Q_{chief}": 30}, saved=came)  # an older saved game knows better than the database, which has what came later
+        self.assertEqual((saved.talks("Rolf")[0], saved.kept[f"Q_{chief}"]), ("Is it done yet?", 10))
+        twice = self.play(second, game.kept | {f"Q_{chief}": 30})  # they loaded an old game of the first module, and come here once more
+        self.assertEqual([twice.at(tag) for tag in ("MARTAS_RING", chief)], [30, 0])
+        self.assertNotIn(f"Q_{chief}", {name for name, value in twice.kept.items() if value})
+        back = self.play(second, came.kept | {"AU_KNOWS": f" MARTAS_RING {chief} "})  # from a third module, whose journal has both
+        self.assertEqual(back.at(chief), 10)
+
+    def test_a_server_remembers_and_who_plays_alone_can_begin_anew(self):
+        files, _ = self.two("Millbrook", ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"}), ("make_quest", {"what": "Marta has lost her ring, for 10 gold"}), ("make_quest", {"what": "the quests stay when the server restarts"}))
+        self.assertEqual(variables_of(load_gff(files["module.ifo"])[0])["AU_CAMPAIGN"], "OnPaper")  # the name of its file, without anything but letters and digits
+        game = self.play(files, key="ABCD")
+        game.talks("Marta", questlines.YES)
+        self.assertEqual(self.play(files, game.kept, key="ABCD").talks("Marta")[0], self.play(files, game.kept, saved=game).talks("Marta")[0])
+        anew = self.play(files, game.kept)
+        self.assertEqual((anew.at("MARTAS_RING"), anew.kept["Q_MARTAS_RING"]), (0, 0))
+
+    def test_nobody_stays_in_the_dark(self):
+        """The next module isn't there: then it becomes bright again, and says which file is missing"""
+        files, _ = self.two("Millbrook", ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"}), ("make_quest", {"what": "Marta sends the players to the module Storm Coast"}))
+        game = self.play(files)
+        game.talks("Marta", "Where do we go", "Let us go.") if "Good day to you." in game.talks("Marta") else game.talks("Marta", "Let us go.")
+        game.passes(3)
+        self.assertTrue(game.dark)
+        game.passes(12)
+        self.assertFalse(game.dark)
+        self.assertIn(("told", "The module Storm Coast did not start. Is Storm Coast.mod in the folder modules?"), game.did)
+
+    def play(self, files, kept=(), key="", saved=None):
+        """saved: the game that was saved, for whoever loads it has all variables of then"""
+        game = Game(files)
+        game.kept, game.key = dict(kept), key
+        if saved:
+            game.vars |= {(who, name): value for (who, name), value in saved.vars.items() if who == saved.HERO}
+        game.comes_in()
+        return game
+
+    def saved(self, path, files):
+        with path.open("wb") as handle, erf.Writer(handle, FileMagic(b"MOD ")) as out:
+            for name, data in files.items():
+                out.add_file_data(name, data)
+        return path
+
+    def test_a_quest_made_by_hand_goes_along(self):
+        """Another script wrote its entries, and the database hears of them when everybody leaves. The module has no quest of ours, only this one"""
+        by_hand = ("set_properties", {"what": "journal > RATS", "values": {"Name": "Rats", "10": "The rats have to go.", "20 end": "They are gone."}})
+        files, _ = self.two("Millbrook", ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"}), by_hand, ("make_quest", {"what": "Marta sends the players to the module Storm Coast"}))
+        game = self.play(files)
+        game.AddJournalQuestEntry("RATS", 20, game.HERO, 1, 0, 0)
+        game.talks("Marta", "Let us go.")
+        self.assertEqual((game.kept["Q_RATS"], game.kept["AU_KNOWS"]), (20, " RATS  "))
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.saved(Path(folder) / "Millbrook.mod", files)
+            with mock.patch.object(chaptering, "found", lambda *_: path):
+                second, _ = self.two("Storm Coast", ("make_quest", {"what": "this module goes on after the module Millbrook"}))
+                third = self.saved(Path(folder) / "Storm Coast.mod", self.two("Storm Coast", ("make_person", {"area": "Storm Coast", "who": "Rolf: a guard in chainmail"}), ("make_quest", {"what": "this module goes on after the module Millbrook"}),
+                                                                             ("make_quest", {"what": "Rolf sends the players to the module High Peak"}))[0])
+            came = self.play(second, game.kept)
+            self.assertEqual(came.at("RATS"), 20)
+            holder = store.Holder(third)
+            both = {name: holder[name] for name in holder.names}
+            holder.close()
+        on = self.play(both, game.kept)  # it has no quest of its own, and what was done two modules ago still goes along
+        on.talks("Rolf", "Let us go.")
+        self.assertEqual((on.kept["Q_RATS"], on.kept["AU_KNOWS"]), (20, "  RATS "))
+
+    def test_its_file_is_what_the_next_module_has_to_name(self):
+        """Not its title, and not the copy that is worked in"""
+        module = mock.Mock()
+        module.plan.drv.module = Path("Dragon Keep_agent.mod")
+        self.assertEqual((chaptering.file_of(module), chaptering.base("The Long Winter, part 2")), ("Dragon Keep", "TheLongWinterpart2"))
+
+    def test_it_ends_and_stays_with_whoever_says_it(self):
+        said = self.two("Millbrook", ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"}), ("make_quest", {"what": "Marta sends the players to the module Storm Coast"}),
+                        ("write_conversation", {"name": "marta_talk", "speaker": "Marta", "lines": [{"text": "Welcome.", "replies": ["Goodbye."]}]}))
+        self.assertIn('players can say "Where do we go from here?"', said[1][2])
+        self.assertIn(b"AU_STORY", said[0]["marta_talk.dlg"])
+        ends = self.two("Millbrook", ("make_person", {"area": "Millbrook", "who": "Marta: a young woman in a blue dress"}), ("make_quest", {"what": "Marta sends the players to the module Storm Coast"}), ("make_quest", {"what": "the story ends here"}))[0]
+        self.assertFalse(any(b"AU_STORY" in data for data in ends.values()))
+        with self.assertRaisesRegex(Exception, "It isn't clear who sends the players there"):
+            self.two("Millbrook", ("make_quest", {"what": "the story goes on in the module Storm Coast"}))
 
 
 class Newcomers(unittest.TestCase):

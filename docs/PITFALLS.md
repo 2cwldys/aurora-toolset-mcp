@@ -1260,6 +1260,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **The picture stayed dark when the next module was not there** (`libraries/campaigns/scripts/au_quest.nss`): it is made dark before the module changes, and nothing tells a script that there is no
+  such file. What runs ten seconds later can only run where the module didn't change, so it makes the picture bright again and names the file. Test: `test_nobody_stays_in_the_dark`.
+- **An old saved game, or a new game with the same character, had quests that were already over** (`libraries/campaigns/scripts/au_quest.nss`): the campaign database knows what a character did last,
+  not what is so in the game that was loaded. Now a saved game says it itself and corrects the database. Who plays alone begins the quests of a module anew, except those that the module before knows,
+  and only a server always believes the database. Test: `test_the_story_goes_on_in_the_next_module`.
 - **Whoever asked for something stood in the wrong area** (`questing.py`): somebody new went into the first area by the alphabet, once into the very place to which they shall be brought. Now they come
   to where most other people are, and never to where it shall be done. Test: `test_somebody_new_lives_among_others`.
 - **The ring lay near the stairs, and not at the far end** (`questing.py`): in an area that no way leads into yet nobody knows where players come in, and `ways.Ways` then begins in a corner

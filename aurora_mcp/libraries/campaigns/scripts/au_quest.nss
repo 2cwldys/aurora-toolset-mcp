@@ -23,7 +23,8 @@
 //
 // The module may have
 //   AU_CAMPAIGN         how far each quest is stays in the campaign database of this name, also in the next module and when the game was closed
-//   AU_QUESTS           the quests by their tags: "LOST_RING GHOUL_KING"
+//   AU_QUESTS           its quests by their tags: "LOST_RING GHOUL_KING"
+//   AU_QUESTS_AGO       those that were begun in a module before this one
 
 const float FAR = 40.0;
 
@@ -190,32 +191,81 @@ void Stay(string sTag)
     AssignCommand(oWho, ActionMoveToObject(oHere, FALSE, 1.5));
 }
 
-// All players go on in another module. What they carry and how far they are goes with them, their quests by the campaign database
-void Next(string sModule)
-{
-    object oPC = GetFirstPC();
-    while (GetIsObjectValid(oPC))
-    {
-        FadeToBlack(oPC);
-        oPC = GetNextPC();
-    }
-    DelayCommand(2.0, StartNewModule(sModule));
-}
+const int READ = 1;   // the database knows how far they are
+const int WRITE = 2;  // they know it themselves, and the database gets it from them
+const int KNOWN = 3;  // it is read if the module where they were knows this quest, and else it begins anew
 
-// Somebody comes into the module: how far they were in each quest
-void Remember(object oPC)
+void Each(object oPC, string sBase, string sLeft, int nHow)
 {
-    string sBase = GetLocalString(GetModule(), "AU_CAMPAIGN"), sLeft = GetLocalString(GetModule(), "AU_QUESTS") + " ";
-    int nEnd = FindSubString(sLeft, " ");
-    while (sBase != "" && nEnd > 0)
+    string sKnows = GetCampaignString(sBase, "AU_KNOWS", oPC);
+    int nEnd;
+    sLeft += " ";
+    nEnd = FindSubString(sLeft, " ");
+    while (nEnd >= 0)
     {
         string sQuest = GetStringLeft(sLeft, nEnd);
-        int nAt = GetCampaignInt(sBase, "Q_" + sQuest, oPC);
-        if (nAt > At(oPC, sQuest))
+        int nAt = GetCampaignInt(sBase, "Q_" + sQuest, oPC), nHas = At(oPC, sQuest);
+        if (sQuest != "" && (nHow == WRITE || (nHow == KNOWN && FindSubString(sKnows, " " + sQuest + " ") < 0)))  // "": two spaces, or none of one kind
+            SetCampaignInt(sBase, "Q_" + sQuest, nHas, oPC);
+        else if (nAt > nHas)
             AddJournalQuestEntry(sQuest, nAt, oPC, FALSE);
         sLeft = GetSubString(sLeft, nEnd + 1, 9999);
         nEnd = FindSubString(sLeft, " ");
     }
+}
+
+// This only still runs when the other module didn't begin: nobody shall stand in the dark for good
+void Stayed(string sModule)
+{
+    object oPC = GetFirstPC();
+    while (GetIsObjectValid(oPC))
+    {
+        FadeFromBlack(oPC);
+        SendMessageToPC(oPC, "The module " + sModule + " did not start. Is " + sModule + ".mod in the folder modules?");
+        oPC = GetNextPC();
+    }
+}
+
+// All players go on in another module. What they carry and how far they are goes with them, their quests by the campaign database
+void Next(string sModule)
+{
+    string sBase = GetLocalString(GetModule(), "AU_CAMPAIGN"), sAll = GetLocalString(GetModule(), "AU_QUESTS") + " " + GetLocalString(GetModule(), "AU_QUESTS_AGO");
+    object oPC = GetFirstPC();
+    while (GetIsObjectValid(oPC))
+    {
+        FadeToBlack(oPC);
+        if (sBase != "")
+        {
+            Each(oPC, sBase, sAll, WRITE);  // also those that were made by hand, whose entries another script wrote
+            SetCampaignString(sBase, "AU_KNOWS", " " + sAll + " ", oPC);
+        }
+        oPC = GetNextPC();
+    }
+    DelayCommand(2.0, StartNewModule(sModule));
+    DelayCommand(12.0, Stayed(sModule));
+}
+
+// Somebody comes into the module: how far they were in each quest.
+// - A saved game knows that itself, and it can be older than what the database says.
+// - Who plays alone and begins the module once more with the same character begins its quests once more, too. So they do when they load an old game and
+//   come here a second time. Only a quest that the module before knows is as far as it was.
+// - On a server everybody is always as far as they were.
+void Remember(object oPC)
+{
+    string sBase = GetLocalString(GetModule(), "AU_CAMPAIGN"), sOwn = GetLocalString(GetModule(), "AU_QUESTS"), sAgo = GetLocalString(GetModule(), "AU_QUESTS_AGO");
+    string sHere = "in " + GetModuleName();
+    if (sBase == "")
+        return;
+    if (GetLocalString(oPC, "AU_CAME") == sHere)
+    {
+        Each(oPC, sBase, sOwn, WRITE);
+        Each(oPC, sBase, sAgo, WRITE);
+        return;
+    }
+    Each(oPC, sBase, sOwn, GetPCPublicCDKey(oPC) == "" ? KNOWN : READ);  // the key is empty for who plays alone
+    Each(oPC, sBase, sAgo, READ);
+    SetCampaignString(sBase, "AU_KNOWS", "", oPC);
+    SetLocalString(oPC, "AU_CAME", sHere);
 }
 
 void Said(object oPC)

@@ -24,6 +24,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 | "Marta asks you to find her daughter in the crypt and bring her home" | The daughter comes along, and it is done when she stands near Marta |
 | "the guard asks the players to escort the merchant to Fort Elm" | Bring somebody there alive |
 | "the mayor wants the Sunken Ruins explored" | Go there |
+| "the story goes on in the module Storm Coast, after The Dragon" | Travel on to the next module, all together |
 | "which quests are there?" | Nothing. You get a list of all quests, and of what is missing in them |
 
 <details>
@@ -77,6 +78,22 @@ Each quest is a sentence, and *"only after"* puts them in a row:
 
 Somebody can have several quests at once. They speak first of the one that is done, then of a new one, then of what they are waiting for.
 
+## A campaign of several modules
+
+A long story becomes easier in parts. Each part is a module, and the game takes the players from one to the next.
+
+1. **In the first module:** *"The story goes on in the module Storm Coast, after The Dragon."* When the dragon is dead and the players come back, whoever asked for it says: *"The way to Storm Coast is open. Are you ready to go?"* At *"Let us go."* the picture goes dark, and all players begin in Storm Coast.
+2. **In the second module, once:** *"This module goes on after the module Dragon Keep."* The journal has the old quests, too, and everybody is as far in them as they were.
+3. **Then new quests can wait for old ones:** *"Captain Rolf wants the pirates dead, only after The Dragon."* Whoever starts with the second module and never fought the dragon isn't asked.
+
+Quests that you wrote in the journal by hand go along, too. After you added one, say the sentence once more.
+
+Levels, gold and what players carry go with them, as always in this game. How far they are in each quest is kept in a campaign database, which is a file of the game itself. It works for a server, too: *"The quests stay when the server restarts."*
+
+The file of the next module has to be called exactly as you said it: `Storm Coast.mod`, in the folder `modules`. If it isn't there, the game says so after some seconds, and nobody stays in the dark.
+
+You can play it as often as you like. Who plays alone and begins a module once more begins its quests once more, too, and a saved game goes on from where it was. On a server each character keeps what was done.
+
 ## In the toolset
 
 - **Journal editor:** each quest is a category with the entries 10, 20 and 30. Write more between them if you like.
@@ -100,7 +117,7 @@ Somebody can have several quests at once. They speak first of the one that is do
 
 - *"The farmer's cow is lost in the Wolf Forest"* is a quest, too. The cow walks home with the players.
 - Things and people of a quest look like what they are called, as far as the game has something like it. Otherwise the answer says what it looks like now.
-- The game remembers a quest as long as it runs, and in saved games. A server that starts anew begins anew.
+- The game remembers a quest as long as it runs, and in saved games. A server that starts anew begins anew, unless you say *"the quests stay when the server restarts"*.
 - There is one ring. On a server where several parties play at the same time, the first one that finds it has it.
 
 ## For agents
@@ -124,6 +141,13 @@ make_quest(what="a quest \"The Lost Ring\": Marta has lost her ring in the Old C
 make_quest(what="the quest The Lost Ring pays 300 gold")
 make_quest(what="which quests are there?")
 make_quest(what="remove the quest The Lost Ring")
+```
+
+- **A campaign:** the first call in the module that ends, the second in the one that follows. The first answer names the second call:
+
+```python
+make_quest(what="the story goes on in the module Storm Coast, after The Dragon")
+make_quest(what="this module goes on after the module Dragon Keep")
 ```
 
 - **No script, no journal entry and no conversation is to be made by hand** for such a quest. What the sentences can't say, such as two endings, is built with `write_conversation`, `set_properties("journal > TAG", ...)` and the two scripts.

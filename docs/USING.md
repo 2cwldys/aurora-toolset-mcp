@@ -464,6 +464,7 @@ Say who asks for what, where it is, and what they pay. That is the whole quest: 
 - **People:** "bring a letter to Rolf", "find her daughter and bring her home", "escort the merchant to Fort Elm", "talk to the hermit".
 - **Your own words:** asks: "Please find my ring!" thanks: "Bless you!" What you leave out is there in plain words.
 - **One after the other:** "only after The Lost Ring".
+- **A campaign of several modules:** "the story goes on in the module Storm Coast, after The Dragon". The next module knows what was done in this one.
 - **Change it:** "the quest The Lost Ring pays 300 gold", "remove the quest The Lost Ring", "which quests are there?".
 
 [Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.

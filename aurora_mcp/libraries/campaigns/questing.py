@@ -30,8 +30,9 @@ from terrain import found_file
 SCRIPTS = Path(__file__).with_name("scripts")
 OURS = "make_quest: "  # so begins the comment of a quest of ours in the journal, and behind it stands what was said
 TAKEN, DONE, OVER = 10, 20, 30
-EVENTS = {"creature": "ScriptDeath", "area": "OnEnter", "got": "Mod_OnAcquirItem"}
+EVENTS = {"creature": "ScriptDeath", "area": "OnEnter", "got": "Mod_OnAcquirItem", "in": "Mod_OnClientEntr"}
 NEXT = {"ScriptDeath": "AU_NEXT_QUEST", "OnDeath": "AU_NEXT_QUEST", "OnUsed": "AU_NEXT_QUEST", "ScriptOnEnter": "AU_NEXT_QUEST", "OnEnter": "AU_NEXT_QUEST", "Mod_OnAcquirItem": "AU_NEXT_QUEST_GOT", "Mod_OnClientEntr": "AU_NEXT_QUEST_IN"}
+AGO = "make_quest, begun in the module "  # so begins the comment of a quest whose place is another module of the same campaign
 LONGEST = 24  # letters of a tag: the thing has it too, and the campaign database allows 32 for a name
 # Which plain thing of the game looks like what somebody has lost
 LIKE = ((r"rings?", "nw_it_mring021"), (r"amulets?|necklaces?|pendants?|lockets?|medallions?|talismans?|symbols?|medals?", "nw_it_mneck020"), (r"books?|tomes?|diary|diaries|journals?|ledgers?|recipes?|bible", "nw_it_book001"),
@@ -655,7 +656,9 @@ def listed(module):
     """Each quest of the module: who asks for it, what it takes, and what is missing in it -> [lines]"""
     out, files = [], module.files
     talks = {name[:-4]: files[name] for name in files if name.endswith(".dlg")}
-    for tag, title, quest in known(files):
+    ago = {str(one.get("Tag", "")): comment.removeprefix(AGO) for one in books.quests(files) if (comment := str(one.get("Comment", ""))).startswith(AGO)}
+    out += [f"{title} ({tag}): begun in the module {ago[tag]}." for tag, title, _ in known(files) if tag in ago]
+    for tag, title, quest in (row for row in known(files) if row[0] not in ago):
         speaks = {talk for talk, data in talks.items() if any(str(line.get("quest")) == tag or line["do_values"].get("quest") == tag for line in dialogs.every(dialogs.lines_in(data)))} if any(tag.encode() in data for data in talks.values()) else set()
         who = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles for one in module.those(code) if str(one.get("Conversation") or "").lower() in speaks]
         lies = [f"{name_of(one)} in {module.titles[code]}" for code in module.titles if tag.encode() in files[f"{code}.git"] for one in (*module.those(code), *(module.git(code).get("Placeable List") or ()))

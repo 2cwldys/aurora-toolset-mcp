@@ -1,5 +1,6 @@
 """Quests from a sentence: what this library brings along. questwords.py reads the words, questing.py makes it all: who asks for it, the thing or whoever it is about, the journal, the lines. What happens in the game does one script
 for all quests, scripts/au_quest.nss."""
+import chaptering
 import demands
 import goods
 import jobs
@@ -23,11 +24,14 @@ here = Library(__file__, "1.0", "quests from a sentence: who asks for what, the 
 @here.tool(whole=True, takes=questasked.takes, doing="Makes a quest", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_quest(what: str, area: str = "") -> str:
     """A whole quest in the user's words: who asks for what, where it is, for which reward. "Marta has lost her ring in the Old Crypt, for 200 gold", "the captain wants 5 goblins dead", "bring ten wolf pelts to the hunter", "bring
-    her daughter home", "talk to", "go to". Makes the journal, the lines, the thing. Own words: asks: "..." thanks: "...". Then "the quest NAME pays 300 gold", "remove the quest NAME", "which quests are there?"."""
+    her daughter home", "talk to", "go to". Makes the journal, the lines, the thing. Own words: asks: "..." thanks: "...". Then "the quest NAME pays 300 gold", "remove the quest NAME", "which quests are there?". A campaign: "the
+    story goes on in the module NAME, after QUEST", "this module goes on after the module NAME"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if questing.ASKS.search(what):
-        return "\n".join(questing.listed(module))
+        return "\n".join([*questing.listed(module), *chaptering.listed(module.files)])
+    if story := chaptering.read(what, [title for _, title, _ in questing.known(module.files)]):
+        return "\n".join(goes_on(work, module, story))
     old = questing.about(module.files, what)
     if old and questing.AWAY.search(what):
         return "\n".join(gone(work, module, old))
@@ -59,7 +63,13 @@ def written(work, module, quest, there, tag=""):
     if tag:
         questing.taken_out(module, tag)
     lines, books, talks = questing.made(module, quest, there, wares_of(module), tag)
+    books |= chaptering.remembered(module.files | books, books["module.jrl"])
     return lines + brought(work, module, there.giver_at, books), talks
+
+
+def goes_on(work, module, story):
+    lines, books, area = chaptering.made(module, story)
+    return lines + brought(work, module, area, books)
 
 
 def talk_came(work, name):
@@ -70,6 +80,9 @@ def talk_came(work, name):
         if not calls:
             told.append(f"The quest {quest.title} is in this conversation, too. " + written(work, module, quest, there, tag)[0][4])
             module = questing.opened(work, module.haks)
+    if (story := chaptering.of(module.files)) and (its := questing.those_called(module, story.who)) and chaptering.STORY.encode() not in module.files.get(f"{name}.dlg", b""):
+        if str(module.git(its[0][0])["Creature List"][its[0][1]].get("Conversation") or "").lower() == name.lower():
+            told.append(goes_on(work, module, story)[2])
     return told
 
 
@@ -91,6 +104,7 @@ def brought(work, module, show, books):
 def gone(work, module, old):
     questing.taken_out(module, old[0])
     books = questing.books.changed("journal", old[0], {"remove": "yes"}, module.files)[0]
+    books |= chaptering.remembered(module.files | books, books.get("module.jrl", b""))
     return [f"The quest {old[1]} is gone: from the journal, from what people say, and its thing from where it lay. Whoever was made for it is still there.", *brought(work, module, "", books)]
 
 

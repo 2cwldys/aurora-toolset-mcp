@@ -162,6 +162,7 @@ say: throw somebody out of the game
 
 = -
 does: count something, such as killed enemies
+but: for a quest make_quest counts them, "the captain wants ten rats dead"
 next: look_up("local-variables", where="functions")
 say: count how many orcs were killed
 say: kill ten rats for the quest
@@ -271,6 +272,7 @@ say: he grows to the size of a giant
 
 = -
 does: write into the journal
+but: a sentence for make_quest makes a whole quest: its journal, what they say and the reward
 next: look_up("journal", where="functions")
 say: a new journal entry for the quest
 say: the quest is done, update the journal
@@ -287,6 +289,7 @@ say: he has not enough gold
 
 = -
 does: ask how far a quest is
+but: the script au_quest_if does that. It comes with make_quest and can stand in other talks, too
 next: look_up("local-variables", where="functions")
 say: only when the quest is finished
 say: he says it after i have killed the dragon
@@ -379,7 +382,8 @@ say: a peaceful dragon
 
 = -
 does: go on with the next module or chapter
-next: look_up("StartNewModule", where="functions")
+but: a sentence for make_quest does it, and how far everybody is in the quests goes with them
+next: make_quest(what="the story goes on in the module NAME, after QUEST")
 say: jump to the next chapter
 say: the next module begins
 say: go to the next chapter

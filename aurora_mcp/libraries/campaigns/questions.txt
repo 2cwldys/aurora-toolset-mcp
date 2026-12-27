@@ -19,7 +19,10 @@ guide quests ~ a map note is seen: door opens when the quest is done; map note a
 guide quests ~ LIES NOWHERE: quest item is gone; quest item cannot be found
 guide quests ~ Nothing is said at a click: quest giver does not talk
 guide quests ~ A server that runs for weeks: quest on a persistent world; quest progress is lost after a restart
+guide quests ~ On to the next one: travel to another module; from one module into the following one; way into the next module; next chapter; campaign with several modules; players go on to the second module; StartNewModule; link two modules; sequel
+guide quests ~ In the next one, once: quests of the module before; carry progress over; second part knows what was done in the first; what the heroes have done before is known in the new module; second module remembers
+guide quests ~ Progress for good: persistent quests; campaign database; quests after a restart of the server; save how far the players are on my server
 lesson quests: quests; missions; story; tasks for the players; adventure with a reward
 
 about make_quest: quest; somebody lost something; wants her ring back; kill them for gold; bring a letter to; escort; rescue; collect pelts; a story with quests; give the players something to do; reward for the heroes
-about make_quest: she asks for help; bounty on the bandits; the mayor has a task; find the missing child; bring him the book; remove that quest; the quest pays too little; which quests do I have
+about make_quest: she asks for help; bounty on the bandits; the mayor has a task; find the missing child; bring him the book; remove that quest; the quest pays too little; which quests do I have; the story goes on in another module; make a campaign; chapter two

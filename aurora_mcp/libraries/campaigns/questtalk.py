@@ -6,7 +6,7 @@ import dialogs
 from module_check import load_gff, packed
 
 IF, DO = "au_quest_if", "au_quest"
-ORDER = ("thanks", "gives", "asks", "waits", "later")  # the first line that fits is said: a finished quest before a new one, and a new one before "Have you found it yet?" of another
+ORDER = ("thanks", "gives", "asks", "next", "waits", "later")  # the first line that fits is said: a finished quest before a new one, a new one before the way to the next module, and that before "Have you found it yet?" of another
 
 
 def asked(link):

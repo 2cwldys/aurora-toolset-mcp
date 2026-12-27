@@ -35,6 +35,16 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 - `make_quest(what="remove the quest The Lost Ring")` takes the journal, the lines and the thing away. People stay.
 - The very same quest said again is made anew, not twice. So after wolves came into the forest, say it again and they carry the pelts.
 
+## A campaign of several modules
+- **On to the next one:** `make_quest(what="the story goes on in the module Storm Coast, after The Dragon")`. Whoever asked for The Dragon asks the players then whether they are ready, and all of them go there together. "Captain Rolf sends the players to the module Storm Coast" says who.
+- **In the next one, once:** `make_quest(what="this module goes on after the module Dragon Keep")`. The quests from there come into the journal here, everybody is as far as they were, and new ones can wait for them: "..., only after The Dragon".
+- **Progress for good:** `make_quest(what="the quests stay when the server restarts")` keeps how far everybody is in the campaign database of the game. The two above do that by themselves. "campaign Long Winter" in any of them names it: both modules need the same name.
+- **No longer:** "the story ends here".
+- The game looks for the file `Storm Coast.mod`, so it has to be called exactly so, and it never takes the copy `Storm Coast_agent.mod`: `update_original()` comes before anybody tries the way there. If there is no such file, it says so after some seconds.
+- What players carry, their level and their gold go with them anyway. Companions stay behind.
+- Quests that were made by hand go along, too, if they stand in the journal when you say it. After a new one say it once more.
+- **Who has done what:** a saved game goes on from where it was. Who plays alone and begins the module once more begins its quests once more, too. On a server, or with several players, a character keeps what was done: another name of the campaign begins all anew.
+
 ## What it makes
 - **Journal** (`module.jrl`): entry 10 somebody asked, 20 it is done, 30 they were thanked, which ends it. More entries by hand: guide `conversations`.
 - **Conversations.** Who said nothing or one line gets a talk that begins with the quest, by how far it is, and else says what it said before. Who has a conversation of the user keeps it, and players can also say "Can I help you with anything?". One that comes later gets the quest, too.
@@ -54,4 +64,4 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 - **"No area is called ...".** The place in the sentence has to be the title of an area. A room or a chest isn't enough: leave it out.
 - **"LIES NOWHERE" or "NOBODY COUNTS"** in the list: somebody took the chest or the goblins away. Say the quest again.
 - **Nothing is said at a click.** A creature that is hostile to players doesn't talk.
-- **A server that runs for weeks:** the ring lies there once, for one party. The game forgets how far somebody is when it is closed, unless they load a saved game.
+- **A server that runs for weeks:** the ring lies there once, for one party. The game forgets how far somebody is when it is closed, unless they load a saved game or it is kept for good, see above.
