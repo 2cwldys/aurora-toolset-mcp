@@ -169,11 +169,13 @@ class OnPaper(unittest.TestCase):
             m.yes()
             colortext.called.clear()  # another day
             m.call("make_person", who="<gold>Hilda Ironbrow</gold>, a dwarven smith", area="The Gilded Oak")
-            m.yes()
-            colortext.called.clear()
             told = m.call("write_conversation", name="hilda_talk", speaker="Hilda Ironbrow", lines=[{"text": "<emote>*nods*</emote> Mind the <red>forge</red>."}])
             self.assertNotIn("BUT NOT AS WANTED", str(told))  # it said so of each colored line, for the words are not the signs
+            talk = m.on_page()[-1]  # what somebody is going to say is read before the yes: nothing else shows it
+            self.assertEqual((talk["title"], talk["state"]), ("What <#f0c458>Hilda Ironbrow</> says", "preview"))
+            self.assertEqual([part["text"] for part in talk["read"] if part.get("text")], ["Who says it", "<#d4bcfe>*nods*</> Mind the <#fe4848>forge</>."])
             m.yes()
+            colortext.called.clear()
             told = m.call("set_properties", what="The Gilded Oak > Hilda Ironbrow", values={"Description": "Her hammer is <fire>still glowing</fire>."})
             self.assertRegex(str(told), "<fire>still glowing</fire>")
             m.yes()

@@ -98,6 +98,7 @@ from module_check import digest, load_gff, normal_code, objects_in, packed, read
 import popups
 import preview as pictures_of
 import progress
+import reading
 import reference
 import rehearsal
 import roomsense
@@ -1790,7 +1791,24 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
     the NPC says next. Optional: "if", "do": scripts from make_script, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
     "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". In color as below: guide('colors').
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "<emote>*nods*</emote> Sleep well."}]}, {"text": "No."}]}]"""
-    return shown("\n".join(jobs().conversation(name, lines, speaker)))
+    before = {**now().check.kept} if isinstance(session, rehearsal.OnStage) else None
+    said = "\n".join(jobs().conversation(name, lines, speaker))
+    if before is not None:
+        session.pages += read_first(before, session.check.kept)
+    return shown(said)
+
+
+def read_first(before, after):
+    """[(title, its scene)] of the talks that a step has written, for the user to read before the yes: nothing else shows what somebody is going to say"""
+    out, on = [], stage_for(own=after)
+    for name in [file for file, data in after.items() if file.endswith(".dlg") and before.get(file) != data]:
+        ties, code = reading.Ties({}, None), name[:-4]
+        ties.talks[code] = [(creatures.called(fields), "says it", file) for file, data in after.items() if file[-4:] in (".utc", ".utp", ".utd") and before.get(file) != data
+                            and str((fields := load_gff(data)[0]).get("Conversation", "")).lower() == code]
+        who = ties.who(code)
+        title = f"What {colortext.colored(who[0])} says" if len(who) == 1 else f"The talk {code}"
+        out.append((colortext.plain(title), on.written(f"talk {code}", {"title": title, "read": reading.talk(on, name, ties), "state": "preview", "number": recipes.next()})))
+    return out
 
 
 @tool
@@ -5306,7 +5324,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False, by=""):
     shot, told, number = None, [], one.number
     how, hurry = "" if phone.on else settings.of("preview"), bool(session and getattr(session.desktop, "fast", False))
     own = library_tool(one.steps[-1][0])
-    its_own = bool(own and own.sees and not own.in_hak and by == one.steps[-1][0])  # voices are heard on a page of their own, and in the hall nothing looks different
+    its_own = bool(own and own.sees and not own.in_hak and by == one.steps[-1][0]) or bool(one.pages) and by == one.steps[-1][0] == "write_conversation"  # voices are heard on a page of their own, and in the hall nothing looks different
     with on_stage(one) as stage:
         kept, on, todo = stage.check.kept, stage_for(), []
         try:
