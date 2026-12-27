@@ -13,6 +13,7 @@
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/previewer.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/previewer.yml?branch=main&label=previewer&labelColor=1b2136&logo=threedotjs&logoColor=white" alt="Previewer: whether its servers and its page work, and a real browser draws a room" title="The previewer, tried with a real browser" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/codeql.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/codeql.yml?branch=main&label=CodeQL&labelColor=1b2136&logo=github&logoColor=white" alt="CodeQL: whether the last security scan went through" title="GitHub's own scan for security faults" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/security.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/security.yml?branch=main&label=secret%20scan&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEyIDEgMyA0LjV2Ni44QzMgMTYuOSA2LjggMjEuNyAxMiAyM2M1LjItMS4zIDktNi4xIDktMTEuN1Y0LjV6bS0xLjYgMTUuNi00LjEtNC4xTDggMTAuOGwyLjQgMi40TDE2IDcuNmwxLjcgMS43eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="Security scan: whether a key, a password, an address or a private name was found in anything that was ever published" title="No key, no address and no private name in anything that was ever published" height="18"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/clamav.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/clamav.yml?branch=main&label=ClamAV&labelColor=1b2136&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPGcgZmlsbD0iI2ZmZiI%2BPGVsbGlwc2UgY3g9IjEyIiBjeT0iMTUiIHJ4PSI1LjYiIHJ5PSI3LjYiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjUuNCIgcj0iMy4zIi8%2BPC9nPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNyAxMSAyIDhNNiAxNUgxTTcgMTlsLTUgM00xNyAxMWw1LTNNMTggMTVoNU0xNyAxOWw1IDNNMTAgMyA4IDFNMTQgM2wyLTIiLz48cGF0aCBzdHJva2U9IiMxYjIxMzYiIHN0cm9rZS13aWR0aD0iMS43IiBkPSJNMTIgOS41VjIzIi8%2BPC9zdmc%2B&logoColor=white" alt="ClamAV: whether every file here is free of viruses" title="A virus scan of every file, with the signatures of today" height="18"></a>
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/actions/workflows/wiki.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/2cwldys/aurora-toolset-mcp/wiki.yml?branch=main&label=wiki&labelColor=1b2136&logo=gitbook&logoColor=white" alt="Wiki: whether it says what the docs say" title="The wiki, compared with the docs" height="18"></a>
 <a href="docs/STATUS.md#the-node-toolset"><img src="https://img.shields.io/badge/node_toolset-WIP-9e6a03?labelColor=1b2136&logo=nodedotjs&logoColor=white" alt="Node toolset: our own toolset, which exports to Aurora, to Moonglow or straight into the game. Under construction" title="Our own toolset, without Aurora and without Moonglow. Under construction" height="18"></a>
 
@@ -758,15 +759,15 @@ You listen in your browser and take the one you like. They come from three place
 
 ### Music from your words
 
-Each of these was composed here from a few words. Click one to get it and listen:
+Each of these was composed here from a few words. Click one to open it here on GitHub, then listen or download:
 
 <div align="center">
 
 <!-- music: docs/make_cards.py writes it -->
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/tavern_dance.mp3"><img src="docs/images/tune_tavern_dance.webp" alt="Tavern dance: Merry, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chapel_harp.mp3"><img src="docs/images/tune_chapel_harp.webp" alt="Chapel harp: Quiet, with real instruments" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/dungeon_synth.mp3"><img src="docs/images/tune_dungeon_synth.webp" alt="Dungeon synth: Dark, like from an old tape" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/music/chiptune.mp3"><img src="docs/images/tune_chiptune.webp" alt="Chiptune: As an old game would play it" title="Listen to it" width="198"></a>
 <!-- /music -->
 
 </div>
@@ -775,15 +776,15 @@ The first two are played by [recorded instruments](docs/SETUP.md#a-painter-natur
 
 ### Voices for conversations
 
-*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to get it and listen:
+*"Give the king and his servants a voice."* Each person gets another one, and it fits who they are. Click one to open it here on GitHub, then listen or download:
 
 <div align="center">
 
 <!-- voices: docs/make_cards.py writes it -->
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
-<a href="https://github.com/2cwldys/aurora-toolset-mcp/raw/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/innkeeper.mp3"><img src="docs/images/voice_innkeeper.webp" alt="Innkeeper: “Come in, come in!”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/dwarf_guard.mp3"><img src="docs/images/voice_dwarf_guard.webp" alt="Dwarf guard: “Halt!” He shouts it" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/old_wizard.mp3"><img src="docs/images/voice_old_wizard.webp" alt="Old wizard: “Three stones guard …”" title="Listen to it" width="198"></a>
+<a href="https://github.com/2cwldys/aurora-toolset-mcp/blob/main/docs/voices/spy.mp3"><img src="docs/images/voice_spy.webp" alt="Elf spy: “Quiet.” She whispers" title="Listen to it" width="198"></a>
 <!-- /voices -->
 
 </div>
