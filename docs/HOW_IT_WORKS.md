@@ -198,6 +198,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
 | `pointer.py` | The agent's visible cursor, and the orange frames |
 | `panic.py` | Ctrl+Alt+End: one key for the whole program, watched from its start. Each time the keys go down is a new stop |
+| `nearest.py` | What the game has nothing of, such as a pitchfork, a hat as a thing or a cat, and the nearest that it has: told behind the answer of any tool that lost such a word |
 | `offers.py` | What a library can do besides if the user likes it: a small card on the page asks once in a talk, and a switch there turns it on and off whenever they like |
 | `held.py` | The user's word: a stop that holds until they have said how it goes on, also for the next program (`agent_data/stopped`), what their words after it mean, the module as it was before the last step, and `yes: button` |
 | `capture.py`, `preview.py` | Pictures; small previews and videos, and their cleanup |
@@ -215,7 +216,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
 | `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
-| `test_meant.py`, `test_colors.py`, `test_ontop.py` | Tests of names as people write them, of the color that two words mean, and of small things that stand on others |
+| `test_meant.py`, `test_colors.py`, `test_nearest.py`, `test_ontop.py` | Tests of names as people write them, of the color that two words mean, of what the game has nothing of, and of small things that stand on others |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |

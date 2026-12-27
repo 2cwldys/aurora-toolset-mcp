@@ -375,6 +375,16 @@ class People(base.WithToolset):
         self.assertEqual((one.title, one.unused), ("Wolf", []))
         self.assertIn("'brown': the game has this one in a single coat, for it is one whole model. Beside it in the palette: Dire Wolf, Winter Wolf. make_monster without a model repaints one", one.told)
 
+    def test_a_hat_is_on_the_head_that_was_chosen(self):
+        """A farmer with a straw hat had a head with a hat, and "Not used: 'straw hat'" stood in the answer. For a dwarf there is none, and of a plain hat nobody said that"""
+        who = self.society()
+        for sentence, said, tag in (("a farmer with a straw hat", "straw hat", "hat"), ("a miller with a leather cap", "leather cap", "hat"), ("a pilgrim with a brown hood", "brown hood", "hood")):
+            one = who(sentence)
+            self.assertIn(tag, people.faces.words_of("pmh0", one.values["Head"]), sentence)
+            self.assertEqual(one.unused, [], sentence)
+            self.assertIn(f"{said!r}: head {one.values['Head']} of the game has the nearest, a {tag} in a color and shape of its own", one.told)
+        self.assertEqual((who("a dwarf miner with a straw hat").unused, who("a dwarf miner with a hat").unused, who("a farmer with a hat").unused), (["straw hat"], ["hat"], []))
+
     def test_all_words_for_clothes_dress_somebody(self):
         who = self.society()
         for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),

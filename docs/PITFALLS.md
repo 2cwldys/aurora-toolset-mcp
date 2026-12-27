@@ -860,6 +860,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A straw hat" becomes a bale of hay** (`things/maker.py`, `aurora_mcp.py`: `make_thing`): "straw" is the name of a shape, and the hat behind it was only a word that was not used. If the word
+  behind the shape is a thing that `nearest.py` knows, that is what was meant, so it is refused. Straw that the game has ready is no hat either. Test: `test_a_straw_hat_is_no_bale_of_hay`.
+- **"Not used: 'pitchfork'" and nothing more** (`nearest.py`): true, and it leaves whoever asked without a way on. What people often want and the game has nothing of stands in one table with the
+  nearest names. The engine puts the sentence behind the answer of every tool that lost such a word (`with_the_nearest`), also behind a refusal, and names only what the palette really has. Test:
+  `test_nearest.py`.
 - **"Ice blue" came out as a deep blue** (`colors.py`): two colors side by side were always mixed half and half, so ice (light) and blue (dark) met in the middle. A named color before a simple one of
   nearly the same hue only says WHICH blue it is, so it alone counts (`is_kind_of`): sky, navy, ice before blue, forest before green. "Steel blue" and "blue green" stay mixed. Test: `test_colors.py`.
 - **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
@@ -1502,6 +1507,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A black cat" is a man in a green shirt called Black Cat** (`people.py`: `titled`): a word that nobody knows becomes a name, which is right for a lamplighter and wrong for an animal. The animals
+  that the game lacks stand in `nearest.py`, and they are refused with the nearest that there are. Test: `test_a_cat_is_nobody_of_that_name`.
+- **"Not used: 'straw hat'", and there is a hat on his head** (`people.py`: `describe`, `looks`): the hats of the game belong to heads, and "hat" had chosen one, but its color was told as lost, and
+  with it the hat. With "leather cap" only "leather" was lost. The answer names the head now, and for a dwarf, who has none, the whole words. Test: `test_a_hat_is_on_the_head_that_was_chosen`.
 - **A brown wolf is gray, and the answer says only "Not used: brown"** (`people.py`: `settle`): that is true and helps nobody. It says why now, and which others stand beside it in the palette. Test:
   `test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are`.
 - **"Tilda, a human woman, a knight in silver plate" are two people** (`people.py`: `is_same`): each "a ..." behind a comma was somebody else. If one part says no more than race, sex or age and the

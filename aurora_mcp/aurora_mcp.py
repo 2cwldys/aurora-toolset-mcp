@@ -78,6 +78,7 @@ import meant
 import modelbox
 import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
+import nearest
 import naming
 import newmodule
 import nextdoor
@@ -769,6 +770,19 @@ def beside_all(own, given, permission, call):
     return [*answer, said] if said and isinstance(answer, list) else f"{answer}{said}" if said else answer
 
 
+def with_the_nearest(answer, given):
+    """An answer that lost words, and behind it what the game has nothing of and what comes nearest, see nearest.py"""
+    said = answer if isinstance(answer, str) else "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, list) else ""
+    lost = [*itertools.chain(*lost_in(said)), *nearest.unused_in(said)] if re.search(r"Not used|Not understood|did not use|No shape is known", said) else []
+
+    def names():
+        with contextlib.suppress(Exception):  # without a module nobody knows them, and then all are named
+            own, haks = own_files(), tuple(module_haks())
+            return {row["path"][-1].lower() for kind in ("item", "creature") for row in palette.rows(kind, own, haks)}
+    more = [line for line in nearest.told(lost, json.dumps(given, default=str, ensure_ascii=False), names) if line not in said] if lost else []
+    return answer if not more else [*answer, "\n".join(more)] if isinstance(answer, list) else "\n".join([answer, *more])
+
+
 CODE = {"code", "changes", "scripts"}  # what is written into a script as it is: colors in its texts are found there, see colortext.in_script
 
 
@@ -869,7 +883,7 @@ def tool(fn, library=None):
                         hold.begin(doing)
                     if hold.on and fn.__name__ != "resume":  # no fault of anybody, and nothing to try again
                         raise ToolError(f"{why_not(err)}\n{hold.refusal()}") from err
-                raise ToolError(why_not(err) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
+                raise ToolError(with_the_nearest(why_not(err), given) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
@@ -899,7 +913,7 @@ def tool(fn, library=None):
                 said += f"\n{hold.refusal()}" if hold.on else ""  # they pressed it while this was done, and it came to its end
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
-            return color_in_words(answer)
+            return color_in_words(with_the_nearest(answer, given))
     along = {"call": Context}  # what the server itself gives along, never the model
     if names:
         along["permission"] = asks_first(fn)
@@ -4238,7 +4252,8 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     try:
         files, blueprints, things, puts, pictures = crafted(lines, name, hak, parts, size=size, material=material, pattern=pattern, trim=trim, use=use, solid=solid)
     except ValueError as err:
-        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks()))))]):
+        tool_in = functools.partial(nearest.gap_of, gaps=nearest.THINGS)  # for "a straw hat" the game has straw ready
+        if "No shape is known" not in str(err) or not (has := [one for line in lines if (one := furniture.ready_made(line, palette.rows("placeable", own, tuple(module_haks())))) and tool_in(line) in (None, tool_in(one))]):
             raise
         raise ToolError(f"Nothing was made, make_thing has no shape for this. The game has such a thing ready: furnish(area=\"{area or 'ITS NAME'}\", what=\"{', '.join(has)}\", "
                         "where=\"a room, a thing that is there or 'x, y'\"). Only for a look of its own: put it together with parts, see guide('things').") from err

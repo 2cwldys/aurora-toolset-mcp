@@ -13,6 +13,7 @@ import faces
 import groups
 import hakbox
 import levels
+import nearest
 import paintbox
 import shelf
 import wardrobe
@@ -317,6 +318,7 @@ class Reader:
         self.job = self.level = self.head = self.beast = None
         self.kin = ""  # what a creature of the palette is called whose name there says its trade, too: "lizardfolk"
         self.classes, self.rank, self.align, self.stout = [], 0, ("", ""), False
+        self.dressed_heads = {}  # {one of LOOKS: with which words it was said, "straw hat"}
         self.tags, self.without, self.unused, self.things = set(), set(), [], []
 
     # ---- things ------------------------------------------------------------------------------------
@@ -499,8 +501,9 @@ class Reader:
         for tag, pattern in LOOKS.items():
             if hit := self.take(pattern):
                 self.tags.add(tag)
-                if color := self.before(hit.start())[0]:  # the game's horns and hoods have a color of their own
-                    self.unused.append(f"{color} {hit[0]}")
+                color, stuff = self.before(hit.start(), r"leather|straw|felt|wool(?:l?en)?|fur|cloth|silk|linen|velvet|wide|broad|brimmed|(?:wide|broad)-brimmed")
+                if color or stuff:  # the game's hats, horns and hoods belong to a head and have a color of their own
+                    self.dressed_heads[tag] = " ".join(filter(None, (*reversed(stuff), color, hit[0])))
         if hit := self.take(r"(?:(?:glowing|shining|big|bright) )?[\w-]+ eye[sd]|eyes"):
             self.unused.append(hit[0])
         self.stout |= bool(self.take(STOUT))
@@ -965,6 +968,8 @@ class Sentence:
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
+            if animal := nearest.gap_of(word, gaps=nearest.ANIMALS):  # "a black cat" was a man of that name
+                raise ValueError(f"{nearest.in_words(animal, {row['path'][-1].lower() for row in read.creatures})} A model of your own can be one: guide('new_monsters'). Nothing was made")
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
@@ -1050,7 +1055,10 @@ class Sentence:
             self.head_words = " ".join(faces.words_of(body, out["Head"]))
         if "Head" in out:
             has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
-            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
+            read.unused += [read.dressed_heads.pop(tag, tag) for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
+            self.told += [f"{said!r}: head {out['Head']} of the game has the nearest, {'an' if tag[0] in 'aeiou' else 'a'} {tag} in a color and shape of its own" for tag, said in read.dressed_heads.items() if tag in has]
+        else:
+            read.unused += read.dressed_heads.values()
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
         hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
