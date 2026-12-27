@@ -50,7 +50,16 @@ class Settled(unittest.TestCase):
             self.assertIn(line.lower(), [one.lower() for one in self.lines(wish)], wish)
 
     def test_who_is_looked_for_does_not_do_what_the_other_one_does(self):
-        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["her son Pim"])
+        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["Pim: a son"])
+
+    def test_who_is_named_in_a_sentence_keeps_the_name(self):
+        """The boy had none, and "her son Pim" from the sentence before stood there as a second one"""
+        for wish, lines in (("Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]), ("Old Tom is a fisherman who sits at the well.", ["Old Tom: a fisherman who sits at the well"]),
+                            ("Marta begs the player to find her son Pim and pays 100 gold for it. Pim is a frightened boy who hides in the cellar.", ["Pim: a frightened boy who stands in the cellar"]),
+                            ("Ruga is an orc chief who sits on the throne, and his brother Gor is a shaman who stands beside him.", ["Ruga: an orc chief who sits on the throne", "Gor: a shaman who stands beside Ruga"]),
+                            ("An old miller lives here with his daughter Rosa.", ["An old miller with Rosa", "Rosa: a daughter stands beside the miller"]),
+                            ("This is a guard who sleeps.", ["a guard who sleeps"]), ("There is a guard at the door.", ["a guard at the door"]), ("He is a smith.", ["a smith"])):
+            self.assertEqual(self.lines(wish), lines, wish)
         self.assertEqual(self.lines("A village where a smith and a baker live"), ["a smith", "a baker"])
 
     def test_one_place_is_heard_once(self):

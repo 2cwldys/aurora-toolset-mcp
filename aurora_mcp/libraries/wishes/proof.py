@@ -101,7 +101,7 @@ def meant_by(words, files, areas):
     return [(one[3], one[1]) for one in those(words, files, areas)[0]] if noun else []
 
 
-OF_THEIRS = re.compile(r'who="(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?([A-Z][\w-]+)')
+OF_THEIRS = re.compile(r'who="(?:(?:his|her|their|my|our)\s+(?:[\w-]+\s+){1,2}?(?P<son>[A-Z][\w-]+)|(?P<name>[A-Z][\w\'’-]+):)')
 
 
 def person(demand, files, areas):
@@ -112,7 +112,7 @@ def person(demand, files, areas):
     if demand.many == 0:
         return (WRONG, f"{len(good)} still there") if good else (THERE, "")
     if not called and (name := OF_THEIRS.search(demand.how)):  # "her son Pim": he stands there as Pim, and whose son he is no file tells
-        called, good, wrong, left = those(name[1], files, areas)
+        called, good, wrong, left = those(name["son"] or name["name"], files, areas)
     if not called:
         return MISSING, "nobody there is called so"
     if len(good) < demand.many:
