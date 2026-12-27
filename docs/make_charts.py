@@ -86,6 +86,8 @@ NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2
 SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
 ASK = {"ask": ("\U0001f64b", "You ask", "a tavren in the woods"), "mean": ("\U0001f50e", "It understands", "tavern, inn, forest"), "all": ("\U0001f4da", "All that is known", "6,000 passages"), "told": ("\U0001f4cc", "The best four", "and what opens them"),
        "web": ("\U0001f310", "The web", "only after your yes")}
+BROKEN = {"look": ("\U0001f50d", "It looks", "and changes nothing"), "say": ("\U0001f4ac", "You are told", "what it costs"), "yes": ("\u2705", "Your yes", "all, or some of it"), "mend": ("\U0001f527", "Mended", "in a second file"),
+          "again": ("\U0001f440", "Looked at again", "worse? Thrown away"), "copy": ("\U0001f4e6", "Your copy", "with a backup")}
 HELPER = {"you": ("\U0001f9d9", "Claude", "plans the whole"), "task": ("\U0001f91d", "helper", "one small job"), "local": ("\U0001f4bb", "Local model", "on your computer"), "look": ("\U0001f440", "You look", "a draft only")}
 TANK = {"ask": ("\U0001f4ac", "think_tank", "about what"), "roles": ("\U0001f3ad", "Four short rounds", "four roles"), "best": ("\U0001f3c6", "The best three", "with a reason"), "you": ("\u2702\ufe0f", "You pick", "or join them")}
 STORY = {"wish": ("\U0001f4ac", "A wish", "in your words"), "file": ("\U0001f4d6", "A story file", "one per module"), "next": ("\U0001f319", "Next talk", "goes on there")}
@@ -269,6 +271,11 @@ CHARTS = {
                         ("one.r", "ask.l", "", "over"), ("ask.r", "call.l", "yes", "over"), ("ask.b", "on.t", "no", "right")]),
                     "tall": ((360, 470), {"one": (115, 62, 160, 92), "ask": (115, 214, 160, 92), "call": (115, 392, 160, 92), "on": (295, 214, 110, 92)}, [
                         ("one.b", "ask.t", "", "right"), ("ask.b", "call.t", "yes", "right"), ("ask.r", "on.l", "no", "over")])}),
+    "broken": (BROKEN, 'A look that changes nothing, then you are told what is broken and what mending it costs. After your yes it is mended in a second file, which is looked at again and only then takes the place of the copy', {
+                    "": ((830, 300), {"look": (110, 80, 170, 92), "say": (370, 80, 170, 92), "yes": (630, 80, 170, 92), "mend": (630, 232, 170, 92), "again": (370, 232, 180, 92), "copy": (110, 232, 170, 92)}, [
+                        ("look.r", "say.l", "", "over"), ("say.r", "yes.l", "", "over"), ("yes.b", "mend.t", "", "right"), ("mend.l", "again.r", "", "over"), ("again.l", "copy.r", "", "over")]),
+                    "tall": ((360, 816), {"look": (180, 62, 190, 92), "say": (180, 200, 190, 92), "yes": (180, 338, 190, 92), "mend": (180, 476, 190, 92), "again": (180, 614, 190, 92), "copy": (180, 752, 190, 92)}, [
+                        ("look.b", "say.t", "", "right"), ("say.b", "yes.t", "", "right"), ("yes.b", "mend.t", "", "right"), ("mend.b", "again.t", "", "right"), ("again.b", "copy.t", "", "right")])}),
     "slips": (SLIP, 'A call that was refused and the call that worked afterwards are written down without your names, and when the same goes wrong again the answer says what helped', {
                     "": ((830, 160), {"wrong": (110, 80, 160, 92), "right": (313, 80, 160, 92), "note": (516, 80, 160, 92), "told": (719, 80, 160, 92)}, [("wrong.r", "right.l", "", "over"), ("right.r", "note.l", "", "over"), ("note.r", "told.l", "", "over")]),
                     "tall": ((360, 540), {"wrong": (180, 62, 170, 92), "right": (180, 200, 170, 92), "note": (180, 338, 170, 92), "told": (180, 476, 170, 92)}, [("wrong.b", "right.t", "", "right"), ("right.b", "note.t", "", "right"), ("note.b", "told.t", "", "right")])}),
