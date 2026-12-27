@@ -3,7 +3,7 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
-    all_tests.py --part 1/3 a third of them: on GitHub several computers share them, and each needs about as long as the others"""
+    all_tests.py --part 1/4 a quarter of them: on GitHub several computers share them, and each needs about as long as the others"""
 import os
 import re
 import subprocess
@@ -17,12 +17,19 @@ import turns  # noqa: E402  harness.py knows where it lies
 APART = "workflow_harness/test_docs.py"  # GitHub has a job of its own for the docs
 MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
-SECONDS = {"aurora_mcp/test_kept.py": 110, "aurora_mcp/test_trips.py": 116, "aurora_mcp/test_layers.py": 113, "aurora_mcp/test_rehearsal.py": 94, "aurora_mcp/test_guests.py": 88,
-           "aurora_mcp/libraries/equipment/test_armory.py": 79, "aurora_mcp/libraries/sculpting/test_sculpting.py": 67, "aurora_mcp/libraries/life/test_life.py": 60,
-           "workflow_harness/test_wiki.py": 53, "aurora_mcp/test_page.py": 49, "aurora_mcp/libraries/levels/test_newcomers.py": 39, "aurora_mcp/libraries/rooms/test_furnishing.py": 37,
-           "aurora_mcp/libraries/life/test_responding.py": 35, "aurora_mcp/libraries/rooms/test_insides.py": 31, "aurora_mcp/test_harness.py": 30, "workflow_harness/test_workflow_harness.py": 29,
-           "aurora_mcp/libraries/skies/test_skies.py": 29, "aurora_mcp/libraries/pictures/test_carved.py": 28, "aurora_mcp/libraries/pictures/test_modeled.py": 28,
-           "aurora_mcp/libraries/equipment/test_robes.py": 28}  # as harness.py check has measured them. Roughly is enough: they begin first, and each computer gets about as many seconds
+SLOW = 25    # from so many on it is named
+# As harness.py check measured them on 2026-12-27. Roughly is enough: they begin first, and each computer gets about as many seconds. When that is no longer so, harness.py check says it, and what belongs here
+SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 131, "aurora_mcp/test_rehearsal.py": 124,
+           "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 98, "aurora_mcp/test_trips.py": 96,
+           "aurora_mcp/libraries/people/test_people.py": 94, "aurora_mcp/libraries/encounters/test_foes.py": 88, "aurora_mcp/libraries/life/test_life.py": 79,
+           "toolset/test_by_hand.py": 78, "aurora_mcp/test_guests.py": 77, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
+           "aurora_mcp/test_panels.py": 62, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
+           "local_agent/test_agent.py": 48, "aurora_mcp/libraries/rooms/test_insides.py": 47, "aurora_mcp/test_held.py": 43, "aurora_mcp/libraries/life/test_responding.py": 40,
+           "aurora_mcp/libraries/skies/test_skies.py": 37, "aurora_mcp/libraries/campaigns/test_quests.py": 36, "aurora_mcp/test_harness.py": 35,
+           "aurora_mcp/libraries/pictures/test_modeled.py": 33, "aurora_mcp/libraries/bodies/test_races.py": 32, "aurora_mcp/test_sheets.py": 31,
+           "aurora_mcp/libraries/equipment/test_armory.py": 30, "workflow_harness/test_wiki.py": 29, "aurora_mcp/libraries/equipment/test_outfits.py": 29,
+           "aurora_mcp/test_ownscripts.py": 28, "aurora_mcp/test_roomsense.py": 27, "aurora_mcp/test_whole.py": 27, "aurora_mcp/libraries/levels/test_newcomers.py": 26,
+           "aurora_mcp/test_roundtrip.py": 26, "aurora_mcp/test_switcher.py": 26, "aurora_mcp/test_without_toolset.py": 26}
 
 
 def parts(folder, github):
@@ -46,6 +53,22 @@ def portion(every, words):
         shares[least].append(one)
         long[least] += seconds(one)
     return shares[int(said[1]) - 1]
+
+
+def uneven(took, many=4, folder=harness.ROOT):
+    """What to say if the computers on GitHub no longer get about as much to do each -> [lines]. took: {name of a harness.Check: seconds that it took}"""
+    every = parts(folder, github=True)
+    if sum(one.name in took for one in every) < 0.8 * len(every):
+        return []  # only what was changed ran, and that says nothing about the whole
+    long = [round(sum(took.get(one.name, seconds(one)) for one in portion(every, f"{n + 1}/{many}"))) for n in range(many)]
+    if max(long) <= 1.25 * sum(long) / many:
+        return []
+    files = {}
+    for one in every:
+        files.setdefault(one.command[3], []).append(took.get(one.name, 0))
+    slow = {file: round(sum(some) / len(some)) for file, some in files.items() if sum(some) / len(some) >= SLOW}
+    return [f"The computers on GitHub that share the tests would need {', '.join(map(str, long))} seconds: one of them may be cut off. This belongs into all_tests.py now:",
+            f"SECONDS = {{{', '.join(f'{file!r}: {most}' for file, most in sorted(slow.items(), key=lambda row: -row[1]))}}}".replace("'", '"')]
 
 
 def seconds(one):

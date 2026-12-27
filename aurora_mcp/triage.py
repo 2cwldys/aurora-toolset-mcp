@@ -427,6 +427,7 @@ RULES = (  # the first one that fits counts. A sentence of checkup.py or gamepla
     Rule(r"(\S+)\.dlg points to lines that aren't there", PLAYERS, "talk_ends", "it no longer points there. The lines that are there stay"),
     Rule(r"the palette of (\w+?)s (?:doesn't list|lists) ", ODD, "palette", "the palette lists again what there is. No blueprint is changed"),
     Rule(r"repute\.fac has \d+ factions", PLAYERS, "sides"),
+    Rule(r"the faction PC is for the players alone", PLAYERS, says='ask the user on which side they shall be. edit_blueprint and set_properties give them one: {"Faction": "Defender"} for a friend, "Hostile" for a foe'),
     Rule(r"(\S+)\.nss isn't compiled", PLAYERS, "script"),
     Rule(r"\d+ rows? of (\w+)\.2da nowhere to be found: (.+)", PLAYERS, says="the table comes with a hak that isn't here, or a row went out of it: read_2da(\"{0}\") shows what it has"),
     Rule(r"\d+ (.+?)s? nowhere to be found: (.+)", PLAYERS, "nowhere"),

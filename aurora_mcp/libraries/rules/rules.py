@@ -37,12 +37,23 @@ class Asked(NamedTuple):
 
 ASKED = shelf.Hook("rules.ASKED", ("made",), within="make_rule")
 CHECKS = {"spell": spellbook.check, "race": ancestry.check, "class": functools.partial(callings.check, "class"), "feat": functools.partial(callings.check, "feat")}
+THINGS = r"(?:weapon|armou?r|item|sword|blade|axe|bow|shield|helmet|cloak|ring|staff|thing)s?"
+BEGINS = r"^\s*(?:[^:,]{1,40}:\s*|[^:,]{1,40},\s*(?=an?\s))?(?:(?:make|add|invent|create|give)\s+(?:me\s+)?)?"  # "Sailing: ", "Sailing, a ...", "make me ..."
+OTHERS = {  # what is called so is no spell, whatever else is said of it
+    "skill": re.compile(BEGINS + r"(?:(?:(?:an?|the|my|our|new|own|custom|another|special)\s+)+(?:(?!with\b|of\b|who\b)[\w'-]+\s+)?)?skill\b(?!\s+(?:points?|focus|checks?|rolls?|ranks?|challenges?|feats?|bonus|trainers?|teachers?|books?)\b)", re.I),
+    "property": re.compile(BEGINS + rf"(?:(?:an?|the|my|our|new|own|custom|another|special|magic(?:al)?)\s+)*(?:(?:{THINGS}|magic(?:al)?|custom)\s+(?:propert(?:y|ies)|enchantments?)\b(?!\s+values?\b)"
+                           rf"|property(?=\s+(?:called|named|that|which)\b|\s+(?:for|on|of)\s+(?:(?:all|any|my|every|melee|ranged|magic)\s+)*{THINGS}\b))", re.I)}
+NOT_YET = {
+    "skill": 'What can be made: a feat with a bonus, such as "Herbalist: a feat, +4 to heal and lore". study_2da("skills") shows the rows of a skill, and change_2da writes them by hand.',
+    "property": 'What a thing can have: all that the game knows, with make_item or edit_blueprint, such as "+1d6 cold damage, regeneration 1", or a spell made here that it casts. study_2da("itempropdef") lists the properties.'}
 
 
 def kind_of(line, haks=()):
-    """"race", "class", "feat", "spell" or "", if the words are about something else"""
+    """"race", "class", "feat", "skill", "property", "spell" or "", if the words are about something else"""
     if ancestry.is_race(line):
         return "race"
+    if other := next((kind for kind, words in OTHERS.items() if words.match(line)), ""):
+        return other
     return "feat" if callings.is_feat(line) else "class" if callings.is_class(line) and not re.search(r"\bspell of\b", line.lower()) else "spell" if spellbook.is_spell(line, haks) else ""
 
 
@@ -109,6 +120,8 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
             what_kind, person = kind_of(line, haks), ""
             if not what_kind and not name and spellbook.says_nothing(line, haks):
                 raise ValueError(f'"{line}": no word of it speaks of a spell, feat, class or race. A new one is said like "Ice Burst: a ball of blue fire, wizard 3", and for anything else look_up finds the tool. Nothing was made.')
+            if what_kind in NOT_YET:
+                raise ValueError(f'"{line}": a {what_kind} of one\'s own can\'t be made here yet, and no spell was made instead of it. {NOT_YET[what_kind]} Nothing was made.')
             what_kind = what_kind or "spell"
             if name and what_kind == "spell" and (same := there_as(name, tables)):
                 raise ValueError(f"{name} is a {same}, and those are made anew when they change: say all of it again with the change, such as \"a {same}: ...\". The row and the names stay the same. Nothing was made.")

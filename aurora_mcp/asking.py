@@ -100,7 +100,7 @@ PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
         "Race": ("Race", Asks("list", lambda fields, field, on: levels.race_name(int(fields.get(field, 6)), rules(on.haks)),
                               {"table": "races", "rows": lambda on: [(name, [name]) for n, row in enumerate(rules(on.haks).rows("racialtypes")) if row.get("Label") for name in (levels.race_name(n, rules(on.haks)),)]})),
         "Gender": ("Gender", names(lambda on: GENDERS, lambda fields, field, _: GENDERS[min(int(fields.get(field, 0)), 4)])),
-        "Faction": ("FactionID", names(lambda on: creatures.factions(on.files), lambda fields, field, on: dict(enumerate(creatures.factions(on.files))).get(int(fields.get(field, 0)), ""))),
+        "Faction": ("FactionID", names(lambda on: creatures.factions(on.files)[1:], lambda fields, field, on: dict(enumerate(creatures.factions(on.files))).get(int(fields.get(field, 0)), ""))),
         "Alignment": ("", names(lambda on: rules(on.haks).alignments([]), alignment)),
         "Portrait": ("PortraitId", fieldbook.picture.asks),
         "Sound Set": ("SoundSetFile", fieldbook.row(Word, "soundset", "STRREF", "LABEL").asks),
