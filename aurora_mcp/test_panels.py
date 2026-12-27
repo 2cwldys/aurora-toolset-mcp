@@ -410,6 +410,52 @@ class Chosen(unittest.TestCase):
             self.rows(f"powers of {its['base']} > Flying")
 
 
+class Turned(Window):
+    """A blueprint of what stands there"""
+    def test_placed_again_it_is_the_same(self):
+        """Each kind there is, whoever wears, carries and sells something included"""
+        files = read_module(self.file)
+        ground, tried = load_gff(files["hall.git"])[0], set()
+        ground["Placeable List"][0]["ItemList"] = gff.List([gff.Struct(0, InventoryRes=gff.ResRef("nw_wswdg001"), Repos_PosX=gff.Word(1), Repos_Posy=gff.Word(2))])
+        for row in whole.TURNED:
+            for n, entry in enumerate(ground.get(row, ())):
+                with self.subTest(row, n=n):
+                    find = whole.finder(files)
+                    stands = whole.placed(row, entry, find)
+                    made = whole.as_blueprint(row, stands, "new_one", find, "a note")
+                    again = whole.placed(row, load_gff(next(iter(made.values())))[0], whole.finder({**files, **made}))
+                    its = lambda one: {name: value for name, value in one.items() if name not in {*whole.OF_PLACE, "TemplateResRef", "ResRef", "Comment"}}
+                    self.assertEqual((its(again), len(made)), (its(stands), 1))
+                    tried.add(row)
+        self.assertEqual(tried, {*whole.TURNED})
+
+    def test_what_was_changed_in_the_area_is_in_the_blueprint(self):
+        key = "thing:hall/creature/0"
+        self.change(key, {"Skin": 5, "Cleave": True})
+        before = load_gff(read_module(self.file)["hall.git"])[0]
+        self.assertIn("Saved captain_ada: a blueprint of hall > creature/0", called("edit_blueprint", by_hand("x"), name="Captain Ada", copy_of="hall > creature/0", values={"Tag": "CAPTAIN"}))
+        files = read_module(self.file)
+        its = load_gff(files["captain_ada.utc"])[0]
+        self.assertEqual((creatures.called(its), str(its["Tag"]), int(its["Color_Skin"]), 5 in [int(one["Feat"]) for one in its["FeatList"]]), ("Captain Ada", "CAPTAIN", 5, True))
+        self.assertEqual(load_gff(files["hall.git"])[0]["Creature List"], before["Creature List"], "who stands there stays as they are")
+        self.assertIn(["captain_ada.utc", "Captain Ada", "CAPTAIN"], reads(aurora_mcp.its_tree)["blueprints"]["creature"])
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "There is a creature captain_ada already"):
+            called("edit_blueprint", name="Captain Ada", copy_of="hall > creature/0")
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "No blueprint can be made of a trigger"):
+            called("edit_blueprint", name="arch_2", copy_of="hall > trigger/0")
+
+    def test_a_coat_in_a_color_of_its_own_becomes_a_blueprint_too(self):
+        root, magic = load_gff(read_module(self.file)["hall.git"])
+        whose = root["Creature List"][0]
+        find = whole.finder(read_module(self.file))
+        whose = whole.with_things(whose, find)
+        whose["Equip_ItemList"][0]["Cloth1Color"] = gff.Byte(99)
+        made = whole.as_blueprint("Creature List", whose, "a_new_captain_1", find)
+        self.assertEqual([*made], ["a_new_captain_1.utc", "a_new_captain_1.uti"])
+        self.assertEqual(int(load_gff(made["a_new_captain_1.uti"])[0]["Cloth1Color"]), 99)
+        self.assertEqual([str(one["EquippedRes"]) for one in load_gff(made["a_new_captain_1.utc"])[0]["Equip_ItemList"]], ["a_new_captain_1"])
+
+
 class Hand(Window):
     """What the user does in our own window is done at once: there is nobody else who would have to agree. Nobody else can say that of themselves"""
     def setUp(self):

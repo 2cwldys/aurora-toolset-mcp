@@ -16,6 +16,15 @@ export class Acts {
     const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
     const area = key.startsWith('area:') ? key.slice(5) : '';
     const [, book, name] = /^(talk|quest|script):(.+?)(?:\.dlg|\.nss)?$/.exec(key) ?? [];
+    const [, where, its, n] = /^thing:(.+)\/(creature|door|placeable|store|sound|waypoint)\/(\d+)$/.exec(key) ?? [];
+    if (its) { // it is copied and taken away with the buttons below the picture
+      this.now = null;
+      const row = element('div', undefined, { className: 'acts' });
+      const button = element('button', 'Into the palette', { type: 'button', title: 'Make a blueprint of it as it stands here, to place it again anywhere' });
+      button.addEventListener('click', () => this.print(title, `${where} > ${its}/${n}`));
+      row.append(button);
+      return [row];
+    }
     this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;
     if (!this.now) return [];
     const row = element('div', undefined, { className: 'acts' });
@@ -43,6 +52,12 @@ export class Acts {
     const hand = `${title} copied, as ${said.name}`;
     if (area || what) await this.does('set_properties', { what: area || what, values: { 'Copy To': said.name } }, hand, true);
     else await this.does('edit_blueprint', { name: said.name, kind, copy_of: code }, hand, true);
+  }
+
+  /** A blueprint of what stands there, with all that was changed in it */
+  async print(title, what) {
+    const said = await filled(`${title}, into the palette`, 'Make it', field('Its name', 'name', { required: true, maxLength: 60, value: title }));
+    if (said) await this.does('edit_blueprint', { name: said.name, copy_of: what }, `${title} into the palette, as ${said.name}`, true);
   }
 
   away() {

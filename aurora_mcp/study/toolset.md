@@ -66,7 +66,6 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- make a blueprint out of one that is there. What is new comes from your own words,
 - choose single spells for somebody who casts. They follow from the class and its levels, and your agent changes them.
 
 ## The bar at the top
@@ -158,6 +157,15 @@ Ada guards the gate now. She needs a sword, she should strike twice, and once a 
 5. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.
 
 All of it is an undo away, step by step. The powers belong to the blueprint of an item: one that lies in an area already shows them and keeps them as they are.
+
+## Keep somebody you are proud of
+
+You dressed Ada, gave her a sword and a scar, and you want five more like her in the castle.
+
+1. **Click her** and press **Into the palette** below her name. Say what the new blueprint is called.
+2. It opens at once, and stands in the palette among your own. Place it wherever you like.
+
+It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. It works for creatures, doors, placeables, shops, sounds and waypoints, and not for triggers and encounters.
 
 ## Draw a trigger or an encounter
 
@@ -373,4 +381,5 @@ aurora://handover             where the module lies, and what opens it
 7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
 8. A field that the page shows as text only (spells, the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
 9. `aurora://settings/things:tavern/placeable/0.1.4` gives what several things of an area have in common. `"mixed": true` means: not the same in all. Change them with one `do_steps`, a `set_properties` for each.
-10. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.
+10. `edit_blueprint("Captain Ada", copy_of="Tavern > ADA")` makes a blueprint of what stands there, with every change it got since. `values` and `wears` in the same call count for the new one only.
+11. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.

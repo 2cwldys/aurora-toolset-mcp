@@ -368,7 +368,10 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["like"], ["Another one like Ada", "Ada 2"])
             self.assertEqual((saw["second"]["at"], sorted(saw["second"]["people"])), ("blueprint:eda.utc", sorted([*begins["people"], ["eda.utc", "Eda"]])))
             self.assertEqual((saw["less"]["people"], saw["less"]["undo"]), (begins["people"], "Undo: Eda taken away (Ctrl+Z)"))
-        with self.subTest("four steps back, and the module is as it was"):
+        with self.subTest("and one is made of who stands there"):
+            self.assertEqual(saw["turned"], ["Ada, into the palette", "Ada"])
+            self.assertEqual((saw["captain"]["at"], saw["captain"]["undo"]), ("blueprint:captain_ada.utc", "Undo: Ada into the palette, as Captain Ada (Ctrl+Z)"))
+        with self.subTest("five steps back, and the module is as it was"):
             self.assertEqual((saw["undone"]["undo"], saw["undone"]["areas"], saw["undone"]["people"]), ("", begins["areas"], begins["people"]))
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))

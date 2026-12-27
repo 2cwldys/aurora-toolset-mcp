@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 62 %.** 149 of 266 things, 34 partly, 83 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
+**By hand: 62 %.** 149 of 266 things, 35 partly, 82 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
 | Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 67 % | 91 % |
+| What stands in an area | 35 | 68 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -103,8 +103,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Line up, space out, mirror, lock | - | right click | not yet | not yet | |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
-| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | not yet | partly | `edit_blueprint` copies the blueprint it was made from |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
+| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |

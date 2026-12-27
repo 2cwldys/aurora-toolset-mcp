@@ -1886,7 +1886,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
-    copy_of any blueprint, also a standard one. name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    copy_of any blueprint, also a standard one, or what stands in an area with all that was changed in it: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -1897,6 +1897,12 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
     close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}.
     Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}.
     {"Remove": true} takes the blueprint away. What was made after it stays where it stands."""
+    if copy_of and ">" in copy_of:  # "Tavern > ADA": somebody who stands there
+        kind, name, told = pieces.blueprint_from(jobs(), name, copy_of)
+        if not any((values, effects, remove_effects, wears)):
+            return shown(told)
+        done = edit_blueprint(name, kind, values, None, effects, remove_effects, wears)
+        return [f"{told}\n{done[0]}", *done[1:]] if isinstance(done, list) else f"{told}\n{done}"
     if copy_of:
         kind = kind or jobs().called("", copy_of, copy=True)[0]
         name, values = titled_copy(kind, name, values)

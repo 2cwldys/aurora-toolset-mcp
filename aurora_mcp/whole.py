@@ -216,6 +216,46 @@ def placed(name, entry, find=None, note=None):
     return as_saved(THINGS[name], fields, find)
 
 
+OF_PLACE = {"X", "Y", "Z", "Bearing", "XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation", "LinkedTo", "LinkedToFlags", "LinkedToModule", "TransitionDestin", "LoadScreenID"}
+OF_BAG = ("Repos_PosX", "Repos_Posy", "Repos_PosY", "Dropable", "Pickpocketable", "Infinite")  # what the things have from whoever has them, and not from their own blueprint
+
+
+TURNED = {"Creature List": "utc", "Door List": "utd", "Placeable List": "utp", "StoreList": "utm", "SoundList": "uts", "WaypointList": "utw"}  # of which a blueprint can be made
+
+
+def as_blueprint(name, entry, code, find, note=""):
+    """What stands in the list with this name of an area, as a blueprint with the file name code: placed() turned round -> ({file: bytes}, the first is the blueprint itself).
+    What they wear and carry is named in there. A thing with a color or a power of its own is like no blueprint, so it gets one, too"""
+    ending = TURNED[name]
+    files, was = {}, find(f"{str(entry.get('TemplateResRef') or entry.get('ResRef') or '').lower()}.{ending}") or {}
+
+    def named(item, key):
+        old = str(item.get("TemplateResRef") or item.get("EquippedRes") or item.get("InventoryRes") or "").lower()
+        if "BaseItem" in item:
+            its = {field: value for field, value in item.items() if field not in (*IN_NO_PLACE, *OF_BAG, "EquippedRes", "InventoryRes", "TemplateResRef", "Cost")}
+            like = find(f"{old}.uti") if old else None
+            like = newest(gff.Struct(0, **like)) if like else {}
+            if not old or any(value != like.get(field) for field, value in newest(gff.Struct(0, **its)).items() if field not in (*OF_BAG, "TemplateResRef", "Cost")):
+                old = next(one for n in range(1, 1000) if f"{(one := f'{code[:13]}_{n}')}.uti" not in files and find(f"{one}.uti") is None)
+                files[f"{old}.uti"] = written(gff.Struct(NOBODY, **its, **{"Cost": item["Cost"]} if "Cost" in item else {}, TemplateResRef=gff.ResRef(old), Comment=text(""), PaletteID=small(int(like.get("PaletteID", 0)))), b"UTI ")
+        return gff.Struct(item.struct_id, **{key: gff.ResRef(old)}, **{field: item[field] for field in OF_BAG if field in item})
+
+    def has(one):
+        out = {field: value for field, value in one.items() if field not in ("Equip_ItemList", "ItemList", "StoreList")}
+        for part, key in (("Equip_ItemList", "EquippedRes"), ("ItemList", "InventoryRes")):
+            if part in one:
+                out[part] = gff.List([named(item, key) for item in one[part] if not is_empty(item)])
+        if "StoreList" in one:
+            out["StoreList"] = gff.List([gff.Struct(page.struct_id, **has(page)) for page in one["StoreList"]])
+        return out
+    its = {field: value for field, value in has(entry).items() if field not in OF_PLACE}
+    its |= {"ResRef" if name == "StoreList" else "TemplateResRef": gff.ResRef(code), "Comment": text(note), "PaletteID": small(int(was.get("PaletteID", 0)))}
+    if name == "StoreList":
+        its.pop("TemplateResRef", None)
+        its |= {field: was[field] for field in ("ID",) if field in was}
+    return {f"{code}.{ending}": written(gff.Struct(NOBODY, **its), f"{ending.upper()} ".encode()), **files}
+
+
 def things(data, notes=None, find=None):
     """The .git and .gic files of an area, complete. notes: the .gic file there is, find: see finder; without it things that somebody has stay as they are in there"""
     old, kept = load_gff(data)[0], load_gff(notes)[0] if notes else {}

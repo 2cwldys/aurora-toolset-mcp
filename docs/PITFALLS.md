@@ -1788,6 +1788,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A blueprint made of somebody who stands there has to lose their place and nothing else** (`whole.py` `as_blueprint`): in an area each coat and sword is whole, in a blueprint only its name stands.
+  So a coat with a color of its own would have become the plain one again. The test places the new blueprint and holds it against who stood there, field by field. Test:
+  test_placed_again_it_is_the_same
 - **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
   of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
 - **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into
