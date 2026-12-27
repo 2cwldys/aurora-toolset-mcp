@@ -117,6 +117,20 @@ def rooms_said(part, act, every):
     return [n for n in own or part.wish.rooms if n in every]
 
 
+def at_shore(plan, area, ground):
+    """[the shore nearest to the middle where somebody can stand]: at a steep bank, or under a pier, nobody can"""
+    shore = plan.shore(area)
+    return [spot for spot in shore if ground is not None and any(ground.free(spot[0] + a, spot[1] + b) for a in range(-4, 5, 2) for b in range(-4, 5, 2))][:1] or shore[:1]
+
+
+def with_others(out, parts, acts):
+    """Who plays beside the soldiers is where they are, and not in a tent of their own"""
+    for n, act in enumerate(acts):
+        if act and act.what and not parts[n].wish.spots and (other := next((m for m, part in enumerate(parts) if m != n and company.is_called(act.what, part.title)), None)) is not None:
+            out[n] = out[other]
+    return out
+
+
 def where(plan, area, ground, parts, acts, things, gate=None, known=()):
     """The tiles for each of them: [(tiles, a spot near which it is or None)]. gate: see company.way_in, known: buildings(). Inside it is the room that has what they need, first of all the one that suits most of them"""
     goal, named = plan.land(area), company.there(plan.drv.check.kept[f"{area}.git"], ground, furniture.Store(plan.haks(), plan.drv.check.kept))[2] + [one[:3] for one in known]
@@ -126,9 +140,14 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
         they = collections.Counter(at(*spot_of(one)) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Creature List", ()))  # who is there already
         seen = {n: collections.Counter(thing.role for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in tiles) for n, tiles in every.items()}
 
+        def laid(n, wanted):
+            """Whether seats stand at such a table there: the small ones at the wall of a store have none"""
+            here = [thing for thing in things if (int(thing.x // TILE), int(thing.y // TILE)) in every[n]]
+            return any(math.dist((one.x, one.y), (seat.x, seat.y)) < max(one.piece.wide, one.piece.deep) / 2 + 1.5 for one in here if one.role in wanted for seat in here if seat.role in furniture.SEATS)
+
         def worth(n, part, act):
             wanted, called = roles_for(part, act), act.what if act and not re.fullmatch(rf"{company.DOOR}|{doing.ROOMS}", act.what) else ""
-            best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
+            best = next((3 - 0.3 * k for k, role in enumerate(wanted) if seen[n][role]), 0) + (act is not None and act.do == "sit" and laid(n, wanted)) + (part.trade not in company.AT and they[n] > 0 and they[n] == max(they.values()))  # servants and guests come to the king, not to the table in the kitchen
             return best + 3 * any((whereto.fits(called, name) or " " in called and whereto.fits(called.partition(" ")[2], name)) and (int(x // TILE), int(y // TILE)) in every[n] for name, x, y in named if called)
         free = [(part, act) for part, act in zip(parts, acts) if not rooms_said(part, act, every)] or list(zip(parts, acts))  # a cook in the kitchen is no reason for a merchant to stand there, too
         most = max(every, key=lambda n: (round(sum(worth(n, part, act) * part.wish.many for part, act in free), 2), sum(seen[n].values()) > 0, len(every[n]), -n))
@@ -139,23 +158,27 @@ def where(plan, area, ground, parts, acts, things, gate=None, known=()):
                 continue
             spot = part.wish.spots[0] if part.wish.spots else None
             own = at(*spot[:2]) if spot else next((n for n, (_, kind) in rooms.items() if kind and re.search(rf"\b(?:in|at|inside|by|behind|around|from) the {re.escape(kind)}\b", part.wish.who.lower())), None)  # "a cook, busy in the kitchen"
+            if own is None and act and re.fullmatch(r"exits?", act.what or ""):
+                own = next((n for _, x, y, _ in known if (n := at(x, y)) is not None), None)
             better = max(every, key=lambda n: (worth(n, part, act), n == most, len(every[n])))
             out.append(every[own if own is not None else better if round(worth(better, part, act) - worth(most, part, act), 2) >= 0.9 else most])  # a fireplace beside the king is no stove
-        return out
+        return with_others(out, parts, acts)
     out = []
     for part, act in zip(parts, acts):  # outside: around what was named, or what they need
-        spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words for name, *spot in named if whereto.fits(words, name)]
-        roles = dict.fromkeys(roles_for(part, act))
+        spots = [spot for words in (*(act.stations if act else ()), act.what if act else "", act.to if act else "") if words and not doing.shore(words, named) for name, *spot in named if whereto.fits(words, name)]
+        if act and any(doing.shore(words, named) for words in (*act.stations, act.what)):
+            spots += at_shore(plan, area, ground)  # who mends a net at the water has no use for the smith's anvil
+        roles = dict.fromkeys(roles_for(part, act) if not spots else ())
         spots += [(thing.x, thing.y) for role in roles for thing in things if thing.role == role][:3]
         if gate is not None and not spots and any(re.fullmatch(company.DOOR, words) and "door" not in words for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [gate[:2]]
         if not spots and any(re.search(company.DOOR, words) for words in (*(act.stations if act else ()), act.what if act else "")):
             spots = [door[1:] for door in named if door[1:] in [spot_of(one) for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0].get("Door List", ())]][:1]
         if not spots and act and (re.fullmatch(doing.WATER, act.what or "") or act.do == "work" and not act.what and re.search(doing.AT_WATER, f"{part.title} {part.wish.who}", re.I)):
-            spots = plan.shore(area)[:1]
+            spots = at_shore(plan, area, ground)
         spots = [*part.wish.spots, *spots] or [other for other in out if isinstance(other, tuple) and other[:2] != (gate or ())[:2]][:1] or [(thing.x, thing.y) for thing in things if thing.role in ("campfire", "fountain", "statue", "bench")][:1] or [middle(ground, goal) or plan.entry(area)[1:3]]
         out.append(tuple(spots[0]) if len(spots) == 1 or not (act and act.stations) else tuple(map(tuple, spots)))
-    tiles = []
+    out, tiles = with_others(out, parts, acts), []
     for spots in out:
         spots = spots if isinstance(spots[0], tuple) else (spots,)
         cols, rows = ([int(spot[i] // TILE) for spot in spots] for i in (0, 1))
@@ -189,7 +212,8 @@ def located(plan, area, parts, acts, apart=(), taken=()):
     land = plan.land(area)
     start = None if land.set.interior else begins(plan, area)
     gate = start and company.way_in(start, doors, [side * TILE for side in land.size])
-    known = () if land.set.interior else buildings(plan, area, acts, doors)
+    leaves = [("exit", *spot_of(door), 3.0) for door in root.get("Door List", ()) if str(door.get("LinkedTo", ""))]
+    known = leaves if land.set.interior else buildings(plan, area, acts, doors)  # inside, where a door leads to another area: "guards the exit"
     out, notes, rooms = [None] * len(parts), [], where(plan, area, ground, parts, acts, things, gate, known)
     halls = {}
     if plan.land(area).set.interior and any(roomsense.numbers(words) for act in acts if act for words in (act.what, act.to, *act.stations)):  # also rooms beyond the one they are in: a patrol goes there
@@ -221,6 +245,7 @@ def sits_low(part, inside):
 def understood(wishes, names=(), ruled=False, here=()):
     """-> [Part]. ruled: a king is there already, here: see doing.understood"""
     out = []
+    names = [*names, *(word for wish in wishes if len(wishes) > 1 for word in called_in(wish))]  # "a bard plays beside the soldiers", and all of them come with one call
     for wish in wishes:
         rest, does, reacts = reacting.read(wish.who, names, here)
         if reacts.does and not (does.day and does.day.do):  # until responding.py knows whom to follow or where to lead
@@ -249,6 +274,12 @@ def understood(wishes, names=(), ruled=False, here=()):
     return done
 
 
+def called_in(wish):
+    """How others of the same call speak of them: "Dock Master" and "dock master", "two soldiers" and "the soldiers" """
+    name = str(wish.title).lower().strip()
+    return [name, f"{name}s"] if name and re.fullmatch(r"[\w' -]{3,40}", name) and not re.fullmatch(doing.ROOMS, name) else []
+
+
 def sittable(words):
     said = re.sub(r"(?<=[^s])s$", "", words)
     return said in ("table", "bar", "head", "end", "fire", "fireplace") or bool(set(company.SAME.get(said, ())) & {*company.SOFT, *furniture.AT_IT}) or any(re.fullmatch(furniture.CALLED[role], words) for role in (*company.SOFT, *furniture.AT_IT) if role in furniture.CALLED)
@@ -264,6 +295,14 @@ def those_called(root, name, files=()):
 def known_in(files, area):
     """The names of what stands in an area"""
     return [name for name, *_ in names_in(load_gff(files[f"{area}.git"])[0])]
+
+
+def spoken_of(line):
+    """[what others in the same call may call them]: "guard" and "guards" for "two dwarf guards at the door", for beside the guards stands who comes with them, whoever is named first"""
+    name, _, rest = line.partition(":") if re.match(r"\s*[\w' -]{2,40}:\s", line) else ("", "", line)
+    first = re.split(rf"[,.;:\"“]|\b(?:{doing.WHERE}|who|that|with|and|for|to|from)\b", rest, maxsplit=1)[0].split()
+    said = [name.strip()] if name.strip() else [first[-1]] if len(first) > 1 and first[-1].isalpha() and len(first[-1]) > 2 else []
+    return [form.lower() for one in said for form in (one, furniture.one_of(one), f"{furniture.one_of(one)}s")]
 
 
 def there_already(files, area, sentences, home=True):
@@ -702,7 +741,7 @@ def heard(lines, name, files, home, others, together=None):
     split, out, lives, known, before = whereto.apart(lines, together), [], {}, [], []
     if name and len(lines) == 1 < len(split) and ":" not in split[0]:
         split[0] = f"{name}: {split[0]}"
-    for line in split:
+    for n, line in enumerate(split):
         if for_players(line):
             known.append((home, Wish(line, title=PLAYERS)))
             continue
@@ -710,7 +749,7 @@ def heard(lines, name, files, home, others, together=None):
         if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said], its == home))), None):
             known.append(there)
             continue
-        rest, does, reacts = reacting.read(line, [*known_in(files, home), *before])
+        rest, does, reacts = reacting.read(line, [*known_in(files, home), *before, *(word for k, other in enumerate(split) if k != n and not for_players(other) for word in spoken_of(other))])
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual) or does.night or does.also or does.says or reacts:

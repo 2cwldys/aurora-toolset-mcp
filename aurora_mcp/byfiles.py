@@ -493,6 +493,9 @@ class Work(sheets.Sheets):
         else:
             self.drv.take(files if replace else {name: data for name, data in files.items() if name not in self.drv.check.kept})
 
+    def keep_journal(self, data):
+        self.handed({"module.jrl": data})
+
     def handed(self, files):
         self.drv.take(files)
     slipped_in = while_closed = handed

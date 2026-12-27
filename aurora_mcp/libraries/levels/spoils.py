@@ -7,6 +7,7 @@ import demands
 import grading
 import hoard
 import snares
+import stash
 import wardrobe
 import yardstick
 from demands import MISSING, THERE, WRONG, Demand
@@ -92,6 +93,8 @@ def who_fights(demand, files, roots, low, high):
 def checks(demand, files, areas):
     if demand.kind not in ("trap", "loot") or demand.kind == "trap" and not TRAPS.search(demand.words):
         return None  # how the traps lie, depths.py says
+    if stash.whose(demand):  # it is not enough that some chest holds something
+        return None
     roots = [demands.opened(files[f"{area}.git"]) for area in areas if f"{area}.git" in files]
     if not roots:
         return MISSING, "there is no area yet"

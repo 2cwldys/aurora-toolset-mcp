@@ -4,6 +4,7 @@ It moves the mouse and keyboard in nwtoolset.exe, and reads the saved module onl
 Run it from an MCP client (Claude Desktop, Claude Code). See README.md.
 """
 from collections import namedtuple
+import collections
 import contextlib
 import contextvars
 import copy as copying
@@ -1771,8 +1772,8 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
     so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
-    "quest_entry" (set_properties "journal > TAG" makes it), "sound": "a_wav".
+    the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
+    "quest_entry": "1: what the journal then says", "2 end: ..", "sound": "a_wav".
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 

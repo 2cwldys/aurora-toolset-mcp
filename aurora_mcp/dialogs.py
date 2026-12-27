@@ -209,7 +209,7 @@ def plain(name):
 
 def writable(lines):
     """Whether all of it can be written here. A gesture that nobody here knows may still be in the toolset's list"""
-    return not strange(lines)
+    return not strange(lines) and all(isinstance(line.get("quest_entry"), int) for line in every(lines) if line.get("quest"))
 
 
 def strange(lines):

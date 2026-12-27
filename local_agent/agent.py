@@ -40,6 +40,7 @@ import inbox
 import oldnames
 import picked
 import popup
+import ready as own_calls
 import settings
 import turns
 from calls import FORM, MARK, REFUSED, REMINDER, read
@@ -54,6 +55,7 @@ CHOICE = ROOT / "aurora_mcp" / "agent_data" / "local_agent.json"
 SIZES = ((4, "qwen3.5:4b", 3.3, 24576, "small: quick, check its work"),
          (12, "qwen3.5:9b", 6.6, 32768, "middle: the usual choice"),
          (24, "qwen3.8:27b", 18, 32768, "large: should be the most able"))
+REST = 16              # tool calls for the model after the program made the ready ones and all of it is only shown: then the user is asked, or a wish that is never quite done is never made
 STEPS = 60             # tool calls for one request, then it asks whether to go on
 PICTURES = 3           # the newest ones it sees after its calls
 A_PICTURE = 1600       # tokens of a picture of the toolset
@@ -79,6 +81,7 @@ AGREED = re.compile(r"^\W*(?:(?:y|yes|yep|yeah|yup|sure|ok|okay|perfect|great|go
 ON_THE_PAGE = re.compile(r"Yes, make it: make_it\((\d+)\)$")  # its button, at the end of the first line, see pressed. The name of an area or the text of a sign may hold the same words anywhere
 A_NO = re.compile(r"^\W*(?:n|no|nope|nah|not (?:yet|now|like (?:this|that))|don'?t|no,? (?:thanks|thank you|don'?t))\W*$", re.I)
 FORGET = re.compile(r"^\W*(?:(?:no|nope|please|ok|okay|just|sorry|forget (?:it|that|this|about it|all of it)|never ?mind|nothing of (?:it|that)|(?:drop|scrap|leave) (?:it|that|all of it)|throw (?:it|that) away|not at all)\b\W*)+$", re.I)  # and nothing else
+NONE_OPEN = "No module is open"  # so a tool of the server says that it has nothing to work on
 HEARD = "THE USER SAYS, WHILE YOU WORK"  # so the server hands on what they said on the page or with tell.cmd
 HOLDS = "STOPPED: the user stopped you"  # so it refuses everything after the stop key, until they have said how it goes on
 EARLIER = "before this program began"  # so it says that another program heard that key, and has ended since
@@ -456,6 +459,11 @@ def is_a_thing(word, said):
     return not word.endswith("ly") and bool(re.search(rf"\b(?:with|an?|his|her|its|their|the|two|three|some|and) (?:(?!(?:is|are|was|looks?|who|that|which|and)\b)[\w'-]+ ){{0,2}}{re.escape(word)}\b(?=\s*(?:$|[.,;:!?|]|(?:and|with|on|in|at|for|from|of|to|who|that|beside|near|over|is|are)\b))", said, re.I))
 
 
+def plain_name(words):
+    """Smugglers' Cave, smugglers_cave and smugglerscave are one area"""
+    return re.sub(r"\W|_", "", str(words or "")).lower()
+
+
 class Job:
     """What one request is about, and what really happened. Small models take a step they planned for one that was done"""
     def __init__(self, wish, parts=(), alive=(), whole=()):
@@ -468,8 +476,16 @@ class Job:
         self.looked, self.mended = 0, 0  # looked: how often it saw what it made, mended: what it changed after the first time
         self.truth, self.after, self.lacked, self.there = closing.Truth(), Counter(), 0, ""  # there: who and what stands in the area now, after: {(tool, area): how often it ran after the check}, lacked: how many parts were missing then
         self.began, self.tries, self.mending = time.time(), Counter(), False  # tries: {(where it begins, a demand of the user): how often the model was asked for it}, mending: it is asked for one now
+        self.rest = 0  # how many calls the model has left before the user is asked whether to make what is shown, 0: no end
+        self.planned = set()  # the areas that the program itself had made for this wish: the model makes none of them anew
         self.offered = {}  # {tool: the calls that its answers wrote out}
         self.unused, self.met = [], Counter()  # unused: [(what was made, the words of the wish that nothing came of)], met: {what went wrong: how often}
+
+    def stands(self, name, args):
+        """A second new_area of the same name takes the place of the first one, and all that was made in it or lies behind its doors is lost. So it isn't run, unless the user said something meanwhile"""
+        if name == "new_area" and isinstance(args, dict) and plain_name(args.get("name")) in self.planned and len(self.wishes) == 1:
+            return f"NOT RUN: {args['name']} is there already, as the wish needs it, and other things stand in it by now. Add what is missing with furnish, place, make_person or make_thing."
+        return ""
 
     def ran_now(self, name, args, text, fine, words=""):
         """-> how often this tool failed in a row"""
@@ -569,6 +585,7 @@ class Agent:
         self.maybe = 0  # the number of a preview whose button they may have pressed while something was in work. The server knows: what an answer says is no word of theirs, for a sign may say the same
         self.aside = []  # what they typed before they stopped it: that says nothing about how it goes on
         self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
+        self.owed = False  # whether the program still has to make the ready calls of the wish, as soon as a module is open
         self.wanted = []  # what the server hears in the wish, each demand with its state in the files, see demands.py
         self.choice = {}  # what the server lets the user choose from just now, such as three pictures, see picked.py
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
@@ -1054,7 +1071,7 @@ class Agent:
         job.tries.update((one.start, one.words) for one in some)
         job.mending, job.refused = True, 0
         some = some if way < 1 else some[:2]
-        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {demands.way(one, way).replace('AREA', job.area or 'the area')}" if one.how and way < 2 else "") for one in some)
+        lines = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") + (f". {demands.filled(one, way, job.area)}" if one.how and way < 2 else "") for one in some)
         ways = ("Do them now, all people in ONE make_person call with a line for each.", "Your last try did not bring them. Do it another way now, one call for each. Who is there already is changed by the name and never made again.",
                 "Two ways failed. Make the nearest thing that works, or leave it out and say in one sentence why it can't be done.")
         self.messages.append({"role": "user", "content": f"(No new wish. The files show that this part of my wish isn't there as I said it:\n{lines}\n{f'The area is {job.area}. ' if job.area else ''}{ways[way]} Leave all the rest as it is.)"})
@@ -1141,6 +1158,45 @@ class Agent:
         said = demands.outline([one for one in self.wanted if one.state != demands.THERE])
         return f"\n(No wish, only an order for it. Take these parts one after another, and leave none out:\n{said})" if said else ""
 
+    async def does_ready_calls(self, job, order=""):
+        """Of a long wish the program makes all calls itself that the libraries have written out for it, one after another, and counts after each what the files show. A small model needs a minute for each of
+        them, and forgets some. All of it stands in one preview, for one yes. Which module it is, only the model finds out: without one the wish keeps its order, and this comes right after open_module.
+        -> what the model hears of it: what is done, and what is left for it"""
+        tries, done, stop, self.owed = {}, [], False, False
+        while not stop and len(done) < STEPS and time.time() - job.began < MOST_TIME:
+            todo, _ = own_calls.next_calls(self.wanted, tries, job.area)
+            if not (todo := [(name, args) for name, args in todo if name in self.box.known_names]):
+                if not demands.next_ones(self.wanted, tries):
+                    break
+                continue  # what has no call is counted as tried, and those after it may have one
+            for name, args in todo:
+                words = in_words(name, args, self.box.doing)
+                self.screen.step(words)
+                self.screen.status(words)
+                text, _, fine = await self.until_stopped(self.settled(name, args, " | ".join(job.wishes)))
+                if self.stop.is_set():
+                    raise Stopped
+                self.screen.did(fine, text)
+                self.owed = not fine and NONE_OPEN in text
+                if self.owed:
+                    return f"{order}\n(No module is open yet, so nothing is made. Call only open_module now: if I named a module, that one, else a new one with create=true. The program does the ready steps after it.)"
+                job.ran_now(name, args, text, fine, words)
+                done.append(f"{brief(name, args)}{'' if fine else ' -> it failed'}"[:120])
+                if fine and name == "new_area":
+                    job.planned.add(plain_name(args.get("name")))
+                if fine and name == "new_area" and not self.followed and not self.waiting:
+                    await self.until_stopped(self.page_opens(job.area))
+                if stop := bool(self.screen.lines) or HEARD in text:  # they say something: that comes first
+                    break
+        left = [one for one in self.wanted if one.state in (demands.MISSING, demands.WRONG)]
+        job.tries.update({key: 1 for key, many in tries.items() if many and any(key == (one.start, one.words) for one in left)})  # so the model is not told to do just the same once more
+        job.rest = REST if done and left else 0
+        met, of = demands.counted(self.wanted)
+        self.screen.note(f"  {met} of {of} are there" + (f". Still to do: {', '.join(one.words for one in left[:6])}" if left else ""))
+        told = "\n".join(f"- {one.words}" + (f" (of {one.about})" if one.about else "") + (f": {one.why}" if one.why else "") for one in left[:8])
+        return ("\n(No wish. The program has done these steps for this wish already, so do none of them again:\n" + "\n".join(f"- {one}" for one in done) + "\n"
+                + (f"This isn't there yet as I said it:\n{told}\nDo only that now, in {job.area or 'its area'}." if left else "All that can be counted is there. Say in one sentence that it is done.") + ")")
+
     async def work(self, wish):
         """One request, until the model answers in words or the user stops it."""
         back = ""
@@ -1168,7 +1224,12 @@ class Agent:
                 self.messages[-1]["content"] += f"\n({back})"
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            await self._work(await self.pitfalls() + await self.in_order(wish), wish=counts)
+            order, job, self.owed = await self.in_order(wish), None, False
+            if order and own_calls.next_calls(self.wanted, {})[0]:
+                asked = counts or self.messages[-1]["content"]
+                job = Job(asked, self.box.parts, self.box.livelier(asked), self.box.whole)
+                order = await self.does_ready_calls(job, order)
+            await self._work(await self.pitfalls() + order, job, counts)
         except Stopped:
             self.close_calls()
             self.set_aside()
@@ -1328,8 +1389,12 @@ class Agent:
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
             if calls and (said := closing.spoken(" ".join(" ".join(held).split()), with_call)):
                 self.screen.note(f"  {said[:200]}")
+            made = False  # by the program, after the call before
             at_once = {}  # {id of a call: its answer} of those that were done together with one before
             for call in calls:
+                if made:
+                    self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "NOT RUN: the program has made the ready steps of this wish by now. Look at what is left."})
+                    continue
                 if await self.users_turn(slow):  # first hear them, then plan anew
                     job.put_off.append(call["function"])
                     self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content":
@@ -1339,7 +1404,9 @@ class Agent:
                 words = in_words(name, args if isinstance(args, dict) else {}, self.box.doing)
                 self.screen.step(words)
                 self.screen.status(words)
-                if before := job.barred(name, args):  # small models try the same thing again and again, and in the end nothing more gets done
+                if planned := job.stands(name, args):
+                    before, text, new, fine = "", planned, [], False
+                elif before := job.barred(name, args):  # small models try the same thing again and again, and in the end nothing more gets done
                     text, new, fine = before, [], False
                     job.refused, job.refusal = job.refused + 1, (words, before)
                 elif job.enough(name, args):
@@ -1360,6 +1427,8 @@ class Agent:
                 hard = job.ran_now(name, args, text, fine, words) == HARD
                 if fine and name == "new_area" and not self.followed and not self.waiting:  # what is only shown stands on that page already
                     await self.until_stopped(self.page_opens(job.area))
+                if fine and name == "open_module" and self.owed:
+                    text, made = text + await self.does_ready_calls(job), True
                 if again and fine:
                     text += "\nThis is the same call with the same answer as before. Do something else, or ask the user."
                 elif before:
@@ -1391,6 +1460,14 @@ class Agent:
             if said and job.put_off:  # without this, small models do the new wish and forget the step it interrupted
                 self.messages[-1]["content"] += "\n(Still not done from before: " + " | ".join(
                     brief(c["name"], c.get("arguments") or {}) for c in job.put_off) + ". Do that first, unless my words change it.)"
+            if job.rest and calls:
+                job.rest = max(1, job.rest - len(calls))
+                if job.rest == 1 and self.waiting and not said:
+                    job.rest = 0
+                    self.screen.note("  Asks now, for most of it is ready. What is still missing can come after that.")
+                    if await self.shown_all(job):
+                        continue
+                    return
             if job.refused >= HARD and not said:
                 self.gives_up(job, *job.refusal)
                 if await self.shown_all(job):

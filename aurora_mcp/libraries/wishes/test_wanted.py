@@ -58,6 +58,11 @@ class Wanted(unittest.TestCase):
                 with mock.patch.object(wanted.demands, "MEANT", [knows]):
                     self.assertEqual([re.search(r"the wish names (.*?), and nothing", line)[1] for line in wanted.told("a barrel and a campfire", "hall", work)], said)
 
+    def test_two_bears_are_somebody_though_each_has_another_name(self):
+        rows = [{"path": ["Monsters", *path], "resref": "x", "tab": "Standard"} for path in (("Animals", "Bear", "Black Bear"), ("Dragons", "Adult Red Dragon"), ("Giant", "Ogres", "Ogre Mage"), ("Humanoid", "Fey", "Satyr Archer"))]
+        self.assertEqual(wanted.beasts(rows), {"bear", "dragon"})
+        self.assertEqual([one[:3] for one in wanted.named("two bears sleep, and a dragon", rows)], [("bears", "somebody", 2), ("dragon", "somebody", 1)])
+
     def test_what_an_area_lacks(self):
         def git(folk, things):
             root = gff.Struct(0xFFFFFFFF)

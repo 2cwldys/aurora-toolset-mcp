@@ -12,7 +12,8 @@ from shelf import Hook
 
 HEARS = Hook("demands.HEARS", tools=False)  # hears(the wish, what all heard the first time) -> [Demand]: what a library knows of in it. It is asked three times, and the last answer counts
 WHOLE = Hook("demands.WHOLE", tools=False)  # the same as HEARS, asked before all others: nobody else hears anything inside of these words. In "greets dwarves with 'Well met!'" are neither dwarves to be made nor a well
-CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell
+CHECKS = Hook("demands.CHECKS", tools=False)  # check(a Demand, {name: bytes} of the module or the preview, the names of the areas that count) -> (its state, why), or None if this library can't tell. (MISSING, why, True) is the last word: there is a table, but none with chairs for four
+PLACED = Hook("demands.PLACED", tools=False)  # settles(the wish, [Demand]) -> the same ones, each with the name of the place to which it belongs, and the call for each place: asked once, when all is heard
 MEANT = Hook("demands.MEANT", tools=False)  # finds(words such as "the queen" or "the long table", {name: bytes}, areas) -> [(the area, its entry in the .git)]: whom or what they mean, so that one library can say where the other's things are
 # What a demand is about, in the order in which things are made: nobody can sit at a table before it stands there
 KINDS = ("world", "area", "room", "thing", "person", "looks", "doing", "talk", "shop", "mood", "loot", "trap", "fight", "way", "quest")
@@ -49,6 +50,7 @@ class Demand(NamedTuple):
     area: str = ""     # where it was looked for
     state: str = OPEN
     why: str = ""      # what is wrong or missing, or why nobody can say it
+    place: str = ""    # the name of the area where it belongs, if the wish has several places: only there it is looked for, once that area is there
     how: str = ""      # the call that brings it, written out: a small model takes it as it stands. AREA in it stands for the name of the area. A second line is another way, for when the first didn't help
 
     @property
@@ -68,7 +70,7 @@ def number(words, noun):
 
 def whole(wish, start):
     """Where the words for somebody begin: "three old servants", not "servants" alone"""
-    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|to)\b", wish[:start])[-1]
+    clause = re.split(r"[,.;:!?\n]|\b(?:and|with|in|at|by|on|for|where|who|whose|to)\b", wish[:start])[-1]
     groups = GROUPS.search(clause)
     hits = [hit for hit in re.finditer(rf"(?<![\w'’-]){FIRST}(?=\s)", clause[:groups.start() + len(groups["many"] or "") + 1] if groups else clause, re.I)]
     if hits and len(clause[hits[-1].end():].split()) < 5:
@@ -87,6 +89,11 @@ def heard(wish):
     out = ()
     for _ in range(3):
         out = each_heard(wish, tuple(out))
+    for settles in PLACED:
+        try:
+            out = [*settles(wish, tuple(out))]
+        except Exception:  # as in each_heard: then all of it belongs to one place
+            continue
     return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
 
 
@@ -169,10 +176,22 @@ def opened(data):
     return load_gff(data)[0]
 
 
+def homes(some, files, areas):
+    """{the name of a place: its area, if it is there}: as people see it, or as the file is called"""
+    names = {}
+    for area in areas if any(one.place for one in some) else ():
+        try:
+            names[area] = str(next(iter(opened(files[f"{area}.are"])["Name"].entries.values()), "")).lower()
+        except Exception:  # an area without a name, or one that nobody can read: then it is looked for everywhere, as before
+            continue
+    return {place: next((area for area, name in names.items() if place.lower() in (name, area)), "") for place in {one.place for one in some if one.place}}
+
+
 def checked(some, files, areas):
     """The same demands, each with its state as the files show it. What nobody can check stays open, and so does what a faulty check says"""
-    out = []
+    out, every, home = [], areas, homes(some, files, areas)
     for one in some:
+        areas = (home[one.place],) if home.get(one.place) else every
         if one.state in (CROSSED, EYES):
             out.append(one)
             continue
@@ -182,10 +201,15 @@ def checked(some, files, areas):
                 its = check(one, files, areas)
             except Exception:  # a table or picture of the game that isn't there: then nobody has seen it, and it doesn't count
                 continue
+            if its and its[0] in (THERE, WRONG, MISSING) and len(its) > 2:  # this library knows better than all others
+                state, why = its[:2]
+                break
             if its and its[0] in (THERE, WRONG, MISSING):
                 state, why = its if state == OPEN or its[0] == best else (state, why)
                 if its[0] == best:
                     break
+        if state == OPEN and one.place and one.many and one.how.startswith("new_area("):  # no library knows how "a school" looks, but whether there is an area of that name, anybody sees
+            state, why = (THERE, "") if home.get(one.place) else (MISSING, f"there is no area called {one.place}")
         out.append(one._replace(state=state, why=why, area=areas[0] if len(areas) == 1 else ""))
     return out
 
@@ -236,6 +260,11 @@ def short(some, most=5):
     return " ".join([f"{met} of {of} that you asked for." if of else "", *(f"{title}: {names(those)}." for title, those in groups if those)]).strip()
 
 
+def filled(one, tries=0, area=""):
+    """The same call with its area in it: where this one belongs, or else the one that is worked on"""
+    return way(one, tries).replace("AREA", one.area or one.place or area or "the area")
+
+
 def gap(some, area="", most=5):
     """What is still missing of what is only shown so far, for the end of a preview's answer, with the call that brings the first of it. "" if nothing is, for then there is nothing to do"""
     met, of = counted(some)
@@ -244,7 +273,7 @@ def gap(some, area="", most=5):
         return ""
     names = "; ".join(one.words + (f" ({one.about})" if one.about else "") + (f": {one.why}" if one.state == WRONG and one.why else "") for one in left[:most]) + (f"; and {len(left) - most} more" if len(left) > most else "")
     blind = sum(one.state == OPEN for one in some)
-    call = next((said for one in left if 0 < len(said := way(one).replace("AREA", area or "the area")) < 200), "")  # of a cart track nobody knows a call, but of the shrine after it
+    call = next((said for one in left if 0 < len(said := filled(one, area=area)) < 200), "")  # of a cart track nobody knows a call, but of the shrine after it
     return (f"{ASKED} {met} of {of} are there. Missing: {names}." + (f" {blind} more can't be checked." if blind else "") + " Add what is missing to this preview before you ask for the yes."
             + (f" First: {call}" if call else ""))
 

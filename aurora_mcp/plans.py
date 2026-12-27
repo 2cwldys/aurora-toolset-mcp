@@ -114,6 +114,9 @@ class Plan(Jobs):
     def any_area(self):
         pass
 
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
+
     # ---- areas -------------------------------------------------------------------------------
     def new_area(self, name, tileset, width, height):
         """-> its file name"""
@@ -153,6 +156,8 @@ class Plan(Jobs):
             told = [line if (lost := line.removeprefix("Not understood: ")) == line else "Not understood: " + "; ".join(left) if (
                 left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
             built = "\n".join(added)
+            told = ["Not understood: " + "; ".join(left) if line.startswith("Not understood: ") and (left := [part for part in line.removeprefix("Not understood: ").split("; ") if not any(
+                len(word) > 3 and word in built.lower() for word in part.lower().split()[-1:])]) else "" if line.startswith("Not understood: ") else line for line in told]
             told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
         bare = [] if rooms or piece or not (ground := self.ground(area)).bare() else [self.no_room(area, ground)]  # and its picture is only black
         return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added, *bare]
@@ -171,6 +176,12 @@ class Plan(Jobs):
         if rooms_in.startswith("= ") and not whole:
             wide, deep, rooms_in = 5, 4, ""
         usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
+        if plan and not width and not height:  # the usual size is for the usual rooms: six chambers of the next level don't fit into the three tiles of the first one
+            try:
+                self.tried(name, file, wide, deep, [{"do": "rooms", "what": plan}])
+            except ValueError:
+                side = self.roomy(name, file, plan)
+                wide, deep = max(wide, side), max(deep, side)
         wide, deep, rooms_in, light = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or usual and worlds.now(name).light(True) or light
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"

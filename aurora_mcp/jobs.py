@@ -25,6 +25,7 @@ import gameplay
 import guests
 import hakbox
 import handover
+import journal
 import levels
 import meant
 import modeltext
@@ -136,6 +137,7 @@ class NotListed(RuntimeError):
 class Jobs:
     skins = ()  # hides that the toolset mixed while the last window was open, see template()
     unmoved = ("sound",)  # what no window of the toolset says the place of, so that only its mouse moves it
+    compiled_later = False  # in a preview only the toolset compiles, after the yes
 
     def __init__(self, driver, tileset, fit):
         """tileset: gives an area's Tileset. fit: looks straight down on an area and calibrates."""
@@ -1517,7 +1519,9 @@ class Jobs:
             thing = min((ground or self.ground(area)).things, key=lambda one: math.dist(one[:2], (x, y)), default=None)
             return thing if thing and math.dist(thing[:2], (x, y)) < 0.5 else (x, y, 0, (-0.5, -0.5, 0.5, 0.5))
         boxes = self.all_in(area)
-        hits = list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        called = lambda name: list({thing: [n, thing] for n, thing in self.called_so(area, name, [[n, thing] for n, thing in boxes])}.values())
+        some = re.match(r"(?:an?|any|one)\s+(?=\w)", name.strip(), re.I)  # "a table" is any of them
+        hits = called(name) or (called(name.strip()[some.end():]) if some else [])
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
@@ -1541,6 +1545,11 @@ class Jobs:
             self.chosen[area, box] += 1
             self.notes.append(f"{len(hits)} are called {name!r}: " + ", ".join(f"({middle(b)[0]:.0f}, {middle(b)[1]:.0f})" for b in those)
                               + f" m. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken, with the least beside it. For another give x and y as well")
+            return box
+        if len(hits) > 1 and (x is None or y is None) and some:  # the one where somebody is rather than an empty one
+            folk = [(float(one["XPosition"]), float(one["YPosition"])) for one in load_gff(self.drv.check.files()[f"{area}.git"])[0].get("Creature List", ())]
+            box = max((box for _, box in hits), key=lambda box: sum(math.dist(middle(box), one) < 3 for one in folk))
+            self.notes.append(f"{len(hits)} fit {name!r}. The one at ({middle(box)[0]:.0f}, {middle(box)[1]:.0f}) m was taken")
             return box
         if len(hits) > 1 and (x is None or y is None):
             raise ValueError(f"{area} has {len(hits)} that fit {name!r}: " + ", ".join(f"{n} at ({middle(b)[0]:.0f}, {middle(b)[1]:.0f}) m" for n, b in hits)
@@ -2864,6 +2873,7 @@ class Jobs:
             changed = footprint.marked(changed, again=not signed)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
+        book = changed.pop(journal.FILE, None)
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}
         after = after | {f"{area}.gic": whole.in_step(before[f"{area}.gic"], before[f"{area}.git"], after[f"{area}.git"]) for area in areas  # or a chest had the note about the bed that was taken away
                          if {f"{area}.git", f"{area}.gic"} <= {*before} and after.get(f"{area}.gic") == before[f"{area}.gic"] and after[f"{area}.git"] != before[f"{area}.git"]}
@@ -2896,6 +2906,8 @@ class Jobs:
                 walled = [area for area in old if self.start_in_wall(area)]
                 self.handed({name: data for made in old.values() for name, data in made.items()})
                 said += [line for area in walled if not self.ground(area).bare() for line in self.start_moved(plan.entry(area))]
+        if book:  # last: its talks are there by then
+            self.keep_journal(book)
         if show:
             self.to_front(show)
         now = self.drv.check.files()
@@ -3005,13 +3017,15 @@ class Jobs:
         files, haks = self.drv.check.files(), self.haks()
         lines, said = dialogs.understood(lines)
         for line in dialogs.every(lines):
-            if line.get("quest") or line.get("quest_entry"):
-                line["quest"], line["quest_entry"] = books.entry_of(line.get("quest") or "", line.get("quest_entry"), files)
+            if line.get("quest_entry") and not line.get("quest"):
+                books.entry_of("", line["quest_entry"], files)  # says which quests there are
+        book, lines, told = journal.entered(files.get(journal.FILE), lines)
+        said += told
         gone = {}
         for line in dialogs.every(lines):
             for key in ("if", "do"):
                 script = str(line.get(key) or "").strip().lower()
-                if script and f"{script}.ncs" not in files:
+                if script and f"{script}.ncs" not in files and not (self.compiled_later and f"{script}.nss" in files):
                     try:
                         found_file(f"{script}.ncs", haks)
                     except ValueError:  # small models think of a script "greeting" that nobody wrote
@@ -3031,6 +3045,8 @@ class Jobs:
         if f"{name}.dlg" in files and grows:
             dialogs.carried(lines, files[f"{name}.dlg"])
         more, before = {}, None
+        if book:
+            self.keep_journal(book)
         if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
         if code:
@@ -3063,6 +3079,18 @@ class Jobs:
         if before or spot:
             said += [line for talks in TALKS for line in talks(self, name)]
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
+
+    def keep_journal(self, data):
+        """The journal has no import: it goes into the folder where the toolset has the module unpacked, and the next save packs it. If the toolset wrote its own one over it, the module gets it while it is closed"""
+        before = self.drv.check.files()
+        if folder := handover.folder_of(self.drv.module, before):
+            handover.put(folder, {journal.FILE: data})
+            self.do("menu", command="module properties")  # as in handed: with a click on OK there is something to save
+            self.do("button", text="OK")
+            self.waiting()
+            self.saved()
+        if self.drv.check.files().get(journal.FILE) != data:
+            self.renewed(lambda: handover.into_module(self.drv.module, {journal.FILE: data}))
 
     def greets_only(self, name, code, files):
         """Whether a conversation is one line without an answer, and belongs to this blueprint alone"""

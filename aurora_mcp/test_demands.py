@@ -112,6 +112,13 @@ class Demands(unittest.TestCase):
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
 
+    def test_the_last_word_of_a_check(self):
+        """A shelf at the wall was right for "a shelf with six books", for a second library had only looked for a shelf"""
+        some, sees = [Demand("a shelf with six books", "thing")], lambda one, files, areas: (demands.THERE, "")
+        for last, state in (((demands.MISSING, "2 of 6 books", True), demands.MISSING), ((demands.MISSING, "2 of 6 books"), demands.THERE)):
+            with mock.patch.object(demands, "CHECKS", (lambda *_: last, sees)):
+                self.assertEqual(demands.checked(some, {}, ())[0].state, state)
+
     def test_a_file_is_read_once_for_all_checks(self):
         """Counting a hall took seven seconds after each call, for thirty checks read its file again"""
         demands.opened.cache_clear()

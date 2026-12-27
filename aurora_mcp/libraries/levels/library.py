@@ -8,6 +8,7 @@ import newcomers
 import rising
 import roomsense
 import spoils
+import stash
 import yardstick
 from module_check import load_gff
 from shelf import Library, bench
@@ -98,5 +99,7 @@ def grade(area: str, what: str = "how hard is it?") -> str:
 
 demands.HEARS.append(spoils.hears)
 demands.HEARS.append(depths.hears)
+demands.PLACED.append(stash.settles)
+demands.CHECKS.insert(0, stash.checks)  # before those who only look whether a chest is empty
 demands.CHECKS.append(spoils.checks)
 demands.CHECKS.append(depths.checks)
