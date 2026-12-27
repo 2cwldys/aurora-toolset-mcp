@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 484 | 2026-12-27 | [Another look for a tile](0484-another-look-for-a-tile.md) |
+| 483 | 2026-12-27 | [Look over the walls](0483-look-over-the-walls.md) |
 | 482 | 2026-12-27 | [A list to keep, and marks in a script](0482-a-list-to-keep-and-marks-in-a-script.md) |
 | 481 | 2026-12-27 | [Change several areas or blueprints at once](0481-change-several-areas-or-blueprints-at-once.md) |
 | 480 | 2026-12-27 | [A red test on GitHub says why](0480-a-red-test-on-github-says-why.md) |
