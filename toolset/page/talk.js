@@ -2,6 +2,7 @@
 // too (aurora_mcp/talkbook.py). It is added, moved, copied and taken away here, the settings of the chosen one stand at the right, and "Play it through" shows it as in the game
 import { put } from '../view/colored.js';
 import { element, notice, read, sign } from './small.js';
+import { happened, question } from './try.js';
 
 const above = (way) => way.split('.').slice(0, -1).join('.');
 const other = (who) => (who === 'npc' ? 'player' : 'npc');
@@ -111,7 +112,7 @@ export class Talk {
       if (this.home()) add('Paste as link', `It goes on at ${this.held.way} from here, too (Ctrl+Shift+V)`, () => this.paste('Leads To'));
       if (!`${this.home()}.`.startsWith(`${this.held.way}.`) && this.home() !== above(this.held.way)) add('Move it here', `${this.held.way}, with all below it (Ctrl+X, then Ctrl+V)`, () => this.paste('Move'));
     }
-    add(line ? 'Play' : 'Play it through', 'As a player meets it', () => this.play(line?.who === 'npc' ? this.way : line ? above(this.way) : ''), !this.rows.length);
+    add(line ? 'Play' : 'Play it through', 'As a player meets it', () => this.begin(line?.who === 'npc' ? this.way : line ? above(this.way) : ''), !this.rows.length);
     bar.lastChild.className = 'far'; // always at the right end, also where the row breaks before it: a button that jumps from line to line is hard to hit
     return bar;
   }
@@ -209,7 +210,47 @@ export class Talk {
   }
 
   // ---- as a player meets it ---------------------------------------------------------------------------
-  /** They say the first line whose condition is true. Which one that is, only the game knows, so whoever plays it here says it */
+  /** From a line on, with the scripts behind the lines: the engine plays them (libraries/gamescripts/talking.py). It gets there with the answers that stand above this line */
+  async begin(way) {
+    this.playing = true;
+    this.gave = {};
+    const steps = way.split('.');
+    await this.perform(steps.map((_, n) => steps.slice(0, n + 1).join('.')).filter((one) => one && this.at(one)?.who === 'player'), way);
+  }
+
+  /** path: what the player has answered so far. wanted: the line at which it shall begin */
+  async perform(path, wanted = '') {
+    const turn = this.turn = (this.turn ?? 0) + 1;
+    let now;
+    try { now = await read('choices', `talk of ${this.file} ${JSON.stringify({ 'what if': this.gave, path: path.slice(-200) })}`); } catch { /* it is played by hand then */ }
+    if (!this.playing || turn !== this.turn) return;
+    if (!now?.by) { this.play(wanted); return; }
+    this.path = now.path;
+    const { says, open, lines, asked, wrong } = now, last = this.path.at(-1), said = last ? this.at(last)?.words || 'Continue' : '';
+    if (says) this.now = says.way;
+    const what = says ? [element('b', says.who || this.owner || now.by), put(element('p', undefined, { className: 'says' }), says.words || '...')] : [element('p', last ? 'The talk ends here.' : 'They say nothing: no first line has a condition that says yes.', { className: 'end' })];
+    if (says?.sound) what.push(element('em', NOTES.sound(says.sound)));
+    if (lines.length || wrong) what.push(happened(lines, wrong));
+    if (wanted && ![says?.way, last].includes(wanted)) what.push(element('p', `As things are, the talk doesn't come to line ${wanted}.${asked.length ? ' Try another answer below.' : ''}`, { className: 'end' }));
+    const can = open.filter((one) => one.shown), off = open.filter((one) => !one.shown), more = [];
+    if (off.length) {
+      const list = element('ul', undefined, { className: 'hidden' });
+      list.append(element('b', 'The player does not see'), ...off.map((one) => put(element('li', undefined, { title: `Line ${one.way}` }), `${one.words || 'Continue'}`)));
+      [...list.querySelectorAll('li')].forEach((row, n) => row.append(element('em', `${off[n].when} says no`)));
+      more.push(list);
+    }
+    const late = open.find((one) => one.late);
+    if (late) more.push(element('p', `Whether "${late.words || 'Continue'}" is seen depends on what this line does, and the game may ask ${late.when} before that is done.`, { className: 'end' }));
+    if (asked.length) {
+      const box = element('div', undefined, { className: 'asks' });
+      box.append(element('b', 'What if?'), ...asked.map((one) => question(one, (value) => { this.gave[one.key] = value; this.perform(this.path, wanted); })));
+      more.push(box);
+    }
+    const ends = says && !open.length;
+    this.stage(said, what, can.length ? can.map((one) => ['', one, () => this.perform([...this.path, one.way])]) : ends || !says ? [['', { words: '(the talk ends)' }, () => this.stop()]] : [], more);
+  }
+
+  /** The same by hand, where the game's own list of functions isn't there. They say the first line whose condition is true, and whoever plays it says which one that is */
   play(way, said = '') {
     this.playing = true;
     const line = way && this.at(way);
@@ -232,7 +273,7 @@ export class Talk {
   }
 
   /** said: what the player has just answered. choices: [[a word before it, the line, what a click does]] */
-  stage(said, what, choices) {
+  stage(said, what, choices, more = []) {
     const box = element('div', undefined, { className: 'play' });
     if (said) box.append(put(element('p', undefined, { className: 'said' }), said));
     box.append(...what);
@@ -247,9 +288,9 @@ export class Talk {
       row.append(button);
       list.append(row);
     }
-    box.append(list);
+    box.append(list, ...more);
     const bar = element('div', undefined, { className: 'acts' });
-    for (const [words, title, run] of [['Back to its lines', 'Esc', () => this.stop()], ['From the start', '', () => this.play('')]]) {
+    for (const [words, title, run] of [['Back to its lines', 'Esc', () => this.stop()], ['From the start', '', () => this.begin('')]]) {
       const button = element('button', words, { type: 'button', title });
       button.addEventListener('click', run);
       bar.append(button);

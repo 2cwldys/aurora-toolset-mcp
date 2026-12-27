@@ -102,6 +102,7 @@ class World:
         self.functions, self.known, self.names = language(bytes(source))
         self.everyone, self.lines, self.asked, self.base = {}, [], {}, {}
         self.now, self.order, self.waits, self.deep, self.dice = 0.0, itertools.count(), [], 0, random.Random(7)
+        self.given, self.tokens = {}, {}  # what a line of a talk gives to its script, and what SetCustomToken has put into the words
         self.module = self.new("module", called="the module")
         self.player = self.new("creature", called="the player", tag="")
         for area in sorted(name[:-4] for name in files if name.endswith(".git")):
@@ -384,6 +385,31 @@ class World:
         self.base[base, name] = value
         self.tell(f"the database {base} remembers {name} = {value}", "note")
     _SetCampaignString = _SetCampaignFloat = _SetCampaignInt
+
+    # talks and the journal
+    def _GetScriptParam(self, its, name):
+        return self.given.get(name, "")
+
+    def _SetCustomToken(self, its, number, words):
+        self.tokens[number] = words
+
+    def journal(self, quest, entry, who, back=False):
+        """The game remembers the entry in a variable, too, and conditions ask for that"""
+        name = f"NW_JOURNAL_ENTRY{quest}"
+        if back or entry > int(who.has.get(name, 0) or 0):
+            who.has[name] = entry
+            self.tell(f"{who} reads in the journal: {quest}, entry {entry}")
+
+    def _AddJournalQuestEntry(self, its, quest, entry, who, party=1, everyone=0, back=0):
+        if one := self.everyone.get(who):
+            self.journal(quest, entry, one, back)
+        else:
+            self.tell(f"nobody reads {quest} in the journal: whoever shall read it isn't there", "wrong")
+
+    def _RemoveJournalQuestEntry(self, its, quest, who, *_):
+        if one := self.everyone.get(who):
+            one.has[f"NW_JOURNAL_ENTRY{quest}"] = 0
+            self.tell(f"{quest} is gone from the journal of {one}")
 
     # who and where
     def near(self, tag, kinds=None):

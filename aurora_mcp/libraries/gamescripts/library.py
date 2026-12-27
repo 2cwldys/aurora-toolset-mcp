@@ -6,6 +6,7 @@ import gameanswers
 import gametwins
 import lookup
 import reference
+import talking
 from shelf import Library
 
 here = Library(__file__, "1.0", "the game's own scripts by what they do: which of its thousands fits a wish, where it hangs, and what it needs there",
@@ -15,3 +16,4 @@ reference.ALSO.append(gameanswers.also)
 reference.MEANT.append(gameanswers.meant)
 compiler.AFTER.append(gametwins.written)
 compiler.TRIES.append(enacting.played)
+compiler.TALKS.append((talking.played, talking.tour))

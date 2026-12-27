@@ -4,6 +4,31 @@ import { element, read } from './small.js';
 
 const MOST = 1500; // characters of all answers in an address
 
+/** One question of "What if?". then(value): it was answered otherwise */
+export function question({ key, words, kind, now }, then) {
+  const row = element('label');
+  const box = kind === 'yes' ? element('input', undefined, { type: 'checkbox', checked: Boolean(now) })
+    : element('input', undefined, { type: kind === 'text' ? 'text' : 'number', value: now, ...(kind === 'part' ? { step: 'any' } : {}), maxLength: 200 });
+  box.dataset.key = key;
+  box.addEventListener('change', () => then(kind === 'yes' ? Number(box.checked) : box.value));
+  row.append(...(kind === 'yes' ? [box, element('span', words)] : [element('span', words), box]));
+  return row;
+}
+
+function line(at, words, kind) {
+  const row = element('li', undefined, { className: kind });
+  row.append(element('i', at), element('span', words));
+  return row;
+}
+
+/** What happened, one below the other, with the seconds after which it did. wrong: why it stopped */
+export function happened(lines, wrong) {
+  const list = element('ol', undefined, { className: 'happened' });
+  for (const [at, words, kind] of lines) list.append(line(at ? `${at} s` : '', words, kind));
+  if (wrong) list.append(line('', wrong, 'wrong'));
+  return list;
+}
+
 export class Trial {
   /** place: where it stands. closed(): it was closed */
   constructor(place, closed) {
@@ -33,35 +58,17 @@ export class Trial {
     const shut = element('button', 'Close', { type: 'button' });
     shut.addEventListener('click', () => this.hide());
     head.append(shut);
-    const list = element('ol');
-    if (says !== null) list.append(this.line('', says ? 'It answers TRUE: a line with this condition is shown' : 'It answers FALSE: a line with this condition is left out', says ? 'good' : 'off'));
-    for (const [at, words, kind] of lines) list.append(this.line(at ? `${at} s` : '', words, kind));
-    if (wrong) list.append(this.line('', wrong, 'wrong'));
-    if (!list.childNodes.length) list.append(this.line('', 'Nothing happens.', 'note'));
+    const list = happened(lines, wrong);
+    if (says !== null) list.prepend(line('', says ? 'It answers TRUE: a line with this condition is shown' : 'It answers FALSE: a line with this condition is left out', says ? 'good' : 'off'));
+    if (!list.childNodes.length) list.append(line('', 'Nothing happens.', 'note'));
     const parts = [head, list];
     if (asked.length) {
       const box = element('div', undefined, { className: 'asks' });
-      box.append(element('b', 'What if?'), ...asked.map((one) => this.question(one)));
+      box.append(element('b', 'What if?'), ...asked.map((one) => question(one, (value) => { this.answers[one.key] = value; this.show(this.file); })));
       parts.push(box);
     }
     this.place.replaceChildren(...parts);
     this.place.hidden = false;
     if (inside) this.place.querySelector(`[data-key="${inside}"]`)?.focus();
-  }
-
-  line(at, words, kind) {
-    const row = element('li', undefined, { className: kind });
-    row.append(element('i', at), element('span', words));
-    return row;
-  }
-
-  question({ key, words, kind, now }) {
-    const row = element('label');
-    const box = kind === 'yes' ? element('input', undefined, { type: 'checkbox', checked: Boolean(now) })
-      : element('input', undefined, { type: kind === 'text' ? 'text' : 'number', value: now, ...(kind === 'part' ? { step: 'any' } : {}), maxLength: 200 });
-    box.dataset.key = key;
-    box.addEventListener('change', () => { this.answers[key] = kind === 'yes' ? Number(box.checked) : box.value; this.show(this.file); });
-    row.append(...(kind === 'yes' ? [box, element('span', words)] : [element('span', words), box]));
-    return row;
   }
 }

@@ -2210,6 +2210,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line's own script may run after the answers below it were asked.** Whether the game asks a condition before the line above it has done its work isn't certain, so
+  `libraries/gamescripts/talking.py` asks before and after, and says so if the two differ. Set what a condition asks for one line earlier.
 - **A name that is misspelt in `enacting.py` is never called, and nobody hears of it** (`enacting.py`): the functions of the game are found there by their names.
   `test_every_function_with_an_answer_of_its_own_is_one_of_the_game` compares them with the `nwscript.nss` of the installed game.
 - **The machine for compiled scripts that comes with the package `nwn` stops at most scripts of the game** (`machine.py`): it has no vectors, no effects and no actions that are done later, jumps to a

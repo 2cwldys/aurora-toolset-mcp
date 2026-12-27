@@ -411,6 +411,9 @@ def choices(name, session, haks):
         return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
     if (asked := re.fullmatch(r"run of (\w+)\.nss(?: (\{.*\}))?", name, re.S)) and session and compiler.TRIES:  # what it does, played without the game. In the braces: what somebody answered to its questions
         return compiler.TRIES[-1](asked[1], files, session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks), json.loads(asked[2] or "{}"))
+    if (asked := re.fullmatch(r"talk of (\w+)\.dlg \{(.*)\}", name, re.S)) and session and compiler.TALKS and f"{asked[1]}.dlg" in files:  # {"what if": {..}, "path": [the answers so far]}
+        given = json.loads(f"{{{asked[2]}}}")
+        return compiler.TALKS[-1][0](asked[1], files, session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks), given.get("what if") or {}, given.get("path") or [])
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

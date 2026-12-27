@@ -20,7 +20,8 @@ import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
 import pieces  # noqa: E402
-from module_check import load_gff, read_module  # noqa: E402
+import test_smallgame  # noqa: E402
+from module_check import load_gff, packed, read_module  # noqa: E402
 
 NODE = shutil.which("node")
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
@@ -434,6 +435,32 @@ class ByHand(unittest.TestCase):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_a_conversation_is_played_with_the_scripts_behind_its_lines(self):
+        def sells(files):
+            """The talk of the module becomes one in which a bed is sold"""
+            from nwn.nwscript import comp
+            line = lambda text, does="", **below: gff.Struct(0, Text=creatures.text(text), Script=gff.ResRef(does), **{name: gff.List(those) for name, those in below.items()})  # noqa: E731
+            to = lambda n, when="": gff.Struct(0, Index=gff.Dword(n), Active=gff.ResRef(when), IsChild=gff.Byte(0))  # noqa: E731
+            says = [line("Welcome! A bed? It is 60 gold.", RepliesList=[to(0, "has_gold"), to(1), to(2, "was_here")]), line("Up the stairs, second door. Sleep well!", RepliesList=[to(3), to(4, "was_here")])]
+            answers = [line("Yes, here you are.", "sells_bed", EntriesList=[to(1)]), line("No, thank you.", EntriesList=[]), line("The same bed as last time!", EntriesList=[to(1)]), line("Good night.", EntriesList=[]), line("Wake me at dawn, as always.", EntriesList=[])]
+            files["talk.dlg"] = packed(gff.Struct(0xFFFFFFFF, EntryList=gff.List(says), ReplyList=gff.List(answers), StartingList=gff.List([to(0)])), b"DLG ")
+            code = {"has_gold": "int StartingConditional() { return GetGold(GetPCSpeaker()) >= 60; }", "was_here": 'int StartingConditional() { return GetLocalInt(OBJECT_SELF, "BEDS") > 5; }',
+                    "sells_bed": 'void main() { TakeGoldFromCreature(60, GetPCSpeaker()); SetLocalInt(OBJECT_SELF, "BEDS", GetLocalInt(OBJECT_SELF, "BEDS") + 1); DelayCommand(2.0, SpeakString("Fresh sheets for the guest!")); }'}
+            files.update({f"{name}.nss": text.encode() for name, text in code.items()})
+            source = {**test_smallgame.functions(), **files}
+            files.update({f"{name}.ncs": comp.Compiler(lambda name: source.get(name), debug_info=False).compile(name)[0] for name in code})
+            return files
+        saw, _ = self.seen("with_played.mjs", before=sells)
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("they say what they would say, and an answer that is hidden stands below with the reason"):
+            self.assertEqual(saw["first"][:5], ["Ada", "Welcome! A bed? It is 60 gold.", "Yes, here you are.", "No, thank you.", "The same bed as last time! was_here says no"])
+        with self.subTest("what an answer does stands there, and is still true at the next line"):
+            self.assertEqual(saw["paid"][:3], ["Yes, here you are.", "Ada", "Up the stairs, second door. Sleep well!"])
+            self.assertEqual(saw["paid"][3:6], ["The player loses 60 gold, and Ada has it now", "Ada remembers BEDS = 1", "2 s Ada says: Fresh sheets for the guest!"])
+        with self.subTest("who has less gold can't buy it"):
+            self.assertIn("Yes, here you are. has_gold says no", saw["poor"])
+        self.assertTrue(saw["back"].startswith("line:talk.dlg/1"))
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""

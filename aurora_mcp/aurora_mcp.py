@@ -1959,7 +1959,8 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
     the NPC says next. Optional: "if", "do": scripts of the module or the game, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
     "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". Colors: guide('colors').
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "<emote>*nods*</emote> Sleep well."}]}, {"text": "No."}]}]"""
-    return shown("\n".join(with_talks(lambda: jobs().conversation(name, lines, speaker))))
+    before = {**now().check.files()} if compiler.TALKS else {}
+    return shown("\n".join([*with_talks(lambda: jobs().conversation(name, lines, speaker)), *played_through(before)]))
 
 
 def with_talks(does):
@@ -3137,6 +3138,15 @@ def played_here(script):
         return ""
     said = compiler.TRIES[-1](script, files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), {})["short"]
     return f"\n{said}" if said else ""
+
+
+def played_through(before):
+    """The same for each talk that is new or other than before, line by line. Nothing if no script stands behind any of its lines"""
+    if not compiler.TALKS:
+        return []
+    files = now().check.files()
+    said = [compiler.TALKS[-1][1](name[:-4], files, lambda one: files.get(one) or asking.found_or_none(one, module_haks())) for name, data in files.items() if name.endswith(".dlg") and before.get(name) != data]
+    return [one for one in said if one]
 
 
 @tool

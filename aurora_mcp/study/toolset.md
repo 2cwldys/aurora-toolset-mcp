@@ -177,6 +177,18 @@ A script of a conversation line that asks something says whether that line would
 > [!TIP]
 > Try a seller with 20 gold in the purse of the player, and then with 200.
 
+**A whole conversation** is played in the same way. Choose it, or one of its lines, and press **Play**. They say the first line that may be said, and you answer with a click or a number key:
+
+<div align="center">
+<img src="../../docs/images/toolset_talk_played.webp" alt="A talk that is played: somebody has just been paid 60 gold for a bed, which stands there line by line. Below it the answers of the player, those that the player does not see now with the condition that says no, and the questions of What if" width="75%">
+</div>
+
+- **What an answer does** stands below their words: the gold is paid, the journal has a new entry. It is still true two lines later.
+- **The answers that the player does not see** stand below the others, each with the condition that says no.
+- **What if** the player had less gold, or came back a second time? Answer it, and the same talk goes on from there.
+
+Your agent reads the same after `write_conversation`, line by line, and which lines nobody comes to.
+
 What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
 
 ## In your own words

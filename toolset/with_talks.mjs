@@ -84,9 +84,11 @@ drive(async ({ call, run, shot }) => {
   await choose('1');
   await button('Play');
   const stage = () => run("return [...document.querySelectorAll('#read .play > *:not(ol), #read .play li')].map((one) => one.innerText)");
+  await until("document.querySelector('#read .play')");
   out.play = [await stage()];
   await shot('with_talks_play');
   await keys('1');
+  await until("document.querySelector('#read .play .said')");
   out.play.push(await stage());
   await keys('Escape');
   await until("document.querySelector('#read .talk')");
