@@ -27,7 +27,7 @@ const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const DRAWN = join(DATA, 'stage'); // where the engine puts what it draws, the same as for the preview page
 const PLACES = { page: join(HERE, 'page'), view: join(ROOT, 'previewer', 'page'), three: join(ROOT, 'previewer', 'three'), scenes: join(DRAWN, 'scenes'), models: join(DRAWN, 'models'),
-  pictures: join(DRAWN, 'pictures'), sounds: join(DRAWN, 'sounds') };
+  pictures: join(DRAWN, 'pictures'), sounds: join(DRAWN, 'sounds'), find: join(DRAWN, 'find') };
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
 const PANELS = /^(modules|module|now|handover|(look|page|settings|check)\/[^/]{1,300}|choices\/[^/]{1,6000})$/; // what of the engine a page may read, see aurora_mcp/panels.py
 

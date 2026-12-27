@@ -7,6 +7,7 @@
 <title>Toolset</title>
 <link rel="icon" href="view/icon.svg">
 <link rel="stylesheet" href="page/look.css">
+<link rel="stylesheet" href="view/find.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
 <body>
@@ -18,6 +19,7 @@
     <button type="button" id="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span>Redo</span></button>
   </span>
   <button type="button" id="agent" aria-pressed="false" title="What your agent shows you, and your answer to it" hidden>Preview</button>
+  <button type="button" data-find title="Search everything that is known here: how to do something, and where it is written">Help</button>
   <p id="work" role="status"></p>
   <span id="doors" hidden>
     <button type="button" id="check" title="What is wrong with the module? (F9)">Check</button>
@@ -71,5 +73,6 @@
 <dialog id="ask"></dialog>
 <p id="notice" role="status"></p>
 <script type="module" src="page/desk.js"></script>
+<script type="module" src="view/find.js"></script>
 </body>
 </html>

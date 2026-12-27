@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ import make_charts  # noqa: E402
 import make_wiki  # noqa: E402
 import notes  # noqa: E402
 import study  # noqa: E402  (make_wiki knows where it lies)
+import findindex  # noqa: E402
 import tests_stay  # noqa: E402
 import wiki_tavern as tavern  # noqa: E402
 
@@ -210,6 +212,18 @@ class Pages(unittest.TestCase):
         tall = tavern.signs("above", "https://github.com/a/b")
         self.assertEqual(tall.count('srcset="https://github.com/a/b/wiki/images/sign_'), 4, "GitHub mends the address of a picture on Home, but not that of its version for phones")
 
+    def test_the_wiki_can_be_searched(self):
+        """A drawn bar at the top of Home and the sidebar, and a page with all topics, made by itself. That its links lead somewhere is seen above"""
+        pages, _ = the_wiki()
+        for name in ("Home", "_Sidebar"):
+            self.assertIn("(Find-it)" if name == "_Sidebar" else 'href="Find-it"', pages[name])
+            self.assertRegex(pages[name], r'<img src="images/search_(wide|side)_light\.svg"')
+        self.assertLess(pages["_Sidebar"].index("search_side"), pages["_Sidebar"].index("(Home)"), "at the top")
+        self.assertTrue({f"search_{kind}_{shade}.svg" for kind in ("wide", "side") for shade in ("light", "dark")} <= set(make_wiki.DRAWN))
+        for page in study.pages().values():
+            self.assertIn(f"]({page.address})", pages["Find-it"], page.name)
+        self.assertNotIn("[When it goes wrong]", pages["Find-it"], "a heading of many pages says nothing about any of them")
+
     def test_each_pitfall_stands_on_the_page_of_its_topic(self):
         text = notes.PITFALLS.read_text("utf-8")
         some = make_wiki.mended()
@@ -245,6 +259,35 @@ class Questions(unittest.TestCase):
         """In a process of its own: the server keeps its files elsewhere in a test, and that has to be set before anything else is read"""
         done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "aurora_mcp" / "test_wikipages.py"), "Asked"], capture_output=True, text=True, encoding="utf-8", timeout=600, cwd=ROOT)
         self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+
+
+class Search(unittest.TestCase):
+    """The search bar that answers while one types: aurora_mcp/findindex.py makes its list, previewer/page/find.js finds in it"""
+    ASKED = {"can it make boats": "Areas-and-the-land", "how do my friends play this": "Play-it-with-friends", "can people have their own voice": "Conversations-and-voices",
+             "can I have custom classes and races": "Spells-classes-and-races-of-your-own", "is there a way to make shops": "Shops", "quests with a reward": "Quests",
+             "change how the sky looks": "A-sky-from-a-sentence", "monsters patrol a route": "Patrols-and-the-map", "my own music": "Music-for-every-place",
+             "what happens when a player dies": "When-a-player-dies", "a loading screen": "Loading-screens-of-your-own-places", "weapons with glowing runes": "Gear-with-a-name-and-magic",
+             "shoop": "Shops", "tavren": "A-tavern-with-people-in-it", "musci": "Music-for-every-place"}
+
+    def test_the_list_holds_every_page_and_part_of_the_project(self):
+        data = findindex.index()
+        addresses = {row[1] for row in data["pages"]}
+        self.assertEqual([page.name for page in study.pages().values() if page.address not in addresses], [])
+        self.assertLess(len(json.dumps(data)), 400_000, "a small file")
+
+    def test_what_somebody_types_finds_the_page(self):
+        if not (node := shutil.which("node")):
+            self.skipTest("no Node.js here")
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertTrue(findindex.write(folder))
+            script = ("import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';"
+                      "const { find } = await import(pathToFileURL(process.argv[1])); const index = JSON.parse(readFileSync(process.argv[2], 'utf8'));"
+                      "console.log(JSON.stringify(JSON.parse(process.argv[3]).map((q) => find(index, q, 3).map((one) => one.address))));")
+            done = subprocess.run([node, "--input-type=module", "-e", script, str(ROOT / "previewer" / "page" / "find.js"), str(Path(folder) / "find.json"), json.dumps(list(self.ASKED))],
+                                  capture_output=True, text=True, encoding="utf-8", timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        for (question, page), found in zip(self.ASKED.items(), json.loads(done.stdout)):
+            self.assertIn(page, found, question)
 
 
 class Study(unittest.TestCase):

@@ -17,6 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 import colortext
+import findindex
 import flags
 import outside
 import stage
@@ -206,6 +207,7 @@ class Browser:
         self.folder.mkdir(parents=True, exist_ok=True)
         tidy(self.folder)
         self.url, self.pages = "", 0
+        findindex.write(Path(self.folder) / "find")  # for the search bar of the page
         self.server = subprocess.Popen(server(self.folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
         ready = threading.Event()
         threading.Thread(target=self.listen, args=(self.server, ready), daemon=True).start()

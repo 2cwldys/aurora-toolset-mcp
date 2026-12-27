@@ -2,6 +2,7 @@
 # GitHub calls this after each change of the wiki, whoever made it. Red is no accident: the page of the run shows what is different and which file of the project it belongs into.
 # The harness publishes the wiki by itself once main is green, and keeps what people wrote there until it stands in the docs: workflow_harness/wiki.py.
 # After a merge with the button on GitHub nobody's harness is there to do it. Then the second job does, as soon as every job of main is green.
+# The same moment puts out the search page on GitHub Pages, once that has been switched on (the last two jobs).
 name: Wiki
 on:
   gollum:
@@ -47,3 +48,48 @@ jobs:
           persist-credentials: false
       - name: Each page and each picture, compared
         run: python3 workflow_harness/wiki.py compare
+  search:
+    # The search bar that answers while one types, as a page of its own. A wiki runs no program, GitHub Pages does. Nothing is published until whoever owns the project has switched Pages on
+    # (Settings > Pages > Source: GitHub Actions): until then this job says so and ends
+    name: The search page, if GitHub Pages is on
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent 2>/dev/null; then echo "on=true" >> "$GITHUB_OUTPUT"; else echo "GitHub Pages is off: nothing is published."; fi
+      - name: The page and its list
+        if: steps.pages.outputs.on == 'true'
+        run: python3 aurora_mcp/findindex.py --site site
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
+        with:
+          path: site
+  publish:
+    name: The search page is published
+    needs: search
+    if: needs.search.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy

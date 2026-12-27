@@ -64,7 +64,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.asked = None  # the question that lies over each page until the user answers it
         self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
         self.switches = None  # what the user can turn on there
-        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
+        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums", "find")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
     def server_bind(self):

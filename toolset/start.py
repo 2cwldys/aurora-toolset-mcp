@@ -45,6 +45,13 @@ def begun(program, given=()):
         raise RuntimeError(f"The toolset didn't start. Node.js says: {LOG.read_text('utf-8').strip()[-600:] or 'nothing'}") from None
 
 
+def search_index():
+    """The list of pages for the search bar of the window, see aurora_mcp/findindex.py"""
+    sys.path.append(str(ROOT / "aurora_mcp"))
+    import findindex
+    findindex.write(Path(os.environ.get("TOOLSET_DATA") or ROOT / "aurora_mcp" / "agent_data") / "stage" / "find")
+
+
 def main():
     if not (program := node()):
         old = places()
@@ -54,6 +61,7 @@ def main():
         if extras.main(["node"]) or not (program := node()):
             print(f"  Without it this window doesn't open. All the rest works without Node.js. You can also install it yourself: https://nodejs.org (version {LEAST} or newer).")
             return 1
+    search_index()
     try:
         address = begun(program)
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as err:

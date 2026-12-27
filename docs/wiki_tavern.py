@@ -113,3 +113,32 @@ def card(sign, title):
     size = 26 if len(title) < 20 else 22 if len(title) < 27 else 19 if len(title) < 32 else 16
     return wall(360, 130, f'<circle class="glow" cx="180" cy="52" r="105" fill="url(#l)"/>' + plate(180, 54, 32, sign)
                 + f'<text x="180" y="108" font-size="{size}" font-weight="700" text-anchor="middle" fill="url(#t)" filter="url(#s)" {WORDS}>{escape(title)}</text>', title, 3)
+
+# ---- the search bar: drawn, for GitHub runs nothing in a wiki. It leads to GitHub's own search in this wiki -----------
+BARS = {"search_wide": (1000, 92, 24, "Search this wiki: ships, shops, a door that stays shut ..."), "search_side": (260, 48, 15, "Search this wiki ...")}
+SHADES = {"light": ("#c9925a", "#a96f3c", "#fbf0d9", "#6b4a2c"), "dark": ("#3f1e10", "#241008", "#2b1a10", "#e8cfa4")}  # wood above and below, the field, its words
+
+
+def search(kind, shade):
+    """A field to type into, in a frame of wood, with a looking glass of brass. kind: of BARS"""
+    (w, h, size, words), (above, below, field, ink) = BARS[kind], SHADES[shade]
+    pad = h // 6
+    r = (h - 2 * pad) * .24
+    x = w - pad - r * 2.4
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Search this wiki">'
+            f'<linearGradient id="o" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{above}"/><stop offset="1" stop-color="{below}"/></linearGradient>'
+            f'<rect width="{w}" height="{h}" rx="10" fill="url(#o)"/><rect x="{pad}" y="{pad}" width="{w - 2 * pad}" height="{h - 2 * pad}" rx="{(h - 2 * pad) / 2:.0f}" fill="{field}" stroke="#d9a44e" stroke-width="2"/>'
+            f'<text x="{pad + h * .34:.0f}" y="{h / 2 + size * .36:.0f}" font-size="{size}" font-style="italic" fill="{ink}" opacity=".85" {WORDS}>{escape(words)}</text>'
+            f'<g fill="none" stroke="#d9a44e" stroke-width="{max(2.5, r * .36):.1f}" stroke-linecap="round"><circle cx="{x:.1f}" cy="{h / 2 - r * .2:.1f}" r="{r:.1f}"/><path d="M{x + r * .72:.1f} {h / 2 + r * .52:.1f}l{r * .8:.1f} {r * .8:.1f}"/></g></svg>\n')
+
+
+def bars():
+    """{file name in the wiki's images folder: svg}"""
+    return {f"{kind}_{shade}.svg": search(kind, shade) for kind in BARS for shade in SHADES}
+
+
+def bar(url, kind):
+    """The bar as a link, in the colours of who looks. url: of the repository, or "": then it leads to the page with all topics"""
+    there = f"{url}/search?type=wikis" if url else "Find-it"
+    dark = f'<source media="(prefers-color-scheme: dark)" srcset="{url}/wiki/images/{kind}_dark.svg">' if url else ""
+    return f'[<picture>{dark}<img src="images/{kind}_light.svg" alt="A search bar: search this wiki" width="100%"></picture>]({there})'
