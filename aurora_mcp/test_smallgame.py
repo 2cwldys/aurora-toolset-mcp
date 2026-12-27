@@ -287,8 +287,9 @@ FUNCTIONS = {
         "BlackScreen(object) FadeFromBlack(object,float=0.01f) PostString(object,string,int=0,int=0,int=SCREEN_ANCHOR_TOP_LEFT,float=10.0f,int=2147418367,int=2147418367,int=0,string='') "
         "SendMessageToPC(object,string) ActionOpenDoor(object,int=FALSE) AddHenchman(object,object=OBJECT_SELF) AddJournalQuestEntry(string,int,object,int=TRUE,int=FALSE,int=FALSE) "
         "FadeToBlack(object,float=0.01f) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
-        "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID)",
-    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
+        "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
+        "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
+    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCalendarMonth() GetCalendarYear() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
         "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "

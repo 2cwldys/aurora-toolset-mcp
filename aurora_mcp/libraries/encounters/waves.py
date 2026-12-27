@@ -430,6 +430,8 @@ def made(site, words):
             raise ValueError(f"There is no ambush in {site.title} yet that this could be about. Say who comes and where: \"an ambush at the bridge: four bandits, two archers behind the rocks\". Nothing was changed.")
         said = said._replace(groups=(ambushes.Group(),))  # whoever fights there already
     strip = places(said, lairs_)
+    if fresh and not said.place and there and min(math.dist(one.spot, (strip.x, strip.y)) for one in there.values()) < lairs.ALONE:  # two in one spot are one fight, and nobody has said that they want that
+        strip = lairs_.elsewhere([one.spot for one in there.values()])
     if instead := None if old or ANOTHER.search(words) else min((one for one in there.values() if math.dist(one.spot, (strip.x, strip.y)) <= SAME), key=lambda one: math.dist(one.spot, (strip.x, strip.y)), default=None):
         old = instead
     if old:

@@ -7,6 +7,7 @@ import questwords
 from demands import Demand
 
 QUEST = re.compile(r"\b(?:(?:an?|the|one|another|two|three|four|five|six|some|several|\d+)\s+)?(?:(?!(?:and|with|without|no|for|give|gives|has|have|make|or|the|this|that|only|after)\b)[\w-]+\s+){0,2}?(?:quests?|missions?|errands?)\b", re.I)
+OFTEN = re.compile(r"\b(?:repeatable|recurring|daily|weekly)\b", re.I)  # who does those again and again gets them from the library "writs"
 END = re.compile(rf"[.!?;]?\s*$|(?<=_)\s+(?=(?-i:[A-Z]))|[.!?;]\s+(?!(?:he |she |they |and )?(?:{'|'.join(questwords.SAYS)})\b)|\n", re.I)
 ASKS_SO = "a quest: Marta has lost her ring in the Old Crypt, for 200 gold"
 UNSAID = f'make_quest(what=...), in the user\'s words: who asks for what, where it is and for which reward, as in "{ASKS_SO}"'  # the dots are no text, so no program takes it for a whole call, see ready.py
@@ -16,7 +17,7 @@ def hears(wish, so_far=()):
     """demands.WHOLE. A quest goes from its word to the end of the sentence, and what they say in it belongs to it"""
     text, out, done = re.sub(questwords.Q, lambda said: "_" * len(said[0]), wish), [], 0
     for hit in QUEST.finditer(text):
-        if hit.start() < done:
+        if hit.start() < done or OFTEN.search(hit[0]):
             continue
         if no := re.search(r"\b(?:without|no)\s+(?:any\s+)?$", text[:hit.start()], re.I):
             done = hit.end()

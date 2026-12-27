@@ -244,17 +244,25 @@ def callers(module, area, words):
 
 
 def by_encounter(module, area, calls, change):
-    """Those whom an encounter calls come from their blueprint, so a copy of that gets what the quest needs, and the encounter calls the copy"""
+    """Those whom an encounter calls come from their blueprint, so a copy of that gets what the quest needs, and the encounter calls the copy. A copy that only these encounters call stays the one it is"""
     module.git(area, changes=True)
-    made = {}
+    made, here = {}, {id(row) for _, hits in calls for row, *_ in hits}
     for _, hits in calls:
         for row, code, fields, magic in hits:
             if code not in made:
-                made[code] = new = meant.file_name(f"q {code}", {name[:-4] for name in module.files})
+                own = code.startswith("q_") and f"{code}.utc" in module.files and not called_elsewhere(module, code, here)
+                made[code] = new = code if own else meant.file_name(f"q {code}", {name[:-4] for name in module.files})
                 change(fields)
                 fields["TemplateResRef"] = gff.ResRef(new)
                 module.new[f"{new}.utc"] = packed(fields, magic)
             row["ResRef"] = gff.ResRef(made[code])
+
+
+def called_elsewhere(module, code, here):
+    """Whether somebody of this blueprint stands in the module, or another encounter than these calls them"""
+    is_it = lambda one, name: str(one.get(name) or "").lower() == code
+    return any(is_it(one, "TemplateResRef") for area in module.titles for one in module.those(area)) or any(
+        is_it(row, "ResRef") and id(row) not in here for area in module.titles for one in module.git(area).get("Encounter List") or () for row in one.get("CreatureList") or ())
 
 
 # ---- the lines ------------------------------------------------------------------------------------------------------------------

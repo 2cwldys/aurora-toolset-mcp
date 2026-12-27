@@ -81,10 +81,10 @@ def answered(data, answers):
 
 
 def without(data, tag):
-    """The same without the lines of this quest, or None if there were none. What nobody can say any more goes with them"""
+    """The same without the lines of this quest, or None if there were none. What nobody can say any more goes with them. tag may be a question, too: ours(link, the lines it leads into) -> whether this one goes"""
     root, kind = load_gff(data)
     said, answers = root.get("EntryList") or gff.List(), root.get("ReplyList") or gff.List()
-    ours, before = lambda link, lines: quest_of(link, lines) == tag, len(said) + len(answers)
+    ours, before = tag if callable(tag) else lambda link, lines: quest_of(link, lines) == tag, len(said) + len(answers)
     root["StartingList"] = numbered(one for one in root.get("StartingList") or () if not ours(one, said))
     for one in said:
         one["RepliesList"] = numbered(link for link in one.get("RepliesList") or () if not ours(link, answers))
