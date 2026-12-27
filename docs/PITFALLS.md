@@ -421,6 +421,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **One word was missing in a list, and it was found after 45 minutes** (`without_toolset.py` `BOOKS`, `sheets.py` `all_of`): whoever writes a method of `jobs.py` anew for the editor of files says so
+  in the same commit, in `STANDS` if it does the work of a window and in `BOOKS` if it only keeps the books. Run `aurora_mcp/test_without_toolset.py` after each change in `sheets.py` and `byfiles.py`.
+  Test: test_all_that_is_done_in_the_place_of_the_toolset_is_explained
 - **A function of the game can get one more value with an update.** `GetDistanceToObject` has two now, and our own `au_life` seemed to be broken. Compare with the list that lies in the game, not with
   memory (`test_enacting.py` does it for all).
 - **A compiled script calls functions by their numbers.** The small game of the tests has a shorter list in another order, so our finished scripts seemed to start the module 103 and to stop there.
