@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 462 | 2026-12-27 | [Hide what is in the way, and set tables in straight rows](0462-hide-what-is-in-the-way-and-set-tables-in-straight.md) |
 | 461 | 2026-12-27 | [Keep somebody you are proud of: a blueprint of what stands there](0461-keep-somebody-you-are-proud-of-a-blueprint-of-what.md) |
 | 460 | 2026-12-27 | [Lock ten chests with one click, and look into a backpack](0460-lock-ten-chests-with-one-click-and-look-into-a-bac.md) |
 | 459 | 2026-12-27 | [Give somebody a sword, a feat or an ability with a click](0459-give-somebody-a-sword-a-feat-or-an-ability-with-a.md) |
