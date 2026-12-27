@@ -10,7 +10,7 @@ REM Nothing is installed into Windows: it all goes into local_agent\ollama. This
 REM once. Afterwards the whole folder can be copied to another computer.
 setlocal
 cd /d "%~dp0.."
-if not exist runtime\python.exe call setup.cmd --quiet || (pause & exit /b 1)
+if not exist runtime\python.exe call "%~dp0..\setup.cmd" --quiet || (pause & exit /b 1)
 runtime\python.exe local_agent\agent.py --install %*
 set "RESULT=%errorlevel%"
 echo %* | findstr /i /c:"--yes" >nul || pause

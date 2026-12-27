@@ -103,12 +103,15 @@ class Words(unittest.TestCase):
                 ("Marta: a cook who works at the stove with a white apron", "Marta: a cook with a white apron", ("work", "at", "stove")),
                 ("Fisherman: a man in blue overalls, mending a net", "Fisherman: a man in blue overalls", ("work", "", "")),
                 ("a sailor who repairs the old boat, in a red shirt", "a sailor in a red shirt", ("work", "", "")),
-                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar"))):
+                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar")),
+                ("an alchemist in a green robe behind the counter", "an alchemist in a green robe", ("", "behind", "counter")),
+                ("a king in a red cloak on the throne", "a king in a red cloak", ("", "on", "throne")),
+                ("two guards with a sword at the door", "two guards with a sword", ("", "at", "door"))):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
     def test_what_is_no_doing(self):
-        for sentence in ("an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
+        for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):
                 rest, _, does = self.understood(sentence)
                 self.assertEqual((rest, does), (sentence, doing.Doing()))
@@ -159,6 +162,11 @@ class Words(unittest.TestCase):
         self.assertEqual(self.understood("a guard who patrols between the well and the gate")[2].day.stations, ("well", "gate"))
         self.assertEqual(self.understood("a guard who walks from the gate to the well, then to the stables")[2].day.stations, ("gate", "well", "stables"))
         self.assertEqual(self.understood("a guard who patrols between Old Oak and the well", "Old Oak")[2].day.stations, ("old oak", "well"))
+        for sentence, rest, stations, what in (("a priest who walks from the old chapel to the inn", "a priest", ("old chapel", "inn"), ""), ("a miller who strolls between the mill and the pond, then to the inn", "a miller", ("mill", "pond", "inn"), ""),
+                                               ("a guard who walks from the gate to the well by day", "a guard", ("gate", "well"), ""), ("a man who walks from the morning to the evening", "a man, from the morning to the evening", (), ""),
+                                               ("a guard who patrols the whole village", "a guard", (), "whole village"), ("a guard who guards the village", "a guard", (), "")):
+            got = doing.understood(sentence)
+            self.assertEqual((got[0], got[1].day.stations, got[1].day.what), (rest, stations, what), sentence)
         for sentence, stations in (("a guard who patrols from room 2 to room 3&6", (2, 3, 6)), ("a guard who patrols room 2+3+4", (2, 3, 4)), ("a guard who patrols through room 2+3", (2, 3))):
             rest, act, does = self.understood(sentence)
             self.assertEqual((rest, act, does.day.stations), ("a guard", ("patrol", "", ""), tuple(f"room {n}" for n in stations)), sentence)
@@ -367,6 +375,14 @@ class Places(World):
                 self.assertEqual(living.where(plan, "a", None, *zip(*[come[0]] * 9, come[2]), things + [thing("long table", 8, 5)])[-1], kitchen)
                 come[2:] = [(part("cook", "chef thomas, busy at the kitchen table"), act("work"))]
 
+    def test_the_middle_is_the_same_however_the_turn_of_the_throne_is_written(self):
+        """Two servants swept on one side of the hall, and on the other one after the toolset had saved it: it writes 270 degrees as -90, and four spots are equally near"""
+        floor = {(a, b): 0.0 for a in range(160, 230) for b in range(20, 100)}
+        room = SimpleNamespace(high=floor, away=dict.fromkeys(floor, 9.0), spot=lambda cell: ((cell[0] + 0.5) / 4, (cell[1] + 0.5) / 4))
+        for bearing in (4.71238899230957, -1.5707963705062866, -1.5707963267948966, 1.5 * math.pi):
+            hall = SimpleNamespace(things=[(0, SimpleNamespace(role="throne", x=53.0, y=15.0, turn=math.degrees(bearing)))], room=room, layout=SimpleNamespace(taken=set()), doorways=set())
+            self.assertEqual(company.Company.open_spot(hall), (47.875, 14.875), bearing)
+
     def test_a_cook_in_the_kitchen_is_no_reason_to_stand_there_too(self):
         """"Two guards at the door, a cook in the kitchen and a merchant": the merchant stood in the kitchen, for the stove there counted for all of them"""
         hall, kitchen = {(0, 0), (1, 0)}, {(5, 5)}
@@ -418,6 +434,27 @@ class Places(World):
         self.assertEqual(there(False), [])
         self.assertEqual(there(False, ("inn", x, y, 3.0)), [(False, round(x, 1), round(y, 1))])
 
+    def test_a_patrol_goes_to_a_building_at_the_other_end_of_a_village(self):
+        """"From the inn to the smithy" stayed around the smithy, "no inn is there to patrol to": it stood beyond the trees, in another part of the village"""
+        plan, area, _ = self.planned("two large chambers, empty")
+        (one, here), (two, there), *_ = sorted(plan.shaped.rooms.items(), key=lambda room: -len(room[1]))
+        ground, git_data = walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.tileset(area), plan.haks()), plan.drv.check.kept[f"{area}.git"]
+        spots = [ground.somewhere(1, walk.ROOM, tiles)[0] for tiles in (here, there)]
+        room = lambda inside: company.Company(ground, git_data, furniture.Store(), set(here), inside=inside, buildings=[("well", *spots[0], 3.0), ("inn", *spots[1], 3.0)])
+        act = doing.Act("patrol", stations=("well", "inn"))
+        village, house = room(False), room(True)
+        route = village.route(act, [])
+        self.assertEqual([next(n for n, tiles in ((one, here), (two, there)) if (int(x // 10), int(y // 10)) in tiles) for x, y, _ in route], [one, two])
+        self.assertEqual(village.notes, [])
+        self.assertNotEqual(ground.stands(*route[1][:2]), False)
+        for named, many in (("village", 2), ("mill", 0)):  # past each of its houses, the next one always the nearest
+            place = company.Company(ground, git_data, furniture.Store(), set(here), inside=False, buildings=[(named, *spots[1], 3.0), (named, *spots[0], 3.0)] if many else [])
+            route = place.route(doing.Act("patrol", "at", "village"), [])
+            self.assertEqual([(x, y) for x, y, _ in route[:many]], [spots[1], spots[0]][:many])
+            self.assertEqual((len(route) == 2, place.notes), (many == 2, []))
+        house.route(act, [])
+        self.assertEqual(house.notes, ["NOT as said: no inn is there to patrol to"])  # inside, a room beyond this one is named by its number
+
     def test_a_well_in_the_ground_is_a_place_too(self):
         """Two guards "at the well" stood before a door: the well was a tile of the square, and no object"""
         plan, area, _ = self.planned("one large chamber, empty")
@@ -464,7 +501,7 @@ class Places(World):
             told = self.settle(plan, area, (said, "commoner", 1, "Fisherman" if "fisherman" in said else "Man"))
             one = self.root["Creature List"][-1]
             far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
-            self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+            self.assertEqual((far < 5 or not near, "at the water" in told or "by the water" in told), (True, near), told)  # nobody stands on it, as "on the pier" was told
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
@@ -669,6 +706,18 @@ class Places(World):
         for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False)):
             self.assertEqual(living.sits_low(part(trade, who), inside), low, who)
 
+    def test_a_table_of_the_floor_is_known_by_its_seats(self):
+        """The tables of a tileset's inns are no things: "no table is there", and two dwarves drank in the open beside six of them"""
+        there = company.Company.__new__(company.Company)
+        seat = lambda x, y, turn: company.Seat(x, y, turn, None, None, False, "stool")
+        there.things, there.used, there.seats = [], [], [seat(4, 5, 270), seat(6, 5, 90), seat(5, 4, 0), seat(20, 5, 0), seat(14, 5, 270), seat(16, 5, 90)]
+        tables = lambda: [(round(one.x, 1), round(one.y, 1)) for one in there.tables_of_the_floor("the table")]
+        self.assertEqual(tables(), [(5, 5), (15, 5)])  # whoever looks at a wall alone has none
+        there.used = there.seats[:2]
+        self.assertEqual(tables(), [(15, 5), (5, 5)])
+        there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
+        self.assertEqual(tables(), [(5, 5)])
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):
@@ -857,6 +906,13 @@ class Calls(World):
             self.call("a king with a scepter who sits on the throne")
         self.assertEqual((self.lines, self.lived), (["a king with a scepter who sits on the throne"], []))
         self.assertIn("king.utc", self.plan.drv.check.kept)
+
+    def test_two_lines_beside_one_thing_get_two_spots(self):
+        """Old Tom mended his nets by the well, and a fisherman stood inside of him: each line got the first free spot beside it, for nobody of this call was there yet"""
+        self.call("a jester who dances\ntwo guards who talk with each other", next_to="the throne")
+        spots = [spot_of(one) for one in self.root["Creature List"]]
+        self.assertEqual(len(spots), 3)
+        self.assertGreater(min(math.dist(one, other) for n, one in enumerate(spots) for other in spots[:n]), 0.5, spots)
 
     def test_one_call_fills_a_hall(self):
         there = self.call("a king with a scepter who sits on the throne\ntwo guards at the door\na jester who dances")

@@ -11,7 +11,7 @@ REM You don't have to run this: ask your agent to check your module with Moonglo
 REM Nothing is installed into Windows: it all goes into tools\moonglow. Your modules never leave this computer, and Moonglow only reads them.
 setlocal
 cd /d "%~dp0.."
-if not exist runtime\python.exe call setup.cmd --quiet || (pause & exit /b 1)
+if not exist runtime\python.exe call "%~dp0..\setup.cmd" --quiet || (pause & exit /b 1)
 runtime\python.exe tools\extras.py moonglow %*
 set "RESULT=%errorlevel%"
 echo %* | findstr /i /c:"--yes" >nul || pause

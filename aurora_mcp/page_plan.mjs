@@ -13,6 +13,7 @@ drive(async ({ call, run, until, shot, errors }) => {
   const seen = "[...document.querySelectorAll('#around button, #plan .grid button')].filter((one) => one.getClientRects().length)";
   const place = (name) => `${seen}.find((one) => one.title.startsWith('${name}'))`;
   const told = () => run("return $('plan').querySelector('.told').textContent");
+  const press = (name) => run(`${place(name)}.click(); return $('plan').querySelector('.told').textContent`);  // in one step: a quick page shows the thing alone before a second question reaches it
   const lies = () => run(`const [panel, words, middle] = [$('about'), $('said'), $('view')].map((one) => one.getBoundingClientRect());
     return ${seen}.map((one) => { const box = one.getBoundingClientRect(); const over = (other) => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom;
       return { title: one.title, says: one.innerText.trim(), side: Math.sign(box.left + box.width / 2 - middle.width / 2), free: box.left >= 0 && box.bottom <= innerHeight && !over(words) && !over($('tools').getBoundingClientRect()),
@@ -24,10 +25,8 @@ drive(async ({ call, run, until, shot, errors }) => {
   out.narrow = await lies();
   await shot('plan_narrow');
   await size(1280, 800);
-  await run(`${place('Head')}.click()`);
-  out.empty = await told();
-  await run(`${place('Feet')}.click()`);
-  out.said = await told();
+  out.empty = await press('Head');
+  out.said = await press('Feet');
   await until("$('title').textContent.startsWith('Boots')");
   out.alone = { hidden: await run("return $('plan').hidden"), said: await told(), marked: await run(`return ${seen}.filter((one) => one.getAttribute('aria-pressed') === 'true').map((one) => one.title)`) };
   await shot('plan_alone');

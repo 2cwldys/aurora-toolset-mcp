@@ -23,6 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
+| `setup_stable_diffusion.cmd` | Gets Stable Diffusion onto your computer, the painter for [image help](#image-help-pictures-before-models). The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -130,7 +131,12 @@ After a stop, just type how to go on.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
 ## Image help: pictures before models
-A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, or say what shall be different about it, as often as you want. Then it
+builds after that picture. Claude and the local agent share it.
+
+<div align="center">
+<img src="images/imagine_change.webp" alt="The preview page with three painted hammers side by side. The first is called: as it was. On the other two the head is bigger and the handle longer. Below each two buttons: Take this one, and Change this one" width="85%">
+</div>
 
 **It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
 
@@ -139,13 +145,29 @@ A name says little about a look. With image help on, your agent paints a few pic
 - Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
 
 **The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
-The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `tools\install_pictures.cmd`. What else that script can do, such as
-trying it once or deleting all of it, stands in [tools](../tools).
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `setup_stable_diffusion.cmd` here in `local_agent`. `install_pictures.cmd` in
+`tools` does the same. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
 
 | Graphics memory | Download |
 |---|---|
 | 4 to 9 GB | 5.3 GB |
 | 10 GB or more | 7.2 GB |
+
+**Nothing has to be hooked up.** The server has a tool for it, `imagine`, and every agent that talks to the server has that tool: the local agent, Claude, and any other program that speaks MCP. The first call after your yes fetches the painter, starts
+it, and ends it again when the pictures are there. An agent that can't see pictures reads what is on yours in words: how high it is for its width, how wide each part is, and its colors.
+
+| | What you do | What the agent does |
+|---|---|---|
+| 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
+| 2 | Not quite right? Write *"the runes in red"* and press **Change this one**, or say *"number 2, but the runes in red"* | `imagine(take=2, different="the runes in red")`: exactly that picture is changed |
+| 3 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 4 | Look at the model beside the picture, say what shall be different, say yes | `make_thing`: a weapon or a shield is built after that very picture. It shows it, and makes it after your yes |
+
+**Your own picture works, too, also without the painter:** put it into the folder `workspace` and say *"a war hammer like hammer.png"*.
+
+Steps 2 and 3 are done by the agent's program itself, before its model begins to think: *"the second one"* and *"number 2, but with red runes"* need no large model. What isn't plain, such as *"the second or the third?"*, the model asks about.
+
+With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 
 **The two models never fight for the graphics card.** Before something is painted, the model that talks to you leaves the card, and it comes back with its next answer. While another agent on this computer has something painted, it waits.
 Nothing is painted while a game runs.

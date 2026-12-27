@@ -66,14 +66,14 @@ Voices made on your computer: `growl`, `roar`, `grunt`, `screech`, `hiss`, `moan
 For more than a new color the creature needs a model. `model_for_blender("Troll")` writes the donor with its bones, you (or an agent with Blender) model around it, and `make_monster(..., model="whelp.glb")` takes it. No rigging is needed: an object named after a bone moves only with that bone, everything else bends like skin. The guide `models` shows how.
 
 ### 6. Set how hard it is
-The blueprint comes with the donor's abilities and attacks. *"Make the frost troll level 10"* changes the class level. The challenge rating is what the toolset works out from the whole creature, so read it after it is made.
+The blueprint comes with the donor's abilities and attacks. *"Make the frost troll level 10"* changes the class level, and brings the hit points that belong to it. The challenge rating is worked out from the whole creature: levels, hit points, abilities and what it wears. The preview has both already, worked out by the toolset's rules. After your yes the toolset gives the levels itself, with feats and spells.
 
 ```python
 verify_creature(area="Proving Ground", match="frost_troll", level=10, min_cr=1, max_cr=30)
 inspect_monsters("Proving Ground")
 ```
 
-`verify_creature` passes or fails: level, challenge rating and what it has equipped. `inspect_monsters` lists all creatures of an area with these numbers, and its encounters.
+`verify_creature` passes or fails: level, challenge rating and what it has equipped. A level without its hit points fails, as when somebody only typed the number into the box. `inspect_monsters` lists all creatures of an area with these numbers, and its encounters.
 
 ## Fights: standing creatures and encounters
 

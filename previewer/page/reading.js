@@ -42,6 +42,15 @@ function choice([which, words], take) {
   return button;
 }
 
+/** And one of them can be changed: what shall be different is written in the line at the bottom */
+function changing(which, words, take) {
+  const button = element('button', words, { type: 'button', className: 'take other' });
+  button.dataset.change = which;
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', () => take(which, button, true));
+  return button;
+}
+
 function piece(part, place, has, go, fold, hear, take) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
@@ -55,6 +64,7 @@ function piece(part, place, has, go, fold, hear, take) {
   }
   if (part.text) row.append(element('p', part.text));
   if (part.take && take) row.append(choice(part.take, take));
+  if (part.change && take) row.append(changing(part.take[0], part.change, take));
   if (part.marks) {
     const marks = element('div', undefined, { className: 'marks' });
     marks.append(...part.marks.map((one) => mark(one, place, has, go)));

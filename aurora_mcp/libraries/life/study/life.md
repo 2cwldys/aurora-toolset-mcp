@@ -24,6 +24,9 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"by day ... at night sleeps in the inn"* | A day and a night place, linked areas walk there |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
+| *"whoever steals from the baker is attacked by the guards"* | Who helps whom: the baker calls, and the guards who hear it come |
+| *"if somebody opens her chest, she yells 'Thief!'"* | The chest beside her tells her, unless the thief is hidden |
+| *"at ten the guards change places"* | Each goes to where the other one stood, and back twelve hours later |
 | *"players can sit on the chairs"* | Up to 60 chairs become usable |
 
 ## Step by step
@@ -40,6 +43,8 @@ The answer names each place: here the king on the throne, the guests at the tabl
 
 ### 3. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
+
+*"The baker"* is whoever is one, also if her name is Berta: you said *"Berta, a baker"* when she was made. *"She"* is the last one in your sentence who fits. If nobody in the area is a baker, one is made.
 
 ## When it goes wrong
 

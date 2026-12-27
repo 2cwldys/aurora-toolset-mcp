@@ -34,7 +34,7 @@ from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resolve import Elicit, Resolve
 from mcp_types import CallToolResult, ClientCapabilities, ElicitationCapability, TextContent
-import find_game  # noqa: F401  must come before nwn.environ is used
+import find_game  # must come before nwn.environ is used
 import filenames
 import shelf
 import skeletons
@@ -44,6 +44,7 @@ from nwn.types import FileMagic
 import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
+import asking
 import brief
 import browser
 import colors
@@ -55,6 +56,7 @@ import creatures
 import demands
 import dialogs
 import drafts
+import editors
 import gameplay
 import guests
 import hakbox
@@ -79,14 +81,16 @@ import oldnames
 import online
 import owntext
 import ownscripts
+import paintbox
 import palette
+import panels
 import panic
 import parcel
 import phone as phones
 import phonetags
 import pitfalls
 import plans
-from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed, ready
+from jobs import COMPASS, ENDINGS, Jobs, NotAsPlanned, lacking, listed  # noqa: F401  Jobs: the tests change one of its jobs
 from land import Land
 from module_check import digest, load_gff, normal_code, objects_in, packed, read_once
 import popups
@@ -108,14 +112,16 @@ import switcher
 import terrain
 import tilebook
 import toolroom
+import toolset  # it hangs itself up in editors.EDITORS, as the usual one
+import byfiles  # noqa: F401  and so does this one, after it
 import tilesense
 import tryout
 import viewpoint
 import walk
 import wardrobe
+import whatswrong
 import whereto
 import worlds
-from leftovers import Leftovers
 from original import Original, stamp
 from copies import back_up, working_copy
 from driver import Driver, Halted
@@ -133,6 +139,7 @@ GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
     reference.PLACES.update(library.places)
+settings.KNOWN["editor"] = {one.name: one.about for one in editors.EDITORS}, "Which program builds in your modules"
 Point = tuple[int, int]
 
 mcp = MCPServer("aurora-toolset", instructions=(
@@ -143,7 +150,7 @@ mcp = MCPServer("aurora-toolset", instructions=(
     "The work is in a copy, NAME_agent.mod: ask the user to test it, and use update_original only as it says."))
 lock = drafts.Gate()
 recording: pictures_of.Recorder | None = None
-session: Driver | None = None
+session: editors.Session | None = None
 worlds.named.append(lambda: session.module.stem if session and session.module else "")
 
 
@@ -199,7 +206,7 @@ def asks_them(fn):
     form = held.Now if fn.__name__ == "resume" else held.Yes
 
     def ask(ctx, **given):
-        if said_along(ctx):  # their program knows already
+        if said_along(ctx) or by_their_hand(ctx):  # their program knows already
             question = ""
         elif fn.__name__ != "resume":
             question = click_for(fn.__name__, given, told_along(ctx)[0], anew=not getattr(ctx, "input_responses", None))
@@ -288,6 +295,37 @@ def told_along(call):
         return " ".join(str((call.request_context.meta or {}).get("wish") or "").split())[:6000], str(call.session.client_params.client_info.name)[:60]
     except (AttributeError, LookupError, ValueError):  # called from a test or from the server itself
         return "", ""
+
+
+themselves = ""  # what the user has just done in the window of our own toolset, in its words. There is nobody else who would have to see it first or to agree
+
+
+def by_their_hand(call):
+    """Those words, if this call comes from that window: toolset/engine.mjs starts this server for it alone, with AURORA_HAND. In every other server whoever says so isn't heard: no agent gets around a
+    preview or a question that way"""
+    with contextlib.suppress(AttributeError, LookupError, ValueError):
+        if os.environ.get("AURORA_HAND") == "1" and (words := (call.request_context.meta or {}).get("hand")):
+            return " ".join(str(words).split())[:200]
+    return ""
+
+
+in_step = False  # whether a call is at work already. One that makes others, such as do_steps or make_it, is one step
+
+
+@contextlib.contextmanager
+def one_step(name, given, call):
+    """What is done in here is undone together, and was done by the user if it comes from their own window"""
+    global in_step, themselves
+    if in_step or drafts.who.get():
+        yield
+        return
+    in_step, themselves = True, by_their_hand(call)
+    if hasattr(session, "doing"):
+        session.doing = time.monotonic(), themselves or rehearsal.in_short(name, given).strip()
+    try:
+        yield
+    finally:
+        in_step, themselves = False, ""
 
 
 def said_along(call):
@@ -393,7 +431,7 @@ def changes_nothing(name, given, own):
         return given.get("do") != "take"
     if name == "run_skill":  # a script is shown first by itself, and its rest was agreed to. Recorded clicks are work by hand
         return bool(scripts().read(str(given.get("name"))))
-    return name in held.FREE | LOOKS or bool(given.get("plan_only") or own and (own.looks is True or own.beside) or only_looks(name, given, own))
+    return name in held.FREE | LOOKS or bool(own and (own.looks is True or own.beside)) or only_looks(name, given, own)
 
 
 def still_by_hand(words=None):
@@ -440,7 +478,7 @@ def clicked_first(name, given, own, word):
     """With "yes: button" in settings.txt nothing changes before the user's own click. What can be shown gets it on its preview. For all else they are asked here -> None, or a ToolError. word: what
     they answered in their program"""
     global by_hand, clicked_for
-    if not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
+    if themselves or not held.only_click() or isinstance(session, rehearsal.OnStage) or changes_nothing(name, given, own) or any(rehearsal.same(step, name, given) for step in left_over()):
         return
     answer = None if (theirs := answer_of(word)) is None else theirs == "Yes"
     if name == "make_it":
@@ -492,7 +530,8 @@ def waits_for_yes(one):
 
 asked_now = 0  # the number of the question on the page
 clicks = {}    # {its number: the button that they pressed}
-choices = {}   # {the number of a choice between pictures: (its title, what the agent calls with the number that they take)}
+choices = {}   # {the number of a choice between pictures: (its title, what the agent calls with the number that they take, how many there are, which of its arguments takes words about one of them, or "")}
+undecided = ""  # the number of the one that they have not answered yet, see to_choose
 waits_for = set()  # those of them for which a tool waits just now
 
 
@@ -523,10 +562,14 @@ def pressed_there(ask, answer, words):
             page.ask(None)
         page.switch()
     elif ask in choices and ask not in waits_for:  # they took their time, and the tool didn't wait so long
-        title, then = choices[ask]
-        left_there(f"On the preview page the user wants others of {title!r}: make the same call once more." if answer == "more" else f"On the preview page the user takes number {answer} of {title!r}: {then.format(answer)}")
+        title, then, _, changes = choices[ask]
+        about = f"{changes}={json.dumps(words, ensure_ascii=False)}" if changes and words.strip() else ""
+        if answer == "more":
+            left_there(f"On the preview page the user wants others of {title!r}: make the same call once more{f', with {about}' if about else ''}.")
+        else:
+            left_there(f"On the preview page the user {f'wants number {answer} of {title!r} changed' if about else f'takes number {answer} of {title!r}'}: {then.format(', '.join(filter(None, [answer, about])))}")
     else:
-        clicks[ask] = answer
+        clicks[ask] = f"{answer}: {words.strip()}" if words.strip() else answer
 
 
 def left_there(text):
@@ -546,17 +589,20 @@ def offered(name, given):
             + f" After a yes in the chat: prefer({card['id'].removeprefix('offer ')!r}, \"on\").")
 
 
-def choose(title, rows, then, more="", said=""):
+def choose(title, rows, then, more="", said="", changes=""):
     """Several pictures side by side on the page, of which the user takes one. rows: [(PIL.Image, what it is)], then: what the agent calls with the number, if they take it later than this waits, such as
-    "imagine(take={})", more: the words of a button for others, said: what it is about -> ("2", "more", or "" if nobody has taken one so far, what is to be told about the page)"""
-    global asked_now
+    "imagine(take={})", more: the words of a button for others, said: what it is about, changes: the argument of that call which takes words about one of them, if they can have one changed
+    -> ("2", "more", "2: a bigger head" to have the second one changed, "more: a curved blade" for others like that, or "" if nobody has said anything so far; what is to be told about the page)"""
+    global asked_now, undecided
     how = settings.of("preview")
-    if how == "off" or fast_until or dry is not None:
+    if fast_until or dry is not None:
         return "", ""
     asked_now += 1
-    ask = f"take {asked_now}"
-    choices[ask] = title, then
-    scene = stage_for().choice(title, rows, ask, more, said=said)
+    undecided = ask = f"take {asked_now}"
+    choices[ask] = title, then, len(rows), changes
+    if how == "off":  # they see the pictures in the chat only, and may take one there
+        return "", ""
+    scene = stage_for().choice(title, rows, ask, more, bool(changes), said=said)
     _, told = page.show(scene, how="" if phone.on else how, picture=False)
     if phone.on or not (page.is_open or told):
         return "", "\n".join(phone.preview(scene)) if phone.on else ""
@@ -568,7 +614,22 @@ def choose(title, rows, then, more="", said=""):
             time.sleep(0.1)
     finally:
         waits_for.discard(ask)
-    return clicks.pop(ask, ""), told
+    if answer := clicks.pop(ask, ""):
+        undecided = ""
+    return answer, told
+
+
+def to_choose():
+    """The choice between several pictures that the user has not answered yet, for a client whose program hears their words before a model does: small models hang "the second picture" on a wall.
+    -> {"title", "then": what is called with the number, "of": how many, "changes": the argument of that call for what shall be different about it, if it can be changed} or {}"""
+    return {key: value for key, value in zip(("title", "then", "of", "changes"), choices[undecided]) if value != ""} if undecided in choices else {}
+
+
+def went_on(name):
+    """This tool is called now. They took one with it or want others, or something is made without that: then "the second one" means something else"""
+    global undecided
+    if undecided in choices and (choices[undecided][1].startswith(f"{name}(") or may_be_step(name)):
+        undecided = ""
 
 
 def answered_there(word):
@@ -660,9 +721,10 @@ def tool(fn, library=None):
     def run(*args, permission=None, word=None, call=None, **kwargs):
         global fast_until, calling, vouched, doing, at_work
         given, at_work = {**dict(zip(names, args)), **kwargs}, time.monotonic()
+        went_on(fn.__name__)
         if own and own.beside:
             return beside_all(own, given, permission, call)
-        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__):
+        with contextlib.nullcontext() if in_steps.get() else lock, progress.told_to(far(call)), read_once(), within(fn.__name__), one_step(fn.__name__, given, call):
             helper, begun, late = drafts.who.get(), time.time(), ""  # helper: it isn't the user's agent who calls, see drafts.py. late: what the user said after a stop, if nobody may have heard it
             calling, vouched = (calling, vouched) if helper else (told_along(call), said_along(call))
             if not helper:
@@ -680,7 +742,8 @@ def tool(fn, library=None):
                     given = flags.read({**usual, **{name: copying.deepcopy(value) for name, value in given.items()}}, DATA / "stage", fn.__name__ == "make_person", height_of)
                 except ValueError as err:
                     raise ToolError(f"{err}{phone.unread() if 'There is no tag' in str(err) else ''}") from None
-            given, meant_so = mishaps().meant(fn.__name__, given)
+            known = slips.Deaf if themselves else mishaps()
+            given, meant_so = known.meant(fn.__name__, given)
             worlds.begin(lambda: str(given.get("name" if fn.__name__ == "new_area" else "area") or (session.front_area() if session else "") or ""))
             dialogs, files, only_shown = {}, {**own_files()} if may_be_step(fn.__name__) and not helper else {}, None
 
@@ -709,6 +772,8 @@ def tool(fn, library=None):
                     tidied({**dialogs_open()}, fn.__name__)
                 dialogs = dialogs_open() if fn.__name__ in JOBS else {}
             try:
+                if why := wants_windows(fn.__name__):
+                    raise ToolError(why)
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
                     answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or clicked_first(fn.__name__, given, own, word) or \
@@ -730,7 +795,7 @@ def tool(fn, library=None):
                         hold.begin(doing)
                     if hold.on and fn.__name__ != "resume":  # no fault of anybody, and nothing to try again
                         raise ToolError(f"{why_not(err)}\n{hold.refusal()}") from err
-                raise ToolError(why_not(err) + mishaps().failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
+                raise ToolError(why_not(err) + known.failed(fn.__name__, given, err) + late + ("" if helper else heard())) from err
             finally:
                 if calm := getattr(session and session.desktop, "calm", None):
                     calm()
@@ -744,7 +809,7 @@ def tool(fn, library=None):
                 fast_until = time.time() + FAST_IDLE
                 if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then
                     answer = "\n".join(one for one in answer if isinstance(one, str))
-            said = meant_so + mishaps().went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
+            said = meant_so + known.went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
             said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(own and own.whole))
             if not only_shown and not helper:
                 said += caught_up(fn.__name__, given)
@@ -799,6 +864,16 @@ def goes_on_beside():
         with contextlib.suppress(Exception):  # it is only news: the answer counts
             out.append(news())
     return "".join(f"\n{line}" for line in out if line)
+
+
+def windowless():
+    """The editor that has the module open, if it has no windows. Of what is only shown there is none"""
+    return editor if (editor := getattr(session, "editor", None)) and not editor.windows else None
+
+
+def wants_windows(name):
+    """Why a tool that works in windows can't be used in the open module. Nothing: it can"""
+    return editor.refuses(name) if (editor := windowless()) else ""
 
 
 def halts(err):
@@ -975,7 +1050,7 @@ def none_open(for_what=""):
             f"open_module(\"{newmodule.named(for_what, 'my_module')}\", create=true) makes a new one. Then call this again.")
 
 
-def now() -> Driver:
+def now() -> editors.Session:
     ends_here()  # every part of a long plan comes by here
     if session is None:
         raise ToolError(none_open())
@@ -1003,7 +1078,7 @@ def windows():
 
 def shown(text, pause=0.4, near=False):
     """The answer to an action: what was done, any question the toolset asks now, and a picture of what changed."""
-    if isinstance(session, rehearsal.OnStage):
+    if isinstance(session, rehearsal.OnStage) or session and not session.editor.windows:
         return [text]
     fast = getattr(session.desktop, "fast", False) if session else False
     time.sleep(0.05 if fast else pause)
@@ -1060,6 +1135,10 @@ def guide(topic: Topic | str) -> str:
         title, _, text = text.partition("\n")
         text = title + "\n## What went wrong most often on this computer\n" + ("\n".join(line for _, line in often) or "(Nothing so far.)") + "\n\n" + text
         return text.replace("{types}", pitfalls.kinds()) + "\n## Seen on this computer\n" + ("\n".join(logbook().lines()[:30]) or "(No fault so far.)")
+    if topic == "start" and (who := windowless() if session else its_editor()[0]) and not who.windows:
+        title, _, text = text.partition("\n")
+        text = (f"{title}\n**Here {who.title} builds, and not the Aurora toolset: {who.about}.** So leave out guide windows, and all that clicks, types or reads forms: those tools are refused, and say what to "
+                f"call instead. Everything else below is the same.\n{text}")
     if topic == "start":
         from skills import Memory
         memory = session.memory if session else Memory(DATA)
@@ -1106,10 +1185,6 @@ def about_fault(words):
         "" if book.seen else " So far there was none."))
 
 
-def leftovers():
-    return Leftovers(environ.resolve_alias(environ.Alias.MODULES), DATA / "temp_folders.json")
-
-
 def area_list():
     drv = now()
     named = []
@@ -1129,22 +1204,43 @@ def module_path(module):
     return place
 
 
+def its_editor(runs=False):
+    """The program that is taken for the next module -> (it, why it isn't the one that the user wants, if so). runs: it is open already"""
+    try:
+        return editors.chosen(settings.of("editor"), runs)
+    except LookupError as err:
+        raise ToolError(str(err)) from None
+
+
+def set_aside(editor):
+    """Another module comes, or another editor: what is open in one without windows is saved and closed, for that takes no time. -> what to say about it"""
+    if session.editor.windows:
+        if session.editor is not editor and session.editor.shows(session):
+            raise ToolError(f"{session.module.name} is still open in {session.editor.title}, and now {editor.title} is wanted. close_toolset(keep_changes=true) closes it, then call this again.")
+        return ""
+    try:
+        session.editor.closed(session, True)
+    except RuntimeError as err:
+        raise ToolError(f"{session.module.name} is still open, and couldn't be saved: {err}. close_toolset(keep_changes=false) lets go of it, then call this again.") from None
+    return f" {session.module.name} was saved and closed before."
+
+
 @tool
 def open_module(module: str, create: bool = False, attach: bool = False, use_real_mouse: bool = False, back_to: str = ""):
     """Start the toolset. module is a path, or a name in the modules folder. Works on a copy called NAME_agent.mod.
-    back_to="20 minutes" (or "14:30", "last"): puts that copy back to how a backup of then has it.
-    create=true makes a new, empty module of that name and opens it, when the user wants a new one or named none. Then new_area.
-    attach=true reconnects to a toolset that already has the copy open.
+    back_to="20 minutes" (or "14:30", "last"): that copy as a backup of then has it. "undo", "redo": one step, with editor files.
+    create=true makes a new, empty module of that name, when the user wants a new one or named none. Then new_area.
+    attach=true: a toolset that has the copy open already.
     use_real_mouse=true takes over the user's mouse and keyboard: only when they agreed to it. Normally they keep theirs."""
     global session
-    from toolset_window import ToolsetWindow  # Windows only
-    if not use_real_mouse:
-        from background import BackgroundWindow as ToolsetWindow
-    path = module_path(module)
+    path, before = module_path(module), ""
+    if back_to.strip().lower() in ("undo", "redo"):
+        return one_back(path, back_to.strip().lower())
     if back_to:
         return taken_back(path, back_to)
+    editor, instead = (session.editor, "") if session and path == staying else its_editor(attach)
     if create:
-        if session and session.module == path and ToolsetWindow._find_pid() and session.desktop.shows_module(path.stem):
+        if session and session.module == path and session.editor.shows(session):
             return shown(f"{path.name} is made and open already. Go on there.", 0)
         if path.exists() or path.with_name(f"{path.stem}_agent.mod").exists():
             raise ToolError(f"There is a module {path.stem} already. open_module(\"{path.stem}\") opens it. For a new one take another name, such as {free_name(path)!r}.")
@@ -1157,17 +1253,19 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
             raise ToolError(f"{target} doesn't exist, so it can't be the open module")
     else:
         target = path
-    if session and not create and not attach and ToolsetWindow._find_pid():
+    if session and not create and not attach:
         ours = path.stem.removesuffix("_agent") == session.module.stem.removesuffix("_agent")
-        if ours and session.desktop.shows_module(session.module.stem):
+        if ours and (session.editor is editor or instead) and session.editor.shows(session):  # instead: nobody asked for the other editor, so what is open stays where it is
             return shown(f"{session.module.name} is still open, with everything as you left it. Go on there.{known_of_it()}", 0)
-    exe = os.environ.get("AURORA_TOOLSET") or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe"
+    if session and not attach:
+        before = set_aside(editor)
     if not attach:
-        if not Path(exe).is_file():
-            raise ToolError(f"nwtoolset.exe isn't at {exe}. Set AURORA_TOOLSET to its full path.")
-        if ToolsetWindow._find_pid():
+        if editor.running():
             raise ToolError("The toolset is already open. Ask the user to save and close it, or use attach=true if it "
                             "has the _agent copy open.")
+        if other := next((one for one in editors.EDITORS if one is not editor and one.holds(path if path.stem.endswith("_agent") or path == staying else path.with_name(f"{path.stem}_agent.mod"))), None):
+            raise ToolError(f"{other.title[0].upper()}{other.title[1:]} has the agent's copy of {path.stem} open, and would write over what is done here as soon as it saves. Ask the user to close it there, "
+                            "then call this again. Nothing was changed.")
         if path == staying:
             back_up(path, DATA / "backups")
             mended = copies.put_right(target, DATA / "backups")
@@ -1180,26 +1278,31 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
                 mine.remember(original=stamp(mine.original))
         if create:
             newmodule.make(target, DATA)
-        leftovers().clean(keep_last=True)
         guests.let_go(DATA / "backups")
         pictures_of.tidy(PREVIEWS)
-        leftovers().watch(target)
-    progress.say(f"The toolset opens {target.name}")
-    window = ToolsetWindow(exe, target, attach=attach)
+    progress.say(f"{editor.title[0].upper()}{editor.title[1:]} opens {target.name}")
+    try:
+        session = editor.opened(target, DATA, attach=attach, mouse=use_real_mouse)
+    except editors.NotThere as err:
+        raise ToolError(str(err)) from None
+    session.editor = editor  # also of one that is made from another and forgot to say so
     if attach:
-        if not window.shows_module(target.stem):
-            raise ToolError(f"The open toolset doesn't show {target.stem} in its title, so it may have the original or "
-                            f"another module open. Nothing was touched. Titles: {window.titles()}")
         back_up(target, DATA / "backups")
-    session = Driver(window, target, DATA)
     session.anew, session.opening_mended = reopened, "" if create or attach else mended
-    window.fast = bool(fast_until)
-    note = f"Made {target.name}, a new and empty module of the user's own. Make its first area now, with new_area." if create else f"Working on {target.name}."
+    session.desktop.fast = bool(fast_until)
+    waits = wish and wish.steps and wish.module is None  # a thing that was shown before there was a module
+    note = f"Made {target.name}, a new and empty module of the user's own.{'' if waits else ' Make its first area now, with new_area.'}" if create else f"Working on {target.name}."
     if not create and path != target and path.exists() and path.stat().st_mtime > target.stat().st_mtime:
         note += f" WARNING: {path.name} was changed after this copy was made; tell the user the copy lacks those changes."
     if session.opening_mended:
         note += f" WARNING: {session.opening_mended} Tell the user."
-    if not window.takes_mouse and not window.shielded:
+    if instead:
+        note += f" {instead} Tell the user."
+    if not editor.windows:
+        note += (f" It is open in {editor.title}, so there is nothing to click: each tool that needs a window is refused, and says what to call instead. look, area_map and preview draw the area. "
+                 "Each step is saved at once.")
+    note += before
+    if not session.desktop.takes_mouse and not session.desktop.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
     if use_real_mouse:
         return shown(f"{note} It may still be loading: use wait and look until it is ready.", 2)
@@ -1227,6 +1330,20 @@ def free_name(path):
     return next(name for n in range(2, 1000) if not path.with_name(f"{(name := f'{path.stem}_{n}')}.mod").exists() and not path.with_name(f"{name}_agent.mod").exists())
 
 
+def one_back(path, way):
+    """Undoes the last step in the module that is open, or does it again. Only what works on files alone knows each step"""
+    if not session or session.module.stem.removesuffix("_agent") != path.stem.removesuffix("_agent"):
+        raise ToolError(f"{path.stem} isn't open, and steps are only kept as long as a module is. back_to=\"20 minutes\" goes by its backups. Nothing was changed.")
+    if not hasattr(session, "turned"):
+        raise ToolError(f"{session.editor.title} keeps its own steps: press_key(\"ctrl+z\") in its window, or back_to=\"20 minutes\" for all of it. Nothing was changed.")
+    try:
+        words = session.turned(way)
+    except ValueError as err:
+        raise ToolError(f"{str(err).rstrip('.')}. Nothing was changed.") from None
+    more = session.can(way)
+    return shown(f"{'Undone' if way == 'undo' else 'Done again'}: {words}. All files are as they were {'before' if way == 'undo' else 'after'} it. {f'The next {way}: {more}.' if more else f'There is nothing more to {way}.'}")
+
+
 def taken_back(path, words):
     """Puts the agent's copy of a module back to how it was, and opens it. How it is now is kept, too"""
     copy, backups = path if path.stem.endswith("_agent") else path.with_name(path.stem + "_agent.mod"), DATA / "backups"
@@ -1248,18 +1365,25 @@ def put_back(copy, data, when):
     return [said, *answer] if isinstance(answer, list) else f"{said} {answer}"
 
 
+def goes_on_here():
+    """What was shown while no module was open goes on in the one that is opened now, for it only goes into a hak -> a line for the agent, or "" """
+    if not (wish and wish.steps and wish.module is None and its_module()):
+        return ""
+    wish.module = its_module()
+    recipes.note(wish.number, module=str(wish.module))
+    return f"\nSHOWN ONLY. {UNASKED} Preview {wish.number} was shown before, and goes on in this module: {wish.told()}. All that you add joins it. Add no area unless the user asked for one."
+
+
 def finish_opening():
     drv = now()
-    if ready(drv.desktop, len(drv.areas()), drv.module.stem):
+    if drv.editor.ready(drv):
         note, drv.opening = drv.opening, None
         if hidden := ingame.hiding(module_haks()):
             note += (f" WARNING: {len(hidden)} files in the game's folder development differ from those in the module's haks, and the toolset shows them instead: {', '.join(hidden[:8])}. "
                      "show_in_game(\"off\") takes away those that were put there with it.")
-        return shown(f"{note} It is ready. {area_list()}{known_of_it()}")
+        return shown(f"{note} It is ready. {area_list()}{known_of_it()}{goes_on_here()}")
     asked = drv.question()
-    if asked and "No" in asked[2] and "did not close properly" in f"{asked[0]} {asked[1]}" and "not_closed_" not in drv.opening and (copy := leftovers().put_by(DATA / "backups")):
-        # no small model finds its way out of this window, and nothing is lost: what the toolset throws away is kept
-        drv.act("button", {"text": "No", "number": 1})
+    if asked and (copy := drv.editor.cut_off(drv, asked)):
         drv.opening += f" The last toolset of the agent was cut off. What it hadn't saved, if anything, is kept in {copy}. Tell the user."
         return finish_opening()
     if asked:
@@ -1394,26 +1518,14 @@ def close_toolset(keep_changes: bool) -> str:
     drv, loose = background() and now(), None
     if keep_changes and drv.desktop.form()["title"].rstrip().endswith("*"):
         _, loose = saved_or_loose(drv)  # first of all: it can still stumble while it closes
-    try:
-        asked = drv.desktop.close(keep_changes and loose is None)
-    except RuntimeError:
-        if not drv.desktop.faults:
-            raise
-        with contextlib.suppress(RuntimeError):
-            drv.mended()  # for the logbook
-        drv.desktop.stop()  # it stumbled while it closed, and hangs. All is saved, or not wanted
-        asked = "none, for it stumbled over a fault of its own and was stopped"
+    asked = drv.editor.closed(drv, keep_changes and loose is None)
     session = None
     if recording:  # never finished, so nobody asked for it
         recording.done.set()
         recording = None
     pictures_of.tidy(PREVIEWS)
-    for _ in range(20):
-        if not type(drv.desktop)._find_pid():
-            leftovers().clean()
-            guests.let_go(DATA / "backups")
-            break
-        time.sleep(0.25)
+    if drv.editor.gone(drv):
+        guests.let_go(DATA / "backups")
     if loose:
         handover.into_module(drv.module, loose)
     return f"Closed. Questions answered with {'Yes' if keep_changes else 'No'}: {asked or 'none'}"
@@ -1439,7 +1551,7 @@ def jobs():
     if isinstance(session, rehearsal.OnStage):
         return rehearsal.Staged(session.plan)
     background()
-    return Jobs(now(), lambda area: tileset_named(now().check.fields(f"{area}.are", "Tileset")), fit)
+    return now().editor.jobs(now(), lambda area: tileset_named(now().check.fields(f"{area}.are", "Tileset")), fit)
 
 
 @tool
@@ -1449,7 +1561,11 @@ def place(area: str, things: list[Thing]):
     is 10 m). next_to, instead of x and y, puts an object beside something there, by name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
     "Well"}. A door goes to the nearest free doorway of a placed building."""
     work = jobs()
-    text, wishes = work.place(area, things), [(thing, whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
+    things, wheres, said = where_said(work, area, things)
+    if not things:
+        raise ToolError(" ".join(said).replace("NOT PLACED", "Nothing was placed", 1))
+    text = work.place(area, things) + said
+    wishes = [(thing, wheres.get(id(thing)) or whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
     if not wishes:
         return shown("\n".join(text))
     try:  # nobody in the palette is called so
@@ -1545,6 +1661,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
     {"Z": 0.9} lifts a placed object to that height in meters.
+    Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook"."""
     if not values and not wears:
@@ -1618,9 +1735,9 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
 
 
 def titled_copy(kind, name, values):
-    """(file name, settings) of a copy that is called like this: "King Harald" is what people see, and no name for a file"""
-    code = meant.file_name(name)
-    return code, dict(values or {}) if name.strip().lower() == code else {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): name.strip(), **(values or {})}
+    """(file name, settings) of a copy that is called like this: "King Harald" and "Frostbite" are what people see, "my_wolf" and "NW_WOLF2" are names of files"""
+    code, name = meant.file_name(name), name.strip()
+    return code, dict(values or {}) if name.lower() == code and (name == code or name.isupper()) else {{"creature": "First Name", "item": "Item Name"}.get(kind, "Name"): name, **(values or {})}
 
 
 def outdone(file):
@@ -1637,8 +1754,8 @@ def color_chart(what: Literal["skin", "hair", "cloth", "leather", "tattoo", "met
 @tool
 def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, rooms: str = "", mood: str = "", inside_of: str = ""):
     """Make a new area and save it. A clear name is enough: "Castle Dining Hall", "Village School", "Forest Cave". tileset ("Rural", "Castle Interior"; a wrong one lists
-    them all), width and height in tiles of 10 m (2 to 32): leave out what the user didn't name. rooms plans an inside, with its furniture: "a royal dining hall with two thrones, a
-    kitchen", "a cave with five chambers, a lake with a bridge, the last one is a prison, a chest in each". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
+    them all), width and height in tiles of 10 m (2 to 32): leave out what the user didn't name. rooms plans an inside with its furniture, or a place outside: "a royal dining hall with two thrones, a
+    kitchen", "a cave with five chambers, a lake with a bridge, the last one is a prison, a chest in each", "a village with a road, an inn and a stream". mood gives light, fog, weather, music and sounds: "dark, blue mist, dripping water".
     inside_of makes what lies behind a door, a cave mouth or stairs, linked both ways: "millbrook > Cave at 3, 4", "old_mine > Stairs Down". The rest then comes by
     itself: give only what shall be different."""
     if session is None:
@@ -1655,7 +1772,7 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
     """QUICKEST way to a whole conversation, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
     so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
     the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest",
-    "quest_entry", "sound": "a_wav".
+    "quest_entry" (set_properties "journal > TAG" makes it), "sound": "a_wav".
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
@@ -1674,6 +1791,8 @@ def link_areas(area: str, tag: str, to_area: str, to_tag: str):
 def look(region: tuple[int, int, int, int] | None = None):
     """Picture of the whole toolset. Give region [left, top, right, bottom] to enlarge that part; x and y for actions always
     refer to the full picture."""
+    if now() and windowless():
+        return area_map(now().front_area(), picture_too=True) if now().front_area() else [area_list()]
     desk = now().desktop
     return [picture(desk.zoom(region) if region else eyes.all(desk.screenshot(), windows()))]
 
@@ -1755,6 +1874,8 @@ def do_steps(steps: list[dict[str, Any]]):
         needed = STEP_KEYS.get(step.get("action"))
         if needed is None or needed - set(step):
             raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
+        if why := wants_windows(step["action"]):
+            raise ToolError(f"Step {number}: {why}")
     n, last, text, pictures = 0, 0, [], []
 
     def ends(line):
@@ -1787,8 +1908,8 @@ def call_in(step):
 
 
 def tools_done(calls):
-    """The first of these calls [[tool, what it is called with]], and in fast mode as many after it as can come into the module together -> (how many, [what to say] for each)"""
-    if hurried() and len(calls) > 1 and its_module() and not open_wish() and not left_over() and not held.only_click():
+    """The first of these calls [[tool, what it is called with]], and as many after it as can come into the module together, if nobody has to see them first -> (how many, [what to say] for each)"""
+    if in_one_go() and not looks_first() and len(calls) > 1 and its_module() and not open_wish() and not left_over() and not held.only_click():
         calls = [*itertools.takewhile(lambda one: not (one[0] in TAGGED and flags.mentioned(one[1])), calls)]
         steps = [[name, mishaps().meant(name, as_step(given))[0]] for name, given in calls]
         for _, given in steps:
@@ -2052,6 +2173,8 @@ def scripts_open(desk):
 
 def open_script(script):
     """Brings the script to the front in the script editor: its own tab, or a new one. Others that are open there stay as they are"""
+    if windowless():
+        return now().edits(script)
     desk, work = background(), jobs()
     there = f"{script}.nss" in now().check.files()
     if desk.form()["class"] != "TdlgScriptEditor":
@@ -2126,7 +2249,10 @@ def compile_script(name: str):
     their line, the code around it and the likely cause. Use after write_script."""
     drv, desk = now(), background()
     script, began, named, messages = name.lower().removesuffix(".nss"), time.time(), False, []
-    if desk.form()["class"] != "TdlgScriptEditor":
+    if windowless():
+        if desk.script != script:
+            drv.edits(script)
+    elif desk.form()["class"] != "TdlgScriptEditor":
         raise ToolError("The script editor isn't in front.")
     names, front = scripts_open(desk)
     if names and names[front] != script and not names[front].startswith("untitled"):
@@ -2149,8 +2275,7 @@ def compile_script(name: str):
             jobs().do("field", id="Resource Name", value=script)
             drv.act("button", {"text": "Save"})
             named = True
-        elif found := compiler.result(desk.pid, script, round(time.time() - began) + 1,
-                                      getattr(desk, "compiled", ())):
+        elif found := drv.verdict(script, round(time.time() - began) + 1):
             summary, details, desk.compiled = found
             if getattr(desk, "pasted", False) and not went_in(script):  # a part got lost, so it is typed instead
                 desk.board = False
@@ -2624,8 +2749,11 @@ def review_area(area: str, wish: str = ""):
     tileset, git = tileset_named(drv.check.fields(name, "Tileset")), files.get(f"{name[:-4]}.git")
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
-    said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
-    if wish:
+    more = tilesense.remarks(files, module_haks(), name[:-4], wish)
+    remarks = sorted([*remarks, *(one for one in more if one[0])], key=lambda one: -one[0])
+    answers = [text for weight, text in more if not weight]
+    said = "\n".join([*answers, *(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])])
+    if wish and not (answers and demands.only_asks(wish)):  # "why doesn't the guard walk?" has its answer, and no list of what is still to be made
         global told_once
         told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
         asked, (apart, rest) = demands.checked(demands.heard(wish), files, (name[:-4],)), demands.apart(wish)
@@ -2675,7 +2803,7 @@ def update_original(module: str, user_said: str | None = None) -> str:
     """Replace the user's own module with the saved work from its copy NAME_agent.mod; a backup is made first. Call it when a piece of work is finished and saved,
     first without user_said: that changes nothing and gives the question for the user, who must have tested the copy. After their yes call it again with user_said =
     their own words, never yours. With a file dont_ask.txt of the user the first call replaces it at once. Never make that file."""
-    return Original(module_path(module), DATA, OPT_OUT).replace(user_said)
+    return Original(module_path(module), DATA, OPT_OUT).replace(user_said, by_hand=bool(themselves))
 
 
 @tool
@@ -2744,7 +2872,7 @@ def verify_creature(area: str, match: str, level: int | None = None, min_cr: flo
                     max_cr: float | None = None, equipped: dict[str, str] | None = None) -> str:
     """Check placed creatures with this tag or resref. equipped maps a slot to an item resref, such as
     {"right hand": "nw_wswls001", "chest": "nw_aarcl004"}."""
-    return checked(gameplay.verify_creature(now().check.files(), area, match, level, min_cr, max_cr, equipped))
+    return checked(gameplay.verify_creature(now().check.files(), area, match, level, min_cr, max_cr, equipped, module_haks()))
 
 
 # ---- custom content ---------------------------------------------------
@@ -3062,7 +3190,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=N
         done = into(hak, files, DATA / "backups")
         WRITTEN.append(done[0].stem)
         return done
-    if not (its_module() and type(session.desktop)._find_pid()):
+    if not (its_module() and (session.editor.running() or session.editor.shows(session))):
         files = files | (blueprints or {})
         path, fresh = write(guests.put)
         return f"{'Made' if fresh else 'Changed'} {path}. No module is open: open_module, then add_haks([{path.stem!r}], on_top=True), and it is in the palette."
@@ -3091,7 +3219,7 @@ def brought_in(hak, files, blueprints=None, meanwhile=None, later=None, belong=N
         if meanwhile:
             meanwhile(module)
     finally:
-        open_module(str(module))
+        open_again(module)
         for _ in range(4):
             if not now().opening or now().question():
                 break
@@ -3159,26 +3287,26 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
     return out, wheres, [*(f"Not placed: {why}" for why in lost), *told]
 
 
-def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False):
+def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False, named=False):
     """"Two ogres in the last chamber" -> "Two ogres in room 7", as the rooms of its area are numbered, so that all who read the sentence after that know which one is meant. told: a list for which room
-    that is, lost: one for why there is none, anywhere: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
+    that is, lost: one for why there is none, anywhere, named: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
     if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}|{roomsense.EVERYWHERE.pattern}", line, re.I):
         return line, True
     work, line = jobs(), roomsense.spelled_out(line)
     areas = {code: work.shown(code) for code in work.drv.areas()}
-    named = whereto.area_in(line, areas)
-    if not (code := work.area(area) if area else named[0] if named else front):
+    its = whereto.area_in(line, areas)
+    if not (code := work.area(area) if area else its[0] if its else front) or named and not work.indoors(code):  # outside a tavern is a building
         return line, True
-    if named and line[named[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
-        line = f"{line[:named[1]]} in {areas[code]}{line[named[2]:]}"
-    line, said = roomsense.numbered(line, work.room_meant(code), anywhere)
+    if its and line[its[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
+        line = f"{line[:its[1]]} in {areas[code]}{line[its[2]:]}"
+    line, said = roomsense.numbered(line, work.room_meant(code), anywhere, named)
     every = work.rooms_in(code) if said else {}
     for words, those in said.items():
         if those and told is not None:
             at = [f"{n} at {x:.0f}, {y:.0f}" for n, (x, y) in ((n, roomsense.middle(every[n][0])) for n in those)]
             told.append(f"{words!r} is room {at[0]} m" if len(at) == 1 else f"{words!r}: rooms {'; '.join(at)} m")
         elif not those and lost is not None:
-            lost.append(f"{work.shown(code)} has no {re.sub('^(?:the|its) ', '', words, flags=re.I)}. {work.rooms_told(every)}")
+            lost.append(f"{work.shown(code)} has no {roomsense.missing(words)}. {work.rooms_told(every)}")
     for words in said if lost is not None and not all(said.values()) else ():  # nobody is placed then, and the place is no part of how somebody looks
         line = re.sub(rf"[\s,]*(?:\b(?:and|also|in|inside|into|within|at|to|from|through|of)\s+)+{re.escape(words)}(?!\w)", "", line, count=1, flags=re.I)
     return line, all(said.values())
@@ -3211,16 +3339,70 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
         elif not next_to and said.get("next_to") and (area or front) and any(walk.away(thing, x, y) < walk.ROOM for thing in work.ground(work.area(area or front)).things):
             next_to = whereto.THERE  # "next to him" and the spot where he stands: beside him
     else:
+        if len(lost or ()) > known and (here := said.get("area", front)) and work.finds(here, lost[-1]):
+            said["next_to"] = lost.pop()  # "next to the mill" where a windmill stands, "next to the water": next_to= finds it, and so does a sentence
         if len(lost or ()) > known:
             here = said.get("area", front)
             lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")
             return sentence, ()
+        if not {"x", "next_to", "rooms"} & said.keys():  # "in the kitchen", and there is none: it stood in the middle of the area, and nobody knew why
+            sentence, there = rooms_named(sentence, area, said.get("area", front), lost, told, named=True)
+            if not there:
+                return sentence, ()
         area, x, y, next_to, up = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", ""), said.get("up", 0)
     if isinstance(next_to, tuple) and not (area or front):
         return sentence, None
     if (next_to or x is not None) and not (area := area or front):
         raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
     return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up, said.get("rooms", ()), said.get("lies", ""), said.get("among", False)) if area else None
+
+
+SAYS_WHERE = re.compile(rf"{whereto.BESIDE}|\b(?:in|inside|into|within|on|of|behind|before|under|over|between|outside|each|every)\s", re.I)
+
+
+def where_said(work, area, things):
+    """The things of place() with what only their words say, which it passed over: the place of "a chieftain in the last chamber", "a chest beside the well" or "a torch in each room", and the number of
+    "two barrels". What the call says beside the words counts first, and what the palette or the tileset calls just so is a name -> (those, {id of one whom the palette doesn't have: its whereto.Where},
+    [what to say])"""
+    out, wheres, said, spread, sorting, name, area = [], {}, [], [], None, area, ""
+    for thing in things:
+        what, placed = str(thing.get("what") or "").strip(), bool(thing.get("next_to")) or thing.get("x") is not None or thing.get("y") is not None
+        many, lost, told = naming.how_many(what)[0], [], []
+        if thing.get("made") or ">" in what or many == 1 and not SAYS_WHERE.search(what):
+            out.append(thing)
+            continue
+        area = area or work.area(name)
+        text, where = placed_so(what, area, lost=lost, told=told)
+        if many == 1 and not lost and not (where and (where.next_to or where.x is not None or where.rooms)):  # "a knight in chainmail"
+            out.append(thing)
+            continue
+        sorting = sorting or meant.Sorting(work, area)
+        if sorting.is_building(what, False) or any(sorting.exact(kind, what) for kind in ("placeable", "creature", "door", "item", "merchant", "waypoint", "sound")):
+            out.append(thing)
+            continue
+        if placed:  # the numbers count, and the words for a place are no part of its name either
+            text, where, told = text if where else what, whereto.of_thing(area, thing), []
+        kind, code = sorting.kind_of(naming.how_many(text)[1], thing.get("kind")) if text.strip() else ("building", "")
+        if not (kind == "creature" and many == 1) and sorting.kind_of(what, thing.get("kind"))[0] == "somebody":  # three skeletons are nothing that the palette has
+            kind = "somebody"
+        if kind == "building" or (not (where.next_to or where.x is not None or where.rooms) if where else not lost):  # a building finds its place by itself
+            out.append(thing)
+        elif not where:
+            said.append(f"NOT PLACED: {what!r}: {' '.join(lost)}")
+        else:
+            thing = {**thing, "what": text if kind == "somebody" else naming.how_many(text)[1]} | ({"facing": where.facing} if where.facing and "facing" not in thing else {})
+            said += [line for line in told if line not in said]
+            if kind == "somebody":
+                wheres[id(thing)] = where
+            elif where.rooms or many > 1:  # one becomes several, each with a spot of its own
+                spread.append((len(out), (where, many, work.room_of(kind, code), kind == "creature", *([code] if kind == "placeable" else []))))
+            else:
+                thing |= {"next_to": where.next_to} if where.next_to else {"x": where.x, "y": where.y}
+            out.append(thing)
+    for (n, _), spots in zip(spread[::-1], work.spots_for([wish for _, wish in spread])[::-1] if spread else ()):  # from behind, so the numbers before stay right
+        bare = {key: value for key, value in out[n].items() if key != "next_to"}
+        out[n:n + 1] = [{**bare, "x": x, "y": y} | ({"facing": facing} if facing not in (None, "") and "facing" not in bare else {}) for x, y, facing in spots]
+    return out, wheres, said
 
 
 Put = namedtuple("Put", "kind code title many room again tag", defaults=("",))  # again: another one of it may be wanted
@@ -3277,8 +3459,8 @@ def beside_each_other(pictures, high=430, most=6):
 
 
 def own_files():
-    """The files of the module that is open, or {}"""
-    return session.check.files() if its_module() else {}
+    """The files of the module that is open, or {}. On a stage also what is only shown so far, whether a module is open or not"""
+    return session.check.files() if its_module() or isinstance(session, rehearsal.OnStage) else {}
 
 
 def item_rows():
@@ -3435,7 +3617,7 @@ def those_there(lines, wheres, wishes, home, own):
         if (area := where.area if where else home) not in known:
             known[area] = load_gff(own[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in own else ()
         codes = [str(entry.get("TemplateResRef", "")).lower() for entry in known[area]]
-        if hit := whereto.those_said(line, [plans.names_of(entry) for entry in known[area]]):
+        if hit := next(filter(None, (whereto.those_said(line, [called(entry) for entry in known[area]]) for called in (plans.names_of, lambda entry: plans.made_as(own, entry)))), None):  # "the baker" is Berta, a baker
             those, rest = hit
             first, *others = dict.fromkeys(codes[n] for n in those)
             if rest is None:
@@ -3444,8 +3626,7 @@ def those_there(lines, wheres, wishes, home, own):
                 told.append(f"{line!r}: {len(those)} in {area} already, so nobody was made. One more would be 'a ...'.")
                 continue
             elif rest and all(f"{code}.utc" in own for code in (first, *others)):
-                line = f"{first}: {rest}"
-                more += [f"{code}: {rest}" for code in others]
+                line, *more[len(more):] = (f"{code}{':' * bool(re.sub(rf'{dialogs.MARK}|\W', '', rest))} {rest}" for code in (first, *others))  # only what they say is no look
         out.append((number, line, where))
     return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
 
@@ -3469,6 +3650,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
+            one = one._replace(named=False)  # that is more than the name, so "Berta greets everybody with 'Hello!'" puts no second Berta there
             now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
@@ -3518,7 +3700,7 @@ def who_lives(lines, name, area, own, together=None):
 
 def settled(work, crowd, wheres, lives, known, home):
     """Those of the crowd who do something get their places -> (the numbers of those, [what to say]). wheres: the places that were said. "next to him" becomes a spot there"""
-    homes, done, own = {}, {}, own_files()
+    homes, done, own, grounds = {}, {}, own_files(), {}
     for its, wish in known:
         homes.setdefault(its, []).append(wish)
     for n, wish in lives.items():
@@ -3532,7 +3714,7 @@ def settled(work, crowd, wheres, lives, known, home):
         if those[its] and not new:
             wish = wish._replace(entries=tuple(those[its]), many=len(those[its]))
         else:
-            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)])[0]) if exact else ())
+            wish = wish._replace(code=one.code, many=one.many, spots=tuple(spot[:2] for spot in work.spots_for([(where, one.many, work.room_of("creature", one.code), True)], grounds)[0]) if exact else ())
         homes.setdefault(its, []).extend([wish._replace(title=one.title, rooms=(room,), many=many) for room, many in halls.items()] if halls and not wish.entries else [wish._replace(title=one.title, rooms=tuple(halls))])
         done[n] = its
     text = [line for its, wishes in homes.items() for line in (f"In {its} and saved, nothing more to do:", *shelf.life().lived(work, its, wishes))]
@@ -3671,14 +3853,15 @@ def crafted(lines, name, hak, parts=None, tables=None, without=None, trying=Fals
     """What sentences would become. Nothing is written yet. without: a library that isn't asked. trying: it is for a preview"""
     own, tables, asked = guests.at_hand(hak, own_files()), tables or functools.cache(functools.partial(table_for, hak)), makers(without)
     rows = [(name, lines[0])] if parts else naming.lines_of("\n".join(lines)) or [(name, "")]
-    extra = "".join(f" of {w}" if w is look.get("material") else f" with {w} trim" for w in (look.get("material"), look.get("trim")) if w)
+    trim = look.get("trim") or ""
+    more = [look.get("pattern") or "", f"{trim} trim" if trim and paintbox.is_look(trim) else trim]  # "bronze bands around the grip" says itself what it is
     out, todo = Crafted({}, {}, [], {}, []), {}
     for n, (title, sentence) in enumerate(rows):
-        title = name if len(rows) == 1 and name else title
-        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, sentence + extra, own)), None)
+        title, whole = name if len(rows) == 1 and name else title, naming.with_more(sentence, look.get("material") or "", more)
+        whose = next((n for n, one in enumerate(asked) if one.last or not parts and one.claims(title, whole, own)), None)
         if whose is None:
             raise ToolError(f"No library that is here makes {sentence!r}. guide() lists them.")
-        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else sentence + extra)))
+        todo.setdefault(whose, []).append((n, (title, sentence if asked[whose].last else whole)))
     for whose, some in sorted(todo.items()):
         files, blueprints, things = made_by(asked[whose], [row for _, row in some], made_for(hak, own | out.blueprints, tables, asked[whose], trying, parts, look, {**(terrain.over if also is None else also), **out.files}))
         out.files.update(files)
@@ -3704,7 +3887,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     For example also "an oak table with two candles and a book on it", "a black battleaxe with gold trim and a purplish red glow".
     Look at the picture: is it what was wanted?"""
     own = own_files()
-    lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
+    lines = [one for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts for one in ([line] if parts else shelf.lines_of(line))] or [""]
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name, on_top=True)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
@@ -3720,8 +3903,10 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     if any(wheres):
         text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
-        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': {made[0].kind!r}, 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
+    if items and not made and (odd := [key for key, value in (("size", size), ("use", use), ("solid", solid)) if value not in (None, "", [])]):
+        text.append(f"NOT USED: {', '.join(odd)}, which are for things that stand somewhere. What is worn or carried has the size of its kind: say it in the words, such as \"a huge axe\".")
     for one in items[:1]:
         text.append(" ".join(filter(None, [f"To give it to somebody: edit_blueprint or set_properties with wears=[{one.code!r}].", one.hint])))
     text += [one.hint for one in made[:1] if one.hint]
@@ -3900,8 +4085,14 @@ def photographed(area, size, of="", light="day", people=True):
     who is in it -> a PIL.Image"""
     work = jobs()
     code = work.area(area)
-    files, found, strip = work.drv.check.files(), work.tileset(code), {"light": light}
+    files, found = work.drv.check.files(), work.tileset(code)
     are, git = (load_gff(files[f"{code}.{kind}"])[0] for kind in ("are", "git"))
+    if not found.interior and not int(are.get("DayNightCycle", 0)):  # out there it is always the same time
+        if int(are.get("IsNight", 0)):
+            light = "night"
+        elif light != "day":
+            are["DayNightCycle"] = gff.Byte(1)  # it was asked for all the same
+    strip = {"light": light}
     if of:
         room, _, spot = work.room_called(code, of)
         strip |= {"room": room} if room else {}
@@ -3909,7 +4100,7 @@ def photographed(area, size, of="", light="day", people=True):
     if people is not True:
         git["Creature List"] = [one for one in git.get("Creature List", ()) if people and people(one)]
     rooms = following.rooms_of(work, code) if found.interior else None
-    scene = stage_for(own=files).area(code, work.shown(code), are, git, found, shot=[*size], strip=strip, rooms=rooms)
+    scene = stage_for(own=files).area(code, work.shown(code), are, git, found, coming=False, shot=[*size], strip=strip, rooms=rooms)  # whoever sees it plays, and an ambush is no surprise then
     try:
         return phone.strip(scene)
     except (RuntimeError, OSError) as err:
@@ -3936,6 +4127,7 @@ def called_so(name, values):
     model = mcp._tool_manager.get_tool(name).fn_metadata.arg_model
     if unknown := set(values) - set(model.model_fields):
         raise ToolError(f"{name} has no {', '.join(sorted(unknown))}. It takes: {', '.join(n for n in model.model_fields if n != 'permission')}")
+    values = all_heard(name, values, True)[0]
     return {key: value for key, value in model.model_validate(values).model_dump_one_level().items() if key in values}
 
 
@@ -4065,6 +4257,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     are, git = load_gff(files[f"{area}.are"])[0], load_gff(files[f"{area}.git"])[0]
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(files[f"{area}.git"]) if o["kind"] in ("creature", "door")]
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached, grave=fitted or not does)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
+    remarks += [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.remarks(files, module_haks(), area) if weight > 1][:3]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on, more = stage_for(own=files), {}
@@ -4087,6 +4280,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         stands = viewpoint.skyward(ground, on.data_of(f"{[*skies.values()][0]}.mdl"), way)
         down, more["behind"] = viewpoint.SKYWARD, viewpoint.BACK
         text.append(f"The sky as a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
+    elif seen and (drawn := next((got for one in scenes.LINES if (got := one(seen, files, module_haks(), area)) is not None), None)):  # "patrols": seen from above, with the ways that a library draws
+        text += drawn[1]
+        more |= scenes.lined(drawn[0], are)
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
@@ -4147,7 +4343,7 @@ def changed_look(name, values, plan):
         with only_tried() as files:
             wears, *_ = armed(values.get("wears"), later=made, who=(new, lambda: plan.source(kind, code)))
         plan.made = made
-        plan.people([(new, wishes, code if values.get("copy_of") else "", wears)])
+        plan.people([(new, wishes, code if values.get("copy_of") else "", wears)], exactly=True)
         file = f"{new}.utc"
     elif kind == "item":
         row, look = plan.choice("item", code), new_look(wishes)
@@ -4180,7 +4376,7 @@ def changed_look(name, values, plan):
             changed, file_kind = load_gff(plan.drv.check.files().get(file) or found_file(file, plan.haks())[0])
             plan.kept(file, modelbox.with_pieces(changed, values["pieces"]), file_kind)
     elif kind == "placeable" and heard:
-        file = f"{code}.utp"
+        file, plan.unseen = f"{code}.utp", [key for key in wishes if key != "Name"]
     else:
         raise NothingToSee(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
     fields = stage_for(files, plan.drv.check.files()).fields(file)
@@ -4188,8 +4384,8 @@ def changed_look(name, values, plan):
         more, changed, told = gamesounds.given_to(kind, new, fields, heard, functools.cache(functools.partial(table_for, "my_things")), tuple(module_haks()))
         files, fields = files | more, {**fields, **changed}
         plan.notes.append(told)
-    if kind == "item" and wishes.get("Item Name"):  # whoever carries it later in the same wish asks for it by that name
-        fields = {**fields, "LocalizedName": creatures.text(wishes["Item Name"])}
+    for of, asks, field in (("item", "Item Name", "LocalizedName"), ("placeable", "Name", "LocName")):  # whoever asks for it later in the same wish says that name
+        fields = {**fields, field: creatures.text(wishes[asks])} if kind == of and wishes.get(asks) else fields
     return new, file, files, fields, str(wishes.get("Item Name") or wishes.get("Name") or scenes.palette_name(fields) or new)
 
 
@@ -4210,6 +4406,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
     lines, one = [line.strip() for line in re.split(LINES, what) if line.strip()], open_wish()
     if len(lines) == 1 and (again := re.fullmatch(r"(?:show me )?preview (\d+)", lines[0], re.I)):
         lines, number = [], int(again[1])
+    if name and not (lines or area or tool or number) and (steps or things or size):  # new_area takes it as name
+        name, area = "", name
     more = area or tool or steps or things or tileset or size or values or name
     if number and not (drop or lines or more) and not (one and number == one.number) and (hit := shown_again(number)):
         return hit
@@ -4221,6 +4419,8 @@ def preview(what: str = "", name: str = "", area: str = "", tileset: str = "", s
         number, area = 0, area or one.front
     with on_stage(one) if one else contextlib.nullcontext():
         scene, title, text, does = seen_so(lines, name, area, tileset, size, steps, things, number, tool, values)
+    if name and area and not lines and not tool:
+        text = [*text, f"The area is called {title.partition(' > ')[0]!r}, so name={name!r} was not used."]
     if one and does:  # it belongs to the wish that is open
         for step in does:
             joined(one, *step, sure=True)
@@ -4385,7 +4585,7 @@ def needs_yes(steps):
 
 def free_to_make():
     """Whether a preview needs no yes: in fast mode, and if the user wants no page. If only their own click counts, never"""
-    return (bool(fast_until) or settings.of("preview") == "off") and not held.only_click()
+    return bool(themselves) or (bool(fast_until) or settings.of("preview") == "off") and not held.only_click()
 
 
 # ---- nothing new without a look, see rehearsal.py ---------------------------
@@ -4405,6 +4605,11 @@ at_first = {}       # {the number of a preview that isn't made whole yet: those 
 def hurried():
     """Fast mode: the user wants it done, and nobody looks at anything in between. Then nothing is drawn, played or looked at twice that only shows how far it is"""
     return bool(fast_until)
+
+
+def in_one_go():
+    """Whether all that a call brings comes into the module together: in fast mode, and always where no window would show how one thing comes after the other"""
+    return hurried() or bool((editor := windowless()) and editor.in_one_go)
 
 
 def looks_first():
@@ -4454,9 +4659,9 @@ def count_again():
 def on_stage(one):
     """Meanwhile all tools find the module as this wish leaves it, and what they make stays in there -> the rehearsal.OnStage"""
     global session, dry, calm
-    before, last = (session, dry, calm), [*LAST]
+    before, last, free = (session, dry, calm), [*LAST], windowless()
     session, calm = rehearsal.OnStage(one, own_files(), module_haks(), tileset_named, DATA, session.memory if session else skills.Memory(DATA), dict(session.rooms) if session else {}), True  # what goes into a hak needs no open module
-    dry, recipes.now, LAST[:] = session.files, one.number, one.last or last
+    dry, recipes.now, LAST[:], session.unmoved = session.files, one.number, one.last or last, () if free else session.unmoved
     terrain.over = owntext.over = dry
     try:
         yield session
@@ -4523,7 +4728,7 @@ def joined(one, name, given, sure=False, changes=False):
         new = rehearsal.news(before, after, area_file(given.get("name") if name == "new_area" else given.get("area")) or "", next((f for f in before if like and f[:-4] == like and f[-4:] in rehearsal.SEEN), ""))
         for_hak = {file for file, data in stage.files.items() if had.get(file) != data}
         new = rehearsal.with_models(new, for_hak, stage.belong, {file: after[file] for file in one.changes if file in after})
-        about = bool(one.steps) and (one.about(given, before, after) or unseen and one.makes(given.get("name")))
+        about = bool(one.steps) and (one.about(given, before, after) or (unseen or stage.alone) and one.makes(given.get("name")))  # magic has no look, but it is for the sword of this wish
         if not (sure or about) and (name in ALONG or not new and not for_hak):
             if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
                 raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")
@@ -4536,7 +4741,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
-        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
+        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) and not only_asked(name, given, before, after) else []
         return new, shown, before
 
 
@@ -4569,12 +4774,17 @@ def replayed(one, steps, tell=0):
 
 def only_looks(name, given, own):
     """Whether this call only tells something about the module. own: the shelf.Tool, if it is one of a library"""
-    return name in THERE or bool(own and callable(own.looks) and own.looks(given))
+    return name in THERE or bool(given.get("plan_only") or own and callable(own.looks) and own.looks(given))
 
 
 def first_in_any_case(name, given, own):
     """Whether this is shown first however little there is to see: it takes from the work of others, or goes through what the user has made"""
     return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and (looks := own.looks(given)) is not None and not looks)
+
+
+def only_for_hak(name, given, own):
+    """Whether what this makes goes into a hak and nowhere else, so that it can be shown and made while no module is open"""
+    return name in FOR_HAK or bool(own and own.in_hak) or name == "make_thing" and all(given.get(key) in (None, "") for key in ("area", "x", "y", "next_to"))
 
 
 def comes_along(one, name, given):
@@ -4597,9 +4807,9 @@ def shown_first(name, given, do):
     if one and comes_along(one, name, given):
         return f"Nothing to do: make_it({one.number}) brings that hak into the module by itself, after the user's yes."
     always = first_in_any_case(name, given, own) or bool(place_first(name, given)) or held.only_click() and may_be_step(name)
-    if given.get("plan_only") or only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
+    if only_looks(name, given, own) or not (always or name in NEW or own and own.sees or one and (name in ALONG or own and own.tags)):
         return None
-    if not (its_module() or name in FOR_HAK or own and own.in_hak):
+    if not (its_module() or only_for_hak(name, given, own)):
         return None  # the tool itself says which module to open
     given = as_step(given)
     if time.time() < agreed_until and not one:
@@ -4904,9 +5114,11 @@ def handed_on(one, name, given, sure):
 
 
 def in_one_trip(name, given):
-    """Fast mode: a call is played on paper first, with what the libraries make of the rest of its words, and all of that comes into the module at once: one hak is written, the module is closed and
-    opened once and saved once, however many libraries have a part in it. None: it can only be done in the toolset's windows, or not at all, and then the usual way says why"""
-    if not hurried() or isinstance(session, rehearsal.OnStage) or not its_module() or open_wish() or left_over():
+    """Fast mode, or no windows: a call is played on paper first, with what the libraries make of the rest of its words, and all of that comes into the module at once: one hak is written, the module is
+    closed and opened once and saved once, however many libraries have a part in it. None: it can only be done in the toolset's windows, or not at all, and then the usual way says why"""
+    if not in_one_go() or isinstance(session, rehearsal.OnStage) or not its_module() or open_wish() or left_over():
+        return None
+    if name in ("edit_blueprint", "change_armor") and not hurried():  # its own job does all of it at once without a window, too, and says what is set now
         return None
     many, said, _ = made_together([[name, as_step(given)]])
     return "\n".join(said[0]) if many else None
@@ -4928,7 +5140,7 @@ def made_together(steps):
         if comes_along(one, name, given):
             said, many = [*said, ["Nothing to do: that hak comes into the module with these steps."]], many + 1
             continue
-        if given.get("plan_only") or only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
+        if only_looks(name, given, own) or not (name in NEW | ALONG or own and (own.sees or own.tags or first_in_any_case(name, given, own))):
             break
         try:
             with rehearsal.in_earnest():
@@ -4970,8 +5182,8 @@ def done_and_handed_on(name, given, do):
 
     def play(tool_, values):
         own, values = library_tool(tool_), called_so(tool_, values)
-        with footprint.by(shelf.of(own.do)):
-            said = own.do(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
+        with footprint.by(own and shelf.of(own.do)):
+            said = (own.do if own else globals()[tool_])(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
         return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
     done = handed(text, lost, belongs(name, given), play)
     if not done:
@@ -5076,7 +5288,7 @@ def shown_so_far(one, new, said, before, late=0, whole=False, by=""):
     if hold.on:  # planning it may have taken a while
         raise Halted("The user stopped you.")
     shot, told, number = None, [], one.number
-    how, hurry = "" if phone.on else settings.of("preview"), bool(getattr(session.desktop, "fast", False))
+    how, hurry = "" if phone.on else settings.of("preview"), bool(session and getattr(session.desktop, "fast", False))
     own = library_tool(one.steps[-1][0])
     its_own = bool(own and own.sees and not own.in_hak and by == one.steps[-1][0])  # voices are heard on a page of their own, and in the hall nothing looks different
     with on_stage(one) as stage:
@@ -5168,13 +5380,14 @@ def at_once(number, steps, seen=None):
     for area, its in seen.rooms.items():  # one by one, for each is written down then
         plan.drv.rooms[area] = its
     kept |= {file: data for file, data in seen.changes.items() if not file.endswith(".itp")}  # the toolset keeps the lists of its palettes itself
-    todo = [(code, one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
+    todo = [(code, one.left | one.said if one.climb else one.left, one.climb, one.puts, one.dyes) for code, one in seen.undone.items() if one.left or one.climb]
     for code, _, climb, *_ in todo:
         line = footprint.found(kept[f"{code}.utc"])
         fields, kind = load_gff(kept[f"{code}.utc"])
         shown[code] = gff.Struct(fields.struct_id, **fields)
         if climb:  # it climbs from where it was, or it would miss what each level gives
             fields["ClassList"] = seen.undone[code].classes
+            fields |= seen.undone[code].was
             plan.kept(f"{code}.utc", fields, kind)
             kept[f"{code}.utc"] = footprint.with_line(f"{code}.utc", kept[f"{code}.utc"], line, True) if line else kept[f"{code}.utc"]
     said = [line for words in seen.words for line in words] if again else [f"Made as shown: {seen.told()}."]  # what each step says was told then
@@ -5313,7 +5526,7 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     if not one:
         other = "" if number or not (last := recipes.get()) else f" (Another program showed preview {last['number']}, {last['title']!r}: make_it({last['number']}) makes that one, if the user means it.)"
         raise ToolError(f"There is no preview{f' {number}' if number else ''} of something new. Call preview first.{other}")
-    if its_module() and one.get("module", str(its_module())) != str(its_module()):
+    if its_module() and (shown_for := one.get("module", "")) and shown_for != str(its_module()):  # without one, it was shown while none was open
         raise ToolError(f"Preview {one['number']} was shown for {Path(one['module']).stem.removesuffix('_agent')}, and {its_module().stem.removesuffix('_agent')} is open now, so nothing was made. Do they want it here, too? "
                         "Then call its tools once more, so that they see it in this module.")
     if done := not_again(one, area):
@@ -5409,10 +5622,11 @@ def make_it(number: int = 0, area: str = "", x: float | None = None, y: float | 
     stopped, agreed_until = 0, time.time() + rehearsal.PAUSE
     recipes.note(number, made=True, own=False)  # their click was for this once, and one more of it is another wish
     new = next((values["name"] for name, values in one["steps"] if name == "new_area"), "")
-    page.made(one["scene"], where_it_is(), area_file(new) if new else "")
+    there = where_it_is() if its_module() else f"{' and '.join(f'{hak}.hak' for hak in dict.fromkeys(WRITTEN))}, and no module has it yet: say which one shall have it"
+    page.made(one["scene"], there, area_file(new) if new else "")
     theirs = " ".join(str(values.get("what")) for name, values in steps if getattr(library_tool(name), "takes", None))  # what the engine's step left over, a library made
     text = [told_without(str(one), {words for some in lost_in(str(one)) for words in some if words in theirs}) for one in text]
-    return "\n".join([*(said_first(WRITTEN) if not text or not text[0].startswith("Written into") else []), *text, f"It is in {where_it_is()}."])
+    return "\n".join([*(said_first(WRITTEN) if not text or not text[0].startswith("Written into") else []), *text, f"It is in {there}."])
 
 
 @tool
@@ -5563,8 +5777,19 @@ def may_be_step(name):
 
 def remember(name, given, before, said, preview=0):
     """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
-    if dry is None and may_be_step(name):
+    if dry is None and may_be_step(name) and not only_asked(name, given, before):
         in_it_now([as_call(name, given, before, own_files(), said)], preview)
+
+
+QUESTION = re.compile(r"\s*(?:what|which|whose|whom?|where|when|how|why|does|do|is|are|can|could|has|have|will|did)\b|.*\?\s*$", re.I | re.S)
+
+
+def only_asked(name, given, before, after=None):
+    """"What is sold here?" to a tool that makes shops: nothing was made, so it is no step of a script, and no story tells it. A tool that only looks may still have made something beside the module,
+    as when work is packed for others, so the words count as well. before, after: the module's files"""
+    own = library_tool(name)
+    asked = own and callable(own.looks) and own.looks(given) and any(isinstance(text, str) and key != "area" and QUESTION.match(text) for key, text in given.items())
+    return bool(asked) and before == (own_files() if after is None else after)
 
 
 def in_it_now(calls, preview=0, again=True):
@@ -5774,8 +5999,12 @@ def world(says: str = "", region: str = "") -> str:
 @tool
 def prefer(what: str, choice: str) -> str:
     """Remember for all later talks what the user likes, when they say so. preview: "browser" (the page opens by itself), "address" (you only tell where it is),
-    "off" (only small pictures in the chat). yes: "button" (only clicks count)."""
-    return f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
+    "off" (only small pictures in the chat). yes: "button" (only clicks count). editor: "files" (builds without any toolset), "aurora" (in the toolset, as usual)."""
+    said = f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
+    if session and what.strip().lower() == "editor" and session.editor.name != settings.of("editor"):
+        said += (f". It counts from the next module on: {session.module.name} stays open in {session.editor.title}. "
+                 f"To change over right now: close_toolset(keep_changes=true), then open_module({session.module.stem!r})")
+    return said
 
 
 @tool
@@ -5820,36 +6049,155 @@ make_room()
 call_as_sent = mcp._tool_manager.call_tool
 
 
+NOT_THEIRS = {"call", "permission", "word"}  # what the server itself gives along with a call, see tool: no words of an agent
+
+
+def all_heard(name, given, inner=False):
+    """A call, and what of it its tool doesn't have. The check of the arguments leaves that out without a word, so whoever called grade(..., level=5) believed that it was heeded. The room of a thing, which
+    many say, goes into its words. inner: called_so refuses what isn't in a list -> (the call, [a line for each])"""
+    tool, lines, more = mcp._tool_manager.get_tool(name), {}, []
+
+    def heard(said, known, where):
+        if isinstance(said, str) and known.get("type") in ("array", "object"):  # a small model puts a list into quotation marks now and then
+            with contextlib.suppress(ValueError):
+                said = json.loads(said)
+        if isinstance(said, list) and isinstance(known.get("items"), dict):
+            return [heard(one, known["items"], where) for one in said]
+        if not isinstance(said, dict) or not (its := known.get("properties")):
+            return said
+        if name == "place" and where and said.get("what") and said.get("room") and not said.get("next_to") and said.get("x") is None:
+            said = {**said, "what": f"{said['what']} in {'room ' if str(said['room']).strip().isdigit() else ''}{said['room']}"}
+            del said["room"]
+        for key in said if where or not inner else ():
+            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_"):
+                lines.setdefault((where, key, ", ".join(one for one in its if one not in NOT_THEIRS)), []).append(repr(said[key]))
+        return {key: heard(value, its.get(key) or {}, key) for key, value in said.items()}
+    if tool and isinstance(given, dict):
+        given = heard(given, tool.parameters, "")
+    if name == "do_steps" and isinstance(given.get("steps"), list):
+        more = [line for step in given["steps"] if isinstance(step, dict) and "tool" in step for line in all_heard(*call_in(step), True)[1]]
+    return given, [*(f"LEFT OVER: {key}={', '.join(dict.fromkeys(values))[:200]}. {name} has no {key}{f' in {where}' if where else ''}, so it was not heeded. It has: {its}. Say it with one of these."
+                     for (where, key, its), values in lines.items()), *dict.fromkeys(more)]
+
+
 async def call_or_explain(name, arguments, *given, **more):
     """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked, and for a client that tells the
     user's words, what of them is there by now. A tool may be called by a name it had before"""
     name, arguments, renamed = oldnames.today(name, arguments, mcp._tool_manager._tools)
+    arguments, left = all_heard(name, arguments)
     try:
         answer = await call_as_sent(name, arguments, *given, **more)
-        if renamed and isinstance(answer, CallToolResult):
-            answer.content = [TextContent(type="text", text=renamed), *answer.content]
-        if (footprint.worked or calling[0]) and isinstance(answer, CallToolResult):
-            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {})}
+        if (first := [*filter(None, [renamed]), *left]) and isinstance(answer, CallToolResult):
+            answer.content = [TextContent(type="text", text="\n".join(first)), *answer.content]
+        if (footprint.worked or calling[0] or undecided) and isinstance(answer, CallToolResult):
+            answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {}) | ({"choice": choice} if (choice := to_choose()) else {})}
         return answer
     except ToolError as err:
-        if not (text := untold.pop(name, "")):
+        text = untold.pop(name, "")
+        if not (left or text):
             raise
-        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+        raise type(err)("\n".join([*left, str(err)]) + (f"\n\nAll about this tool:\n{text}" if text else "")) from err
 mcp._tool_manager.call_tool = call_or_explain
 
 
+# ---- what a window shows in which a person works themselves, see panels.py ------------
+@functools.lru_cache(maxsize=2)
+def remembered(folder):
+    """What such a window needs more than once -> (its scenes, which lie beside those of the preview page, and what the tree says about each file)"""
+    return panels.Looks(folder), switcher.About(folder / "panels.json")
+
+
+def in_json(give):
+    """What a resource gives. It waits until nothing else is at work, and what can't be shown it says in words"""
+    with lock, read_once():
+        try:
+            if session is None and give.__code__.co_argcount:
+                return json.dumps({"trouble": "No module is open."})
+            return json.dumps(give(session) if give.__code__.co_argcount else give(), ensure_ascii=False)
+        except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
+            return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://modules", mime_type="application/json")
+def its_modules() -> str:
+    """The modules in the game's folder, the newest first. "lost": this computer has no game, in words for its user, and "line": what they can write into settings.txt"""
+    if not find_game.is_game(os.environ.get("NWN_ROOT", "")):
+        return json.dumps({"lost": "Neverwinter Nights: Enhanced Edition isn't where Steam, GOG or Beamdog put it. All looks, blueprints and tables come from the game, so nothing goes without it. Is it somewhere else? "
+                                   f"Then write its folder, the one that holds bin and data, as a line of its own into {find_game.SETTINGS}, and start this window again:", "line": "game folder: D:\\Games\\Neverwinter Nights"})
+    return in_json(lambda: {"folder": str(folder := environ.resolve_alias(environ.Alias.MODULES)), "modules": panels.modules(folder)})
+
+
+@mcp.resource("aurora://module", mime_type="application/json")
+def its_tree() -> str:
+    """All that is in the module that is open"""
+    return in_json(lambda module: panels.tree(module, remembered(DATA / "stage")[1]))
+
+
+@mcp.resource("aurora://now", mime_type="application/json")
+def its_state() -> str:
+    """What can be undone in it, and whether another program has written it. Quick enough to be asked for often"""
+    return in_json(panels.now)
+
+
+@mcp.resource("aurora://look/{key}", mime_type="application/json")
+def its_look(key: str) -> str:
+    """How an area or a blueprint of it looks"""
+    return in_json(lambda module: remembered(DATA / "stage")[0].of(key, module, tuple(module_haks())))
+
+
+@mcp.resource("aurora://page/{key}", mime_type="application/json")
+def its_page(key: str) -> str:
+    """A talk, a script, a quest, a shop or an encounter of it, to be read"""
+    return in_json(lambda module: panels.page(key, module, tuple(module_haks()), remembered(DATA / "stage")[1], DATA / "stage"))
+
+
+@mcp.resource("aurora://settings/{key}", mime_type="application/json")
+def its_settings(key: str) -> str:
+    """All that is set in one thing of it, and the tool that changes it"""
+    return in_json(lambda module: asking.settings(key, module, module_haks()))
+
+
+@mcp.resource("aurora://choices/{name}", mime_type="application/json")
+def its_choices(name: str) -> str:
+    """A long list for a setting: portraits, appearances, scripts, what somebody can carry"""
+    return in_json(lambda module: asking.choices(name, module, module_haks()))
+
+
+@mcp.resource("aurora://check/{who}", mime_type="application/json")
+def its_faults(who: str) -> str:
+    """What is wrong with it and where, said by this program (own) or by another one (moonglow)"""
+    try:
+        with lock:
+            if session is None:
+                raise ToolError("No module is open.")
+            file, files = session.module, dict(session.check.files())
+        return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
+    except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
+        return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://handover", mime_type="application/json")
+def its_ways_out() -> str:
+    """Where it lies, how the user's own module is beside it, and which toolsets of others are here that could open it"""
+    here = {one.name: one.title for one in editors.EDITORS if one.windows and not one.lacking()} | ({"moonglow": "Moonglow"} if whatswrong.second.it.installed() else {})
+    return in_json(lambda module: {**Original(module.module, DATA, OPT_OUT).state(), "name": module.module.stem, "others": here})
+
+
 def self_check():
-    """Used by setup.cmd: finds the game without opening anything."""
+    """Used by setup.cmd: finds the game without opening anything. A game without the toolset is fine, for there is an editor that needs none"""
     good = True
     for label, find in (
-            ("Toolset", lambda: Path(os.environ.get("AURORA_TOOLSET")
-                                     or environ.get_install_directory() / "bin" / "win32" / "nwtoolset.exe")),
+            ("Toolset", toolset.Aurora.exe),
             ("Modules folder", lambda: Path(environ.resolve_alias(environ.Alias.MODULES)))):
         try:
             path = find()
             found = path.exists()
         except Exception as err:
             path, found = err, False
+        else:
+            if not found and label == "Toolset":
+                print(f"  none    {label}: it isn't at {path}. Modules are built without it, as files")
+                continue
         good &= found
         print(f"  {'OK     ' if found else 'MISSING'} {label}: {path}")
     import toolset_window  # noqa: F401  proves the mouse and keyboard packages load

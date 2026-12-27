@@ -7,6 +7,16 @@ The open module is unpacked into modules/temp0; only Save (Ctrl+S) writes the .m
 Before changing a value, note the old one with `read_fields("module.ifo")` and tell the user what you changed. Afterwards
 `save_module` and check it with `verify_field("module.ifo", field, value)`. Events name scripts that must exist and be compiled.
 
+## Without the Aurora toolset
+Modules are also built without it: the editor for files changes the files in the module by itself. It is taken where the toolset isn't installed, and `open_module` says so. The user wants it though the
+toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor", "files")`, and `prefer("editor", "aurora")` back. It counts from the next `open_module` on, for the same NAME_agent.mod.
+- All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
+- All settings have the names that they have in its windows: `set_properties`, `edit_blueprint`. What takes the mouse there is one more setting here: `{"Inventory": "Torch x2, Tide Blade"}` for a chest, a
+  person or a shop (`Torch (infinite)` never runs out in a shop, `Dagger (drops)` is left behind by who dies), `"Add Items"`, `"Remove Items"`, and `{"Variables": "nDoor = 1, sName = 'Bob'"}`.
+- Not there yet: a trigger of your own, such as a way to another area without a door. Ambushes, nests and waves are there (`make_encounter`), and so are traps (`grade`).
+- Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
+- The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
+
 ## Module Properties (Edit > Module Properties), saved in module.ifo
 - Basic: Name (Mod_Name), Tag (Mod_Tag), Start Area and X/Y/Z (Mod_Entry_*; easier to set with Paint Start Location).
 - Events (table below).
@@ -32,7 +42,8 @@ Before changing a value, note the old one with `read_fields("module.ifo")` and t
   If you replace one, keep its behaviour or players may be unable to respawn.
 - Tag-based item scripts (x2 system) need the standard x2_mod_def_* module scripts (unconfirmed): read existing names first.
 
-## Factions (Faction Editor; also Edit Factions on a creature's Advanced tab), repute.fac
+## Factions, repute.fac
+`set_properties("faction > Wolves", {"Parent": "Hostile"})` makes one, see guide conversations. By hand: the Faction Editor, or Edit Factions on a creature's Advanced tab.
 Standard: 0 PC, 1 Hostile, 2 Commoner, 3 Merchant, 4 Defender. New factions copy a parent (FactionParentID).
 FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, FactionRep = how faction 2 sees faction 1:
 0-10 hostile, 11-89 neutral, 90-100 friendly. Feelings can be one-way.
@@ -40,7 +51,8 @@ FactionList: FactionName, FactionGlobal. RepList: FactionID1, FactionID2, Factio
 - A monster group that should fight another monster group needs its own faction set hostile both ways.
 - Commoners attacked nearby bring Defenders in. Don't put friendly NPCs in Hostile.
 
-## Journal (Journal Editor), module.jrl
+## Journal, module.jrl
+`set_properties("journal > QUEST_TAG", {"Name": "...", "10": "...", "20 end": "..."})` makes a quest, see guide conversations. By hand: the Journal Editor.
 Category: Name, Tag (32, unique), Priority (0 highest to 4 lowest), XP (given when a finishing entry is reached).
 Entry: ID (unique number inside the category; use 10, 20, 30 to leave gaps), Text, Finish Category (End).
 Fields: Categories[Tag, Name, Priority, XP, EntryList[ID, Text, End]].

@@ -1,23 +1,24 @@
 // au_react: what somebody does when something happens to them or beside them. Made by the Aurora toolset MCP, GPLv3.
 // It stands in OnPerception, OnPhysicalAttacked, OnDamaged, OnSpellCastAt, OnDisturbed, OnEndCombatRound, OnConversation or OnDeath, wherever it is needed, and au_life calls it with each heartbeat.
+// In the OnOpen of a chest it tells those whose tags stand there in AU_WATCH_1, AU_WATCH_2 ... who opened it, if they see it
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
 //   AU_REACT_1, AU_REACT_2 ... and AU_REACTS, how many. Each is "WHEN WHO | what | what", and the first one that fits is done:
 //     sees dwarf | Well met, cousin!          attacked or robbed | Help! | -> calls guard | -> runs away          weapon | Put that away! | -> attacks after 10
-//     WHEN  sees, leaves, weapon (somebody has one in their hand), attacked, robbed, spell, fed, rain, dies, hour12
+//     WHEN  sees, leaves, weapon (somebody has one in their hand), attacked, robbed, opened (the chest that they watch), spell, fed, rain, dies, hour12
 //     WHO   nothing: everybody. Or words that must all be true: dwarf elf gnome halfling half-elf half-orc human, woman man, a class such as wizard, good evil lawful chaotic, friend enemy, armed,
 //           level5+ level5-, again (met before) new time3, thief attacker (what they did to this one), wears:red_cloak has:letter kin:tiefling class:storm_knight member:thieves_guild, @king (somebody who
 //           lives here, by name or tag). not: in front turns a word around
 //     what  words to say, one of them if there are several. *bows* is shown. -> attacks, -> attacks after 10, -> calls guard, -> runs away, -> follows, -> stops following
 //   AU_KEEP   1: it remembers players for ever, in the campaign database au_react. Without it: until the game is closed
 //   AU_FOOD   words of which one is in the name of what it eats
-//   AU_OPEN   hours in which the shop is open, "8-18". AU_CLOSED: what it says at other times. AU_SHOP: tag of the store that a click opens; without one its conversation begins as ever
+//   AU_OPEN   hours in which the shop is open, "8-18". AU_CLOSED: what it says at other times. AU_SHOP: tag of the store that a click opens, and it says its one line with that; without one its conversation begins as ever
 //   AU_NEXT_SEES, AU_NEXT_SPELL, AU_NEXT_ATTACKED, AU_NEXT_HURT, AU_NEXT_ROBBED, AU_NEXT_ROUND, AU_NEXT_TALK, AU_NEXT_DIES   the script that stood there before. It runs first
 
 const float NEAR = 10.0;   // meters from which somebody is greeted
 const float LOOKS = 15.0;  // a drawn weapon is seen so far
 const float HEARS = 30.0;  // a call for help
 const int VISIT = 90;      // seconds that somebody has to be away before they come again
-const string EVENTS = " sees leaves weapon attacked robbed spell fed rain dies ";
+const string EVENTS = " sees leaves weapon attacked robbed opened spell fed rain dies ";
 const string RACES = "dwarf     elf       gnome     halfling  half-elf  half-orc  human     ";
 const string CLASSES = "barbarian     bard          cleric        druid         fighter       monk          paladin       ranger        rogue         sorcerer      wizard        ";
 const string HIGHER = "shadowdancer  harper        archer        assassin      blackguard    champion      weaponmaster  palemaster    shifter       defender      disciple      ";  // from row 27 on
@@ -311,7 +312,7 @@ void Do(string sRow, string sEvent, object oWho)
 // Does what fits -> whether something did
 int React(string sEvent, object oWho)
 {
-    int bCalm = sEvent != "attacked" && sEvent != "robbed" && sEvent != "spell" && sEvent != "dies";
+    int bCalm = sEvent != "attacked" && sEvent != "robbed" && sEvent != "opened" && sEvent != "spell" && sEvent != "dies";
     if (sEvent != "dies" && GetIsDead(OBJECT_SELF)) return FALSE;
     if (bCalm && (GetIsInCombat() || IsInConversation(OBJECT_SELF) || GetStringLeft(GetLocalString(OBJECT_SELF, "AU_NOW"), 5) == "sleep")) return FALSE;
     int n = Which(sEvent, oWho);
@@ -413,6 +414,7 @@ int Clicked(object oWho)
     object oStore = sShop == "" ? OBJECT_INVALID : GetNearestObjectByTag(sShop);
     if (!GetIsObjectValid(oStore)) return FALSE;
     OpenStore(oStore, oWho);
+    SpeakOneLinerConversation("", oWho);  // "Come in!": with the store in front of them nobody would hear it otherwise
     return TRUE;
 }
 
@@ -484,6 +486,37 @@ void Earlier(string sScript)
     if (sScript != "") ExecuteScript(sScript, OBJECT_SELF);
 }
 
+// Somebody opened the chest that this one watches. Whoever isn't seen or heard gets away with it
+void Watched(object oWho)
+{
+    if (GetIsDead(OBJECT_SELF) || !GetObjectSeen(oWho) && !GetObjectHeard(oWho)) return;
+    Remember(oWho, "STOLE", TRUE);
+    React("opened", oWho);
+}
+
+// This is the chest
+void Opened()
+{
+    int n = 1, nOne;
+    string sTag = GetLocalString(OBJECT_SELF, "AU_WATCH_1");
+    object oOne, oWho = GetLastOpenedBy();
+    if (GetLocalInt(OBJECT_SELF, "AU_OPENS")) return;  // the script before it calls this one: somebody has put them in a circle
+    SetLocalInt(OBJECT_SELF, "AU_OPENS", TRUE);
+    Earlier(GetLocalString(OBJECT_SELF, "AU_NEXT_OPENED"));
+    DeleteLocalInt(OBJECT_SELF, "AU_OPENS");
+    while (sTag != "")
+    {
+        nOne = 1;
+        oOne = GetNearestObjectByTag(sTag, OBJECT_SELF, nOne);
+        while (GetIsObjectValid(oOne) && GetDistanceToObject(oOne) < HEARS)
+        {
+            if (GetObjectType(oOne) == OBJECT_TYPE_CREATURE && oOne != oWho) AssignCommand(oOne, Watched(oWho));
+            oOne = GetNearestObjectByTag(sTag, OBJECT_SELF, ++nOne);
+        }
+        sTag = GetLocalString(OBJECT_SELF, "AU_WATCH_" + IntToString(++n));
+    }
+}
+
 void main()
 {
     int nEvent = GetCurrentlyRunningEvent(), bHarm = FALSE;
@@ -492,6 +525,7 @@ void main()
     switch (nEvent)
     {
         case EVENT_SCRIPT_CREATURE_ON_HEARTBEAT: Beat(); return;
+        case EVENT_SCRIPT_PLACEABLE_ON_OPEN: Opened(); return;
         case EVENT_SCRIPT_CREATURE_ON_NOTICE: sName = "SEES"; oWho = GetLastPerceived(); break;
         case EVENT_SCRIPT_CREATURE_ON_SPELLCASTAT: sName = "SPELL"; sEvent = "spell"; oWho = GetLastSpellCaster(); bHarm = GetLastSpellHarmful(); break;
         case EVENT_SCRIPT_CREATURE_ON_MELEE_ATTACKED: sName = "ATTACKED"; oWho = GetLastAttacker(); bHarm = TRUE; break;

@@ -557,6 +557,32 @@ class Scenes(Tried):
             on.model = lambda name, still=False, made=on.model: (lambda file, about: (file, about | {"void": name.lower() == "b"}))(*made(name, still))
             self.assertEqual(sum(len(tile["spots"]) for tile in self.scene(on.area("yard", "Yard", are, {}, tileset, stands))["tiles"]), many)
 
+    def test_who_is_not_there_yet_is_shown_pale(self):
+        """The page showed the place of an ambush, and nobody saw before the yes who will come out of the dark. Whoever stands there and looks sees none of them, for they aren't there"""
+        self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), "goblin.utc": base.template("UTC ", FirstName="Goblin", Appearance_Type=gff.Word(1)), "king.utc": base.template("UTC ", FirstName="Old King", Appearance_Type=gff.Word(1))}
+        coming = [("goblin", 2, 3, 0, 90, "Ambush 1, at once"), ("goblin", 4, 3, 0, 90, "Ambush 1, at once"), ("king", 3, 4, 0.5, -30, "Ambush 1, 20 seconds later"), ("goblin", 15, 5, 0, 0, "Ambush 1, at once"), ("kraken", 15, 6, 0, 0, "Ambush 1, at once")]
+        self.enterContext(mock.patch.object(scenes, "COMES", [lambda git: coming if git.get("TriggerList") else []]))
+        on, tileset = self.stage(), terrain.Tileset(base.SET)
+        on.creature = lambda fields, name="", moves=None, start="": scenes.Piece({"model": f"models/{name}.glb", "name": name, "turn": 180, "looks": 180}, (0, 0, 0), (1, 1, 2), [], [])
+        tileset.file, tileset.title = "ttest", "Test"
+        are = {"Width": 2, "Height": 1, "Tile_List": gff.List([gff.Struct(1, Tile_ID=gff.Int(0), Tile_Orientation=gff.Int(0), Tile_Height=gff.Int(0)) for _ in range(2)])}
+        drawn = lambda git, *given, **more: self.scene(on.area("yard", "Yard", are, git, tileset, *given, **more))
+        scene = drawn({"TriggerList": [1]})
+        later = [thing for thing in scene["things"] if thing.get("comes")]
+        self.assertEqual([(thing["is"], thing["at"], thing["turn"], thing["looks"]) for thing in later], [(["coming", "goblin", ""], [2, 3, 0], 90, 90), (["coming", "goblin", ""], [4, 3, 0], 90, 90), (["coming", "king", ""], [3, 4, 0.5], -30, 330),
+                                                                                                          (["coming", "goblin", ""], [15, 5, 0], 0, 0)])
+        self.assertEqual(scene["tags"], [[3, 3, 0, "Ambush 1, at once: 2 × Goblin"], [3, 4, 0.5, "Ambush 1, 20 seconds later: Old King"], [15, 5.5, 0, "Ambush 1, at once: Goblin, kraken"]])  # those far apart have words of their own
+        self.assertEqual(scene["facts"][2:], [["Pale: not there yet", "Ambush 1, at once: 3 × Goblin, kraken"], ["", "Ambush 1, 20 seconds later: Old King"]])
+        self.assertEqual(scene["notes"], ["kraken, who would come: no creature has that name"])
+        self.assertEqual(digests.on_page(scene), ["Yard: 4 who will come", "  Goblin, Ambush 1, at once: at 2.0 3.0, looks to 90°", "  Goblin, Ambush 1, at once: at 4.0 3.0, looks to 90°", "  Old King, Ambush 1, 20 seconds later: at 3.0 4.0, looks to 330°",
+                                                  "  Goblin, Ambush 1, at once: at 15.0 5.0, looks to 0°", "  told there: kraken, who would come: no creature has that name"])
+        for other in (drawn({}), drawn({"TriggerList": [1]}, coming=False), drawn({"TriggerList": [1]}, (4, 5, 0, 90), 24)):
+            self.assertEqual(([thing for thing in other.get("things", ()) if thing.get("comes")], "tags" in other, len(other["facts"])), ([], False, 2))
+        coming[:] = [("goblin", n % 5, 5, 0, 0, "Ambush 1, at once") for n in range(scenes.CROWD + 6)] + [("king", 18, 5, 0, 0, "Ambush 1, 20 seconds later")]
+        scene = drawn({"TriggerList": [1]})  # one of the game's own areas would bring 288
+        self.assertEqual((sum("comes" in thing for thing in scene["things"]), [words for *_, words in scene["tags"]]), (scenes.CROWD, [f"Ambush 1, at once: {scenes.CROWD + 6} × Goblin"]))
+        self.assertEqual([words for _, words in scene["facts"][3:]], ["Ambush 1, 20 seconds later: Old King", "7 of them are not drawn"])
+
     def test_an_area_has_the_sky_that_a_player_sees(self):
         """The page drew none, so nobody saw before the yes what hangs over an area, or that it is black behind the last tile"""
         self.game |= {"a.mdl": model("a", box("ground", (-5, -5, -1), (5, 5, 0))), **{f"sky_{time}.mdl": model(f"sky_{time}", box("dome", (-9, -9, 0), (9, 9, 9))) for time in ("day", "dusk", "night")}}
@@ -654,7 +680,7 @@ class Plans(Planned):
         with mock.patch.object(plans, "door_slots", lambda *_: slots):
             self.plan.place(area, [{"what": "Hut", "x": 1, "y": 1}])
         door, = self.placed(area, "Door List")
-        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, 3.14, 1, "Mill Door"))
+        self.assertEqual((float(door["X"]), round(float(door["Bearing"]), 2), int(door["Appearance"]), str(door["LocName"].entries[next(iter(door["LocName"].entries))])), (12.5, -3.14, 1, "Mill Door"))  # half a turn: 241 of 259 such doors in two campaigns of the game have the minus
 
     def test_the_ground_of_a_turned_tile_is_as_high_as_it_looks(self):
         self.game["t.wok"] = FLOOR.format(up=2, kind=7).encode()  # its west is flat, its east goes up to 2 m and nobody walks there
@@ -870,6 +896,20 @@ class Pages(Tried):
                 newest = opens()
                 self.assertEqual([newest(), newest()], [{"show": "two"}, {"switches": on}])
 
+    def test_a_page_that_nobody_sees_is_told_all_and_counts_for_nothing(self):
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                heard = []
+                for how, pages in (("?unseen", 0), ("", 1)):
+                    line = self.enterContext(contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=60)))
+                    line.request("GET", f"/{secret}/news{how}")
+                    heard.append(line.getresponse())
+                    self.assertEqual(json.loads(next(lines)), {"pages": pages}, how)
+                server.stdin.write(b'{"show": "one-1"}\n')
+                server.stdin.flush()
+                self.assertEqual([json.loads(news.readline()[6:]) for news in heard], [{"show": "one-1"}] * 2)
+
     def test_nothing_too_large_is_kept(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -899,14 +939,16 @@ class Pages(Tried):
                 self.assertEqual(server.wait(120), 0)
                 line.close()
 
+    UNSEEN = staticmethod(lambda code=None, **more: mock.Mock(**{"poll.return_value": code}, **more))  # stands for a browser without a window that runs, or that has ended with a code
+
     def reader(self, url, draws=True, says=None):
         """Acts as an open page: draws what it shall show"""
-        port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+        port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
 
         def read():
             line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
-                line.request("GET", f"/{secret}/news")
+                line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
                 while text := news.readline():
                     if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
@@ -938,7 +980,7 @@ class Pages(Tried):
 
     def test_it_does_not_open_over_a_game(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or mock.Mock())
+        hidden = mock.Mock(side_effect=lambda url, folder, gently: self.reader(url) or self.UNSEEN())
         with mock.patch.object(browser, "in_the_way", lambda: "a game is running"), mock.patch.object(browser, "hidden", hidden):
             shot, said = page.show("a-1")
         self.assertEqual(shot.read_bytes(), b"drawn a-1")
@@ -947,14 +989,67 @@ class Pages(Tried):
 
     def test_an_unseen_browser_that_never_came_is_started_again(self):
         page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
-        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or mock.Mock()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN()
         with mock.patch.object(browser, "hidden", hidden):
             self.assertEqual(page.show("a-1", 3, how="off")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
 
+    def test_the_next_one_starts_once_the_one_before_it_is_gone(self):
+        """That still had their folder for a moment. The next one ended at once for it, and its picture was waited for in vain: three of twenty"""
+        page, did = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        hidden = lambda url, folder, gently: did.append("starts") or self.reader(url) or self.UNSEEN(kill=lambda: did.append("ends"), wait=lambda seconds: did.append("is gone"))
+        with mock.patch.object(browser, "hidden", hidden):
+            for name in ("a-1", "a-2"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual(did, ["starts", "ends", "is gone"] * 2)
+
+    def test_nobody_waits_for_a_browser_that_has_ended(self):
+        page, came, begun = self.browser(opens=lambda url: self.fail("it opened a window")), [], time.time()
+        hidden = lambda url, folder, gently: came.append(url) or (self.reader(url) if len(came) == 2 else None) or self.UNSEEN(21 if len(came) == 1 else None)
+        with mock.patch.object(browser, "hidden", hidden):
+            self.assertEqual(page.show("a-1", 60, how="address")[0].read_bytes(), b"drawn a-1")
+        self.assertEqual(len(came), 2)
+        self.assertLess(time.time() - begun, 40)
+
+    def test_a_page_that_is_closed_meanwhile_is_not_waited_for(self):
+        """It was still open when the picture was asked for, so nobody else drew it"""
+        page, came = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        page.start()
+        line, begun = http.client.HTTPConnection(page.url.split("/")[2], timeout=60), time.time()
+        line.request("GET", f"/{page.url.split('/')[3]}/news")
+        news = line.getresponse()
+        while not page.pages and time.time() < begun + 20:
+            time.sleep(0.02)
+        self.assertEqual(page.pages, 1)
+        threading.Timer(0.5, lambda: (news.close(), line.close())).start()
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
+            self.assertEqual(page.show("a-1", 60)[0].read_bytes(), b"drawn a-1")
+        self.assertEqual((came, page.pages), ([f"{page.url}?unseen"], 0))
+        self.assertLess(time.time() - begun, 40)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows keeps a file that somebody has open")
+    def test_two_browsers_never_have_the_same_folder(self):
+        """Two agents of one user draw at the same moment"""
+        own = self.folder / "hidden"
+        own.mkdir(parents=True)
+        self.assertEqual(browser.free(self.folder), own)
+        with open(own / "lockfile", "wb"):  # so Chrome and Edge do it while they run
+            self.assertEqual(browser.free(self.folder).name, "hidden_2")
+        self.assertEqual(browser.free(self.folder), own)
+
+    def test_a_browser_that_nobody_sees_is_no_open_page(self):
+        """Its line stays for some seconds after it was ended. While that counted as an open page no new browser was started, so each third picture was waited for in vain"""
+        page, came, counted = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
+        hears = page.hears
+        page.hears = lambda what, ready: counted.append(what.get("pages", 0)) or hears(what, ready)
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url) or self.UNSEEN()):
+            for name in ("a-1", "a-2", "a-3"):
+                self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual((came, set(counted), page.is_open), ([f"{page.url}?unseen"] * 3, {0}, False))
+
     def test_it_can_stay_closed(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or mock.Mock()):
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: self.reader(url) or self.UNSEEN()):
             self.assertEqual(page.show("a-1", how="off")[1], "")
         page.close()
         with mock.patch.object(browser, "hidden", lambda *_, **__: None):
@@ -1201,10 +1296,13 @@ class Pages(Tried):
             const floor = {json.dumps(tiles)}.map((one) => [...one, 0]);
             const [{{ eye: [x, y] }}] = eyes(there, floor);
             const candle = [x * 0.4 + 25 * 0.6, y * 0.4 + 45 * 0.6, 0, 0.1, null, 0.4, 1.9]; // right before the best view of the king
-            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle])); }})"""
+            const later = standing([{{ is: ['coming', 'orc', ''], name: 'Orc', at: [25, 45, 0], looks: 90 }}, {{ is: ['creature', 'elf', ''], name: 'Elf', at: [15, 45, 0], looks: 90 }}], [[0.4, 2], [0.4, 1.8]], {json.dumps(tiles)});
+            console.log(JSON.stringify([there.length, eyes(there, floor)[0], eyes([], floor).length > 0, eyes([...there, [24, 49, 0, 0.1, null, 0.3, 1.9], [26, 49, 0, 0.1, null, 0.3, 1.9]], floor)[0], eyes([...there, candle], floor)[0], candle,
+                later.map((one) => one[3] / later[1][3]), later[0][4]])); }})"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual(got.stderr, "")
-        many, best, bare, lit, past, candle = json.loads(got.stdout)
+        many, best, bare, lit, past, candle, worth, looks = json.loads(got.stdout)
+        self.assertEqual((worth, looks), ([0.5, 1], 90))  # who comes later is seen from the front, too, but whoever stands there counts more
         self.assertEqual((many, bare), (5, True))  # not the cook of another room, and no flame. A room without anything has a view, too
         x, y, up = best["eye"]
         self.assertTrue(10 < x < 40 and 40 < y < 70 and up < 3, best)
@@ -1216,6 +1314,21 @@ class Pages(Tried):
         self.assertLess(aside(best["eye"]), 0.01)
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):
+        """There and back, 1.75 meters a second, with a second of rest at each station"""
+        text = (HERE / "page" / "routes.js").read_text("utf-8")
+        own = "".join(re.search(rf"(?ms)^  {name}\([a-z, ]*\) \{{.*?^  \}}\r?\n", text)[0] for name in ("walker", "update"))
+        numbers = re.search(r"(?m)^const \[PACE, WAITS\] = .*?;", text)[0]
+        asks = f"""class Spot {{ constructor(x, y, z) {{ Object.assign(this, {{ x, y, z }}); }} clone() {{ return new Spot(this.x, this.y, this.z); }} distanceTo(other) {{ return Math.hypot(this.x - other.x, this.z - other.z); }}
+                lerp(other, part) {{ this.x += (other.x - this.x) * part; return this; }} }}
+            const [THREE, PALE, spot] = [{{ SphereGeometry: class {{}} }}, '', ([x, y, z]) => new Spot(x, z, -y)]; {numbers}
+            const one = new (class {{ {own} put() {{ const mark = {{ position: {{ set: (x) => {{ mark.x = x; }} }} }}; return mark; }} }})();
+            one.walkers = [one.walker([[[0, 0, 0], [7, 0, 0]], [[7, 0, 0], [10.5, 0, 0]]], '')];
+            console.log(JSON.stringify([0, 0.5, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1].map((step) => {{ one.update(step); return Math.round(one.walkers[0].marks[0].x * 100) / 100; }})));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [0, 0, 3.5, 7, 7, 8.75, 10.5, 10.5, 8.75, 7, 7, 3.5, 0, 0]))
 
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]
@@ -1488,6 +1601,15 @@ class Flags(Tried):
         self.assertEqual(self.read(area="", what="a guard at tag 1")["what"], "a guard at 17.2, 4.1")
         self.assertEqual(self.read(what="tag 1", values={"Facing": "east"})["what"], "hall > RUG at 18, 5")
 
+    def test_a_tag_on_who_is_not_there_yet_is_that_spot(self):
+        """No tool finds somebody who only comes later, but the ground where they will be is there"""
+        troll = {"model": "t", "name": "Troll", "at": [18, 5, 0], "is": ["coming", "nw_troll", ""], "looks": 180, "comes": "Ambush 1, when all before them are dead"}
+        self.kept(self.HALL | {"things": [*self.HALL["things"], troll], "flags": [flag(1, (18.2, 5.1, 1.9), thing=4, words="stronger"), flag(2, (17.5, 5, 0))]})
+        self.assertEqual([self.read(people, area="hall", next_to="tag 1")["next_to"] for people in (False, True)], ["18, 5"] * 2)
+        said, ground = flags.told(flags.found(self.stage)[0])
+        self.assertRegex(said, r'^Tag 1, the user wrote "stronger": .*Troll \(nw_troll\), who isn\'t there yet: Ambush 1, when all before them are dead, 1\.90 m up\. Shown in room \d.* at 18\.0, 5\.0 m\. No tool finds anybody there: change what brings them\.$')
+        self.assertNotIn("Troll", ground)
+
     def test_a_building_goes_by_tiles(self):
         self.assertEqual(self.read(area="hall", things=[{"what": "Hut", "next_to": "tag 5", "turns": 1}])["things"], [{"what": "Hut", "turns": 1, "x": 2, "y": 0}])  # a building stands on whole tiles
 
@@ -1611,11 +1733,11 @@ class Tools(Tried):
     def test_the_first_line_names_the_hak_that_was_written(self):
         self.assertEqual([aurora_mcp.goes_into([step]) for step in (["make_person", {"hak": "Mine.hak"}], ["make_person", {}], ["make_rule", {}], ["new_area", {}], ["make_item", {}])], [["mine"], ["my_things"], ["my_things"], [], []])
         make = lambda what, hak, **_: aurora_mcp.brought_in(hak, {"b.mdl": b"2"}) and "Made the box"
-        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(aurora_mcp, "where_it_is", lambda: "zz.mod"), mock.patch.object(
+        with mock.patch.object(aurora_mcp, "session", None), mock.patch.object(aurora_mcp, "make_thing", make), mock.patch.object(
                 aurora_mcp, "follow_along", lambda _: None), mock.patch.object(hakbox, "write", lambda hak, *_, **__: (self.dir / f"{hak}.hak", True)):
             for number in (1, 2):
                 self.recipes.add(number, "s", "Box", [["make_thing", {"what": "a box", "hak": "zz_own"}]])
-                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz.mod."])
+                self.assertEqual(self.call("make_it", number=number, user_said="yes")[1].splitlines(), ["Written into zz_own.hak.", "Made the box", "It is in zz_own.hak, and no module has it yet: say which one shall have it."])
 
     def test_nothing_is_written_while_it_is_only_tried(self):
         before = {path: path.stat().st_mtime_ns for path in self.dir.rglob("*") if path.is_file()}

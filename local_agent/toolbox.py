@@ -81,6 +81,7 @@ WIDE = 4400        # so many tokens of one group. What is left out is told by na
 LIST = 1200        # so many characters for what all libraries together say about themselves in the list of groups
 RULES = 800        # so many characters of rules from all libraries: they stand in every talk
 PARTS, ALIVE = 4, 2  # so many lines of libraries in one check at the end: more isn't read, and not done
+HANDLESS = "so there is nothing to click"  # so open_module says that the module is open in an editor without windows
 
 
 def for_model(tool, more=False):
@@ -158,7 +159,7 @@ class Toolbox:
         self.all, self.parts, self.alive = with_sheets(self.every.values())  # with what the libraries say about themselves
         sheets = {name: sheet_of(tool) for name, tool in self.every.items()}
         self.whole, self.doing = {name for name, sheet in sheets.items() if sheet.get("whole")}, {name: sheet["doing"] for name, sheet in sheets.items() if sheet.get("doing")}
-        self.names, self.open, self.made = set(self.every), [], {}
+        self.names, self.open, self.made, self.handless = set(self.every), [], {}, False
         self.groups = [name for name, group in self.all.items() if self.names & {*group.tools}]
         self.known = [self.one(name, False) for name in self.every]  # to read a call of one that isn't in front, too
         self.wanted = ""  # the tool that was called last from a closed group: of a large group it comes first
@@ -252,6 +253,11 @@ class Toolbox:
 
     def read(self, name, args, text):
         """So may what a tool answers: a guide, or "Then add_haks([hak])" """
+        if name == "open_module" and self.handless != (HANDLESS in text):  # there the tools for windows would only be refused
+            self.handless = not self.handless
+            self.groups = [group for group, one in self.all.items() if self.names & {*one.tools} and not (self.handless and group == "windows")]
+            self.open = [group for group in self.open if group in self.groups]
+            self.lay_out()
         if name == "guide":
             topic = str(args.get("topic") or args.get("name") or "").strip().lower()
             return self.take_out(*([self.group_of(topic)] if self.group_of(topic) else [group for group in self.groups if topic in self.all[group].guides]))

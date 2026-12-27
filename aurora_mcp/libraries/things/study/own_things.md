@@ -153,7 +153,7 @@ To build in the right size, ask for a model of the game to put beside yours: *"G
 
 | What you see | Why | What helps |
 |---|---|---|
-| *"No shape is known in ..."*, and a long list | There is no such shape. Nothing was made | Take the nearest one from the list, or say what it is put together from |
+| *"No shape is known in ..."*, and a long list | There is no such shape. Nothing was made | Take the nearest one from the list, or say what it is put together from. A lion or an angel is formed from scratch: see [Something that has no ready shape](#something-that-has-no-ready-shape) |
 | *"I did not use these words: ..."* | They mean nothing to the tool | Say them another way: *"0.5 m wide"* instead of *"slender"* |
 | There are two chests now | The second time it got another name, or none | Say the name that it has. Take the other one away |
 | A line that says it changes a thing in another module, too | Both modules use the same hak, and the thing has the same name there | If only this module is meant, give it a new name |

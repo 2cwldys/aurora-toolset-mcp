@@ -105,6 +105,18 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_a_library_without_a_tool_gets_its_words_too(self):
+        """What its maker can make in a longer sentence comes to make_thing, each thing with a line of its own"""
+        lines = lambda words: [f"a {one} lantern" for one in re.findall(r"(\w+) lanterns?", words)]
+        shelf.SHELF["lamps"] = lamps = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[])
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(None, None), shelf.Maker(None, lines, lines=lines)]), mock.patch.object(shelf, "of", lambda fn: lamps if fn is lines else None):
+            hall = {"area": "Hall", "next_to": "", "x": 0, "room": "last"}
+            (library, tool, given, words), = shelf.shared_out([("a red lantern and a blue lantern", hall), ("a green lantern", hall), ("a duck", hall)])[0]
+            self.assertEqual((library.name, tool.do.__name__, given, words), ("lamps", "make_thing", {"what": "a red lantern\na blue lantern\na green lantern", "area": "Hall", "x": 0}, ["a red lantern and a blue lantern", "a green lantern"]))
+            self.assertEqual([shelf.lines_of(words) for words in ("a red lantern and a blue lantern", "a duck")], [["a red lantern", "a blue lantern"], ["a duck"]])
+            lamps.tools.append(tool._replace(takes=None))  # one with a tool says there what it takes
+            self.assertEqual(shelf.shared_out([("a red lantern", hall)])[0], [])
+
     def test_somebody_in_the_words_for_a_place_is_named_with_the_call(self):
         """ "An old miner in the first chamber" were words that no tool knows"""
         with mock.patch.multiple(aurora_mcp, session=SimpleNamespace(), own_files=dict, module_haks=list, are_people=lambda own, haks: lambda words: "miner" in words):

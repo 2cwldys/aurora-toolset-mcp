@@ -557,7 +557,7 @@ def order(shelf):
             pairs[tuple(haks)].append(name)
     out = [f"{haks[0]} wins over {', '.join(haks[1:])}: {', '.join(sorted(names, key=lambda n: (not n.endswith('.2da'), n))[:12])}{f' and {len(names) - 12} more' if len(names) > 12 else ''}"
            for haks, names in sorted(pairs.items(), key=lambda p: -len(p[1]))]
-    tables = sorted({n for names in pairs.values() for n in names if n.endswith(".2da")})
+    tables = sorted({n for names in pairs.values() for n in names if n.endswith(".2da") and loses(shelf, n, double[n])})
     if tables:
         out.append(f"Tables don't add up, so rows are lost. merge_2da(...) for: {', '.join(tables)}")
     if gone := [h for h in shelf.haks if h not in shelf.archives]:
@@ -566,6 +566,14 @@ def order(shelf):
 
 
 # ---- tables of several haks made one ----------------------------------------------------
+def loses(shelf, name, haks):
+    """Whether the first of these haks, which counts, lacks what another one changes in this table. After merge_2da it has all of it"""
+    try:
+        return merged(shelf, name, haks)[0].rows != Table(shelf.archives[haks[0]][shelf.names[haks[0]][name]]).rows
+    except ValueError:  # one of them can't be read: check() tells which
+        return True
+
+
 def merged(shelf, name, haks):
     """The game's table with the changes of all these haks. The first hak wins where two change the same. -> (Table, what to say)"""
     name = table_name(name)

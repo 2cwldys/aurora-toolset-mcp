@@ -43,11 +43,14 @@ What follows is for changing a conversation that is there, and for the rest.
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
 ## Journal
-`choose_menu` "journal editor". Select Root, press the Add icon at the left, and give the category a Name and a Tag. Select the category
-and add entries: a number (ID), the text, and Finish Category on the last. OK closes and keeps. In scripts:
-AddJournalQuestEntry("tag", number, oPC). Check `read_fields` "module.jrl".
+`set_properties("journal > RAT_CELLAR", {"Name": "Rats in the cellar", "XP": 150, "10": "The innkeeper wants the rats gone.", "20 end": "The rats are dead."})`
+makes a quest with its entries, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
+an entry away, `{"Remove": "yes"}` the quest. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.
+A line of a conversation writes an entry with `"quest": "RAT_CELLAR", "quest_entry": 10`, without a script; make the quest first. In scripts:
+AddJournalQuestEntry("RAT_CELLAR", 10, oPC). Check `read_fields` "module.jrl". By hand: `choose_menu` "journal editor".
 
 ## Factions
-`choose_menu` "faction editor" > Add Faction: name, parent (it copies the parent's feelings), OK. Creatures are put in it through
-Properties > Advanced > Faction. In an old module the next save may rewrite many blueprints in today's format: that is
-normal, their factions stay the same. Check `read_fields` "repute.fac".
+`set_properties("faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"})` makes a faction that feels like Hostile, but for the commoners. Later without
+Parent: `{"Merchant": 20}` is how both feel about each other, `{"Wolves > Merchant": 20}` only the wolves. From 0 (hostile, up to 10) to 100 (friendly, from 90),
+or those words. Also Name and Global Effect. Creatures are put in it with `{"Faction": "Wolves"}`. In an old module the next save may rewrite many blueprints
+in today's format: that is normal, their factions stay the same. Check `read_fields` "repute.fac". By hand: `choose_menu` "faction editor", which alone can take one away.

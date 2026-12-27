@@ -228,6 +228,42 @@ def only_color(text):
     return found[0] if found else ""
 
 
+# (runes, gems, what they do) of several and of one: in "blue runes that glows" it is the sword that glows
+BEARERS = ((r"runes|glyphs|sigils|inscriptions|letters|symbols", r"gem(?:stone)?s|jewels|rubies|emeralds|sapphires|topazes|amethysts|diamonds|crystals|orbs", r"glow|shine|burn|gleam|pulse|shimmer|light up|are (?:glowing|shining|burning|lit(?: up)?)"),
+           (r"rune|glyph|sigil|inscription|letter|symbol", r"gem(?:stone)?|jewel|ruby|emerald|sapphire|topaz|amethyst|diamond|crystal|orb", r"glows|shines|burns|gleams|pulses|shimmers|lights up|is (?:glowing|shining|burning|lit(?: up)?)"))
+SOFTLY = r"(?: (?:soft|faint|gentl|dim|bright|eeri|weak|strong|magical|steadi|warm|cold)(?:ly|y|e)?)?"
+WHERE = r"(?: (?:carved|cut|etched|engraved|set|inlaid|written|painted|running|scattered))?(?: (?:all )?(?:over|into|in|onto|on|along|around|across|down|up|at)(?: (?:its|the|his|her|their|an?|both|each))?(?: \w+){1,2}?)?"
+RUNIC = r"\brun(?:e|ic)[- ](?:star|mark|marking|symbol|letter|sign|glyph|shape|carving|engraving|inscription|pattern|script|writing)(s?)\b"
+
+
+@functools.lru_cache(4)
+def said_after(names):
+    """[(pattern, whether that gives light)], with the groups lit, own, noun, where, and the color in one, two or three"""
+    shade = rf"(?:(?:(?:{'|'.join(sorted(colors.SHADES, key=len, reverse=True))}) )?(?:(?:{names})[ -])?(?:{names})|#[0-9a-f]{{6}})"
+    ends, light, out = r"(?: in the (?:dark|night))?(?=$|\s*[,;.]|\s+(?:and|with|but|that|which|on|along|around|over|in)\b)", r"(?:light|glow|shine|shimmer|gleam|fire|flames?|energy|colou?r)", []
+    for runes_, gems, verb in BEARERS:
+        it = rf"(?<![\w-])(?P<lit>(?:glowing|shining|burning) )?(?:(?P<own>{shade}) )?(?P<noun>{runes_}|{gems})"
+        glows = rf"(?:(?: (?:that|which|now))?(?:{SOFTLY} (?:{verb})| (?:shall|should|must) (?:glow|shine|burn))| (?:glowing|shining|burning|gleaming|pulsing|shimmering|lit)){SOFTLY}"
+        out += [(re.compile(rf"{it}(?P<where>{WHERE})(?:{glows}(?: in| with)?(?: an?)?{SOFTLY} (?P<one>{shade})(?: {light})?| with(?: an?)?{SOFTLY} (?P<two>{shade}) {light}| (?:of|in){SOFTLY} (?P<three>{shade}) {light}){ends}"), True),
+                (re.compile(rf"{it}(?P<where>{WHERE}){glows}{ends}"), True),
+                (re.compile(rf"(?<![\w-])(?P<lit>(?:glowing|shining|burning) )?(?P<own>)(?P<noun>{runes_})(?P<where>) in (?P<one>{shade}){ends}"), False)]  # but "a ruby in gold" is set in gold
+    return out
+
+
+def in_order(text):
+    """What is said about runes and gems after them goes before them, where every maker reads it: "runes that glow blue", "runes carved into its head with a blue glow", "blue runes that glow" -> "glowing blue runes".
+    Only for a part of something, since "an orb that glows" is about all of it. Two colors, "silver runes that glow blue", stay as they are"""
+    text = re.sub(RUNIC, r"rune\1", text)
+    for pattern, lit in said_after("|".join(sorted({*colors.NAMED, *colors.ISH, *known().colors}, key=len, reverse=True))):
+        def first(m, lit=lit):
+            own, color = m["own"], next(filter(None, map(m.groupdict().get, ("one", "two", "three"))), None)
+            if own and color and own != color or not re.search(r"^(?:its|the)?\s*$|,|\b(?:with|has|have|having|bear(?:s|ing)?|cover(?:s|ed)|carved|set|and|by|in|of|whose|its)\b", text[:m.start()]):
+                return m[0]
+            return " ".join(filter(None, ("glowing" if lit or m["lit"] else "", color or own, m["noun"]))) + m["where"]
+        text = pattern.sub(first, text)
+    return text
+
+
 def marks_in(text):
     """[(start, end, pattern)] of the patterns that a text names"""
     out = []

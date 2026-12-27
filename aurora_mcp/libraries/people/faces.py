@@ -161,12 +161,14 @@ def voices(race, female, roles, haks=()):
     cell = lambda row, name: str(row[table.column(name)] or "")
     race, found, marks = race.replace("half-elf", "elf"), {}, {}
     for n, row in enumerate(table.rows):
-        if cell(row, "TYPE") != "3" or cell(row, "GENDER") != str(int(bool(female))) or not cell(row, "STRREF").isdigit():
+        if cell(row, "TYPE") != "3" or not cell(row, "STRREF").isdigit():
             continue
         text = text_of(int(cell(row, "STRREF")))
         words = [w.strip() for w in re.split(r"[,\s]+", text.lower())]
         if "," not in text or words[0] not in ("human", "elf", "dwarf", "gnome", "halfling", "half-orc", "child"):
             continue  # one of the persons of its story
+        if bool(female) != next((word == "female" for word in words if word in ("female", "male")), cell(row, "GENDER") == "1"):  # "Halfling, Female, Typical" has the number of the men in the game's own table
+            continue
         found[n], marks[n] = text, (9.0 if words[0] == race else 0.0 if words[0] == "human" else -6.0) - (8.0 if re.search(SHY, text, re.I) and not {"beggar", "drunk", "child"} & set(roles) else 0.0)
         for place, role in enumerate(roles):
             fits = SPEAKS.get(role, "").split()

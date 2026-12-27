@@ -1,0 +1,152 @@
+// The module as a tree: areas with all that stands in them, blueprints, conversations, scripts, quests and factions. Rows are only made for what is open, for a large module has thousands
+import { $, KINDS, element, sign } from './small.js';
+
+const ORDER = ['creature', 'placeable', 'door', 'waypoint', 'store', 'merchant', 'trigger', 'encounter', 'sound', 'item'];
+const MOST = 300; // rows that a search shows
+
+const group = (key, title, icon, below, more = {}) => ({ key, title, icon, below, many: below.length, ...more });
+
+/** The answer of aurora://module as nodes: {key, title, icon, below, many} */
+export function nodes(module) {
+  const areas = module.areas.map((area) => {
+    const those = Object.groupBy(area.things, ([kind]) => kind);
+    return group(`area:${area.code}`, area.title, 'area', ORDER.filter((kind) => those[kind]).map((kind) => group(`in:${area.code}/${kind}`, KINDS[kind][1], kind,
+      those[kind].map(([, n, name, tag, code]) => ({ key: `thing:${area.code}/${kind}/${n}`, title: name || tag || code, tag, code, icon: kind, where: area.title })), { kinds: true })), { many: area.things.length, said: area.code });
+  });
+  const blueprints = ORDER.filter((kind) => module.blueprints[kind]).map((kind) => group(`prints:${kind}`, KINDS[kind][1], kind,
+    module.blueprints[kind].map(([file, title, tag]) => ({ key: `blueprint:${file}`, title, tag, code: file, icon: kind, where: 'Blueprints' })), { kinds: true }));
+  const rows = (kind, those) => those.map(([code, title, said]) => ({ key: `${kind}:${code}`, title, said, code, icon: kind, where: { talk: 'Conversations', script: 'Scripts', quest: 'Journal' }[kind] }));
+  return [
+    { key: 'module', title: module.title || module.name, icon: 'module' },
+    group('areas', 'Areas', '', areas, { head: true }),
+    group('prints', 'Blueprints', '', blueprints, { head: true, many: Object.values(module.blueprints).flat().length }),
+    group('talks', 'Conversations', '', rows('talk', module.talks), { head: true }),
+    group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true }),
+    group('quests', 'Journal', '', rows('quest', module.quests), { head: true }),
+    group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true }),
+  ].filter((one) => one.key === 'module' || one.many);
+}
+
+export class Tree {
+  /** chosen(key): a row was clicked */
+  constructor(place, chosen) {
+    Object.assign(this, { place, chosen, all: [], open: new Set(['areas']), key: '', words: '' });
+    place.addEventListener('click', (event) => this.clicked(event.target.closest('.row')));
+    place.addEventListener('keydown', (event) => this.typed(event));
+  }
+
+  show(module) {
+    this.all = nodes(module);
+    this.draw();
+  }
+
+  /** The way from the top to a node with this key, itself included */
+  way(key, those = this.all) {
+    for (const one of those) {
+      if (one.key === key) return [one];
+      const rest = one.below && this.way(key, one.below);
+      if (rest?.length) return [one, ...rest];
+    }
+    return [];
+  }
+
+  choose(key) {
+    this.key = key;
+    this.at = ''; // the arrows go on from here
+    if (!this.words) for (const one of this.way(key).slice(0, -1)) this.open.add(one.key);
+    this.draw();
+    const row = this.place.querySelector('[aria-selected=true]');
+    const [at, of] = [row, this.place].map((one) => one?.getBoundingClientRect());
+    if (row && (at.top < of.top || at.bottom > of.bottom)) row.scrollIntoView({ block: 'center' }); // with what stands around it. A row that is there already stays under the pointer
+  }
+
+  search(words) {
+    this.words = words.trim().toLowerCase();
+    if (this.words) this.draw(); else this.choose(this.key); // what was chosen in the search is found in the tree, too
+  }
+
+  rows() {
+    const out = [];
+    const flat = (those, deep) => {
+      for (const one of those) {
+        out.push([one, deep]);
+        if (one.below && this.open.has(one.key)) flat(one.below, deep + (one.head ? 0 : 1));
+      }
+    };
+    if (!this.words) { flat(this.all, 0); return out; }
+    const parts = this.words.split(/\s+/);
+    const look = (those) => {
+      for (const one of those) {
+        if (out.length >= MOST) return;
+        if (!one.head && !one.kinds) {
+          const its = [one.title, one.tag, one.code, one.said, one.where].filter(Boolean).join(' ').toLowerCase();
+          if (parts.every((part) => its.includes(part))) out.push([one, 0]);
+        }
+        if (one.below) look(one.below);
+      }
+    };
+    look(this.all);
+    return out;
+  }
+
+  draw() {
+    const rows = this.rows();
+    this.shown = rows.map(([one]) => one);
+    this.place.replaceChildren(...rows.map(([one, deep]) => {
+      const row = element('div', undefined, { className: `row${one.head ? ' head' : ''}${one.key === (this.at || this.key) ? ' at' : ''}` });
+      row.dataset.key = one.key;
+      row.id = `row:${one.key}`;
+      row.setAttribute('role', 'treeitem');
+      row.setAttribute('aria-selected', one.key === this.key);
+      row.style.setProperty('--deep-in', deep);
+      if (one.below && !this.words) { row.setAttribute('aria-expanded', this.open.has(one.key)); row.append(sign('fold', 'fold')); }
+      else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
+      if (one.icon) row.append(sign(one.icon));
+      row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
+      const more = this.words ? one.where : one.below ? one.many : '';
+      if (more) row.append(element('i', more));
+      return row;
+    }));
+    this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);
+    if (!rows.length) this.place.append(element('p', 'Nothing in this module is called so.', { className: 'none' }));
+  }
+
+  clicked(row) {
+    const one = row && this.shown.find(({ key }) => key === row.dataset.key);
+    if (!one) return;
+    const only = one.head || one.kinds; // a heading only opens and shuts
+    if (one.below && !this.words && (only || this.key === one.key || !this.open.has(one.key))) this.fold(one, only || this.key === one.key ? !this.open.has(one.key) : true);
+    if (!only) this.chosen(one.key);
+  }
+
+  fold(one, open) {
+    if (open) this.open.add(one.key); else this.open.delete(one.key);
+    this.draw();
+  }
+
+  typed(event) {
+    const at = this.shown?.findIndex(({ key }) => key === (this.at || this.key)) ?? -1;
+    const one = this.shown?.[at];
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 12, PageUp: -12 }[event.key];
+    if (step) {
+      const next = this.shown[Math.max(0, Math.min(this.shown.length - 1, at + step))];
+      if (next) this.mark(next);
+    } else if (event.key === 'ArrowRight' && one?.below) this.fold(one, true);
+    else if (event.key === 'ArrowLeft' && one?.below) this.fold(one, false);
+    else if ((event.key === 'Enter' || event.key === ' ') && one) this.clicked(this.place.querySelector(`[data-key="${CSS.escape(one.key)}"]`));
+    else return;
+    event.preventDefault();
+    if (this.at) this.mark(this.shown.find(({ key }) => key === this.at));
+  }
+
+  /** Where the keys are, before Enter chooses it */
+  mark(one) {
+    if (!one) return;
+    this.at = one.key;
+    this.place.setAttribute('aria-activedescendant', `row:${one.key}`);
+    for (const row of this.place.children) row.classList.toggle('at', row.dataset.key === one.key);
+    this.place.querySelector(`[data-key="${CSS.escape(one.key)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+export const field = () => $('search');

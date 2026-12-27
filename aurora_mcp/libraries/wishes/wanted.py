@@ -2,7 +2,7 @@
 the names in the palettes, the module's own ones too. It reads the saved files, and changes nothing."""
 import math
 import re
-import footprint, furniture, jobs, palette, people, shelf
+import demands, footprint, furniture, jobs, palette, people, shelf
 from creatures import called
 from module_check import load_gff
 
@@ -13,6 +13,7 @@ SEATS = {"chair": 0, "stool": 0, "armchair": 0, "throne": 0, "bench": 0.8, "pew"
 FEW, MOST = 8, 24  # people of a place that shall be full. More of them in one area make the game slow
 OTHERS = r"people|folk|villagers?|towns(?:folk|people|m[ae]n)|locals?|citizens?|guests?|patrons?|customers?|visitors?|servants?|crowds?|onlookers?|\w+keepers?"  # a cook is a servant, too
 HOMES = r"['’]s?\s+(?:[\w-]+ )?(?:cottage|house|hut|cave|camp|shop|lair|den|home|cabin|workshop|smithy|tower|hideout|hall|farm|tent|room|inn|tavern|mill)\b"  # a witch's hut has a witch
+DOES = re.compile(r"\b(?:who|which|that|he|she|it|they)\s+(?:(?:\w+ly|just|only|always|often|still|also|never)\s+)?$", re.I)  # then a verb follows
 SOME_OF = r"(?:full|groups?|pairs?|crowds?|couple|dozen|lots?|plenty|number|bands?|gangs?|bunch|kinds?|sorts?|filled) of (?:the |a |an )?$"
 
 
@@ -38,7 +39,13 @@ def spots(wish, creatures=(), placeables=(), haks=()):
     low, found, taken, kinds = text.lower(), [], [], []
     def take(start, end, what, role=""):
         before, after = text[:start], text[end:]
-        if any(start < b and end > a for a, b in taken) or re.match(r"['’]|-\w", after) and not (what == "somebody" and re.match(HOMES, after)):  # the king's throne is no king
+        if any(start < b and end > a for a, b in taken):  # more words for what was heard: in a "skeleton guard" whom the palette knows, the skeleton is no thing of its own
+            taken.append((start, end))
+            kinds.append(what)
+            return
+        if re.match(r"['’]|-\w", after) and not (what == "somebody" and re.match(HOMES, after)):  # the king's throne is no king
+            return
+        if what == "thing" and DOES.search(before) and (low[start:end].endswith("s") or not before.rstrip().lower().endswith("that")):  # "who stands at the gate" needs no stand, and "that chest" is one
             return
         taken.append((start, end))
         kinds.append(what)
@@ -137,6 +144,7 @@ def told(wish, area, work):
     """For jobs.LACKS: the lines about them, each with the call that brings them"""
     files = work.drv.check.files()
     lacks = missing(wish, files[f"{area}.git"], files, tuple(work.haks()), [one["name"].lower() for one in work.standing(area)]) if f"{area}.git" in files else []
+    lacks = [one for one in lacks if one[1] == "somebody" or not demands.meant(one[0], files, (area,))]  # another library knows it: a guard's post is a waypoint
     lacks = [one for one in lacks if one[1] == "somebody" or work.land(area).set.interior or not any(alike(work.land(area), one[0]) for alike in jobs.ALIKE)]  # a building is told of by who knows them
     folk, things = ([one for one in lacks if one[1] == kind] for kind in ("somebody", "thing"))
     many = lambda rows: ", ".join(f"{what} ({have} of {wanted})" if have else what for what, _, have, wanted in rows[:6])

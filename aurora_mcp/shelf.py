@@ -225,7 +225,7 @@ class Thing(NamedTuple):
     told: str      # what to say
     picture: object = None  # several in one: the first has it
     many: int = 1
-    kind: str = "item"  # or "placeable"
+    kind: str = "item"  # or "placeable", or "waypoint"
     room: float = 0.5   # m from its middle that it needs where it is placed
     film: object = None  # a picture of how it moves
     hint: str = ""      # how to change it, for the end of the answer
@@ -298,6 +298,8 @@ class Maker(NamedTuple):
     # the toolset itself can do it. Without this one, claims is asked
     asked: Callable | None = None  # asked({setting: value} for an item, what is changed or "") -> (those of them that only a new look can give, the sentence for made) or None
     behind: Callable | None = None  # behind(name or "", sentence) -> what it goes by besides these words, such as the steps of a sculpture, or None. When that is another, the same words change what is shown
+    lines: Callable | None = None  # lines(words) -> each thing of it in these words as a line for make_thing, or []: "a note on the map in the hall that says 'Hall', and one in the cellar that says 'Wine'" are two.
+    # A library that has it and no tool also gets its words out of the calls of others, as with Tool.takes
 
 
 class Net(NamedTuple):
@@ -438,12 +440,32 @@ class Where(dict):
     beside = ""  # what else they say about the mood of the place, which the engine does: "dim light" beside a sky of its own
 
 
+def lines_of(words):
+    """A sentence for make_thing as the library whose work it is would say it, one line for each thing, or these words"""
+    return next((own for maker in MAKERS if maker.lines and (own := maker.lines(words))), [words])
+
+
+def make_thing(**given):
+    """The engine's tool, for a library that has none of its own"""
+    return bench.then("make_thing", **given)
+
+
+def makes(library):
+    """[Tool]: make_thing as if it was the tool of a library that has none and knows its things in the words for others, see Maker.lines"""
+    def tool(maker):
+        def takes(pieces, where):
+            lines = [line for piece in pieces for line in maker.lines(piece)]
+            return {"what": "\n".join(lines), **{key: where[key] for key in ("area", "x", "y", "next_to") if where.get(key) not in (None, "")}} if lines else None
+        return Tool(make_thing, (), False, False, True, "", (), takes=takes)
+    return [tool(maker) for maker in MAKERS if maker.lines and not library.tools and of(maker.made) is library]
+
+
 def shared_out(pieces):
     """Words that the engine could not use go to the library that claims them. pieces: [(words, where)] -> ([(library, its tool, what it is called with, [the words])], [(words, the calls that would do it)]).
     If two claim the same words, none of them guesses. Words that nobody claims come with the call of a library that knows such words, or with none"""
     mine, open_ = {}, []
     for piece, where in ((piece, where if isinstance(where, Where) else Where(where)) for piece, where in pieces):
-        some = [(library, tool, given) for library in SHELF.values() for tool in library.tools if (given := claimed(tool, piece, where))]
+        some = [(library, tool, given) for library in SHELF.values() for tool in (*library.tools, *makes(library)) if (given := claimed(tool, piece, where))]
         if len(some) == 1:
             library, tool, given = some[0]
             mine.setdefault((library.name, tool.do.__name__, str({key: where.get(key) for key in ("area", "x", "y", "next_to") if key in given}), len(mine) if where.alone else -1), (library, tool, where, []))[3].append(piece)
@@ -500,7 +522,7 @@ def strongest():
 # In which tools a library works that hangs something there, for who()
 WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
           "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
-          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
+          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.TALKS": "write_conversation", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
           "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
 
 

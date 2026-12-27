@@ -706,7 +706,7 @@ class Tools(pages.Tried):
             page.cameras += 1
             return mock.Mock(poll=lambda: None)
         away = phone.Phone(page, types.SimpleNamespace())
-        with mock.patch.object(browser, "hidden", hidden), mock.patch.object(phone, "tied", lambda process: None), mock.patch.object(turns, "cap", lambda process, percent: caps.append(percent)):
+        with mock.patch.object(browser, "hidden", hidden), mock.patch.object(turns, "cap", lambda process, percent: caps.append(percent)):
             self.assertEqual([away.start(small=True), away.start(small=True)], ["", ""])
             self.assertEqual((urls, caps), (["here/?camera&small"], [turns.limits(turns.SMALL).percent]))
             self.assertEqual(away.start(), "")  # for the phone somebody waits

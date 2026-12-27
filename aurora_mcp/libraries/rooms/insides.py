@@ -28,7 +28,7 @@ BEHIND = (
     (r"beholder\w*", [("tib01", 14, 14, "a big chamber, two pit rooms, three pillar rooms", "cave, dark, red glow"),
                                           ("tib01", 12, 12, "five chambers", "cave, dark, red glow")]),
     (r"illithid\w*|mind ?flayer\w*", [("tii01", 9, 9, "five chambers, two cells", "magic, dark, purple light")]),
-    (r"drow\w*", [("tid01", 8, 8, "a drow house with four rooms, a bedroom", "drow, dark, purple light")]),
+    (r"drows?", [("tid01", 8, 8, "a drow house with four rooms, a bedroom", "drow, dark, purple light")]),
     (r"lizard\w*", [("dag01", 2, 2, f"= Small Hut, {what} (Door Cardinal)", "house, dim fire light") for what in ("Filled", "Empty")]),
     (r"dungeon\w*", [("tde01", 12, 10, "a dungeon with six chambers, stairs down", "dungeon, dark, torch light")]),
     (r"ships?|boats?|galleon", [("tni01", 1, 2, "= Ship Cabin 1x2", "house, candle light")]),
@@ -61,7 +61,7 @@ BEHIND = (
     (r"tents?|camps?|caravan wagon|wagons?|pavilion", [("tin01", 2, 2, "= Tent 2x2", "house, candle light")]),
     (r"turf ?house|goblin hut|halfling\w*|hobbit\w*", [("tdr01", 2, 2, "= Turfhouse Interior 2x2", "house, candle light")]),
     (r"adobe\w*|minaret|desert\w*", [("tdr01", 2, 2, f"= Desert Interior {n} 2x2", "house, warm light") for n in (1, 2, 3)]),
-    (r"slum\w*|shacks?|huts?|hovel", [("tin01", 2, 2, f"= Slum Home {n} 2x2", "house, dim candle light") for n in (1, 2)]),
+    (r"slums?|shacks?|huts?|hovel", [("tin01", 2, 2, f"= Slum Home {n} 2x2", "house, dim candle light") for n in (1, 2)]),
     (r"shops?|stores?|markets?|merchant house|trader\w*", [("tin01", 5, 4, "a shop, a workshop, a bedroom, a storage room", "shop, warm light")]),
     (r"duergar\w*|svirfneblin\w*|dwar\w*|gnom\w*", [("tic01", 7, 7, "a stone room, a library, two bedrooms, a storage room", "castle, dim fire light")]),
     (r"towers?|lighthouse", [("tic01", 5, 5, "barracks, a storage room, a bedroom, stairs up", "castle, torch light")]),
@@ -73,7 +73,7 @@ ALONE = ((r"ships?|galleons?|frigates?", ("tni01", 6, 5, "a captain's cabin, two
          (r"prisons?|jails?|gaols?", ("tic01", 8, 8, "a guard room, five cells, a torture chamber, a storage room", "dungeon, dark, torch light")))
 ONWARD = re.compile(r"\b(stairs?|stairway|ramps?|ladders?|trap ?doors?|elevation door)\b", re.I)  # they lead to another level of the same place
 # the door in the building's wall, if the doorway takes any. Of houses it is the usual one
-DOORS = ((r"mausoleum\w*|crypts?|tombs?|graves?|barrows?|dungeon\w*|caves?|caverns?|mines?", "nw_door_stone"), (r"slum\w*|shacks?|huts?|hovel|barns?|stables?", "nw_door_weak"), (r"drow\w*|illithid\w*", "nw_door_jeweled"),
+DOORS = ((r"mausoleum\w*|crypts?|tombs?|graves?|barrows?|dungeon\w*|caves?|caverns?|mines?", "nw_door_stone"), (r"slums?|shacks?|huts?|hovel|barns?|stables?", "nw_door_weak"), (r"drows?|illithid\w*", "nw_door_jeweled"),
          (r"castle\w*|keeps?|fort\w*|towers?|barracks|garrison", "nw_door_strong"), (r"temples?|church|cathedral|palace|manor|guild\w*", "nw_door_fancy"), (r"sewers?|drains?", "nw_door_grate"))
 MAIN = {"temple good 4x4": (37.3, 20.0), "barracks 2x3": (27.5, 10.0)}  # the front door of those with several, in meters from the corner in the southwest. Of the others the one at the edge
 

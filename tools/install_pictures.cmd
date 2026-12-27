@@ -11,7 +11,7 @@ REM You don't have to run this: turn on Image help on the preview page, and your
 REM Nothing is installed into Windows: it all goes into tools\pictures. Your words and your pictures never leave this computer.
 setlocal
 cd /d "%~dp0.."
-if not exist runtime\python.exe call setup.cmd --quiet || (pause & exit /b 1)
+if not exist runtime\python.exe call "%~dp0..\setup.cmd" --quiet || (pause & exit /b 1)
 runtime\python.exe tools\extras.py pictures %*
 set "RESULT=%errorlevel%"
 echo %* | findstr /i /c:"--yes" >nul || pause

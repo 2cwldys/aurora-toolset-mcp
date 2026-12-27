@@ -1,0 +1,260 @@
+"""Tests of a weapon and a shield after a picture: the outline of the model is that of the picture, sizes are changed on the picture itself, and a colored ground is taken away again. The pictures are drawn here
+with a few strokes, so neither the painter nor the game is needed"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat  # noqa: E402
+
+import shelf  # noqa: E402
+
+shelf.load()
+import backdrop  # noqa: E402
+import carved  # noqa: E402
+import glb  # noqa: E402
+import reshaped  # noqa: E402
+
+GRAY, STEEL, IRON, WOOD, GOLD, CYAN = "#cfd1d6", "#9aa0ac", "#4a4e58", "#6b4423", "#c89a3c", "#20c8ff"
+SIZE = 1216, 832
+# How wide a painted war hammer is, from its head to the end of its handle, in thousandths of its length
+PAINTED = (7, 59, 94, 128, 163, 199, 233, 266, 306, 336, 361, 387, 409, 410, 412, 412, 414, 414, 412, 412, 412, 410, 384, 336, 288, 242, 114, 114, 114, 114, 110, 110, 107, 98, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 91, 110, 112, 114,
+           103, 98, 98, 94, 112, 114, 110, 101, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 101, 110, 110, 110, 112, 112, 112, 110, 101, 80, 64, 21)
+
+
+def drawn(kind, ground=GRAY, size=SIZE, shadow=False):
+    """A weapon that lies flat with its head at the left, or a shield that stands"""
+    page = Image.new("RGB", size, ground)
+    pen = ImageDraw.Draw(page)
+    if kind == "hammer":
+        pen.rectangle((400, 390, 1130, 450), fill=WOOD)
+        pen.rectangle((1080, 380, 1150, 460), fill=IRON)
+        pen.polygon([(90, 420), (200, 220), (330, 220), (420, 370), (420, 470), (330, 620), (200, 620)], fill=IRON)
+        pen.polygon([(180, 400), (230, 380), (290, 400), (290, 440), (230, 460), (180, 440)], fill=CYAN)
+    elif kind == "sword":
+        pen.polygon([(60, 420), (140, 385), (800, 385), (800, 455), (140, 455)], fill=STEEL)
+        pen.rectangle((800, 250, 840, 590), fill=GOLD)
+        pen.rectangle((840, 395, 1080, 445), fill=WOOD)
+        pen.ellipse((1060, 375, 1150, 465), fill=GOLD)
+    elif kind == "axe":
+        pen.rectangle((90, 395, 1140, 445), fill=WOOD)
+        pen.polygon([(150, 440), (330, 440), (400, 660), (260, 700), (110, 660)], fill=STEEL)
+    elif kind == "mace":
+        pen.rectangle((330, 395, 1140, 445), fill=WOOD)
+        pen.ellipse((90, 290, 350, 550), fill=IRON)
+    elif kind == "shield":
+        if shadow:
+            under = Image.new("L", size)
+            ImageDraw.Draw(under).ellipse((230, 720, 1130, 800), fill=95)
+            page.paste("#5a5a60", mask=under.filter(ImageFilter.GaussianBlur(22)))
+            pen = ImageDraw.Draw(page)
+        pen.polygon([(360, 90), (608, 60), (856, 90), (840, 480), (608, 770), (376, 480)], fill=IRON)
+        pen.polygon([(390, 118), (608, 92), (826, 118), (812, 470), (608, 730), (404, 470)], fill="#1f4fae")
+        pen.ellipse((520, 300, 700, 480), fill=GOLD)
+    return page
+
+
+def painted():
+    """The outline of that hammer"""
+    page, step = Image.new("RGB", SIZE, GRAY), 1040 / (len(PAINTED) - 1)
+    upper = [(90 + n * step, 420 - 0.52 * wide) for n, wide in enumerate(PAINTED)]
+    ImageDraw.Draw(page).polygon([*upper, *((x, 840 - y) for x, y in reversed(upper))], fill=IRON)
+    return page
+
+
+KIND = {"hammer": "hammer", "sword": "blade", "axe": "axe", "mace": "mace", "shield": "shield"}
+
+
+def cut(mask):
+    """A mask cut to what is in it, always as large"""
+    white = mask.point(lambda v: 255 * (v > 127))
+    return white.crop(white.getbbox()).resize((200, 400), Image.Resampling.BOX).point(lambda v: 255 * (v > 127))
+
+
+def same(one, other):
+    """How much of two outlines is the same, 0 to 1"""
+    both, any_ = ImageChops.darker(one, other).histogram()[255], ImageChops.lighter(one, other).histogram()[255]
+    return both / any_
+
+
+def held(kind, picture):
+    """The mask of what is on the picture, upright as the hand holds it"""
+    mask = carved.cut_out(picture, kind == "shield")
+    middle = carved.upright(picture, mask, KIND[kind])
+    return carved.mirrored(*middle, middle[1].width / 2 if kind == "shield" else carved.shaft_of(middle[1])[0], KIND[kind])[1]
+
+
+def wide(mask, rows):
+    """How wide it is in the usual one of these rows, as shares of its height"""
+    box, each = mask.getbbox(), carved.across(mask)
+    some = sorted(each[box[1] + round(share * (box[3] - box[1]) / 100)] for share in rows)
+    return some[len(some) // 2] / (box[3] - box[1])
+
+
+class Carved(unittest.TestCase):
+    """A model that is built from the picture itself. A hammer that was only like the picture had nothing of it: neither its head nor its runes"""
+
+    def test_the_outline_of_the_model_is_that_of_the_picture(self):
+        for kind in KIND:
+            with self.subTest(kind):
+                picture = drawn(kind)
+                parts = carved.carve(picture, KIND[kind], -0.3, 0.7)
+                low, high = glb.box(parts)
+                self.assertAlmostEqual(low[2], -0.3, delta=0.01)
+                self.assertAlmostEqual(high[2], 0.7, delta=0.01)
+                mask = held(kind, picture)
+                box = mask.getbbox()
+                self.assertAlmostEqual((high[0] - low[0]) / (high[2] - low[2]), (box[2] - box[0]) / (box[3] - box[1]), delta=0.03)
+                seen = glb.draw(parts, (400, 400), glb.angle(0, 0)).getchannel("A")
+                self.assertGreater(same(cut(seen), cut(mask)), 0.93)
+
+    def test_it_is_solid_and_seen_from_its_outside(self):
+        """Wound the other way round one looked through the front into the inside, and a shield showed its back"""
+        for kind in KIND:
+            part, much = carved.carve(drawn(kind), KIND[kind], 0, 1)[0], 0.0
+            for a, b, c in ([part.spots[n] for n in face] for face in part.faces):
+                much += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
+            self.assertGreater(much, 0, kind)
+            self.assertLess(len(part.faces), 1500, kind)
+
+    def test_its_front_has_the_paint_of_the_picture(self):
+        picture = drawn("shield")
+        front = glb.draw(carved.carve(picture, "shield", 0, 1), (300, 400), glb.angle(0, 0)).convert("RGB")
+        gold, blue = front.getpixel((150, 175)), front.getpixel((150, 90))
+        self.assertGreater(gold[0], gold[2] + 60)  # its boss
+        self.assertGreater(blue[2], blue[0] + 60)
+
+    def test_a_painted_shadow_is_no_part_of_a_shield(self):
+        """It hung under the shield as a rough gray lump"""
+        self.assertGreater(same(cut(held("shield", drawn("shield", shadow=True))), cut(held("shield", drawn("shield")))), 0.97)
+
+    def test_light_steel_is_not_taken_for_the_ground(self):
+        page = drawn("sword", ground="#c6c8cc")
+        ImageDraw.Draw(page).rectangle((300, 400, 600, 440), fill="#c9cbcf")  # a fuller as light as the ground
+        mask = held("sword", page)
+        self.assertGreater(same(cut(mask), cut(held("sword", drawn("sword")))), 0.97)
+
+    def test_the_shaft_begins_under_the_head_and_not_in_its_slope(self):
+        """Seen from the side a brim lay under the hammer's head: the round shaft began where the head was still as wide as itself"""
+        parts = carved.carve(painted(), "hammer", 0, 1)
+        deep = lambda low, high: max(abs(p[1]) for p in parts[0].spots if low <= p[2] <= high)
+        self.assertLess(deep(0, 0.715), 0.07)  # the handle, and where it meets the head
+        self.assertGreater(deep(0.75, 0.95), 0.09)
+
+    def test_what_shines_on_it_becomes_a_light_of_its_own(self):
+        parts = carved.carve(drawn("hammer"), "hammer", 0, 1, (32, 200, 255))
+        self.assertEqual([part.name for part in parts], ["carved", "light"])
+        self.assertTrue(parts[1].material.shines)
+        self.assertGreater(min(p[2] for p in parts[1].spots), 0.6)  # the runes are on the head
+        self.assertEqual(len(carved.carve(drawn("hammer"), "hammer", 0, 1, (255, 30, 20))), 1)  # nothing is red there
+        self.assertEqual(len(carved.carve(drawn("hammer"), "hammer", 0, 1)), 1)
+
+    def test_a_single_edge_points_where_the_game_has_it(self):
+        for picture in (drawn("axe"), drawn("axe").transpose(Image.Transpose.FLIP_TOP_BOTTOM), drawn("axe").transpose(Image.Transpose.ROTATE_180)):
+            low, high = glb.box(carved.carve(picture, "axe", 0, 1))
+            self.assertGreater(-low[0], 2 * high[0])
+
+
+class Ground(unittest.TestCase):
+    """The colored ground behind a painted weapon"""
+
+    def test_it_is_a_color_that_the_thing_has_not(self):
+        for words, name in (("a dwarven war hammer with glowing blue runes", "green"), ("an emerald dagger", "magenta"), ("a green crystal staff with red gems", "blue"), ("a shield with leaves, roses and a blue bird", None)):
+            self.assertEqual((one := backdrop.ground_for(words)) and one.name, name, words)
+
+    def test_it_is_gone_and_nothing_of_it_is_left(self):
+        for ground in backdrop.GROUNDS:
+            with self.subTest(ground.name):
+                picture = drawn("sword", ground=ground.color).filter(ImageFilter.GaussianBlur(1))
+                out = backdrop.cleared(picture, ground)
+                self.assertEqual((out.mode, out.size, out.getpixel((10, 10))), ("RGBA", SIZE, (*backdrop.LIGHT, 0)))
+                self.assertGreater(same(cut(carved.cut_out(out)), cut(carved.cut_out(drawn("sword")))), 0.97)
+                red, green, blue, alpha = out.split()
+                strong, weak = ([band for n, band in enumerate((red, green, blue)) if (ground.color[n] > 128) == is_strong] for is_strong in (True, False))
+                left = ImageChops.subtract(strong[0] if len(strong) == 1 else ImageChops.darker(*strong), weak[0] if len(weak) == 1 else ImageChops.lighter(*weak))
+                there = alpha.point(lambda v: 255 * (v > 60))
+                self.assertLess(ImageStat.Stat(left, there).extrema[0][1], 40)
+
+    def test_one_looks_through_a_hole(self):
+        page = drawn("axe", ground=backdrop.GROUNDS[0].color)
+        ImageDraw.Draw(page).ellipse((220, 500, 290, 570), fill=backdrop.GROUNDS[0].color)
+        self.assertEqual(backdrop.cleared(page, backdrop.GROUNDS[0]).getpixel((255, 535))[3], 0)
+
+    def test_another_ground_is_left_alone(self):
+        for picture in (drawn("sword"), drawn("sword", ground=backdrop.GROUNDS[1].color)):
+            self.assertIsNone(backdrop.cleared(picture, backdrop.GROUNDS[0]))
+
+    def test_the_painter_gets_a_plain_ground_again(self):
+        ground = backdrop.GROUNDS[0]
+        again = backdrop.before(backdrop.cleared(drawn("axe", ground=ground.color), ground), ground.color)
+        self.assertEqual((again.mode, again.getpixel((10, 10))), ("RGB", ground.color))
+
+
+class Sizes(unittest.TestCase):
+    """Bigger, longer, thicker: a painter keeps every outline that it sees, so this is done to the picture itself"""
+
+    def test_what_the_words_say(self):
+        for said, sizes, rest in (("bigger head, runes in red", [("head", "both", 1.35)], "runes in red"), ("make the head much bigger and the handle longer", [("head", "both", 1.7), ("shaft", "long", 1.35)], ""),
+                                  ("a longer and thinner handle", [("shaft", "long", 1.35), ("shaft", "thick", 1 / 1.35)], ""), ("the head is too small", [("head", "both", 1.35)], ""), ("the shaft isn't long enough", [("shaft", "long", 1.35)], ""), ("not so long a grip", [("grip", "long", 1 / 1.35)], ""),
+                                  ("the blade is too long", [("blade", "long", 1 / 1.35)], ""), ("make the head twice the size", [("head", "both", 2.0)], ""), ("head 20% bigger", [("head", "both", 1.2)], ""), ("half as long a handle", [("shaft", "long", 0.5)], ""),
+                                  ("the handle a bit longer", [("shaft", "long", 1.15)], ""), ("a bigger head with spikes", [("head", "both", 1.35)], "with spikes"), ("I want the hammer's head bigger", [("head", "both", 1.35)], ""),
+                                  ("the head of the hammer much larger", [("head", "both", 1.7)], ""), ("the sword is too short", [("", "long", 1.35)], ""), ("a smaller, rounder head", [("head", "both", 1 / 1.35)], "a rounder head")):
+            found, left = reshaped.wished(said)
+            self.assertEqual(([(one.part, one.way, round(one.much, 4)) for one in found], left), ([(part, way, round(much, 4)) for part, way, much in sizes], rest), said)
+
+    def test_what_is_no_size_of_a_part(self):
+        for said in ("a big blue gem in the pommel", "make the big blade red", "the runes on the head bigger", "a wolf's head instead of the lion", "red runes", "the lion bigger", "a straight guard"):
+            self.assertEqual(reshaped.wished(said), ([], said), said)
+
+    def changed(self, kind, said, **more):
+        sizes, _ = reshaped.wished(said)
+        out, done, self.longer = reshaped.reshaped(drawn(kind), KIND[kind], sizes, **more)
+        self.assertEqual(done, sizes, said)
+        self.assertEqual((out.mode, out.size, out.getpixel((0, 0))), ("RGBA", SIZE, (*backdrop.LIGHT, 0)))  # and not black where nothing is
+        return held(kind, out), held(kind, drawn(kind))
+
+    def test_only_what_they_named_grows(self):
+        now, before = self.changed("hammer", "twice as big a head")
+        share = lambda mask: wide(mask, range(12, 26)) / wide(mask, range(55, 85))
+        self.assertAlmostEqual(share(now) / share(before), 2.0, delta=0.25)
+        now, before = self.changed("sword", "a guard twice as wide")
+        most = lambda mask: max(carved.across(mask)) / wide(mask, range(20, 50))
+        self.assertAlmostEqual(most(now) / most(before), 2.0, delta=0.3)
+        now, before = self.changed("axe", "a handle twice as thick")
+        blade = lambda mask: (box := mask.getbbox()) and (box[2] - box[0]) / wide(mask, range(50, 90))
+        self.assertLess(blade(now), 0.75 * blade(before))
+
+    def test_a_longer_handle_leaves_the_head_as_it_was(self):
+        now, before = self.changed("hammer", "a handle twice as long")
+        head = lambda mask: max(carved.across(mask)) / (box := mask.getbbox())[3] * box[3] / (box[3] - box[1])
+        self.assertAlmostEqual(head(before) / head(now), 1.7, delta=0.15)  # all of it is 1.7 times as long now, and the head as wide as before
+
+    def test_stronger_is_the_same_way_further(self):
+        usual, more = (self.changed("hammer", "a bigger head", more=times)[0] for times in (1.0, 1.8))
+        self.assertGreater(max(carved.across(more)) / more.getbbox()[3], 1.1 * max(carved.across(usual)) / usual.getbbox()[3])
+        for said, exact in (("a bigger head", False), ("a much bigger head", False), ("twice as big a head", True), ("head 20% bigger", True)):
+            self.assertEqual([size.exact for size in reshaped.wished(said)[0]], [exact], said)
+
+    def test_a_part_that_it_has_not(self):
+        sizes, _ = reshaped.wished("a bigger guard")
+        self.assertEqual(reshaped.reshaped(picture := drawn("hammer"), "hammer", sizes), (picture, [], 1.0))
+        self.assertEqual(reshaped.reshaped(picture, "hammer", reshaped.wished("make it bigger")[0]), (picture, [], 1.0))  # how large all of it is, is no matter of its picture
+
+    def test_the_part_that_shall_be_another_one_is_taken_out(self):
+        """As long as a painter saw the curved guard, it painted a curved guard"""
+        for kind, part, gone, stays in (("sword", "guard", (820, 300), (400, 420)), ("hammer", "head", (250, 300), (800, 420)), ("axe", "blade", (250, 600), (250, 420)), ("sword", "pommel", (1130, 420), (900, 420)), ("mace", "head", (220, 420), (800, 420))):
+            with self.subTest(f"{kind}: {part}"):
+                out = reshaped.without(drawn(kind), KIND[kind], part)
+                self.assertEqual((out.getpixel(gone)[3], out.getpixel(stays)[3]), (0, 255))
+        self.assertIsNone(reshaped.without(drawn("hammer"), "hammer", "guard"))
+
+    def test_which_part_the_words_are_about(self):
+        for said, part, other in (("a straight guard", "guard", True), ("a skull as its head", "head", True), ("a blade on each side", "blade", True), ("a golden guard", "guard", False), ("a blue gem in the pommel", "", False), ("red runes on the blade", "", False)):
+            self.assertEqual((reshaped.named(said), reshaped.other_shape(said)), (part, other), said)
+
+
+if __name__ == "__main__":
+
+    unittest.main()

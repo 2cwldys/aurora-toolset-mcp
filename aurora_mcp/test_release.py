@@ -368,7 +368,8 @@ class InGame(Game):
     def test_the_toolset_is_told_what_hides_the_haks(self):
         (self.loose / "wall.tga").write_bytes(b"old")
         aurora_mcp.session.opening, aurora_mcp.session.areas = "Working on m_agent.mod.", lambda: []
-        with mock.patch.multiple(aurora_mcp, ready=lambda *_: True, area_list=lambda: "Areas: none", shown=lambda words, *_: words):
+        aurora_mcp.session.editor.ready.return_value = True
+        with mock.patch.multiple(aurora_mcp, area_list=lambda: "Areas: none", shown=lambda words, *_: words):
             self.assertRegex(aurora_mcp.finish_opening(), r"WARNING: 1 files in the game's folder development differ .* wall\.tga\..*It is ready")
 
 

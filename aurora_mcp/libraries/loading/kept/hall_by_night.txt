@@ -7,6 +7,9 @@ also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, loading loading_screen, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 279, 2026-12-25, 7ebe1098: the first one
 accepted: after update 279, 2026-12-26, 13d995eb: people wear plain and royal clothes now that are put together from the game's own pieces, and the two servants are a man and a woman
+accepted: after update 321, 2026-12-26, 81a839ac: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, 7765dcae: whoever was told no direction looks to where players come from, and no longer always north
+accepted: after update 348, 2026-12-26, 46f39e77: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -38,7 +41,7 @@ module
     fields: BaseItem 2, Cloth1Color 23, Cloth2Color 103, Identified 1, Leather1Color 166, Leather2Color 3, LocalizedName "Dark Red Vest and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
     ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
   king_aldric.utc
-    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "King Aldric", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -58,15 +61,15 @@ module
       | 6/2 14/2 14/2 6/3 0/0
     lights: a is 4 14 3 3
   royalhall.git
-    creature king_aldric: at 20.2 20.1, 0°
-    creature servant: at 21.6 20.0, 0°
-    creature servant: at 23.2 20.0, 0°, Color_Hair 15, Color_Skin 2, Gender 1, PortraitId 3, SoundSetFile 2
+    creature king_aldric: at 20.2 20.1, 266°
+    creature servant: at 21.6 20.0, 265°
+    creature servant: at 23.2 20.0, 265°, Color_Hair 15, Color_Skin 2, Gender 1, PortraitId 3, SoundSetFile 2
       Equip_ItemList 2
         fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 103, Cloth2Color 166, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
     door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
   servant.utc
-    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 10, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, Int 10, LawfulChaotic 50, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Servant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 3, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

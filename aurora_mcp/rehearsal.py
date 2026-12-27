@@ -8,7 +8,6 @@ import copy
 import io
 import itertools
 import json
-import math
 import re
 from typing import NamedTuple
 
@@ -16,12 +15,12 @@ import creatures
 import hakbox
 import palette
 import plans
+import ratings
 import wardrobe
-from jobs import ENDINGS, LOOKS, Jobs, copies_in, followed, full_names, names_of, spot_of
+from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of
 from module_check import digest, load_gff
 from nwn import gff
 from nwn.types import FileMagic
-from scenes import adjusted, sized
 
 FEW = 3  # so many known things may be put down without showing them first: "a barrel next to the well"
 NAMES = itertools.count(1)
@@ -157,7 +156,8 @@ class Rehearsal:
         self.heed += [one for line in words if line.startswith(HEED) and (one := line.removeprefix(HEED)) not in self.heed]
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
-            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes)
+            self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes,
+                                                                    undone.said if undone.climb else had.said | undone.said, had.was or undone.was)  # new levels add to what was said before them
         self.gifts += stage.gifts
         self.pages = [*stage.pages]
         planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in
@@ -312,6 +312,7 @@ class OnStage(plans.Still):
     """Stands where the driver of the toolset would. own: {file: bytes} of the module, haks: its haks, one: the Rehearsal that begins there, folder: for files on the way, memory: what is known,
     rooms: the numbers that the rooms of its areas were given"""
     halted, opening, started, half = False, "", None, None
+    unmoved = Jobs.unmoved  # what the editor of this module can't move, see there
 
     def __init__(self, one, own, haks, tileset, folder, memory, rooms=()):
         super().__init__(own)
@@ -354,10 +355,11 @@ class OnStage(plans.Still):
 class Staged(Jobs):
     """The jobs of the toolset on the files of a plan. What its windows would do is written by the plan"""
     planned = property(lambda self: self.its.planned)
+    dyes = {}  # what is written here has its colors already, so nobody looks after them in a window
 
     def __init__(self, plan):
         super().__init__(plan.drv, plan.tileset, None)
-        self.its = plan
+        self.its, self.unmoved = plan, plan.drv.unmoved
 
     def do(self, name, **data):
         raise Later(name)
@@ -370,6 +372,9 @@ class Staged(Jobs):
 
     def plan(self):
         return self.its
+
+    def entry(self, area):
+        return self.its.entry(area)
 
     def brought(self, plan, show="", signed=False):
         self.drv.front = show or self.drv.front
@@ -387,6 +392,7 @@ class Staged(Jobs):
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files
+    while_closed = imported
 
     def people(self, wanted, look=True, more=None):
         out = self.by_plan("people", wanted)
@@ -411,6 +417,9 @@ class Staged(Jobs):
             raise Later("a trigger")
         self.its.link(area, tag, to_area, to_tag)
 
+    def start_at(self, area, x, y, facing=0.0):
+        raise Later("where players begin")  # which stands in the file of the module, and is painted in the toolset
+
     def renew(self, before, kind="creature"):
         if kind != "creature" and any(its == kind and str(one.get("TemplateResRef") or one.get("ResRef") or "").lower() in before for name, data in self.drv.check.files().items() if name.endswith(".git") for its, one in copies_in(load_gff(data)[0])):
             self.drv.alone = True  # the toolset's own Update Instances does that
@@ -418,35 +427,22 @@ class Staged(Jobs):
 
     # ---- settings of something that stands there: "find_object" is where it stands, and the two windows for it write it there ----
     def find_object(self, area, tag):
+        """By its number in the list, for two may stand on one spot, such as a candle on a table"""
         _, rows, entry = self.one_of(area, tag)
-        return [area, rows, spot_of(entry)], None
+        return [area, rows, load_gff(self.drv.check.kept[f"{area}.git"])[0][rows].index(entry)], None
 
     def rewritten(self, path, how):
         """Lets how(entry) change the fields of what stands there"""
-        area, rows, spot = path
+        area, rows, n = path
         root, kind = load_gff(self.drv.check.kept[f"{area}.git"])
-        how(min(root[rows], key=lambda entry: math.dist(spot_of(entry), spot)))
+        how(root[rows][n])
         self.its.kept(f"{area}.git", root, kind)
 
     def locate(self, area, kind, path, number, values, at, near=0.005):
         x, y = (float(values.get(side, now)) for side, now in zip("xy", at))
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
-
-        def moved(entry):
-            for side, value in zip("XYZ", (x, y, high)):
-                if value is not None:
-                    entry[side if side in entry else f"{side}Position"] = gff.Float(value)
-            if turn is not None and "Bearing" in entry:
-                entry["Bearing"] = gff.Float(math.radians(turn))
-            elif turn is not None:
-                entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
-            if values.keys() & LOOKS.keys():
-                now = adjusted(entry)
-                ways = [[float(values.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
-                entry["VisTransformList"] = sized(*ways, float(values.get("scale", now.get("scale", [1])[0])))
-        self.rewritten(path, moved)
-        path[2] = x, y
+        self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values, self.notes))
 
     def edit(self, path, values, save=False, number=None, puts=None, worn=None, climb=None, **_):
         """Writes what one sees of it, and its tag and its conversation. All else is for the toolset"""
@@ -460,8 +456,10 @@ class Staged(Jobs):
                 data, left = creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), left, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()},
                                                lambda name: wardrobe.blueprint(name, files, haks), files, haks)
                 entry |= {name: value for name, value in load_gff(data)[0].items() if name.startswith((*SEEN[".utc"], "FirstName", "LastName"))}
+            if climb:
+                ratings.risen(entry, [(number, level) for _, number, level in climb.levels], ratings.of(haks, files))
         self.rewritten(path, changed)
         self.bring_in()
-        if left:
-            raise Later(", ".join(left))
+        if left or climb:  # the toolset's own window gives the levels. The step once counted as done here, and nobody got them
+            raise Later(", ".join([*left, *(["levels"] if climb else [])]))
         return [f"{name} {value}" for name, value in values.items()]

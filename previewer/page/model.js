@@ -140,7 +140,7 @@ export class Model {
           }
           if (what.alpha) {
             const [alpha] = value(what.alpha, time);
-            mesh.material.opacity = alpha;
+            mesh.material.opacity = alpha * (mesh.material.userData.seen ?? 1);
             mesh.material.transparent = true;
             mesh.visible = alpha > 0.01;
           }
@@ -159,7 +159,8 @@ export class Model {
   }
 }
 
-function again(old) {
+/** The same material once more, for one mesh alone */
+export function again(old) {
   const made = old.clone();
   made.onBeforeCompile = old.onBeforeCompile;
   made.customProgramCacheKey = old.customProgramCacheKey;

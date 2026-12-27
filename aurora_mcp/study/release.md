@@ -51,7 +51,7 @@ You get a folder and a `.zip` called after the module and a version, `1.0` first
 
 - **MISSING OR BROKEN.** Repair it, save, and pack again with the same `version`.
 - **Haks somebody else made.** Ask whether they may be passed on. Large packs such as CEP: `leave_out=["cep3_core"]`, players get them from their makers.
-- **A note about tables.** It appears when two haks have the same table. It did so for us even after `merge_2da`, so look at `check_haks()` before you act on it.
+- **A note about tables.** It appears when two haks have the same table, and the upper one lacks rows of the lower one. Join them with `merge_2da` and put the new hak on top: then nothing is lost, and the note is gone.
 - **Private words.** Names of folders or mail addresses in scripts and texts are read by everybody.
 
 ## 5. Hand it over

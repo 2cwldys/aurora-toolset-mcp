@@ -104,7 +104,7 @@ def buildings(plan, area, acts, doors):
     """-> [(the word for it, x, y, meters wide)] of the buildings outdoors that somebody shall be at: a well or an inn can be a part of the ground there, and no object. What has a door counts as its door"""
     rows, out = [(one["name"], one["covers"]) for one in plan.standing(area)] + [("Bridge", tiles) for tiles in plan.bridges(area)], []
     for word in dict.fromkeys(doing.shorter(word) for act in acts if act for word in (act.what, act.to, *act.stations) if word):
-        for _, covers in plan.called_so(area, word, rows):
+        for _, covers in rows if re.fullmatch(doing.VILLAGE, word) else plan.called_so(area, word, rows):
             its = [door[:2] for door in doors if (int(door[0] // TILE), int(door[1] // TILE)) in {tuple(tile) for tile in covers}]
             out.append((word, *(its[0] if its else ((sum(v) / len(covers) + 0.5) * TILE for v in zip(*covers))), 3.0))
     return out
@@ -254,9 +254,11 @@ def sittable(words):
     return said in ("table", "bar", "head", "end", "fire", "fireplace") or bool(set(company.SAME.get(said, ())) & {*company.SOFT, *furniture.AT_IT}) or any(re.fullmatch(furniture.CALLED[role], words) for role in (*company.SOFT, *furniture.AT_IT) if role in furniture.CALLED)
 
 
-def those_called(root, name, haks=()):
-    """The numbers in the Creature List of those who are called so: "the king", "the guards" """
-    return whereto.meant_by(doing.shorter(name), [{str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)} for entry in root.get("Creature List", ())])
+def those_called(root, name, files=()):
+    """The numbers in the Creature List of those who are called so: "the king", "the guards". files: of the module, and then "the baker" is also Berta, who was made as "Berta, a baker" """
+    said, those = doing.shorter(name), root.get("Creature List", ())
+    found = whereto.meant_by(said, [{str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)} for entry in those])
+    return found or (whereto.meant_by(said, [jobs.made_as(files, entry) for entry in those]) if files else [])
 
 
 def known_in(files, area):
@@ -264,14 +266,15 @@ def known_in(files, area):
     return [name for name, *_ in names_in(load_gff(files[f"{area}.git"])[0])]
 
 
-def there_already(files, area, sentences):
-    """[Wish] if each of these sentences is about somebody who stands in the area, and what they shall do: "the king sits on the throne". Else None"""
+def there_already(files, area, sentences, home=True):
+    """[Wish] if each of these sentences is about somebody who stands in the area, and what they shall do: "the king sits on the throne". Else None. home: the wish is about this area, so whoever is a
+    baker there is "the baker" whatever their name is. In another one only somebody who is called so"""
     root, out = load_gff(files[f"{area}.git"])[0], []
     names = [name for name, *_ in names_in(root)]
     for sentence in sentences:
         rest, does, reacts = reacting.read(sentence, names)
         who = rest.strip(" .:")
-        if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who)):
+        if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
             return None
         out.append(Wish(sentence, "", len(entries), who, (), tuple(entries)))
     return out or None
@@ -704,7 +707,7 @@ def heard(lines, name, files, home, others, together=None):
             known.append((home, Wish(line, title=PLAYERS)))
             continue
         said = f"{name} {line}" if name and len(split) == 1 else line
-        if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said]))), None):
+        if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said], its == home))), None):
             known.append(there)
             continue
         rest, does, reacts = reacting.read(line, [*known_in(files, home), *before])

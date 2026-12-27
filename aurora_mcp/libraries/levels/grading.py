@@ -64,6 +64,7 @@ class Wish(NamedTuple):
     hand: bool | None = None  # whether what was made by hand may be changed. None: not said
     rooms: tuple = ()  # it is only about these. Where traps shall be is said in snares.Order
     but: tuple = ()  # and not about these
+    few: tuple = (None, False)  # see hoard.how_many
 
 
 def seconds(found):
@@ -152,7 +153,7 @@ def understood(what):
     if not rooms and traps:
         rooms = traps.rooms if named == {"traps"} and not traps.orders else tuple(roomsense.numbers(both["said"])) if (both := BOTH.search(what)) else ()  # "better loot and two traps in room 5"
     return Wish(level, party_in(what), asks, named or frozenset(PARTS), again, rich, tuple(left), False if hands_off else True if BY_HAND.search(what) else None,
-                rooms, tuple(dict.fromkeys(but)))
+                rooms, tuple(dict.fromkeys(but)), hoard.how_many(apart))
 
 
 def wishes(what, every, title):
@@ -213,7 +214,7 @@ def measured(area, what, files, haks, yard=None, every=None, order=(), paths=Non
             out, wrong = yardstick.report(f"{title}, {part.name}", its, files, yard, level, party)
             lines += out + ([f"Doesn't fit: {'; '.join(wrong[:6])}{f'; and {len(wrong) - 6} more' if len(wrong) > 6 else ''}."] if wrong else [])
         if lines:
-            return lines + ([f"Nobody fights the player in {', '.join(quiet)}."] if quiet else [])
+            return lines + ([f"Nobody fights the player in {', '.join(quiet)}."] if quiet else []) + hoard.told_empty(root, title, made_for(root))
     for _, wish in those:
         part = yardstick.part_of(root, yardstick.within(every, wish.rooms, wish.but)) if wish.rooms or wish.but else root
         level = wish.level or (0 if part is root or yardstick.level_there(part, files, wish.party, yard) else made_for(root) or yardstick.level_there(root, files, wish.party, yard))
@@ -221,7 +222,7 @@ def measured(area, what, files, haks, yard=None, every=None, order=(), paths=Non
         out += [f"Doesn't fit: {'; '.join(wrong[:12])}{f'; and {len(wrong) - 12} more' if len(wrong) > 12 else ''}."] if wrong else [
             "Nothing there is too hard for that level, but what is called weak was made for a lower one." if "weak for level" in " ".join(out) else "Nothing there is out of line with that level."] if len(out) > 1 else []
         lines += out
-    return lines
+    return lines + hoard.told_empty(root, title, those[0][1].level or made_for(root))
 
 
 def made_for(root):
@@ -268,9 +269,10 @@ class Work:
         self.scripts, self.changed = {}, False
 
     kind = functools.cached_property(lambda self: fights.Kind(self.files, self.haks, self.yard, self.creatures))
+    chief = functools.cached_property(lambda self: hoard.keeper(self.root, self.files, self.yard, self.paths))
 
     def loot(self, wish, words, inside, whole=None):
-        rows, new, end = hoard.filled(self.root, self.files, self.yard, wish, words, self.paths, self.items, self.code, self.hands, self.every, inside, whole)
+        rows, new, end = hoard.filled(self.root, self.files, self.yard, wish, words, self.paths, self.items, self.code, self.hands, self.every, inside, whole, self.chief)
         if new:
             self.changed, self.scripts[hoard.SCRIPT] = True, hoard.CODE.read_text("utf-8")
         return yardstick.together(rows), new, end
@@ -353,13 +355,15 @@ def graded(area, what, files, haks, seen_first=False, yard=None, items=None, gro
             rows, new, end = work.loot(wish._replace(level=level), what, inside)
             out += rows or ["- No container that players can open"]
             if new:
-                worth = hoard.worth(yardstick.part_of(root, inside), files, yard)
-                out.append("The lists: " + "; ".join(f"{one} {' '.join(hoard.variable(root, f'AU_LOOT_{one.upper()}{end}').split()[:5])} ..." for one in hoard.LISTS) + f". All containers {'there ' if wish.rooms or wish.but else ''}together: things worth about {worth:,.0f} gold")
+                part = yardstick.part_of(root, inside)
+                worth, crowd = hoard.worth(part, files, yard), wish.few[0] is None and sum(map(yardstick.opened, part.get("Placeable List") or ())) >= hoard.CROWD
+                out.append("The lists: " + "; ".join(f"{one} {' '.join(hoard.variable(root, f'AU_LOOT_{one.upper()}{end}').split()[:5])} ..." for one in hoard.LISTS) + f". All containers {'there ' if wish.rooms or wish.but else ''}together: things worth about {worth:,.0f} gold" + (
+                    '. Few places have so many. Would less do? "only in the ten best places"' if crowd else ""))
         if "traps" in wish.parts:
             out += work.traps(level, said, every, wish.rooms, wish.but)
         if "fights" in wish.parts:
             out += work.people(level, wish, inside, bool(wish.level or before)) + work.fights(level, wish.party, inside)
-    out += hands.told()
+    out += hoard.told_empty(root, title, max(wish.level for _, wish in those) or made_for(root), any(wish.few[0] for _, wish in those)) + hands.told()
     if not (rising.keep(root, far or levels, bool(far)) or work.changed):
         return {}, {}, out + ["Nothing had to change."]
     return {f"{code}.git": packed(root, kind)}, {name: text for name, text in work.scripts.items() if not there(name, text, files)}, out
