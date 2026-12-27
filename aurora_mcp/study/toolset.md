@@ -48,7 +48,7 @@ A chest that stands open, and a guard who should be harder to beat.
 6. **Check.** Below the picture you read what is wrong, the worst first: what stops the module from opening, what players would run into, what only looks odd. A click on a line leads to the thing. Below it stands what mends it, and *Mend it* does that. If something would be lost by it, you are asked first.
 
 <div align="center">
-<img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. The toolset finds nothing wrong and names two things that may be on purpose: Jars is empty, and no script fills it. Moonglow finds nothing wrong either" width="100%">
+<img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. Nothing breaks the module. What only looks odd: two people stand on one and the same spot, and beside it is the button Mend it, with the words: one of them takes a step aside. Two jars are empty, which may be meant so" width="100%">
 </div>
 
 7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
@@ -104,6 +104,10 @@ Above each text that players read is a row of small colors: names, descriptions,
 1. **Mark a word** in the box, and click a color. If nothing is marked, all of it gets the color.
 2. **Read it below the box**, on a dark ground as in the game.
 3. **More** is behind the arrow: twelve other colors, and styles that say what a text is, such as *warning*, *place* or *emote*. The last button takes the color away.
+
+<div align="center">
+<img src="../../docs/images/toolset_colors.webp" alt="At the right the settings of Marta, the innkeeper. Above her name and her description stands a row of eight colors. In the description the words silver bell are marked and have just become gold, and below the box the text is shown with one sentence in red and the silver bell in gold" width="100%">
+</div>
 
 In the box you see it in words, such as `The <gold>iron</gold> chest`. The game's own signs for it are made when the module is saved. [Words in color](colors.md) has all of them side by side.
 
