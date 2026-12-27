@@ -527,6 +527,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A sling was not in its picture** (`stage.py`): the skin of a sling has the same name as the sling, and the preview took the place of the one for that of the other. Alone one saw an empty picture,
   and beside other things it stood a meter away from its name. 15 of the 16 slings of the game are like that. The place of a skin is counted from what it hangs on now, not looked up by its name. Test:
   `test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model`.
+- **A secret door was a bookcase only from behind** (`libraries/doors/leaves.py`, `hidden`): which side of a doorway is its front is the tileset's choice, and players came from the other one and saw
+  boards. The thing stands on both sides now. Test: test_a_secret_door_is_one_from_wherever_somebody_comes
+- **A round door had a gap at its side in the doorway of an inn** (`libraries/doors/leaves.py`, `surround`): the size in doortypes.2da is that of the game's leaf, and some doorways are a little wider
+  than that. The wall around a round leaf goes on a hand's breadth into the wall of the house. Test: test_each_fits_its_doorway_and_gives_way
+- **What fades away was seen again when it was open** (`moving.py`, `values`): the end of a movement of one second is the moment 1.0, and `way == 1` is true for that as well, so "open" took all the
+  keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
@@ -776,10 +782,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   sentence is. What somebody tells without quotes goes to the end now, or to the next such word. Test: `test_own_words_are_taken_to_the_letter`.
 - **A rarity that is worth 60 percent of the magic became magic-colored** (`libraries/rarities/tiers.py`): "magic" is also the name of a color in `colortext.KNOWN`, as gold and fire are. Whoever looks
   for a color in a sentence takes away first what says something else there. Test: `test_what_a_server_says_about_its_rarities`.
+- **"The door to the treasure chamber" was the one at its far end** (`libraries/doors/doorways.py`, `front`): of several the nearest one in a straight line was taken, through two walls. Now it is the
+  first on foot. An area that is only shown and isn't the first of its module knows no beginning yet, and then `ways.Ways` guesses the lowest open corner: ask `guessed`, and count from its stairs or
+  its way out. Test: test_of_several_doors_the_first_one_on_foot_is_meant
+- **"A round door in a wall of white plaster" was looked for in that wall** (`libraries/doors/doorwords.py`, `goals_out`): "in" begins a place, and "the wall" was known as none, but not "a wall". With
+  "a" or "an" it says how the wall around the door looks, "in the north wall" is still a place. Test: test_the_wall_around_a_round_door_is_a_look_and_no_place
 - **A skill called Herbalism became the spell Herbalism, with a scroll of it** (`libraries/rules/rules.py`): `make_rule` took every line for a spell that speaks of no feat, class or race, and only
   asked whether anything in it could be a spell. "Based on wisdom" and "1d6 damage" are enough for that, so a weapon property became a spell, too, and nobody said so. What somebody calls a skill or a
   property is one now (`rules.OTHERS`), and what can't be made is refused with its name and with what works instead. Whoever adds a kind of rule asks what the others make of its words. Tests:
   `test_a_skill_or_a_property_never_becomes_a_spell`, `test_who_only_has_a_skill_or_a_property_is_something_else`.
+- **"Her mother's ring" is a quest to bring the mother home** (`questwords.py`): the word mother alone decided. Before an 's it only says whose the thing is. Test:
+  test_the_ring_of_somebody_s_mother_is_a_ring
+- **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
+  it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
+  test_somebody_else_has_it
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -1293,6 +1309,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
+  and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **A guard on the side of the players attacks them** (`creatures.side_of`): "PC" stands first among the factions, and it was offered for people like the others. The makers of
   [Moonglow](https://github.com/jadzziaa/moonglow-toolset/blob/main/docs/findings.md#objects-of-the-pc-faction) saw on the game's server that whoever is made with it becomes Hostile. It wasn't tried
   in the game here, but counted: of 4,428 people who stand in the game's own modules, and of 2,398 blueprints of theirs, not one has it. So it is refused for people and no longer in their list, and
@@ -1539,6 +1557,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   for how often each rarity comes stood in the old one: the usual numbers count there. And an area that fills again gave its finds free for all others. Tests:
   `test_what_somebody_put_into_a_chest_keeps_no_find_away`, `test_a_find_that_nobody_has_any_more_takes_no_turn`, `test_in_a_module_without_rarities_the_usual_ones_count`,
   `test_an_area_that_fills_again_frees_no_find_for_another`.
+- **The door of a new keep leads nowhere, and nobody could unlock it with its key** (`libraries/doors/doorways.py`, `free_again`): the library life locks such doors and keeps in their variables how
+  they were. Whoever gives a door a lock of its own takes that away first, or the first key that is made for it is never asked for. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **Two stools stood in the middle of nowhere** (`interiors.py`): the table that they belong to had found no room, and that alone was told. Seats wait for their table now and stay away with it. Test:
   `test_furnishing.Furnishing.test_stools_dont_stay_without_their_table`
 - **An old crypt that nobody hears whispering** (`libraries/sounds/ambience.py`): the whisper that was placed beside the tomb, `al_pl_whispers`, has two channels, and the game only plays a sound with
@@ -1986,6 +2006,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **One of three computers was cut off again, and no test had failed** (`all_tests.py`): the list of times was older than the tests, so one got 1845 seconds of work and the others 1034 and 1360. A
+  list that somebody has to think of gets old: `harness.py check` compares it with what it measures, says when one share is a quarter above the others, and prints the new list. Test:
+  `test_it_is_said_when_one_of_these_computers_gets_much_more_to_do`.
 - **Everything was green here, and red on GitHub: `No module named 'nwn'`** (`reference.py`, `as_github.py`): a step that only says `python3` has none of our packages. Its test skipped itself here,
   since Moonglow wasn't fetched, and on the way to it one import at the top of a file had come. The harness now runs such a file with a plain Python, too, and a test opens what reads Moonglow whether
   it is there or not. An import that only one function needs, and that takes a package, stands in that function. Test: `test_a_job_with_a_plain_python_is_tried_with_one`,
