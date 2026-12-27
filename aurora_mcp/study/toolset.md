@@ -529,6 +529,7 @@ Is the window as narrow as a phone, one part fills it: the tree, the picture or 
 | Paint the ground | One finger. **All between** fills everything from where you begin to where you end |
 | Draw a trigger or an encounter | A tap for each corner, then **Done**. **Take one back** is for a slip |
 | See it by day or at night, hide something | The row below the picture. It goes sideways, too |
+| Know how far it is | **Show**, **Measure a way**, then a tap for each corner. The line below says how long the way is up to there |
 | Put a message away | Tap on it |
 | Undo | The arrow at the top |
 | Check, hand over, get help | Above the tree |
