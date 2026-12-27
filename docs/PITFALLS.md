@@ -164,6 +164,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A village by night was a black plate** (`world.js`): the nights of the game have light from one side only, so from above all that the moon does not reach was black, and nobody could say yes to it.
+  From above an area under the open sky gets as much light from all sides as a full moon gives. Whoever walks in it, or takes the torch, has it as dark as it is in the game. Test:
+  `test_a_night_can_be_read_from_above`.
 - **The agent gets no look into an empty hall** (`inside.js`): a scene in which nothing stands has no list of things at all, and only the look from within took it for granted. The page still showed
   the hall from above, so nobody missed anything. No list is an empty one now. Test: `test_one_looks_into_a_room_at_what_it_is_about`.
 - **IndexError after the first step was taken out** (`aurora_mcp.py`): all others stood in that area, so no step was left to be shown. The preview is gone then, and the answer says why. Test:

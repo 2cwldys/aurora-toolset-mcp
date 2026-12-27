@@ -1360,6 +1360,18 @@ class Pages(Tried):
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_night_can_be_read_from_above(self):
+        """A village at "rainy, night" has no light from all sides, so whoever looked at it from above saw a black plate"""
+        asks = f"""import('{(HERE / 'page' / 'inside.js').as_uri()}').then(({{ moonlit }}) => console.log(JSON.stringify(
+            [[[0, 0, 0], [0.5, 0.5, 0.5]], [[0.2, 0.2, 0.4], [1, 1, 1]], [[0.8, 0.8, 0.8], [0, 0, 0]]].map((one) => moonlit(...one)))))"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual(got.stderr, "")
+        night, day, bright = json.loads(got.stdout)
+        self.assertTrue(night[2] > night[1] > night[0] > 0.2, night)  # blue
+        self.assertEqual((day, bright), ([0.2, 0.2, 0.4], [0.8, 0.8, 0.8]))  # nothing is lent to a day, nor to who has enough
+        self.assertIn("!this.misted && !base.torch) this.around.color.setRGB(...moonlit(", (HERE / "page" / "world.js").read_text("utf-8"))  # who walks in it has it as dark as it is, and with a torch, too
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):
         """There and back, 1.75 meters a second, with a second of rest at each station"""
         text = (HERE / "page" / "routes.js").read_text("utf-8")
