@@ -387,6 +387,11 @@ def found_or_none(name, haks=()):
         return None
 
 
+def finder(session, files, haks):
+    """find(name) -> bytes or None: of the module, its haks or the game"""
+    return session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks)
+
+
 def choices(name, session, haks):
     """{"rows": [[value, name, more words]]} of a long list, or {"colors": ["#rrggbb"]} of a chart"""
     files, haks = session.check.files() if session else {}, tuple(haks)
@@ -410,10 +415,16 @@ def choices(name, session, haks):
     if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
         return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
     if (asked := re.fullmatch(r"run of (\w+)\.nss(?: (\{.*\}))?", name, re.S)) and session and compiler.TRIES:  # what it does, played without the game. In the braces: what somebody answered to its questions
-        return compiler.TRIES[-1](asked[1], files, session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks), json.loads(asked[2] or "{}"))
+        given = json.loads(asked[2] or "{}")
+        return compiler.TRIES[-1](asked[1], files, finder(session, files, haks), given, given.pop("by", None))  # by: "hall/trigger/0", who runs it
     if (asked := re.fullmatch(r"talk of (\w+)\.dlg \{(.*)\}", name, re.S)) and session and compiler.TALKS and f"{asked[1]}.dlg" in files:  # {"what if": {..}, "path": [the answers so far]}
         given = json.loads(f"{{{asked[2]}}}")
-        return compiler.TALKS[-1][0](asked[1], files, session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks), given.get("what if") or {}, given.get("path") or [])
+        return compiler.TALKS[-1][0](asked[1], files, finder(session, files, haks), given.get("what if") or {}, given.get("path") or [])
+    if name == "spells to cast" and compiler.CASTS:
+        return {"rows": [[one.row, one.name, f"level {one.level}, {'harmful' if one.hostile else 'helpful'}"] for one in compiler.CASTS[-1][0](finder(session, files, haks))]}
+    if (asked := re.fullmatch(r"cast of (\d+) (\{.*\})", name, re.S)) and session and compiler.CASTS:  # {"at": "hall/creature/0", "what if": {..}}
+        given = json.loads(asked[2])
+        return compiler.CASTS[-1][1](int(asked[1]), files, finder(session, files, haks), given.get("what if") or {}, given.get("at"))
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):

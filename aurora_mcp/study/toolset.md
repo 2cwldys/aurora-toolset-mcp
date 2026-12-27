@@ -192,6 +192,15 @@ A script of a conversation line that asks something says whether that line would
 
 Your agent reads the same after `write_conversation`, line by line, and which lines nobody comes to.
 
+**Things and people, too.** Choose somebody, a door, a chest or a trigger in an area, and open the tab **Try** at the right:
+
+<div align="center">
+<img src="../../docs/images/toolset_cast.webp" alt="Ada is chosen in the hall. In the tab Try stands what happens at her, and below it a field with a spell's name. The spell was cast: Ada loses 10 hit points. Below it the question: does Ada make the Reflex save?" width="75%">
+</div>
+
+- **What happens at it:** a click on *OnEnter* is a player who steps into the trigger, one on *OnUsed* a hand on the lever.
+- **Cast a spell at it.** Type a part of its name, such as `fire`. Your own spells are there like those of the game. You read what it does to exactly this one, and "What if?" asks for the level of whoever casts it, the save, and what the dice show.
+
 What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
 
 ## In your own words

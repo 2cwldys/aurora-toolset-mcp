@@ -201,26 +201,26 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .faults { margin-top: 8px; padding: 6px; border: 1px solid #a8584a; border-radius: 9px; background: #2a1c1c; }
 #read .faults > * { display: block; width: 100%; padding: 4px 8px; text-align: left; line-height: 1.45; }
 #read .faults i { display: block; font-size: 13px; font-style: normal; color: var(--soft); }
-#read .trial { margin-top: 8px; max-height: 42vh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); border: 1px solid var(--line); border-radius: 9px; background: #171b24; overflow: hidden; }
-#read .trial[hidden] { display: none; }
-#read .trial header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--soft); }
-#read .trial header b { flex: none; font-size: 14px; color: var(--gold); }
-#read .trial header span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#read .trial header button { flex: none; margin-left: auto; padding: 3px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
-#read .trial ol, #read .trial .asks { margin: 0; padding: 8px 12px; overflow: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
-#read .trial ol:last-child { grid-column: 1 / -1; }
-#read .trial li, #read .play .happened li { display: grid; grid-template-columns: 46px 1fr; padding: 3px 0; line-height: 1.45; overflow-wrap: anywhere; }
-#read :is(.trial, .play) li i { font-style: normal; font-size: 12.5px; line-height: 1.75; color: var(--faint); }
-#read .trial .says, #read .happened .says { color: #a9c6ec; }
-#read .happened .light { color: #d9c7f0; }
-#read .trial .off, #read .happened :is(.note, .call) { color: var(--soft); }
-#read .trial .good { color: #8fd39d; }
-#read .happened .wrong { color: #ffb3a1; }
-#read .trial .asks { border-left: 1px solid var(--line); font-size: 13.5px; }
-#read :is(.trial, .play) .asks > b { display: block; padding-bottom: 4px; color: var(--soft); font-weight: 600; }
-#read :is(.trial, .play) label { display: flex; align-items: center; gap: 9px; padding: 4px 0; }
-#read :is(.trial, .play) label span { min-width: 0; overflow-wrap: anywhere; }
-#read :is(.trial, .play) label input:not([type=checkbox]) { width: 84px; flex: none; margin-left: auto; }
+:is(#read, #right) .trial { margin-top: 8px; max-height: 42vh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); border: 1px solid var(--line); border-radius: 9px; background: #171b24; overflow: hidden; }
+:is(#read, #right) .trial[hidden] { display: none; }
+:is(#read, #right) .trial header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+:is(#read, #right) .trial header b { flex: none; font-size: 14px; color: var(--gold); }
+:is(#read, #right) .trial header span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:is(#read, #right) .trial header button { flex: none; margin-left: auto; padding: 3px 11px; border: 1px solid var(--edge); border-radius: 7px; font-size: 13px; }
+:is(#read, #right) .trial ol, :is(#read, #right) .trial .asks { margin: 0; padding: 8px 12px; overflow: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+:is(#read, #right) .trial ol:last-child { grid-column: 1 / -1; }
+:is(#read, #right) .trial li, :is(#read, #right) .play .happened li { display: grid; grid-template-columns: 46px 1fr; padding: 3px 0; line-height: 1.45; overflow-wrap: anywhere; }
+:is(#read, #right) :is(.trial, .play) li i { font-style: normal; font-size: 12.5px; line-height: 1.75; color: var(--faint); }
+:is(#read, #right) .trial .says, :is(#read, #right) .happened .says { color: #a9c6ec; }
+:is(#read, #right) .happened .light { color: #d9c7f0; }
+:is(#read, #right) .trial .off, :is(#read, #right) .happened :is(.note, .call) { color: var(--soft); }
+:is(#read, #right) .trial .good { color: #8fd39d; }
+:is(#read, #right) .happened .wrong { color: #ffb3a1; }
+:is(#read, #right) .trial .asks { border-left: 1px solid var(--line); font-size: 13.5px; }
+:is(#read, #right) :is(.trial, .play) .asks > b { display: block; padding-bottom: 4px; color: var(--soft); font-weight: 600; }
+:is(#read, #right) :is(.trial, .play) label { display: flex; align-items: center; gap: 9px; padding: 4px 0; }
+:is(#read, #right) :is(.trial, .play) label span { min-width: 0; overflow-wrap: anywhere; }
+:is(#read, #right) :is(.trial, .play) label input:not([type=checkbox]) { width: 84px; flex: none; margin-left: auto; }
 #read .play { max-width: 620px; margin: 8vh auto 0; }
 #read .play .said { margin-bottom: 14px; color: #a9c6ec; }
 #read .play > b { color: var(--gold); }
@@ -362,3 +362,11 @@ dialog.hand { width: min(600px, 92vw); max-width: none; }
 dialog.hand ul { margin: 10px 0 14px; padding-left: 20px; }
 dialog.hand li { margin: 5px 0; }
 dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--over); }
+.tries > button, .tries .spells button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; margin: 5px 0; padding: 7px 11px; border: 1px solid var(--edge); border-radius: 7px; text-align: left; font-size: 13.5px; }
+.tries button b { font-weight: 600; overflow-wrap: anywhere; }
+.tries button span { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; color: var(--soft); }
+.tries button[aria-pressed=true] { border-color: var(--gold); }
+.tries > input { width: 100%; margin-top: 12px; }
+#right .tries .trial { display: block; margin-top: 12px; max-height: none; }
+#right .tries .trial .asks { border: 0; border-top: 1px solid var(--line); }
+#right .tries .trial li { grid-template-columns: 38px 1fr; }

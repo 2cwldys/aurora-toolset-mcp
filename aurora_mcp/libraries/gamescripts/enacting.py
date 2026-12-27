@@ -10,6 +10,7 @@ import math
 import random
 import re
 import zlib
+from typing import NamedTuple
 
 import gamerules
 import machine
@@ -21,16 +22,17 @@ from palette import game_text, spoken
 NOBODY = 1
 LONG = 60.0  # seconds that are played. What comes later is only named
 MANY = 400  # pieces that wait for their time, and lines
+OWN = ("X0_", "X2_")  # what the game's spells remember for themselves. Whoever casts one doesn't want to read that
 MOST_ASKED = 40  # questions in the list. Others are answered with what is usual, and nobody is asked
 DEEP = 8  # scripts that run one another
 WHOM = re.compile(r"whoever|the player|every player|everyone|everything in|the dying|the dead|the killer|the attacker|the caster|the target of the (?:spell|item)")
 KIND = {1: "creature", 2: "item", 4: "trigger", 8: "door", 16: "cloud", 32: "waypoint", 64: "placeable", 128: "store", 256: "encounter"}
 NUMBER = {name: number for number, name in KIND.items()}
 FAMILY = {"nSpell": "SPELL_", "nSpellID": "SPELL_", "nSpellId": "SPELL_", "nAnimation": "ANIMATION_", "nVisualEffectId": "VFX_", "nBeamVisualEffect": "VFX_", "nDamageType": "DAMAGE_TYPE_", "nSkill": "SKILL_", "nFeat": "FEAT_",
-          "nVoiceChatID": "VOICE_CHAT_", "nAlignment": "ALIGNMENT_", "nAbility": "ABILITY_", "nAbilityType": "ABILITY_", "nRacialType": "RACIAL_TYPE_", "nClass": "CLASS_TYPE_", "nClassType": "CLASS_TYPE_", "nActionMode": "ACTION_MODE_",
+          "nModifyType": "AC_", "nSaveType": "SAVING_THROW_TYPE_", "nSave": "SAVING_THROW_", "nVoiceChatID": "VOICE_CHAT_", "nAlignment": "ALIGNMENT_", "nAbility": "ABILITY_", "nAbilityType": "ABILITY_", "nRacialType": "RACIAL_TYPE_", "nClass": "CLASS_TYPE_", "nClassType": "CLASS_TYPE_", "nActionMode": "ACTION_MODE_",
           "nStandardFaction": "STANDARD_FACTION_", "nInventorySlot": "INVENTORY_SLOT_", "nWeather": "WEATHER_", "nObjectType": "OBJECT_TYPE_", "nObjectFilter": "OBJECT_TYPE_"}
 USUAL = {"GetIsDay": 1, "GetTimeHour": 12, "GetAbilityScore": 10, "GetHitDice": 1, "GetLevelByPosition": 1, "GetCurrentHitPoints": 10, "GetMaxHitPoints": 10, "GetCommandable": 1, "GetIsReactionTypeFriendly": 1, "GetCalendarYear": 1372,
-         "GetCalendarMonth": 6, "GetCalendarDay": 1, "GetReputation": 50, "GetItemStackSize": 1, "GetIdentified": 1, "GetIsEncounterCreature": 0}
+         "GetCalendarMonth": 6, "GetCalendarDay": 1, "GetReputation": 50, "GetItemStackSize": 1, "GetIdentified": 1, "GetIsEncounterCreature": 0, "GetIsPlayableRacialType": 1, "GetRacialType": 6}
 DICE = {f"d{sides}": sides for sides in (2, 3, 4, 6, 8, 10, 12, 20, 100)}
 SPEAKS = {"SpeakString": 0, "ActionSpeakString": 0, "FloatingTextStringOnCreature": 0, "SendMessageToPC": 1, "SendMessageToAllDMs": 0, "PrintString": 0, "WriteTimestampedLogEntry": 0, "PostString": 1}
 LOUD = {1: "whispers", 2: "shouts"}
@@ -102,14 +104,18 @@ class World:
         self.functions, self.known, self.names = language(bytes(source))
         self.everyone, self.lines, self.asked, self.base = {}, [], {}, {}
         self.now, self.order, self.waits, self.deep, self.dice = 0.0, itertools.count(), [], 0, random.Random(7)
+        self.spell = None  # a Spell, while one is cast
         self.given, self.tokens = {}, {}  # what a line of a talk gives to its script, and what SetCustomToken has put into the words
+        self.places = {}  # {"area/kind/number": it}, as our own toolset calls what stands in an area
         self.module = self.new("module", called="the module")
         self.player = self.new("creature", called="the player", tag="")
         for area in sorted(name[:-4] for name in files if name.endswith(".git")):
             fields = load_gff(files[f"{area}.are"])[0] if f"{area}.are" in files else {}
             home = self.new("area", str(spoken(fields.get("Name")) or area), str(fields.get("Tag") or ""), area)
+            counts = {}
             for kind, name, tag, resref, at, has in things_in(area, bytes(files[f"{area}.git"])):
-                self.new(kind, name, tag, resref, area=home, at=at, has=has)
+                n = counts[kind] = counts.get(kind, -1) + 1
+                self.places[f"{area}/{kind}/{n}"] = self.new(kind, name, tag, resref, area=home, at=at, has={**has})
         self.me = self.player
 
     def new(self, kind, name="", tag="", resref="", **more):
@@ -145,6 +151,10 @@ class World:
         one = self.everyone.get(number)
         return str(one) if one else "nobody"
 
+    def foe(self, number):
+        """While a spell is cast: whether it is an enemy of whoever casts it"""
+        return number == self.spell.target.number and self.spell.target is not self.player and self.ask(f"Is {self.who(number)} an enemy of whoever casts it?", int(self.spell.hostile), "yes")
+
     def words(self, value, kind="", name=""):
         """What a function was given, as people would say it"""
         if kind == "object":
@@ -162,6 +172,10 @@ class World:
         return str(value) if value is not None else "nothing"
 
     # ---- time and turns --------------------------------------------------------------------------------------
+    def at_place(self, place):
+        """What stands in an area by the name that our own toolset has for it, or the area itself, or None"""
+        return self.places.get(place) or next((one for one in self.everyone.values() if one.kind == "area" and one.resref == place), None) if place else None
+
     def nothing(self, kind):
         return {3: 0, 4: 0.0, 5: "", 6: NOBODY}.get(kind, None) if kind < 0x10 else Made()
 
@@ -194,7 +208,7 @@ class World:
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
         left = self.runs(script, me or self.me)
-        mine = self.machine
+        mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits:
             at, _, later, who, runs = heapq.heappop(self.waits)
             if at > LONG:
@@ -208,12 +222,11 @@ class World:
     # ---- what the functions of the game do -------------------------------------------------------------------
     def call(self, its, given):
         name = its.name
+        if self.spell and name in CAST:
+            return CAST[name](self, *given)
         if do := getattr(self, f"_{name}", None) or PLAIN.get(name):
             return do(*given) if name in PLAIN else do(its, *given)
-        words = [self.words(value, kind, called) for value, (kind, called, _) in zip(given, its.takes)]
-        usual = {"FALSE": 0, "TRUE": 1, **self.known, "OBJECT_SELF": self.me.number}
-        while words and (least := its.takes[len(words) - 1][2]) is not None and given[len(words) - 1] in (usual.get(least, least), number_in(least, float) if re.match(r"-?\d", least) else least):
-            words.pop()  # what nobody wrote says nothing
+        words = [self.words(value, kind, called) for value, (kind, called, _) in zip(given, its.takes)][:self.written(its, given)]
         if name in SPEAKS:
             return self.speaks(name, given)
         if name in DICE:
@@ -238,11 +251,21 @@ class World:
             return None
         self.tell(f"{name}({', '.join(words)})", "call", at)
 
+    def written(self, its, given):
+        """How many of the values somebody wrote down: those at the end that are as the game would take them anyway say nothing"""
+        usual, many = {"FALSE": 0, "TRUE": 1, "OBJECT_SELF": self.me.number}, min(len(given), len(its.takes))
+        while many and (least := its.takes[many - 1][2]) is not None:
+            if given[many - 1] not in (usual.get(least, self.known.get(least, least)), number_in(least, float) if re.match(r"-?\d", least) else least):
+                break
+            many -= 1
+        return many
+
     def answer(self, its, given, words):
         """A function that gives something back: known, or asked"""
         name, gives = its.name, its.gives
         if gives in ("effect", "event", "talent", "itemproperty", "sqlquery", "cassowary", "json"):
-            return Made(name, given, [(kind, called) for kind, called, _ in its.takes])
+            many = self.written(its, given)
+            return Made(name, given[:many], [(kind, called) for kind, called, _ in its.takes[:many]])
         if gives == "location":
             return Place(None, (0.0, 0.0, 0.0))
         if gives == "vector":
@@ -324,7 +347,8 @@ class World:
 
     def _ExecuteScript(self, its, script, who=0, *_):
         if one := self.everyone.get(who):
-            self.tell(f"{script} runs for {one}", "note")
+            if not (self.spell and script.upper().startswith(OWN)):
+                self.tell(f"{script} runs for {one}", "note")
             self.runs(script, one)
 
     # what is remembered
@@ -334,11 +358,15 @@ class World:
             return usual
         if name in one.has:
             return one.has[name]
+        if self.spell and name.startswith(OWN):
+            return usual
         return self.ask(f'The variable "{name}" of {one}', usual, kind)
 
     def keeps(self, who, name, value):
         if one := self.everyone.get(who):
             one.has[name] = value
+            if self.spell and name.startswith(OWN):
+                return
             self.tell(f"{one} remembers {name} = {self.words(value) if not isinstance(value, int) else value}", "note")
         else:
             self.tell(f"{name} is remembered by nobody: whoever shall keep it isn't there", "note")
@@ -372,7 +400,8 @@ class World:
     def _DeleteLocalInt(self, its, who, name):
         if one := self.everyone.get(who):
             one.has[name] = {"Int": 0, "Float": 0.0, "String": ""}.get(its.name[11:], NOBODY)
-            self.tell(f"{one} forgets {name}", "note")
+            if not (self.spell and name.startswith(OWN)):
+                self.tell(f"{one} forgets {name}", "note")
     _DeleteLocalFloat = _DeleteLocalString = _DeleteLocalObject = _DeleteLocalInt
 
     def _GetCampaignInt(self, its, base, name, *_):
@@ -592,10 +621,10 @@ class World:
 
     # magic
     def _ApplyEffectToObject(self, its, lasts, effect, who, long=0.0):
-        self.magic(effect, self.who(who), f" for {long:g} seconds" if lasts == 1 else "")
+        self.magic(effect, self.who(who), f" for {long:g} seconds" if lasts == 1 and long else "")
 
     def _ApplyEffectAtLocation(self, its, lasts, effect, place, long=0.0):
-        self.magic(effect, f"the place {place}" if not getattr(place, "by", None) else str(place.by), f" for {long:g} seconds" if lasts == 1 else "")
+        self.magic(effect, f"the place {place}" if not getattr(place, "by", None) else str(place.by), f" for {long:g} seconds" if lasts == 1 and long else "")
 
     def magic(self, effect, whom, long):
         while isinstance(effect, Made) and effect.name in ("ExtraordinaryEffect", "SupernaturalEffect", "MagicalEffect", "UnyieldingEffect", "TagEffect", "HideEffectIcon", "VersusAlignmentEffect", "VersusRacialTypeEffect"):
@@ -642,6 +671,53 @@ def number_in(text, kind):
 
 def fixed(value, wide=18, digits=9):
     return f"{value:{max(0, min(wide, 18))}.{max(0, min(digits, 9))}f}"
+
+
+class Spell(NamedTuple):
+    row: int        # in spells.2da
+    name: str
+    script: str
+    hostile: bool
+    level: int      # the innate one
+    target: object  # a Thing
+
+
+def spells(find):
+    """[Spell] of spells.2da, with those of the module's haks, by their names. What has no script can't be cast here"""
+    data = find("spells.2da")
+    if not data:
+        return []
+    table, out = apart(bytes(data)), []
+    at = {name: table.column(name) for name in ("Label", "Name", "ImpactScript", "HostileSetting", "Innate")}
+    for n, cells in enumerate(table.rows):
+        cell = lambda name, cells=cells: "" if cells[at[name]] in ("****", None) else str(cells[at[name]])  # noqa: E731
+        if script := cell("ImpactScript"):
+            called = (game_text(int(cell("Name"))) if cell("Name").isdigit() else "") or cell("Label").replace("_", " ")
+            out.append(Spell(n, called, script.lower(), cell("HostileSetting") == "1", number_in(cell("Innate"), int), None))
+    return sorted(out, key=lambda one: (one.name.lower(), one.row))
+
+
+def saved(kind):
+    return lambda world, who, *_: world.ask(f"Does {world.who(who)} make the {kind} save?", 0, "yes")
+
+
+def round_it(world, *_):
+    """Everybody near the target: nobody but the target is known to stand there"""
+    world.near_it = iter([world.spell.target.number])
+    return next(world.near_it)
+
+
+CAST = {  # what a script asks while a spell is cast, by the one who casts it at somebody
+    "SignalEvent": lambda *_: None, "GetSpellId": lambda world: world.spell.row, "GetSpellTargetObject": lambda world: world.spell.target.number, "GetLastSpellCaster": lambda world: world.player.number,
+    "GetSpellTargetLocation": lambda world: Place(world.spell.target.area, world.spell.target.at, 0.0, world.spell.target), "GetSpellCastItem": lambda world: NOBODY, "GetMetaMagicFeat": lambda world: 0,
+    "GetCasterLevel": lambda world, *_: world.ask("The level of whoever casts it", 10, "number"), "GetLastSpellCastClass": lambda world: 10, "GetSpellSaveDC": lambda world: 10 + world.spell.level + 4,
+    "FortitudeSave": saved("Fortitude"), "ReflexSave": saved("Reflex"), "WillSave": saved("Will"),
+    "GetReflexAdjustedDamage": lambda world, much, who, *_: much // 2 if saved("Reflex")(world, who) else much,
+    **{name: lambda world, who, *_: world.ask(f"Does it hit {world.who(who)}? 0: no, 1: yes, 2: critically", 1, "number") for name in ("TouchAttackRanged", "TouchAttackMelee")},
+    "ResistSpell": lambda world, by, who: world.ask(f"Does {world.who(who)} resist it by spell resistance?", 0, "yes"),
+    "GetFirstObjectInShape": round_it, "GetNextObjectInShape": lambda world, *_: next(getattr(world, "near_it", iter(())), NOBODY),
+    **{name: lambda world, who, *_: int(world.foe(who)) for name in ("GetIsEnemy", "GetIsReactionTypeHostile")}, **{name: lambda world, who, *_: int(not world.foe(who)) for name in ("GetIsFriend", "GetFactionEqual", "GetIsReactionTypeFriendly", "GetIsNeutral")},
+}
 
 
 def length(v):
@@ -698,15 +774,28 @@ def short(done):
     return "Played without the game: " + "; ".join([said] * bool(said) + out) + "." + (f" Taken for granted: {'; '.join(asked[:6])}{f' and {len(asked) - 6} more' if len(asked) > 6 else ''}." if asked else "")
 
 
-def played(script, files, find, answers=None, me=None):
+def cast(number, files, find, answers=None, at=None):
+    """The player casts the spell of this row of spells.2da at somebody of the module, "area/kind/number", or at a stranger -> as in played, with "spell": its name"""
+    spell = next((one for one in spells(find) if one.row == int(number)), None)
+    if not spell:
+        return {"lines": [], "asked": [], "says": None, "wrong": f"There is no spell {number} with a script", "by": "", "short": "", "spell": ""}
+    def ready(world):
+        world.me = world.player
+        world.spell = spell._replace(target=world.at_place(at) or world.new("creature", called="the target"))
+    return played(spell.script, files, find, answers, ready=ready) | {"spell": spell.name}
+
+
+def played(script, files, find, answers=None, me=None, ready=None):
     """For compiler.TRIES: {"short": all of it in a few words, "lines": [[seconds, words, kind]], "asked": [question], "says": what a condition answers or None, "wrong": "" or why it stopped, "by": who has it} of a script of the module"""
     script = script.lower()
     try:
         world = World(files, find, answers)
     except Trouble as err:
         return {"lines": [], "asked": [], "says": None, "wrong": str(err), "by": "", "short": ""}
-    world.me = me and next((one for one in world.everyone.values() if me in (one.tag, one.name)), None) or next(iter(hangs_at(world, script)), None) or world.new("creature", called="whoever has this script")
+    world.me = me and (world.at_place(me) or next((one for one in world.everyone.values() if me in (one.tag, one.name)), None)) or next(iter(hangs_at(world, script)), None) or world.new("creature", called="whoever has this script")
     says, wrong = None, ""
+    if ready:
+        ready(world)
     try:
         says = world.play(script)
     except Trouble as err:

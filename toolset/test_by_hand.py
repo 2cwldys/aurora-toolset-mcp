@@ -476,6 +476,25 @@ class ByHand(unittest.TestCase):
         self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
         self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
+    def test_a_trigger_is_stepped_on_and_a_spell_is_cast_at_somebody(self):
+        def magic(files):
+            """The trigger of the hall says something, and the module has one spell of its own"""
+            from nwn.nwscript import comp
+            root, form = load_gff(files["hall.git"])
+            root["TriggerList"][0]["ScriptOnEnter"] = gff.ResRef("steps_in")
+            files["hall.git"] = packed(root, form)
+            code = {"steps_in": 'void main() { FloatingTextStringOnCreature("The floor creaks.", GetEnteringObject()); }',
+                    "spark": "void main() { object oAt = GetSpellTargetObject(); int nHurt = GetReflexAdjustedDamage(10, oAt, 14); ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectDamage(nHurt, DAMAGE_TYPE_ELECTRICAL), oAt); }"}
+            source = {**test_smallgame.functions(), **{f"{name}.nss": text.encode() for name, text in code.items()}}
+            files.update({f"{name}.nss": text.encode() for name, text in code.items()} | {f"{name}.ncs": comp.Compiler(source.get, debug_info=False).compile(name)[0] for name in code})
+            files["spells.2da"] = b"2DA V2.0\n\n    Label      Name  ImpactScript  HostileSetting  Innate\n0   Big_Spark  ****  spark         1               2\n1   Unmade     ****  ****          ****            0\n"
+            return files
+        saw, _ = self.seen("with_try.mjs", before=magic)
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["hung"], saw["entered"]), (["OnEnter steps_in"], ["Over the player floats: The floor creaks."]))
+        self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
+        self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
+
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""
         every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}

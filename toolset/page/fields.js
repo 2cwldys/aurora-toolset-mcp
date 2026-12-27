@@ -2,6 +2,7 @@
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
 import { functionList } from './script.js';
+import { tries } from './try.js';
 import { $, element, read, sign } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
@@ -31,6 +32,7 @@ export class Fields {
     if (['areas', 'talks'].includes(key)) return this.clear();
     const about = await read('settings', key);
     if (this.key !== key) return; // something else was chosen in the meantime
+    if (/^thing:/.test(key) && about.tabs.length) about.tabs.push({ name: 'Try', fields: [] });
     const had = this.about?.kind === about.kind ? this.place.querySelector('.fields')?.scrollTop : 0;
     const held = this.held(key);
     this.about = about;
@@ -89,6 +91,7 @@ export class Fields {
     }
     const body = this.place.querySelector('.fields');
     body.replaceChildren();
+    if (name === 'Try') { body.append(tries({ ...this.about, key: this.key })); return; }
     const those = this.about.tabs.find((one) => one.name === name).fields;
     const seen = new Set();
     for (const field of those) {
