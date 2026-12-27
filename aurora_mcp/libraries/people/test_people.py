@@ -35,6 +35,12 @@ class Numbers(unittest.TestCase):
 
 
 class People(base.WithToolset):
+    def test_the_own_name_is_no_word_that_was_not_used(self):
+        """"Berta, a baker; two guards. Berta bows" said: Not used: 'berta'. What she does is no longer in it then"""
+        who = self.society()
+        self.assertEqual(who("Berta: a baker. Berta").unused, [])
+        self.assertEqual(who("Berta: a baker. Berta with a ruby").unused, ["ruby"])
+
     def test_red_eyes_are_no_beholder(self):
         read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
         for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
@@ -632,6 +638,17 @@ class Together(unittest.TestCase):
             with self.subTest(line):
                 pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
                 self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
+
+    def test_what_a_name_and_others_do_together(self):
+        """"Berta, a baker, and two guards sweep the floor" was Berta alone, with two guards among her clothes"""
+        for line, each in (("Berta, a baker, and two guards sweep the floor", ["Berta: a baker sweeps the floor", "two guards sweep the floor"]),
+                           ("Berta, a baker, and Otto, a smith, sweep the floor", ["Berta: a baker sweeps the floor", "Otto: a smith sweeps the floor"]),
+                           ("Berta, a baker, two guards and a dog wait at the door", ["Berta: a baker waits at the door", "two guards wait at the door", "a dog waits at the door"]),
+                           ("Berta, a baker, and a guard watch the door. They wear red cloaks", ["Berta: a baker watches the door", "a guard watches the door. They wear red cloaks"]),
+                           ("Hilda, a smith, and a guard on the bridge", ["Hilda: a smith", "a guard on the bridge"]),
+                           ("Berta, a baker who sweeps the floor, and two guards at the door", ["Berta: a baker who sweeps the floor", "two guards at the door"]),
+                           ("Berta, a baker with a red apron and two braids sweeps the floor", ["Berta: a baker with a red apron and two braids sweeps the floor"])):
+            self.assertEqual(people.lines_of(line), each)
 
     def test_a_list_goes_on_about_who_is_in_it(self):
         """"Berta, a baker; two guards. The baker .." made Berta, two guards and one more baker, who did what was said"""
