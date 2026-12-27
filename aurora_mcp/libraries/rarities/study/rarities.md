@@ -56,6 +56,12 @@ No two finds share a name. There are 28 stories, and those that your module has 
 
 **Your own words are better?** Say them in the same sentence: *called "The Third Door"*, *story: "It was found twice, and nobody lost it."*, *before it is identified: "It hums."*
 
+<div align="center">
+<img src="../../../../docs/images/rarities_winterbrand.webp" alt="A long sword with a brown crossguard and a blue stone, its blade wrapped in a white frosty light" width="40%">
+</div>
+
+Winterbrand by itself, a legendary greatsword of frost: the preview shows the cold on the blade before anything is made.
+
 ## How it comes to the players
 
 <picture>
