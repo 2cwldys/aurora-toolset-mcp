@@ -465,7 +465,7 @@ CALLS = [
     # ---- what is there
     ("area_map", "", {"area": HALL}), ("list_door_slots", "", {"area": HALL}), ("verify_terrain", "", {"area": HALL, "corners": [{"x": 3, "y": 3, "terrain": "Water"}]}), ("save_module", "", {}),
     ("inspect_module", "", {}), ("read_fields", "", {"resource": "module.ifo"}), ("verify_field", "", {"resource": "hall.are", "path": "Tileset", "expected": "tkeep"}),
-    ("verify_object", "", {"area": HALL, "match": "OLD_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("inspect_monsters", "", {"area": HALL}),
+    ("verify_object", "", {"area": HALL, "match": "OLD_CHEST"}), ("verify_transitions", "", {}), ("verify_loot", "", {"area": HALL}), ("triage", "", {}), ("inspect_monsters", "", {"area": HALL}),
     ("verify_creature", "", {"area": HALL, "match": "Commoner"}), ("where_fits", "", {"area": HALL, "what": "Storage Room 1"}), ("review_area", "", {"area": HALL}), ("resume", "", {}),
     ("list_custom_content", "", {}), ("read_2da", "", {"table": "placeables"}), ("study_2da", "", {"table": "placeables"}),
     # ---- models and haks

@@ -21,7 +21,7 @@ A short wish fits into one head. Eight sentences hold more than thirty single th
 
 | Words of the wish | Kind | The call that the program writes for it |
 |---|---|---|
-| A harbor village | area | `new_area` with the rooms and the mood, then `new_area` for the cellar |
+| A harbor village | area | `new_area` with the rooms and the mood, then one for the tavern behind its door, then one for the cellar behind the stairs |
 | four barrels | thing | `furnish` |
 | three smugglers, black | person, looks | `make_person` with `three smugglers in black` |
 | Marta ... red hair, stands behind the bar | person | one `make_person` for all that is said of her |
@@ -35,7 +35,7 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 **2. Put in order.** From twelve demands on, the local agent gets the list sorted: the place first, then what stands there, then who is there (all in one `make_person` call with a line for each), then what they say, what lies there, and the rest.
 
-**3. Places become areas.** What lies behind a door is an area of its own, linked both ways: `new_area(inside_of="Harbor Village > Slum Inn 1 1x2")` gives the inside of that inn, and `inside_of="The Salt Lantern > Stairs Down"` the cellar under it. A cave or a crypt is made the same way behind its mouth or door. See [ways and doors](ways.md).
+**3. Places become areas.** A building with a name, *a tavern called The Salt Lantern*, and one below which something lies, is a place of its own. What lies behind a door is an area of its own, linked both ways: `new_area(inside_of="Harbor Village > Slum Inn 1 1x2")` gives the inside of that inn, and `inside_of="The Salt Lantern > Stairs Down"` the cellar under it. A cave or a crypt is made the same way behind its mouth or door. See [ways and doors](ways.md).
 
 **4. People** come by their name or by what they are. *"Three smugglers in black"* are three, all in black. What is said of a group is said of each of them.
 
@@ -67,8 +67,6 @@ Each of these happened with the wish above.
 
 | It happens | Why, and what to do |
 |---|---|
-| The call the program writes for the cellar is refused: *"harborvillage has no building or door 'cellar' with a doorway"* | The program asks for a cellar inside the village, but a cellar lies under a house. Make the inside of the inn with `stairs down` first, and the cellar behind the stairs, as the [lesson](lesson_long_wish.md) does |
-| The barrels of the cellar are put into the village square | The first `new_area` names the cellar as a room of the village. Read where the answer says they are |
 | Nothing in the module says that Pim is her son | *"Pim is a frightened boy"* gives him his name, and he stands in the cellar once. Whose son he is can only be told: in what Marta says, and in the journal |
 | *"Pim is a frightened boy who hides"* | `frightened` can only show in what he says, and `hides` is not used. Put him into a corner |
 | A step is taken out, and everything behind it fails | The answer says `LEFT OUT` for each such step. Make the step again another way |

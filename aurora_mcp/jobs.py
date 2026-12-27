@@ -1206,10 +1206,10 @@ class Jobs:
                                  + self.fitting(land, group, x, y)
                                  + (' With "prepare": true the ground there would be raised or painted for it first.'
                                     if not thing.get("prepare") and self.ready_for(land, group, int(x), int(y), turns) else ""))
-            follows = "" if thing.get("first") else land.group_problem(group, int(x), int(y), turns, exact=True)
+            follows = "" if thing.get("first") else land.comes_along(group, int(x), int(y), turns)
             name = self.build(area, land, entry, int(x), int(y), turns)
             return f"{name} at tile ({x:g}, {y:g})" + (f", turned {turns}x" if turns else "") + (
-                f". The ground there changed for it: {follows}" if follows else "") + before, lambda: any(
+                f". The tiles around went with it: {follows}" if follows else "") + before, lambda: any(
                 b["tile"] == [int(x), int(y)] and b["turns"] == turns and same_look(land.set, b["group"], group) for b in self.standing(area)) and "OK"
         if kind not in KINDS:
             raise ValueError(f"kind is building, trigger, {', '.join(KINDS)}, not {kind!r}")

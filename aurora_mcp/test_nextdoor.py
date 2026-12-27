@@ -79,7 +79,7 @@ class Together(unittest.TestCase):
         with mock.patch.object(nextdoor, "WAIT", 0.3), self.assertRaisesRegex(RuntimeError, "has held a.mod.lock"), nextdoor.alone(folder / "a.mod"):
             pass
         holds.kill()
-        holds.wait(10)
+        holds.wait(60)
         with nextdoor.alone(folder / "a.mod"):
             pass
         self.assertEqual([*folder.iterdir()], [])

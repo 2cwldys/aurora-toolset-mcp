@@ -59,8 +59,9 @@ drive(async ({ call, run, shot }) => {
   const address = (await call('Page.getFrameTree')).frameTree.childFrames[0].frame.url;
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); // the same page alone, as in a browser
   await call('Page.navigate', { url: address });
-  await until(() => run(asks));
-  await sleep(1500);
+  await until(() => run("return Boolean($('yes')?.checkVisibility() && $('state')?.checkVisibility())")); // the button stands there before the page knows what to show
+  let before = '';
+  await until(async () => { const now = JSON.stringify(await run(SEEN)), same = now === before; before = now; await sleep(700); return same; }); // on a busy computer that took longer than any fixed time
   out.alone = await run(SEEN);
   await shot('with_agent_alone');
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });

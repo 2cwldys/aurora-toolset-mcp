@@ -113,7 +113,7 @@ async function show(id, again = false, live = false, key = '') {
   if (!again) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
-    if (scene.shows && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
+    if (scene.shows?.length && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
   }
   document.documentElement.dataset.ready = id;
 }
