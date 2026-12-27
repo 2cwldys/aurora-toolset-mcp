@@ -66,7 +66,9 @@ What may be wrong:
   - perin04.utc, /ScriptRested: nw_ch_aca is missing
 ```
 
-The fault is one: a new feat without its name. The hint is none here, for that script is missing in the game's own example companions, too, and all that happens is that it isn't run. Show the answer to your agent, and ask what of it matters.
+The fault is one: a new feat without its name. The hint is none here, for that script is missing in the game's own example companions, too, and all that happens is that it isn't run. Ask your agent what of it matters.
+
+You needn't type that. Say *"check my module with Moonglow"*, and your agent asks it and tells you what it says beside [its own look](broken.md). In [the window of our own toolset](toolset.md) it is a button.
 
 **It looked over our own work first.** On its first day here Moonglow read 39 modules that were built with this MCP, in ten seconds. 37 of them had no fault. In the robes it noticed something that nobody had seen: some corners of the cloth
 hung on five bones, and the game has room for four. Since then no model leaves this workshop with more. Then Moonglow opened a copy of each of the 39, saved it and read it back: nothing in any of them was lost or changed.
@@ -109,7 +111,7 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 | Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, `guide("pictures")` |
 | Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, `guide("speech")` |
 | Instruments | `prefer("real instruments", "on")` | `make_music("a merry dance with a fiddle")`, `guide("music")` |
-| Moonglow | The user starts `tools\install_moonglow.cmd` | No tool uses it yet. The user calls `tools\install_moonglow.cmd --try "MODULE"` and shows you what it says. A fault is one; a hint may be the game's own |
+| Moonglow | The user starts `tools\install_moonglow.cmd` | `triage()` asks it by itself and says what it finds, see [Something is broken](broken.md#a-second-opinion). A fault is one; a hint may be the game's own |
 
 - **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.
 - **Offer it where it helps, and once:** in your own words, with its size. The page may have asked already, and the answer to your call tells you so.

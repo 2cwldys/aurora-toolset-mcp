@@ -85,7 +85,8 @@ In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for te
 - `show_in_game()` tells what is there now. The user always wants it: `prefer("development", "on")`.
 
 ## Ready for others
-1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing.
+1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing. `triage()` looks
+   for all else that is wrong, and asks the Moonglow toolset as well if the user has it.
 2. `save_module`, then `make_release(about="...")`: a folder and a .zip in `{workspace}/releases`, with everything in the folders where players put it, and a text for them: how to install it, what is
    in it, who made the free sounds. Files that lie only in this user's folders (music, movies, portraits) go along. What the game has anyway doesn't.
 3. Read the answer to the end:
