@@ -737,6 +737,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Hilda sells The Star in the Pond" gave her a throwing star** (`libraries/shops/goods.py`): "The" was taken for an article, so no item was called "Star in the Pond", and "in the Pond" was heard as
+  a place. Things are found with and without the article of their name now. Test: `test_what_words_mean`.
 - **A story said twice that its thing is cold, and once that it is warm** (`libraries/rarities/legends.py`): two sentences that are each fine came together by chance, a sewn cloak was stamped by a
   smith, and of boots it said that "it hangs". Each sentence has marks now for what it needs and what it claims, and claims that deny each other never meet. Whoever builds texts of parts lets a test
   read all of them for each kind of thing, for one and for several. Tests: `test_no_text_denies_itself`, `test_each_sentence_is_right_for_one_thing_and_for_several`,

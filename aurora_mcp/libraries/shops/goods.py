@@ -179,7 +179,8 @@ def names_in(wares):
     """{"potion of heal": (the codes of all that are called so)}"""
     out = {}
     for ware in wares:
-        out.setdefault(plain(ware.name), []).append(ware.code)
+        for name in {plain(ware.name), plain(re.sub(r"^(?:the|an?)\s+(?=\S)", "", ware.name, flags=re.I))}:  # who asks for "The Star in the Pond" had its "The" taken for an article
+            out.setdefault(name, []).append(ware.code)
     return {name: tuple(codes) for name, codes in out.items()}
 
 
