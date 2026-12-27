@@ -103,7 +103,8 @@ class OnPaper(unittest.TestCase):
             self.assertIn("green.git", module.files())
             self.assertRegex(ask(module, "inspect_module()"), r"new green\.are.*\n1 areas")
             for call, why in (('place(area="Green", things=[{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}])', "No placeable is called 'Dragon'"),
-                              ('write_script(name="hello", code="void main() {}")', "in a window of the toolset .*, and a module on paper has none")):
+                              ('write_script(name="hello", code="void main() {}")', r"The game here has no nwscript\.nss, so no script can be compiled in it"),
+                              ('press_button(text="OK")', r"^This is done in a window of the toolset \(press_button\), and a module on paper has none\. Nothing was done\.")):
                 with self.assertRaisesRegex(ToolError, why):
                     ask(module, call)
 
@@ -112,12 +113,12 @@ class OnPaper(unittest.TestCase):
         beast = lambda name: paper.prints("creature", {"my_beast": name})["my_beast.utc"]
         make = lambda name: aurora_mcp.into_hak("zz_beasts", {"my_beast.mdl": b"a model"}, [f"Made {name}."], blueprints={"my_beast.utc": beast(name)})
         named = lambda files: next(iter(module_check.load_gff(files["my_beast.utc"])[0]["FirstName"].entries.values()))
-        with paper.opened(world()) as module:
+        with paper.opened(test_smallgame.world()) as module:
             self.assertRegex(make("Beast"), r"^Made Beast\.\n.*zz_beasts\.hak is now one of the haks of the module")
             hak = hakbox.hak_path("zz_beasts")
             self.assertEqual(([*hakbox.contents(hak)], named(module.files())), (["my_beast.mdl"], "Beast"))
-            with self.assertRaisesRegex(ToolError, "my_beast would be changed in a window of the toolset"):  # so it is among those that can be changed
-                ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            ask(module, 'edit_blueprint(name="Beast", values={"Tag": "BEAST"})')
+            self.assertEqual(module.check.fields("my_beast.utc")["Tag"], "BEAST")  # so it is among those that can be changed
             hakbox.write("zz_beasts", {"my_beast.utc": beast("Beast")})  # made before that, so its blueprint lies in the hak. The game would take it when a script brings one in
             make("Larger Beast")
             self.assertEqual([named(files) for files in (hakbox.contents(hak), module.files())], ["Larger Beast"] * 2)
@@ -210,7 +211,7 @@ class OnPaper(unittest.TestCase):
         """Some tools read the file of the module, such as the one that prepares a server"""
         with paper.opened(world()) as module:
             ask(module, GREEN)
-            self.assertIn("green.are", paper.read_module(module.module))
+            self.assertIn("green.are", module_check.read_module(module.module))
 
     def test_what_lies_beside_the_server_is_what_the_world_says(self):
         """What somebody fetched on this computer isn't there on another one. In a made-up game it is only there if that says so"""
@@ -593,12 +594,12 @@ class Keeping(unittest.TestCase):
 
     def test_what_the_user_said_comes_along(self):
         """And what is told of it while all of it is only shown belongs to the result"""
-        bells = lambda one, files, areas: (demands.MISSING, "")
+        bells = lambda one, files, areas: (demands.MISSING, "") if one.words == "a bell" else (demands.THERE, "")  # the meadow is a wish, too
         with mock.patch.multiple(demands, HEARS=(lambda wish, so_far: [demands.Demand("a bell", "thing", how="ring(area=\"AREA\")")],), CHECKS=(bells,)):
             case = self.new(shown_first=True, user="a meadow with a bell")
             self.assertIn("\nuser: a meadow with a bell\n", case.path.read_text("utf-8"))
             self.assertEqual(case.user, kept.read(case.path).user)
-            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: 0 of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
+            self.assertRegex(case.digest, r"said while it was only shown\n  - What was asked for: \d of \d are there\. Missing: a bell\..* First: ring\(area=\"green\"\)")
         self.assertEqual(aurora_mcp.told_along(None), ("", ""))  # and is gone afterwards
 
     def drawing(self, here=True, **other):

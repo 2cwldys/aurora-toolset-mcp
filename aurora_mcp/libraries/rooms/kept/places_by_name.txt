@@ -6,6 +6,7 @@ call: new_area(name="Pirate Ship")
 shows: life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, a9afc21e: the first one
 accepted: after update 230, 2026-12-25, de0c3de6: how large a thing is stands in words now, nothing else is different
+accepted: after update 301, 2026-12-26, 8a2f67b3: which door it is says its blueprint already, only in the older field, so it isn't told a second time
 ---
 said 1
   - Made and saved: bakery (Bakery), City Interior, 4 x 4 tiles
@@ -284,10 +285,10 @@ module
       | a d b c b g g a
   prison.git
     sounds and music: AmbientSndDay 57, AmbientSndNight 59, MusicBattle 37, MusicDay 7, MusicNight 7
-    door nw_door_grate: at 15.0 60.0, 0°, GenericType_New 2
-    door nw_door_grate: at 25.0 60.0, 0°, GenericType_New 2
-    door nw_door_grate: at 35.0 50.0, 0°, GenericType_New 2
-    door nw_door_grate: at 45.0 50.0, 0°, GenericType_New 2
+    door nw_door_grate: at 15.0 60.0, 0°
+    door nw_door_grate: at 25.0 60.0, 0°
+    door nw_door_grate: at 35.0 50.0, 0°
+    door nw_door_grate: at 45.0 50.0, 0°
     door nw_door_normal: at 4.2 75.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     door nw_door_normal: at 5.0 60.0, 0°

@@ -26,6 +26,9 @@ PARTS = {".mdl", ".wok", ".pwk", ".dwk", ".tga", ".dds", ".plt", ".txi", ".mtr",
 PRIVATE = re.compile(r"[a-z]:[\\/]+users[\\/]+(?!name\b|you\b|user\b|public\b|somebody\b)\w+|/home/(?!name\b|you\b|user\b)\w+/|\b[\w.+-]{2,}@(?!example\.)[\w-]+\.(?:com|net|org|de|fr|uk|io)\b", re.I)
 # Nobody who says one of these needs a library for something special
 PLAIN = ("open my module", "make a new area", "yes", "thank you, that looks good", "what can you do?", "save it", "please make it larger and a bit darker", "go on", "undo the last step", "where is the file?")
+# The files that work in the windows of the Aurora toolset, and the actions of a hand there. A library that uses them does nothing in any other editor, see editors.py
+WINDOWS = {"background", "capture", "delphi", "driver", "file_window", "forms", "labels", "pointer", "shield", "tables", "toolset", "toolset_window"}
+HANDS = {"button", "cell", "choose", "click", "color", "drag", "field", "file", "key", "menu", "popup", "scroll", "tab", "type", "wear"}
 OUTSIDE = {"urllib.request": "online.fetch", "http.client": "online.fetch", "requests": "online.fetch", "httpx": "online.fetch", "socket": "online.fetch"}
 
 
@@ -37,6 +40,17 @@ def imported(source, whole=False):
             yield from (short(one.name) for one in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             yield short(node.module)
+
+
+def by_hand(source):
+    """What a source does in the windows of an editor: [the files it takes for that, .desk, .desktop, .act("click"), .do("button")]"""
+    out = {*imported(source)} & WINDOWS
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr in ("desk", "desktop"):
+            out.add(f".{node.attr}")
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("act", "do") and node.args and getattr(node.args[0], "value", None) in HANDS:
+            out.add(f".{node.func.attr}(\"{node.args[0].value}\")")
+    return sorted(out)
 
 
 @functools.lru_cache(None)
@@ -130,6 +144,8 @@ def in_its_files(folder):
             continue
         if not path.name.startswith("test_") and (past := sorted(brings & {*OUTSIDE})):
             out.append(f"{name} goes online by itself with {', '.join(past)}. {OUTSIDE[past[0]]} does it, and asks the user first: see Net in docs/ENGINE.md")
+        if not path.name.startswith("test_") and (hands := by_hand(source)):
+            out.append(f"{name} works in the windows of one editor with {', '.join(hands)}, and in another one it would do nothing. bench.jobs() does it in each of them: see Editors in docs/ENGINE.md")
     for path in sorted((folder / "guides").glob("*.md")):
         if not WIKI.match(text_of(path)):
             out.append(f"guides/{path.name} has to begin with its line for the wiki, and then a title: <!-- wiki: icon | title | one line about it | part of the wiki -->")
@@ -150,6 +166,8 @@ def in_its_sheet(library):
     for what, pattern in (("words", library.words), *((f"the part {part[0]!r}", part[1]) for part in library.parts)):
         if catches_all(pattern):
             out.append(f"{what} fits nearly everything that a user says: {pattern!r}. Name only what is special about it")
+    if "editors.EDITORS" not in library.hung and (asks := [path.name for path in files_in(library.folder) if path.suffix == ".py" and not path.name.startswith("test_") and "editors" in imported(text_of(path))]):
+        out.append(f"{asks[0]} asks who has the module open, and brings no editor itself. What it does has to work in each of them: see Editors in docs/ENGINE.md")
     own = {one.do.__name__ for one in library.tools}
     for what, _, how, *_ in library.parts:
         if own and not any(name in how for name in own):

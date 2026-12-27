@@ -23,18 +23,27 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `shelf.py` | Finds the libraries in `libraries` and hands the server what each brings: tools, guides, permissions, places to search |
 | `shelving.py` | A new library that works at once, and the check that says what one still lacks: `shelf.py new NAME`, `shelf.py check` |
 | `allowed.py` | Where the agent may go: its own folders, the game's, and what the user allowed in `permissions.txt` |
+| `editors.py` | What the engine asks of the program that has the module open, with a name for each: [Editors](ENGINE.md#editors) |
+| `toolset.py` | The Aurora toolset, the first of these programs: how it starts, gets ready and closes |
+| `byfiles.py` | A module that is open without any such program: its files are held here, the jobs change them, and saving writes them. `paper.py` is made from it |
+| `sheets.py`, `fieldbook.py` | Settings of people, items, doors, shops, areas and the module without a window: the same names and words as in the toolset's windows, the field that each goes into, and what closing such a window with OK does besides |
+| `reckoning.py` | What the toolset works out while a window is open: what each level brings, from abilities and skills to spells, and what an item costs |
+| `itemeffects.py`, `templates.py` | What an item can do, by the names that the toolset shows, and which of it its kind can have. How somebody becomes a vampire, by the game's own table |
+| `books.py` | The journal and the factions of a module, made in one call |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
+| `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
 | `copies.py` | The working copy, its backups, whether a save is whole, and the way back to an earlier one |
 | `background.py` | Clicks, keys, menus, trees and camera without the real mouse; closing; finding the area grid |
 | `forms.py` | Tabs, fields, choices and buttons of dialogs, by name |
 | `labels.py` | What each box in a dialog is called |
 | `delphi.py` | Reads the toolset's own list of controls: drawn labels, icons, colors, text grids. Never writes |
 | `tables.py` | Reads and changes tables: skills, feats, spells, faction feelings, search results |
+| `panels.py`, `asking.py`, `whatswrong.py` | What a window shows in which a person works on a module themselves: the module as a tree, how each thing looks, all its settings with what there is to choose, and what is wrong with it. It is given as [resources](ENGINE.md#what-a-window-of-its-own-asks-for), and the window of `toolset\` is drawn from them |
 | `jobs.py` | Whole jobs in one call: ground, place, new area, properties, blueprints, conversations, links; each saved and checked |
 | `creatures.py` | Writes the blueprint of somebody new, which the toolset's own import brings into the module |
 | `whereto.py` | Where something shall stand, from its own sentence: "next to the well", "four chairs around it", "in the last chamber", "against the wall". And who is meant: "the king and his squire" are two, and "the guards in red cloaks" are those who stand there |
@@ -97,7 +106,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/speech` | Conversations spoken aloud. `speech.py` knows who says what and what is new, `casting.py` which voice fits somebody, `saying.py` what of a line is read and how, `speaker.py` what speaks: natural voices, once the user wants them, else those of Windows or Linux. A better voice is one more entry in `SPEAKERS` |
 | `libraries/sharing` | Several people on one module: `sharing.py` knows which part "the harbor" or "all since monday" is, writes the page beside a pack, and asks what both have changed. How two versions become one is `exchange.py`. `crew.py` keeps who works where, in a folder that all of them share |
 | `libraries/people` | Somebody from one sentence: race, class, trade, looks, clothes and weapons, and what fits if it isn't said (`people.py`), the game's heads, portraits and voices in words, so that they fit (`faces.py`), and a crowd from one sentence: men and women, young and old, each in clothes of their own (`crowds.py`). Several people in one sentence are taken apart first: "a bandit chief and five of his men", "an old couple" (`groups.py`) |
-| `libraries/pictures` | Pictures of how something could look, before it is made. `wording.py` turns the user's words into words for the painter: how such a thing is shown, how the peoples of this world build and forge. `painting.py` has them painted on this computer and lets the user take one, `glimpse.py` says in words and numbers what is on it, also for a model that sees nothing. It is off until the user turns it on |
+| `libraries/pictures` | Pictures of how something could look, before it is made. `wording.py` turns the user's words into words for the painter: how such a thing is shown, how the peoples of this world build and forge. `painting.py` has them painted on this computer and lets the user take one, or have it changed by words until it is right; `glimpse.py` says in words and numbers what is on it, also for a model that sees nothing. A painter keeps each outline that it sees: so `reshaped.py` makes a head bigger or a handle longer on the picture itself, and cuts out a part that shall get another shape. Each picture shows its thing as large as it fits, so its file also says how many times as long that became, and `modeled.py` builds it that long. `backdrop.py` has the ground painted in a color that the thing hasn't, and takes it away. `carved.py` builds a weapon or a shield from the outline of the picture, with its paint, and `modeled.py` makes the item of it. `pictured.py` hears in a wish what asks for such pictures, so that nobody hangs them on a wall. It is off until the user turns it on |
 | `libraries/portraits` | A portrait of somebody's own face. `likeness.py` reads how it is wished and paints it, `sitting.py` finds out who has the same look, gives it to blueprints and placed copies, and paints it anew when somebody is dressed otherwise |
 | `libraries/loading` | Loading screens that show the area itself. `strips.py` reads how one is wished and finishes the picture, `waiting.py` brings it into the hak and the area and says when the area looks different now, `awaited.py` hears of one in a wish |
 | `libraries/rooms` | Rooms with their furniture, from words. `rooms.py` plans caves, crypts, castles and houses: rooms, passages, water, bridges, ledges, stairs and doors. `phrases.py` cuts the words into parts, each with the room that it is about. `insides.py` knows what lies behind which building, cave mouth or stairs, and which place a name means. `interiors.py` holds what belongs into which kind of room. `fittings.py` hears rooms, furniture and doors in a wish and says whether they are there |
@@ -114,14 +123,16 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body. `races.py` gives whole peoples a body of their own, such as lizardfolk: one is one entry in `KINDS`, its heads are entries in `beastheads.py` |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
 | `libraries/levels` | Areas fit for a level. `grading.py` reads what is wanted, `yardstick.py` measures it with the game's own tables, `hoard.py` fills chests, `snares.py` sets traps, `fights.py` looks after encounters. `spoils.py` hears traps, loot and levels in a wish and says whether they are there, `depths.py` who waits at the end, whether it gets harder on the way there and where one may rest |
-| `libraries/encounters` | Ambushes, nests and waves of enemies from a sentence. `ambushes.py` reads who comes, from where and when, `foes.py` chooses them and measures the fight, `lairs.py` finds the spot where all have to pass and places out of sight. `waves.py` writes encounters of the game, or triggers and waypoints with the script in `scripts/`, and changes them later. `expected.py` hears an ambush in a wish and says whether it is there |
+| `libraries/scaling` | How large a place should be, what belongs in it for which level, and how far a module leads. `scope.py` compares an area with those of the game's own campaigns, whose numbers are in `measures.json`. `climb.py` reckons what each fight is worth with the game's own tables, and goes through all areas with a party. It has no tool: questions of that kind come to it through `grade` |
+| `libraries/waypoints` | Who walks where, and notes on the map. `patrols.py` finds the stations of everybody as the game's own script does, says what they do and what is wrong with them, down to a script that begins no walk. `mapnotes.py` makes the notes that players read on the map, and `noted.py` finds them in the words for something else |
+| `libraries/encounters` | Ambushes, nests and waves of enemies from a sentence. `ambushes.py` reads who comes, from where and when, `foes.py` chooses them and measures the fight, `lairs.py` finds the spot where all have to pass and places out of sight. `waves.py` writes encounters of the game, or triggers and waypoints with the script in `scripts/`, and changes them later. `arrivals.py` tells the preview who would come. `expected.py` hears an ambush in a wish and says whether it is there |
 | `libraries/shops` | Shops from a sentence: who sells what, for which level and how dear. `trading.py` reads the words, `goods.py` knows which things of the game, the haks and the module belong to them, `counter.py` writes the store and lays the wares on its pages. `keeping.py` remembers in the keeper's variables what was said and what somebody changed by hand. `forsale.py` hears a shop in a wish and says whether it is there, `shops.py` makes and changes it and lets it open |
 | `libraries/helper` | The local model as a helper for Claude. `errands.py` holds the jobs and says what came of them, `hand.py` is the local agent at work on one, `thinktank.py` asks it for ideas, `lending.py` loads the model and gives it back |
 | `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `wish.py` turns the user's own words into such sentences and names what has no place, `begun.py` takes the nearest thing of the game as the body, `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
 | `outside.py` | Programs of Linux for this server, which runs through Wine there |
 | `turns.py` | The line for heavy programs, shared by all talks and agents on this computer, and how much of the processor each may use. The numbers are in `limits.ini` |
-| `ways.py` | Where one comes into an area, and how far each spot is from there on foot. So rooms have an order: the first, the second, the last. `before(files)` says the same of areas |
+| `ways.py` | Where one comes into an area, and how far each spot is from there on foot. So rooms have an order: the first, the second, the last. `before(files)` says the same of areas, and `between(...)` is the way from one spot to another, as straight as the walls let it be |
 | `walk.py` | Where a creature can stand, from the walk maps of the tiles and of what stands there, the nearest free spot, and how high the ground is |
 | `scenes.py` | Scenes for the preview page: things side by side, areas with their tiles, lamps and light |
 | `stage.py` | Writes a model of the game as `.glb` for the page, with its movements, flames and lamps |
@@ -175,10 +186,20 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_worlds.py` | Tests of the palette of a world: sorting, replacing, forgetting, places with rules of their own |
 | `test_turns.py` | Tests of the line for heavy programs, with real ones that wait, crash and want too much |
 | `kept.py`, `paper.py`, `digests.py` | Results of fixed wishes that are kept and compared: the whole server on files in memory, and what came of it as a short text. See [Quality](QUALITY.md) |
+| `roundtrip.py` | The judge of the true test: what is different about a module after a toolset has saved it, or after it only went through our own hands, field by field and to the last bit. What a toolset may change stands in it, one line for each, with how that is known |
 | `looks.py` | How the first picture of a preview looks, in a few numbers with limits: whether one sees the people, whether it is bright enough, whether a wall is right before the eye. Kept results can hold them |
 | `trips.py` | Counts how often a wish makes the toolset write a hak, open the module anew, import and save, in the usual way and in fast mode. See [Speed](SPEED.md) |
+| `without_toolset.py` | Calls every tool with a module that is open as files, and writes down which line still wants a window of the toolset. See [Without a toolset](WITHOUT_TOOLSET.md) |
+| `checkup.py` | Looks at a saved module from outside and says what is wrong with it, whoever made it: areas that are cut off or listed nowhere, tiles that don't fit, pointers to what isn't there |
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
-| `test_layers.py`, `test_shelf.py` | The engine imports no library, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
+| `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
+| `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
+| `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
+| `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
+| `test_checkup.py` | A module made by files alone has nothing wrong with it, and each of two dozen ways to break one is said |
+| `test_without_toolset.py` | Each tool stands once in [Without a toolset](WITHOUT_TOOLSET.md), every line of code that is named there exists, and the quick part of the measuring still says the same |
+| `test_layers.py`, `test_shelf.py` | The engine imports no library, no library works in the windows of one editor, and each library on the shelf is whole. A library's own tests lie in its folder, such as `libraries/nwnx/test_nwnx.py` |
 | `test_linux.py` | Tests of all that runs on Linux |
 | `test_rehearsal.py` | Tests of what is shown first: one preview for a whole wish, the yes, steps that fail, a wish that is changed or dropped |
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
@@ -192,14 +213,18 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 
+`toolset\` is a toolset of our own: a window in which a person works on their module with no agent and no other toolset. `toolset.cmd` calls `start.py`, which finds Node.js and starts `main.mjs`. That serves `page\` to this computer only and
+hands on what is done there to a server of ours, which `engine.mjs` starts for this window alone. `window.mjs` shows it in the browser of this computer without its bars. The world in the middle is drawn by the code of `previewer\page`, and each button
+calls the tool that an agent would call. `test_toolset.py` tries all that is around the page with a pretend engine, and `test_by_hand.py` works in the real page with the real engine on a module of a made-up game (`by_hand.mjs`).
+
 `window\` is the window of the local agent: `window.py` serves its page to this computer only and hands the talk on, `page\` is that page, `test_window.py` its tests. It is neither engine nor library, but a screen for the talk:
 `local_agent\screen.py` says what the agent needs of one, and the terminal is the other.
 
-`local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `closing.py` writes how a wish ended from what the steps answered, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
+`local_agent\` is a second client of the same server: `agent.py` talks to a model in Ollama, `calls.py` reads a call with a slip in it, `picked.py` hears which of several pictures the user takes, or what shall be different on which one, `closing.py` writes how a wish ended from what the steps answered, and leaves out what a small model says only to itself, `engine.py` gets and runs that Ollama, `terminal.py` is its chat window, `talks.py`
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
 `trials.py` measures how well a model builds, with `saved.py`, which says what a saved module holds, and the hard wishes in `hardones.py`. `linux\aurora.sh` runs everything through Wine, `linux\outside.sh` starts programs of Linux for it, and `linux\server.sh` goes into the folder of each server.
 
-`tools\` holds what can be fetched besides: a painter, natural voices and the Moonglow toolset. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_voices.py` and `extra_moonglow.py` say what each is made of
+`tools\` holds what can be fetched besides: a painter, natural voices, the Moonglow toolset, and Node.js for the toolset of our own. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_voices.py`, `extra_moonglow.py` and `extra_node.py` say what each is made of
 and what it can do, and the `.json` beside each names every file with its checksum. `kokoro.py` speaks, in a process of its own. `install_NAME.cmd` and `.sh` are for people.
 
 ## Clicks without a mouse
@@ -277,7 +302,8 @@ The blueprint is written as a file and comes in through the toolset's own import
 windows takes. What the toolset knows best stays with it: levels, feats and spells come from its Levelup Wizard, and templates such as Vampire from its own window. That window is the
 slowest part of a wish, so people of the same race, class, level and values go through it once: the others get what it wrote for the first, and keep their own name, looks, clothes and talk.
 
-Copies follow through the toolset's Update Instances. The saved areas are compared with the old blueprint first: a copy that somebody changed by hand is left alone.
+Copies follow through the toolset's Update Instances, as long as they are as their blueprint was. That command takes from a copy all it has of its own: tag, name, scripts, variables, where a door leads, how many
+there are in a stack. So the saved areas are compared with the old blueprint first. A copy with something of its own keeps that, and gets the rest written field by field.
 
 ## Weapons in any look
 Nearly all weapons of the game take their picture from one sheet, with a field for steel, for gold, for wood and for leather. So each face of a weapon tells what
@@ -341,7 +367,8 @@ instead of the browser. In a frame the page leaves out its title and its line to
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
-so a picture takes a fraction of a second. It ends with the server, whatever happens to that.
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws one picture for the agent opens the page with `?unseen` and is ended after it. Neither of them
+counts as an open page.
 
 After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
 seconds for it at most; a later picture comes with the next one.
@@ -354,6 +381,9 @@ tools know them; those of the user go first. The page never holds more than thre
 Below that is the list of `switcher.py`. The texts of conversations, scripts, quests, shops and encounters lie in one file beside the page, 600 KB at most (a seventh of that on its way), scripts last, and `reading.js` with them, which draws them at the PC as
 well. The page loads that file with the first tap, so it opens as quickly as before. Lines of a conversation that were spoken here are small files of their own beside it (`reading.spoken`), 40 at most.
 What a row is called in the chat, `switcher.called` says, and `preview` understands exactly these words.
+
+**Ways over an area** (`scenes.LINES`). A library gives lists of spots, each with a name, and `routes.js` draws them: bands on the ground in seven colors that the color-blind can tell apart, stations with their numbers, and a light that goes along them at the pace of the game. They are seen through walls, for they are asked for to
+see where they lead. `scenes.lined` says how near the camera goes.
 
 The user can set tags there, too. For each picture of a sheet `scan.js` lets the graphics card draw once more, very small: not colors, but which thing is there and how far away. Packed that is 4 to 24 KB for
 a sheet, and night needs none of its own. With it and the place of the camera the page reckons which point a finger touched, what it is called, and where it is in the other pictures, or that something hides it.

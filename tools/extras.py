@@ -3,6 +3,7 @@
     pictures    paints pictures from words, before something is modeled
     voices      speaks the lines of a conversation
     moonglow    another toolset for the same modules: it checks what was built, without a window
+    node        Node.js, which runs the window of our own toolset. Only for a computer that has none
 
     extras.py                          which of them are here, how large the others are, and what they are good for
     extras.py NAME [--install] [--yes] says what it needs and how large that is, asks once, then downloads
@@ -10,7 +11,7 @@
     extras.py NAME --try WORDS         uses it once, to see whether it works
     extras.py NAME --remove [--yes]    asks once, then deletes all of it
 
-install_pictures.cmd, install_voices.cmd and install_moonglow.cmd are the same with one name less to type, and .sh for Linux.
+install_pictures.cmd, install_voices.cmd, install_moonglow.cmd and install_node.cmd are the same with one name less to type, and .sh for Linux.
 What is fetched stands in extra_NAME.json: each file with its address, its size and its checksum, so nobody can put something else into its place. Nothing is installed into the system, and nothing you
 say or build is sent anywhere. The program is kept up to date by itself. A model only changes with an update of this project, for another one paints or speaks otherwise."""
 import argparse
@@ -88,6 +89,7 @@ def unpacked(archives, folder):
 class Extra:
     """One of them. extra_NAME.py says what it is made of, whether it is of use on this computer, how it is tried, and what it can do"""
     name, title, about = "", "", ""
+    renews = True  # it looks for a newer one of itself. False: that comes with an update of this project
 
     def __init__(self):
         self.pinned = json.loads((HERE / f"extra_{self.name}.json").read_text("utf-8"))
@@ -316,11 +318,12 @@ def main(argv=None):
                 return 0
             if why := one.unfit():
                 raise Problem(why)
-            print(f"  This downloads {one.told(given.size)}. While it is in use it looks for a newer program once a week, and tries that first.")
+            print(f"  This downloads {one.told(given.size)}.{' While it is in use it looks for a newer program once a week, and tries that first.' if one.renews else ''}")
             if not given.yes and not yes("Shall it?"):
                 print("  Nothing was downloaded.")
                 return 1
-            one.noted(weekly=True)
+            if one.renews:
+                one.noted(weekly=True)
             one.install(given.size)
             print(f"  Ready. {one.pinned['ready']}")
     except (Problem, EOFError, KeyboardInterrupt) as err:

@@ -113,6 +113,12 @@ def helped(before, after, between):
     return f"{did[-1]} first, then the same call again" if did else ""
 
 
+class Deaf:
+    """For what people do by hand in a window: it calls every setting by its right name, and what they change next is another wish and not what they had meant before. So nothing is learned from it or put right in it"""
+    meant = staticmethod(lambda tool, given: (given, ""))
+    failed = went = staticmethod(lambda *_: "")
+
+
 class Slips:
     def __init__(self, path, known=lambda tool, text: "", freed=lambda: None):
         """known(tool, what it said) -> what stands about that somewhere here, for who is stuck. freed(): something that was refused works now, after look_up"""

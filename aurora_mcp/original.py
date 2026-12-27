@@ -2,10 +2,11 @@
 import json
 import os
 import shutil
+import time
 from pathlib import Path
 
 from copies import back_up
-from module_check import ModuleCheck
+from module_check import ModuleCheck, read_module
 
 
 def stamp(path):
@@ -37,8 +38,18 @@ class Original:
     def may_skip(self):
         return any(self.opt_out.glob("dont_ask*"))  # Explorer hides endings, so dont_ask.txt.txt counts too
 
-    def replace(self, user_said=None):
-        """-> what happened, or the question that comes first"""
+    def state(self):
+        """How the two are, for whoever shows it: which file is worked in, how many of its parts the user's own module has not or otherwise, and whether that one was changed since the copy was made. None:
+        nobody knows. A module that was made new here is the user's own one, and has no copy"""
+        both = self.copy.is_file() and self.original.is_file()
+        theirs, ours = (read_module(path) if both else {} for path in (self.original, self.copy))
+        was = self.known().get(str(self.copy), {}).get("original")
+        return {"folder": str(self.original.parent), "own": self.original.name, "copy": self.copy.name if both else "", "new": len({name for name in {*theirs, *ours} if theirs.get(name) != ours.get(name)}),
+                "changed": (stamp(self.original) != was if was else None) if both else False}
+
+    def replace(self, user_said=None, by_hand=False):
+        """-> what happened, or the question that comes first. by_hand: the user does it themselves, in a window that shows what happens. What somebody has changed meanwhile isn't written over then, and
+        the version before also stays beside it, where they look for it"""
         for path in (self.original, self.copy):
             if not path.is_file():
                 raise ValueError(f"{path} doesn't exist, so there is nothing to replace.")
@@ -46,13 +57,17 @@ class Original:
         mine = self.known().get(str(self.copy), {})
         now, theirs = stamp(self.copy), stamp(self.original)
         untouched = mine.get("original") == theirs
+        if by_hand and mine.get("original") and not untouched:
+            raise ValueError(f"{self.original.name} was changed after it was opened here, so nothing is written over it. All that was made here is in {self.copy.name}")
         agreed = bool((user_said or "").strip()) and mine.get("asked") == [now, theirs]
         if not agreed and not (self.may_skip() and untouched):
             self.remember(original=mine.get("original"), asked=[now, theirs])
             return self.question(untouched, "original" in mine and mine["original"] is not None, bool(user_said))
         back_up(self.original, self.data / "backups")
-        fresh = self.original.with_name(self.original.name + ".partial")
+        fresh, beside = self.original.with_name(self.original.name + ".partial"), self.original.with_name(f"{self.original.stem}_before_{time.strftime('%Y-%m-%d_%H-%M-%S')}.BackupMod")
         try:
+            if by_hand:
+                shutil.copy2(self.original, beside)
             shutil.copy2(self.copy, fresh)
             os.replace(fresh, self.original)
         except OSError as err:
@@ -60,7 +75,7 @@ class Original:
             raise RuntimeError(f"{self.original.name} was not changed: {err}. It may be open in the game or a toolset.") from err
         self.remember(original=stamp(self.original))
         return (f"REPLACED: {self.original} now holds the work from {self.copy.name}. The version before is in "
-                f"{self.data / 'backups'}. Tell the user both.")
+                f"{f'{beside.name}, beside it' if by_hand else self.data / 'backups'}. Tell the user both.")
 
     def question(self, untouched, known, answered):
         text = "NOTHING WAS CHANGED YET. "

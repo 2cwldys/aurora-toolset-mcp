@@ -4,13 +4,19 @@ import asked
 import demands
 import jobs
 import proof
+import props
 import tasks
+import telling
 import titles
+import trimmings
 import wanted
+import wares
 from shelf import Library
 
 here = Library(__file__, "1.0", "compares the user's words with what stands in the saved area", needs=("people",))
 jobs.LACKS += [wanted.told, wanted.filled]
 demands.HEARS += [asked.hears, air.hears, titles.hears, tasks.hears]
+demands.PLACED += [props.settles, telling.settles, wares.settles, trimmings.settles]
 demands.MEANT.append(proof.meant_by)
+demands.CHECKS[:0] = [props.checks, wares.checks, trimmings.checks]  # before those who only look for a thing of this name
 demands.CHECKS += [titles.checks, proof.checks, air.checks, tasks.checks]

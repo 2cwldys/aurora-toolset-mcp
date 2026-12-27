@@ -24,7 +24,7 @@ from module_check import load_gff
 from nwn import gff
 from terrain import found_file
 from tilebook import base as game
-from gamepictures import dds, read_picture
+from gamepictures import dds, glow, read_picture, shiny
 from shelf import Maker, Thing, bench
 from gear import FIELDS, SHEET, color_of, faces_of, opened, painted_nodes, shares, there
 
@@ -76,7 +76,7 @@ class Wish(NamedTuple):
 
 
 # ---- words ---------------------------------------------------------------------------------------------------
-CUT = re.compile(r"\s*[,;()]\s*|\s+(?:with|and|in(?! (?:its |the |an? )?(?:pommel|guard|crossguard|hilt|blade|head|tip|top|handle|grip)s?\b)|but|whose|that|which|has|have|having|surrounded by|wreathed in|covered in)\s+")
+CUT = re.compile(r"\s*[,;()]\s*|\s+(?:with|and|in(?! (?:its |the |an? )?(?:pommel|guard|crossguard|hilt|blade|head|tip|top|handle|grip)s?\b)|but|whose|that|which|has|have|having|featuring|bearing|sporting|surrounded by|wreathed in|covered in)\s+")
 IDLE = r"^(?:(?:and|also|with|an?|the|some|its?|is|are|own|very|made|makes?|gives?|off|of|to|has|have|it|does|looks?|leaves?|trails?|made of|emits?|sheds?|casts?)\s+)+"
 
 
@@ -119,8 +119,14 @@ def plain_look(words, role="main", wooden=False):
     return ""
 
 
-def borne(piece, looks):
-    """Writes into looks what an adjective says that the whole thing has -> the other words: "runed black" -> "black", "gold trimmed" -> "", "black gold-trimmed" -> "black" """
+def nearest_look(words):
+    """The last words that are a look: "two ancient blue" is blue"""
+    words = list(dict.fromkeys(words.split()))
+    return next((tail for n in range(len(words)) if paintbox.is_look(tail := " ".join(words[n:]))), "")
+
+
+def borne(piece, looks, told):
+    """Writes into looks what an adjective says that the whole thing has, and into told of which part somebody said it -> the other words: "runed black" -> "black", "gold trimmed" -> "", "black gold-trimmed" -> "black" """
     for role, pattern in BEARS.items():
         if not (hit := re.search(rf"\b(?:{pattern})\b", piece)):
             continue
@@ -131,7 +137,9 @@ def borne(piece, looks):
                 own.insert(0, before.pop().rstrip("-"))
             if not plain_look(" ".join(own), role):
                 continue
-        looks.setdefault(role, " ".join(own) or next((stone for stone in STONES if hit[0].startswith(stone)), {"runes": "silver", "gem": "ruby"}.get(role)))
+        said = " ".join(own) or next((stone for stone in STONES if hit[0].startswith(stone)), "")
+        looks.setdefault(role, said or {"runes": "silver", "gem": "ruby"}.get(role))
+        told |= {role} if said else set()
         piece = " ".join([*before, *piece[hit.end():].split()])
     return piece
 
@@ -150,6 +158,7 @@ def understood(text, rows, own=None, haks=()):
     low = re.sub(r"[.!?]+$", "", text.lower())
     if re.search(ELSEWHERE, low):
         return None
+    low = paintbox.in_order(low)
     pieces, noun = [re.sub(IDLE, "", p + " ").strip() for p in CUT.split(low) if p and p.strip()], None
     for number, piece in enumerate(pieces):
         words = re.sub(r"\b(?:of|from) (?=\S)", "of ", piece).split()
@@ -173,7 +182,16 @@ def understood(text, rows, own=None, haks=()):
     number, row, before, after, called = noun
     if called == "staff" and re.search(r"\b(?:wizard|mage|sorcerer|warlock|witch|druid|magic|arcane|crystal|orb|gem|ruby|emerald|sapphire|amethyst|topaz|diamond)", low):
         row = next(({**r, "bare": True} for r in rows if r["resref"].lower() == modelbox.plain_items().get(45)), row)  # a magic staff, not one to fight with
-    looks, glow, unused, shape, seat, lit_in, tail, shining, tint = {}, None, [], "", "", "", "", {}, ""
+    looks, glow, unused, shape, seat, lit_in, tail, shining, tint, told = {}, None, [], "", "", "", "", {}, "", set()
+
+    def look_of(role, look, words):
+        """A part has one look: that which is said first. What comes second is named, not dropped"""
+        if role in told and looks[role] != look:
+            unused.append(f"{words} ({role} is {looks[role]} already)")
+            return False
+        looks[role] = look
+        told.add(role)
+        return True
     cls = str(wardrobe.base_items(haks)[int(wardrobe.blueprint(row["resref"], own or {}, haks)["BaseItem"])]["ItemClass"]).lower()
     wooden = of_wood(cls)
     if re.search(r"\b(?:of|for|holding|carrying|wielding|like|stuck|crossed|broken)\b", before):
@@ -185,20 +203,24 @@ def understood(text, rows, own=None, haks=()):
     for n, piece in enumerate([*pieces[:number], before, after, *pieces[number + 1:]]):
         piece = re.sub(IDLE, "", piece.strip() + " ").strip()
         leading = n <= number  # words before the noun
-        piece = borne(piece, looks) if leading else piece
+        piece = borne(piece, looks, told) if leading else piece
+        role = next((r for r, pattern in ROLES.items() if re.search(rf"\b(?:{pattern})\b", piece) and (r != "gem" or n > number + 1)), None)  # a stone hammer is of stone
         for kind, pattern in SHAPES.items():
             if (hit := re.search(rf"\b(?:{pattern})\b", piece)) and not (hit[0] == "light" and (piece != "light" and paintbox.is_look(piece) or not leading)):  # "light blue" is a color
-                shape, piece = shape or kind, " ".join((piece[:hit.start()] + piece[hit.end():]).split())
+                piece = " ".join((piece[:hit.start()] + piece[hit.end():]).split())
+                if role in (None, "blade") or kind == "rich":
+                    shape = shape or kind
+                else:  # a large ruby makes no large sword
+                    unused.append(hit[0])
         if not piece:
             continue
-        role = next((r for r, pattern in ROLES.items() if re.search(rf"\b(?:{pattern})\b", piece) and (r != "gem" or n > number + 1)), None)  # a stone hammer is of stone
+        said = piece
         if hit := glow_in(piece, leading):
             form, color, rest, after_it = hit
             if role == "runes":  # "glowing blue runes"
-                color = own_color = color or next((w for w in [" ".join(re.sub(rf"\b(?:{ROLES['runes']})\b", " ", rest).split())] if paintbox.is_look(w)), "")
+                color = own_color = color or nearest_look(re.sub(rf"\b(?:{ROLES['runes']})\b.*", " ", rest))
             elif role == "gem" and not color:  # "a glowing purple crystal"
-                color, own_color = " ".join(re.sub(rf"\b(?:{ROLES['gem']})\b", " ", rest).split()), ""
-                color = color if paintbox.is_look(color) else next((stone for stone in STONES if re.search(rf"\b{stone}", rest)), "")
+                color, own_color = nearest_look(re.sub(rf"\b(?:{ROLES['gem']})\b.*", " ", rest)) or next((stone for stone in STONES if re.search(rf"\b{stone}", rest)), ""), ""
             else:
                 own_color = color
             tone = colors.lab(bytes.fromhex(STONES[color])) if color in STONES else colors.meant(color) if color else None
@@ -213,23 +235,29 @@ def understood(text, rows, own=None, haks=()):
                 continue
         look = " ".join(re.sub(rf"\b(?:{ROLES[role]})\b", " ", piece).split()) if role else piece
         if role == "runes":
-            words = " ".join(dict.fromkeys(re.sub(rf"{paintbox.AGED}|\b(?:glowing|along|its|blade|on|carved|engraved|etched|magic|magical|arcane|ancient)\b", " ", look).split()))
-            looks["runes"] = words if paintbox.is_look(words) else "silver"
-            unused += [] if paintbox.is_look(words) or not words else paintbox.left_of(words)
+            words = " ".join(dict.fromkeys(re.sub(rf"{paintbox.AGED}|\b(?:glowing|along|its|blade|head|into|over|on|carved|engraved|etched|magic|magical|arcane|ancient)\b", " ", look).split()))
+            if own := words if paintbox.is_look(words) else nearest_look(re.sub(rf"\b(?:{ROLES['runes']})\b.*", " ", piece)):
+                look_of(role, own, said)
+            looks.setdefault(role, "silver")
+            unused += [] if paintbox.is_look(words) or not words else [w for w in paintbox.left_of(words) if not re.fullmatch(KEPT, w)]
             continue
         if role == "gem":
             seat = "Bottom" if re.search(r"\bpommel\b", piece) else "Middle" if re.search(r"\b(?:cross)?guard\b|\bhilt\b", piece) else "Top" if re.search(r"\b(?:blade|head|tip|top)\b", piece) else ""
             stone = re.sub(r"\b(?:set |inlaid )?(?:in|into|on) (?:its|the)?.*$|\b(?:pommel|(?:cross)?guard|hilt|blade|head|tip|top)\b", " ", piece).strip()
             stone = " ".join(re.sub(IDLE, "", stone + " ").split())
-            look = next((w for w in (" ".join(re.sub(r"\b(?:gem(?:stone)?s?|jewels?|stones?|crystals?|orbs?)\b", " ", stone).split()), re.sub(r"(ie|e)?s$", lambda m: "y" if m[1] == "ie" else m[1] or "", stone)) if w and paintbox.is_look(w)), "ruby")
+            bare = " ".join(re.sub(r"\b(?:gem(?:stone)?s?|jewels?|stones?|crystals?|orbs?)\b", " ", stone).split())
+            look = next((w for w in (bare, re.sub(r"(ie|e)?s$", lambda m: "y" if m[1] == "ie" else m[1] or "", stone), nearest_look(bare)) if w and paintbox.is_look(w)), "")
+            unused += [w for w in paintbox.left_of(bare) if not re.search(rf"^(?:{ROLES['gem']}|{KEPT})$", w)]
+            if not look:
+                looks.setdefault(role, next((one for one in STONES if re.search(rf"\b{one[:-1]}", stone)), "ruby"))
+                continue
         odd, whole = paintbox.left_of(look), piece  # "blue war" is blue, but "with red runes" says nothing about the rest
         if odd and (leading or not look.endswith(odd[-1])) and (less := " ".join(w for w in look.split() if w not in odd)) and plain_look(less, role or "main", wooden):
             look, odd = less, [w for w in odd if not re.fullmatch(KEPT, w)]
         else:
             odd = []
         if role and (look := plain_look(look, role, wooden)):
-            looks[role] = look
-            unused += odd
+            unused += odd if look_of(role, look, whole) else []
         elif not role and (look := plain_look(look, "main", wooden)):
             if "main" not in looks:
                 looks["main"] = look
@@ -399,22 +427,28 @@ def parts_of(cls, item, haks=()):
 
 @functools.cache
 def measured(stem, haks=()):
-    """{shape: how wide, how ragged, how detailed, how one-sided} of a blade"""
+    """{shape: how much one sees of it from its side, how ragged, how detailed, how one-sided, and how much of it has a picture of its own and none of the common sheet} of a blade or a head"""
     out = {}
     for shape in range(1, 26):
         file = f"{stem}_{shape:02}1"
         if not there(f"{file}.mdl", haks):
             continue
-        spots, faces, model = [], 0, modeltext.read(found_file(f"{file}.mdl", haks)[0])
+        spots, faces, seen, model = [], 0, 0.0, modeltext.read(found_file(f"{file}.mdl", haks)[0])
         for node in painted_nodes(model):
-            spots += [(z, y) for _, y, z in placed(model, node)]
+            spots += (its := [(z, y) for _, y, z in placed(model, node)])
             faces += len(node.tables["faces"])
+            for face in node.tables["faces"]:
+                (x0, y0), (x1, y1), (x2, y2) = (its[int(n)] for n in face[:3])
+                seen += abs((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)) / 4  # from both sides
+        if not spots:  # a club has a number whose file shows nothing
+            continue
         low, high = min(y for _, y in spots), max(y for _, y in spots)
         steps = [[x for x, y in spots if low + (high - low) * n / 14 <= y <= low + (high - low) * (n + 1) / 14] for n in range(14)]
         edge = [max(map(abs, s)) for s in steps if s]
         turns = sum(abs(b - a) for a, b in zip(edge, edge[1:]))
         left, right = min(x for x, _ in spots), max(x for x, _ in spots)
-        out[shape] = {"wide": right - left, "jagged": turns / max(right - left, 0.01), "rich": faces, "single": abs(left + right) / max(right - left, 0.01)}
+        out[shape] = {"wide": seen, "jagged": turns / max(right - left, 0.01), "rich": faces, "single": abs(left + right) / max(right - left, 0.01),
+                      "own": sum(much for what, much in shares(file, haks).items() if what not in FIELDS)}
     return out
 
 
@@ -424,7 +458,8 @@ def shaped(cls, item, shape, haks=()):
     if not size or not shape:
         return item
     order = {"slim": lambda n: -size[n]["wide"], "double": lambda n: -size[n]["single"], "plain": lambda n: -size[n]["rich"]}.get(shape) or (lambda n: size[n][shape])
-    best = max(size, key=lambda n: (round(order(n), 3), -n))
+    usual = [n for n in size if size[n]["own"] < 0.5] or size  # nobody who wants a heavy flail means the one with a rat on it, nor the hammer of diamond that shimmers in all colors
+    best = max(usual, key=lambda n: (round(order(n), 5), -n))
     item["ModelPart3"] = best * 10 + 1
     for part, field in (("m", "ModelPart2"), ("b", "ModelPart1")):  # grips have the same number as the blade they go with
         if there(f"{cls}_{part}_{best:02}1.mdl", haks):
@@ -591,8 +626,15 @@ def rune_spots(cells, shield=False, step=0.004):
 RUNE_PAGE = (8, 2)  # so many runes stand on their picture
 
 
+GROOVE = 24, 22, 24  # around a rune that is cut in
+
+
 def rune_picture(look, light, height=128):
-    """16 runes side by side with a see-through ground. look: their material, light: the color in which they shine, or None"""
+    """16 runes side by side that shine in this color. Of those that don't only what they are made of, and at its right how dark it is around them: see strokes"""
+    if not light:
+        page = Image.new("RGB", (height, height // 2), GROOVE)
+        page.paste(paintbox.tinted(paintbox.laid(look, (height // 2, height // 2), 500, "h", 3).convert("RGB"), look.mean, 1.0))
+        return page
     (across, down), wide = RUNE_PAGE, height // 2
     mask = Image.new("L", (across * wide * 2, down * height * 2))
     pen, unit = ImageDraw.Draw(mask), height * 2 / 5.6
@@ -605,15 +647,33 @@ def rune_picture(look, light, height=128):
             for x, y in ends:
                 pen.ellipse((x - unit * 0.21, y - unit * 0.21, x + unit * 0.21, y + unit * 0.21), fill=255)
     mask = mask.resize((across * wide, down * height), Image.Resampling.LANCZOS)
-    if light:
-        core = mask.filter(ImageFilter.GaussianBlur(height / 60))
-        page = Image.composite(Image.new("RGB", mask.size, tuple(round(150 + 0.41 * c) for c in light)), Image.new("RGB", mask.size, tuple(light)), core.point(lambda v: max(0, v - 90)))
-        halo = mask.filter(ImageFilter.GaussianBlur(height / 14)).point(lambda v: min(150, v * 2))
-        return Image.merge("RGBA", (*page.split(), ImageChops.lighter(mask, halo)))
-    page = paintbox.tinted(paintbox.laid(look, mask.size, 500, "h", 3).convert("RGB"), look.mean, 1.0)
-    dark = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))  # a dark rim: they are cut in
-    page = Image.composite(page, Image.new("RGB", mask.size, (24, 22, 24)), mask)
-    return Image.merge("RGBA", (*page.split(), dark))
+    core = mask.filter(ImageFilter.GaussianBlur(height / 60))
+    page = Image.composite(Image.new("RGB", mask.size, tuple(round(150 + 0.41 * c) for c in light)), Image.new("RGB", mask.size, tuple(light)), core.point(lambda v: max(0, v - 90)))
+    halo, within = mask.filter(ImageFilter.GaussianBlur(height / 14)).point(lambda v: min(150, v * 2)), Image.new("L", mask.size)
+    for n in range(across * down):  # it ends before the edge of its rune does, or one sees a row of squares on the blade
+        x, y, rim = n % across * wide, n // across * height, height // 10
+        ImageDraw.Draw(within).rectangle((x + rim, y + rim, x + wide - 1 - rim, y + height - 1 - rim), fill=255)
+    halo = ImageChops.multiply(halo, within.filter(ImageFilter.BoxBlur(rim - 1)))
+    return Image.merge("RGBA", (*page.split(), ImageChops.lighter(mask, halo)))
+
+
+def strokes(n, tall):
+    """[(where it begins, where it ends)] of the strokes of a rune, each (up, aside) in meters from its middle, as rune_picture draws them"""
+    unit = tall / 5.6
+    return [tuple(((q - 2) * unit, (p - 1) * 0.8 * unit) for p, q in ((a, b), (c, d))) for a, b, c, d in (map(int, stroke) for stroke in paintbox.RUNES[n % len(paintbox.RUNES)].split())]
+
+
+def strips(n, tall):
+    """[(its corners as (up, aside), how far above the blade, where each lies on rune_picture)] of the strips of metal that a rune is made of, two corners after each other from one end to the other. First come wider
+    and dark ones: it is cut in. A picture that is clear around the runes would be black there, see gamepictures.glow"""
+    out = []
+    for half, above, dark in ((0.36 * tall / 5.6, 0.001, True), (0.21 * tall / 5.6, 0.0022, False)):
+        for (a, b), (c, d) in strokes(n, tall):
+            long = math.hypot(c - a, d - b)
+            up, aside, many = (c - a) / long, (d - b) / long, max(1, round(4 * long / tall))  # in pieces, for a blade is no table
+            ways = [(-half + (long + 2 * half) * k / many, way) for k in range(many + 1) for way in (-half, half)]
+            out.append(([(a + up * far - aside * way, b + aside * far + up * way) for far, way in ways], above, [(0.75, 0.5) if dark else (0.03 + 0.44 * (far + half) / (long + 2 * half), 0.5 + 0.8 * way / tall) for far, way in ways]))
+    return out
 
 
 def runed(model, code, which, light, shield=False, first=0):
@@ -623,18 +683,27 @@ def runed(model, code, which, light, shield=False, first=0):
         fronts = [{}, fronts[1]]
     spots = rune_spots(fronts[0] or fronts[1], shield)
     node = modeltext.Node("trimesh", f"{model.name[:24]}_runes", model.name)
-    node.values |= {"diffuse": [1, 1, 1], "ambient": [1, 1, 1], "specular": [0, 0, 0], "shininess": [1], "render": [1], "shadow": [0], "transparencyhint": [1], "bitmap": [f"{code}_r"],
+    node.values |= {"diffuse": [1, 1, 1], "ambient": [1, 1, 1], "specular": [0, 0, 0], "shininess": [1], "render": [1], "shadow": [0], "transparencyhint": [int(bool(light))], "bitmap": [f"{code}_r"],
                     "selfillumcolor": [1, 1, 1] if light else [0, 0, 0]}
     corners, laid, faces = [], [], []
     for side, cells in zip((1, -1), fronts):
         for n, (y, z, tall) in enumerate(spots if cells else ()):
             column, row, start = (n + first) % across, (n + first) // across % down, len(corners)
             near = [up for (i, k), up in cells.items() if abs(i * step - y) < tall / 2 and abs(k * step - z) < tall / 4]
+            high = lambda at: max((cells[key] for key in ((round(at[0] / step) + i, round(at[1] / step) + k) for i in (-1, 0, 1) for k in (-1, 0, 1)) if key in cells), default=min(near, default=0))
+            for some, above, places in () if light else strips((n + first) % (across * down), tall):
+                start = len(corners)
+                for (up, aside), (u, v) in zip(some, places):
+                    at = y + up, z - side * aside
+                    corners.append([round(side * (high(at) + above), 5), round(at[0], 5), round(at[1], 5)])
+                    laid.append([u, v, 0])
+                faces += [[*face, 1, *face, 0] for p in range(start, len(corners) - 2, 2) for face in ([p, p + 1, p + 3], [p, p + 3, p + 2])]
+            if not light:
+                continue
             for b in range(3):
                 for a in range(3):
                     at = y + (b / 2 - 0.5) * tall, z + (a / 2 - 0.5) * tall / 2
-                    up = max((cells[key] for key in ((round(at[0] / step) + i, round(at[1] / step) + k) for i in (-1, 0, 1) for k in (-1, 0, 1)) if key in cells), default=min(near, default=0))
-                    corners.append([round(side * (up + 0.0012), 5), round(at[0], 5), round(at[1], 5)])
+                    corners.append([round(side * (high(at) + 0.0012), 5), round(at[0], 5), round(at[1], 5)])
                     laid.append([(column + (a / 2 if side < 0 else 1 - a / 2)) / across, 1 - (row + 1 - b / 2) / down, 0])
             for b in range(2):
                 for a in range(2):
@@ -678,9 +747,8 @@ def flare(model, color):
 
 def saved(code, page, files):
     """A picture for the game. How little it mirrors is in its alpha, and the .txi says what it mirrors"""
-    files[f"{code}.dds"] = dds(page)
-    if page.getchannel("A").getextrema()[0] < 250:
-        files[f"{code}.txi"] = f"envmaptexture TTR01__ref01\r\nalphamean {ImageStat.Stat(page.getchannel('A')).mean[0] / 255:.3f}\r\n".encode()
+    look = shiny(page) if page.getchannel("A").getextrema()[0] < 250 else {"dds": dds(page)}
+    files |= {f"{code}.{ending}": data for ending, data in look.items()}
 
 
 def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", shining=None):
@@ -750,7 +818,9 @@ def forged(cls, item, looks, light, code, names, before=None, haks=(), seat="", 
             which = [role_of(field, wooden, shield, name == "Top") == "main" for field in FIELDS]
             main = {field for field, ok in zip(FIELDS, which) if ok}
             if runed(model, code, lambda node: [picture_was.get(id(node), SHEET) != SHEET or field in main for field, _ in faces_of(node)], in_runes, shield, 8 if name == "Bottom" else 0):
-                files.setdefault(f"{code}_r.dds", dds(rune_picture(stuff(looks["runes"], "runes"), in_runes)))
+                if f"{code}_r.dds" not in files:
+                    page = rune_picture(stuff(looks["runes"], "runes"), in_runes)
+                    files |= {f"{code}_r.{ending}": data for ending, data in (glow(page) if in_runes else {"dds": dds(page)}).items()}
         files[f"{stem}_{new:03}.mdl"] = modeltext.write(renamed(model, f"{stem}_{new:03}"))
         gray = "trim" if wooden else max((r for r in roles if r not in ("trim", "gem")), key=lambda r: sum(v for k, v in has.items() if what_is(k) == r), default="main")
         look = icon(source, mine, gray, shines, haks, wooden) if name else front(f"{stem}_{new:03}", source, files, haks)
@@ -1270,7 +1340,7 @@ def shown(files, code, haks=(), size=(300, 420)):
     """How the item looks from its flat side, with its glow, and its picture for the inventory"""
     item = load_gff(files[f"{code}.uti"])[0]
     cls = str(wardrobe.base_items(haks)[int(item["BaseItem"])]["ItemClass"]).lower()
-    more, dull, shining, icons, light = {n: d for n, d in files.items() if n.endswith((".mdl", ".dds", ".tga"))}, [], [], None, None
+    more, dull, shining, icons, light = {n: d for n, d in files.items() if n.endswith((".mdl", ".dds", ".tga", ".txi"))}, [], [], None, None
     for stem, number in parts_of(cls, item, haks).values():
         name = f"{stem}_{number:03}"
         for lit_ones in (False, True) if f"{name}.mdl" in more or there(f"{name}.mdl", haks) else ():

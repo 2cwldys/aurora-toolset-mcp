@@ -2,10 +2,13 @@
 into a module as a whole, with one import instead of hundreds of clicks, and nobody can tell it from one that was clicked together."""
 import functools
 import io
+import math
 
 from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
+import hakbox
+from module_check import LISTS as THINGS
 from module_check import load_gff
 from terrain import found_file
 
@@ -29,8 +32,12 @@ STANDS = {"Tag": text(""), "LocName": None, "Description": None, "TemplateResRef
 PLACE = {"X": gff.Float(0), "Y": gff.Float(0), "Z": gff.Float(0), "Bearing": gff.Float(0)}
 KINDS = {"Door List": {**STANDS, "LinkedTo": text(""), "LinkedToFlags": small(0), "LoadScreenID": gff.Word(0), "GenericType_New": big(0), "OnFailToOpen": script(""), **PLACE},
          "Placeable List": {**STANDS, "HasInventory": small(0), "BodyBag": small(0), "Static": small(0), "Type": small(0), "Useable": small(0), "OnInvDisturbed": script(""), "OnUsed": script(""), **PLACE}}
+BESIDES = {"TriggerList": {"LoadScreenID": gff.Word(0), "PortraitId": gff.Word(0), "TrapDetectable": small(1)},  # what these have besides, once the toolset has saved them
+           "Creature List": {"IsImmortal": small(0), "Lootable": small(0), "StartingPackage": small(0), "DecayTime": big(0)},
+           "StoreList": {"IdentifyPrice": number(100), "MaxBuyPrice": number(-1), "StoreGold": number(-1), "OnStoreClosed": script(""), "WillNotBuy": gff.List([]), "WillOnlyBuy": gff.List([])}}
 ONLY_BLUEPRINT = ("Comment", "PaletteID")  # they stay behind when a blueprint is placed; the comment goes into the notes
 HOLDS = {"Creature List": "utc", "Placeable List": "utp", "StoreList": "utm"}  # who wears, carries, holds and sells something, and the ending of their blueprints
+LIST_OF = {"creature": "Creature List", "door": "Door List", "placeable": "Placeable List", "store": "StoreList", "merchant": "StoreList", "trigger": "TriggerList"}  # those of which the toolset wants more
 IN_NO_PLACE = {"XPosition": -1, "YPosition": -1, "ZPosition": -1, "XOrientation": 0, "YOrientation": 1}  # what the toolset writes as the place of a thing that somebody has
 
 
@@ -46,15 +53,83 @@ def filled(fields, wanted, number=None):
     return gff.Struct(fields.struct_id if number is None else number, **out, **{name: value for name, value in fields.items() if name not in wanted})
 
 
-def finder(files, haks=()):
-    """-> a function: the fields of a file such as "coat.uti", of the module, of its haks or of the game, or None if there is none"""
-    @functools.cache
-    def find(file):
+def newer(fields):
+    """There are more than 255 wings, tails and doors by now. So the number has a field of its own, and the older one goes, as in the toolset"""
+    for name in ("Wings", "Tail", "GenericType"):
+        if name in fields:
+            fields.setdefault(f"{name}_New", big(int(fields.pop(name))))
+    return fields
+
+
+def newest(item):
+    """An item as the toolset saves it, whatever it was made with: there are more than 255 shapes of a part by now, so each of them stands there a second time"""
+    item.setdefault("Cursed", small(0))
+    if any(name.startswith("ArmorPart_") for name in item):
+        item.setdefault("ArmorPart_Robe", small(0))
+    for name in [name for name in item if name.startswith(("ModelPart", "ArmorPart_"))]:
+        item.setdefault(f"x{name}"[:16], gff.Word(int(item[name])))
+    if "PropertiesList" in item:
+        item["PropertiesList"] = gff.List([gff.Struct(0, **one) for one in item["PropertiesList"]])
+    return item
+
+
+def picture_called(name, haks=()):
+    """The number of a portrait with this name in portraits.2da, or None"""
+    try:
+        rows = hakbox.read_table("portraits", haks)[0]
+    except ValueError:
+        return None
+    return next((n for n, row in enumerate(rows.rows) if name and str(row[rows.column("BaseResRef")] or "").lower() == name.lower()), None)
+
+
+class Finder:
+    """What a module, its haks and the game have. Called with a file such as "coat.uti" it gives its fields, or None if there is none"""
+    def __init__(self, files, haks=()):
+        self.files, self.haks, self.had = files, tuple(haks), {}
+        self.picture = functools.cache(functools.partial(picture_called, haks=self.haks))
+
+    def __call__(self, file):
+        if file not in self.had:
+            try:
+                self.had[file] = load_gff(self.files.get(file) or found_file(file, self.haks)[0])[0]
+            except ValueError:
+                self.had[file] = None
+        return self.had[file]
+
+    @functools.cached_property
+    def skills(self):
+        """How many of them the game has"""
         try:
-            return load_gff(files.get(file) or found_file(file, haks)[0])[0]
-        except ValueError:
-            return None
-    return find
+            return len(hakbox.read_table("skills", self.haks)[0].rows)
+        except ValueError:  # a made-up one
+            return 0
+
+
+def finder(files, haks=()):
+    """-> a function: the fields of a file such as "coat.uti", or None if there is none. It knows some tables, too, see Finder"""
+    return Finder(files, haks)
+
+
+def as_saved(kind, fields, find=None):
+    """Somebody or something with all that the toolset adds when it saves the area in which they stand. Older blueprints lack some of it. So a copy can only be held against its blueprint
+    once both are like this, or a rank of 0 for a skill of today would look like something of its own. kind: "creature", "item" and so on, find: see finder"""
+    name = LIST_OF.get(kind, "")
+    if kind in ("creature", "door"):
+        newer(fields)
+    if kind == "item":
+        newest(fields)
+    for more, usual in BESIDES.get(name, {}).items():
+        fields.setdefault(more, gff.List() if isinstance(usual, list) else usual)
+    if kind == "creature":
+        ranks = fields.get("SkillList", ())
+        fields["SkillList"] = gff.List([*ranks, *(gff.Struct(0, Rank=small(0)) for _ in range(len(ranks), find.skills if find else 0))])
+    if find and str(fields.get("Portrait", "")) and "PortraitId" not in fields and (its := find.picture(str(fields["Portrait"]).lower().removeprefix("po_"))) is not None:
+        fields["PortraitId"] = gff.Word(its)  # what has a picture by its name alone has none any more once the toolset has saved the area
+        del fields["Portrait"]
+    row = filled(fields, KINDS[name], fields.struct_id) if name in KINDS else fields
+    if "Portrait" in row and "PortraitId" not in fields:
+        row.pop("PortraitId", None)  # it is there by its name. The number of none beside it would count, and so all chests had lost their pictures
+    return row
 
 
 def is_empty(item):
@@ -101,7 +176,7 @@ def with_things(entry, find, blueprint=None):
                 own = {name: value for name, value in item.items() if name not in ("EquippedRes", "InventoryRes")}  # where it lies in the bag, and whether it can be stolen
                 own["TemplateResRef"] = gff.ResRef(code)  # in the file of a hak another name may stand, and then nobody would find its blueprint again
                 item = gff.Struct(item.struct_id, **{name: gff.Float(value) for name, value in IN_NO_PLACE.items()}, **{name: value for name, value in fields.items() if name not in (*ONLY_BLUEPRINT, *IN_NO_PLACE)} | own)
-            rows.append(item)
+            rows.append(newest(gff.Struct(item.struct_id, **item)))
         if key in entry:
             out[key] = gff.List(rows)
     if "StoreList" in entry:  # the pages of a shop
@@ -124,6 +199,22 @@ def ground(data, area, version=1):
     return written(root, b"ARE ")
 
 
+def placed(name, entry, find=None, note=None):
+    """An entry for the list with this name in the .git of an area, as the toolset saves it. note: what its maker wrote about it, or what the entry itself says"""
+    fields = gff.Struct(LISTS[name], **{field: value for field, value in entry.items() if field not in ONLY_BLUEPRINT})
+    if find and name in HOLDS:
+        fields = with_things(fields, find, find(f"{str(entry.get('TemplateResRef') or entry.get('ResRef') or '').lower()}.{HOLDS[name]}"))
+    if name == "Creature List" and str(note := entry.get("Comment", "") if note is None else note):
+        fields["Comment"] = note  # of creatures alone it stands in here, too
+    if name == "StoreList":
+        fields.setdefault("ResRef", fields.pop("TemplateResRef", script("")))
+        for gone in ("TemplateResRef", "ID"):  # where the palette lists it, and that says nothing about a shop that stands somewhere
+            fields.pop(gone, None)
+    if "Bearing" in fields:
+        fields["Bearing"] = gff.Float(math.remainder(float(fields["Bearing"]), math.tau))
+    return as_saved(THINGS[name], fields, find)
+
+
 def things(data, notes=None, find=None):
     """The .git and .gic files of an area, complete. notes: the .gic file there is, find: see finder; without it things that somebody has stay as they are in there"""
     old, kept = load_gff(data)[0], load_gff(notes)[0] if notes else {}
@@ -137,24 +228,34 @@ def things(data, notes=None, find=None):
             if name != "Encounter List":
                 remark["Comment"] = had.get("Comment", entry.get("Comment", text("")))
             said.append(gff.Struct(kind, **remark))
-            fields = gff.Struct(kind, **{field: value for field, value in entry.items() if field not in ONLY_BLUEPRINT})
-            if find and name in HOLDS:
-                fields = with_things(fields, find, find(f"{str(entry.get('TemplateResRef') or entry.get('ResRef') or '').lower()}.{HOLDS[name]}"))
-            for older in ("Wings", "Tail") if name == "Creature List" else ():
-                if older in fields and f"{older}_New" not in fields:
-                    fields[f"{older}_New"] = big(int(fields.pop(older)))
-            if name == "Door List" and "GenericType" in fields:
-                fields.setdefault("GenericType_New", big(int(fields.pop("GenericType"))))
-            rows.append(filled(fields, KINDS[name], kind) if name in KINDS else fields)
+            rows.append(placed(name, entry, find, remark.get("Comment")))
         root[name], remarks[name] = gff.List(rows), gff.List(said)
     root.update({name: value for name, value in old.items() if name not in root})
     return written(root, b"GIT "), written(remarks, b"GIC ")
 
 
-def area_files(files, area, find=None):
-    """{name: bytes} of an area, complete. files: those of the module, with at least its .are and .git. find: see finder"""
+def in_step(notes, was, now):
+    """The notes about the things of an area (.gic) have no name on them: the third one belongs to the third thing of its list. So they go with their things when some of these were taken away, or
+    changed. was: the .git to which they belong, now: the one to which they shall belong"""
+    (old, _), (new, _), (said, magic) = load_gff(was), load_gff(now), load_gff(notes)
+    called = lambda one: (str(one.get("TemplateResRef") or one.get("ResRef") or ""), str(one.get("Tag", "")))
+    for name, kind in LISTS.items():
+        had, has, there = old.get(name, ()), new.get(name, ()), said.get(name, ())
+        left, whose = list(range(len(had))), [None] * len(has)
+        for fits in (lambda one, other: one == other, lambda one, other: called(one) == called(other)):  # who is as before, and then who was moved or changed
+            for n, one in enumerate(has):
+                if whose[n] is None and (at := next((at for at in left if fits(one, had[at])), None)) is not None:
+                    whose[n] = at
+                    left.remove(at)
+        if has or there:
+            said[name] = gff.List([there[at] if at is not None and at < len(there) else gff.Struct(kind) for at in whose])
+    return written(said, magic)
+
+
+def area_files(files, area, find=None, version=1):
+    """{name: bytes} of an area, complete. files: those of the module, with at least its .are and .git. find: see finder. version: how often it was saved"""
     git, gic = things(files[f"{area}.git"], files.get(f"{area}.gic"), find)
-    return {f"{area}.are": ground(files[f"{area}.are"], area), f"{area}.git": git, f"{area}.gic": gic}
+    return {f"{area}.are": ground(files[f"{area}.are"], area, version), f"{area}.git": git, f"{area}.gic": gic}
 
 
 def differences(wanted, there, most=8):

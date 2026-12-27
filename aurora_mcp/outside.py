@@ -1,6 +1,7 @@
 """Programs of Linux for this server, which runs through Wine there: Node.js, Blender, a browser, ffmpeg and the upscaler with the graphics card work better, or only, as programs of Linux.
 
 A program of Linux gives nothing back to one of Windows: no exit code, no output. So linux/outside.sh starts it, and both talk through files in a folder of their own."""
+import contextlib
 import os
 import shutil
 import subprocess
@@ -67,16 +68,17 @@ class Program:
     def __init__(self, command, cwd=None, most=900):
         allowed.TEMP.mkdir(parents=True, exist_ok=True)
         self.command, self.folder = [str(part) for part in command], Path(tempfile.mkdtemp(prefix="outside_", dir=allowed.TEMP))
+        self.code = None  # stays known after kill() took the folder away
         (self.folder / "call").write_bytes(b"".join(part.encode() + b"\0" for part in (name_of(cwd or HOME), str(int(most)), *self.command)))
         self.starter = begin(["/bin/bash", name_of(SCRIPT), name_of(self.folder)])
 
     def poll(self):
         """Its exit code, or None while it runs"""
         self.starter.poll()
-        try:
-            return int((self.folder / "code").read_text())
-        except (OSError, ValueError):
-            return None
+        if self.code is None:
+            with contextlib.suppress(OSError, ValueError):
+                self.code = int((self.folder / "code").read_text())
+        return self.code
 
     def wait(self, timeout):
         until = time.time() + timeout

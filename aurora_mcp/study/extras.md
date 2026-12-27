@@ -34,7 +34,7 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 <img src="../../docs/images/extras_window.webp" alt="The window of install_voices.cmd. It names what it downloads, 379 MB in all, where from and into which folder, and asks: Shall it? After the yes three files are fetched, 17, 13 and 326 MB, and at the end stands: Ready. Say, give the innkeeper a voice, and you hear it before anything is made" width="90%">
 </div>
 
-**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd` or `tools\install_moonglow.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too.
+**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd` or `tools\install_moonglow.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too: `setup_stable_diffusion.cmd`.
 
 **2. Read what it says, and answer.** How large it is, where it comes from and where it goes. Without a yes nothing is downloaded.
 

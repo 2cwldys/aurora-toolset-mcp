@@ -8,6 +8,7 @@ call: preview(area="Counting House")
 also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS 2, levels grade, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 331, 2026-12-26, 72b6b546: the first one
+accepted: after update 348, 2026-12-26, 53a13a51: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: countinghouse (Counting House), Keep, 4 x 4 tiles
@@ -85,7 +86,7 @@ module
     |     if (nGold > 0) CreateItemOnObject("nw_it_gold001", oSelf, nGold / 2 + Random(nGold / 2 + 1));
     | }
   baker.utc
-    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Baker", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
+    fields: Appearance_Head 22, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Baker", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 4, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -183,7 +184,7 @@ module
     waypoint nw_waypoint001: at 15.6 23.2, 270°, Appearance 1, LocalizedName "Spot", Tag au_spot_1
       VarTable: AU_MADE 1
   guard.utc
-    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 4, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3

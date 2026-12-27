@@ -36,6 +36,7 @@ import newmodule
 import popup
 import proven
 import shelf
+import unseen  # noqa: F401  ten more hard wishes come with it
 import walk
 import wardrobe
 import worlds

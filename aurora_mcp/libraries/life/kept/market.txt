@@ -12,7 +12,7 @@ accepted: after update 321, 2026-12-26, fa1f94cc: Whoever is shown has the hit p
 accepted: after update 321, 2026-12-26, d24fec85: The answer says what to do about a missing store: say what the trader sells, and a shop is made
 accepted: after update 331, 2026-12-26, 020adaed: The old baker in a brown dress at the table stands at the table: clothes right before a place had hidden it
 accepted: after update 331, 2026-12-26, 4011f6de: The answer says how a chest is watched, and names goods that the game has
-accepted: after update 331, 2026-12-26, 171c6de5: names are told with their capital letter: Trader, not trader
+accepted: after update 348, 2026-12-26, ddda8a33: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -57,7 +57,7 @@ module
   au_barred.nss and its like: 3 files, as in libraries/life/scripts
     each: barred, life, react
   baker.utc
-    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 2, FirstName "Baker", Gender 1, GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Baker", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
@@ -77,7 +77,7 @@ module
     FeatList: 0
     SkillList
   guard.utc
-    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 5, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
@@ -183,7 +183,7 @@ module
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
   module.ifo: Mod_Entry_Area markethall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 55.00, Mod_Entry_Y 45.00
   trader.utc
-    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.25, Con 10, CurrentHitPoints 2, Dex 10, FactionID 3, FirstName "Trader", GoodEvil 50, HitPoints 2, Int 10, LawfulChaotic 50, MaxHitPoints 2, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    fields: Appearance_Head 9, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 3, FirstName "Trader", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 15, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1

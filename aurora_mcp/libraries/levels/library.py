@@ -8,6 +8,7 @@ import newcomers
 import rising
 import roomsense
 import spoils
+import stash
 import yardstick
 from module_check import load_gff
 from shelf import Library, bench
@@ -48,8 +49,10 @@ here = Library(__file__, "1.0", "areas that fit a level: how hard the fights are
 
 def for_the_level(pieces, where):
     """Loot, traps and levels that somebody spoke of while the area was made: "a trap in each chamber", "harder from chamber to chamber", "for level 5" """
-    lies = lambda piece: re.search(r"\b(?:loot|treasures?|trap(?:s|ped)?)\b", piece, re.I)
+    lies = lambda piece: re.search(r"\b(?:loot|treasures?(?![ -](?:rooms?|chambers?|vaults?|halls?|houses?|caves?|maps?|hunters?|seekers?)\b)|trap(?:s|ped)?(?![ -]doors?\b))\b", piece, re.I)  # "at the door of the treasure room" is a place
     rises = lambda piece: where.tool in ("new_area", "shape_terrain") and (yardstick.levels_in(piece) or rising.BIT in rising.stepwise(piece))  # in the words for a person it is their level
+    if where.tool == "make_person" and any(re.fullmatch(r"\W*(?:loot|treasures?)\W*", piece, re.I) for piece in pieces):  # what is left of "a treasure hunter" is about the person: no chest of the area is filled for it
+        return None
     if all((lies(piece) or rises(piece)) and not grading.ASKS.search(piece) for piece in pieces):
         what = ", ".join(pieces)
         room = f" in {where.room}" if where.room and not roomsense.place_in(what) else ""
@@ -58,12 +61,14 @@ def for_the_level(pieces, where):
         return {"area": where["area"], "what": f"{'make this fit, ' if whole or grading.only_looks(what) else ''}{what}{room}"}
 
 
-@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: grading.only_looks(given.get("what") or ""))
+@here.tool(whole=True, takes=for_the_level, adds=True, doing="Measures {area} and what lies in it", looks=lambda given: bool(grading.asked(given.get("area") or "", given.get("what") or "")) or grading.only_looks(given.get("what") or ""))
 def grade(area: str, what: str = "how hard is it?") -> str:
     """Make an area or some of its rooms fit a level, or tell how hard it is: "make this fit for a level 5 party of four, but the last chamber for level 8", "harder from chamber to chamber, level
     3 to 8", "better loot, the chest at the back is the best one", "fill the chests again after 20 minutes", "three traps in the first chamber and one on the chest, no gas", "how hard is it?".
     "leave the altar as it is", "also the goblins" who stood there before."""
     now, lost, those = bench.now(), [], []
+    if answer := grading.asked(area, what):
+        return "\n".join(answer(area, what, now.check.files(), bench.module_haks()))
     what, there = bench.rooms_named(rising.stepwise(what), area, lost=lost, told=those, anywhere=True)
     if not there:
         return f"NOT DONE, nothing was changed. {' '.join(lost)}"
@@ -94,5 +99,7 @@ def grade(area: str, what: str = "how hard is it?") -> str:
 
 demands.HEARS.append(spoils.hears)
 demands.HEARS.append(depths.hears)
+demands.PLACED.append(stash.settles)
+demands.CHECKS.insert(0, stash.checks)  # before those who only look whether a chest is empty
 demands.CHECKS.append(spoils.checks)
 demands.CHECKS.append(depths.checks)

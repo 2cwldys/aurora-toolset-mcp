@@ -110,7 +110,7 @@ def understood(text, material="", pattern="", trim="", says=""):
     if said := SAYS.search(str(text)):  # "with golden letters 'Inn'": the letters are as runes would be
         says = says or next(filter(None, said.groups()[1:])).strip()
         text = text[:said.start()] + (f" with {said[1]}runes " if (said[1] or "").strip() else " ") + text[said.end():]
-    whole = words(text)
+    whole = paintbox.in_order(words(text))
     solid = False if re.search(r"\b(walk through|walks through|not solid|no collision)\b", whole) else None
     use = "container" if re.search(r"\b(containers?|holds? (items|loot|things)|with loot|lootable|loot|for loot|store items|has items)\b", whole) else \
           "usable" if re.search(r"\b(usable|useable|clickable|interactive|can be used|to click)\b", whole) else \

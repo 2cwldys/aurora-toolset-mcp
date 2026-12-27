@@ -3,6 +3,7 @@ import re
 
 import demands
 import dialogs
+import favors
 import reading
 from demands import MISSING, THERE, WRONG, Demand
 
@@ -12,7 +13,7 @@ LEVELS = re.compile(rf"(?P<many>{demands.NUMBER.pattern})\s+(?:levels|floors|sto
 
 def hears(wish, so_far=()):
     taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk", "thing")]
-    out = []
+    out = [] if QUEST.search(wish) else [Demand(wish[one.start:one.end], "quest", 1, start=one.start, how='In write_conversation, put "quest" and "quest_entry" into the line that gives it') for one in favors.favor(wish)]
     for said, kind in ((QUEST, "quest"), (LEVELS, "way")):
         for hit in said.finditer(wish):
             start = demands.whole(wish, hit.start()) if "journal" not in hit[0].lower() else hit.start()

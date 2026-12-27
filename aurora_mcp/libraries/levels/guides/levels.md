@@ -26,9 +26,12 @@ All of it also for one room or some of them: "make this fit for level 5, but the
 
 ## Loot
 grade(area, "make this fit for a level 5 party of four") or "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes".
+- One chest by its words: grade(area, "a locked chest holds gold, gems and a letter that says that the mill burns tonight; the miller has the key"), or "a chest beside the troll holds a magic sword called Frostbite". No level is needed for that.
 - The area gets three lists, common, good and best, of the game's own things: none dearer than its level allows, the best ones above what somebody two levels lower may have. Each container that
-  players can open draws from one of them when it is opened or smashed (script au_loot). Behind a lock, far from the entrance, and rather a chest than a barrel: better. One best, one good one for
-  two players, small things in all others. "richer", "poorer", "only once".
+  players can open draws from one of them when it is opened or smashed (script au_loot). The better ones lie beside the chief, or whoever is much stronger than the rest, else far from the entrance, behind
+  a lock, and rather in a chest than in a barrel. One best, one good one for two players, small things in all others. "richer", "poorer", "only once".
+- For fewer of them: "loot for level 5, only in the ten best places", "in one in five", "not in every coffin". The best places come first, and each part of the area gets something. With "only" or "not every"
+  the others are empty then, also of the game's own treasure. Players look into each one, so tell the user how many are empty: the answer says it.
 - The answer is a table of all containers and what becomes of them. In one that holds things put in by hand too dear ones are taken out, by name, the others stay, and the list comes on top. One with
   a script of its own always stays.
 - They change the lists by hand: right click on the area, Properties, Variables: AU_LOOT_GOOD and so on, blueprints with a space between two.

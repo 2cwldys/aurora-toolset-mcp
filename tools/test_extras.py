@@ -222,12 +222,12 @@ class Real(unittest.TestCase):
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""
-        self.assertEqual(extras.names(), ["moonglow", "pictures", "voices"])
+        self.assertEqual(extras.names(), ["moonglow", "node", "pictures", "voices"])
         for name in extras.names():
             one = extras.named(name)
             for size in one.pinned.get("sizes", [""]):
                 for piece in one.pieces(size):
-                    self.assertRegex(piece.site, r"^https://(?:github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
+                    self.assertRegex(piece.site, r"^https://(?:nodejs\.org/dist/v[\d.]+/|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
                     self.assertRegex(piece.name, r"^[\w.-]+$")
                     self.assertRegex(piece.checksum, r"^[0-9a-f]{64}$", piece.name)
                     self.assertGreater(piece.size, 1000, piece.name)
@@ -244,8 +244,8 @@ class Real(unittest.TestCase):
         self.assertRegex((HERE.parent / "linux" / "aurora.sh").read_text("utf-8"), r"extras\)(?s:.{0,160})tools\\extras\.py' \"\$@\"")
 
     def test_the_local_agents_folder_has_the_painters_script_too(self):
-        """Whoever sets up a local agent looks there. It is the same script: it gets all words, and says how it ended"""
-        cmd, sh = (HERE.parent / "local_agent" / f"install_pictures.{kind}" for kind in ("cmd", "sh"))
+        """Whoever sets up a local agent looks there, beside setup_ollama.cmd, and for the name Stable Diffusion: as install_pictures.cmd the owner didn't find it. It gives on all words, and says how it ended"""
+        cmd, sh = (HERE.parent / "local_agent" / f"setup_stable_diffusion.{kind}" for kind in ("cmd", "sh"))
         self.assertIn('/../tools/install_pictures.sh" "$@"', sh.read_text("utf-8"))
         done = self.begun(cmd, {"tools/install_pictures.cmd": "@echo off\r\necho got %*\r\nexit /b 7\r\n"}, "--try", "two words", "--yes")
         self.assertEqual((done.returncode, done.stdout.strip()), (7, 'got --try "two words" --yes'), done.stderr)

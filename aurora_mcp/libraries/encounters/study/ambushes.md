@@ -9,15 +9,20 @@
 |---|---|
 | "four bandits ambush the party at the bridge" | An ambush at the bridge that begins when a player walks onto it |
 | "... two archers behind the rocks" | They come from there, if rocks stand close by. If not, the answer says so |
+| "six goblins, two of them from behind, the others from the front", "wolves from the left", "from the north", "from both sides" | They come from that side, as players see it who walk in, or by the compass |
 | "three waves of undead, 20 seconds between them, then a boss" | Three groups, one after the other, and then somebody stronger |
 | "when somebody opens the chest, two ghosts appear" | The chest calls them. What it did before, it still does |
 | "a spider every ten seconds until the nest is destroyed" | A nest: more and more of them, until the party burns it down |
 | "... never more than five at once" | The others wait until there is room |
 | "... only at night, comes back every night" | By day nobody is there. Who doesn't fight at dawn runs away |
+| "whenever somebody crosses the bridge", "... every time" | It begins anew, a minute after the last of them is dead |
+| "... from ten at night to four in the morning", "from dusk till dawn" | Only at these hours of the game's clock |
 | "... the leader shouts 'Your money or your life!'" | The first of them says it, over their head |
 | "... for level 5", "for two players of level 3" | Who comes, and how many, fits that party |
 | "two wolves in each chamber" | An ambush in every one of them |
 | "make it harder", "without the archers", "move it to the gate" | The one that is there is changed |
+| "the goblins should be wolves", "a troll instead of the mage", "only two goblins" | Others come, or fewer, from where and when those came. All the rest stays |
+| "the leader comes from the altar", "the second wave comes when somebody opens the chest" | They come from elsewhere, or at another time |
 | "which ambushes are there?" | A list, also of those that you made by hand |
 
 You don't have to know any of these words. Say it as you would tell a friend. What it doesn't understand, it names.
@@ -31,6 +36,19 @@ You don't have to know any of these words. Say it as you would tell a friend. Wh
 This is a real answer, drawn from above: *"an ambush in the second chamber: four goblins, two archers behind the rocks"*. The party comes in at **1** and walks along the dots. At **2** it begins, over the whole width of the way, so nobody walks past it. **What the party sees until then is light, and what it can't see is dark.** The goblins, **3**, and the archers, **4**, wait in the dark, 9 to 11 meters away: close enough to be there in a moment, and too far to appear right in front of somebody's nose.
 
 It works all of that out from your area: the ground that people can walk on, how high the walls and rocks are, and how wide each thing is. Move a rock, and the same sentence may find another place.
+
+## See who will come
+
+<div align="center">
+<img src="../../../../docs/images/ambush_shown.webp" alt="A crypt on the preview page: four pale, half transparent skeletons stand along the wall, below them the words Ambush 1, at once: 4 × Skeleton. Beside them a pale skeleton in armor with the words Ambush 1, when all before them are dead: Skeleton Chieftain" width="100%">
+</div>
+
+*"Four skeletons ambush the party in the second chamber, from the coffins, and when all are dead a skeleton chieftain comes."* **Whoever is pale isn't there yet.** The preview page shows them where they will appear, and beside each group stands when it comes. You see them through walls and rocks, for hiding is what they are there for.
+
+- Is it not what you meant? Say it as always: *"make them ghouls"*, *"two of them from behind"*, *"the chieftain comes from the altar"*. The picture follows.
+- **Your own encounters** are shown as well, those that you drew in the toolset. The game draws by lot who of their list comes, so each of them is there once: *"Goblins, up to 4, such as: Goblin, Wolf"*.
+- At most 24 are drawn. What is written beside them counts all.
+- A picture for players, such as a loading screen, never has them in it.
 
 ## What happens then
 
@@ -70,6 +88,7 @@ They don't stand around until they notice somebody: they go for the party at onc
 |---|---|---|
 | "Nobody in this module, its haks or the game is called kraken" | There is no such creature | Say another one, or first *"make a kraken"* |
 | "in plain view, for nothing there hides them" | The ground is open and flat | *"Put some rocks and bushes beside the road"*, then say the ambush again |
+| "there is no open ground to their left" | A wall is there, or the next corridor, and they would come around the corner | Another side, or another place: *"in the last chamber"* |
 | "the crate is too far from there" | You named something that stands elsewhere | Name the place, too: *"at the gate, two archers behind the cart"* |
 | Nobody comes | It is day, and you said "only at night". Or you walk there as a dungeon master | Wait for the night, or play a character |
 | They come, and they are far too weak | It fits another level than yours | *"for level 8"*, or *"make it harder"* |
@@ -87,7 +106,7 @@ They don't stand around until they notice somebody: they go for the party at onc
 
 ## What is still to come
 
-The preview page shows the place, but not yet who will jump out of the dark: you read that in the answer. And the numbers for the level are the game's own ones. They know nothing of poison or of a wizard who has no spells left.
+The numbers for the level are the game's own ones. They know nothing of poison or of a wizard who has no spells left.
 
 ## For agents
 
@@ -122,5 +141,6 @@ make_encounter(area="Old Mine", what="make them goblin archers")
 - **Tell the user** what was not understood, who comes instead of somebody the game doesn't have, and "in plain view". These are the lines that they would find out in the game otherwise.
 - **Don't put the enemies there one by one** with `place`: they would stand in the open, and an encounter would bring them once more.
 - `review_area` counts the ambush as one demand of the wish. It finds it, whoever made it.
+- **Look at the picture that comes with the answer:** the pale ones are those who would come, and the page's list says "Pale: not there yet". A tag that the user sets on one of them says so, too. No other tool finds them, so change them with one more `make_encounter`.
 
 **A local agent** gets the tool by itself when the user speaks of an ambush, of waves, of reinforcements or of somebody who lies in wait.

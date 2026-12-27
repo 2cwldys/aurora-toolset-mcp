@@ -84,6 +84,12 @@ class Demands(unittest.TestCase):
         rows = json.loads(json.dumps(demands.plain(some)))
         self.assertEqual(demands.read([{**row, "of a newer version": 1} for row in rows]), some)
 
+    def test_a_question_is_no_wish(self):
+        """ "Why doesn't the guard walk?" had three demands, and only two of them were found"""
+        for words, asks in (("why doesn't the guard walk?", True), ("the ghoul never moves", True), ("who patrols where?", True), ("The guard is stuck. Why?", True), ("but the cook doesn’t walk", True), ("is it too empty", True),
+                            ("a guard who never moves", False), ("can you make a guard who never sleeps?", False), ("Why doesn't he walk? Make him walk.", False), ("the guard shall not move", False), ("a crypt", False)):
+            self.assertEqual(demands.only_asks(words), asks, words)
+
     def test_an_empty_wish_asks_for_nothing(self):
         self.assertEqual([self.of(wish) for wish in ("", "please make it", "...")], [[]] * 3)
 
@@ -105,6 +111,13 @@ class Demands(unittest.TestCase):
         self.assertIn("'sings'; and 1 more.", demands.told(seen, 1))
         with mock.patch.object(demands, "CHECKS", ()):
             self.assertEqual(demands.counted(demands.checked(some, {}, ())), (0, 5))  # without any library nothing is called right
+
+    def test_the_last_word_of_a_check(self):
+        """A shelf at the wall was right for "a shelf with six books", for a second library had only looked for a shelf"""
+        some, sees = [Demand("a shelf with six books", "thing")], lambda one, files, areas: (demands.THERE, "")
+        for last, state in (((demands.MISSING, "2 of 6 books", True), demands.MISSING), ((demands.MISSING, "2 of 6 books"), demands.THERE)):
+            with mock.patch.object(demands, "CHECKS", (lambda *_: last, sees)):
+                self.assertEqual(demands.checked(some, {}, ())[0].state, state)
 
     def test_a_file_is_read_once_for_all_checks(self):
         """Counting a hall took seven seconds after each call, for thirty checks read its file again"""

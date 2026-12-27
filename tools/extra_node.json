@@ -1,0 +1,8 @@
+{
+  "what": "What extra_node.py fetches, with its checksum (SHA-256) from its makers' own list, SHASUMS256.txt beside it. Their folder tells its size only as 36 MB: size is the least that it can be, and the checksum decides.",
+  "about": "Node.js 22 by the OpenJS Foundation and those who help (MIT)",
+  "ready": "toolset.cmd opens the toolset with it.",
+  "repository": "nodejs/node",
+  "version": "v22.24.0",
+  "program": {"file": "node-v22.24.0-win-x64.zip", "size": 35500000, "checksum": "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366"}
+}

@@ -11,7 +11,7 @@ import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 import gamemodels
 import softly
@@ -90,6 +90,34 @@ def dds(picture, soft=False):
             break
         size = max(1, size[0] // 2), max(1, size[1] // 2)
     return struct.pack("<4If", *picture.size, 3 if solid else 4, len(out[0]), 1.0) + b"".join(out)
+
+
+ADDS = b"blending additive\r\n"  # the .txi of a picture that is only light: it is added to what is behind it, so where it is black there is nothing
+
+
+def glow(picture):
+    """{ending: bytes} of what shines on something that is worn or held, such as runes. There neither the toolset nor the game takes a picture for see-through: how clear a spot is says how much it mirrors, and
+    the toolset shows the black that lies under it. So it is light, as the game's own are"""
+    return {"dds": dds(Image.composite(picture.convert("RGB"), Image.new("RGB", picture.size), picture.getchannel("A")), soft=True), "txi": ADDS}
+
+
+def shiny(picture):
+    """{ending: bytes} of the picture of something that is worn or held and mirrors the world a little, as metal does. How little is in its alpha: 255 not at all"""
+    return {"dds": dds(picture), "txi": f"envmaptexture TTR01__ref01\r\nalphamean {ImageStat.Stat(picture.getchannel('A')).mean[0] / 255:.3f}\r\n".encode()}
+
+
+def is_light(note):
+    """Whether the .txi of a picture says that it is only light"""
+    return b"blending additive" in b" ".join((note or b"").lower().split())
+
+
+def see_through(light):
+    """A picture that is only light, as one that is clear where it is dark: for whoever lays it over another"""
+    strong = functools.reduce(ImageChops.lighter, light.convert("RGB").split())
+    most = max(1, strong.getextrema()[1])
+    out = light.convert("RGB").point(lambda v: min(255, round(v * 255 / most))).convert("RGBA")
+    out.putalpha(strong.point(lambda v: min(255, round(v * 255 / most))))
+    return out
 
 
 def mean_color(data, name):

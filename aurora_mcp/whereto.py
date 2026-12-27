@@ -200,6 +200,8 @@ def those_said(line, named):
             called, rest = " ".join(words[:n]).rstrip(",:."), words[n:]
             if rest and words[n - 1][-1] not in ",:" and not re.fullmatch("|".join((People.JOINED, r"[\ue000-\uf8ff].*", *(verbs.split("(?=")[0] for verbs, _ in GOES_ON))), rest[0], re.I):  # "the guard captain" is no guard. Such a sign is what they say, see dialogs.MARK
                 continue
+            if rest and rest[0].lower() == "of" and not re.search(r"(?:[^s]s|men)$", called, re.I):  # "the king of the north" is another king, unless one is called so. "The guards of the king" are his guards
+                continue
             called = re.sub(r"(?<=\w)\s+(?:m[ae]n|wom[ae]n)$", "", called) if not meant_by(called, named) else called
             those = meant_by(f"{said}{called}", named)
             if those:

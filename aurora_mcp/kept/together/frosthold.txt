@@ -6,11 +6,11 @@ call: make_person(who="Elira: an elf wizard in a blue robe, level 5, who knows I
 call: place(area="Frosthold", things=[{"kind": "placeable", "what": "Barrel", "next_to": "Elira"}])
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 225, 2026-12-25, 3d0f809e: players begin at the way in that the plan tells, no longer in the middle
 accepted: after update 234, 2026-12-25, b60ad453: two changes came together: the feats that the game recommends, and players begin at the way in
 accepted: after update 308, 2026-12-26, fdbc9572: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 accepted: after update 321, 2026-12-26, 56970b8b: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, ecc13382: whoever was told no direction looks to where players come from, and no longer always north
+accepted: after update 348, 2026-12-26, e38f7c09: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: frosthold (Frosthold), Rural, 8 x 8 tiles
@@ -58,15 +58,26 @@ module
     fields: BaseItem 16, Cloth1Color 27, Cloth2Color 25, Cost 1, Identified 1, Leather1Color 27, Leather2Color 25, LocalizedName "Blue Wizard's Robe", Metal1Color 25, Metal2Color 9, PaletteID 5, StackSize 1
     ArmorPart: Belt 11, LBicep 15, LFArm 8, LFoot 4, LHand 1, LShin 16, LThigh 8, Neck 1, Pelvis 3, RBicep 15, RFArm 8, RFoot 4, RHand 1, RShin 16, RThigh 8, Robe 6, Torso 19
   elira.utc
-    fields: Appearance_Head 13, Appearance_Type 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 4.00, Con 14, CurrentHitPoints 14, Dex 14, Disarmable 1, FactionID 2, FirstName "Elira", Gender 1, GoodEvil 50, HitPoints 14, Int 16, Interruptable 1, LawfulChaotic 50, MaxHitPoints 24, PaletteID 39, PerceptionRange 11, PortraitId 954, Race 1, SoundSetFile 180, StartingPackage 10, Str 10, WalkRate 7, Wis 12
+    fields: Appearance_Head 13, Appearance_Type 1, ArmorPart_RFoot 1, Cha 10, ChallengeRating 4.00, Con 14, CurrentHitPoints 14, DecayTime 5000, Dex 14, Disarmable 1, FactionID 2, FirstName "Elira", Gender 1, GoodEvil 50, HitPoints 14, Int 17, Interruptable 1, LawfulChaotic 50, MaxHitPoints 24, PaletteID 39, PerceptionRange 11, PortraitId 954, Race 1, SoundSetFile 180, StartingPackage 10, Str 10, WalkRate 7, Wis 12
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 6, Skin 2, Tattoo1 1, Tattoo2 1
     Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
     ClassList 2: Class 10, ClassLevel 5
+      MemorizedList0 1: Spell 37, SpellFlags 1
+      MemorizedList0 2: Spell 100, SpellFlags 1
+      MemorizedList0 3: Spell 144, SpellFlags 1
+      MemorizedList0 4: Spell 151, SpellFlags 1
+      MemorizedList1 1: Spell 86, SpellFlags 1
+      MemorizedList1 2: Spell 102, SpellFlags 1
+      MemorizedList1 3: Spell 107, SpellFlags 1
+      MemorizedList1 4: Spell 174, SpellFlags 1
+      MemorizedList2 1: Spell 120, SpellFlags 1
+      MemorizedList2 2: Spell 115, SpellFlags 1
+      MemorizedList2 3: Spell 175, SpellFlags 1
       MemorizedList3 3: Spell 840, SpellFlags 1
     Equip_ItemList: blue_wizards, nw_wdbqs001
-    FeatList: 40, 235, 236, 256, 237, 238, 239, 240, 354, 51, 303, 945, 944, 946
-    SkillList: 7 is 2, 18 is 2
+    FeatList: 236, 235, 240, 354, 945, 237, 238, 239, 303, 40, 256, 51, 944, 946
+    SkillList: 1 is 4, 4 is 4, 7 is 6, 16 is 4, 18 is 2, 22 is 4
   frosthold.are: "Frosthold", tileset ttr01, 8 x 8 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
       House 1: at 5 2, turned 0

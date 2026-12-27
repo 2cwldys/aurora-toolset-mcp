@@ -171,6 +171,10 @@ Leave the page open while the agent works. Whenever something was saved, it show
 
 Want to watch from the beginning? Say "show me the village while you build". The page never opens by itself only because something was built.
 
+## Change it yourself
+Some things are quicker done than said. `toolset.cmd` opens a toolset of our own: your module as a tree, its areas in 3D, and all settings of whatever you click on. Change them, take them back, let it check the module, and hand it over to the game. It needs no agent and no other toolset.
+It is the first part of it: placing and moving things with the mouse isn't in it yet. More, with pictures: [A toolset of our own](../aurora_mcp/study/toolset.md).
+
 ## Your world stays one world
 Say once what counts for all of it, in your own words:
 
@@ -242,7 +246,7 @@ mill's door?", "the level below the mine". The agent plans rooms, passages, door
 - **See it first:** ask to see it before it is made, also as a player: "show me the cave from its entrance". The same works for areas you have.
 - **Light in one room:** "a red glow in room 3". The agent tells you the number of each room.
 - **Which room, in your words:** "two ogres in the last chamber", "a prisoner in each cell", "an oak chest against the wall of the second room", "a guard who patrols from the first hall to the last".
-  "Four guards in the kitchen and the last chamber" are two in each, and "patrols the whole keep" leads through all rooms. The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
+  "A torch in every chamber but the first" and "a rat in each of the last two chambers" work, too. "Four guards in the kitchen and the last chamber" are two in each, and "patrols the whole keep" leads through all rooms. The first is the one that you reach first on foot. "The largest", "the northern one", "the kitchen" and "room 3" work, too. The answer says which one it was.
 
 What it doesn't understand it says, and also if there is no space for a room. If it can't lead a way to every room, it doesn't build that plan.
 
@@ -395,13 +399,21 @@ The agent answers with a picture and names the words it could not use. Whoever p
 Ask "how hard is the old mine?", and the agent measures it: the fights, what lies in the chests, the traps and the locks, by the game's own tables and scripts.
 - **A level:** "make this fit for a level 10 party of four", or "for one player of level 3". Without a level it takes the one that the monsters there are for.
 - **Loot:** "better loot, for level 5, the chest at the back is the best one, fill it again after 20 minutes". Chests draw from three lists of the game's own things, none too dear for the level. You find
-  them in the toolset: right click on the area, Properties, Variables.
+  them in the toolset: right click on the area, Properties, Variables. The best ones lie by the chief, if there is one. Not all sixty coffins shall have something? "Only in the ten best places".
 - **Traps:** "three traps in the corridor and one on the chest, no gas". They lie where people have to pass, and a party of that level survives them.
 - **Monsters:** goblins that came with the same wish get levels until their fight is fair, or somebody stronger of their kind takes the place. Those who stood there before stay, until you say "also the goblins".
 - **In one go:** "a cave with three chests, four goblins and traps for level 5" is one preview and one yes.
 - **What you made yourself** is named before you say yes, with what would become of it. "Leave the altar as it is" or "don't touch the traps" spares it.
 
 The numbers say what is likely. Whether it is fun, you see when you play it.
+
+## How large, how full, and how far it leads
+Ask before you build, and again when it stands. A question changes nothing.
+- **Before:** "how large should a crypt for level 5 be?", "what belongs in a village?". The answer is what the game's own campaigns have: tiles, rooms, fights, containers, traps, people. It is what is usual, and no rule.
+- **A whole module:** "how many areas do I need for levels 1 to 5?" tells it level by level.
+- **When it stands:** "is the old crypt too empty?" lays it beside others of its kind and names what it lacks.
+- **How far it leads:** "is my module enough for levels 1 to 5?", "how far do two players get?". Every area in its order, what each fight is worth, and the level at the end. If it isn't enough, the answer names what would do: a higher
+  XP Scale, quests that give experience, or more fights. You choose.
 
 ## Ambushes and waves
 Say who lies in wait. The rest is worked out from your area: the spot where everybody has to pass, places from which nobody sees them coming, who of the game's creatures comes, and how hard the fight will be.
@@ -417,10 +429,21 @@ Say who lies in wait. The rest is worked out from your area: the spot where ever
 - **Nests:** "a spider every ten seconds until the nest is destroyed, never more than five at once".
 - **When and how often:** "only at night", "when it rains", "comes back after ten minutes". Without that it happens once.
 - **How hard:** "for level 5", "for two players of level 3". Later "make it harder", "without the archers" or "move it to the gate" change the one that is there.
+- **What you see before your yes:** the preview shows them pale where they would appear, also behind rocks and walls, with the words when they come. Those of encounters that you drew yourself, too.
 - **What you drew yourself** is in the list when you ask "which ambushes are there?", and stays as it is.
 
 It is made of encounters, triggers and waypoints, as you would draw them, so you can move and change them in the toolset. How hard a fight really is, you find out when you play it.
 [Ambushes and waves](../aurora_mcp/libraries/encounters/study/ambushes.md) shows all of it, step by step.
+
+## Patrols, and notes on the map
+"Show me who walks where in the Old Crypt." Each guard's way is drawn over the ground in a color of its own, with a light that walks along it, and what is wrong is red. The list beside the page has a tab for it, with every area in which somebody walks.
+
+- **Give somebody a way:** "a guard who patrols from the inn to the smithy and the well", "the cook patrols between the table and the door", "a guard who patrols the village" for a way past all houses.
+- **"Why doesn't the guard walk?"** The game says nothing if one flag is numbered wrong, or if no script lets him go. Here you get the reason, and what puts it right. It is looked for in every area that is looked over, also in modules that somebody else made.
+- **Notes on the map:** "a note on the map at the door of the inn that says 'The Gilded Oak'". It says exactly what you wrote. "A hidden note 'Secret vault' in the last chamber" comes to light when a script or a conversation shows it.
+- **All ways out:** "put notes on the map at all ways out" names each door after the area behind it.
+
+[Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
 
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:

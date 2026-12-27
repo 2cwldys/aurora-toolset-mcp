@@ -1,5 +1,6 @@
 """Where people belong in a room or outside, as it stands: the king on his throne, guests on the chairs of the table, guards on both sides of the door, the jester where everybody sees him.
 Nobody stands in a doorway, in the way of one, in a thing or in somebody else, and two never share a seat. They keep a natural distance unless a crowd was asked for."""
+import functools
 import math
 import random
 import re
@@ -19,6 +20,7 @@ GAP, TALK, CLOSE = 2.6, 1.5, 1.0  # meters between two people: usually, in a tal
 BODY = 0.3  # as far as somebody reaches to each side
 SOFT = ("chair", "stool", "armchair", "throne", "bench", "pew", "couch", "footstool")  # what one sits on
 WIDE_SEAT = 0.8  # meters of a bench for each of them
+MOST_STOPS = 8  # houses that a guard passes on the way through a village
 DOOR = r"(?:door|gate|entrance|doorway|gateway|exit)s?"
 HOUSE = r"inn|tavern|kitchen|smithy"  # in a street these are a building, and in a hall what stands in such a room
 SAME = {"fire": ("fireplace", "campfire", "brazier", "stove"), "hearth": ("fireplace", "campfire", "stove"), "forge": ("forge", "anvil"), "anvil": ("anvil", "forge"), "smithy": ("forge", "anvil"), "table": ("long table", "table", "round table", "side table", "desk"),
@@ -116,6 +118,7 @@ class Company:
     def __init__(self, ground, git_data, store, tiles, doors=(), first=None, apart=(), taken=(), inside=True, shore=(), gate=None, buildings=(), halls=None):
         self.ground, self.notes, self.inside, self.shore, self.gate, self.halls = ground, [], inside, shore, gate, halls or {}  # gate: (x, y, the way in) where one walks into a place outdoors
         self.rows, people, self.named = there(git_data, ground, store)
+        self.buildings = tuple(buildings)
         self.named += [one[:3] for one in buildings]
         self.wide = {(round(x, 1), round(y, 1)): wide for _, x, y, wide in buildings}
         room = space.Room(space.Space(ground), tiles, doors, first)
@@ -229,11 +232,12 @@ class Company:
         f = self.frame
         if there := [self.halls[n] for n in roomsense.numbers(said) if n in self.halls]:
             return [Target(x, y, None, name=said, kind="room") for x, y in there]
-        if re.fullmatch(doing.WATER, said) and not any(whereto.fits(said, name) for name, *_ in self.named):
+        if self.shore and doing.shore(said, self.named):
             return [Target(x, y, None, name="the water", kind="water") for x, y in self.shore if self.near(x, y, 5)]
         if re.fullmatch(DOOR, said) or re.search(r"\b(?:door|gate)s?$", said):
             out = [] if self.gate is None or re.search("door", said) else [Target(*self.gate[:2], (degrees(self.gate[2]) + 180) % 360, 2.4, 0.3, "the way in", "door")]  # the gate of a village is no house door
-            return out + self.door_targets()
+            leaves = [(x, y) for word, x, y, _ in self.buildings if word == "exit"] if self.inside and one == "exit" else []
+            return out + sorted(self.door_targets(), key=lambda door: min((math.dist(door[:2], spot) for spot in leaves), default=0) > 3)
         if one == "wall":
             return [Target(*f.at(f.long / 2), None, name="the wall", kind="wall")]
         if one == "corner":
@@ -246,6 +250,8 @@ class Company:
         if houses and (found := self.by_name(said)):
             return found
         roles = () if houses and one != "smithy" else SAME.get(one) or next(((role, *furniture.ALIKE.get(role, ())) for role, known in sorted(furniture.CALLED.items(), key=lambda row: -len(row[1])) if re.fullmatch(known, said)), ())
+        if one not in roles and not any(whereto.fits(said, name) for name, *_ in self.named[:len(self.named) - len(self.buildings)]) and (there := [Target(x, y, None, wide, wide, f"the {said}") for word, x, y, wide in self.buildings if word == said and self.near_floor(x, y)]):
+            return there  # outside the inn is a house, and not the table that an inn would have
         if found := self.thing_targets(roles, f"the {said}") or ("table" in roles and self.tables_of_the_floor(f"the {said}")):
             return found
         for name, x, y, turn in titles:
@@ -262,6 +268,12 @@ class Company:
         thing_at = {(round(float(thing.x), 1), round(float(thing.y), 1)): thing for _, thing in self.things}
         inside = [(name, x, y) for name, x, y in self.named if whereto.fits(said, name) and self.near_floor(x, y)]
         return [Target(x, y, None, *((thing.piece.wide, thing.piece.deep) if (thing := thing_at.get((round(x, 1), round(y, 1)))) else (self.wide.get((round(x, 1), round(y, 1)), 0.9),) * 2), f"the {said}") for name, x, y in inside]
+
+    def farther_off(self, words):
+        """-> [Target] of the buildings with such a name in other parts of a village, each at a free spot before it. Nobody else is sent so far, but a patrol goes there as it goes to another room"""
+        said = doing.shorter(words)
+        spots = () if self.inside else [self.ground.nearest(x, y) for name, x, y in self.named if whereto.fits(said, name)]
+        return [Target(*spot, None, name=f"the {said}", kind="room") for spot in spots if spot]
 
     def without_its_first_word(self, said, titles):
         """The main throne is a throne, "the other throne" is the second one, and "the king's throne" the one next to him -> [Target], see named_target"""
@@ -308,13 +320,37 @@ class Company:
 
     def near(self, x, y, reach=3.0, gap=GAP, body=BODY, group=None, ok=lambda x, y: True, way=False):
         """The nearest spot to there where somebody can stand -> (x, y) or None. First with the whole gap, then with less of it"""
-        many = math.ceil(reach / STEP)
-        offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= reach), key=lambda one: (round(math.hypot(*one), 2), one))
-        for less in dict.fromkeys((gap, max(min(gap, 1.0), gap * 0.6), min(gap, 0.9))):
-            for a, b in offsets:
-                if ok(x + a, y + b) and self.fits(x + a, y + b, less, body, group, way):
-                    return round(x + a, 2), round(y + b, 2)
+        for far, pocket in ((reach, False), (2 * reach, False), (reach, True)) if reach >= 4 else ((reach, False),):  # behind an altar or between shelves only if nothing else is free, also a little farther off
+            many = math.ceil(far / STEP)
+            offsets = sorted(((a * STEP, b * STEP) for a in range(-many, many + 1) for b in range(-many, many + 1) if math.hypot(a, b) * STEP <= far), key=lambda one: (round(math.hypot(*one), 2), one))
+            if far > reach and self.can_be_met(x, y, 3.0):
+                continue
+            for less in dict.fromkeys((gap, max(min(gap, 1.0), gap * 0.6), min(gap, 0.9))):
+                for a, b in offsets:
+                    if ok(x + a, y + b) and self.fits(x + a, y + b, less, body, group, way) and (pocket or self.can_be_met(x + a, y + b)):
+                        return round(x + a, 2), round(y + b, 2)
         return None
+
+    @functools.cached_property
+    def walked(self):
+        """The cells of the floor to which somebody gets from the doorways, a meter from side to side"""
+        wide = lambda cell: self.room.away[cell] > 0.4 and not cells(*self.room.spot(cell), 1.0, 1.0) & self.layout.taken
+        todo = [cell for cell in self.doorways & self.room.high.keys() if wide(cell)]
+        seen = set(todo)
+        for col, row in todo:  # it grows meanwhile
+            for near in ((col + 1, row), (col - 1, row), (col, row + 1), (col, row - 1)):
+                if near in self.room.high and near not in seen and wide(near):
+                    seen.add(near)
+                    todo.append(near)
+        return seen if len(seen) > len(self.room.high) / 8 else set()  # two barrels in the passage: then nothing can be said of this room, and everybody would come to stand in its door
+
+    def can_be_met(self, x, y, near=4.0):  # also over a bar with its stools before it
+        """Whether players get close enough to talk with somebody there. Outside, and in a room without a doorway, everybody can be met"""
+        if not self.inside or not self.walked:
+            return True
+        col, row = self.room.cell(x, y)
+        far = math.ceil(near / STEP)
+        return any((col + a, row + b) in self.walked for a in range(-far, far + 1) for b in range(-far, far + 1) if math.hypot(a, b) <= far)
 
     def open_spot(self):
         """The middle of the largest free floor, before the throne if there is one"""
@@ -325,8 +361,8 @@ class Company:
             goal = throne.x + 5 * front[0], throne.y + 5 * front[1]
         else:
             goal = self.frame.at(self.frame.long * 0.55)
-        clear = [cell for cell in free if not cells(*self.room.spot(cell), 2.2, 2.2) & self.layout.taken]
-        return min(map(self.room.spot, clear or free), key=lambda spot: math.dist(spot, goal))
+        near = sorted(map(self.room.spot, free), key=lambda spot: round(math.dist(spot, goal), 3))  # of two that are equally near the first: a turn of 270 and one of -90 differ in the last digits
+        return next((spot for spot in near if not cells(*spot, 2.2, 2.2) & self.layout.taken), near[0])  # a village has ten thousand cells, and mostly the first is free
 
     def focus(self):
         """What matters in the room: where one looks who has nothing else to look at"""
@@ -458,7 +494,8 @@ class Company:
     # ---- everybody --------------------------------------------------------------------------------------
     def places(self, crowd):
         """-> [[a Place for each of them, None if there is none] for each Someone]. What couldn't be as wished is told in self.notes"""
-        first = lambda n: (crowd[n].spot is None, crowd[n].trade != "ruler", crowd[n].trade != "consort", not (crowd[n].act and crowd[n].act.do == "sit"), crowd[n].trade != "guard", crowd[n].trade not in AT, n)
+        beside = lambda n: any(m != n and crowd[n].act and is_called(crowd[n].act.what, other.title) for m, other in enumerate(crowd))
+        first = lambda n: (beside(n) and crowd[n].trade not in ("ruler", "consort"), crowd[n].spot is None, crowd[n].trade != "ruler", crowd[n].trade != "consort", not (crowd[n].act and crowd[n].act.do == "sit"), crowd[n].trade != "guard", crowd[n].trade not in AT, n)
         out, titles = [None] * len(crowd), []
         waits = {n: {m for m, other in enumerate(crowd) if m != n and whereto.fits(one.act.what or one.act.to, str(other.title or other.trade))} if one.act else set() for n, one in enumerate(crowd)}
         order, todo = [], sorted(range(len(crowd)), key=first)
@@ -483,7 +520,7 @@ class Company:
         if act.stations and act.do != "patrol":
             goals = self.between(act.stations, title, titles)
             goal = goals[0] if goals else None
-        elif act.what or act.to and act.do in ("guard", "sit", "stand", ""):
+        elif act.what or act.to and act.do in ("guard", "sit", "stand", "play", ""):
             goals = self.named_target(act.what or act.to, titles)
             if not goals and act.what:
                 self.note(f"no {act.what} is there for {title}: another place was taken")
@@ -495,7 +532,7 @@ class Company:
             turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else toward(x, y, *self.focus())
             return self.settled(one, Place(round(x, 2), round(y, 2), turn, at=f"at {x:g}, {y:g}"))
         if act.do == "sit":
-            if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table"):  # "around the tables"
+            if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)
             seat = self.seat_for(one, goal)
             if seat and self.rulers and one.trade == "consort" and not goal and math.dist((seat.x, seat.y), self.rulers[0][:2]) > 4:  # a queen sat on a bench at the wall, 12 m away from her king
@@ -601,8 +638,12 @@ class Company:
     def route(self, act, titles):
         """The stations of a patrol: [(x, y, turn)]. What was named, else once around the room"""
         spots = []
-        for words in act.stations or ((act.what,) if act.what and act.how in ("at", "between", "around") else ()):
-            goals = self.named_target(words, titles)
+        whole = not self.inside and not act.stations and re.fullmatch(doing.VILLAGE, act.what)  # past its houses, always to the nearest one that is left
+        left = [(goal.x, goal.y) for goal in self.farther_off(act.what)] if whole else []
+        while left and len(spots) < MOST_STOPS:
+            spots.append(left.pop(left.index(min(left, key=lambda spot: math.dist(spot, spots[-1])) if spots else left[0])))
+        for words in act.stations or ((act.what,) if act.what and act.how in ("at", "between", "around") and not whole else ()):
+            goals = self.named_target(words, titles) or self.farther_off(words)
             if not goals:
                 self.note(f"no {words} is there to patrol to")
                 continue
@@ -626,6 +667,12 @@ class Company:
         text = f"NOT as said: {text}" if said else text
         if text not in self.notes:
             self.notes.append(text)
+
+
+def is_called(words, title):
+    """Whether "the soldiers" are they who are called Soldier"""
+    one = lambda text: re.sub(r"(?<=[^s])s$", "", doing.shorter(text)).lower()
+    return bool(words and title) and one(words) == one(str(title))
 
 
 def way_in(start, doors, size):

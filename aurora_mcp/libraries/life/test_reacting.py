@@ -36,6 +36,8 @@ class Words(unittest.TestCase):
             "the guards greet women in red cloaks with 'My lady', knights with a salute and everybody else with 'Move along'": ["sees woman wears:red_cloak | My lady.", "sees @knight | *salutes*", "sees | Move along."],
             "the guards greet everybody with 'Halt!'": ["sees | Halt!"],
             "The bard greets elves in elvish: 'Mae govannen!'": ["sees elf | Mae govannen!"],
+            "a thief kneels before the king": [],  # so he is found, and warning of something is a talk
+            "a gravedigger warns of the ghouls": [],
             "a guard who bows to those who wear a crown": ["sees wears:crown | *bows*"],
             "a guard who greets elves who know him": [],
             "an archer with a bow who greets elves with a deep bow": ["sees elf | *bows*"],

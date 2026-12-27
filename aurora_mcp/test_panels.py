@@ -1,0 +1,432 @@
+"""Tests of what a window shows in which a person works on a module themselves (panels.py, asking.py), of undo, and of the calls that such a window makes. None of them needs the game"""
+import functools
+import hashlib
+import json
+import os
+import sys
+import threading
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+from nwn import gff  # noqa: E402
+from nwn.types import FileMagic  # noqa: E402
+
+import asking  # noqa: E402
+import aurora_mcp  # noqa: E402
+import byfiles  # noqa: E402
+import checkup  # noqa: E402
+import creatures  # noqa: E402
+import modfile  # noqa: E402
+import paper  # noqa: E402
+import test_smallgame  # noqa: E402
+import toolset  # noqa: E402
+import whatswrong  # noqa: E402
+import whole  # noqa: E402
+from module_check import load_gff, packed, read_module  # noqa: E402
+
+OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
+MADE = (  # by the tools themselves
+    ("new_area", {"name": "Hall", "tileset": "tkeep", "width": 6, "height": 6, "rooms": "an empty hall"}), ("place", {"area": "Hall", "things": [{"kind": "building", "what": "Exit 1", "x": 0, "y": 5}]}),
+    ("place", {"area": "Hall", "things": [*({"what": "Chest", "x": x, "y": 25, "tag": "CHEST"} for x in (25, 35)), {"kind": "door", "what": "nw_door_normal", "x": 5, "y": 51, "tag": "GATE"},
+                                          {"kind": "sound", "what": "Crow Caws", "x": 30, "y": 30}]}),
+    ("make_person", {"who": "Ada: a commoner", "area": "Hall"}), ("make_script", {"name": "greet", "code": "void main()\n{\n    SpeakString(\"Hello\");\n}\n"}),
+    ("write_conversation", {"name": "talk", "lines": [{"text": "Hello", "replies": [{"text": "Bye", "replies": []}]}], "speaker": "ADA"}),
+    ("set_properties", {"what": "journal > RATS", "values": {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}}))
+WAY = {"XOrientation": gff.Float(0), "YOrientation": gff.Float(1)}
+SQUARE = gff.List([gff.Struct(3, X=gff.Float(x), Y=gff.Float(y), Z=gff.Float(0)) for x, y in ((0, 0), (0, 4), (4, 4), (4, 0))])
+MORE = {  # what the made-up game has no blueprint for: {list: (number of its struct, fields)}
+    "WaypointList": (5, dict(Tag=gff.CExoString("WP_WELL"), LocalizedName=whole.words("At the well"), TemplateResRef=gff.ResRef("nw_waypoint001"), Appearance=gff.Byte(1), HasMapNote=gff.Byte(0), **WAY)),
+    "StoreList": (11, dict(Tag=gff.CExoString("SMITHY"), LocName=whole.words("The smithy"), ResRef=gff.ResRef("smithy"), MarkUp=gff.Int(120), MarkDown=gff.Int(60), StoreGold=gff.Int(-1), StoreList=gff.List([]), **WAY)),
+    "TriggerList": (1, dict(Tag=gff.CExoString("ARCH"), LocalizedName=whole.words("Under the arch"), TemplateResRef=gff.ResRef("arch"), Type=gff.Int(0), Geometry=SQUARE)),
+    "Encounter List": (7, dict(Tag=gff.CExoString("RATS"), LocalizedName=whole.words("Rats"), TemplateResRef=gff.ResRef("rats"), Active=gff.Byte(1), Difficulty=gff.Int(1), DifficultyIndex=gff.Int(1), RecCreatures=gff.Int(2), MaxCreatures=gff.Int(4), Geometry=SQUARE,
+                                 SpawnPointList=gff.List([gff.Struct(5, X=gff.Float(31), Y=gff.Float(21), Z=gff.Float(0), Orientation=gff.Float(0))])))}
+
+
+def called(tool, /, along=None, **given):
+    """What a call gives. along: what the program that calls says beside it"""
+    said = aurora_mcp.mcp._tool_manager.get_tool(tool).fn(**given, **({"call": along} if along else {}))
+    return said if isinstance(said, str) else "\n".join(one for one in said if isinstance(one, str))
+
+
+def by_hand(words):
+    """A call that says what the user has just done themselves"""
+    return SimpleNamespace(request_context=SimpleNamespace(meta={"hand": words}), session=SimpleNamespace(client_params=SimpleNamespace(client_info=SimpleNamespace(name="a-window"))))
+
+
+@functools.cache
+def yard():
+    """The bytes of a module with a bit of everything"""
+    with paper.opened(test_smallgame.world()) as small:
+        for tool, given in MADE:
+            called(tool, **given)
+        files = dict(small.check.kept)
+        root, notes = (load_gff(files[f"hall.{ending}"])[0] for ending in ("git", "gic"))
+        for name, (number, fields) in MORE.items():
+            root[name] = gff.List([gff.Struct(number, XPosition=gff.Float(30), YPosition=gff.Float(20), ZPosition=gff.Float(0), **fields)])
+            notes[name] = gff.List([gff.Struct(number, Comment=gff.CExoString(""))])
+        for chest in root["Placeable List"]:
+            chest |= {"LocName": whole.words("Chest"), "HasInventory": gff.Byte(1)}
+        root["Placeable List"][1]["Tag"] = gff.CExoString("")  # not everything has a tag
+        files |= {"hall.git": packed(root, FileMagic(b"GIT ")), "hall.gic": packed(notes, FileMagic(b"GIC "))}
+        modfile.write(small.home / "yard.mod", files)
+        return (small.home / "yard.mod").read_bytes()
+
+
+def reads(give, *key):
+    """What one of the resources gives"""
+    return json.loads(give(*key))
+
+
+class Window(unittest.TestCase):
+    """A module that is open as our own toolset opens it: for files alone, and what comes from its window was done by the user's own hand"""
+    def setUp(self):
+        self.home = self.enterContext(paper.opened(test_smallgame.world())).home
+        self.enterContext(mock.patch.object(toolset.Aurora, "lacking", return_value="nwtoolset.exe isn't at X."))
+        self.enterContext(mock.patch.dict("os.environ", {"AURORA_TRIAL": "", "AURORA_HAND": "1"}))
+        aurora_mcp.session = None
+        (self.home / "modules" / "yard.mod").write_bytes(yard())
+        OPEN("yard")
+        self.file = aurora_mcp.session.module  # the copy in which is worked
+
+    def sum(self):
+        return hashlib.sha256(self.file.read_bytes()).hexdigest()
+
+    def fields(self, key):
+        """-> (all about it, {label: its field} of all tabs)"""
+        about = reads(aurora_mcp.its_settings, key)
+        self.assertNotIn("trouble", about, key)
+        return about, {field["label"]: field for tab in about["tabs"] for field in tab["fields"]}
+
+    def change(self, key, values, words="", along=None):
+        """What the window does when somebody changes a field"""
+        about = self.fields(key)[0]
+        return called(about["tool"], along or by_hand(words or f"{about['title']}: {values}"), **about["given"], values=values)
+
+    def chests(self):
+        return load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"]
+
+
+class First(Window):
+    """What the window shows before a module is open"""
+    def test_the_modules_are_listed_and_a_copy_is_no_module_of_its_own(self):
+        (self.home / "modules" / "other.mod").write_bytes(yard())
+        with mock.patch.object(find_game, "is_game", lambda folder: True):
+            said = reads(aurora_mcp.its_modules)
+        self.assertEqual(said["folder"], str(self.home / "modules"))
+        self.assertLessEqual({("yard", True), ("other", False)}, {(one["name"], "copy" in one) for one in said["modules"]})
+        self.assertNotIn("yard_agent", {one["name"] for one in said["modules"]})
+
+    def test_without_the_game_it_says_where_to_write_its_folder(self):
+        with mock.patch.dict("os.environ", {"NWN_ROOT": str(self.home / "nowhere")}):
+            said = reads(aurora_mcp.its_modules)
+        self.assertRegex(said["lost"], r"^Neverwinter Nights: Enhanced Edition isn't where .*settings\.txt, and start this window again:$")
+        with mock.patch.object(find_game, "SETTINGS", self.home / "settings.txt"):  # and it finds what was written like that
+            (self.home / "settings.txt").write_text(said["line"], "utf-8")
+            self.assertEqual([str(one) for one in find_game.told("game folder")], ["D:\\Games\\Neverwinter Nights"])
+
+
+class Shown(Window):
+    def test_the_module_comes_as_a_tree(self):
+        """Also where nothing was ever drawn yet: what is remembered about the files needs its folder"""
+        self.assertFalse((aurora_mcp.DATA / "stage").exists())
+        tree = reads(aurora_mcp.its_tree)
+        self.assertEqual((tree["name"], tree["copy"], [area["title"] for area in tree["areas"]], tree["undo"], tree["elsewhere"]), ("yard", True, ["Hall"], None, False))
+        self.assertLessEqual({("creature", 0, "Ada"), ("placeable", 0, "Chest"), ("placeable", 1, "Chest"), ("waypoint", 0, "At the well"), ("store", 0, "The smithy"), ("trigger", 0, "Under the arch"),
+                              ("encounter", 0, "Rats")}, {(kind, n, name) for kind, n, name, *_ in tree["areas"][0]["things"]})
+        self.assertIn("greet.nss", [one[0] for one in tree["scripts"]])
+        self.assertEqual(([one[0] for one in tree["talks"]], [one[0] for one in tree["quests"]], tree["factions"][:3]), (["talk.dlg"], ["RATS"], ["PC", "Hostile", "Commoner"]))
+        self.assertIn(["ada.utc", "Ada", "ADA"], tree["blueprints"]["creature"])
+
+    def test_what_is_shown_can_be_given_back_as_it_is(self):
+        """A field that the window shows and the tool refuses is a trap: nobody could set it to that value again"""
+        tree = reads(aurora_mcp.its_tree)
+        things = {kind: n for kind, n, *_ in tree["areas"][0]["things"]}
+        self.assertEqual(len(things), 8, things)
+        for key in ("module", "area:hall", *(f"thing:hall/{kind}/{n}" for kind, n in things.items()), "blueprint:ada.utc", "faction:2", "quest:RATS"):
+            with self.subTest(key):
+                about, fields = self.fields(key)
+                given = {label: field["now"] for label, field in fields.items() if field["kind"] not in ("said", "things", "variables", "several", "entries") and label not in ("Size", "Mood")
+                         and not (field["kind"] == "one" and not field["now"]) and not (field["kind"] == "list" and field["now"] in ("", None))}
+                self.assertGreater(len(given), 3)
+                self.change(key, given)
+                self.assertEqual({label: field["now"] for label, field in self.fields(key)[1].items()}, {label: field["now"] for label, field in fields.items()})
+
+    def test_a_table_that_is_missing_costs_only_its_own_setting(self):
+        fields = self.fields("thing:hall/placeable/0")[1]
+        self.assertNotIn("Trap Type", fields)  # the made-up game has no traps
+        self.assertLessEqual({"Name", "Tag", "Locked", "Open Lock DC", "Is Trapped", "X", "Facing"}, fields.keys())
+
+    def test_an_item_shows_what_it_is_made_of(self):
+        """A sword has three parts, armor those of the body, a potion one picture. Settings of the others would be refused"""
+        called("make_thing", what="a black leather armor", name="Old Leather")
+        called("make_thing", what="a longsword", name="Old Sword")
+        kinds = {title: file for file, title, _ in reads(aurora_mcp.its_tree)["blueprints"]["item"]}
+        shown = {title: {field["label"] for tab in reads(aurora_mcp.its_settings, f"blueprint:{file}")["tabs"] if tab["name"] == "Appearance" for field in tab["fields"]} for title, file in kinds.items()}
+        self.assertEqual({title: ("Top" in those, "Torso" in those, "Cloth 1" in those, "Appearance" in those) for title, those in shown.items() if title.startswith("Old")},
+                         {"Old Leather": (False, True, True, False), "Old Sword": (True, False, False, False)})
+
+    def test_a_long_list_comes_once_and_its_names_are_plain(self):
+        long = {label: field for label, field in self.fields("area:hall")[1].items() if "from" in field and field["kind"] == "list"}
+        self.assertTrue(long and not any("rows" in field for field in long.values()), long)
+        for label, field in long.items():
+            rows = reads(aurora_mcp.its_choices, field["from"])["rows"]
+            self.assertGreater(len(rows), asking.FEW, label)
+            self.assertEqual([row for row in rows if row[1] != row[1].strip()], [], label)
+        self.assertEqual(self.fields("thing:hall/creature/0")[1]["Portrait"]["rows"][0][:2], [0, "None"])
+        self.assertIn("There is no list of nothing", reads(aurora_mcp.its_choices, "of nothing")["trouble"])
+        self.assertEqual(len(reads(aurora_mcp.its_choices, "colors of Hair")["colors"]), 176)
+
+    def test_what_is_gone_says_so(self):
+        for key in ("thing:hall/placeable/9", "area:nowhere", "blueprint:none.utc", "quest:NONE", "faction:77", "nothing"):
+            with self.subTest(key):
+                self.assertRegex(reads(aurora_mcp.its_settings, key)["trouble"], "isn't in the (module|journal) any more")
+        CLOSE(True)
+        self.assertEqual(reads(aurora_mcp.its_tree), {"trouble": "No module is open."})
+
+    def test_a_place_is_drawn_and_each_thing_in_it_is_known(self):
+        look = reads(aurora_mcp.its_look, "area:hall")
+        self.assertTrue((Path(look["folder"]) / "scenes" / f"{look['scene']}.json").is_file())
+        self.assertLessEqual({("creature", 0), ("placeable", 0), ("placeable", 1), ("door", 0)}, {(kind, n) for _, kind, n in look["things"]})
+        self.assertEqual({mark["kind"] for mark in look["marks"]}, {"waypoint", "store", "trigger", "encounter", "sound"})
+        self.assertEqual(reads(aurora_mcp.its_look, "area:hall")["scene"], look["scene"])  # nothing new, so the window has nothing to draw
+        self.assertIn("parts", reads(aurora_mcp.its_page, "talk:talk.dlg"))
+
+
+class Changed(Window):
+    def test_only_what_was_chosen_changes(self):
+        """Two chests of one kind, and one of them has no tag: they are told apart by their number in the list"""
+        for n in (0, 1):
+            self.change(f"thing:hall/placeable/{n}", {"Name": f"Chest {n}", "Locked": True, "Open Lock DC": 20 + n})
+        self.assertEqual([(creatures.called(one), str(one["Tag"]), int(one["Locked"]), int(one["OpenLockDC"])) for one in self.chests()], [("Chest 0", "CHEST", 1, 20), ("Chest 1", "", 1, 21)])
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "placeable/7"):
+            called("set_properties", what="hall > placeable/7", values={"Name": "Nobody"})
+        self.change("thing:hall/placeable/1", {"X": 25, "Y": 25})  # now both stand on one spot, as a candle does on a table
+        self.change("thing:hall/placeable/1", {"Tag": "CANDLE"})
+        self.assertEqual([str(one["Tag"]) for one in self.chests()], ["CHEST", "CANDLE"])
+
+    def test_a_number_is_the_shape_of_a_hand_and_words_are_what_it_holds(self):
+        """It also comes into the module in one go: what is seen of a person is written on paper, with nothing left for a window"""
+        its = lambda: load_gff(read_module(self.file)["hall.git"])[0]["Creature List"][0]
+        wears = its()["Equip_ItemList"]
+        self.change("thing:hall/creature/0", {"Left Hand": 3, "Skin": 5})
+        self.assertEqual(([int(its()[name]) for name in ("BodyPart_LHand", "BodyPart_RHand", "Color_Skin")], its()["Equip_ItemList"]), ([3, 1, 5], wears))
+
+    def test_one_change_is_one_step_and_undone_the_file_is_as_before(self):
+        before, words = self.sum(), "Chest, Name: The old chest"
+        self.change("thing:hall/placeable/0", {"Name": "The old chest"}, words)
+        after = self.sum()
+        self.assertNotEqual(before, after)
+        self.assertEqual(reads(aurora_mcp.its_state), {"undo": words, "redo": None, "elsewhere": False})
+        self.assertEqual(OPEN("yard", back_to="undo")[0], f"Undone: {words}. All files are as they were before it. There is nothing more to undo.")
+        self.assertEqual((self.sum(), reads(aurora_mcp.its_state)), (before, {"undo": None, "redo": words, "elsewhere": False}))
+        self.assertIn("Done again", OPEN("yard", back_to="redo")[0])
+        self.assertEqual(self.sum(), after)
+        with self.assertRaisesRegex(aurora_mcp.ToolError, r"^There is nothing to redo: .* none is left\. Nothing was changed\.$"):
+            OPEN("yard", back_to="redo")
+
+    def test_a_call_that_saves_more_than_once_is_one_step(self):
+        before = self.sum()
+        with mock.patch.object(aurora_mcp, "looks_first", lambda: False):
+            called("do_steps", steps=[{"tool": "place", "area": "Hall", "things": [{"what": "Chest", "x": 25, "y": 35}]}, {"tool": "make_person", "who": "Bert: a commoner", "area": "Hall"},
+                                      {"tool": "set_properties", "what": "module", "values": {"Name": "Another yard"}}])
+        self.assertEqual(len(aurora_mcp.session.past), 1)
+        OPEN("yard", back_to="undo")
+        self.assertEqual(self.sum(), before)
+
+    def test_what_was_undone_is_gone_after_another_change(self):
+        for name in ("One", "Two"):
+            self.change("thing:hall/placeable/0", {"Name": name}, name)
+        OPEN("yard", back_to="undo")
+        self.change("thing:hall/placeable/0", {"Name": "Three"}, "Three")
+        self.assertEqual(reads(aurora_mcp.its_state), {"undo": "Three", "redo": None, "elsewhere": False})
+        OPEN("yard", back_to="undo")
+        self.assertEqual((creatures.called(self.chests()[0]), reads(aurora_mcp.its_state)["undo"]), ("One", "One"))
+
+    def test_only_so_many_steps_are_kept(self):
+        with mock.patch.object(byfiles, "STEPS", 2):
+            for name in ("One", "Two", "Three"):
+                self.change("thing:hall/placeable/0", {"Name": name}, name)
+        for _ in range(2):
+            OPEN("yard", back_to="undo")
+        self.assertEqual((creatures.called(self.chests()[0]), reads(aurora_mcp.its_state)), ("One", {"undo": None, "redo": "Two", "elsewhere": False}))
+
+    def test_what_another_program_has_written_is_never_written_over(self):
+        """The same module may be open in an agent's server, too"""
+        self.change("thing:hall/placeable/0", {"Name": "Mine"})
+        files = read_module(self.file)
+        files["theirs.nss"] = b"void main() {}"
+        modfile.write(self.file, files)
+        theirs = self.sum()
+        self.assertTrue(reads(aurora_mcp.its_state)["elsewhere"])
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "another program has changed yard_agent.mod"):
+            self.change("thing:hall/placeable/0", {"Name": "Mine again"})
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "another program has changed yard_agent.mod"):
+            OPEN("yard", back_to="undo")
+        self.assertEqual(self.sum(), theirs)
+        CLOSE(False)  # what the page does when somebody says "Read it anew"
+        OPEN("yard")
+        self.assertEqual((self.sum(), "theirs.nss" in [row[0] for row in reads(aurora_mcp.its_tree)["scripts"]], creatures.called(self.chests()[0])), (theirs, True, "Mine"))
+
+    def test_undo_needs_the_module_and_an_editor_that_knows_its_steps(self):
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "^other isn't open"):
+            OPEN("other", back_to="undo")
+        window = SimpleNamespace(module=self.file, editor=SimpleNamespace(title="the Aurora toolset"))
+        with mock.patch.object(aurora_mcp, "session", window), self.assertRaisesRegex(aurora_mcp.ToolError, r"^the Aurora toolset keeps its own steps"):
+            aurora_mcp.one_back(self.file, "undo")
+
+
+class Hand(Window):
+    """What the user does in our own window is done at once: there is nobody else who would have to agree. Nobody else can say that of themselves"""
+    def setUp(self):
+        super().setUp()
+        self.before = self.sum()
+        self.enterContext(mock.patch.object(aurora_mcp.settings, "of", lambda name, of=aurora_mcp.settings.of: {"preview": "browser", "yes": "button"}.get(name) or of(name)))
+        self.enterContext(mock.patch.object(aurora_mcp.held, "WAITS", 0))  # nobody is there who could press a button
+
+    def test_it_is_done_at_once_even_where_only_a_button_counts(self):
+        self.assertTrue(aurora_mcp.held.only_click())
+        self.change("thing:hall/placeable/0", {"Name": "Mine"}, "Chest, Name: Mine")
+        self.assertEqual(creatures.called(self.chests()[0]), "Mine")
+        self.assertEqual((aurora_mcp.themselves, aurora_mcp.in_step), ("", False))  # and it counts for this one call alone
+
+    def test_what_they_change_next_is_not_taken_for_what_they_had_meant(self):
+        """An agent that is refused and then writes another name has corrected itself, and after three times the server does that by itself. A person has only gone on to the next field"""
+        def rows():
+            return [row for row in aurora_mcp.mishaps().rows if row["tool"] == "set_properties"]
+        for _ in range(aurora_mcp.slips.SURE):
+            with self.assertRaises(aurora_mcp.ToolError):
+                self.change("thing:hall/placeable/0", {"Hit Points": "many"})
+            self.change("thing:hall/placeable/0", {"Hardness": 7})
+        self.assertEqual(rows(), [])
+        self.assertNotIn("was taken as", self.change("thing:hall/placeable/0", {"Hit Points": 22}))
+        self.assertEqual((self.chests()[0]["HP"], self.chests()[0]["Hardness"]), (22, 7))
+        with mock.patch.dict("os.environ", {"AURORA_HAND": ""}), self.assertRaises(aurora_mcp.ToolError):  # the same from an agent is kept
+            self.change("thing:hall/placeable/0", {"Hit Points": "many"})
+        self.assertEqual(len(rows()), 1)
+
+    def test_in_every_other_server_nobody_hears_it(self):
+        for value in ("", "0", "yes"):
+            with self.subTest(value), mock.patch.dict("os.environ", {"AURORA_HAND": value}):
+                self.assertEqual(aurora_mcp.by_their_hand(by_hand("a chest")), "")
+                try:
+                    said = self.change("thing:hall/placeable/0", {"Name": "Mine"})
+                except aurora_mcp.ToolError as err:
+                    said = str(err)
+                self.assertNotIn("Set and saved", said)
+                self.assertEqual(self.sum(), self.before)
+
+    def test_whoever_says_nothing_of_a_hand_is_an_agent(self):
+        call = by_hand("")
+        for meta in (None, {}, {"hand": ""}, {"wish": "a chest"}):
+            with self.subTest(meta):
+                call.request_context.meta = meta
+                self.assertEqual(aurora_mcp.by_their_hand(call), "")
+                try:
+                    said = self.change("thing:hall/placeable/0", {"Name": "Mine"}, along=call)
+                except aurora_mcp.ToolError as err:
+                    said = str(err)
+                self.assertNotIn("Set and saved", said)
+                self.assertEqual(self.sum(), self.before)
+
+
+class Checked(Window):
+    """What is wrong, and where a click on it goes"""
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch.object(checkup, "wrong", lambda module, wrong=checkup.wrong: wrong(module, game=False)))  # the made-up game has hardly anything that a module names
+
+    def finds(self, who="own"):
+        said = reads(aurora_mcp.its_faults, who)
+        self.assertNotIn("trouble", said)
+        return {(one["words"], one["key"], one["hint"]) for one in said["found"]}
+
+    def test_our_own_check_leads_to_the_thing(self):
+        doubt = "Chest is empty, and no script fills it", "thing:hall/placeable/0", True
+        self.assertIn(doubt, self.finds())
+        self.change("thing:hall/placeable/0", {"Has Inventory": False})
+        self.assertNotIn(doubt, self.finds())
+        self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})  # into the wall
+        self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
+
+    def test_a_sentence_leads_to_what_it_names(self):
+        files = aurora_mcp.session.check.files()
+        for words, key in {"door 'GATE' in hall has no complete destination": "thing:hall/door/1", "hall.gic is missing": "area:hall", "outside of hall: WP_WELL": "thing:hall/waypoint/0",
+                           "talk.dlg points to lines that aren't there: 7": "talk:talk.dlg", "greet.nss isn't compiled": "script:greet.nss", "greet.ncs is missing": "script:greet.nss",
+                           "ada.utc has fields of another type": "blueprint:ada.utc", "module.ifo lists areas that aren't there: cellar": "module", "the palette of items lists sword": "", "in the hallway": "",
+                           "haks that aren't installed: gone": "module"}.items():
+            with self.subTest(words):
+                self.assertEqual(whatswrong.whereabouts(words, files), key)
+
+    def test_moonglow_looks_at_it_too_if_it_is_here(self):
+        said = {"findings": [{"severity": "warning", "resource": "hall.git", "at": "Placeable List[1]", "message": "it has no tag"}, {"severity": "error", "resource": "other.2da", "at": "", "message": "row 12 has no model"}],
+                "missing": [{"severity": "error", "from": "ada.utc", "path": "ScriptSpawn", "kind": "script", "target": "nw_c2_default9.ncs"}]}
+        there = SimpleNamespace(installed=lambda: True, verify=lambda module: said if module == self.file else None)
+        with mock.patch.object(whatswrong.second, "extra", there):
+            self.assertEqual(self.finds("moonglow"), {("It has no tag", "thing:hall/placeable/1", True), ("Other.2da: row 12 has no model", "", False), ("Nw_c2_default9.ncs is missing", "blueprint:ada.utc", False)})
+        gone = SimpleNamespace(installed=lambda: False, unfit=lambda: "", costs=lambda: "63 MB from github.com")
+        with mock.patch.object(whatswrong.second, "extra", gone):
+            self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"who": "moonglow", "title": "Moonglow", "there": False, "costs": "63 MB from github.com", "many": 0, "found": []})
+        self.assertIn("Nobody is called somebody", reads(aurora_mcp.its_faults, "somebody")["trouble"])
+
+    def test_the_window_can_go_on_while_somebody_looks(self):
+        """Moonglow may need minutes for a large module"""
+        seen = []
+
+        def looks(who, module, files):
+            other = threading.Thread(target=lambda: seen.append(reads(aurora_mcp.its_state)))
+            other.start()
+            other.join(60)
+            return {"found": []}
+        with mock.patch.object(whatswrong, "of", looks):
+            reads(aurora_mcp.its_faults, "own")
+        self.assertEqual(len(seen), 1)
+
+
+class Handed(Window):
+    """How all that was made comes into the user's own module"""
+    def setUp(self):
+        super().setUp()
+        self.own = self.file.with_name("yard.mod")
+        self.old = self.own.read_bytes()
+
+    def put(self, **said):
+        return called("update_original", by_hand("yard.mod gets all of it"), module="yard", **said)
+
+    def test_after_a_yes_and_the_one_of_before_stays_beside_it(self):
+        self.assertEqual({name: value for name, value in reads(aurora_mcp.its_ways_out).items() if name not in ("folder", "others")}, {"own": "yard.mod", "copy": "yard_agent.mod", "new": 0, "changed": False, "name": "yard_agent"})
+        self.change("thing:hall/placeable/0", {"Name": "The old chest"})
+        self.assertGreater(reads(aurora_mcp.its_ways_out)["new"], 0)
+        self.assertIn("NOTHING WAS CHANGED YET", self.put())
+        self.assertEqual(self.own.read_bytes(), self.old)
+        said = self.put(user_said="Yes, put it into yard.mod")
+        beside = [path for path in self.own.parent.iterdir() if path.suffix == ".BackupMod"]
+        self.assertEqual(([path.read_bytes() for path in beside], read_module(self.own)), ([self.old], read_module(self.file)))
+        self.assertIn(f"The version before is in {beside[0].name}, beside it", said)
+        self.assertRegex(beside[0].name, r"^yard_before_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.BackupMod$")
+        self.assertEqual(reads(aurora_mcp.its_ways_out)["new"], 0)
+
+    def test_never_over_one_that_somebody_has_changed_since(self):
+        self.change("thing:hall/placeable/0", {"Name": "The old chest"})
+        self.put()
+        files = read_module(self.own)
+        modfile.write(self.own, {**files, "theirs.nss": b"void main() {}"})
+        theirs = self.own.read_bytes()
+        self.assertTrue(reads(aurora_mcp.its_ways_out)["changed"])
+        for said in ({}, {"user_said": "yes"}):
+            with self.assertRaisesRegex(aurora_mcp.ToolError, "yard.mod was changed after it was opened here, so nothing is written over it. All that was made here is in yard_agent.mod"):
+                self.put(**said)
+        self.assertEqual((self.own.read_bytes(), [path for path in self.own.parent.iterdir() if path.suffix == ".BackupMod"]), (theirs, []))
+
+    def test_a_module_that_was_made_here_is_the_users_own(self):
+        CLOSE(True)
+        OPEN("mill", create=True)
+        about = reads(aurora_mcp.its_ways_out)
+        self.assertEqual((about["own"], about["copy"], about["new"], about["changed"], about["name"]), ("mill.mod", "", 0, False, "mill"))
+
+
+if __name__ == "__main__":
+    unittest.main()

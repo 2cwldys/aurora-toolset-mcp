@@ -35,6 +35,14 @@ class Layers(unittest.TestCase):
                 Path(folder, name).write_text(text, "utf-8")
             return shelving.engine(Path(folder))
 
+    def lamps(self, source, name="lamps.py"):
+        """The folder of a library that is only this file"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())) / "lamps"
+        folder.mkdir()
+        (folder / name).write_text(source, "utf-8")
+        (folder / "library.py").write_text("", "utf-8")
+        return folder
+
     def test_every_file_of_a_library_is_there_once(self):
         named = [file for files in LIBRARIES.values() for file in files.split()]
         self.assertEqual(set(named) - set(self.files), set(), "Not there any more: take them out of LIBRARIES")
@@ -60,6 +68,16 @@ class Layers(unittest.TestCase):
         """The library that can't be opened may be an old one, because a new one took its name first"""
         with mock.patch.dict(shelf.BROKEN, lamps="ValueError: these are there already: file armory, file jobs"):
             self.assertEqual(shelving.why_closed("lamps"), "it takes names that are there already: file armory of the library equipment, file jobs of the engine. Each name is there only once: call the new one differently")
+
+    def test_no_library_works_in_the_windows_of_one_editor(self):
+        """What it makes goes through bench, so it comes into the module whichever program has that open, see editors.py"""
+        lamps = lambda line, name="lamps.py": shelving.in_its_files(self.lamps(line, name))
+        for line, said in (("import background", "background"), ("def lit(work):\n    return work.desk.form()", ".desk"), ("def lit(drv):\n    drv.act('click', {})", '.act("click")'),
+                           ("def lit(work):\n    work.do('button', text='OK')", '.do("button")')):
+            self.assertEqual([one for one in lamps(line) if "windows" in one], [f"lamps.py works in the windows of one editor with {said}, and in another one it would do nothing. bench.jobs() does it in each of them: see Editors in docs/ENGINE.md"])
+        self.assertEqual([one for one in lamps("import background", "test_lamps.py") if "windows" in one], [])
+        asks = lambda hung: [one for one in shelving.in_its_sheet(mock.Mock(folder=self.lamps("import editors"), hung=hung, what="x", words="lamps?", parts=(), alive=(), traps={}, tries=(), tools=[])) if "who has the module open" in one]
+        self.assertEqual((len(asks({})), asks({"editors.EDITORS": [1]})), (1, []))  # who brings an editor along has to know what that is
 
     def test_every_name_comes_from_somewhere(self):
         """A file that was moved forgets an import easily, and only the one sentence that needs it would show that"""

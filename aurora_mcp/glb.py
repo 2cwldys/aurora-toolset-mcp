@@ -49,12 +49,13 @@ class Material:
         self.numbers = None  # for a picture of the game that takes the player's colors: which color where
         self.trouble = None  # what is wrong with its picture, in words
         self.origin = None  # (its number in the file, its picture there)
+        self.mirror = None  # of something that is held: how little each spot of its picture mirrors, 255 for not at all
         self.painted = False  # whether its picture was made from the colors of the corners
 
     def like(self, picture, color=None):
         """The same with another picture"""
         new = Material(self.name, color or self.color, picture, self.shines)
-        new.origin, new.painted, new.trouble = self.origin, self.painted, self.trouble
+        new.origin, new.painted, new.trouble, new.mirror = self.origin, self.painted, self.trouble, self.mirror
         return new
 
     def image(self, most=1024):

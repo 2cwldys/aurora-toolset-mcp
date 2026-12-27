@@ -10,15 +10,18 @@ import zlib
 
 import hakbox
 
+GLOOM = r"dark\w*|gloom\w*|shadow\w*|dim|murky|black"
 # when it is. "A sunny day" is weather, and night comes as well; "day" alone, or as one of several words, is the time
 NIGHT = r"nights?|midnight|moonlit|starry|night ?time"
 DAY = r"always day|midday|(?:after|fore)?noon|(?:broad )?day ?(?:time|light)|(?:by|during(?: the)?|in the|full|it is|it's) day|(?:^|(?<=[,;.] )|(?<=\band ))(?:a |the )?day(?=$| ?[,;.]| and\b)"
-# words: the scheme outdoors, the scheme indoors, by row. The first that fits counts, so what is special stands first
+# words: the scheme outdoors, the scheme indoors, by row. The first that fits counts, so what is special stands first: a sunny morning is no sunrise
 LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 23, 23), ("wild magic|chaos", 20, 20), (r"magic\w*|enchant\w*|arcane|fey|fairy|mystic\w*", None, 19),
           (r"evil|cursed|haunted|sinister|unholy|demonic|blood\w*|creepy|scary|spooky", 5, 16), (r"poison\w*|toxic|sickly|rot\w*|diseased|foul|swamp\w*|bog|marsh\w*|slim[ey]\w*", 4, 15),
           ("sewers?|filthy", None, 18), ("tombs?|crypts?|barrows?|dusty", None, 25), (r"cold|ic[ey]|frozen|frost\w*|glacial|freezing", 9, 17),
-          (r"torch\w*|candle\w*|fire ?(?:lit|light)|lanterns?|lamps?", None, 21), (r"sun(?:set|rise)|dawn|dusk|evening|morning|golden|late (?:in the )?afternoon|(?:late|low) sun(?:light)?", 3, None), (r"muggy|humid|jungle|tropic\w*|sultry", 24, None),
-          (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (r"dark\w*|gloom\w*|shadow\w*|dim|murky|black", 2, 14),
+          (r"late (?:in the )?afternoon|(?:late|low) (?:afternoon )?sun(?:light|shine)?", 3, None),  # before the afternoon that is only bright
+          (r"torch\w*|candle\w*|fire ?(?:lit|light)|lanterns?|lamps?", None, 21), (r"(?:sunny|sunlit|bright|clear|lovely|beautiful|cheerful|friendly|summer)(?: \w+){0,2} (?:morning|afternoon|day)|(?:morning|afternoon) sun(?:light|shine)?|sunshine", 0, 12),
+          (r"sun(?:set|rise)|dawn|dusk|evening|morning|golden", 3, None), (r"muggy|humid|jungle|tropic\w*|sultry", 24, None),
+          (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (GLOOM, 2, 14),
           (r"sunny|clear|blue sky|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful|(?:nice|fine|fair|good|pleasant|perfect|spring) (?:day|weather|(?:after|fore)?noon)", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13),
           (f"{DAY}|morning|dawn|sunrise", None, 12), (f"{NIGHT}|evening|dusk|sunset", None, 14))  # inside it is always night for the game: what one sees of a day there is how light it is
 WEATHER = ((r"storm\w*|thunder\w*|lightning", 10), (r"rain\w*|downpour|drizzl\w*|wet", 8), (r"snow\w*|blizzard", 9), (r"wind\w*|breez\w*|gust\w*", 11))
@@ -228,7 +231,7 @@ def mood(words, outside, now=None, haks=(), place=""):
         if thick:
             plan["FogClipDist"] = 30.0
         out.told.append(f"{'thick ' if thick else 'thin ' if thin else ''}{hue[2] + ' ' if hue else ''}fog, amount {amount}")
-    glow = color_in(ground, GLOW) or (None if fog or row and re.search(LIGHTS[14][0], text) and not own else color_in(re.sub(FOG, "", ground)))
+    glow = color_in(ground, GLOW) or (None if fog or row and re.search(GLOOM, text) and not own else color_in(re.sub(FOG, "", ground)))
     if not glow and own:
         glow = color_in(own)
         glow = glow and (glow[0], glow[1], own)

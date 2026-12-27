@@ -123,7 +123,7 @@ def lines_in(data):
         for link in links:
             line = (entries if npc else answers)[int(link["Index"])]
             out.append({"text": next(iter(line["Text"].entries.values()), ""), "if": str(link.get("Active", "")), "do": str(line.get("Script", "")),
-                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")), "sound": str(line.get("Sound", "")).lower(), "at": (npc, int(link["Index"])),
+                        "if_values": values(link, "ConditionParams"), "do_values": values(line, "ActionParams"), "quest": str(line.get("Quest", "")), "quest_entry": int(line.get("QuestEntry", 0)), "sound": str(line.get("Sound", "")).lower(), "at": (npc, int(link["Index"])),
                         "replies": [] if int(link.get("IsChild", 0)) or depth > 60 else read(
                             line.get("RepliesList" if npc else "EntriesList", []), not npc, depth + 1)})
         return out
@@ -140,6 +140,7 @@ def differs(want, have, where="start"):
                     if "_" in key else a[key]) != b[key]]
         out += [f"the sound of {a['text'][:40]!r} is {b['sound']!r}"] if a.get("sound", b["sound"]) != b["sound"] else []
         out += [f"{a['text'][:40]!r} has no journal entry"] if a.get("quest") and not b["quest"] else []
+        out += [f"the journal entry of {a['text'][:40]!r} is {b['quest']} {b['quest_entry']}"] if a.get("quest") and b["quest"] and (a["quest"], int(a["quest_entry"])) != (b["quest"], b["quest_entry"]) else []
         out += differs(a["replies"], b["replies"], repr(a["text"][:40]))
     return out
 
@@ -207,12 +208,17 @@ def plain(name):
 
 
 def writable(lines):
-    """Whether all of it can be written here. The numbers of journal entries are known to the toolset only"""
-    return not any(line.get("quest") or plain(line.get("animation")) not in ANIMATIONS for line in every(lines))
+    """Whether all of it can be written here. A gesture that nobody here knows may still be in the toolset's list"""
+    return not strange(lines) and all(isinstance(line.get("quest_entry"), int) for line in every(lines) if line.get("quest"))
+
+
+def strange(lines):
+    """The gestures that nobody here knows"""
+    return [str(line["animation"]) for line in every(lines) if plain(line.get("animation")) not in ANIMATIONS]
 
 
 def written(lines, ends=ENDS):
-    """The file, with every field as the toolset writes it. lines: see understood"""
+    """The file, with every field as the toolset writes it. lines: see understood. Their "quest" is the tag of one and their "quest_entry" the number of its entry, see books.entry_of"""
     said, answers = [], []
 
     def params(values):
@@ -231,7 +237,7 @@ def written(lines, ends=ENDS):
             entry["Speaker"] = gff.CExoString("")
         entry |= {"Animation": gff.Dword(ANIMATIONS[plain(line.get("animation"))]), "AnimLoop": gff.Byte(1), "Text": text(line["text"]),
                   "Script": gff.ResRef(str(line.get("do") or "").lower()), "ActionParams": params(line.get("do_values")), "Delay": gff.Dword(0xFFFFFFFF), "Comment": gff.CExoString(""),
-                  "Sound": gff.ResRef(line.get("sound") or ""), "Quest": gff.CExoString("")}
+                  "Sound": gff.ResRef(line.get("sound") or ""), "Quest": gff.CExoString(str(line.get("quest") or "")), **({"QuestEntry": gff.Dword(int(line["quest_entry"]))} if line.get("quest") else {})}
         links = gff.List()
         entry["RepliesList" if npc else "EntriesList"] = links
         for n, reply in enumerate(line["replies"]):

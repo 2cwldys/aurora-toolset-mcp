@@ -16,6 +16,7 @@ from nwn import gff
 from nwn.types import FileMagic
 
 import demands
+import furniture
 import gameplay
 import housing
 import insides
@@ -609,6 +610,15 @@ class Insides(unittest.TestCase):
         self.assertEqual(sorted((link["from_area"], link["to_area"]) for link in links), [("deepcave", "oldcave"), ("oldcave", "deepcave"), ("oldcave", "village"), ("village", "oldcave")])
         self.assertFalse(wrong)
 
+    def test_the_level_below_is_as_large_as_its_rooms_need(self):
+        plan = self.village()
+        plan.begin("Old Cave", inside_of="village > Cave", rooms="a cave with four chambers, stairs down")
+        below, _ = plan.begin("Deep Cave", inside_of="oldcave > Stairs Down", rooms="a cave with nine chambers")
+        self.assertGreaterEqual(len(plan.indoors(below)), 9)
+        with mock.patch.object(plan, "tried"), mock.patch.object(plan, "roomy", side_effect=AssertionError("measured for nothing")):  # where they fit it stays as large as such a place is
+            plan.begin("Deeper Cave", inside_of="deepcave > Stairs Down", rooms="a cave with two chambers") if any("Stairs Down" in one["name"] for one in plan.standing(below)) else plan.begin(
+                "Other Cave", inside_of="village > House at 5, 2", rooms="a cellar with one room")
+
     def test_behind_a_door_is_no_meadow(self):
         plan = self.village()
         new, told = plan.begin("Home", inside_of="village > House at 5, 2", tileset="tmead", rooms="a living room with a spiral staircase")
@@ -658,6 +668,17 @@ class Insides(unittest.TestCase):
         with mock.patch.object(Pretend, "tried", mock.Mock(side_effect=ValueError("No plan worked out"))), self.assertRaisesRegex(ValueError, "No plan worked out"):
             Pretend().roomy("X", "tcave", "a labyrinth without end")
 
+    def test_a_place_under_a_roof_gets_no_clearing(self):
+        """Many wishes in one sentence need open ground, but only outside. The list of insides knows those of the game, and a hak brings its own"""
+        seen, many = [], "four chambers, one of them is a library, an altar in the last chamber, and a chest"
+        with mock.patch.object(Pretend, "tried", lambda self, name, file, wide, deep, steps: seen.append((wide, deep, steps[0]["what"]))):
+            self.assertEqual(housing.left_open(Pretend(), "Old Keep", "tcave", 0, 0, many, "")[1:4], (12, 12, many))
+            self.assertEqual(seen, [(12, 12, many)])
+            self.assertIn("a large clearing", housing.left_open(Pretend(), "Old Keep", "tmead", 0, 0, many, "")[3])
+            self.assertEqual(len(seen), 1)
+        with mock.patch.object(Pretend, "tried", mock.Mock(side_effect=ValueError("no room"))), mock.patch.object(Pretend, "roomy", lambda *_: 20):
+            self.assertEqual(housing.left_open(Pretend(), "Old Keep", "tcave", 0, 0, many, "")[1:3], (20, 20))
+
     def test_a_second_area_leaves_the_start_alone(self):
         plan = Pretend()
         plan.begin("One", "tcave", 4, 4)
@@ -686,6 +707,9 @@ class Insides(unittest.TestCase):
                             ("the street before the tavern", "tcn01"), ("a tavern outside", "ttr01"), ("a hut and a well", "ttr01"), ("a tavern with a bar, a fireplace and a well", "tin01"), ("three cottages, inside", "tin01")):
             self.assertEqual(insides.fitting("The Rusty Anchor", rooms)[0], file, rooms)
         self.assertEqual(insides.fitting("Old Keep", "a mill, a barn")[0], "tic01")  # what its name says comes first
+        inn = "a tavern with a large taproom, a kitchen, a storeroom and two guest rooms"
+        for name, file, door in (("The Drowned Bell", "tin01", "nw_door_normal"), ("The Drowsy Cat", "tin01", "nw_door_normal"), ("The Slumbering Giant", "tin01", "nw_door_normal"), ("Drow Outpost", "tid01", "nw_door_jeweled"), ("The Slums", "tin01", "nw_door_weak")):
+            self.assertEqual((insides.fitting(name, inn)[0], insides.door(name)), (file, door), name)  # the drowned were taken for drow, and got a hall of theirs with purple light
 
     def test_what_a_place_is_stands_last(self):
         for name, words, file in (("Smugglers Cave", "a smugglers' cave with a hidden store", "tdm01"), ("Cottage", "a haunted lighthouse keeper's cottage", "tin01"), ("Thieves Den", "a thieves' den under the tavern", "tdm01"),
@@ -849,6 +873,14 @@ class Insides(unittest.TestCase):
             self.assertEqual(interiors.hinted(words), called, words)
             self.assertIn(interiors.recipe_of(called), (None,) if not called else [recipe for _, recipe in interiors.ROOMS], words)
         self.assertEqual(interiors.hinted("an altar", natural=True), "")  # in a cave it stands among the rocks, without pews
+
+    def test_what_things_together_tell_of_a_room(self):
+        """A lectern, desks and rows of benches were taken for a study, and the classroom was made three times"""
+        for things, kind in ((("lectern", "desk", "bookshelf", *["bench"] * 6), "classroom"), (("runner", "statue", "statue", "statue"), "entrance hall"), (("bed", "desk", *["bench"] * 4), "bedroom")):
+            self.assertEqual(interiors.kind_of(things), kind, things)
+
+    def test_potions_are_bottles_and_no_workshop(self):
+        self.assertEqual([one[-1] for one in furniture.spans("ten potions")], ["bottle"])
 
     def test_a_step_that_fails_shows_how_it_is_written(self):
         plan = plans.Plan({}, (), SETS.get)

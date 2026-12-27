@@ -55,7 +55,7 @@ class Spoils(unittest.TestCase):
 
     def test_an_item_of_their_own(self):
         """It has to be in the module, to have magic, and somebody has to have it"""
-        self.assertEqual(self.heard("the best one with the ogre: a magic hammer of our own called Deepsong"), [("the best one", "loot", 1), ("a magic hammer of our own", "loot", 1)])
+        self.assertEqual(self.heard("the best one with the ogre: a magic hammer of our own called Deepsong"), [("the best one", "loot", 1), ("a magic hammer of our own called Deepsong", "loot", 1)])
         self.assertEqual(self.heard("a smith with a hammer, a ring of candles"), [])
         def uti(*magic):
             out = io.BytesIO()
