@@ -1840,6 +1840,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Everything was green here, and red on GitHub: `No module named 'nwn'`** (`reference.py`, `as_github.py`): a step that only says `python3` has none of our packages. Its test skipped itself here,
+  since Moonglow wasn't fetched, and on the way to it one import at the top of a file had come. The harness now runs such a file with a plain Python, too, and a test opens what reads Moonglow whether
+  it is there or not. An import that only one function needs, and that takes a package, stands in that function. Test: `test_a_job_with_a_plain_python_is_tried_with_one`,
+  `test_what_reads_it_needs_none_of_our_packages`
 - **A test of a download is red only through Wine** (`test_toolset.py`): on Linux nothing for Windows is offered, so it never came to the question. A test says itself which system it plays. Test:
   test_on_linux_it_names_the_package_manager_and_asks_nothing
 - **Seven gigabytes in the next commit** (`.gitignore`): whatever a script of ours downloads into the project's folder stands in `.gitignore` before the script is there, and `git check-ignore` says

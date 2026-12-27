@@ -317,6 +317,11 @@ class Study(unittest.TestCase):
 
 class Theirs(unittest.TestCase):
     """What others write and agents read here. GitHub fetches it for this, so a pull request of dependabot is tried with their newest state"""
+    def test_what_reads_it_needs_none_of_our_packages(self):
+        """GitHub's look at the docs has a plain Python. The harness runs this file with such a one, too, also where Moonglow isn't fetched"""
+        import moonglow
+        self.assertTrue(callable(moonglow.findings))
+
     @unittest.skipUnless((ROOT / "submodules/moonglow-toolset/docs/findings.md").is_file(), "Moonglow isn't fetched here")
     def test_what_the_makers_of_moonglow_found_out_can_be_read(self):
         import moonglow

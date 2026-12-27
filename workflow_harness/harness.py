@@ -106,6 +106,7 @@ def checks(folder, base="origin/main"):
     out += [Check(name, github("windows", file, *some), folder, ("windows",) if file == LONG else what_changed.run_by(workflow(folder), file), github("here", file)) for file in PARTS for name, some in in_parts(folder, file)]
     out += [Check(f"{name} as on Linux", github("linux", LONG, *some), folder, ("wine",)) for name, some in in_parts(folder, LONG)]
     out += [Check(file, github("windows", file), folder, what_changed.run_by(workflow(folder), file), github("here", file)) for file in test_files(folder) if file not in PARTS]
+    out += [Check(f"{file} with a plain Python", github("plain", file), folder, what_changed.run_by(workflow(folder), file)) for file in re.findall(r"(?m)^ *(?:run: *)?python3 (\w+/test_\w+\.py)", workflow(folder))]
     out += [Check("compile", [*python, "-m", "compileall", "-q", "-f", *(re.search(r"compileall -q (.+)", workflow(folder)) or ["", "."])[1].split()], folder, ("windows",)),
             Check("docs and wiki", [*python, "docs/make_wiki.py", "--check"], folder, ("docs",)), Check("cards", [*python, "docs/make_cards.py", "--check"], folder, ("docs",)),
             Check("engine and libraries", [*python, "workflow_harness/engine_rule.py", "check", "--base", base], folder, ("rule",)),
