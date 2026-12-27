@@ -1528,6 +1528,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A tall blacksmith" is called Tall Blacksmith** (`people.py`: `titled`): since "a storm knight" keeps its whole name, every word that nobody knew before a trade went into it. What only describes
+  somebody (`NO_NAMES`: tall, old, thin) never does.
 - **"A black cat" is a man in a green shirt called Black Cat** (`people.py`: `titled`): a word that nobody knows becomes a name, which is right for a lamplighter and wrong for an animal. The animals
   that the game lacks stand in `nearest.py`, and they are refused with the nearest that there are. Test: `test_a_cat_is_nobody_of_that_name`.
 - **"Not used: 'straw hat'", and there is a hat on his head** (`people.py`: `describe`, `looks`): the hats of the game belong to heads, and "hat" had chosen one, but its color was told as lost, and

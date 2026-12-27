@@ -974,7 +974,7 @@ class Sentence:
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
             what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:[\w-]+ )*?(?:wo)?man\b", self.heads) else ""  # "a tall dark-skinned woman" is a Tall Woman
-        elif does not in ("", "man", "woman") and read.kind != "Ghost" and (word := next((one for one in read.unused if not any(re.fullmatch(CHARACTER, w) for w in one.split()) and self.stands_before(one, f"{what} {does}".strip(), does)), "")):  # "a storm knight", "a silk merchant"
+        elif does not in ("", "man", "woman") and read.kind != "Ghost" and (word := next((one for one in read.unused if not any(re.fullmatch(CHARACTER, w) or w in NO_NAMES for w in one.split()) and self.stands_before(one, f"{what} {does}".strip(), does)), "")):  # "a storm knight", "a silk merchant"
             read.unused.remove(word)
             self.told.append(f"{word!r} is only in its name. What it looks like and wears, say in other words")
             what = f"{word} {what}".strip()

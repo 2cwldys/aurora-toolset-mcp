@@ -5,11 +5,11 @@ call: make_person(who="King Aldric, a king in full plate\ntwo servants", area="R
 call: loading_screen(area="Royal Hall", how="by night, with its name")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, loading loading_screen, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 279, 2026-12-26, 13d995eb: people wear plain and royal clothes now that are put together from the game's own pieces, and the two servants are a man and a woman
 accepted: after update 321, 2026-12-26, 81a839ac: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, 7765dcae: whoever was told no direction looks to where players come from, and no longer always north
 accepted: after update 348, 2026-12-26, 46f39e77: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 779a4896: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 464, 2026-12-27, 1be9e507: what is written into a file stands exactly where it was asked for, also where four tiles meet
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
@@ -61,7 +61,7 @@ module
       | 6/2 14/2 14/2 6/3 0/0
     lights: a is 4 14 3 3
   royalhall.git
-    creature king_aldric: at 20.2 20.1, 266°
+    creature king_aldric: at 20.0 20.0, 266°
     creature servant: at 21.6 20.0, 265°
     creature servant: at 23.2 20.0, 265°, Color_Hair 15, Color_Skin 2, Gender 1, PortraitId 3, SoundSetFile 2
       Equip_ItemList 2
