@@ -27,7 +27,7 @@ from shelf import Maker, Thing, bench
 MARK = "after the picture: "  # in the comment of an item made here: MARK, the picture's file | the sentence | what was changed later | ...
 KIND_OF = {cls: kind for some, kind in {
     "wblhw wblhl": "hammer", "waxbt waxgr waxhn wthax wdbax": "axe", "wblml wblms wblcl wdbma wblfl wblfh": "mace", "wswss wswls wswbs wswgs wswka wswrp wswsc wswdg wspku wspka wspsc wdbsw": "blade",
-    "wplhb wplss wplsc wpltr": "pole", "wdbqs wmgst wmgrd wmgwn": "staff", "ashsw ashlw ashto": "shield"}.items() for cls in some.split()}  # how carved.py builds each ItemClass of baseitems.2da
+    "wplhb wplss wplsc wpltr": "pole", "wdbqs wmgst wmgrd wmgwn": "staff", "wbwln wbwsh": "bow", "ashsw ashlw ashto": "shield"}.items() for cls in some.split()}  # how carved.py builds each ItemClass of baseitems.2da
 FILE = re.compile(r"""["'“]?(?<![\w.])((?:[A-Za-z]:[\\/]|/|~/)[^"'“”<>|*?\n]+?\.(?:png|jpe?g|webp|bmp))["'”]?""", re.I)
 NAME = re.compile(r"""["'“]([^"'“”<>|*?:\n]+\.(?:png|jpe?g|webp|bmp))["'”]|([^"'“”<>|*?:\n]+?\.(?:png|jpe?g|webp|bmp))\b""", re.I)  # of one in the folder workspace, see allowed.place
 AFTER = r"\s*(?:,\s*)?\b(?:exactly |just )?(?:after|like|from|as (?:on|in)|modell?ed (?:after|on)|based on|by)\s+(?:the |my |this |that |their |her |his |a )?(?:picture|image|photo|drawing|sketch|painting)?\s*$"
@@ -200,7 +200,7 @@ def ends(low, high, kind, much, meters, whole, part):
     long = high - low
     whole = much / long if meters else much * whole
     share = whole if meters else max(painting.SHORT, min(painting.LONG, whole * part))
-    if kind in ("staff", "shield"):  # held in its middle
+    if kind in ("staff", "shield", "bow"):  # held in its middle
         return low * share, high * share
     begin = low * max(painting.SHORT, min(1.0, whole))  # a longer blade leaves the grip where it is
     return begin, begin + long * share

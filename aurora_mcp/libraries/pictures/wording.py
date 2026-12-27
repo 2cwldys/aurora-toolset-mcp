@@ -52,6 +52,7 @@ BUILT = {
     r"double[- ]?(?:bladed|headed|bitted) (?:\w+ )?(?:battle|great|hand|war|pole|pick|throwing)?axes?|(?:battle|great|hand|war|pole|pick|throwing)?axes? with two blades": "a straight shaft with one axe blade on each side of its upper end",
     r"(?:battle|great|hand|war|pole|pick|throwing)?axes?": "a straight shaft with an axe blade on one side of its upper end",
     r"\w*hammers?": "a straight shaft with a big heavy metal head across its upper end",
+    r"(?:long|short|war|hunting|recurve|composite)? ?bows?": "one long slender stave that is bent like a half moon, with a grip in its middle, and one thin straight string from tip to tip. No arrow",
     r"(?:quarter)?sta(?:ff|ves)": "a long straight shaft, as long as a person is tall, with its ornament at the upper end",
     r"\w*swords?|scimitars?|sab(?:er|re)s?|katanas?|rapiers?": "a long blade, a guard across it, a grip for the hand and a pommel at its end"}
 
@@ -96,7 +97,7 @@ PLACES = {
 
 LOOKS = "In the style of a high fantasy role-playing game of the early 2000s: sturdy simple shapes that can be built from few polygons, painted surfaces with worn edges, nothing modern."
 # How the words of a weapon tell carved.py and reshaped.py what its parts are. The last one that is said counts: "an axe hammer" is a hammer
-CARVED = ((r"shields?|bucklers?", "shield"), (r"\w*hammers?|mauls?|mallets?", "hammer"), (r"\w*axes?|hatchets?|tomahawks?", "axe"), (r"maces?|morning ?stars?|flails?|clubs?|cudgels?", "mace"),
+CARVED = ((r"shields?|bucklers?", "shield"), (r"(?:long|short|war|hunting|recurve|composite)? ?bows?", "bow"), (r"\w*hammers?|mauls?|mallets?", "hammer"), (r"\w*axes?|hatchets?|tomahawks?", "axe"), (r"maces?|morning ?stars?|flails?|clubs?|cudgels?", "mace"),
           (r"halberds?|glaives?|scythes?|\w*spears?|javelins?|lances?|tridents?|pikes?|pole ?arms?", "pole"), (r"(?:quarter ?)?sta(?:ff|ves)|scept(?:er|re)s?|wands?|rods?", "staff"),
           (r"\w*swords?|\w*blades?|daggers?|dirks?|\w*kni(?:fe|ves)|scimitars?|sab(?:er|re)s?|katanas?|rapiers?|kukris?|kamas?|sickles?|cutlass(?:es)?|falchions?|stilettos?", "blade"))
 

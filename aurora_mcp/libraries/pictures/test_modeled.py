@@ -165,10 +165,16 @@ class Modeled(unittest.TestCase):
     def test_where_the_hand_holds_it(self):
         """(low, high) in meters from the hand, for a sword of 1 m whose grip has 0.2 m"""
         for kind, much, meters, whole, part, low, high in (("blade", 1, False, 1, 1, -0.2, 0.8), ("blade", 1, False, 1, 1.4, -0.2, 1.2), ("blade", 1.2, False, 1, 1, -0.2, 1.0), ("blade", 1, False, 0.8, 1, -0.16, 0.64), ("blade", 0.5, True, 1, 1.4, -0.12, 0.38),
-                                                           ("blade", 1, False, 1, 9, -0.2, 1.3), ("staff", 1, False, 1, 1.5, -0.3, 1.2), ("shield", 1, False, 0.8, 1, -0.16, 0.64)):
+                                                           ("blade", 1, False, 1, 9, -0.2, 1.3), ("staff", 1, False, 1, 1.5, -0.3, 1.2), ("shield", 1, False, 0.8, 1, -0.16, 0.64), ("bow", 1, False, 1, 1.5, -0.3, 1.2)):
             with self.subTest(f"{kind} {much} {whole} {part}"):
                 for one, other in zip(modeled.ends(-0.2, 0.8, kind, much, meters, whole, part), (low, high), strict=True):
                     self.assertAlmostEqual(one, other, delta=0.001)
+
+    def test_a_bow_is_built_like_a_bow(self):
+        """It was built by nothing: the user's picture of one was refused. A crossbow is another thing, and is no bow with a stock"""
+        self.assertEqual([modeled.KIND_OF.get(cls) for cls in ("wbwln", "wbwsh", "wbwxl", "wbwxh")], ["bow", "bow", None, None])
+        for what, kind in (("a longbow", "bow"), ("an elven bow of white wood", "bow"), ("two short bows", "bow"), ("a heavy crossbow", ""), ("a bowl of soup", ""), ("a shield with a bow on it", "shield")):
+            self.assertEqual(modeled.wording.carved_as(what) or "", kind, what)
 
 
 if __name__ == "__main__":
