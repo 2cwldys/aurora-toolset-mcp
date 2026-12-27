@@ -1,7 +1,7 @@
 <!-- study: lesson | 🕳️ | A village with a secret below | A road, a well, four people, and a cellar under the house: a whole small wish, and what the checks say about it | none | lesson_wellby.webp -->
 # A village with a secret below
 
-A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
+([A harbor village in eight sentences](lesson_long_wish.md) is the longer one.) A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
 
 <div align="center">
 <img src="../../docs/images/lesson_wellby.webp" alt="Wellby on the preview page: an old woman in a brown dress, a baker in a white apron and a child at a well, between a timbered house and a sandy road" width="100%">
