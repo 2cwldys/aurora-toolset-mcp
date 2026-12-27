@@ -274,12 +274,12 @@ def forget(entry, tag):
 
 def taken_out(module, tag):
     """Takes a writ out of all that counts for it, and out of the variables of the module. The journal and the talk are written by whoever calls this"""
-    mark = tag.encode()
-    for name in [name for name in module.files if name.endswith(".utc") and mark in module.files[name]]:
+    mark, things = tag.encode(), things_of(module, tag)
+    for name in [name for name in module.files if name.endswith(".utc") and any(one in module.files[name] for one in (mark, *(code.encode() for code in things)))]:
         fields = module.root(name)
         if forget(fields, tag):
             stripped(fields, "ScriptDeath")
-        without_things(fields, tag)
+        without_things(fields, tag, things)
         module.new[name] = packed(*module.open.pop(name))  # an encounter's people are read from the files once more, and what is still open here would be written over them
         module.changed.discard(name)
     for area in module.titles:
@@ -305,9 +305,16 @@ def stripped(entry, event):
         module_check.taken_out(entry, event, SCRIPT)
 
 
-def without_things(entry, tag):
+def things_of(module, tag):
+    """The blueprints that were made for this writ"""
+    mark = thing_tag(tag)
+    return {name[:-4] for name, data in module.files.items() if name.endswith(".uti") and mark.encode() in data and str(load_gff(data)[0].get("Tag", "")) == mark}
+
+
+def without_things(entry, tag, things=()):
+    """things: a blueprint only names what somebody carries by its file, and in an area the whole thing is there with its tag"""
     if lies := entry.get("ItemList"):
-        left = [it for it in lies if str(it.get("Tag", "")) != thing_tag(tag)]
+        left = [it for it in lies if str(it.get("Tag", "")) != thing_tag(tag) and str(it.get("InventoryRes", "")).lower() not in things]
         if len(left) != len(lies):
             entry["ItemList"] = gff.List(left)
 
@@ -442,7 +449,7 @@ def made(module, order, old, wares, new, gone=(), quiet=False):
         before[tag] = (*before[tag], had)
     for tag, writ, where, notes in new:
         old_one = before.get(tag)
-        tag = tag or questing.tag_for(writ.title, module.files | journal)
+        tag = tag or questing.tag_for(writ.title, {name: data for name, data in (module.files | journal).items() if not (name.endswith(".uti") and OURS.encode() in data)})  # the thing of a writ that is gone gives its name back
         rank = rank_of(writ, writer.ranks)
         if rank and not (writ.gives or writ.free):  # who has earned a rank gets something better for it now and then
             finest = finds.tiers.of_module(root)
@@ -539,7 +546,18 @@ def speaks(module, giver, writer, writs):
     file = talk if had and not others and f"{talk}.dlg" in files else meant.file_name(f"{writer.name} {writer.noun}" if had else writer.name, {one[:-4] for one in files if one.endswith(".dlg") and not questtalk.is_empty(files[one])})
     questing.speaks(module, entry, file)
     module.new[f"{file}.dlg"] = data
+    left_behind(module, file, writer, bool(writs))
     return f"Players say \"Do you have any {writer.noun} for me?\" to them." if writs else "Their other lines are still there."
+
+
+def left_behind(module, talk, writer, still):
+    """Whoever got another conversation since then has their writs in that one. The old one would offer them for ever, and nobody could take them out: it is no longer known whose it was. still: they hand some out, so what
+    others speak keeps its lines"""
+    files = module.files
+    spoken = {str(one.get("Conversation") or "").lower() for code in module.titles for one in module.those(code)} | {str(module.root(name).get("Conversation") or "").lower() for name in files if name.endswith(".utc")} if still else set()
+    for name in [name for name in files if name.endswith(".dlg") and name[:-4] != talk and name[:-4].lower() not in spoken and writer.key.encode() in files[name]]:
+        if writtalk.has(files[name], writer.key):
+            module.new[name] = writtalk.with_writs(files[name], writer, [])
 
 
 def script_files():

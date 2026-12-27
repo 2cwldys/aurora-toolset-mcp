@@ -402,6 +402,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
+  trolls of one test were still in the crypt of the next. Tests that share a module take back all that they brought, and before a push each file runs once in one piece. Test: the whole file.
 - **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
   world now. Test: test_every_script_of_ours_compiles_with_its_functions.
 - **No result of a tool that changes the module itself could be kept** (`digests.py`): `module.ifo` has a variable with the number of the update and the day, so it was another one each day. A digest
@@ -1335,6 +1337,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Goblins still carried ears that nobody asked for** (`writs/writing.py`, `things_of`): a writ was removed, and looked for its things by their tag. A blueprint names what somebody carries by its
+  file only, so nothing was found there, and the same writ said again gave them a second kind of ear. Test: test_it_is_changed_and_goes_without_a_trace.
+- **The old talk offered the writs for ever** (`writs/writing.py`, `left_behind`): somebody got another conversation, which took the writs over, and the old one kept its lines. "Hands out no more
+  writs" only cleaned the new one. What nobody speaks any more loses them. Test: test_a_quest_and_a_new_talk_leave_them_there.
 - **The innkeeper had the wrong thing in the bag instead of the key** (`fieldbook.py`, "Add Items"): it takes one text, the names with commas between them. A list was turned into a text with brackets,
   and the item that sounded most like that was taken, without a word. Hand over the code of the file as a text. Test: test_a_door_is_shown_then_hung_and_somebody_has_its_key
 - **The more systems at one event, the deeper their scripts ran inside each other** (`module_check.py`): each of ours runs the one before it, and the game has room for eight that run one inside

@@ -190,6 +190,9 @@ class Played(unittest.TestCase):
     def tearDown(self):
         if writing.OURS.encode() in self.module.files().get("module.jrl", b""):
             self.writs("Captain Rolf hands out no more writs")
+        for name in ("millbrook", "oldcrypt"):  # trolls of one test make the crypt too dangerous for the players of the next one
+            if load_gff(self.module.files()[f"{name}.git"])[0].get("Encounter List"):
+                self.module.call("make_encounter", area=name, what="remove all of them")
 
     def takes(self, game, title):
         return game.talks("Captain Rolf", WORK, f'{TELL} "{title}"', TAKE)
@@ -240,7 +243,7 @@ class Played(unittest.TestCase):
         said = self.writs("Captain Rolf hands out writs: 4 goblin ears, for 80 gold")
         self.assertIn("carry one each, and they come again", said)
         files = self.module.files()
-        code = next(name[:-4] for name in files if name.startswith("q_") and name.endswith(".utc"))
+        code = next(str(row["ResRef"]) for name in ("millbrook", "oldcrypt") for one in load_gff(files[f"{name}.git"])[0].get("Encounter List") or () for row in one["CreatureList"])  # copies of earlier tests are still in the palette
         game = self.game()
         self.takes(game, "Goblin Ears")
         game.hunts(code, 5)
@@ -360,7 +363,7 @@ class Played(unittest.TestCase):
         self.writs("Captain Rolf hands out no more writs")
         files = self.module.files()
         self.assertEqual([name for name, data in files.items() if re.search(rb"AU_WRIT|au_writ", data) and not name.startswith(("au_writ", "q_"))], [])
-        self.assertEqual([name for name, data in files.items() if name.endswith(".utc") and b"au_writ" in data], [])
+        self.assertEqual([name for name, data in files.items() if name.endswith(".utc") and (b"au_writ" in data or b"goblin_ear" in data)], [])  # nobody carries ears any more that nobody asks for
         self.assertIn("Nobody hands out writs", self.writs("which writs are there?"))
 
     def test_a_quest_and_a_new_talk_leave_them_there(self):
@@ -372,6 +375,10 @@ class Played(unittest.TestCase):
         self.module.call("make_quest", what="Captain Rolf has lost his ring in the Old Crypt, for 10 gold")
         self.assertIn(WORK, [one["text"] for one in dialogs.every(dialogs.lines_in(self.module.files()["rolf_new.dlg"])) if one["if"] == writtalk.IF])
         self.module.call("make_quest", what="remove the quest Captain Rolf's Ring")
+        ours = lambda name: b"au_writ" in self.module.files()[name]
+        self.assertEqual((ours("captain_rolf.dlg"), ours("rolf_new.dlg")), (False, True))  # nobody speaks the old one any more, and it offered the writs for ever
+        self.writs("Captain Rolf hands out no more writs")
+        self.assertEqual((ours("captain_rolf.dlg"), ours("rolf_new.dlg")), (False, False))
 
     def test_what_is_wrong_changes_nothing(self):
         before = {name: bytes(data) for name, data in self.module.files().items()}
