@@ -85,6 +85,7 @@ Tell your agent when that shall be: *"when the old monk tells them of the vault"
 | *"no way leads on foot"* | A wall, a cliff or a river lies between two stations | Another station, or a bridge |
 | *"never used: the game looks for them only if ... has the flag"* | Flags for the night, but nobody told the guard that he has a night | Say it to `make_person`: *"at night he patrols the hall"* |
 | All is right, and he stands still | He sees an enemy, fights or talks | Look in the game who is near him |
+| He seems to have stood still while you were away | The game's own scripts rest while no player is in the area, and go on when somebody comes | Nothing: it saves the server work |
 | The note isn't on the map | It is hidden at first, or the player hasn't been in that corner yet | Play it once with a new character |
 
 ## Small things

@@ -1,5 +1,6 @@
 // Pictures for the phone. The page of the hidden browser takes them: one of what is new or shown, and sheets of many small ones, so that a finger can turn a thing that isn't on the phone.
 import * as THREE from 'three';
+import { bare, tint } from './colored.js';
 import { lit } from './inside.js';
 import { called, sorted } from './names.js';
 import { Scan } from './scan.js';
@@ -238,16 +239,20 @@ export class Album {
     const fresh = how === 'news' ? (scene.news?.marks ?? []).filter(([n]) => scene.things[n]?.name).slice(0, 12).map(([n]) => [scene.things[n].name, this.top(n), -14]) : [];
     const rows = [...fresh, ...(scene.tags ?? []).map(([x, y, z, name]) => [name, spot(x, y, z), 30])];
     const taken = [];
-    Object.assign(pen, { font: '600 26px "Segoe UI", sans-serif', textAlign: 'center', lineJoin: 'round', lineWidth: 7, strokeStyle: 'rgb(12 14 20 / 82%)', fillStyle: '#f6f1e4' });
-    for (const [name, at, up] of rows) {
+    Object.assign(pen, { font: '600 26px "Segoe UI", sans-serif', textAlign: 'center', lineJoin: 'round', lineWidth: 7, strokeStyle: 'rgb(12 14 20 / 82%)' });
+    for (const [said, at, up] of rows) {
+      const name = bare(said);
       at.project(world.camera);
       if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
       const half = pen.measureText(name).width / 2 + 8;
-      let [x, y] = [Math.min(Math.max((at.x + 1) / 2 * wide, half), wide - half), Math.min(Math.max((1 - at.y) / 2 * high + up, 34), high - 14)];
-      for (let n = 0; n < 3 && taken.some(([a, b, c]) => Math.abs(a - x) < c + half && Math.abs(b - y) < 32); n += 1) y = Math.min(y + 32, high - 14);
-      if (taken.some(([a, b, c]) => Math.abs(a - x) < c + half && Math.abs(b - y) < 32)) continue;
+      const x = Math.min(Math.max((at.x + 1) / 2 * wide, half), wide - half);
+      const first = Math.min(Math.max((1 - at.y) / 2 * high + up, 34), high - 14);
+      const y = [0, 32, 64, 96, -32, -64, -96].map((away) => first + away) // above it, too: things that stand low in the picture have no room below
+        .find((one) => one >= 34 && one <= high - 14 && !taken.some(([a, b, c]) => Math.abs(a - x) < c + half && Math.abs(b - one) < 32));
+      if (y === undefined) continue;
       taken.push([x, y, half]);
       pen.strokeText(name, x, y);
+      pen.fillStyle = tint(said, '#f6f1e4');
       pen.fillText(name, x, y);
     }
   }

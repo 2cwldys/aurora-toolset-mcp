@@ -19,7 +19,7 @@ review_area(area="oldcrypt", wish="why doesn't the guard walk?") answers for who
 - stations for the night (WN_, NIGHT_) of somebody without the flag for them
 - somebody who can't move at all, and stations to which no way leads
 - a post that is never used, because there are stations, too
-If none of it is so, say so, and what the files can't show: nobody walks who sees an enemy, fights or talks. The user has to look in the game.
+If none of it is so, say so, and what the files can't show: nobody walks who sees an enemy, fights or talks, and the game's own scripts rest while no player is in the area. The user has to look in the game.
 
 ## The rules of the game
 Read in its script x0_i0_walkway. TAG is the tag of whoever walks.

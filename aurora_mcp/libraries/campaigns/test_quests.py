@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -473,6 +474,12 @@ class Played(unittest.TestCase):
         talk = dialogs.lines_in(self.module.files()["olgas_talk2.dlg"])
         self.assertEqual([[one["text"] for one in talk], [one["text"] for one in talk[0]["replies"]]], [["Hm?"], ["Nothing."]])
 
+    def test_whether_a_quest_is_meant_or_only_its_word(self):
+        row = ("GOBLINS", "The Goblins", None)
+        for words, meant in (("the quest The Goblins pays 5 gold", True), ("the quest goblins pays 5 gold", True), ('"The Goblins" pays 5 gold', True), ("GOBLINS pays 5 gold", True), ("the goblins quest", True), ("in The Goblins quest it is night", True),
+                             ("Anna wants the goblins dead", False), ("Anna wants 3 goblins dead", False)):
+            self.assertIs(questing.by_name(row, words), meant, words)
+
     def test_a_quest_is_changed_and_goes_without_a_trace(self):
         before = self.module.files()
         self.quest("Marta has lost her ring in the Old Crypt, for 200 gold")
@@ -671,6 +678,39 @@ class Encounters(unittest.TestCase):
             with self.assertRaisesRegex(Exception, "The game has no 'flying carpet'"):  # there is no chest in the den, and none may have come for a quest that isn't made
                 module.call("make_quest", what="Rolf has lost his sword in Wolf Den and gives a flying carpet as a reward")
             self.assertEqual({name for name, data in module.files().items() if files.get(name) != data}, set())
+
+    def test_two_people_want_the_same(self):
+        """The first quest was called The Goblins. "Anna wants 3 goblins dead" was then a change of it, and as the word goblins was its name, somebody called 3 was made, to be killed. The second one also made a copy of the
+        copy, so those of the first quest never came again"""
+        with paper.opened(test_foes.world()) as module:
+            for name in ("Millbrook", "Wolf Den"):
+                module.call("new_area", name=name, tileset="Keep", rooms="two chambers")
+            module.call("make_encounter", area="Wolf Den", what="three goblins in the last chamber")
+            for who in ("Rolf", "Anna"):
+                module.call("make_person", area="Millbrook", who=f"{who}: a guard in chainmail")
+            people = lambda: [str(one["Tag"]) for name in ("millbrook", "wolfden") for one in load_gff(module.files()[f"{name}.git"])[0].get("Creature List") or ()]
+            quest, before = lambda what: "\n".join(module.call("make_quest", what=what)), people()
+            quest("Rolf wants 2 goblins in Wolf Den dead, for 10 gold")
+            self.assertIn("Quest The Goblins, for Anna (GOBLINS_FOR_ANNA): Anna in Millbrook asks for it, for 20 gold", quest("Anna wants 3 goblins in Wolf Den dead, for 20 gold"))
+            quest("Anna wants 3 goblins in Wolf Den dead, for 30 gold")  # said again is no third one
+            quest("the quest The Goblins pays 15 gold")
+            self.assertEqual([(title, quest.giver, quest.many, quest.gold) for _, title, quest in questing.known(module.files())], [("The Goblins", "Rolf", 2, 15), ("The Goblins, for Anna", "Anna", 3, 30)])
+            self.assertEqual(people(), before)
+            files = module.files()
+            self.assertEqual([str(row["ResRef"]) for row in load_gff(files["wolfden.git"])[0]["Encounter List"][0]["CreatureList"]], ["q_t_goblin"])
+            self.assertEqual([name for name in files if name.startswith("q_") and name.endswith(".utc")], ["q_t_goblin.utc"])
+            self.assertLessEqual({"GOBLINS", "GOBLINS_FOR_ANNA"}, {*variables_of(load_gff(files["q_t_goblin.utc"])[0]).values()})  # each that dies counts for both
+            quest("remove the quest The Goblins, for Anna")
+            self.assertEqual([title for _, title, _ in questing.known(module.files())], ["The Goblins"])
+
+    def test_who_else_calls_one(self):
+        """What a quest gives to a copy, everybody of that copy has. So one that stands somewhere, or that another encounter calls, isn't written over"""
+        crowd = lambda *codes: {"CreatureList": [{"ResRef": code} for code in codes]}
+        ours, theirs = crowd("Q_WOLF"), crowd("wolf", "q_wolf")
+        there = lambda those=(), *crowds: SimpleNamespace(titles={"den": "Den"}, those=lambda area: those, git=lambda area: {"Encounter List": list(crowds)})
+        here = {id(row) for row in ours["CreatureList"]}
+        for module, elsewhere in ((there((), ours), False), (there((), ours, theirs), True), (there([{"TemplateResRef": "Q_Wolf"}], ours), True), (there([{"TemplateResRef": "wolf"}], ours, crowd("wolf")), False)):
+            self.assertIs(questing.called_elsewhere(module, "q_wolf", here), elsewhere)
 
 
 class Files(unittest.TestCase):

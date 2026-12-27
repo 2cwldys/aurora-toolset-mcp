@@ -1,5 +1,6 @@
 """Where an ambush lies: the strip of ground that people walk into, and the spots out of their sight from where the others come. All of it is worked out from the area as it is saved: the ways that lead
 there, how wide they are, and what stands or rises between somebody who comes along and those who wait. Library "encounters"."""
+import contextlib
 import functools
 import heapq
 import math
@@ -22,6 +23,7 @@ BROAD = 60          # and so many to each side of "from the left"
 TURNED = {ambushes.AHEAD: 0, ambushes.LEFT: 90, ambushes.BEHIND: 180, ambushes.RIGHT: -90}  # degrees counterclockwise from the way people walk
 THERE = {ambushes.AHEAD: "ahead of them", ambushes.LEFT: "to their left", ambushes.BEHIND: "behind them", ambushes.RIGHT: "to their right"} | {point: point.replace("from", "in") for point in ambushes.POINTS}
 APART = 10.0        # meters on the way between two places that are compared, of which there are up to five
+ALONE = 20.0        # so far from the next one an ambush is a fight of its own
 ENOUGH = 6          # so many spots out of sight are as good as any more of them
 # What a place can be called that is the area itself, or all over it: then nobody has to have built it
 LAND = re.compile(r"\b(?:forests?|woods?|jungle|caves?|caverns?|crypts?|dungeons?|sewers?|mines?|swamps?|marsh(?:land)?|deserts?|mountains?|hills?|fields?|plains?|grass(?:land)?|meadows?|city|town|village|castle|keep|tower|ruins?|mausoleum|tomb|"
@@ -124,6 +126,19 @@ class Lairs:
         if len(way) * self.ways.step < 10:
             raise ValueError("Nobody can walk far enough in this area for an ambush. Nothing was changed.")
         return self.narrow(way, place.strip() or "on the way through the area, where it is narrow") if where is None else self.across(way, self.along(way, where), place.strip())
+
+    def elsewhere(self, spots):
+        """For one more ambush when nobody says where: narrow, too, but as far from the spots of the others as this area allows -> Strip"""
+        way = self.longest()
+        those = [self.strip("")]
+        for number in self.rooms:
+            with contextlib.suppress(ValueError, LookupError):  # a room that nobody can walk into
+                those.append(self.behind_the_door(number))
+        for low, high in ((0.1, 0.4), (0.4, 0.7), (0.7, 0.95)):
+            if (high - low) * len(way) >= 1:
+                those.append(self.narrow(way, "on the way through the area, where it is narrow", low, high))
+        apart = lambda strip: min(math.dist((strip.x, strip.y), spot) for spot in spots)
+        return max(those, key=lambda strip: (min(apart(strip), ALONE), self.cover(strip)))
 
     def one(self, name):
         """The thing of this name, of several the one that people pass first"""

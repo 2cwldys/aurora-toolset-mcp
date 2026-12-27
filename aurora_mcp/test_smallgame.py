@@ -287,8 +287,9 @@ FUNCTIONS = {
         "BlackScreen(object) FadeFromBlack(object,float=0.01f) PostString(object,string,int=0,int=0,int=SCREEN_ANCHOR_TOP_LEFT,float=10.0f,int=2147418367,int=2147418367,int=0,string='') "
         "SendMessageToPC(object,string) ActionOpenDoor(object,int=FALSE) AddHenchman(object,object=OBJECT_SELF) AddJournalQuestEntry(string,int,object,int=TRUE,int=FALSE,int=FALSE) "
         "FadeToBlack(object,float=0.01f) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
-        "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID)",
-    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCasterLevel(object) "
+        "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
+        "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
+    "int": "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCalendarMonth() GetCalendarYear() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
         "GetLevelByClass(int,object=OBJECT_SELF) GetListenPatternNumber() GetLocalInt(object,string) GetMetaMagicFeat() GetObjectType(object) GetRacialType(object) "
@@ -671,9 +672,12 @@ class Small(unittest.TestCase):
 
     def test_every_script_of_ours_compiles_with_its_functions(self):
         """Whoever writes a script that calls something new adds the function above, or no kept result with that script can be made on GitHub"""
-        ours = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
+        every = [*Path(paper.__file__).parent.glob("libraries/**/*.nss")]
+        shared = {path.name: path.read_bytes() for path in every if path.stem.endswith("_inc")}  # what several scripts of a library have in common: it does nothing by itself, and those that name it are compiled with it
+        ours = [path for path in every if path.name not in shared]
         self.assertGreater(len(ours), 3)
-        with paper.opened(world()) as module:
+        self.assertFalse([name for name in shared if not any(f'#include "{name[:-4]}"' in path.read_text("cp1252") for path in ours)])
+        with paper.opened(world().with_files(shared)) as module:
             for path in ours:
                 said, lines, _ = module.compiled(path.stem, path.read_text("cp1252"))
                 self.assertIn("0 Errors", said, f"{path.name}: {lines}. Does it use something of the game for the first time? Then add that to NUMBERS or FUNCTIONS above")

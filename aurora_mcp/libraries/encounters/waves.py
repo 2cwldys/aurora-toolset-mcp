@@ -17,7 +17,7 @@ import rising
 import walk
 import whole
 import yardstick
-from module_check import scripts_of, taken_out, variables_of, with_variables
+from module_check import in_front, taken_out, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG = Path(__file__).with_name("scripts"), "au_ambush", "AU_AMBUSH_"
 FULL = 8        # an encounter of the game makes no more than so many
@@ -298,10 +298,8 @@ def rings(root, thing, how, tag, n):
     if how == "taken" and not int(thing.get("HasInventory", 0)):
         how = "used"
     field, own = EVENTS[how][0], variables_of(thing)
-    those = scripts_of(thing, field)
-    if SCRIPT not in those:  # it may stand behind another one already, and in front of that one they would call each other for ever
-        thing[field] = gff.ResRef(SCRIPT)
-    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()} | ({"AU_RINGS_NEXT": those[0]} if those and SCRIPT not in those else {}))
+    in_front(thing, field, SCRIPT)
+    with_variables(thing, {"AU_RINGS": f"{own.get('AU_RINGS', '')} {tag} {n}".strip()})
     if int(thing.get("Static", 0)) or not int(thing.get("Useable", 1)) and field != "OnDeath":
         needs(root, thing, Static=0, Useable=1)
         return [f"{yardstick.name_of(thing)} can be used now. It couldn't before."]
@@ -430,6 +428,8 @@ def made(site, words):
             raise ValueError(f"There is no ambush in {site.title} yet that this could be about. Say who comes and where: \"an ambush at the bridge: four bandits, two archers behind the rocks\". Nothing was changed.")
         said = said._replace(groups=(ambushes.Group(),))  # whoever fights there already
     strip = places(said, lairs_)
+    if fresh and not said.place and there and min(math.dist(one.spot, (strip.x, strip.y)) for one in there.values()) < lairs.ALONE:  # two in one spot are one fight, and nobody has said that they want that
+        strip = lairs_.elsewhere([one.spot for one in there.values()])
     if instead := None if old or ANOTHER.search(words) else min((one for one in there.values() if math.dist(one.spot, (strip.x, strip.y)) <= SAME), key=lambda one: math.dist(one.spot, (strip.x, strip.y)), default=None):
         old = instead
     if old:

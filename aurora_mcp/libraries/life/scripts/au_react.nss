@@ -81,6 +81,20 @@ void Remember(object oWho, string sWhat, int nValue)
     else SetLocalInt(oWho, "AU_" + sWhat + "_" + GetTag(OBJECT_SELF), nValue);
 }
 
+// A wolf that somebody has called, and a hired sword, belong to whoever leads them
+object Owner(object oWho)
+{
+    while (GetIsObjectValid(GetMaster(oWho))) oWho = GetMaster(oWho);
+    return oWho;
+}
+
+// What somebody has done is remembered of them and of their owner, for the wolf is gone soon
+void Blame(object oWho, string sWhat)
+{
+    Remember(oWho, sWhat, TRUE);
+    Remember(Owner(oWho), sWhat, TRUE);
+}
+
 // ---- who somebody is ---------------------------------------------------------------------------
 int Armed(object oWho)
 {
@@ -490,7 +504,7 @@ void Earlier(string sScript)
 void Watched(object oWho)
 {
     if (GetIsDead(OBJECT_SELF) || !GetObjectSeen(oWho) && !GetObjectHeard(oWho)) return;
-    Remember(oWho, "STOLE", TRUE);
+    Blame(oWho, "STOLE");
     React("opened", oWho);
 }
 
@@ -533,7 +547,7 @@ void main()
         case EVENT_SCRIPT_CREATURE_ON_DISTURBED: sName = "ROBBED"; oWho = GetLastDisturbed(); break;
         case EVENT_SCRIPT_CREATURE_ON_END_COMBATROUND: sName = "ROUND"; break;
         case EVENT_SCRIPT_CREATURE_ON_DIALOGUE: sName = "TALK"; oWho = GetLastSpeaker(); break;
-        case EVENT_SCRIPT_CREATURE_ON_DEATH: sName = "DIES"; sEvent = "dies"; oWho = GetLastKiller(); break;
+        case EVENT_SCRIPT_CREATURE_ON_DEATH: sName = "DIES"; sEvent = "dies"; oWho = Owner(GetLastKiller()); break;
         default: return;
     }
     string sNext = GetLocalString(OBJECT_SELF, "AU_NEXT_" + sName);
@@ -565,11 +579,11 @@ void main()
             return;
         }
         sEvent = "robbed";
-        Remember(oWho, "STOLE", TRUE);
+        Blame(oWho, "STOLE");
     }
     else if (bHarm)
     {
-        Remember(oWho, "FOUGHT", TRUE);
+        Blame(oWho, "FOUGHT");
         if (sEvent == "" || Which("spell", oWho) == 0) sEvent = "attacked";
     }
     React(sEvent, oWho);

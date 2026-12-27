@@ -143,6 +143,26 @@ class Chains(unittest.TestCase):
             self.assertTrue(module_check.taken_out(area, "OnEnter", "au_a", git))
             self.assertEqual((row(), module_check.variables_of(git)), (["my_own"], {}))
 
+    def test_ten_systems_at_one_event_are_refused_before_the_game_leaves_one_out(self):
+        """The game runs eight scripts one inside another and no more. The last here is one of its own, that needs two of them for itself"""
+        ten = [f"au_{n}" for n in range(10)]
+        for put in (module_check.in_front, module_check.set_script):
+            ogre = gff.Struct(4, ScriptDeath=gff.ResRef("x2_def_ondeath"))
+            with mock.patch.object(module_check, "CHAINS", [{name: f"{name}_NEXT" for name in ten}]):
+                for name in ten[:5]:
+                    module_check.in_front(ogre, "ScriptDeath", name)
+                before = module_check.scripts_of(ogre, "ScriptDeath"), module_check.variables_of(ogre)
+                self.assertEqual(before[0], [*ten[4::-1], "x2_def_ondeath"])
+                self.assertFalse(module_check.in_front(ogre, "ScriptDeath", "au_2"))  # one that is there needs no new room
+                if put is module_check.set_script:
+                    put(ogre, "ScriptDeath", "my_own")  # it takes the place of the last one
+                    self.assertEqual(module_check.scripts_of(ogre, "ScriptDeath"), [*ten[4::-1], "my_own"])
+                    continue
+                with self.assertRaisesRegex(ValueError, r"6 scripts run one inside another at ScriptDeath already \(au_4, au_3, .*x2_def_ondeath\).*au_5 doesn't fit in. Nothing was changed"):
+                    put(ogre, "ScriptDeath", "au_5")
+                self.assertEqual((module_check.scripts_of(ogre, "ScriptDeath"), module_check.variables_of(ogre)), before)
+                self.assertTrue(module_check.taken_out(ogre, "ScriptDeath", "au_3") and put(ogre, "ScriptDeath", "au_5"))
+
 
 class Heads(unittest.TestCase):
     """People and other programs read what stands before the files: a description in each language, and its number in the game's own texts"""

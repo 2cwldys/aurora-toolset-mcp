@@ -133,6 +133,7 @@ class World:
     GetInventoryDisturbType = lambda self, _: 0 if self.event.get("gives") else 2
     GetInventoryDisturbItem = lambda self, _: self.event.get("gives", NOBODY)
     GetListenPatternNumber = lambda self: -1
+    GetMaster = lambda self, who: self.one(who).get("master", NOBODY)
     GetIsObjectValid = lambda self, who: int(who in self.beings)
     GetIsPC = lambda self, who: int(bool(self.one(who).get("pc")))
     GetIsDM = GetIsInCombat = IsInConversation = GetPlotFlag = GetCurrentAction = lambda self, *_: 0
@@ -299,6 +300,20 @@ class React(unittest.TestCase):
             self.assertTrue(all(len(name) <= 32 and "Hero" not in name for name in world.kept), world.kept)
             world.passes(200)
             self.assertEqual(says(world.happens(NOTICE, who=HERO)), ["Out!"])
+
+    def test_what_a_called_wolf_does_is_remembered_of_whoever_called_it(self):
+        """The player let a wolf bite the guard, sent it away and was greeted like a friend"""
+        for event, more, word in ((ATTACKED, {}, "attacker"), (HURT, {}, "attacker"), (SPELL, {"harm": True}, "attacker"), (ROBBED, {}, "thief")):
+            world = World({"name": "Marta", "vars": reacts(f"sees {word} | Out!")}, player(), {"name": "Wolf", "master": Object(4)}, {"name": "Hired Sword", "master": HERO})
+            self.assertEqual(says(world.happens(NOTICE, who=HERO)), [])
+            world.happens(event, who=Object(3), **more)  # the wolf of a hired sword of the player
+            world.passes(200)
+            self.assertEqual(says(world.happens(NOTICE, who=HERO)), ["Out!"], word)
+
+    def test_who_let_somebody_be_killed_is_the_killer(self):
+        world = World({"name": "Marta", "vars": reacts("dies | Avenge me! | -> calls guard")}, player(), {"name": "Wolf", "master": HERO, "x": 3.0}, {"name": "City Guard", "x": 12.0})
+        did = world.happens(DIES, who=Object(3))
+        self.assertEqual((says(did), [one for one in did if one[0] == "attacks"]), (["Avenge me!"], [("attacks", Object(4), HERO)]))
 
     def test_a_drawn_weapon_has_ten_seconds(self):
         sword = Object(3)

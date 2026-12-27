@@ -461,6 +461,21 @@ It is made of encounters, triggers and waypoints, as you would draw them, so you
 
 [Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
 
+## Rare finds
+Say how many, and for which level. Each gets a name that nothing else has, a story, magic that belongs together, and a color that says how rare it is.
+
+> Five rare finds for level 8
+
+- **One of them exactly:** "a legendary longsword called Winterbrand, of frost, for level 12".
+- **In chests, now and then:** "the chests in the Old Crypt hand out three rare finds", "one in ten", "again after 30 minutes".
+- **In a shop:** "Hilda sells an epic ring".
+- **Never too strong:** the magic is raised step by step, up to what a thing for that level may be worth.
+- **Your own rarities:** "the rarities are Worn, Fine, Storied and Mythic", "the rarity Legendary is gold, one in 200".
+- **Your own words:** story: "It was found twice, and nobody lost it."
+- **What is there already:** "Winterbrand is epic", "tag all items of the module for level 8".
+
+[Rare finds](../aurora_mcp/libraries/rarities/study/rarities.md) shows all of it, step by step.
+
 ## Quests
 Say who asks for what, where it is, and what they pay. That is the whole quest: the journal, the lines, the ring in the farthest room of the crypt, and the reward, once.
 

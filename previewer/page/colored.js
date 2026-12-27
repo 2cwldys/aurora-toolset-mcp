@@ -16,3 +16,6 @@ export function put(where, text) {
 
 /** The same without its colors, for what can show none */
 export const bare = (text) => String(text ?? '').replace(PIECE, '$2');
+
+/** The color of its first colored piece, for a name that is painted into a picture in one stroke. other: if it has none */
+export const tint = (text, other) => String(text ?? '').match(/<#[0-9a-f]{6}>/)?.[0].slice(1, -1) ?? other;

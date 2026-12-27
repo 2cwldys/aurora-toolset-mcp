@@ -180,6 +180,22 @@ class Tool(unittest.TestCase):
     def root(self, module):
         return load_gff(module.files()["keep.git"])[0]
 
+    def test_one_more_ambush_has_a_spot_of_its_own(self):
+        """Both lay where the way is narrowest, so whoever walked in had two fights at once, which nobody had asked for"""
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Keep", tileset="Keep", rooms="four chambers in a row")
+            for words in ("an ambush: four goblins", "another ambush: two wolves"):
+                self.say(module, words)
+            spots = {str(one["CreatureList"][0]["ResRef"]): yardstick.spot(one) for one in self.root(module)["Encounter List"]}
+            self.assertEqual(sorted(spots), ["t_goblin", "t_wolf"])
+            self.assertGreater(math.dist(*spots.values()), 10)
+            before = self.root(module)["Encounter List"][0]
+            self.say(module, "another ambush in the second chamber: two skeletons")
+            self.say(module, "another ambush in the second chamber: one skeleton")  # who names a place gets it, however full it is
+            root = self.root(module)
+            bones = [yardstick.spot(one) for one in root["Encounter List"] if str(one["CreatureList"][0]["ResRef"]) == "t_skeleton"]
+            self.assertEqual((len(bones), math.dist(*bones) < 1, yardstick.spot(root["Encounter List"][0])), (2, True, yardstick.spot(before)))
+
     def test_an_ambush_is_shown_made_changed_and_removed(self):
         with paper.opened(world(), looks_first=True) as module:
             module.call("new_area", name="Keep", tileset="Keep", rooms="three chambers in a row, a chest in the last one")

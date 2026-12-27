@@ -76,6 +76,13 @@ has thousands of details, and a model of this game some hundred faces.
 
 **5. Compare, and say yes.** Shall the head of the finished model be bigger still? Say so: *"a bigger head"*. As always nothing is in your module before your yes.
 
+## A bow after a picture
+
+A longbow or a shortbow is built from its picture too, with a string of its own. The stave is carved after its outline, the ground that shows between stave and string is left open, and the string is a thin thread from tip to tip.
+What the picture shows before the grip, such as a ring for the arrow, stays there and isn't held. *"A longer bow"* or *"a thicker one"* changes the bow as a whole.
+
+**A crossbow is not done this way yet.** Your agent models it after the picture instead, as it does a tower or a chest.
+
 ## With a picture of your own
 
 No painter, no graphics card and no switch is needed for that. Put the picture into the folder `workspace` of this project, then its name is enough:

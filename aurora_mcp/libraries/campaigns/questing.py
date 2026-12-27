@@ -191,6 +191,7 @@ def waits_for(entry, course, many=0, beside=""):
 def hung(entry, event):
     """au_quest comes into an event, and what ran there still runs before it"""
     if "au_quest" not in (those := module_check.scripts_of(entry, event)):
+        module_check.fits(those, event, "au_quest")
         before = next((name for name in those if not module_check.keeps_in(name, event)), "")
         module_check.set_script(entry, event, "au_quest")
         with_variables(entry, {NEXT[event]: before or None})
@@ -244,17 +245,25 @@ def callers(module, area, words):
 
 
 def by_encounter(module, area, calls, change):
-    """Those whom an encounter calls come from their blueprint, so a copy of that gets what the quest needs, and the encounter calls the copy"""
+    """Those whom an encounter calls come from their blueprint, so a copy of that gets what the quest needs, and the encounter calls the copy. A copy that only these encounters call stays the one it is"""
     module.git(area, changes=True)
-    made = {}
+    made, here = {}, {id(row) for _, hits in calls for row, *_ in hits}
     for _, hits in calls:
         for row, code, fields, magic in hits:
             if code not in made:
-                made[code] = new = meant.file_name(f"q {code}", {name[:-4] for name in module.files})
+                own = code.startswith("q_") and f"{code}.utc" in module.files and not called_elsewhere(module, code, here)
+                made[code] = new = code if own else meant.file_name(f"q {code}", {name[:-4] for name in module.files})
                 change(fields)
                 fields["TemplateResRef"] = gff.ResRef(new)
                 module.new[f"{new}.utc"] = packed(fields, magic)
             row["ResRef"] = gff.ResRef(made[code])
+
+
+def called_elsewhere(module, code, here):
+    """Whether somebody of this blueprint stands in the module, or another encounter than these calls them"""
+    is_it = lambda one, name: str(one.get(name) or "").lower() == code
+    return any(is_it(one, "TemplateResRef") for area in module.titles for one in module.those(area)) or any(
+        is_it(row, "ResRef") and id(row) not in here for area in module.titles for one in module.git(area).get("Encounter List") or () for row in one.get("CreatureList") or ())
 
 
 # ---- the lines ------------------------------------------------------------------------------------------------------------------
@@ -331,6 +340,12 @@ def title_for(quest, giver, goal_at):
     to, what = questwords.capital(questwords.bare(questlines.named(quest.to))), questwords.capital(quest.what)
     return quest.title or {"fetch": what if "'s " in quest.what else f"The {what}", "gather": what, "kill": f"The {what}", "bring": f"{'A ' if quest.many == 1 else ''}{what} for {to}", "talk": f"A Word with {'the ' * quest.to.lower().startswith(('the ', 'a ', 'an '))}{to}",
                            "reach": f"The Way to {questlines.goal_place(goal_at)}", "home": f"The Way to {questlines.goal_place(goal_at)}" if quest.to else f"{questwords.capital(questlines.named(giver))}'s {what}" if re.search(questlines.KIN, quest.what, re.I) else what if quest.what[:1].isupper() else f"The {what}"}[quest.goal]
+
+
+def only(title, giver, taken):
+    """A name that no other quest has: in the journal nobody could tell two of the same name apart, and "remove the quest The Goblins" would mean both"""
+    those = {one.lower() for one in taken}
+    return next(name for n in range(99) if (name := title if not n else f"{title}, for {questlines.named(giver)}{f' ({n})' * (n > 1)}").lower() not in those)
 
 
 def tag_for(title, files):
@@ -527,7 +542,7 @@ def made(module, quest, there, wares, tag=""):
     if not (quest.gold or quest.xp or quest.gives or quest.free):
         quest = quest._replace(gold=50 * level, xp=100 * level)
         told.append(f"Tell the user: nothing was said about a reward, so it is {quest.gold} gold and {quest.xp} XP, as fits for level {level}. \"the quest pays 200 gold and 300 xp\" changes it.")
-    quest = quest._replace(title=title_for(quest, name, goal_title))
+    quest = quest._replace(title=quest.title or only(title_for(quest, name, goal_title), name, [title for other, title, _ in known(files) if other != tag]))
     course = Course(quest, tag or tag_for(quest.title, files), giver, level)
     after = before_it(files, quest)
     gives = ""
@@ -675,6 +690,12 @@ def about(files, what):
     """(tag, name, Quest) of a quest that is there and is spoken of by its name or tag, else None. One that only shall come before counts for nothing"""
     said = questwords.AFTER.sub(" ", what)
     return next((row for row in sorted(known(files), key=lambda row: -len(row[1])) if re.search(rf"(?<!\w)(?:{re.escape(row[1])}|{re.escape(row[0])})(?!\w)", said, re.I)), None)
+
+
+def by_name(row, what):
+    """Whether this sentence says the name as a name: "the quest The Goblins", in quotes, or its tag. "Anna wants three goblins dead" is about goblins, though a quest is called The Goblins"""
+    name, tag = re.escape(row[1]), re.escape(row[0])
+    return bool(re.search(rf"\bquests?\s+[\"'“”‘’]?(?:{name}|{tag})(?!\w)|[\"“”‘]{name}[\"“”’]|(?<!\w){name}[\"'“”‘’]?\s+quest\b", what, re.I) or re.search(rf"(?<!\w){tag}(?!\w)", what))
 
 
 def without_name(row, what):

@@ -1,4 +1,5 @@
 # Chests and other loot
+**Rare things with a name and a story, now and then:** `make_finds(what="the chests in the Old Crypt hand out three rare finds")`, guide `rarities`.
 Placing: choose a container from the placeables palette, then place it like any object (objects guide), against a wall and
 facing the room.
 

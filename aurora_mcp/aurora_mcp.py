@@ -5180,9 +5180,10 @@ def place_first(tool_, given, one=None):
 
 
 def first(name, /, **values):
-    """For libraries: the engine does this within the same call, before they go on -> what it says. Only shown as long as their own step is, and made with it after the yes"""
-    with footprint.by(None):
-        answer = globals()[name](**called_so(name, values))
+    """For libraries: the engine does this within the same call, before they go on -> what it says. Only shown as long as their own step is, and made with it after the yes. So does a tool of another library that they name in needs"""
+    own = library_tool(name)
+    with footprint.by(shelf.of(own.do) if own else None):
+        answer = (own.do if own else globals()[name])(**called_so(name, values))
     return "\n".join(one for one in answer if isinstance(one, str)) if isinstance(answer, (list, tuple)) else str(answer)
 
 

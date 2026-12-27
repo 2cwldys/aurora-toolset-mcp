@@ -9,6 +9,7 @@ call: make_thing(what="an oak door with iron bands")
 also: shown first, and made after a yes
 shows: doors make_door, doors shelf.MAKERS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 383, 2026-12-27, 39a62691: the first one
+accepted: after update 383, 2026-12-27, 9ea812da: the key lies in the palette under Miscellaneous > Other, no longer under Bullets
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 6 x 6 tiles
@@ -59,7 +60,7 @@ module
     FeatList: 0
     SkillList
   green_door.utd: CloseLockDC 20, CurrentHP 20, GenericType 1, GenericType_New 1, HP 20, Hardness 5, LocName "Round Green Door", OpenLockDC 20
-  key_brass.uti: BaseItem 65, Identified 1, LocalizedName "Brass Key", ModelPart1 21, ModelPart2 21, ModelPart3 21, PaletteID 29, Plot 1, StackSize 1
+  key_brass.uti: BaseItem 65, Identified 1, LocalizedName "Brass Key", ModelPart1 21, ModelPart2 21, ModelPart3 21, PaletteID 23, Plot 1, StackSize 1
   module.ifo: Mod_Entry_Area oldkeep, Mod_Entry_Dir_X 1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 25.00, Mod_Entry_Y 55.00
     Mod_HakList: my_things
   old_gate.utd: CloseLockDC 25, CurrentHP 60, GenericType 2, GenericType_New 2, HP 60, Hardness 10, LocName "Old Gate", OpenLockDC 25
