@@ -52,7 +52,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
 
-Your agent can do all of that in the same module meanwhile.
+Your agent can do all of that in the same module meanwhile. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
 
 ## When it goes wrong
 
