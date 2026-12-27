@@ -351,6 +351,21 @@ class Furnishing(unittest.TestCase):
         self.assertGreaterEqual(len(tables), 3)
         self.assertTrue(all(any(thing.up > 0.3 and math.dist((thing.x, thing.y), (table.x, table.y)) < 1.2 for thing in layout.things if thing is not table) for table in tables))
 
+    def test_what_is_asked_for_at_a_spot_stands_there(self):
+        """Somebody clicks where a table with two stools shall be. The spot only said in which room: the table stood at its other end, and the stools somewhere else"""
+        plan, area, _ = self.planned("a large hall")
+        ground, tiles = walk.Walk(plan.drv.check.kept[f"{area}.are"], world.CAVE), plan.shaped.rooms[self.largest(plan)]
+        put = lambda *asks, at=None: interiors.furnish(ground, tiles, [], "", store=furniture.Store(), recipe=False, asks=asks, at=at)
+        room = put(("chest", 1, "")).room
+        middles = [room.spot(cell) for cell, far in sorted(room.away.items()) if far > 2.5]
+        for spot in (middles[0], middles[len(middles) // 2], middles[-1]):
+            with self.subTest(spot=spot):
+                far = lambda thing: math.dist((thing.x, thing.y), spot)
+                made = put(("round table", 1, ""), ("stool", 2, ""), at=spot).new
+                self.assertLess(max(far(thing) for thing in made if thing.role == "round table"), 1)
+                self.assertLess(max(far(thing) for thing in made if thing.role == "stool"), 2.5)
+                self.assertLess(far(put(("chest", 1, ""), at=spot).new[0]), 1)
+
     def test_several_of_a_thing_are_named_right(self):
         """An answer had told of "2 dummys" and "5 trophys" """
         self.assertEqual([furniture.some_of(word) for word in ("trophy", "bench", "box", "tray", "stairs", "weapon rack", "dish")], ["trophies", "benches", "boxes", "trays", "stairs", "weapon racks", "dishes"])

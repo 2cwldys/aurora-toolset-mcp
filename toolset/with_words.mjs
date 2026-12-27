@@ -70,7 +70,7 @@ drive(async ({ call, run, shot }) => {
   await run("document.querySelector('#tree [data-key=\"area:hall\"]').click()"); // the yes to her is none to what they say next
   await until("document.documentElement.dataset.shown === 'area:hall' && document.querySelector('#tree [aria-selected=true]')?.dataset.key === 'area:hall'");
   await calm();
-  await run("document.querySelector('[data-side=palette]').click(); $('wish').value = 'Bert: a commoner'; document.querySelector('[data-say=person]').click()");
+  await run("document.querySelector('[data-side=palette]').click(); $('wish').value = 'Bert: a commoner with a zorblax'; document.querySelector('[data-say=person]').click()");
   await until("document.documentElement.dataset.inhand");
   await mouse('mouseMoved', at);
   await mouse('mousePressed', at, { buttons: 1 });
@@ -80,7 +80,8 @@ drive(async ({ call, run, shot }) => {
   await until("!$('shown').hidden");
   await until(() => inside("return Boolean(document.querySelector('#yes')?.checkVisibility())"));
   await calm();
-  out.next = await state();
+  out.next = { ...await state(), told: await run("return $('notice').classList.contains('on') ? $('notice').textContent : ''") };
+  await shot('with_words_5');
   await run("$('agent').click()");
   await run("$('wish').value = 'a long table with two chairs'; document.querySelector('[data-say=furniture]').click()"); // without the person who was shown before and not wanted
   await until("document.documentElement.dataset.inhand");

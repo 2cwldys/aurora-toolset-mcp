@@ -197,6 +197,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
         with self.subTest("that yes was for her alone: what they say next is shown first again"):
             self.assertEqual((saw["next"]["front"], saw["next"]["undo"]), (True, ""))
+        with self.subTest("a word that nobody understood is named"):
+            self.assertEqual(saw["next"]["told"], "Not used: 'zorblax'.")
         with self.subTest("and whoever they had not wanted isn't made with it"):
             self.assertEqual((saw["table"]["front"], saw["table"]["people"]), (False, people))
             self.assertIn("long table", saw["table"]["undo"])

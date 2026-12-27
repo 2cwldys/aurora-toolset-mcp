@@ -92,7 +92,13 @@ function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
 
-const SEEN = /^((Set and saved|Saved [\w-]+|OK): |Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+const SEEN = /^((Set and saved|Saved [\w-]+|OK): |Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+
+const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
+const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|make_[a-z]+)\b/;
+
+/** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
+const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
 async function done(tool, given, hand, fresh) {
   const had = new Set(tree.keys());
@@ -101,7 +107,7 @@ async function done(tool, given, hand, fresh) {
     const said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = tool === 'new_area' ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more, { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) { wrong(err); worked = false; }
   if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
@@ -119,12 +125,12 @@ const WAYS = { // the tools that an agent has for the same. again: for what is s
 };
 let wish = null; // the one that is shown now
 
-/** It is thought out by the engine, without any agent, and shown first. "Make it" on that page makes it, and what is written there changes it. What is no news at all, such as a stool of the game, the engine puts there at once */
+/** It is thought out by the engine, without any agent, and shown first. "Make it" on that page makes it, and what is written there changes it. What isn't shown is made already */
 async function say(way, given, spot) {
   const had = new Set(tree.keys());
   const said = await during('Thinking it out', call(way.tool, given, { first: true }));
   wish = { way, given, spot, name: said.match(/^Shown: '([^']+)'/m)?.[1] ?? wish?.name ?? '' };
-  const more = said.split('\n').filter((line) => /not used|^LOOK|^NOT |^LEFT OUT/i.test(line)).join('\n');
+  const more = heard(said.replace(/^SHOWN ONLY.*/, ''));
   if (more) notice(more, { long: 12000 });
   if (said.includes('SHOWN ONLY')) return;
   wish = null;

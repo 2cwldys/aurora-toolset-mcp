@@ -86,7 +86,11 @@ The palette has thousands of things, and not the one you have in mind? Then say 
 3. **Not quite?** Write what shall be different below the picture, such as `a red beard`, and press **Send**. Words that weren't understood are named, so that you can say them another way.
 4. **Make it.** He stands in the area, and Undo takes him away again.
 
-*Something* makes a placeable, a weapon, armor or clothes with a look of their own. *Furniture* takes what the palette has, and puts the pieces together as people would: `a long table with six chairs`. What the game has already, such as a table and two stools, stands there at once, without a picture before.
+*Something* makes a placeable, a weapon, armor or clothes with a look of their own. *Furniture* takes what the palette has, and puts the pieces together as people would, around the spot you click: `a small round table with two stools`. If something is in the way there, it says how far off they stand.
+
+<div align="center">
+<img src="../../docs/images/toolset_words.webp" alt="The toolset shows a wish before it is made: a round table with a candle, a mug and two stools stands in the inn, with light around it. Below the palette the words 'a small round table with two stools', and Borin the smith with his red beard stands behind it" width="100%">
+</div>
 
 Each sentence is a wish of its own. If you don't press *Make it* and say something else, the one before is left out.
 
