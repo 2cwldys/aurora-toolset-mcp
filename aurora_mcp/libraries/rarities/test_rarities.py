@@ -103,13 +103,12 @@ class Rarities(unittest.TestCase):
         self.assertEqual(self.changed("the rarities are A, B, C, D, E, F, G")[0], [*"ABCDEFG"])
         self.assertEqual(self.changed("remove the rarity Uncommon")[:2], (["Common", "Rare", "Epic", "Legendary"], {"Uncommon": "Common"}))
 
-    def test_the_examples_of_the_guide_and_the_wiki_do_what_they_say(self):
+    def test_the_examples_of_the_guide_do_what_they_say(self):
         usual, new = [tier.name for tier in tiers.USUAL], {"the rarities are worn, fine, storied and mythic": ["Worn", "Fine", "Storied", "Mythic"], "add a rarity mythic": ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"],
                                                            "the rarity epic is called heroic": ["Common", "Uncommon", "Rare", "Heroic", "Legendary"], "remove the rarity uncommon": ["Common", "Rare", "Epic", "Legendary"]}
-        texts = "\n".join((HERE / name).read_text("utf-8") for name in ("guides/rarities.md", "study/rarities.md"))
-        those = {said for said in re.findall(r"\"([^\"\n]*\brarit(?:y|ies)\b[^\"\n]*)\"", texts) if re.match(r"(?:the|add|remove) (?:a )?rarit", said, re.I)}
-        self.assertGreater(len(those), 8)
-        for said in those:
+        those = {said for said in re.findall(r"\"([^\"\n]*\brarit(?:y|ies)\b[^\"\n]*)\"", (HERE / "guides/rarities.md").read_text("utf-8")) if re.match(r"(?:the|add|remove) (?:a |the )?rarit", said, re.I)}
+        self.assertGreater(len(those), 5)
+        for said in (*those, "Add a rarity Mythic: red, one in 500.", "The rarity Legendary is gold, one in 200, from level 15.", "The rarities are normal again."):  # and those of the wiki page
             self.assertEqual(self.changed(said)[0], new.get(re.split(r"[:.]", said.lower())[0], usual), said)
 
     def test_what_can_not_be_is_said_and_nothing_changes(self):
