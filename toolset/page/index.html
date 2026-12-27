@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Toolset</title>
-<link rel="icon" href="page/icon.svg">
+<link rel="icon" href="view/icon.svg">
 <link rel="stylesheet" href="page/look.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
@@ -17,6 +17,7 @@
     <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg><span>Undo</span></button>
     <button type="button" id="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span>Redo</span></button>
   </span>
+  <button type="button" id="agent" aria-pressed="false" title="What your agent shows you, and your answer to it" hidden>Preview</button>
   <p id="work" role="status"></p>
   <span id="doors" hidden>
     <button type="button" id="check" title="What is wrong with the module? (F9)">Check</button>
@@ -56,6 +57,7 @@
   </section>
   <aside id="right" aria-label="Settings"></aside>
 </div>
+<iframe id="shown" title="What your agent shows you" hidden></iframe>
 
 <dialog id="ask"></dialog>
 <p id="notice" role="status"></p>

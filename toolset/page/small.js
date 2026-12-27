@@ -36,8 +36,10 @@ export function notice(words, { bad = false, long = 5000 } = {}) {
   $('notice').classList.toggle('bad', bad);
   $('notice').classList.add('on');
   clearTimeout(quiet);
-  quiet = setTimeout(() => $('notice').classList.remove('on'), long);
+  quiet = setTimeout(quieten, long);
 }
+
+export const quieten = () => $('notice').classList.remove('on');
 
 let busy = 0;
 /** What is at work stands above as long as it takes. words: "Opening ..." */

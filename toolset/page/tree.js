@@ -40,6 +40,11 @@ export class Tree {
     this.draw();
   }
 
+  /** All that one can choose, without the headings */
+  keys(those = this.all) {
+    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
+  }
+
   /** The way from the top to a node with this key, itself included */
   way(key, those = this.all) {
     for (const one of those) {

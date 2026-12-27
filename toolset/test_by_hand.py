@@ -32,13 +32,31 @@ with paper.opened(test_smallgame.world()) as small, mock.patch.object(toolset.Au
     (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
     aurora_mcp.mcp.run()
 '''
+AGENT = '''
+import sys
+from pathlib import Path
+from unittest import mock
+sys.path.insert(0, sys.argv[1])
+import find_game, allowed, test_smallgame, aurora_mcp, paper, toolset
+data, page = Path(sys.argv[2]), aurora_mcp.page
+real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
+with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."):
+    paper.MAY.append(data.parent)
+    paper.MAY.append(Path((data / "where.txt").read_text("utf-8")).parent)
+    for name, do in real.items():
+        setattr(page, name, do)  # a module on paper has a page of its own that nobody sees
+    aurora_mcp.session, aurora_mcp.DATA, page.folder, allowed.may = None, data, data / "stage", lambda path, write=False: True
+    aurora_mcp.mcp.run()
+'''
 
 
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
-    def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
+    def seen(self, script, *more):
+        """What the script in the browser tells. The window works on a module of the made-up game"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
+        (folder / "agent.py").write_text(AGENT, "utf-8")
         (folder / "data").mkdir()
         window = subprocess.Popen([NODE, str(HERE / "main.mjs")], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env=os.environ | {
             "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"),
@@ -46,10 +64,13 @@ class ByHand(unittest.TestCase):
         self.addCleanup(window.stdout.close)
         self.addCleanup(window.wait, 60)
         self.addCleanup(window.terminate)
-        got = subprocess.run([NODE, str(HERE / "by_hand.mjs"), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), json.loads(window.stdout.readline())["ready"]],
+        got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), json.loads(window.stdout.readline())["ready"], *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
-        saw = json.loads(got.stdout)
+        return json.loads(got.stdout), folder
+
+    def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
+        saw, folder = self.seen("by_hand.mjs")
         with self.subTest("it opens with the place where players begin"):
             self.assertEqual(saw["errors"], [])
             self.assertIn("yard", saw["modules"])
@@ -78,6 +99,41 @@ class ByHand(unittest.TestCase):
             names = lambda file: [creatures.called(one) for one in load_gff(read_module(file)["hall.git"])[0]["Placeable List"]]
             self.assertEqual(names(modules / "yard.mod")[0], "The iron chest")
             self.assertEqual([names(file)[0] for file in modules.glob("yard_before_*.BackupMod")], ["Chest"])
+
+    def test_what_an_agent_shows_and_makes_appears_there(self):
+        saw, folder = self.seen("with_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt")
+        chests, people = saw["begins"]["chests"], saw["begins"]["people"]
+        said = lambda what: [saw[what][name] for name in ("front", "button", "at", "chests", "people")]
+        with self.subTest("what an agent puts there at once is seen at once, and nobody is led away from what they look at"):
+            self.assertEqual(saw["errors"], [])
+            self.assertIn("The user has it open in their own toolset, too", saw["answers"][0])
+            self.assertEqual(said("begins"), [False, False, "area:hall", 2, people])
+            self.assertEqual(said("placed"), [False, False, "area:hall", chests + 1, people])
+            self.assertEqual(saw["placed"]["undo"], "Undo: place Chest (Hall) (Ctrl+Z)")
+        with self.subTest("what it shows first comes to the front by itself, and is behind its button for whoever opens the window later"):
+            self.assertIn("SHOWN ONLY", saw["answers"][2])
+            self.assertEqual(said("shows"), [True, True, "area:hall", chests + 1, people])
+            self.assertEqual(said("later"), [False, True, "area:hall", chests + 1, people])
+        with self.subTest("it is the page of the browser, to the dot"):
+            self.assertGreater(len(saw["alone"]), 30)
+            self.assertEqual(saw["framed"], saw["alone"])
+            self.assertTrue({"Make it", "Send"} <= {word for one in saw["framed"] for word in ("Make it", "Send") if word in one})
+        with self.subTest("after the yes in there the area shows it, and one Undo of the user takes it back"):
+            self.assertEqual(said("made"), [False, True, "area:hall", chests + 1, [*people, "Mirna"]])
+            self.assertRegex(saw["made"]["undo"], r"^Undo: .*Mirna.* \(Ctrl\+Z\)$")
+            self.assertEqual(said("undone"), [False, True, "area:hall", chests + 1, people])
+        with self.subTest("the agent hears what was done by hand"):
+            self.assertRegex(saw["answers"][-1], r"In their own toolset the user has meanwhile changed this module: Undone: .*Mirna.*; Chest, Name: The iron chest\.")
+        with self.subTest("the button leads back to the page, and goes with the agent"):
+            self.assertEqual((saw["back"]["front"], saw["gone"]["front"], saw["gone"]["button"]), (True, False, False))
+            self.assertEqual([one["elsewhere"] for one in saw.values() if isinstance(one, dict) and "elsewhere" in one], [False] * 8)
+
+    def test_there_is_no_copy_of_the_preview_page(self):
+        """One page in two places: what is mended in it is mended in both"""
+        every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}
+        self.assertEqual([path.name for path in HERE.rglob("*") if path.is_file() and path.read_bytes() in every], [])
+        page = (HERE / "page" / "preview.js").read_text("utf-8")
+        self.assertIn("$('shown').src = shown ? `${shown}#whole` : 'about:blank';", page)  # it is loaded from the agent's own server
 
 
 if __name__ == "__main__":

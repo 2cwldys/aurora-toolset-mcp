@@ -4,6 +4,7 @@ import { Fields, forget } from './fields.js';
 import { first } from './first.js';
 import { handOver } from './handover.js';
 import { Middle } from './middle.js';
+import { Preview } from './preview.js';
 import { $, call, during, element, notice, read, reply } from './small.js';
 import { Tree } from './tree.js';
 
@@ -16,6 +17,7 @@ let middle = null;
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key) => choose(key, true).catch(wrong));
 const fields = new Fields($('right'), change);
+const preview = new Preview();
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key));
 
 /** What the middle shows for a key: [how, of what] */
@@ -30,6 +32,7 @@ function shownFor(key) {
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
   chosen = key;
+  preview.front(false);
   tree.choose(key);
   fields.show(key, tree.way(key).at(-1)).catch(wrong);
   const [how, what] = shownFor(key);
@@ -74,17 +77,27 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 async function change({ title, tool, given }, field, values) {
   const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(value)}`).join(', ')}`;
+  const had = new Set(tree.keys());
+  let theirs = false;
   try {
     const said = await during('Writing it into the module', call(tool, { ...given, values }, { hand }));
+    theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = said.split('\n').filter((line) => line.trim() && !/^(Set and saved|Saved [\w-]+): /.test(line)).join('\n');
     if (more) notice(more, { long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) { wrong(err); }
   await renew().catch(wrong);
+  if (theirs) await light(had).catch(wrong);
 }
 
-async function step(way) {
-  if ($(way).disabled) return;
-  $(way).disabled = true;
+let row = Promise.resolve();
+/** Whoever presses Ctrl+Z three times quickly means three steps: each waits for the one before it */
+function step(way) {
+  row = row.then(() => stepped(way));
+}
+
+async function stepped(way) {
+  if ($(way).disabled || !module) return;
+  preview.front(false);
   try {
     notice((await during(way === 'undo' ? 'Undoing it' : 'Doing it again', call('open_module', { module: module.name, back_to: way }))).split('. ')[0], { long: 4000 });
   } catch (err) { wrong(err); }
@@ -101,8 +114,46 @@ async function anew() {
   await enter(at);
 }
 
+/** Light around what an agent has made. had: what one could choose before. If the area that is shown has nothing of it, the first of it is chosen */
+async function light(had, go = true) {
+  const fresh = tree.keys().filter((key) => !had.has(key));
+  if (middle.glow([...fresh, ...middle.fresh]) || !go || !fresh.length) return;
+  await choose(fresh[0], true);
+  middle.glow(fresh);
+}
+
+/** What an agent has made is there at once. words: what it was. After a yes on its page one sees it, and whoever is at something else is left there */
+async function taken(words) {
+  const had = new Set(tree.keys());
+  const seen = preview.seen;
+  await during('Reading what your agent has made', call('open_module', { module: module.name }));
+  await renew();
+  preview.front(false);
+  await light(had, seen);
+  notice(`Your agent: ${words.join('; ')}`, { long: 9000 });
+}
+
+let looks = false;
+let again = false;
+/** What has happened to the module meanwhile. One look after the other */
 async function look() {
-  if (module && !document.hidden) state(await read('now'));
+  again = true;
+  if (looks) return;
+  looks = true;
+  try {
+    while (again && module && !document.hidden) {
+      again = false;
+      const now = await read('now');
+      state(now);
+      if (now.others.length) await taken(now.others);
+    }
+  } finally { looks = false; }
+}
+
+/** An agent has written a module. If none is open here, it is the one that both work on from now on */
+async function written(name) {
+  if (module) return look();
+  if (preview.seen) await open(name);
 }
 
 async function enter(at = '') {
@@ -141,7 +192,7 @@ $('all').addEventListener('click', () => modules().catch(wrong));
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
 $('anew').addEventListener('click', () => anew().catch(wrong));
-$('check').addEventListener('click', () => check.look().catch(wrong));
+$('check').addEventListener('click', () => { preview.front(false); check.look().catch(wrong); });
 $('hand').addEventListener('click', () => handOver().catch(wrong));
 addEventListener('focus', () => look().catch(() => {}));
 setInterval(() => look().catch(() => {}), 5000);
@@ -175,6 +226,8 @@ function question({ number, words, answers }) {
 const news = new EventSource('news');
 news.addEventListener('message', ({ data }) => {
   const what = JSON.parse(data);
+  if (what.shown !== undefined) preview.at(what);
+  if (what.written) written(what.written).catch(wrong);
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;

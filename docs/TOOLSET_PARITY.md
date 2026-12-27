@@ -11,7 +11,9 @@ each thing, and says honestly what is there.
 In each table what is missing comes first. `toolset/parity.py` puts it in this order and counts the lines, and "partly" counts for half. A test holds the page to the code: each name in the last column has to exist, a window whose
 settings can't all be changed isn't called "yes", and where the game is installed no menu of the Aurora toolset may be missing here.
 
-**What comes next, in this order:** the preview page in the middle of the window, so that you see there what your agent makes, and say yes to it. Then putting things into an area with the mouse, moving, turning and taking them away,
+What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
+
+**What comes next, in this order:** putting things into an area with the mouse, moving, turning and taking them away,
 and the palette they come from. Then new areas and the ground, and after that conversations and scripts.
 
 <!-- counted by toolset/parity.py -->

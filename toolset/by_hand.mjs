@@ -55,13 +55,9 @@ drive(async ({ call, run, shot }) => {
   await until("$('undo').title.includes('OAK')");
   await calm();
   await run("$('tree').focus()");
-  for (const what of ['oak', 'iron']) {
-    await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });
-    await until(`$('undo').title.includes('${what}')`);
-    await calm();
-  }
-  await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });
-  await until("!$('redo').disabled");
+  for (let n = 0; n < 2; n += 1) await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 }); // three steps without a pause: none of them gets lost
+  await run("$('undo').click()");
+  await until("$('undo').disabled && $('redo').title.includes('iron')");
   await calm();
   out.undone = { chosen: await chosen(), steps: await steps() };
   await press('y', { modifiers: 2, windowsVirtualKeyCode: 89 });

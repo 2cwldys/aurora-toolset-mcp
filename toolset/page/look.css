@@ -63,6 +63,13 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #first .rows mark { margin-left: 9px; padding: 1px 8px; border-radius: 99px; background: var(--press); color: var(--light); font-size: 12px; font-weight: 400; }
 .trouble { margin-bottom: 22px; padding: 13px 16px; border: 1px solid var(--bad); border-radius: 12px; white-space: pre-line; }
 
+/* ---- what an agent shows ---- */
+#agent { border-color: var(--edge); }
+#agent[aria-pressed=true] { background: var(--press); color: var(--light); }
+#agent.new::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+#shown { position: fixed; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
+#desk:not([hidden]) ~ #shown { left: 296px; width: calc(100% - 296px); }
+
 /* ---- the desk: tree, picture, settings ---- */
 #desk { display: grid; grid-template-columns: 296px minmax(0, 1fr) 348px; min-height: 0; }
 #left { display: flex; flex-direction: column; min-height: 0; background: var(--ground); border-right: 1px solid var(--line); }
