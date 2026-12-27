@@ -28,7 +28,7 @@ SOMEBODY = re.compile(rf"^(?:an?|the|my|one|some|two|three) (?:(?!{VERB}\b)[\w'-
 BEGINS = re.compile(r"^(?:(?:the|an?|all|every|each|any|no|my|only|just|please|let|make|give|set|put|raise|lower|increase|decrease|reduce|double|halve|half|of|forbid|ban|allow|remove|change|should|shall|can|do|does|why|more|less|fewer|better) )*")
 ACTS = re.compile(rf"\b(?:{VERB}|make|let|set|put|raise|lower|double|halve|half|twice|more|less|fewer|not?|nobody|everybody|only|without|ban|forbid|disable|allow|remove|new|own|(?:every|each) level|\w+er)\b|\d")  # "a shop" alone says nothing about the numbers of shops
 PLUS = re.compile(rf"^(?!.*\b(?:{VERB}|make|let|by)\b)[\w' -]+ \+\d+$")  # "a ring of protection +1"
-HELP = ("Nothing was changed. make_rule(\"what can I change?\") lists what can be said; study_2da explains any table, and change_2da changes a single cell of it. A new spell, feat, class or race begins with its name: "
+HELP = ("Nothing was changed. make_rule(\"what can I change?\") lists what can be said; study_2da explains any table, and change_2da changes a single cell of it. A new spell, feat, skill, class or race begins with its name: "
         "\"Burning Arrows: ...\".")
 MANY = 6  # lines of one wish that are told, before "and so on"
 ROWS = 600  # rows of one table that are looked at one by one, if all of it is asked for

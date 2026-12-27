@@ -1,5 +1,6 @@
 """What spells, feats, classes and races can do, in lists: words, numbers and pieces of script. Nothing here does anything: spellbook.py and callings.py work with it.
 A new building block is one more entry."""
+import functools
 import re
 from typing import NamedTuple
 
@@ -83,6 +84,14 @@ FINE = {
     "damageimmune": Do(rf"(?:(?P<n>\d+)\s?% )?immun\w+ (?:to|against|from) {_harm}", False, "EffectDamageImmunityIncrease(DAMAGE_TYPE_{x}, {n})", "", "", 600, 149, 224, 3, 100, "takes {n}% less {x} damage", "A", "shield", most=100, names=HARM, gift="Blood"),
     "swings": Do(r"(?:(?P<n>[1-5])|an?|one) (?:extra|additional|more) attacks?(?: (?:per|each|every|a) round)?", False, "EffectModifyAttacks({n})", "", "", 60, 139, 206, 4, 1, "has {n} more attacks each round", "E", "sword", most=5, gift="Fury"),
 }
+
+
+@functools.cache
+def fine_gifts(skills=()):
+    """FINE, that knows these skills as well: patterns of their names"""
+    return FINE | {key: FINE[key]._replace(words=up(f"(?P<x>{'|'.join([*SKILLS, *skills])})", key == "lessskill")) for key in ("skill", "lessskill") if skills}
+
+
 DOES = FINE | {
     "invisibility": Do(r"invisib\w+|unseen|vanish\w*", False, "EffectInvisibility(INVISIBILITY_TYPE_NORMAL)", "", "", 120, 204, 6, 2, 0, "becomes invisible until it attacks or casts a spell", "I", "eye", title="Unseen"),
     "trueseeing": Do(r"true (?:sight|seeing)|sees? (?:the )?(?:invisible|hidden|everything)", False, "EffectTrueSeeing()", "", "", 600, 141, 229, 4, 0, "sees through every illusion and invisibility", "D", "eye", title="Seeing"),

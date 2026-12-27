@@ -1,4 +1,4 @@
-"""The user's own races, classes and feats for the list on the preview page, and the tables of the haks that were made here: what is in them that the game doesn't have, to read"""
+"""The user's own races, classes, feats and skills for the list on the preview page, and the tables of the haks that were made here: what is in them that the game doesn't have, to read"""
 import re
 
 import hakbox
@@ -102,6 +102,21 @@ def feat_said(cells):
     return how + (f", needs {', '.join(least)}" if least else "")
 
 
+def skill_said(cells):
+    how = f"Skill, by {ABILITIES.get(str(cells.get('KEYABILITY') or '').title(), 'nothing')}" + ("" if cells.get("UNTRAINED") == "1" else ", only with training")
+    return how + (", hindered by armor" if cells.get("ARMORCHECKPENALTY") == "1" else "")
+
+
+def skill_facts(find, cells):
+    """Who can learn it, which stands in the tables of the classes and not in its own row"""
+    own, two, number = [], [], table_of(find, "skills").index(cells)
+    for row in table_of(find, "classes"):
+        mark = next((one.get("CLASSSKILL") for one in table_of(find, row.get("SKILLSTABLE")) if str(one.get("SKILLINDEX")) == str(number)), None) if row.get("PLAYERCLASS") == "1" and row.get("LABEL") else None
+        if mark is not None:
+            (own if mark == "1" else two).append((title_of(row), ""))
+    return [part(skill_said(cells) + "."), *([part("One point a rank", marks=own)] if own else []), *([part("Two points a rank", marks=two)] if two else [])]
+
+
 # ---- whole tables ----
 def tables(files, haks, find):
     """Those in haks that were made here and are other than the game's. A hak of somebody else has hundreds, and nobody here made them"""
@@ -135,9 +150,10 @@ def table_page(on, code, title):
 
 
 feats_of = lambda find, cells: find(f"{str(cells.get('FEATSTABLE') or '').lower()}.2da") or b""
-TAB, NONE = "Races, classes, feats", "None of your own yet. Say to your agent: \"a race of frost dwarves, resistant to cold\", or \"a feat that makes the skin as hard as stone, once a day\"."
+TAB, NONE = "Races, classes, feats", "None of your own yet. Say to your agent: \"a race of frost dwarves, resistant to cold\", \"a feat that makes the skin as hard as stone, once a day\", or \"a skill called Herbalism for druids\"."
 KINDS = [
     Kind("race", TAB, NONE, listed("racialtypes", "Label", lambda cells: ", ".join(filter(None, ("Race", gains(cells)))), feats_of), drawable=False, text=page("racialtypes", "Label", race_facts)),
     Kind("class", TAB, NONE, listed("classes", "Label", lambda cells: f"Class, {class_said(cells)}", feats_of), drawable=False, text=page("classes", "Label", class_facts)),
     Kind("feat", TAB, NONE, listed("feat", "LABEL", lambda cells: f"Feat. {feat_said(cells)}"), drawable=False, text=page("feat", "LABEL", feat_facts)),
+    Kind("skill", TAB, NONE, listed("skills", "Label", skill_said, lambda find, cells: repr(skill_facts(find, cells))), drawable=False, text=page("skills", "Label", skill_facts)),
     Kind("table", "Tables", "No table of your own yet. They come by themselves with own looks, spells and rules.", tables, drawable=False, text=table_page)]

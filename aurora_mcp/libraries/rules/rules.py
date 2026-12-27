@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 import ancestry
 import callings
+import ownskills
 import owntext
 import palette
 import rulebench
@@ -13,6 +14,7 @@ import shelf
 import soundbook
 import spellbook
 import spellfx
+import terrain
 import tilebook
 from palette import rows
 from terrain import found_file
@@ -36,7 +38,8 @@ class Asked(NamedTuple):
 
 
 ASKED = shelf.Hook("rules.ASKED", ("made",), within="make_rule")
-CHECKS = {"spell": spellbook.check, "race": ancestry.check, "class": functools.partial(callings.check, "class"), "feat": functools.partial(callings.check, "feat")}
+CHECKS = {"spell": spellbook.check, "race": ancestry.check, "class": functools.partial(callings.check, "class"), "feat": functools.partial(callings.check, "feat"), "skill": ownskills.check}
+MAKES = {"race": ancestry.the_race, "class": callings.the_class, "feat": callings.the_feat, "skill": ownskills.the_skill}
 THINGS = r"(?:weapon|armou?r|item|sword|blade|axe|bow|shield|helmet|cloak|ring|staff|thing)s?"
 BEGINS = r"^\s*(?:[^:,]{1,40}:\s*|[^:,]{1,40},\s*(?=an?\s))?(?:(?:make|add|invent|create|give)\s+(?:me\s+)?)?"  # "Sailing: ", "Sailing, a ...", "make me ..."
 OTHERS = {  # what is called so is no spell, whatever else is said of it
@@ -44,7 +47,6 @@ OTHERS = {  # what is called so is no spell, whatever else is said of it
     "property": re.compile(BEGINS + rf"(?:(?:an?|the|my|our|new|own|custom|another|special|magic(?:al)?)\s+)*(?:(?:{THINGS}|magic(?:al)?|custom)\s+(?:propert(?:y|ies)|enchantments?)\b(?!\s+values?\b)"
                            rf"|property(?=\s+(?:called|named|that|which)\b|\s+(?:for|on|of)\s+(?:(?:all|any|my|every|melee|ranged|magic)\s+)*{THINGS}\b))", re.I)}
 NOT_YET = {
-    "skill": 'What can be made: a feat with a bonus, such as "Herbalist: a feat, +4 to heal and lore". study_2da("skills") shows the rows of a skill, and change_2da writes them by hand.',
     "property": 'What a thing can have: all that the game knows, with make_item or edit_blueprint, such as "+1d6 cold damage, regeneration 1", or a spell made here that it casts. study_2da("itempropdef") lists the properties.'}
 
 
@@ -82,7 +84,7 @@ def only_asks(given, haks=()):
 
 def there_as(name, tables):
     """What an own thing of this name is already, if it is no spell"""
-    for kind, table, column, first in (("race", "racialtypes", "Name", 30), ("class", "classes", "Name", 43), ("feat", "feat", "FEAT", 1116)):
+    for kind, table, column, first in (("race", "racialtypes", "Name", 30), ("class", "classes", "Name", 43), ("feat", "feat", "FEAT", 1116), ("skill", "skills", "Name", ownskills.FIRST)):
         rows_ = tables(table)
         if any(str(row[rows_.column(column)]).isdigit() and palette.text_of(int(row[rows_.column(column)])).lower() == name.lower() for row in rows_.rows[first:]):
             return kind
@@ -113,13 +115,13 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
             return files.get(file.lower()) or own.get(file.lower()) or found_file(file.lower(), haks)[0]
         except ValueError:
             return game.get(file.lower())
-    before, creatures = palette.own, rows("creature", own, haks)
+    before, creatures, shown = palette.own, rows("creature", own, haks), terrain.over
     palette.own = lambda n: str(talk.texts[n - owntext.FIRST]) if owntext.FIRST <= n < owntext.FIRST + len(talk.texts) else before(n) if before else ""  # one line can speak of what another one makes
     try:
         for line in lines:
             what_kind, person = kind_of(line, haks), ""
             if not what_kind and not name and spellbook.says_nothing(line, haks):
-                raise ValueError(f'"{line}": no word of it speaks of a spell, feat, class or race. A new one is said like "Ice Burst: a ball of blue fire, wizard 3", and for anything else look_up finds the tool. Nothing was made.')
+                raise ValueError(f'"{line}": no word of it speaks of a spell, feat, skill, class or race. A new one is said like "Ice Burst: a ball of blue fire, wizard 3", and for anything else look_up finds the tool. Nothing was made.')
             if what_kind in NOT_YET:
                 raise ValueError(f'"{line}": a {what_kind} of one\'s own can\'t be made here yet, and no spell was made instead of it. {NOT_YET[what_kind]} Nothing was made.')
             what_kind = what_kind or "spell"
@@ -130,12 +132,13 @@ def made(what, name, hak, tables, own, haks=(), tlk="", info=None):
                 one = spellbook.made(line, name, tables, talk, find, haks, creatures, sound_for, mine)
             else:
                 bench = rulebench.Bench(tables, talk, find, haks, creatures, sound_for, mine, spellfx.Effects(tables, find), {}, {})
-                one, person = {"race": ancestry.the_race, "class": callings.the_class, "feat": callings.the_feat}[what_kind](bench, line, name)
+                one, person = MAKES[what_kind](bench, line, name)
             files |= one.files
-            scripts |= one.scripts
+            scripts |= ownskills.numbered(one.scripts, haks)
+            terrain.over = terrain.over | {file: data for file, data in one.files.items() if file.endswith(".2da")}  # so that a feat may need the skill of the line above it
             out.append(one)
             looks.append(person)
     finally:
-        palette.own = before
+        palette.own, terrain.over = before, shown
     more, fields = rulebench.event_scripts(info or {}) if rulebench.PASSIVE in scripts else ({}, {})
     return Ruled(out, looks, files, scripts | more, talk, fields)

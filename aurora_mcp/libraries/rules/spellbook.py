@@ -13,7 +13,7 @@ import palette
 import spellfx
 from levels import Rules
 from module_check import load_gff, packed
-from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart
+from spellparts import ABILITIES, CURES, DAMAGE, DEALS, DOES, FINE, GONE, KINDS_OF_DAMAGE, LIKE, RANGES, SCHOOLS, SIZES, SKILLS, STAYS, UNITS, WAYS, apart, fine_gifts
 
 MARK = "make_rule: "  # stands in the script of a spell made here, before its sentence
 
@@ -204,6 +204,11 @@ def is_spell(text, haks=()):
                 or re.search(r"^\s*(?:an? |the )?(?:\w+ )?(?:curse|blessing|enchantment)\b(?! (?:man|woman|knight|chest))", low))
 
 
+def own_skills(rules):
+    """{name in small letters: row} of the skills that the game doesn't have: own ones, and those of the module's haks"""
+    return {rules.skill(n).lower(): n for n, row in enumerate(rules.rows("skills")) if n >= 28 and row.get("Label")}
+
+
 def says_nothing(text, haks=()):
     """Whether no word of a sentence without a name in front speaks of a spell, such as "a new icon for the longsword": it would become one that is guessed from beginning to end"""
     return not name_in(str(text).strip())[0] and understood(text, haks=haks).empty
@@ -261,9 +266,10 @@ def understood(sentence, title="", haks=(), creatures=(), sounds=None, before=No
                 if (key, word) not in taken:
                     taken.add((key, word))
                     into.append((key, number, word))
-    each = "|".join([*SKILLS, *ABILITIES, "fortitude|reflex|will"])
+    skills = tuple(re.escape(name) for name in own_skills(rules))
+    each = "|".join([*SKILLS, *skills, *ABILITIES, "fortitude|reflex|will"])
     words.text = re.sub(rf"([+-]\d+) (?:to |on )?((?:{each})(?:\s*(?:,|and|&)\s*(?:and )?(?:{each}))+)(?!\w)", lambda hit: ", ".join(f"{hit[1]} {one}" for one in re.split(r"\s*(?:,|\band\b|&)\s*", hit[2]) if one), words.text)
-    looked_for(FINE, gifts)
+    looked_for(fine_gifts(skills), gifts)
     # what stays behind
     if hit := words.take(rf"(?:and )?(?:leav(?:es?|ing)|leaves behind)\s+(?:behind\s+)?(.*?)\s*(?:on the (?:ground|floor)|behind|on the spot|where it (?:hits|lands)|(?=,|;|\.|$))(?:\s*(?:for\s+{COUNT}\s+(round|turn|minute|second)s?))?"):
         spell.leaves = power_in(hit[1]) or ("smoke" if re.search(spellfx.SMOKE, hit[1]) else "") or "same"
