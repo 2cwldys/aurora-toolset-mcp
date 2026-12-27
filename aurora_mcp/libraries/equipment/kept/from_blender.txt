@@ -1,0 +1,90 @@
+# A start for a shield, a shield that somebody modeled in Blender, and a guard who carries it
+world: test_outfits.modeled_world
+call: model_for_blender(what="a start for a large shield")
+call: make_thing(what="a large shield from sun.glb", name="Shield of the Sun")
+call: new_area(name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+call: make_person(who="Hild: a guard with a large shield from sun.glb", area="Hall")
+shows: equipment modelbox.STARTS, equipment shelf.GIVERS 3, equipment shelf.MAKERS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
+accepted: after update 439, 2026-12-27, 41f571f8: the first one
+---
+said 1
+  - Written: HOME/data/for_blender/new_plain_large_shield.glb. In Blender: file import, change it, export all of it as NAME.glb into the same folder (NAME in one word, night_boots). Then make_thing("a large shield from NAME.glb", name="its title").
+  - - shield: a plain one to change, or delete it and model anew in its place. More objects are fine, whatever they are called. The left forearm lies at the origin, along x, with the hand to -x. The shield stands upright before it (-y), its middle at x 0 and z 0, its inside 6 to 8 cm away, and what holds it to the arm goes back to y 0. The game gives a shield no colors of its wearer: those that it has in Blender, or in the sentence, are painted into its picture.
+  - - limit_shield: so far it usually goes, 0.56 x 0.30 x 0.76 m from z -0.38 to 0.38. 1 is 1 m, people look to -y. Up to 1500 triangles for each piece.
+  - - body_...: what is around it, to compare. They and the cubes color_... are left out by themselves.
+  - - Materials: one that is called metal1, metal2, cloth1, cloth2, leather1, leather2 takes that color of the wearer, now metal1 orange, metal2 blue, cloth1 magenta, cloth2 dark turquoise, leather1 black, leather2 yellow-green. A word more gives it that surface: "metal2 scales", "leather1 fur", also chain, quilted, cloth, leaves, feathers. as_before_... keeps the picture that it has: leave that name. On a shield also dark iron, bronze, old oak and the like, in their own colors.
+  picture: 1200 x 300
+    | #4f3c36 #2c283a #4f3c36 #333845
+    | #684323 #483e28 #603c2a #383a44
+    | #5b3e28 #544f2a #57392c #383a44
+    | #3b383f #303040 #3b383f #333846
+said 2
+  - Made 'Shield of the Sun', blueprint shield_sun: large shield of your own shape. From the model sun: Repaired: 96 corners without a direction for the light, or with a wrong one, got a new one.
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['shield_sun']. To change it: make_thing again with name='Shield of the Sun'.
+  picture: 72 x 136
+    | #343a48 #343a48 #343a48 #343a48
+    | #513c3c #8f3327 #913328 #513d3c
+    | #523c3c #8f3327 #923328 #513d3c
+    | #343a48 #343a48 #343a48 #343a48
+said 3
+  - Made and saved: hall (Hall), Keep, 4 x 4 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 35, y 5, to 2
+  - 2: Empty hall, about 3 x 3 tiles, middle at x 15, y 25, to 1
+  - Exit 1 at tile (3, 0), turned 1x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Hall at 35.0, 5.0, looking west
+  - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 4
+  - Made 'Hild', blueprint hild: Human woman, Fighter 3, True Neutral. Chosen or said: head 13; skin tan; hair blond; faction Defender; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Chainmail, Longsword, Shield of the Sun. Changed 'Shield of the Sun', blueprint shield_sun: large shield of your own shape. From the model sun: Repaired: 96 corners without a direction for the light, or with a wrong one, got a new one.
+  - In hall and saved, nothing more to do:
+  - Hild: stand guard at the door, (23.2, 15.6)
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+module
+  au_barred.nss: as in libraries/life/scripts
+  hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 3 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/1
+      | 14/1 33/1 14/3 0/1
+      | 6/2 14/2 8/3 0/0
+      | 0/3 0/3 2/0 39/1
+    lights: a is 4 14 3 3
+  hall.git
+    creature hild: at 23.2 15.6, 0°
+    door nw_door_normal: at 39.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 23.2 15.6, 0°, Appearance 1, LocalizedName "POST_HILD", Tag POST_HILD
+      VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
+  hild.utc
+    fields: Appearance_Head 13, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Hild", Gender 1, GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 3, Race 6, SoundSetFile 2, Str 13, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: ClassLevel 3
+    Equip_ItemList: nw_aarcl004, nw_wswls001, shield_sun
+    FeatList: 0, 4
+    SkillList
+  module.ifo: Mod_Entry_Area hall, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 35.00, Mod_Entry_Y 5.00
+    Mod_HakList: my_things
+  shield_sun.uti: BaseItem 3, Identified 1, LocalizedName "Shield of the Sun", ModelPart1 1
+hak my_things
+  ashlw_001.mdl: 180 triangles, 0.07 x 0.66 x 0.66 m
+    pictures: shield_sun 120 triangles, shield_sun_1 60 triangles
+  iashlw_001.tga: 32 x 64, ~64 % see-through
+    | #000000 #000000 #000000 #000000
+    | #8a3b24 #a13121 #a43222 #883d24
+    | #8a3b24 #a13221 #a53222 #883d24
+    | #000000 #000000 #000000 #000000
+  shield_sun.dds: 512 x 512
+    | #daa84d #d9a74c #c89b4b #5a5952
+    | #d9a54b #daa84d #c99c4c #5a5952
+    | #d8a54b #d9a64b #c89b4b #5a5952
+    | #d6a34b #d6a34b #c6994b #5a5952
+  shield_sun_1.dds: 256 x 256
+    | #a61818 #a51818 #a81818 #8c1410
+    | #a61818 #a61818 #a81818 #8c1410
+    | #a81818 #a91818 #a71818 #8c1410
+    | #a81818 #a91818 #a51818 #8c1410

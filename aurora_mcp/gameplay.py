@@ -129,14 +129,19 @@ def called(one):
     return {" ".join(words.lower().split()) for words in (first, f"{first} {last}", str(one.get("Tag", "")), str(one.get("TemplateResRef", "")))} - {""}
 
 
+def people(name, files):
+    """[(where they are, their fields)] of all who go by this name, tag or file name: the blueprints first, then those who stand somewhere"""
+    low = re.sub(r"^the |\.utc$", "", " ".join(name.lower().split()))
+    every = [(f"blueprint {file[:-4]}", load_gff(data)[0]) for file, data in files.items() if file.endswith(".utc")]
+    every += [(f"in {area} at {float(one['XPosition']):.1f}, {float(one['YPosition']):.1f}", one) for area, git in areas(files).items() for one in git.get("Creature List", [])]
+    return [one for one in every if low in called(one[1])] or [one for one in every if any(re.search(rf"\b{re.escape(low)}\b", words) for words in called(one[1]))]
+
+
 def gear(name, files, haks=()):
     """What those wear and carry who go by this name, tag or file name, place by place, as text, or "" if there is nobody. Whoever was placed has things of their own, so each of them is looked at"""
     low = re.sub(r"^the |\.utc$", "", " ".join(name.lower().split()))
-    people = [(f"blueprint {file[:-4]}", load_gff(data)[0]) for file, data in files.items() if file.endswith(".utc")]
-    people += [(f"in {area} at {float(one['XPosition']):.1f}, {float(one['YPosition']):.1f}", one) for area, git in areas(files).items() for one in git.get("Creature List", [])]
-    those = [one for one in people if low in called(one[1])] or [one for one in people if any(re.search(rf"\b{re.escape(low)}\b", words) for words in called(one[1]))]
     told, find = {}, whole.finder(files, haks)
-    for where, one in those:
+    for where, one in people(name, files):
         told.setdefault((" ".join(f"{palette.spoken(one.get('FirstName'))} {palette.spoken(one.get('LastName'))}".split()) or low, "\n".join(worn(one, find, haks))), []).append(where)
     return "\n".join(f"{who}, {'; '.join(where[:9])}{f'; and {len(where) - 9} more' if len(where) > 9 else ''}, from head to foot:\n{things}" for (who, things), where in told.items())
 

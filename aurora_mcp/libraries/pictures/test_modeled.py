@@ -14,6 +14,7 @@ from PIL import ImageChops, ImageDraw, ImageStat  # noqa: E402
 import allowed  # noqa: E402
 import gamepictures  # noqa: E402
 import glb  # noqa: E402
+import modelbox  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
 import shelf  # noqa: E402
@@ -195,11 +196,11 @@ class Modeled(unittest.TestCase):
 
         def thick(parts):
             return round(max(high - low for low, high in modeled.section(parts)), 3)
-        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modeled, "fist", lambda: 0.03):
+        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modelbox, "fist", lambda: 0.03):
             parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", "a wizard's staff")
             self.assertEqual(thick(parts), 0.028, "the fist counts and not how thick those of the game are: they stick out of a small hand")
             self.assertIn("2.8 cm, so that every hand closes around it", said[0])
-        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modeled, "fist", lambda: None):
+        with mock.patch.object(modeled, "held", lambda cls, haks=(): (0.05, 0.07, 0.12)), mock.patch.object(modelbox, "fist", lambda: None):
             parts, said = modeled.in_hand(stick(0.04, 0.12), "wdbqs", "a wizard's staff")
             self.assertEqual((round(thick(parts), 2), round(modeled.head_of(parts), 3)), (0.05, 0.15), said)
             self.assertIn("5.3 cm, so that", said[0])
@@ -220,11 +221,11 @@ class Modeled(unittest.TestCase):
                               f"  faces {len(faces)}", *(f"    {a} {b} {c} 1 0 0 0 0" for a, b, c in faces), "endnode", f"endmodelgeom {name}", f"donemodel {name}"]).encode()
         bones = "\n".join(["newmodel b", "beginmodelgeom b", "node dummy b", "  parent NULL", "endnode", "node dummy rhand", "  parent b", "  position 0 0 -0.08", "endnode", "endmodelgeom b", "donemodel b"]).encode()
         files = {"pmh0.mdl": bones, "pmh0_handr001.mdl": box("pmh0_handr001", (-0.04, -0.03, -0.14), (0.05, 0.03, 0)), "pfe0.mdl": bones, "pfe0_handr001.mdl": box("pfe0_handr001", (-0.02, -0.03, -0.12), (0.05, 0.03, 0))}
-        self.addCleanup(modeled.fist.cache_clear)
+        self.addCleanup(modelbox.fist.cache_clear)
         for some, room in ((files, 0.04), ({name: data for name, data in files.items() if name.startswith("pmh0")}, 0.08), ({}, None)):
-            modeled.fist.cache_clear()
+            modelbox.fist.cache_clear()
             with mock.patch.object(modeled.modelbox, "game", lambda: some):
-                self.assertEqual(modeled.fist() and round(modeled.fist(), 4), room)
+                self.assertEqual(modelbox.fist() and round(modelbox.fist(), 4), room)
 
     def test_the_games_own_are_measured(self):
         """The limits are those of the weapons that the game has, and not numbers of ours: here the staff of the small game"""

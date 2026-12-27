@@ -474,6 +474,7 @@ class Look(NamedTuple):
     more: dict[str, frozenset] = {}  # what only one thing of an outfit has: {"gloves": {"claws"}, "boots": {"spurs"}}, see ornaments.EXTRAS
     stones: dict[str, tuple] = {}  # {"ring", "amulet": (red, green, blue)}
     own: dict[str, Any] = {}  # {piece: the Look of a thing that others see there}: boots of leather under a suit of plate, see outfits.py
+    models: dict[str, str] = {}  # {piece, or the name of a thing: the model from Blender that it has instead of a form}, see forge.py
 
     def form(self, part):
         return self.forms.get(part) or KINDS[self.kind].forms.get(part, "")
@@ -1038,6 +1039,11 @@ def with_more(name, layers, body, look):
     return [*layers, *(layer for added in ADDED for layer in added(body, name, look))] if look.more else layers
 
 
+def modeled(body, look, piece):
+    import forge  # which needs this file
+    return forge.form(body, look, piece)
+
+
 def suit(body, look, parts=None):
     """{part of modelbox.BODY: (Part, Part that shines or None)} for one body. parts: only these"""
     out = {}
@@ -1045,12 +1051,17 @@ def suit(body, look, parts=None):
         if parts and name not in parts:
             continue
         mine = look.own.get(name, look)
+        if name in mine.models:
+            out |= modeled(body, mine, name)
+            continue
         ready = shells.packed(with_more(name, make(body, mine), body, mine))
         if name in ("chest", "pelvis", "belt", "neck"):
             out[name] = ready
         else:
             out[f"{name}r"], out[f"{name}l"] = ready, shells.mirrored(ready)
-    if not parts or "sho" in parts:
+    if "sho" in look.models and (not parts or "sho" in parts):
+        out |= modeled(body, look, "sho")
+    elif not parts or "sho" in parts:
         right, left = (shells.packed(shoulder(body, look, side)) for side in (0, 1)) if look.shoulder[0] != look.shoulder[1] or look.signs.get("shor") != look.signs.get("shol") else [shells.packed(shoulder(body, look, 0))] * 2
         out["shor"], out["shol"] = right, shells.mirrored(left)
     return out

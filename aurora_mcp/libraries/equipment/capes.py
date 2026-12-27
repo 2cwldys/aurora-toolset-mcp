@@ -53,6 +53,7 @@ class Cape(NamedTuple):
     right: bool = False  # a half one hangs over the right shoulder
     long: float = 0.0  # as said, 0 is that of the cut
     seed: int = 3
+    model: str = ""  # of forge.py: then its shape is the one from Blender, and only EXTRAS come to it
 
 
 class Frame:
@@ -105,6 +106,26 @@ class Frame:
             z = edge + (low - edge) * down
         x, y = math.sin(a), -math.cos(a)
         return cx + x * (rx + out), cy + y * (ry + out), z + (0.7 * out * math.cos(math.radians(90 * (1 + down))) if down < 0 else 0)
+
+
+    def found(self, places):
+        """[(turn, down, how far from there)]: the place of the cloth that is nearest to each of some spots around this body. laid() puts them around another one"""
+        net, out = [(self.spot(turn / 12, down), turn / 12, down) for turn in range(-15, 16) for down in (*LEVELS, 1.08)], []
+        for place in places:
+            near, turn, down = min((math.dist(spot, place), turn, down) for spot, turn, down in net)
+            step = 1 / 24
+            while step > 0.002:
+                better = min((math.dist(self.spot(t, d), place), t, d) for t in (turn - step, turn, turn + step) for d in (down - step, down, down + step) if abs(t) <= 1.25 and -1 <= d <= 1.2)
+                if better[0] < near - 1e-6:
+                    near, turn, down = better
+                else:
+                    step /= 2
+            out.append((turn, down, tuple(p - q for p, q in zip(place, self.spot(turn, down)))))
+        return out
+
+    def laid(self, places, big):
+        """The spots of found() around this body. big: of the body from which they come"""
+        return [tuple(p + q * self.big / big for p, q in zip(self.spot(turn, down), away)) for turn, down, away in places]
 
 
 def swell(u, down, seed):
@@ -306,10 +327,23 @@ def frame_of(name):
     return Frame(name)
 
 
+@functools.lru_cache(maxsize=4)
+def modeled(cape):
+    """A cloak from Blender on the man -> (glb.Part, the places of its corners on the cloth)"""
+    import forge  # which needs this file
+    man = frame_of("pmh0")
+    whole, _ = shells.packed([*forge.layers(cape.model, "cloak"), *(layer for name in ADDED if name in cape.extras for layer in ADDED[name](man, cape))], 1024)
+    return whole, man.found(whole.spots)
+
+
 def built(name, cape):
     """The cloak around one body as a glb.Part whose corners follow the bones"""
     frame = frame_of(name)
-    whole, _ = shells.packed(layers(frame, cape), 1024)
+    if cape.model:
+        whole, places = modeled(cape)
+        whole = whole.like(frame.laid(places, frame_of("pmh0").big), list(whole.normals), list(whole.laid), list(whole.faces))
+    else:
+        whole, _ = shells.packed(layers(frame, cape), 1024)
     kept = [{bone: much for bone, much in links.items() if much >= 0.03} for links in skeletons.bound(whole.spots, frame.lines(), 4, 0.42 * frame.big)]  # less than that nobody sees, and it makes the file larger
     whole.links = [{bone: much / sum(links.values()) for bone, much in links.items()} for links in kept]
     return whole

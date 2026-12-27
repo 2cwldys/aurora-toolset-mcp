@@ -87,6 +87,65 @@ ROBE = "robe"  # the 19th piece hangs on no bone of its own: a skin over most of
 REST = r"(?<=\w) (?:with|of|like|that|which|in|on|for|from|made|shaped|bearing|showing|and)\b.*|(?<=\w)[,:(].*"  # behind the thing: "boots with spurs", "a ring of protection +1"
 
 
+# ---- how one models it ------------------------------------------------------------------------------------------------------------------------------
+SIDED = ("sho", "bicep", "fore", "hand", "leg", "shin", "foot")  # pieces of which there are two: the right one is modeled, and the left is its mirror
+
+
+class Shape(NamedTuple):
+    """What one has to know to model such a thing. In the directions of Blender: people look to -y, z is up, their right side is at -x, and 1 is one meter. forge.py makes a start from it, and checks what comes back"""
+    parts: tuple  # what its objects are called: pieces of armorforms.PIECES, "sho" for a shoulder, or the name of the thing itself
+    rule: str     # what has to be right about it, for whoever models it
+    far: tuple    # how far it usually stands out from the naked body: to each side, to front and back, down and up, in m. A minus takes something away
+    words: str    # a sentence that gives it a look of its own without Blender
+
+
+SHAPES = {
+    "helmet": Shape(("helmet",), "The game takes the whole head away under it, hair and beard too. So it is closed on all sides and below the chin, with a dark plate behind a slit for the eyes (a material called \"metal1 dark\" stays dark in every "
+                    "color). There is one model for everybody", (0.2, 0.16, 0.12, 0.3), "a black helmet with red plumes"),
+    "neck": Shape(("neck",), "It fills the gap between torso and head", (0.05, 0.05, 0.02, 0.0), "plate with a gorget"),
+    "shoulders": Shape(("sho",), "The upper arm takes it along when it lifts, so it stays a hand's breadth away from the neck and off the head", (0.14, 0.1, -0.16, 0.14), "plate with layered shoulders"),
+    "torso": Shape(("chest",), "It takes the place of chest and back, from the hips to the neck. Shoulders and arms are pieces of their own", (0.06, 0.08, 0.02, 0.05), "plate with a red skull on the chest"),
+    "upper arms": Shape(("bicep",), "It goes from the shoulder to the elbow", (0.04, 0.05, 0.02, 0.02), "scaled sleeves"),
+    "bracers": Shape(("fore",), "It goes from the elbow to the wrist", (0.05, 0.06, 0.02, 0.05), "bracers with a silver lion"),
+    "gloves": Shape(("hand", "fore"), "The hand is half closed, for it holds weapons. What is above the wrist moves with the forearm: it may be of one piece with the hand, for it is cut there", (0.06, 0.06, 0.03, 0.28), "clawed gauntlets"),
+    "belt": Shape(("belt",), "It lies around the hips over the torso, so it is wider than that, and hangs down no more than a hand's breadth: thighs come through a longer one when somebody walks", (0.07, 0.08, 0.1, 0.05), "a belt with pouches"),
+    "hips": Shape(("pelvis",), "It goes from the belt to the thighs. A long skirt of stiff metal lets the thighs come through when somebody walks", (0.06, 0.08, 0.12, 0.02), "plate with a tabard"),
+    "thighs": Shape(("leg",), "It goes from the hip to the knee", (0.05, 0.05, 0.02, 0.02), "leather trousers"),
+    "boots": Shape(("shin", "foot"), "The soles stand on z 0. What is above the ankle moves with the shin, what is below with the foot: it may be of one piece, for it is cut there", (0.06, 0.09, 0.0, 0.06), "boots with spurs"),
+    "shins": Shape(("shin",), "It goes from the knee to the ankle", (0.06, 0.07, 0.0, 0.06), "plate with spikes"),
+    "feet": Shape(("foot",), "The soles stand on z 0", (0.05, 0.08, 0.0, 0.05), "low shoes with claws"),
+    "shield": Shape(("shield",), "The left forearm lies at the origin, along x, with the hand to -x. The shield stands upright before it (-y), its middle at x 0 and z 0, its inside 6 to 8 cm away, and what holds it to the arm goes back to y 0. "
+                    "The game gives a shield no colors of its wearer: those that it has in Blender, or in the sentence, are painted into its picture", (), "a tower shield in dark red with gold trim"),
+    "weapon": Shape(("weapon",), "The right hand closes around it at the origin: upright, the head or the blade up (z), its flat side to the front and its edges to the sides. Between z -0.05 and 0.05 it is under 3 cm thick, for a fist of the game has no more room", (),
+                    "a silver axe with a red glow"),
+    "cloak": Shape(("cloak",), "It lies on the shoulders over the armor, is open in front, and ends a hand's breadth above the ground. It is bound to the bones of the game's cloaks by itself: what is near the shoulders stays there, and the lower "
+                   "it hangs, the more it swings. A thin sheet gets a back by itself. Folds are modeled, for the cloth doesn't fold", (0.12, 0.12, 0.05, 0.12), "a ragged black cloak with a silver skull on the back"),
+}
+SHIELDS = {"small shield": (0.46, 0.46), "large shield": (0.56, 0.76), "tower shield": (0.62, 1.1)}  # as baseitems.2da calls them: how wide and how high they usually are, in m
+OF_THINGS = {"head": "helmet", "boots": "boots", "arms": "gloves", "belt": "belt"}  # of SLOTS: which of SHAPES goes in
+OF_PIECES = {"neck": "neck", "shoulders": "shoulders", "torso": "torso", "upper arms": "upper arms", "forearms": "bracers", "hands": "gloves", "belt": "belt", "hips": "hips", "thighs": "thighs", "shins": "shins", "feet": "feet"}  # of PIECES
+BESIDE = {  # what of the body lies against such a piece and must not show through it, as modelbox.BODY calls it
+    "helmet": ("neck", "chest"), "neck": ("chest",), "chest": ("neck", "pelvis"), "sho": ("bicepr", "chest"), "bicep": ("forer",), "fore": ("bicepr", "handr"), "hand": ("forer",), "belt": ("chest", "pelvis"), "pelvis": ("legr", "legl"), "cloak": ("chest", "pelvis", "bicepl", "bicepr", "forel", "forer"), "shield": ("forel", "handl"),
+    "leg": ("pelvis", "shinr"), "shin": ("legr", "footr"), "foot": ("shinr",)}
+CHAIN = {"foot": ("", "shin"), "shin": ("foot", "leg"), "leg": ("shin", "pelvis"), "pelvis": ("leg", "chest"), "chest": ("pelvis", "neck"), "neck": ("chest", ""), "hand": ("", "fore"), "fore": ("hand", "bicep"), "bicep": ("fore", "")}  # what goes on below and above a piece
+HELD = ("shield", "cloak", "weapon")  # of SHAPES: no piece of the armor, and no form of it
+ONLY_PICTURE = "Nobody sees it on somebody: in this game it is only a picture in the inventory, so there is nothing to model. A sentence paints that picture"
+UNMADE = {  # for these there is no start, and why
+    "right hand": "Which weapon is it? \"a start for a war hammer\" knows how large that one usually is. "
+                  "model_for_blender(\"wswls_m_011\") shows a sword of the game to compare",
+    "left hand": "A torch, a lantern or a second weapon is modeled as a weapon is: upright, and where the hand holds it at the origin. A shield has a start of its own: \"a start for a tower shield\"",
+    "left ring": f"{ONLY_PICTURE}: make_thing(\"a gold ring with a ruby\")", "right ring": f"{ONLY_PICTURE}: make_thing(\"a gold ring with a ruby\")", "neck": f"{ONLY_PICTURE}: make_thing(\"an amulet like a sun\"). A gorget is a piece of the armor",
+    "robe": "A robe is one cloth that moves with both legs, and none can be made from a model yet. A sentence makes one: make_thing(\"a ragged black robe with silver runes\"). Its upper part is made of pieces: ask for the start of a torso or of shoulders",
+    **dict.fromkeys(("arrows", "bullets", "bolts"), "Nobody sees a quiver, and in flight all of a kind look the same: there is nothing to model for one of them alone"),
+    **dict.fromkeys(("creature weapon right", "creature weapon left", "creature bite", "creature hide"), "One sees no such thing: claws, fangs and hide are part of the creature's own body. guide('new_monsters') tells how that is modeled"),
+}
+
+
+def shield_in(words):
+    """Which of SHIELDS somebody means, "" if no word says it"""
+    return next((name for name, said in (("tower shield", "tower|pavise|scutum"), ("small shield", "small|round|bucklers?|targe"), ("large shield", "large|kite|heater|big")) if re.search(rf"\b(?:{said})\b", words.lower())), "")
+
+
 def meant(words):
     """What people speak of -> (the place that such a thing goes into or "", (the pieces of the armor that show it)). "Gauntlets" are a thing for the hands, and hands and forearms of the armor;
     "pauldrons" are only a piece of the armor"""

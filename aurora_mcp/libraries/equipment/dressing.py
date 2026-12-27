@@ -8,6 +8,7 @@ from nwn import gff
 import armory
 import colortext
 import doll
+import forge
 import footprint
 import hakbox
 import mantles
@@ -45,7 +46,7 @@ def own_files():
 def heard(line, haks=()):
     """"in the full Frostguard set", "in spiked black plate with a red skull on the chest", "with boots with spurs and a gold ring" -> (the line without it, ("set", its name, that line), ("own", the words, that line)
     or ("outfit", as an item keeps it, that line, (the things that get no look of their own), the arrows))"""
-    own = own_files()
+    own, line = own_files(), forge.kept_in(line)
     if hit := armory.group_in(line, armory.those_of(own, opened)):
         rest = " ".join(line.replace(hit[0], " ", 1).split())
         return rest, ("set", hit[1], rest)
@@ -61,18 +62,41 @@ def heard(line, haks=()):
 
 def cloaked(line, haks=()):
     """"with a ragged black cloak with a silver skull on the back" -> (the line without it, ("cloak", those words, that line))"""
+    line = by_code(forge.kept_in(line), own_files())
     if hit := mantles.worn_in(line):
         rest = " ".join(line.replace(hit[0], " ", 1).split())
         return rest, ("cloak", hit[1], rest)
     return line, None
 
 
+def shielded(line, haks=()):
+    """"with a large shield from sun-1a2b3c4d.glb", "a war hammer from ..." -> (the line without it, ("own", those words, that line)). Only what comes from Blender: a shield with a lion on it is made by the library weapons"""
+    line = forge.kept_in(line)
+    for hit in re.finditer(rf"(?:^|,\s*|\s*,?\s*\b(?:{outfits.JOINT}|gets?|puts? on)\s+)(?P<what>(?:(?:an?|the|his|her|their|its)\s+)?(?P<noun>(?:(?!{outfits.JOINT}\b)[\w'-]+\s+){{0,4}}?(?!{outfits.JOINT}\b)[\w'-]+){forge.KEPT.pattern})", line, re.I):
+        if forge.noun_of(hit["noun"]) in ("shield", "weapon"):
+            rest = " ".join(line.replace(hit[0], " ", 1).split())
+            return rest, ("own", hit["what"], rest)
+    return line, None
+
+
 def by_code(line, own):
-    """"With boots_night" of "with the Boots of the Night", if something that was made here got this name from the user: read as words they would be other boots"""
-    for one in sorted(armory.those_of(own, opened) if own else (), key=lambda one: -len(one.title)):
-        if outfits.is_small(one) and (want := outfits.want_of(outfits.order_of(one.said[0]), one.piece)) and one.title != want.title:
+    """"With boots_night" of "with the Boots of the Night", if something that was made here got this name from the user, or came from Blender: read as words they would be other boots"""
+    every = [*(one for one in armory.those_of(own, opened) if has_name(one)), *(one for one in mantles.those_of(own, opened) if mantles.has_name(one))] if own else []
+    for one in sorted(every, key=lambda one: -len(one.title)):
+        if one.title.lower() in line.lower():
             line = re.sub(rf"(^|[,:]\s*|\b(?:{outfits.JOINT}|gets?|puts? on)\s+)(?:(?:the|his|her|their|its)\s+)?{re.escape(one.title)}(?=\s*(?:$|[,.;!]|{outfits.JOINT}\b))", rf"\g<1>{one.code}", line, flags=re.I)
     return line
+
+
+def has_name(one):
+    """Whether the title of an armory.Known says more than what it was made from: "Plate of Thorns" of "black plate with spikes" """
+    if one.piece == outfits.OVER:
+        return False
+    if outfits.is_small(one):
+        want = outfits.want_of(outfits.order_of(one.said[0]), one.piece)
+        return bool(want and (want.model or one.title != want.title))
+    order = armory.order_of(one.said, one.piece)
+    return bool(order.look.models) or not one.group and one.title.lower() not in (armory.named(order, one.piece).lower(), outfits.title_in(one.said[0]).lower())
 
 
 def by_name(line, rows, own, haks):
@@ -203,7 +227,7 @@ def once_more(person, old, tools):
             code = work.things[-1].code
     else:
         code = as_worn(worn, f"{person.title}'s {title}", work)
-    parts = " and ".join(filter(None, (outfits.seen(piece, hidden_by(worn, haks)) for piece in kept)))
+    parts = " and ".join(filter(None, (outfits.seen(wants[piece] or piece, hidden_by(worn, haks)) for piece in kept)))
     return person._replace(wears=[code, *person.wears]), work.files, work.blueprints, [f"they {'' if named else 'still '}wear {listed([one.title for one in kept.values()])}, so I gave {title_of(code, work)} the same {parts}"] if parts else []
 
 
@@ -215,6 +239,12 @@ def meant(phrase, rows, own):
         wear = wardrobe.understood(phrase, rows)
         return wear.row["resref"].lower() if wear.row else None if wear.dyes else ""
     return ""
+
+
+def protects(fields, haks):
+    """Whether what somebody wears on the body is armor: its torso says so"""
+    table, number = hakbox.read_table("parts_chest", haks)[0], doll.number_in(fields, "ArmorPart_Torso")
+    return number < len(table.rows) and float(table.rows[number][table.column("ACBONUS")] or 0) >= 1
 
 
 def hidden_by(fields, haks):
@@ -258,7 +288,7 @@ def outfitted(person, text, plain, ammo, old, tools):
         under = hidden_by(worn, haks) if worn is not None else {name.lower().removeprefix("hide") for name in robes.hidden(order.look.robe)} if order.look.robe else set()
         told += told_of(order, [(piece, title_of(code, work), code) for piece, code in zip(pieces, codes)], seen, group if len(pieces) > 1 else "", under)
     if dyed and worn is not None and not outfits.parts_of(order):
-        codes.append(as_worn(worn, f"{person.title}'s Clothes", work))
+        codes.append(as_worn(worn, f"{person.title}'s {'Armor' if protects(worn, haks) else 'Clothes'}", work))
     codes += (theirs := [of_the_game(want, work) for want in plain])
     told += told_of_plain(plain, theirs, dyed if worn is not None else [], seen, hidden_by(worn, haks) if worn is not None else set())
     files, prints = work.files, work.blueprints
@@ -401,11 +431,11 @@ def told_of(order, made, parts, group, under=()):
     called = lambda want: f"{'an' if want.noun[0] in 'aeiou' else 'a'} {want.noun}" if want.what in ("belt", "ring", "amulet", "helmet") else want.noun
     body, hidden = ([things[piece] for piece, *_ in made if piece in things and bool(THINGS[things[piece].what].parts) == seen and things[piece].what != "helmet"] for seen in (True, False))
     if body and parts:
-        bare, shown = any(piece == outfits.OVER for piece, *_ in made), [(want, words) for want in body if (words := outfits.seen(want.what, under))]
+        bare, shown = any(piece == outfits.OVER for piece, *_ in made), [(want, words) for want in body if (words := outfits.seen(want, under))]
         if shown:
             seen = listed([f"{called(want)} only as {'its' if n else 'the'} {words}{'' if n else ' of the armor' if not bare else ' of what somebody wears on the body'}" for n, (want, words) in enumerate(shown)])
             out.append(f"others see {seen}, so I gave {'these clothes' if bare else 'the armor'} the same look there")
-        out += [f"the robe of {'these clothes' if bare else 'this armor'} hides {listed([called(want) for want in body if not outfits.seen(want.what, under)])}"] if len(shown) < len(body) else []
+        out += [f"the robe of {'these clothes' if bare else 'this armor'} hides {listed([called(want) for want in body if not outfits.seen(want, under)])}"] if len(shown) < len(body) else []
     elif body:
         out.append(f"nobody sees {listed([called(want) for want in body])} on them, for they are one whole model: only what they hold is seen")
     if hidden:
@@ -422,8 +452,8 @@ def told_of_plain(wants, codes, dyed, seen, under=()):
     called = lambda want: f"{'an' if want.noun[0] in 'aeiou' else 'a'} {want.noun}" if want.what in ("belt", "ring", "amulet") else want.noun
     out, body = [f"with a picture of the game and without magic: {listed(codes)}"], [want for want in wants if THINGS[want.what].parts]
     if body and seen:
-        shown = [want for want in body if outfits.seen(want.what, under)]
-        out += [f"others see {listed([f'{called(want)} only as the {outfits.seen(want.what, under)}' for want in shown])} of what somebody wears on the body" + (f", so {'it is a' if [want.what for want in now] == ['belt'] else 'these are'} {listed([want.said for want in now])} now" if (now := [want for want in dyed if want in shown]) else "")] if shown else []
+        shown = [want for want in body if outfits.seen(want, under)]
+        out += [f"others see {listed([f'{called(want)} only as the {outfits.seen(want, under)}' for want in shown])} of what somebody wears on the body" + (f", so {'it is a' if [want.what for want in now] == ['belt'] else 'these are'} {listed([want.said for want in now])} now" if (now := [want for want in dyed if want in shown]) else "")] if shown else []
         out += [f"the robe of these clothes hides {listed([called(want) for want in body if want not in shown])}"] if len(shown) < len(body) else []
     elif body:
         out.append(f"nobody sees {listed([called(want) for want in body])} on them, for they are one whole model")
@@ -439,9 +469,10 @@ def known(place, item, haks=()):
         words = (outfits.suit_in(first) if whole else first) if one.piece == "armor" else ""
         later = [words.removeprefix(f"{one.piece}: ") for words in more if not (hit := outfits.OF_ONE.match(words)) or hit[1] == one.piece]
         out.append(("Clothes of the game with pieces of our own on them" if one.piece == outfits.OVER else "Made here") + (f" for {'' if one.group.endswith(chr(39) + 's') else 'the '}{one.group} {'outfit' if whole else 'set'}" if one.group else "") +
-                   "".join(f", {'then' if n or not words else 'from'} {said!r}" for n, said in enumerate(filter(None, [words, *later]))))
+                   "".join(f", {'then' if n or not words else 'from'} {forge.spoken(said)!r}" for n, said in enumerate(filter(None, [words, *later]))))
     if slot.pieces:
-        seen = next((outfits.seen(what) for what, sort in THINGS.items() if sort.parts and sort.base == wardrobe.kind_of(item, haks)[0]), " and ".join(slot.pieces))
+        want = outfits.want_of(armory.order_of(one.said, one.piece), one.piece) if one and one.said[0].startswith(outfits.OUTFIT) else None
+        seen = outfits.seen(want) if want else next((outfits.seen(what) for what, sort in THINGS.items() if sort.parts and sort.base == wardrobe.kind_of(item, haks)[0]), " and ".join(slot.pieces))
         out.append(f"Others see it only as the {seen} of what is worn on the body")
     elif slot.seen == slots.PICTURE and not place.startswith("creature"):
         out.append("Nobody sees it on the body")

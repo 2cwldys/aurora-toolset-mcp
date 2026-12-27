@@ -1,7 +1,9 @@
 """Tests of outfits.py, ornaments.py and dressing.py: a whole outfit from one sentence, what others see of it on the body, later changes, and who wears it"""
 import functools
 import io
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +16,7 @@ import armory
 import aurora_mcp
 import doll
 import dressing
+import glb
 import modelbox
 import ornaments
 import outfits
@@ -22,6 +25,7 @@ import shelf
 import shells
 import slots
 import test_armory
+import test_forge
 import test_smallgame
 import wardrobe
 from module_check import load_gff
@@ -68,6 +72,17 @@ def world():
         files[f"iit_glove_{number:03}.tga"] = page.getvalue()
     files["pmh0_head001.mdl"] = test_smallgame.model("pmh0_head001", test_smallgame.mesh("head001", test_smallgame.box(0.12, 0.14, 0.2, 0.02), "pmh0_head001"))  # one that fits into a round helmet. The usual one has corners
     return small.with_files(files)
+
+
+def modeled_world():
+    """The same with a shield that somebody modeled in Blender: a red board with a rim of gold and a boss"""
+    game, folder = world(), Path(tempfile.mkdtemp())
+    round_ = lambda name, wide, front, back, colored: test_forge.bar(name, ((front, wide), (back, wide)), *colored, sides=16).moved(lambda q: (q[0], q[2], -q[1]), lambda n: (n[0], n[2], -n[1]))
+    red, gold = ("cloth1", (0.4, 0.02, 0.02)), ("gold", (0.75, 0.42, 0.08))
+    glb.write(folder / "sun.glb", [round_("board", 0.3, -0.12, -0.09, red), round_("rim", 0.33, -0.11, -0.1, gold), round_("boss", 0.08, -0.16, -0.12, gold)])
+    data = (folder / "sun.glb").read_bytes()
+    shutil.rmtree(folder)
+    return game._replace(beside={**game.beside, "workspace/sun.glb": data})
 
 
 def worn(files, code):

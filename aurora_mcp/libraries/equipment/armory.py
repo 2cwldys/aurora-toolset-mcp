@@ -19,6 +19,7 @@ import modelbox
 import paintbox
 import robes
 import shells
+import slots
 import wardrobe
 from module_check import load_gff
 from shelf import Thing
@@ -166,7 +167,8 @@ def inked(sign, color, palette, taken, main):
 
 def understood(sentence, name="", like="", piece="", taken=None):
     """-> Order. "Name: ..." gives it a name. like: the kind of armor, if the sentence says none; piece: what all of it is about, such as helmet; taken: {layer: color} that a sign leaves alone, said before"""
-    text = " ".join(str(sentence).split())
+    import forge  # which needs this file
+    text, models = forge.models_in(" ".join(str(sentence).split()))
     whole, only = is_set(text.lower()) or piece == "helmet", ()
     if (named := re.match(r"([^:]{2,60}):\s*(\S.*)$", text)):
         head, rest = named[1].strip(), named[2]
@@ -177,6 +179,9 @@ def understood(sentence, name="", like="", piece="", taken=None):
         else:
             name, text = name or re.sub(r"^the |\s+set$", "", head, flags=re.I).strip(), rest
     low = paintbox.in_order(re.sub(r"[.!?]+$", "", text.lower().replace("’", "'")))
+    if {"shield", "weapon"} & {*models}:  # what it is stands before "from", and only what comes behind it is said of its look
+        head, _, rest = re.sub(r"\s*[,;]\s*|\s+with\s+", "|", low, count=1).partition("|")
+        low = f"{color_in(head) or ''} {rest}".strip()
     if not only and re.match(r"\s*(?:only|just)\b", low):
         only = tuple(slot for slot, words in SLOTS.items() if slot != "trim" and re.search(rf"\b(?:{words})\b", low.split(",")[0]))
     trade = next((t for t in TRADES if re.search(rf"\b(?:for|of) (?:an? |the |my )?(?:\w+ ){{0,2}}?{t}s?\b", low)), "")
@@ -184,6 +189,8 @@ def understood(sentence, name="", like="", piece="", taken=None):
     found = kind_in(low)
     if like and found and found[1][0] in ("cloth", "leather"):  # "brown cloth" said later about a suit of plate is a color of it
         found = None
+    if models and "helmet" not in models and not (found or like or only or trade or whole or re.search(r"\b(?:armou?r|suit)\b", low)):  # "shoulders from NAME.glb": all else stays as the game has it
+        only = tuple(models)
     kind = found[0] if found else like or {"ranger": "leather", "rogue": "leather", "thief": "leather", "assassin": "leather", "druid": "hide", "barbarian": "hide", "monk": "cloth", "wizard": "cloth", "sorcerer": "cloth", "mage": "cloth", "bard": "studded"}.get(trade, "plate")
     # one piece of the sentence after the other: what it is about, and its color
     low = re.sub(rf"\b(?:{'|'.join(TRADES)})'s\b", " ", low)  # "a knight's plate"
@@ -313,6 +320,8 @@ def understood(sentence, name="", like="", piece="", taken=None):
     if whole and not name and (hit := re.search(r"\bthe ((?:[A-Z][\w'-]+ ?)+)set\b", text)):
         name = hit[1].strip()
         unused = [w for w in unused if w not in name.lower().split()]
+    if models:  # "a torso from NAME.glb": the word was needed to know what the model is
+        unused = [w for w in unused if not slots.meant(w)[1]]
     hang, layer, inks = shapes.get("hang", ""), hard_of(kind).title().replace("1", " 1"), []
     body = main or (taken or {}).get(layer, "")
     for place, sign_name, said, headed, color in marks:
@@ -331,8 +340,8 @@ def understood(sentence, name="", like="", piece="", taken=None):
         shapes["pelvis"] = "trousers"
         if shapes.pop("hang", ""):
             unused.append(f"{hang} (there is a {robes.CUTS[robe.cut].title.lower()} already)")
-    look = forms.Look(kind, covers, shapes, tuple(shoulder), signs, frozenset(extras), tuple(round(v) for v in rgb_of(glow)) if glow else None, robe=robe)
-    return Order(look, palette(kind, main, dyes, shapes.get("hang", "")), forms.KINDS[kind].ac, only, trade, helm or ("knight" if forms.KINDS[kind].ac > 3 else "mask"), tuple(sorted(helm_more)), main, glow, tuple(dict.fromkeys(unused)), name, whole, dyes, kind if found else "", tuple(inks))
+    look = forms.Look(kind, covers, shapes, tuple(shoulder), signs, frozenset(extras), tuple(round(v) for v in rgb_of(glow)) if glow else None, robe=robe, models=models)
+    return Order(look, dressed(look, main, dyes, only), forms.KINDS[kind].ac, only, trade, helm or ("knight" if forms.KINDS[kind].ac > 3 else "mask"), tuple(sorted(helm_more)), main, glow, tuple(dict.fromkeys(unused)), name, whole, dyes, kind if found else "", tuple(inks))
 
 
 def palette(kind, main, said, hang=""):
@@ -353,6 +362,14 @@ def palette(kind, main, said, hang=""):
     return out | said
 
 
+def dressed(look, main, said, only=()):
+    """The same for a whole suit. If all of it was modeled in Blender, it keeps the colors from there that no word changes"""
+    if look.models and (only or "chest" in look.models):
+        import forge  # which needs this file
+        return forge.in_colors(next(iter(look.models.values())), palette(look.kind, "", {}, look.forms.get("hang", "")), said, main)
+    return palette(look.kind, main, said, look.forms.get("hang", ""))
+
+
 def numbers_of(order):
     return chart(order.colors)
 
@@ -361,6 +378,9 @@ def chart(wanted):
     """{"Metal 1": color in words} -> {metal1: its number in the chart of the toolset}"""
     out = {}
     for layer, wish in wanted.items():
+        if known := re.match(r"(\d{1,3}) \(", wish):  # "34 (dark blue)": a color that a model had in Blender
+            out[layer.replace(" ", "").lower()] = int(known[1])
+            continue
         wish = TINTS.get(wish, wish)
         out[layer.replace(" ", "").lower()] = BLACK if layer.startswith("Metal") and wish in ("black", "blackened") else colors.number(layer, wish)
     return out
@@ -418,8 +438,8 @@ FIGURES = {"man": "pmh0", "woman": "pfh0"}  # the bodies the pieces are built ar
 def armor(order, code, title, hak, haks=(), tables=None, over=None, was=None, also=(), about=None):
     """-> Made of the suit, or of only some pieces on the armor `over`"""
     import outfits  # which needs this file
-    parts, look = order.only or None, outfits.on_body(order) if order.things else order.look
-    suits = {who: forms.suit(shells.Body(name), look, parts) for who, name in FIGURES.items()}
+    parts, look_of = order.only or None, outfits.on_body(order) if order.things else order.look
+    suits = {who: forms.suit(shells.Body(name), look_of, parts) for who, name in FIGURES.items()}
     layers = {}
     robe = robes.worn(order.look) if order.look.robe and not parts else None
     for part, (whole, _) in (*suits["man"].items(), *([("robe", (robe[0][FIGURES["man"]], None))] if robe else [])):
@@ -435,7 +455,7 @@ def armor(order, code, title, hak, haks=(), tables=None, over=None, was=None, al
     def look():
         names = [part for part in suits["man"] if not (robe and f"HIDE{part.upper()}" in robe[1])]
         return shown([worn_so(suits["man"][name][0], name, numbers_of(order) | own[name]) if name in own else one for name, one in zip([*names, "robe"], seen)], icon)
-    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else ""), files, blueprint, "chest", look)
+    return Made(code, title, told(order, layers) + (f", on the pieces of {base}" if parts else "") + from_blender(look_of), files, blueprint, "chest", look)
 
 
 def worn_so(whole, part, numbers):
@@ -455,7 +475,18 @@ def told(order, layers=None):
     shoulder = " and ".join(dict.fromkeys(style or kind.shoulder for style in look.shoulder))
     extras = [e for e in sorted(look.extras) if e != "runes"] + ([f"runes that glow {order.glow}" if look.glow else "runes"] if "runes" in look.extras else [])
     pieces = f"only {', '.join({'sho': 'shoulders', 'fore': 'forearms', 'leg': 'thighs', 'foot': 'feet'}.get(p, p) for p in order.only)}" if order.only else f"{look.kind}, armor class {order.ac}"
-    return "; ".join(filter(None, (pieces, f"shoulders {shoulder}" if not order.only or "sho" in order.only else "", gown, *(f"a {name}" for name in (look.forms.get("hang"), "sash" * (look.forms.get("belt") == "sash")) if name), ", ".join(signs), ", ".join(extras), "colors " + ", ".join(f"{layer.lower()} {wish}" for layer, wish in order.colors.items() if layers is None or shows(layer)), hidden)))
+    return "; ".join(filter(None, (pieces, f"shoulders {shoulder}" if not order.only or "sho" in order.only else "", gown, *(f"a {name}" for name in (look.forms.get("hang"), "sash" * (look.forms.get("belt") == "sash")) if name), ", ".join(signs), ", ".join(extras), "colors " + ", ".join(f"{layer.lower()} {in_words(wish)}" for layer, wish in order.colors.items() if layers is None or shows(layer)), hidden)))
+
+
+def in_words(wish):
+    """A color of armory.Order for people: "34 (dark blue)", which came from Blender, is dark blue"""
+    return re.sub(r"^\d{1,3} \((.+)\)$", r"\1", wish)
+
+
+def from_blender(look):
+    """What to say of the pieces that a model from Blender has made, "" without one"""
+    import forge  # which needs this file
+    return "".join(map(forge.told_of, dict.fromkeys(look.models.values())))
 
 
 def as_item(layers, dyes, order):
@@ -466,10 +497,12 @@ def as_item(layers, dyes, order):
 
 
 def helmet(order, code, title, hak, haks=(), table=None, was=None, also=(), about=None):
-    whole, _ = shells.packed(forms.helmet(order.look, order.helm, order.helm_more))
+    import forge  # which needs this file
+    ours = "helmet" in order.look.models
+    whole, _ = shells.packed(forge.thing(order.look, "helmet") if ours else forms.helmet(order.look, order.helm, order.helm_more))
     files, said, seen, icon = modelbox.item(code, title, [whole.moved(modelbox.FACING, modelbox.FACING)], "helmet", hak, haks, None, None, about, numbers_of(order), table, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", lambda: shown(seen, icon, (170, 200)))
+    return Made(code, title, f"a helmet of your own shape{from_blender(order.look)}" if ours else f"a closed helmet, {order.helm}{''.join(' with ' + m for m in order.helm_more)}", files, blueprint, "head", lambda: shown(seen, icon, (170, 200)))
 
 
 VIEWS = {"boots": (-60, 15), "gloves": (0, 12), "bracers": (0, 12), "belt": (0, 18), "ring": (-14, 0), "amulet": (0, 4)}  # from where their picture is taken
@@ -481,20 +514,24 @@ def small(order, what, code, title, hak, haks=(), table=None, was=None, also=(),
     """Boots, gloves, belt, ring or amulet: what one sees of them in the game is their icon"""
     import ornaments  # which needs the forms
     body, dyes, stones = shells.Body(FIGURES["man"]), numbers_of(order), []
-    if what in ("ring", "amulet"):
+    ours = what in order.look.models
+    if ours or what not in PLACED:
+        import forge  # which needs this file, too
+        layers = forge.thing(order.look, what) if ours else []
+    elif what in ("ring", "amulet"):
         layers, stones = (ornaments.ring if what == "ring" else ornaments.amulet)(order.look)
     else:
         layers = ornaments.gauntlets(order.look) if what == "gloves" else ornaments.bracer(body, order.look) if what == "bracers" else forms.small_things(body, order.look)[what]
-    parts = [*as_item(layers, dyes, order), *(stone.moved(modelbox.FACING, modelbox.FACING) for stone in stones)]
-    if what == "boots":  # a pair
+    parts = forge.for_good(next(iter(order.look.models.values())), dyes, order.main) if what not in PLACED else [*as_item(layers, dyes, order), *(stone.moved(modelbox.FACING, modelbox.FACING) for stone in stones)]
+    if what == "boots" or ours and what in ("gloves", "bracers"):  # a pair
         low, high = modelbox.glb.box(parts)
         far = (high[0] - low[0]) * 0.62
         parts = [p.moved(lambda q, s=s: (s * (q[0] - (low[0] + high[0]) / 2) + s * far * 0.5, q[1] + 0.09 * s, q[2]), lambda n, s=s: (s * n[0], n[1], n[2])) for p in parts for s in (1, -1)]
         for p in parts[1::2]:
             p.faces = [(a, c, b) for a, b, c in p.faces]
-    files, said, seen, icon = modelbox.item(code, title, parts, BASES.get(what, what), hak, haks, None, VIEWS[what], about, None, table, False, was, also)
+    files, said, seen, icon = modelbox.item(code, title, parts, BASES.get(what, what), hak, haks, None, VIEWS.get(what), about, None, table, False, was, also)
     blueprint = {name: files.pop(name) for name in [n for n in files if n.endswith(".uti")]}
-    return Made(code, title, what, files, blueprint, PLACED[what], lambda: enlarged(icon))
+    return Made(code, title, f"{what} of your own shape{from_blender(order.look)}" if order.look.models else what, files, blueprint, PLACED.get(what, "left hand" if what in slots.SHIELDS else "right hand"), lambda: enlarged(icon))
 
 
 def held(order):
@@ -568,8 +605,9 @@ def claims(name, sentence, own):
     """Whether a sentence is for this library: own armor in words, or a change of what was made here"""
     if name and called(name, those_of(own, lambda data: load_gff(data)[0])):
         return True
-    import outfits  # which needs this file
-    if outfits.claims(sentence):
+    import forge  # which needs this file, as that one does
+    import outfits
+    if forge.is_about(sentence) or outfits.claims(sentence):
         return True
     low = in_one(name, sentence)[1].lower()
     alone = re.search(ALONE, low) and (re.search(OWN, low) or any(re.search(rf"\b(?:{words})\b", low) for words in forms.HELM_EXTRAS.values()) or re.search(rf"\b(?:{ORNAMENTS['runes']})\b", low))
@@ -599,7 +637,8 @@ def changed(order, sentence, piece=""):
     if new:
         more = new.look
         covers, shapes = (more.covers, more.forms) if new.kind and new.kind != look.kind else (look.covers | more.covers, look.forms | more.forms)
-        look = forms.Look(more.kind, covers, shapes, tuple(b or a for a, b in zip(look.shoulder, more.shoulder)), signs | more.signs, frozenset(extras | more.extras), None, look.seed, more.robe or look.robe)
+        look = forms.Look(more.kind, covers, shapes, tuple(b or a for a, b in zip(look.shoulder, more.shoulder)), signs | more.signs, frozenset(extras | more.extras), None, look.seed, more.robe or look.robe,
+                          models={piece: name for piece, name in look.models.items() if not (piece in more.forms or piece == "sho" and any(more.shoulder))} | more.models)  # what is said of its form now counts more than the model from before
         same = [w for w in new.dyes if w in order.dyes]
         dyes, main = order.dyes | new.dyes, new.main or order.main
         glow, helm_more, unused = new.glow or glow, helm_more | set(new.helm_more), (*unused, *new.unused)
@@ -608,7 +647,7 @@ def changed(order, sentence, piece=""):
         look, dyes, main, form = look._replace(signs=signs, extras=frozenset(extras)), order.dyes, order.main, order.helm
     look = look._replace(glow=tuple(round(v) for v in rgb_of(glow)) if glow and "runes" in look.extras else None)
     kind = forms.KINDS[look.kind]
-    return order._replace(look=look, colors=palette(look.kind, main, dyes, look.forms.get("hang", "")), ac=kind.ac, helm=form, helm_more=tuple(sorted(helm_more)), main=main, glow=glow, dyes=dyes, unused=unused, inks=tuple({*order.inks, *(new.inks if new else ())} - {k for k in (new.dyes if new else ()) if k not in new.inks}))
+    return order._replace(look=look, colors=dressed(look, main, dyes, order.only), ac=kind.ac, helm=form, helm_more=tuple(sorted(helm_more)), main=main, glow=glow, dyes=dyes, unused=unused, inks=tuple({*order.inks, *(new.inks if new else ())} - {k for k in (new.dyes if new else ()) if k not in new.inks}))
 
 
 def order_of(said, piece=""):
@@ -644,7 +683,8 @@ class Work:
 
     def one(self, line, order, piece, title, history, group, old=None, worn=None):
         """Makes one piece, or makes it anew. worn: the fields of the clothes that this one is laid over, see outfits.OVER"""
-        import outfits  # which needs this file
+        import forge  # which needs this file, as the next one does
+        import outfits
         tools, want, over = self.tools, outfits.want_of(order, piece), piece == outfits.OVER
         code, unused = old.code if old else tools.code(short(title), {*self.blueprints, *self.files}), f" Not used: {', '.join(map(repr, order.unused))}." if order.unused and line >= 0 else ""
         unused += f" Only in its name: {', '.join(map(repr, want.odd))}." if want and want.odd else ""
@@ -659,7 +699,7 @@ class Work:
                 fields = copy.deepcopy(old.fields) if piece == "helmet" else outfits.redyed(copy.deepcopy(old.fields), order, before)
                 fields.update(dyed, Comment=note, LocalizedName=outfits.named_so(title) if title != old.title else old.fields["LocalizedName"])
                 self.blueprints[f"{code}.uti"] = tools.packed(fields, b"UTI ")
-                words = [] if over else [f"{layer.lower()} {wish}" for layer, wish in mine.colors.items() if wish != whose(before).colors[layer]]
+                words = [] if over else [f"{layer.lower()} {in_words(wish)}" for layer, wish in mine.colors.items() if wish != whose(before).colors[layer]]
                 self.things.append(Thing(line, code, title, False, f"Changed {title!r}, blueprint {code}: {'only its colors, ' + ', '.join(words) if words else 'only colors of its pieces' if order != before else 'nothing'}.{unused}", hint=again(title)))
                 return
         how = dict(was=old and old.fields, also={*self.files, *getattr(tools, "also", ())}, about=f"{title}.")
@@ -668,7 +708,7 @@ class Work:
         elif piece == "helmet":
             done = helmet(mine, code, title, tools.hak, tools.haks, self.base, **how)
         else:
-            done = small(mine, want.what if want else piece, code, title, tools.hak, tools.haks, self.base, **how)
+            done = small(mine, want.what if want else forge.kind_said(history, mine.look.models[piece], piece) if piece in ("shield", "weapon") else piece, code, title, tools.hak, tools.haks, self.base, **how)
         self.files.update(done.files)
         for name, data in done.blueprint.items():
             fields = tools.opened(data)
@@ -685,7 +725,7 @@ class Work:
             fields = outfits.redyed(fields, order, before) if piece == "armor" else fields
             fields["Comment"] = note
             self.blueprints[name] = tools.packed(fields, b"UTI ")
-        said = "the clothes from before, on which one sees these things" if over else f"{done.said}, with the magic of {want.magic}" if want and want.magic and not old else done.said
+        said = "the clothes from before, on which one sees these things" if over else f"{done.said}, with the magic of {want.magic}" if want and want.magic and not old else forge.said_before(done.said, history)
         self.things.append(Thing(line, code, title, not old, f"{'Changed' if old else 'Made'} {title!r}, blueprint {code}: {said}.{unused}", done.look() if done.look and getattr(tools, "pictures", True) else None, hint=again(title)))
 
 
@@ -698,13 +738,16 @@ class Work:
 
 def made(rows, tools):
     """shelf.Maker.made: [(name or "", sentence)] -> ({file: bytes} for the hak, {blueprint: bytes} for the module, [Thing]). tools: as bench.made_for lends them"""
-    import mantles  # which needs this file
+    import forge  # which needs this file, as the next two do
+    import mantles
     import outfits
     work = Work(tools)
     files, blueprints, things, known, one = work.files, work.blueprints, work.things, work.known, work.one
     for n, (name, sentence) in enumerate(rows):
         name, clean = " ".join(name.split()), " ".join(sentence.split()).replace(" | ", ", ")
-        older = called(name, known) or [one for one in known if one.said == (clean,)]
+        older = called(name, known)
+        clean = forge.kept_in(clean, forge.job_of(older[0].piece) if older else "")
+        older = older or [one for one in known if one.said == (clean,)]
         if outfits.row(work, n, name, clean, older):
             continue
         if older:
@@ -714,6 +757,10 @@ def made(rows, tools):
             for k, was in enumerate(older):
                 history = (clean,) if anew or was.said == (clean,) else (*was.said, clean)
                 one(-1 if k else n, order_of(history, was.piece)._replace(name=was.group), was.piece, was.title, history, was.group, was)
+            continue
+        if held_ := {"shield", "weapon"} & {*forge.models_in(clean)[1]}:
+            what = re.sub(r"^(?:an?|the|some) ", "", clean, flags=re.I)
+            one(n, understood(clean), min(held_), name or forge.named(what, forge.without(what)[0].strip()).title(), (clean,), "")
             continue
         name, clean = in_one(name, clean)
         order = understood(clean, name)

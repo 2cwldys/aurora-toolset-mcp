@@ -5,10 +5,12 @@ inventory.py lays all of it out beside them on the preview page. A form, a cut, 
 import armory
 import cloaks
 import dressing
+import forge
 import inventory
 import mantles
 import plainwear
 import tailor
+from modelbox import STARTS
 from scenes import PLANS
 from shelf import GIVERS, MAKERS, Giver, Library, Maker
 from wardrobe import CUTS, FINE, TELLS
@@ -29,8 +31,10 @@ FINE += tailor.FINE
 CUTS += [cloaks.CUT, plainwear.CUT]
 TELLS.append(dressing.known)
 PLANS.append(inventory.plan)
-MAKERS.append(Maker(mantles.claims, mantles.made))
-MAKERS.append(Maker(armory.claims, armory.made))
+MAKERS.append(Maker(mantles.claims, mantles.made, behind=forge.behind))
+MAKERS.append(Maker(armory.claims, armory.made, behind=forge.behind))
+STARTS.append(forge.begun)
 MAKERS.append(tailor.MAKER)  # behind them: what gets a shape of its own is no thing of the game in another color
 GIVERS.append(Giver(dressing.cloaked, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.put_on))
 GIVERS.append(Giver(dressing.heard, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.before))
+GIVERS.append(Giver(dressing.shielded, lambda fields, gift, files, haks, title: [], lambda gift: "", None, dressing.put_on))

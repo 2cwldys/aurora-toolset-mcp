@@ -5,6 +5,8 @@ import io
 import math
 import re
 import struct
+from pathlib import Path
+from typing import Any, NamedTuple
 
 from nwn import gff
 from nwn.gff import CExoLocString
@@ -1151,6 +1153,23 @@ def for_blender(what, folder):
     return path, parts
 
 
+class Start(NamedTuple):
+    """What somebody gets who wants to model a thing for a place that a library knows"""
+    path: Path     # the .glb for Blender
+    parts: list    # [glb.Part] of the thing itself, each with the name of its piece
+    around: list   # and of what is there beside it, only to compare
+    said: str      # how one models it, and how it comes back
+    picture: Any   # of both
+
+
+STARTS = shelf.Hook("modelbox.STARTS")  # of libraries that know how one models a thing for its place: starts(words, the Stage) -> a Start, or None if the words are about something else
+
+
+def begun(words, on):
+    """The Start for "the helmet of Sir Aldric" or "a start for new boots", None if no library knows such a thing. ValueError if it knows it and there is nothing to model"""
+    return next(filter(None, (starts(words, on) for starts in STARTS)), None)
+
+
 def put_row(table, key, code, cells):
     """Changes the row of an earlier version of this thing, or adds one. -> its number"""
     at = table.column(key)
@@ -1233,3 +1252,27 @@ def sheet(parts, views=((30, 20), (-150, 20), (0, 0), (90, 0)), side=300, icon=N
     for n, view in enumerate(views):
         page.paste(glb.draw(parts, (side - 8, side - 8), glb.angle(*view), back="#343a48"), (side * n + 4, 4))
     return page
+
+
+@functools.cache
+def fist():
+    """How thick a shaft can be that is out of sight in every fist, in meters, or None without the game. A fist of the game is one solid piece, so this is the room between the spot where it holds something and
+    its skin, and it counts for the smallest of them: what is made is for everybody"""
+    rooms = []
+    for body in (f"p{sex}{race}0" for sex in "mf" for race in "hedago"):
+        bones, hand = (game().get(f"{name}.mdl") for name in (body, f"{body}_handr001"))
+        if not bones or not hand or not (joint := modeltext.read(bones).node("rhand")):
+            continue
+        spot, near = joint.place[0], []
+        for node in modeltext.read(hand).nodes:
+            spots = [[float(value) + node.place[0][n] - spot[n] for n, value in enumerate(row[:3])] for row in node.tables.get("verts", ())]
+            for face in node.tables.get("faces", ()):
+                three = [spots[int(n)] for n in face[:3]]
+                ends = [(a[0] - a[1] / (b[1] - a[1]) * (b[0] - a[0]), a[2] - a[1] / (b[1] - a[1]) * (b[2] - a[2])) for a, b in zip(three, three[1:] + three[:1]) if a[1] * b[1] < 0]
+                if len(ends) == 2:
+                    (x, y), (dx, dy) = ends[0], (ends[1][0] - ends[0][0], ends[1][1] - ends[0][1])
+                    along = max(0.0, min(1.0, -(x * dx + y * dy) / (dx * dx + dy * dy or 1)))
+                    near.append(math.hypot(x + along * dx, y + along * dy))
+        if near:
+            rooms.append(2 * min(near))
+    return min(rooms) if rooms else None

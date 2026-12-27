@@ -10,6 +10,8 @@ from nwn.types import Gender, GenderedLanguage, Language
 import armorforms as forms
 import armory
 import doll
+import dyelayers
+import forge
 import modelbox
 import ornaments
 import palette
@@ -68,16 +70,18 @@ class Want(NamedTuple):
     odd: tuple = ()                # words that only its name has
     magic: str = ""                # the thing of the game that it begins as, with its properties
     helm: object = None            # of a helmet its armory.Order
+    model: str = ""                # the one from Blender that it has the form of, as forge.py keeps it
 
     @property
     def own(self):
         """Whether the game has nothing that looks like that"""
-        return bool(self.more or self.sign or self.stone or self.trim or self.helm and self.helm.helm_more)
+        return bool(self.more or self.sign or self.stone or self.trim or self.model or self.helm and self.helm.helm_more)
 
     @property
     def title(self):
         small = ("of", "the", "and", "with", "in", "a", "an", "like", "on", "from")
-        said = self.said if self.what in ("boots", "gloves", "bracers") or not self.noun.endswith("s") else self.said.replace(self.noun, self.noun[:-1], 1)  # "two guards with horned helmets": each has one
+        said = forge.named(self.said, self.noun)
+        said = said if self.what in ("boots", "gloves", "bracers") or not self.noun.endswith("s") else said.replace(self.noun, self.noun[:-1], 1)  # "two guards with horned helmets": each has one
         return " ".join(w if n and w in small else re.sub(r"(^|-)([a-z])", lambda m: m[1] + m[2].upper(), w) for n, w in enumerate(said.split()))
 
 
@@ -86,9 +90,14 @@ def both(part):
     return (part,) if part in modelbox.BODY else (f"{part}l", f"{part}r")
 
 
-def seen(what, hidden=()):
-    """What others see of such a thing on somebody, in words: "shins and feet". hidden: pieces of modelbox.BODY that are under a robe"""
-    return " and ".join(SEEN[part] for part in THINGS[what].parts if not {*both(part)} <= {*hidden})
+def shows(want):
+    """The pieces of the armor in which others see a thing. A model says itself which it has: low shoes leave the shins as they are"""
+    return forge.parts_in(want.model, want.what) if want.model and want.what != "helmet" else THINGS[want.what].parts
+
+
+def seen(want, hidden=()):
+    """What others see of a thing on somebody, in words: "shins and feet". want: or only its name of THINGS; hidden: pieces of modelbox.BODY that are under a robe"""
+    return " and ".join(SEEN[part] for part in (THINGS[want].parts if isinstance(want, str) else shows(want)) if not {*both(part)} <= {*hidden})
 
 
 # ---- what words say of one thing --------------------------------------------------------------------------------------------------------
@@ -163,8 +172,9 @@ def palette_thing(words, rows):
 
 def thing(words, rows=()):
     """-> a Want for "clawed black gauntlets" or "an amulet like a sun", None if the words are about something else. rows: the items of the palette"""
-    low = re.sub(LEAD, "", " ".join(words.lower().replace("’", "'").split()).strip(" .!?"))
-    low = re.sub(rf"(?<=\w)( (?:{THINGS['belt'].words})) (?:(?:tied|wrapped|wound|slung) )?(?:a?round|about|at|on|over) (?:the|his|her|its|their) (?:waist|hips?|belly)$", r"\1", low)  # where else
+    text = re.sub(LEAD, "", " ".join(words.lower().replace("’", "'").split()).strip(" .!?"))
+    text = re.sub(rf"(?<=\w)( (?:{THINGS['belt'].words})) (?:(?:tied|wrapped|wound|slung) )?(?:a?round|about|at|on|over) (?:the|his|her|its|their) (?:waist|hips?|belly)$", r"\1", text)  # where else
+    low, model = forge.without(text)
     if hit := re.fullmatch(rf"(.+?) (?:on|at|around|of) (?:the|his|her|its|their|both|all)(?: the| his| her| its| their)? ({'|'.join(THINGS[what].words for what in ornaments.EXTRAS if what != 'belt')})", low):  # "claws on the gloves"
         what = next(what for what in ornaments.EXTRAS if re.fullmatch(THINGS[what].words, hit[2]))
         want, odd = says(Want(what, f"{hit[2]} with {hit[1]}", hit[2]), hit[1], True)
@@ -175,7 +185,7 @@ def thing(words, rows=()):
             if re.search(NOT_WORN, before) or after and not re.match(BEHIND, after) or re.search(ELSEWHERE, after):
                 continue
             row, rest = palette_thing(low, rows) if what != "helmet" else (None, low)
-            want = Want(what, low, hit[0], frozenset({"seal"} if re.search(r"signet|seal", hit[0]) else ()), magic=row["resref"] if row else "")
+            want = Want(what, text, hit[0], frozenset({"seal"} if re.search(r"signet|seal", hit[0]) else ()), magic=row["resref"] if row else "", model=model)
             if row:
                 want, odd = says(want, rest)
             else:
@@ -196,7 +206,8 @@ def with_more(want, words, joint, opened):
         return None
     if joint != "with" and armory.is_theirs("", bare) or re.search(rf"\b(?:beard|hair|eyes?|skin|scars?|tail|{'|'.join(sort.words for sort in THINGS.values())})\b", bare):
         return None  # "a ring with a ruby and a sword": the sword is held
-    new, odd = says(want, bare, True)
+    bare, model = forge.without(bare)
+    new, odd = says(want._replace(model=model or want.model), bare, True)
     if len(odd.split()) > 1 or odd and bare.endswith(odd) or new._replace(said="") == want._replace(said=""):
         return None  # a word before it that nobody knows is no reason to lose "a dwarven rune"
     return new._replace(said=f"{want.said} {joint if joint == 'in' else 'and' if opened else 'with'} {low}", odd=(*want.odd, *odd.split()))
@@ -263,7 +274,7 @@ def title_in(sentence):
 def whole(sentence, rows=()):
     """What the items of an outfit keep of a sentence: "outfit: silver plate; winged helmet; boots with spurs", "outfit: ; ring with a ruby". "" if it speaks of nothing that only this file knows"""
     pieces, wants = apart(sentence, rows)
-    if not any(want.own for want in wants) or any(len(want.odd) > 1 for want in wants) or len(pieces) == 1 and wants[0].what == "helmet":
+    if not any(want.own for want in wants) or any(len(want.odd) > 1 for want in wants) or len(pieces) == 1 and wants[0].what == "helmet" and not wants[0].model:
         return ""
     armor = without(pieces, {*range(len(wants))})
     if armor and (not armory.kind_in(armor.lower()) or armory.understood(armor).unused or not armory.understood(sentence).unused):
@@ -292,6 +303,8 @@ def stuffs(order, want):
 
 def alone(order, want):
     """The armory.Order of one thing of an outfit. What nobody said of it is as on the armor, for they belong together"""
+    if want.model:
+        return modeled(order, want)
     look, colors, sort = order.look, dict(order.colors), armory.sort_of(order.look.kind)
     trim = want.trim or colors["Metal 2"]
     if want.what == "helmet":
@@ -328,9 +341,19 @@ def alone(order, want):
     return order._replace(look=look._replace(signs=signs, stones=stone, extras=extras, more={want.what: want.more | ({"colored"} if want.trim else set())}), colors=colors, things=())
 
 
+def modeled(order, want):
+    """The same of a thing that has a model from Blender: its colors are those from there, and what is said of it changes them"""
+    helm, (main, trim) = want.helm, map(dyelayers.spoken, forge.main_layers(want.model))
+    color, edge = (helm.main, helm.dyes.get("Metal 2", "")) if helm else (want.color, want.trim)
+    colors = order.colors | forge.colors_in(want.model) | (helm.dyes if helm else {}) | ({main: color} if color else {}) | ({trim: edge} if edge else {})
+    odd = tuple(sorted(want.more)) if helm else ()  # horns of a helmet are made with it
+    look = forms.Look(order.look.kind, models=dict.fromkeys((want.what, *shows(want)), want.model), more={want.what: want.more} if want.more and not helm else {})
+    return order._replace(look=look, colors=colors, helm_more=(), things=(), only=(), unused=(*order.unused, *odd))
+
+
 def on_body(order):
     """The Look of the armor of an outfit: where others see one of its things, it is made as that thing is"""
-    return order.look._replace(own={part: alone(order, want).look for want in order.things for part in THINGS[want.what].parts})
+    return order.look._replace(own={part: alone(order, want).look for want in order.things for part in shows(want)})
 
 
 def own_numbers(order, all_of_it=False):
@@ -338,8 +361,9 @@ def own_numbers(order, all_of_it=False):
     all_of_it: also those that the armor has, too, for a piece that somebody shall wear with clothes of the game"""
     usual, out = armory.numbers_of(order), {}
     for want in order.things:
-        if theirs := {layer: number for layer, number in armory.numbers_of(alone(order, want)).items() if all_of_it or number != usual[layer]}:
-            out |= {name: theirs for part in THINGS[want.what].parts for name in both(part)}
+        has = forge.note_of(want.model).get("layers") if want.model else None  # what else one sees there is the cloth of the clothes
+        if theirs := {layer: number for layer, number in armory.numbers_of(alone(order, want)).items() if (all_of_it or number != usual[layer]) and (not has or layer in has)}:
+            out |= {name: theirs for part in shows(want) for name in both(part)}
     return out
 
 
@@ -376,7 +400,7 @@ def merged(old, new):
         return new
     anew = bool(new.noun and (new.more or old.said == old.what))
     return old._replace(more=new.more if anew else old.more | new.more, said=new.said if anew else old.said, noun=new.noun or old.noun,
-                        **{name: value for name in ("color", "trim", "stuff", "sign", "stone") if (value := getattr(new, name))})
+                        model=new.model if new.model or anew else old.model, **{name: value for name in ("color", "trim", "stuff", "sign", "stone") if (value := getattr(new, name))})
 
 
 def less(want, words):
@@ -456,7 +480,7 @@ MAGIC = ("PropertiesList", "Cost", "AddCost", "Charges", "Identified", "Descript
 
 def parts_of(order):
     """Those pieces of the armor in which others see its things"""
-    return tuple(dict.fromkeys(part for want in order.things for part in THINGS[want.what].parts))
+    return tuple(dict.fromkeys(part for want in order.things for part in shows(want)))
 
 
 def redyed(fields, order, before=None):
@@ -544,7 +568,7 @@ def titled(order, piece, name=""):
         return want.title
     if name:
         return armory.named(order._replace(name=name), "armor") if piece == "armor" else f"{name} Clothes"
-    seen = next((want.title for want in order.things if want.own and THINGS[want.what].parts), "")  # "Silver Plate" alone would be worn by the next who shall have "silver plate" of the game
+    seen = next((want.title for want in order.things if want.own and shows(want)), "")  # "Silver Plate" alone would be worn by the next who shall have "silver plate" of the game
     plain = armory.named(order._replace(name=""), "armor")
     return f"{plain} with {seen}" if seen else f"Own {plain}"
 
@@ -573,7 +597,7 @@ def row(work, n, name, clean, older):
             for was in older:
                 more, suits = f"{was.piece}: {clean}", {other.code: other for other in work.known if other.piece in ("armor", OVER)}
                 once_more(was, more, n if was is first else -1, True)
-                for code in sorted({other.code for other in suits.values() if was.group and other.group == was.group} | worn_with(was.code, work.tools.own)) if THINGS[what].parts else ():
+                for code in sorted({other.code for other in suits.values() if was.group and other.group == was.group} | worn_with(was.code, work.tools.own)) if THINGS[what].parts else ():  # what it shows may have become another piece with a new model
                     now, knows = want_of(armory.order_of((*was.said, more), was.piece), was.piece), code in suits and want_of(armory.order_of(suits[code].said, suits[code].piece), was.piece)
                     if knows or code in suits and now.own:  # it may have come to these clothes from elsewhere, and they don't know its words
                         its, *later = words_of(was)
