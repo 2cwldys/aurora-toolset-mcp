@@ -1495,6 +1495,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Two agents in one module, and the slower one was told "Do it once more".** A step was tried again for 8 seconds, and beside other work the quicker one came first all that time (`aurora_mcp.py`
+  `PATIENT`, `test_nextdoor.py`). A second try is cheaper than an answer that a small model has to understand.
 - **An altar could still be used after the death system was gone** (`libraries/systems/dying.py`): it was scenery before and was made usable, and nobody had written that down. What it was like stands
   in a variable on it now, and comes back. The first test was green because it only took off a priest. Test: `test_it_is_told_and_taken_off_without_a_trace`.
 - **Of two bodies in one bag only the first one was raised** (`libraries/systems/scripts/au_death.nss`): a bag remembers one search only, and while the script went through it, another function looked

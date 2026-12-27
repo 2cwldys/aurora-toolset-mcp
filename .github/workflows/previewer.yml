@@ -34,7 +34,7 @@ jobs:
           ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: python3 workflow_harness/what_changed.py github
   draws:
-    # covers: previewer toolset aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    # covers: previewer toolset docs/wiki_*.py aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
     name: Servers, page and a real picture
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'draws')

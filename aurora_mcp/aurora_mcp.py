@@ -357,6 +357,9 @@ def read_anew(drop=False):
     return f"\n({who} changed this module: {'; '.join(words)[:600]}. It is in here now, and back_to=\"undo\" takes back that, too.)"
 
 
+PATIENT = 30  # seconds in which a step is tried again while another agent is quicker each time. 8 were too few on a busy computer: with twenty changes each, one of two gave up
+
+
 def in_whole(attempt):
     """A step on a module that others of us have open, too. If they were quicker and wrote it in the middle of this step, nothing of theirs is written over: it is done again on what is there now"""
     begun, times = time.monotonic(), 0
@@ -373,7 +376,7 @@ def in_whole(attempt):
                 times += 1
                 begins = session.saves == had  # else a part of it is in the file already, and would be there twice
                 read_anew(drop=True)
-                if begins and (times < 4 or time.monotonic() - begun < 8):
+                if begins and (times < 4 or time.monotonic() - begun < PATIENT):
                     session.save_trouble = ""
                     time.sleep(random.uniform(0.01, 0.05) * times)
                     continue
