@@ -3,7 +3,7 @@ world: test_rarities.world
 call: new_area(name="Fort Elm", tileset="tkeep", rooms="a hall")
 call: furnish(area="Fort Elm", what="three chests")
 call: make_finds(what="a legendary longsword called Winterbrand, of frost, for level 12, an epic ring of silence and a rare shield")
-call: make_finds(what="the chests in the Fort Elm hand out four rare finds for level 8, one in ten, again after 30 minutes")
+call: make_finds(what="the chests in Fort Elm hand out four rare finds for level 8, one in ten, again after 30 minutes")
 call: make_finds(what="the rarity Epic is called Heroic and is pink")
 call: make_finds(what="Winterbrand is heroic")
 call: make_finds(what="which rarities are there?")
@@ -11,6 +11,7 @@ call: preview(what="Winterbrand")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, rarities make_finds, rarities scenes.TELLS, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, cd9041b0: the first one
+accepted: after update 383, 2026-12-27, ce3aa0f8: The rarer a blade the better it strikes, what each find does goes by what was asked for, and the stories were gone through one by one
 ---
 said 1
   - Made and saved: fortelm (Fort Elm), Keep, 12 x 12 tiles
@@ -28,25 +29,25 @@ said 2
   - OK, saved: room 2 of Fort Elm, middle at x 25, y 30, has more, plain: 3 chests. Spots: open floor 38 x 48 m around 25, 30.2
 said 3
   - - Winterbrand (winterbrand): sword, Legendary, level 12, worth 42,260 gold. Effect 6; Effect 16; Effect 40; Effect 44; Effect 0; Effect 83.
-  - Before it is identified: The work is so fine that the maker's mark must be missing on purpose. Breath turns to mist in front of it.
-  - Its story: Corvane Tanglewood was still an apprentice when this sword lay on the table of the guild of Copper Hythe. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Corvane went out by the back door and never made another. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it. Milk keeps fresh for a week beside it.
-  - - Someone's Chair (someones_chair): ring, Epic, level 12, worth 29,290 gold. Effect 52; Effect 52; Effect 0; Effect 52.
-  - Before it is identified: Whoever holds it for a while has the feeling that somebody has just left the room. The eye slips off it, and has to be made to go back.
-  - Its story: At the inn of Candlewick one chair was always kept free. Its guest had paid for a hundred years, and had left this ring as a pledge. When the hundred years were over, the innkeeper, Isbrand of the Mill, found the bed slept in, the breakfast eaten and the bill settled to the penny. Only the ring was still there. Perhaps as a tip. Two owners have spent a day searching for it while it lay before them.
-  - - Pilgrim's Rest (pilgrims_rest): shield, Rare, level 12, worth 19,390 gold. Effect 52; Effect 1; Effect 52.
-  - Before it is identified: Names are written all over it, so small that one takes them for scratches. However it is turned, the same side seems to be in front.
-  - Its story: It is a thousand steps up to the shrine above Rookery Hill. Fenna of the Seven Sheep went up every day for one other person who could not, and wrote the name on this shield. After nine years there was no room left on it, and nobody in the valley who still needed it. The shrine fell down long ago. People go up there all the same. Whoever tells a lie before it starts to stutter.
+  - Before it is identified: Somebody has written on it: "perhaps". And a little below that: "perhaps not". Breath turns to mist in front of it.
+  - Its story: Sunniva Ravensworth was judge in Marrowdale for thirty years and never sentenced anybody before noon. In the mornings, so it is said, the judge sat alone with this sword and asked it what to do. After the last trial Sunniva hung it on the door of the court and went fishing. The next judge had it thrown into the well. In the morning it hung on the door again. Milk keeps fresh for a week beside it.
+  - - The Last Bell (the_last_bell): ring, Epic, level 12, worth 29,289 gold. Effect 52; Effect 52; Effect 52; Effect 52.
+  - Before it is identified: Tapped with a fingernail, it rings far longer than it should. The eye slips off it, and has to be made to go back.
+  - Its story: When the great bell of Heron Weir cracked, nobody could pay for a new one, and the bronze was sold by the pound. Jutta Oakenshaw put some of it into this ring and swore that not an ounce was wasted. Since then it has rung by itself three times, each time an hour before a fire. The people of Heron Weir still ask for it back every spring. Doors that have creaked for years fall silent when it is carried through.
+  - - Emberwall (emberwall): shield, Rare, level 12, worth 19,390 gold. Effect 1; Effect 23; Effect 40; Effect 83.
+  - Before it is identified: The work is so fine that the maker's mark must be missing on purpose. It smells faintly of a fire that has just gone out.
+  - Its story: Fenna Fallowfield was still an apprentice when this shield lay on the table of the guild of Ambleton. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Fenna went out by the back door and never made anything again. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it. Snow has never been seen to lie on it.
   - They are in the palette, and nobody finds them yet. "The chests in Fort Elm hand out the finds" does it, or "Hilda sells Winterbrand", or lay one there: place(area, [{"what": "Winterbrand", "x": 10, "y": 15}]).
 said 4
-  - - Nightfang (nightfang): axe, Epic, level 8, worth 12,959 gold. Effect 6; Effect 52; Effect 52; Effect 0.
-  - Its story: The ferry at Ambleton was never held up, not by floods and not by soldiers. When old Brannoch no longer came down to the landing, this axe lay on the ...
-  - - Shroudguard (shroudguard): shield, Rare, level 8, worth 6,280 gold. Effect 1; Effect 40; Effect 40; Effect 83.
-  - Its story: Yarrowdown held out for a hundred days. Winifred Fallowfield, who had come only to sell onions, stood on the wall on every one of them with this ...
-  - - Windwake (windwake): sword, Uncommon, level 8, worth 4,010 gold. Effect 6; Effect 0.
-  - Its story: When the great bell of Kingsrest cracked, nobody could pay for a new one, and the bronze was sold by the pound. Nestor Larkspur put some of it into ...
-  - - Hazardkeep (hazardkeep): armor, Uncommon, level 8, worth 4,000 gold. Effect 40; Effect 1.
-  - Its story: Tessaly Fairweather went up the mountain behind Dunbrook to kill the dragon, and came down again with this armor and without a scratch. Asked about ...
-  - 3 of the things that players can open in Fort Elm (plc_chest1) hold one of them now and then: in 10 of 100 cases, besides what they hold anyway, and a rarer one less often. Each find comes only once, and once more after all were found. "One in ten", "every chest" and "again after 30 minutes" change that.
+  - - Hazardhusk (hazardhusk): armor, Epic, level 8, worth 12,959 gold. Effect 1; Effect 40; Effect 52; Effect 41.
+  - Its story: The flood took Cuckoo Green in one night, and brought one thing back: this armor, in the fork of a tree, at the height of a church tower. It had ...
+  - - Banebrand (banebrand): dagger, Rare, level 8, worth 8,460 gold. Effect 6; Effect 52; Effect 0; Effect 83.
+  - Its story: The ferry at Ironmarket was never late, not for floods and not for soldiers. When old Gisbert no longer came down to the landing, this dagger lay on ...
+  - - Fathomreach (fathomreach): staff, Uncommon, level 8, worth 4,469 gold. Effect 6; Effect 52.
+  - Its story: There is a song in Nine Stiles about this staff. It has six verses, and everybody knows them. Sanna Tanglewood wrote a seventh, sang it once, at a ...
+  - - The Polite Wish (the_polite_wish): shield, Uncommon, level 8, worth 4,030 gold. Effect 1; Effect 40.
+  - Its story: The well of Pilgrim's Stair gave everybody one wish and took something for it. Anselm the Tall wished for nothing and threw this shield in all the ...
+  - 3 of the things that players can open in Fort Elm (plc_chest1) hold one of them now and then: in 10 of 100 cases, besides what they hold anyway, and a rarer one less often. Whoever opens all of them finds about 0.3 of them. Each find comes only once, and once more after all were found. "One in ten", "every chest" and "again after 30 minutes" change that.
 said 5
   - The rarities of this module now:
   - - 1. Common: white, 600 in 1000 finds, by chance from level 1 on, worth up to 10 % of the dearest single find for a level
@@ -54,11 +55,11 @@ said 5
   - - 3. Rare: blue, 100 in 1000 finds, by chance from level 3 on, worth up to 45 % of the dearest single find for a level
   - - 4. Heroic: pink, 40 in 1000 finds, by chance from level 7 on, worth up to 70 % of the dearest single find for a level
   - - 5. Legendary: orange, 10 in 1000 finds, by chance from level 12 on, worth up to 100 % of the dearest single find for a level
-  - 7 finds that are there have gone along: color, line in the story and what a script reads.
+  - 2 finds that are there have gone along: color, line in the story and what a script reads.
 said 6
-  - - Winterbrand (winterbrand): sword, Heroic, level 12, worth 29,170 gold. Effect 6; Effect 16; Effect 44; Effect 0; Effect 83.
-  - Before it is identified: The work is so fine that the maker's mark must be missing on purpose. Breath turns to mist in front of it.
-  - Its story: Corvane Tanglewood was still an apprentice when this sword lay on the table of the guild of Copper Hythe. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Corvane went out by the back door and never made another. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it. Milk keeps fresh for a week beside it.
+  - - Winterbrand (winterbrand): sword, Heroic, level 12, worth 29,170 gold. Effect 6; Effect 16; Effect 40; Effect 0; Effect 83.
+  - Before it is identified: Somebody has written on it: "perhaps". And a little below that: "perhaps not". Breath turns to mist in front of it.
+  - Its story: Sunniva Ravensworth was judge in Marrowdale for thirty years and never sentenced anybody before noon. In the mornings, so it is said, the judge sat alone with this sword and asked it what to do. After the last trial Sunniva hung it on the door of the court and went fishing. The next judge had it thrown into the well. In the morning it hung on the door again. Milk keeps fresh for a week beside it.
 said 7
   - The rarities of this module:
   - - 1. Common: white, 600 in 1000 finds, by chance from level 1 on, worth up to 10 % of the dearest single find for a level
@@ -67,18 +68,34 @@ said 7
   - - 4. Heroic: pink, 40 in 1000 finds, by chance from level 7 on, worth up to 70 % of the dearest single find for a level
   - - 5. Legendary: orange, 10 in 1000 finds, by chance from level 12 on, worth up to 100 % of the dearest single find for a level
   - 7 finds are in the module:
-  - - Someone's Chair (someones_chair): ring, Heroic, level 12, worth 29,290 gold
+  - - The Last Bell (the_last_bell): ring, Heroic, level 12, worth 29,289 gold
   - - Winterbrand (winterbrand): sword, Heroic, level 12, worth 29,170 gold
-  - - Pilgrim's Rest (pilgrims_rest): shield, Rare, level 12, worth 19,390 gold
-  - - Nightfang (nightfang): axe, Heroic, level 8, worth 12,959 gold, in the chests of fortelm
-  - - Shroudguard (shroudguard): shield, Rare, level 8, worth 6,280 gold, in the chests of fortelm
-  - - Windwake (windwake): sword, Uncommon, level 8, worth 4,010 gold, in the chests of fortelm
-  - - Hazardkeep (hazardkeep): armor, Uncommon, level 8, worth 4,000 gold, in the chests of fortelm
+  - - Emberwall (emberwall): shield, Rare, level 12, worth 19,390 gold
+  - - Hazardhusk (hazardhusk): armor, Heroic, level 8, worth 12,959 gold, in the chests of fortelm
+  - - Banebrand (banebrand): dagger, Rare, level 8, worth 8,460 gold, in the chests of fortelm
+  - - Fathomreach (fathomreach): staff, Uncommon, level 8, worth 4,469 gold, in the chests of fortelm
+  - - The Polite Wish (the_polite_wish): shield, Uncommon, level 8, worth 4,030 gold, in the chests of fortelm
 said 8
   - <pink>Winterbrand</pink> (winterbrand) is there already: length 0.00 m.
 module
   au_barred.nss: as in libraries/life/scripts
   au_rare.nss: as in libraries/rarities/scripts
+  banebrand.uti: BaseItem 5, Cost 8460, DescIdentified "The ferry at Ironmarket was never late, not for floods and not for soldiers. When old Gisbert no longer came down to the landing, this dagger lay on the bench of the boat, dry, in the middle of a storm. Three ferrymen have had it since. None of them has drowned, and none of them has liked to talk about it.\n\nSnakes turn their heads when it is carried past. It was last seen near Fort Elm.\n\n<cp¤þ>Rare</c>", Description "It smells of river water, however long one airs it. A green sheen lies on it that does not come off.", LocalizedName "<cp¤þ>Banebrand</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 4, Param1 255, PropertyName 6
+    PropertiesList 2: ChanceAppear 100, CostTable 5, CostValue 4, Param1 255, PropertyName 52, Subtype 8
+    PropertiesList 3: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 2
+    PropertiesList 4: ChanceAppear 100, Param1 255, PropertyName 83
+    VarTable: AU_LEVEL 8, AU_RARE_TALE ferry, AU_RARE_THEME venom, AU_RARITY 3, AU_RARITY_NAME Rare
+  emberwall.uti: BaseItem 3, Cost 19390, DescIdentified "Fenna Fallowfield was still an apprentice when this shield lay on the table of the guild of Ambleton. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Fenna went out by the back door and never made anything again. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it.\n\nSnow has never been seen to lie on it.\n\n<cp¤þ>Rare</c>", Description "The work is so fine that the maker's mark must be missing on purpose. It smells faintly of a fire that has just gone out.", LocalizedName "<cp¤þ>Emberwall</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 5, Param1 255, PropertyName 1
+    PropertiesList 2: ChanceAppear 100, CostTable 3, CostValue 3, Param1 255, PropertyName 23, Subtype 10
+    PropertiesList 3: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 40, Subtype 9
+    PropertiesList 4: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 3
+    VarTable: AU_LEVEL 12, AU_RARE_TALE apprentice, AU_RARE_THEME ember, AU_RARITY 3, AU_RARITY_NAME Rare
+  fathomreach.uti: BaseItem 6, Cost 4469, DescIdentified "There is a song in Nine Stiles about this staff. It has six verses, and everybody knows them. Sanna Tanglewood wrote a seventh, sang it once, at a wedding, and the bridegroom left by the window. Since then the song stops after the sixth. It hums the last one at times, very softly, when it thinks that nobody is listening.\n\nTwice a day it grows a little heavier, and every fisherman can say when. It was last seen near Fort Elm.\n\n<chàh>Uncommon</c>", Description "Close to the ear it makes a sound, like a tune that one almost knows. It tastes of salt, if anybody should want to know.", LocalizedName "<chàh>Fathomreach</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 3, Param1 255, PropertyName 6
+    PropertiesList 2: ChanceAppear 100, CostTable 5, CostValue 6, Param1 255, PropertyName 52, Subtype 3
+    VarTable: AU_LEVEL 8, AU_RARE_TALE song, AU_RARE_THEME tide, AU_RARITY 2, AU_RARITY_NAME Uncommon
   fortelm.are: "Fort Elm", tileset tkeep, 12 x 12 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 0 7, turned 2
@@ -138,46 +155,31 @@ module
     placeable x3_plc_torch003: at 26.2 54.6, 0°
     placeable x3_plc_torch003: at 44.6 26.8, 270°
     placeable x3_plc_torch003: at 44.6 31.8, 270°
-  hazardkeep.uti: BaseItem 2, Cost 4000, DescIdentified "Tessaly Fairweather went up the mountain behind Dunbrook to kill the dragon, and came down again with this armor and without a scratch. Asked about the fight, Tessaly said that there had been none: the old beast was tired of counting, and glad to be rid of one piece. It asked only that it should be used and not kept. It still counts, by the way. It knows that one is out there.\n\nBread that falls down near it never lands on the butter. It was last seen near the Fort Elm.\n\n<chàh>Uncommon</c>", Description "One spot on it is darker than the rest, and no polish ever takes there. It was found by somebody who tripped over it.", LocalizedName "<chàh>Hazardkeep</c>", ModelPart1 1, StackSize 1
-    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 40
-    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 1
-    VarTable: AU_LEVEL 8, AU_RARE_TALE dragon, AU_RARE_THEME luck, AU_RARITY 2, AU_RARITY_NAME Uncommon
+  hazardhusk.uti: BaseItem 2, Cost 12959, DescIdentified "The flood took Cuckoo Green in one night, and brought one thing back: this armor, in the fork of a tree, at the height of a church tower. It had belonged to Bettrys Tarrow, who had been laughed at for building a boat. The new town stands on the hill. Once a year it is carried down to the river and shown to the water, and so far the water has looked away.\n\nBread that falls down near it never lands on the butter. It was last seen near Fort Elm.\n\n<cþ¤Ð>Heroic</c>", Description "Water runs off it at once, as if it were in a hurry. A coin dropped next to it lands on its edge.", LocalizedName "<cþ¤Ð>Hazardhusk</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 5, Param1 255, PropertyName 1
+    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40
+    PropertiesList 3: ChanceAppear 100, CostTable 5, CostValue 1, Param1 255, PropertyName 52, Subtype 13
+    PropertiesList 4: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 41, Subtype 3
+    VarTable: AU_LEVEL 8, AU_RARE_TALE river, AU_RARE_THEME luck, AU_RARITY 4, AU_RARITY_NAME Heroic
   module.ifo: Mod_Entry_Area fortelm, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 5.00, Mod_Entry_Y 75.00
     VarTable: AU_RARITY_1 "600 in 1000, Common, white, from level 1, 10 % of the magic", AU_RARITY_2 "250 in 1000, Uncommon, green, from level 1, 25 % of the magic", AU_RARITY_3 "100 in 1000, Rare, blue, from level 3, 45 % of the magic", AU_RARITY_4 "40 in 1000, Heroic, pink, from level 7, 70 % of the magic", AU_RARITY_5 "10 in 1000, Legendary, orange, from level 12, 100 % of the magic"
-  nightfang.uti: Cost 12959, DescIdentified "The ferry at Ambleton was never held up, not by floods and not by soldiers. When old Brannoch no longer came down to the landing, this axe lay on the bench of the boat, dry, in the middle of a storm. Three ferrymen have carried it since. None of them has drowned, and none of them has liked to talk about it.\n\nDoors that have creaked for years stop it when it is carried through. It was last seen near the Fort Elm.\n\n<cþ¤Ð>Heroic</c>", Description "It smells of river water, and there is fine sand in every seam and corner. The eye slips off it, and has to be made to go back.", LocalizedName "<cþ¤Ð>Nightfang</c>", ModelPart1 1, StackSize 1
-    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 4, Param1 255, PropertyName 6
-    PropertiesList 2: ChanceAppear 100, CostTable 5, CostValue 8, Param1 255, PropertyName 52, Subtype 8
-    PropertiesList 3: ChanceAppear 100, CostTable 5, CostValue 3, Param1 255, PropertyName 52, Subtype 9
-    PropertiesList 4: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 1
-    VarTable: AU_LEVEL 8, AU_RARE_TALE ferry, AU_RARE_THEME silence, AU_RARITY 4, AU_RARITY_NAME Heroic
-  pilgrims_rest.uti: BaseItem 3, Cost 19390, DescIdentified "It is a thousand steps up to the shrine above Rookery Hill. Fenna of the Seven Sheep went up every day for one other person who could not, and wrote the name on this shield. After nine years there was no room left on it, and nobody in the valley who still needed it. The shrine fell down long ago. People go up there all the same.\n\nWhoever tells a lie before it starts to stutter.\n\n<cp¤þ>Rare</c>", Description "Names are written all over it, so small that one takes them for scratches. However it is turned, the same side seems to be in front.", LocalizedName "<cp¤þ>Pilgrim's Rest</c>", ModelPart1 1, StackSize 1, Tag PILGRIM_S_REST
-    PropertiesList 1: ChanceAppear 100, CostTable 5, CostValue 10, Param1 255, PropertyName 52, Subtype 17
-    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 6, Param1 255, PropertyName 1
-    PropertiesList 3: ChanceAppear 100, CostTable 5, CostValue 4, Param1 255, PropertyName 52, Subtype 6
-    VarTable: AU_LEVEL 12, AU_RARE_TALE pilgrim, AU_RARE_THEME eye, AU_RARITY 3, AU_RARITY_NAME Rare
-  shroudguard.uti: BaseItem 3, Cost 6280, DescIdentified "Yarrowdown held out for a hundred days. Winifred Fallowfield, who had come only to sell onions, stood on the wall on every one of them with this shield, and cut a notch at each sunset. When the gates were opened at last, Winifred asked what the onions would bring now. There is a street in Yarrowdown with that name, and a feast on which everybody eats soup.\n\nCandles burn low beside it, and never go out. It was last seen near the Fort Elm.\n\n<cp¤þ>Rare</c>", Description "A row of small notches runs along its edge. There are a hundred of them. It throws two shadows.", LocalizedName "<cp¤þ>Shroudguard</c>", ModelPart1 1, StackSize 1
-    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 1
-    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 40, Subtype 4
-    PropertiesList 3: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40, Subtype 8
-    PropertiesList 4: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 6
-    VarTable: AU_LEVEL 8, AU_RARE_TALE siege, AU_RARE_THEME grave, AU_RARITY 3, AU_RARITY_NAME Rare
-  someones_chair.uti: BaseItem 13, Cost 29290, DescIdentified "At the inn of Candlewick one chair was always kept free. Its guest had paid for a hundred years, and had left this ring as a pledge. When the hundred years were over, the innkeeper, Isbrand of the Mill, found the bed slept in, the breakfast eaten and the bill settled to the penny. Only the ring was still there. Perhaps as a tip.\n\nTwo owners have spent a day searching for it while it lay before them.\n\n<cþ¤Ð>Heroic</c>", Description "Whoever holds it for a while has the feeling that somebody has just left the room. The eye slips off it, and has to be made to go back.", LocalizedName "<cþ¤Ð>Someone's Chair</c>", ModelPart1 1, StackSize 1, Tag SOMEONE_S_CHAIR
+  the_last_bell.uti: BaseItem 13, Cost 29289, DescIdentified "When the great bell of Heron Weir cracked, nobody could pay for a new one, and the bronze was sold by the pound. Jutta Oakenshaw put some of it into this ring and swore that not an ounce was wasted. Since then it has rung by itself three times, each time an hour before a fire. The people of Heron Weir still ask for it back every spring.\n\nDoors that have creaked for years fall silent when it is carried through.\n\n<cþ¤Ð>Heroic</c>", Description "Tapped with a fingernail, it rings far longer than it should. The eye slips off it, and has to be made to go back.", LocalizedName "<cþ¤Ð>The Last Bell</c>", ModelPart1 1, StackSize 1
     PropertiesList 1: ChanceAppear 100, CostTable 5, CostValue 15, Param1 255, PropertyName 52, Subtype 8
-    PropertiesList 2: ChanceAppear 100, CostTable 5, CostValue 14, Param1 255, PropertyName 52, Subtype 5
-    PropertiesList 3: ChanceAppear 100, CostTable 1, CostValue 4, Param1 255, Subtype 1
-    PropertiesList 4: ChanceAppear 100, CostTable 5, CostValue 5, Param1 255, PropertyName 52, Subtype 9
-    VarTable: AU_LEVEL 12, AU_RARE_TALE ghost, AU_RARE_THEME silence, AU_RARITY 4, AU_RARITY_NAME Heroic
-  windwake.uti: BaseItem 1, Cost 4010, DescIdentified "When the great bell of Kingsrest cracked, nobody could pay for a new one, and the bronze was sold by the pound. Nestor Larkspur put some of it into this sword and swore that not an ounce was wasted. Since then it has rung by itself three times, each time an hour before a fire. The people of Kingsrest still ask for it back every spring.\n\nDust has never been found on it. It was last seen near the Fort Elm.\n\n<chàh>Uncommon</c>", Description "Tapped with a fingernail, it rings far longer than it should. It is never quite at rest when it is laid down.", LocalizedName "<chàh>Windwake</c>", ModelPart1 1, StackSize 1
-    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, PropertyName 6
-    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, Subtype 1
-    VarTable: AU_LEVEL 8, AU_RARE_TALE bell, AU_RARE_THEME wind, AU_RARITY 2, AU_RARITY_NAME Uncommon
-  winterbrand.uti: BaseItem 1, Cost 29170, DescIdentified "Corvane Tanglewood was still an apprentice when this sword lay on the table of the guild of Copper Hythe. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Corvane went out by the back door and never made another. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it.\n\nMilk keeps fresh for a week beside it.\n\n<cþ¤Ð>Heroic</c>", Description "The work is so fine that the maker's mark must be missing on purpose. Breath turns to mist in front of it.", LocalizedName "<cþ¤Ð>Winterbrand</c>", ModelPart1 1, StackSize 1
-    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 5, Param1 255, PropertyName 6
-    PropertiesList 2: ChanceAppear 100, CostTable 2, CostValue 9, Param1 255, PropertyName 16, Subtype 7
-    PropertiesList 3: ChanceAppear 100, CostTable 4, CostValue 1, Param1 255, PropertyName 44
-    PropertiesList 4: ChanceAppear 100, CostTable 1, CostValue 2, Param1 255, Subtype 2
+    PropertiesList 2: ChanceAppear 100, CostTable 5, CostValue 15, Param1 255, PropertyName 52, Subtype 2
+    PropertiesList 3: ChanceAppear 100, CostTable 5, CostValue 12, Param1 255, PropertyName 52, Subtype 9
+    PropertiesList 4: ChanceAppear 100, CostTable 5, CostValue 12, Param1 255, PropertyName 52, Subtype 5
+    VarTable: AU_LEVEL 12, AU_RARE_SAID of, AU_RARE_TALE bell, AU_RARE_THEME silence, AU_RARITY 4, AU_RARITY_NAME Heroic
+  the_polite_wish.uti: BaseItem 3, Cost 4030, DescIdentified "The well of Pilgrim's Stair gave everybody one wish and took something for it. Anselm the Tall wished for nothing and threw this shield in all the same, out of politeness. In the morning it lay on the rim. Anselm threw it in again, and so it went on for a month, until one of the two gave in. The well has granted nothing since then. It is thought to be waiting.\n\nWhoever breaks their word finds it gone in the morning, and seldom dares to look for it. It was last seen near Fort Elm.\n\n<chàh>Uncommon</c>", Description "It is always damp, however long it lies in the sun. There was a sentence on it once, and only its last words can still be read: \"and so will we\".", LocalizedName "<chàh>The Polite Wish</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 3, Param1 255, PropertyName 1
+    PropertiesList 2: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40, Subtype 8
+    VarTable: AU_LEVEL 8, AU_RARE_TALE well, AU_RARE_THEME oath, AU_RARITY 2, AU_RARITY_NAME Uncommon
+  winterbrand.uti: BaseItem 1, Cost 29170, DescIdentified "Sunniva Ravensworth was judge in Marrowdale for thirty years and never sentenced anybody before noon. In the mornings, so it is said, the judge sat alone with this sword and asked it what to do. After the last trial Sunniva hung it on the door of the court and went fishing. The next judge had it thrown into the well. In the morning it hung on the door again.\n\nMilk keeps fresh for a week beside it.\n\n<cþ¤Ð>Heroic</c>", Description "Somebody has written on it: \"perhaps\". And a little below that: \"perhaps not\". Breath turns to mist in front of it.", LocalizedName "<cþ¤Ð>Winterbrand</c>", ModelPart1 1, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 1, CostValue 6, Param1 255, PropertyName 6
+    PropertiesList 2: ChanceAppear 100, CostTable 2, CostValue 7, Param1 255, PropertyName 16, Subtype 7
+    PropertiesList 3: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, PropertyName 40, Subtype 3
+    PropertiesList 4: ChanceAppear 100, CostTable 1, CostValue 1, Param1 255, Subtype 2
     PropertiesList 5: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 1
-    VarTable: AU_LEVEL 12, AU_RARE_TALE apprentice, AU_RARE_THEME frost, AU_RARITY 4, AU_RARITY_NAME Heroic
+    VarTable: AU_LEVEL 12, AU_RARE_SAID of, AU_RARE_TALE judge, AU_RARE_THEME frost, AU_RARITY 4, AU_RARITY_NAME Heroic
 page
   Winterbrand: 1 other thing
-    told of <#fea4d0>Winterbrand</>: Rarity: Heroic, for level 12, worth 29,170 gold; Before it is identified: The work is so fine that the maker's mark must be missing on purpose. Breath turns to mist in front of it.; Its story: Corvane Tanglewood was still an apprentice when this sword lay on the table of the guild of Copper Hythe. The masters looked at it for a whole evening, found no fault, and refused it for that very reason. Corvane went out by the back door and never made another. The guild has been offering a reward for it for forty years, and will not say what it wants to do with it. Milk keeps fresh for a week beside it.
+    told of <#fea4d0>Winterbrand</>: Rarity: Heroic, for level 12, worth 29,170 gold; Before it is identified: Somebody has written on it: "perhaps". And a little below that: "perhaps not". Breath turns to mist in front of it.; Its story: Sunniva Ravensworth was judge in Marrowdale for thirty years and never sentenced anybody before noon. In the mornings, so it is said, the judge sat alone with this sword and asked it what to do. After the last trial Sunniva hung it on the door of the court and went fishing. The next judge had it thrown into the well. In the morning it hung on the door again. Milk keeps fresh for a week beside it.

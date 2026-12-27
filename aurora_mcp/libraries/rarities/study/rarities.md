@@ -22,15 +22,23 @@ By hand each of them is an item with five or six properties, a price to be check
 | "a mythic bow for a ranger" | The best rarity there is, whatever it is called with you |
 | "the chests in the Old Crypt hand out three rare finds" | They are made, and lie in one of the chests now and then |
 | "every chest in the Old Crypt holds one of them, again after 30 minutes" | The same ones, much more often |
+| "put a legendary ring for level 9 in a chest in the Old Crypt" | That chest holds it for certain |
+| "the chests in the Old Crypt and the Deep Mine hand out two epic rings" | Both areas share them, and each is found once |
 | "Hilda sells an epic ring" | It lies in her shop |
-| "Winterbrand is epic" | It keeps its name and its story, and becomes weaker or stronger |
+| "Winterbrand is epic", "make Winterbrand stronger" | It keeps its name and its story, and becomes weaker or stronger |
+| "give Winterbrand another story" | Everything but the story stays |
+| "ten rare finds for level 8, no weapons" | Armor, shields, and what is worn |
 | "tag all items of the module for level 8" | Your own items get a rarity by what they are worth |
 | "which rarities are there?" | A list of the rarities and of all finds |
 
 <details>
 <summary><b>What can its magic be about?</b></summary>
 
-Fire, frost, storm, poison, light, death, blood, stone, wind, silence, charm, mind, nature, strength, luck, the sea, sight, or an oath. *"Against undead"*, *"for a wizard"* and *"for a thief"* are understood, too. Say two of them, and it has something of both. Say none, and each find gets another one.
+Fire, frost, storm, poison, light, death, blood, stone, wind, silence, charm, mind, nature, strength, luck, the sea, sight, or an oath. *"For a wizard"* and *"for a thief"* are understood, too. Say two of them, and it has something of both. Say none, and each find gets another one.
+
+*"Of fire"* burns whoever is hit. *"Against fire"* protects whoever wears it. *"+4 int"* or *"+5 hide"* is done as you say it.
+
+A strong effect needs a high level or rarity: arrows that burn by themselves begin with a legendary bow for level 13 or so. If yours had no room for it, the answer says so.
 
 </details>
 
@@ -40,11 +48,11 @@ Before somebody has identified it, a player reads what can be seen. Afterwards i
 
 > **Before:** *It is far too light for its size, and always a little colder than the air. A thin rime covers it each morning, also in summer.*
 >
-> **After:** *On a clear night something fell into the duck pond of Oldbridge and boiled it dry. Veit Fairweather bought what lay there for a cow, worked at it for seven years with borrowed tools, and got this sword out of it. It has no rust and no scratch. On the shortest night of the year, people say, it is hard to hold: it wants up.*
+> **After:** *On a clear night something fell into the duck pond of Oldbridge and boiled it dry. Veit Fairweather gave a cow for what lay there, worked at it for seven years with borrowed tools, and got this sword out of it. It has no rust and no scratch. On the shortest night of the year, people say, it is hard to hold: it wants to go back up.*
 >
 > **Rare**
 
-No two finds of a module share a name, a person or a place. The stories were written for this program, and come from no book and no other game.
+No two finds share a name. There are 28 stories, and those that your module has had already come last, as do their people and places. They were written for this program, and come from no book and no other game.
 
 **Your own words are better?** Say them in the same sentence: *called "The Third Door"*, *story: "It was found twice, and nobody lost it."*, *before it is identified: "It hums."*
 
@@ -56,6 +64,7 @@ No two finds of a module share a name, a person or a place. The stories were wri
 </picture>
 
 - **What the chest holds anyway is still there.** The find comes on top.
+- **It is chance.** With three chests and a find in one of four cases, a party that opens all three often finds nothing. The answer says how many it makes on average.
 - **Each find comes once.** Where chests fill again, all of them come once more after the last one was found.
 - **The best hiding places do it,** ten at most. A crypt has forty coffins, and not each of them needs a treasure.
 
@@ -74,15 +83,16 @@ Without a word there are five. They say how often one is drawn, and how much of 
 All of it can be as your server wants it:
 
 - *"The rarities are Worn, Fine, Storied and Mythic."*
-- *"The rarity Legendary is purple, one in 200, from level 15."*
+- *"The rarity Legendary is gold, one in 200, from level 15."*
 - *"Add a rarity Mythic: red, one in 500."*
 - *"The rarity Epic is called Heroic."*
+- *"The rarities are normal again."*
 
 Every find that is there already goes along: its color, the last line of its story, and the lists of the chests.
 
 ## Is that too strong?
 
-No. The game has a price for all magic, and for each level a table that says how much a single thing should be worth. The magic of a find is raised step by step until one more step would be too much for its share of that. A legendary ring for level 3 is a good ring for level 3.
+No. The game has a price for all magic, and for each level a table that says how much a single thing should be worth. A rarer blade strikes better, and then its other magic is raised step by step until one more step would be too much for its share of that price. A legendary ring for level 3 is a good ring for level 3.
 
 *"A +3 longsword, rare, for level 4"* is your word, and it is done. The answer says that it is worth more than usual.
 
@@ -107,6 +117,7 @@ No. The game has a price for all magic, and for each level a table that says how
 |---|---|---|
 | "A find can't be ..." | Potions, scrolls, arrows and torches get no magic here | A weapon, armor, a shield, or something to wear |
 | The chests are empty of finds | It is chance: one chest in four | *"Every chest in the Old Crypt holds one"*, to try it |
+| It is of poison, and poisons nobody | That has no room at its level and rarity, and the answer said so | A higher level, or a rarer one |
 | "Say in which area these chests stand" | There are several areas | Name it in the sentence |
 | A player has one that you changed | What lies in a bag stays as it was | Nothing. The next one is new |
 | A restart, and all of them are back | A server forgets what was found when it is closed | That is meant. Saved games keep it |
@@ -137,6 +148,7 @@ make_finds(what="an epic dagger called \"The Third Door\", for level 9. before i
 
 ```python
 make_finds(what="Winterbrand is epic")
+make_finds(what="rename Winterbrand to Summerbrand")
 make_finds(what="which rarities are there?")
 make_finds(what="no more rare finds in the chests of the Old Crypt")
 ```

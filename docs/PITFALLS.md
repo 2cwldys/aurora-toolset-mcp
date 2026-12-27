@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the
+  same, for another tool had put its fields in another order. Whoever asks whether something changed writes the old one in the same way first. Test: `test_only_finds_that_are_others_now_are_counted`.
 - **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
   haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
   `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
@@ -737,6 +739,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"An epic ring and a legendary spoon" made the ring legendary** (`libraries/rarities/rareasked.py`): what nobody could read was still searched for a rarity, a number and a theme, and that went to
+  the thing before it. A piece that is a thing of its own, known or not, says nothing about another one, and its name doesn't either. In the same way "without fire" burned, "5000 gold" was a number of
+  things and "a chance of 10 %" made items of luck: what denies, costs or gives odds is taken out before the rest is read. Tests: `test_a_price_a_number_and_a_name`, `test_what_it_shall_not_be`,
+  `test_where_finds_shall_lie`.
+- **"A rare longsword" changed the item that is called Longsword, and "a ring to go with Winterbrand" changed Winterbrand** (`libraries/rarities/rareasked.py`): any name of the module in a sentence
+  was taken for what it is about. Only what a piece begins with counts now, and a name that is also a kind of thing needs an "is" or "make" beside it. Test:
+  `test_what_is_there_changes_only_when_the_sentence_is_about_it`.
 - **"Hilda sells The Star in the Pond" gave her a throwing star** (`libraries/shops/goods.py`): "The" was taken for an article, so no item was called "Star in the Pond", and "in the Pond" was heard as
   a place. Things are found with and without the article of their name now. Test: `test_what_words_mean`.
 - **A story said twice that its thing is cold, and once that it is warm** (`libraries/rarities/legends.py`): two sentences that are each fine came together by chance, a sewn cloak was stamped by a
@@ -1489,6 +1498,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A shield "against fire" burned whoever was hit** (`libraries/rarities/gifts.py`): "against" was one more word for the same theme. It has magic of its own now, that protects. And a spell more a
+  day, which only one class can use, stood on things for everybody: only who names the class gets it. Tests: `test_against_something_protects_from_it`,
+  `test_a_spell_more_is_only_for_the_class_that_somebody_named`.
+- **A common sword struck better than a legendary one** (`libraries/rarities/gifts.py`): both had their share of the same price, and the common one put all of it into its edge, while the legendary one
+  had five things to pay. What a player looks at first goes by the rarity alone now, and the rest of the price pays the rest. But a blade "of fire" that could pay only one of both burns. Tests:
+  `test_the_rarer_the_better_the_blade`, `test_what_somebody_asked_for_comes_before_a_better_blade`.
 - **A chest with a treasure of its own never held a find, and a find that somebody had deleted took a turn for nothing** (`libraries/rarities/scripts/au_rare.nss`): the script stopped at any item with
   a rarity, and drew blueprints that no longer existed. It remembers its own last find now, and draws again if nothing was made. In an area that was taken over into another module nothing came at all,
   for how often each rarity comes stood in the old one: the usual numbers count there. And an area that fills again gave its finds free for all others. Tests:

@@ -28,8 +28,8 @@ from module_check import in_front, load_gff, packed, taken_out, variables_of, wi
 SCRIPTS = Path(__file__).with_name("scripts")
 SCRIPT = "au_rare"
 NEXT = {"OnOpen": "AU_NEXT_RARE", "OnDeath": "AU_NEXT_RARE_DEATH"}
-RARITY, CALLED, TALE, THEME = "AU_RARITY", "AU_RARITY_NAME", "AU_RARE_TALE", "AU_RARE_THEME"  # of a find: its number, that in words, which story it tells and what its magic is about
-LIST, CHANCE, AGAIN = "AU_RARE_", "AU_RARE", "AU_RARE_AGAIN"  # of an area, and of a container
+RARITY, CALLED, TALE, THEME, SAID = "AU_RARITY", "AU_RARITY_NAME", "AU_RARE_TALE", "AU_RARE_THEME", "AU_RARE_SAID"  # of a find: its number, that in words, which story it tells, what its magic is about, and what of it somebody said: "of" that its magic is about this, and to the letter "+3 0:3:4"
+LIST, CHANCE, AGAIN, OWN = "AU_RARE_", "AU_RARE", "AU_RARE_AGAIN", "AU_RARE_OWN"  # of an area, and of a container. One with lists of its own holds all that stands there
 USUAL_CHANCE = 25
 ROOM = 10  # so many places of an area at most hand them out, the best hiding places: a crypt may have forty coffins
 GLOWS = 45  # share of the magic from which on something plays around a blade
@@ -67,6 +67,9 @@ class Want(NamedTuple):
     seen: str = ""
     told: str = ""
     level: int = 0
+    exact: tuple = ()  # ((effect, about, how much)): "+4 int"
+    anew: tuple = ()   # "story", "name": another one for what is there already
+    step: int = 0      # "stronger": so many rarities up
 
 
 class Find(NamedTuple):
@@ -79,6 +82,20 @@ class Find(NamedTuple):
     most: int
     can: tuple  # what it can do, as the toolset lists it
     what: str = ""  # "sword"
+    less: tuple = ()    # (a theme that somebody named, what it would be known for): that isn't on it
+    cannot: tuple = ()  # and what they said to the letter, which such a thing can't have
+    plus: int = 0       # what it has instead of the "+25" that somebody said
+
+
+class Put(NamedTuple):
+    """Finds that containers hand out"""
+    many: int      # so many containers
+    names: str
+    chance: int    # in so many of 100 cases
+    again: int     # seconds, 0: never
+    own: bool      # they hold these finds for certain, and no others
+    waiting: int   # so many wait there now
+    instead: str = ""  # "barrel": nothing that is called so can be opened, so it is something else
 
 
 def kind_of(label, lies=""):
@@ -97,8 +114,11 @@ class Bench:
         self.yard, self.book = yardstick.Yard(self.haks), reckoning.Book(self.haks)
         self.forge, self.wares, self.own = gifts.Forge(self.book), goods.of_the_game(self.haks), tuple(goods.of_the_module(files))
         self.codes = {name[:-4] for name in files} | {ware.code for ware in self.wares}
-        self.teller = legends.Teller(draw, [ware.name for ware in (*self.wares, *self.own)], [str(tale) for fields in self.ours().values() if (tale := variables_of(fields).get(TALE))])
-        self.bases = set()  # what this wish has had already
+        self.teller = legends.Teller(draw, [ware.name for ware in (*self.wares, *self.own)], [str(tale) for fields in self.ours().values() if (tale := variables_of(fields).get(TALE))],
+                                    before=[self.said(fields.get("DescIdentified")) for fields in self.ours().values()])
+        self.bases, self.groups = set(), collections.Counter()  # what this wish has had already
+        self.never = ()  # what it shall not be, or be about: [Theme or goods.Good]
+        self.dark = False  # "no light"
 
     def ours(self):
         """{code: the fields} of the finds that the module has"""
@@ -115,10 +135,17 @@ class Bench:
                 those = [ware for ware in every if ware.kind == those[0].kind and (those[0].kind != 16 or ware.lies == those[0].lies)]
             if not those:
                 raise ValueError(f"A find can't be {good.said!r}: magic like this is for weapons, armor, shields and what is worn. Nothing was made.")
-            some = those
+            word = kind_of(naming.singular(good.title)).word
+            some = [ware for ware in those if self.word(ware) == word] or those  # the folder "Armor" has shields and helmets, too, and among the bows are crossbows
         else:
-            groups = [group for said in GROUPS if (group := [ware for ware in every if re.search(said, ware.lies + " >")])]
-            some = min(groups, key=lambda group: (len({ware.kind for ware in group} & self.bases), self.draw.random())) if groups else every
+            no = [thing for thing in self.never if isinstance(thing, goods.Good)]
+            unwanted = {ware.kind for thing in no for ware in goods.those_of(thing, every)} | {ware.kind for ware in every if any(thing.title == "weapons" for thing in no) and self.forge.kind(ware.kind) != gifts.WORN}  # a wizard's staff has a folder of its own
+            every = [ware for ware in every if ware.kind not in unwanted] or every
+            groups = {said: group for said in GROUPS if (group := [ware for ware in every if re.search(said, ware.lies + " >")])}
+            if groups:
+                turn = min(groups, key=lambda said: (self.groups[said], self.draw.random()))
+                self.groups[turn] += 1
+            some = groups[turn] if groups else every
         if not some:
             raise ValueError("The palette has no weapon, no armor and nothing to wear, so there is no look to go by. Nothing was made.")
         kinds = {ware.kind for ware in some}
@@ -127,6 +154,34 @@ class Bench:
         some = [ware for ware in some if ware.kind == kind]
         dear = [ware for ware in some if ware.magic and ware.price <= 2 * self.yard.dearest(level)]  # what is magic already looks like it, and no beginner finds the armor of an archlich
         return self.draw.choice(dear or some)
+
+    def word(self, ware):
+        return kind_of(str(self.book.row("baseitems", ware.kind).get("label") or "")).word
+
+    def kind(self, fields):
+        """What its story calls an item that is there. Of armor only its breast says whether it was forged or sewn"""
+        base = int(fields.get("BaseItem", -1))
+        guards = str(self.book.row("parts_chest", int(fields.get("ArmorPart_Torso", 0))).get("ACBONUS") or "") if "ArmorPart_Torso" in fields else ""
+        return kind_of(str(self.book.row("baseitems", base).get("label") or ""), "" if not re.match(r"\d", guards) else "Clothing" if float(guards) < 1 else "Light" if float(guards) < 4 else "")
+
+    def about(self, want):
+        """What its magic is about: what somebody said, or something that this wish has not had yet"""
+        shunned = {thing.key for thing in self.never if isinstance(thing, gifts.Theme)}
+        return want.themes or (self.teller.one_of([theme for theme in gifts.THEMES if theme.key not in shunned] or gifts.THEMES),)
+
+    def enchanted(self, fields, want, themes, tier, level, named):
+        """Gives it the magic of these themes. named: somebody said what it is about -> what was wanted of it and can't be, for Find"""
+        its, theme = self.tiers[tier], gifts.both(themes)
+        if self.dark:
+            theme = theme._replace(gifts=tuple(gift for gift in theme.gifts if gift.effect != 44), glow=None)
+        cannot = self.forge.give(fields, theme, self.yard.dearest(level), its, self.draw, want.plus, want.exact, named)
+        less = [(theme, "; ".join(itemeffects.Effects(fields | {"PropertiesList": gff.List([entry])}, self.book).told()) if entry else "") for theme, entry in self.forge.without(fields, themes if named else ())]
+        if its.share >= GLOWS:
+            self.forge.glows(fields, theme)
+        reckoning.priced(fields, self.book)
+        with_variables(fields, {THEME: keys_of(themes), SAID: " ".join([*(["of"] if named else []), *([f"+{want.plus}"] if want.plus else []), *(":".join(map(str, one)) for one in want.exact)]) or None})
+        highest = max((int(one["CostValue"]) for one in fields["PropertiesList"] if int(one["PropertyName"]) in (6, 56, 1)), default=0) if want.plus else 0
+        return {"less": tuple(less), "cannot": tuple(cannot), "plus": highest if highest != want.plus else 0}
 
     def by_chance(self, many, level):
         """The rarities of so many finds: more of the plainer ones, and some of the better ones as soon as there are enough. Who asks for a single one wants it to be something"""
@@ -142,28 +197,23 @@ class Bench:
     # ---- one find ----------------------------------------------------------------------------------
     def make(self, want, tier, level, lies=""):
         """-> Find"""
-        its, ware = self.tiers[tier], self.base(want.good, level)
+        ware = self.base(want.good, level)
         data = self.yard.get(f"{ware.code}.uti")
         fields = copy.deepcopy(load_gff(data)[0])
-        themes = want.themes or (self.teller.one_of(gifts.THEMES),)
-        theme = gifts.both(themes)
+        themes = self.about(want)
         for name in ("VarTable", "PropertiesList", "xPropertiesList"):
             fields.pop(name, None)
         fields |= {"PropertiesList": gff.List(), "AddCost": Dword(0), "Charges": Byte(0), "StackSize": Word(1), "Plot": Byte(0), "Cursed": Byte(0), "Stolen": Byte(0), "Identified": Byte(0), "Comment": gff.CExoString("")}
-        most = self.yard.dearest(level) * its.share // 100
-        self.forge.give(fields, theme, most, its.many, self.draw, want.plus)
-        if its.share >= GLOWS:
-            self.forge.glows(fields, theme)
-        reckoning.priced(fields, self.book)
+        more = self.enchanted(fields, want, themes, tier, level, bool(want.themes))
         kind = kind_of(str(self.book.row("baseitems", ware.kind).get("label") or ""), ware.lies)
-        story = self.teller.tell(kind.word, kind.many, kind.makes, kind.end, theme.key, want.name, lies)
+        story = self.teller.tell(kind.word, kind.many, kind.makes, kind.end, themes[0].key, want.name, lies)
         code = meant.file_name(story.name, self.codes)
         self.codes.add(code)
         fields |= {"TemplateResRef": ResRef(code), "Tag": gff.CExoString(re.sub(r"\W+", "_", story.name).strip("_").upper()[:TAG]), "Description": text(want.seen or story.seen), "DescIdentified": text(want.told or story.told)}
-        with_variables(fields, {yardstick.OURS: level, TALE: story.tale, THEME: keys_of(themes)})
+        with_variables(fields, {yardstick.OURS: level, TALE: story.tale})
         self.mark(fields, tier, story.name)
         self.files[f"{code}.uti"] = packed(fields, b"UTI ")
-        return self.found(code, fields)
+        return self.found(code, fields)._replace(**more)
 
     def mark(self, fields, tier, name=""):
         """Writes on a blueprint how rare it is: the color of its name, a line at the end of its story, and what a script can read"""
@@ -186,28 +236,30 @@ class Bench:
         tier = min(int(variables_of(fields).get(RARITY, 1)), len(self.tiers)) - 1
         level = int(variables_of(fields).get(yardstick.OURS) or self.yard.level_of(int(fields.get("Cost", 0))))
         return Find(code, colortext.title(fields.get("LocalizedName")), self.tiers[tier], level, fields, int(fields.get("Cost", 0)) + int(fields.get("AddCost", 0)), self.yard.dearest(level) * self.tiers[tier].share // 100,
-                    tuple(itemeffects.Effects(fields, self.book).told()), kind_of(str(self.book.row("baseitems", int(fields.get("BaseItem", -1))).get("label") or "thing")).word)
+                    tuple(itemeffects.Effects(fields, self.book).told()), self.kind(fields).word)
 
     def retold(self, code, want, tier=None, level=0):
         """An item that is there gets a rarity, another name or story, and magic if it has none -> Find"""
         fields = load_gff(self.files[f"{code}.uti"])[0]
         had = variables_of(fields)
-        tier = tier if tier is not None else int(had.get(RARITY, 1)) - 1
-        level = level or int(had.get(yardstick.OURS) or 0) or self.yard.level_of(int(fields.get("Cost", 0)))
-        its, base = self.tiers[tier], int(fields.get("BaseItem", -1))
-        themes = want.themes or tuple(theme for theme in gifts.THEMES if theme.key in str(had.get(THEME) or "").split()) or (self.teller.one_of(gifts.THEMES),)
+        tier = max(0, min(len(self.tiers) - 1, (tier if tier is not None else int(had.get(RARITY, 1)) - 1) + want.step))
+        level = want.level or level or int(had.get(yardstick.OURS) or 0) or self.yard.level_of(int(fields.get("Cost", 0)))
+        base, more, was = int(fields.get("BaseItem", -1)), {}, str(had.get(SAID) or "").split()
+        themes = want.themes or gifts.of_marks(str(had.get(THEME) or "")) or self.about(want)
         stronger = RARITY in had and (tier + 1 != int(had[RARITY]) or level != int(had.get(yardstick.OURS) or 0))  # its magic is ours, so it goes along
-        if self.forge.kind(base) and (stronger or not fields.get("PropertiesList") or want.themes or want.plus):
-            theme = gifts.both(themes)
-            fields["PropertiesList"] = gff.List()
-            self.forge.give(fields, theme, self.yard.dearest(level) * its.share // 100, its.many, self.draw, want.plus)
-            if its.share >= GLOWS:
-                self.forge.glows(fields, theme)
-            reckoning.priced(fields, self.book)
-            with_variables(fields, {THEME: keys_of(themes)})
+        if self.forge.kind(base) and (stronger or not fields.get("PropertiesList") or want.themes or want.plus or want.exact):
+            exact = {one[:2]: one for one in (*(tuple(map(int, word.split(":"))) for word in was if ":" in word), *want.exact)}  # "+3" holds, also when it becomes epic later
+            more = self.enchanted(fields, want._replace(plus=want.plus or next((int(word) for word in was if word.startswith("+")), 0), exact=tuple(exact.values())), themes, tier, level, bool(want.themes) or "of" in was)
         name = want.name or colortext.title(fields.get("LocalizedName"))
+        if want.anew:
+            kind = self.kind(fields)
+            story = self.teller.tell(kind.word, kind.many, kind.makes, kind.end, themes[0].key, want.name)
+            name = story.name if "name" in want.anew else name
+            if "story" in want.anew:
+                fields |= {"Description": text(want.seen or story.seen), "DescIdentified": text(want.told or story.told)}
+                with_variables(fields, {TALE: story.tale})
         if want.seen or not self.said(fields.get("Description")) or want.told or not self.said(fields.get("DescIdentified")):
-            kind = kind_of(str(self.book.row("baseitems", base).get("label") or ""))
+            kind = self.kind(fields)
             story = self.teller.tell(kind.word, kind.many, kind.makes, kind.end, themes[0].key, name)
             fields["Description"] = text(want.seen or self.said(fields.get("Description")) or story.seen)
             told = self.said(fields.get("DescIdentified"))
@@ -217,48 +269,70 @@ class Bench:
         with_variables(fields, {yardstick.OURS: level})
         self.mark(fields, tier, name)
         self.files[f"{code}.uti"] = packed(fields, b"UTI ")
-        return self.found(code, fields)
+        return self.found(code, fields)._replace(**more)
 
     # ---- where players find them ---------------------------------------------------------------------
-    def into_chests(self, area, codes, chance=None, again=None, said=""):
-        """The containers of an area hand out these finds now and then, besides what they hold already. said: what the user calls them -> (how many do, what they are called, how many of 100 times)"""
+    def into_chests(self, area, codes, chance=None, again=None, said="", single=0):
+        """The containers of an area hand out these finds now and then, besides what they hold already. said: what the user calls them, single: "in a chest", so many of them and no others, and those hold the finds for certain -> Put"""
         root, kind = load_gff(self.files[f"{area}.git"])
         those = [one for one in root.get("Placeable List") or () if yardstick.opened(one)]
         if not those:
             raise ValueError("No chest and no other thing there can be opened by players. Put some there first: furnish(area, \"three chests\"). Nothing was changed.")
         word = naming.singular(said.lower().split()[-1]) if said and not re.search("container", said, re.I) else ""  # "the chests" are no sarcophagi, if there is a chest
-        rich = [one for one in those if word and word in yardstick.name_of(one).lower()] or [one for one in those if hoard.RICH.search(yardstick.name_of(one))] or those  # nobody looks for a legend in a flower pot
-        if len(rich) > ROOM and "container" not in said.lower():
+        called = [one for one in those if word and word in yardstick.name_of(one).lower()]
+        rich = called or [one for one in those if hoard.RICH.search(yardstick.name_of(one))] or those  # nobody looks for a legend in a flower pot
+        if single:
+            free = [one for one in rich if CHANCE not in variables_of(one)]  # what hands out finds of the area already goes on doing so, if there is another one
+            free = free if len(free) >= single else rich
+            chosen = hoard.spread(free, min(single, len(free)), self.ways(area))
+            rich = [one for one in free if id(one) in chosen]
+        elif len(rich) > ROOM and "container" not in said.lower():
             chosen = hoard.spread(rich, ROOM, self.ways(area))
             rich = [one for one in rich if id(one) in chosen]
+        if not single:
+            rich = [one for one in rich if OWN not in variables_of(one)] or rich
+            codes = [*codes, *(code for one in rich if OWN in variables_of(one) for code in self.listed_in(one))]
         for one in rich:
             had = variables_of(one)
             for event in NEXT:
                 in_front(one, event, SCRIPT)
             with_variables(one, {CHANCE: chance if chance is not None else int(had.get(CHANCE) or USUAL_CHANCE), AGAIN: (again if again is not None else int(had.get(AGAIN) or had.get("AU_LOOT_AGAIN") or 0)) or None})
-        self.listed(root, [*self.listed_in(root), *codes])
+            with_variables(one, {OWN: 1 if single else None})
+            if not single:
+                self.listed(one, [])
+        if single:
+            for n, one in enumerate(rich):  # three finds in two chests are shared out, and one find in two chests lies in the one that is opened first
+                self.listed(one, [*self.listed_in(one), *(codes[n::len(rich)] or codes)])
+        else:
+            self.listed(root, [*self.listed_in(root), *codes])
         self.files[f"{area}.git"] = packed(root, kind)
         names = [name for name, _ in collections.Counter(map(yardstick.name_of, rich)).most_common(2)]
-        return len(rich), " and ".join(names), int(variables_of(rich[0])[CHANCE])
+        had = variables_of(rich[0])
+        return Put(len(rich), " and ".join(names), int(had[CHANCE]), int(had.get(AGAIN) or 0), bool(single), len(self.listed_in(root)), "" if called or word == "chest" else word)
 
     @staticmethod
-    def listed_in(root):
-        """The codes of the finds that wait in an area"""
-        return [code for name, value in variables_of(root).items() if re.fullmatch(rf"{LIST}\d", name) for code in str(value).split()]
+    def listed_in(holder):
+        """The codes of the finds that wait in the lists of an area, or of a container with lists of its own"""
+        return [code for name, value in variables_of(holder).items() if re.fullmatch(rf"{LIST}\d", name) for code in str(value).split()]
 
-    def listed(self, root, codes):
-        """Writes the lists of an area, each find by how rare it is now"""
+    def waiting(self, root):
+        """And all of an area together"""
+        return [*dict.fromkeys(code for holder in holders(root) for code in self.listed_in(holder))]
+
+    def listed(self, holder, codes):
+        """Writes these lists, each find by how rare it is now"""
         by = {}
         for code in dict.fromkeys(codes):
             if f"{code}.uti" in self.files:
                 by.setdefault(int(variables_of(load_gff(self.files[f"{code}.uti"])[0]).get(RARITY, 1)), []).append(code)
-        with_variables(root, {f"{LIST}{n}": " ".join(some) for n, some in by.items()}, gone=lambda name: bool(re.fullmatch(rf"{LIST}\d", name)))
+        with_variables(holder, {f"{LIST}{n}": " ".join(some) for n, some in by.items()}, gone=lambda name: bool(re.fullmatch(rf"{LIST}\d", name)))
 
     def sorted(self):
         """Finds have another rarity now: in the lists of all areas each stands where it belongs"""
         for name in [name for name in self.files if name.endswith(".git") and LIST.encode() in self.files[name]]:
             root, kind = load_gff(self.files[name])
-            self.listed(root, self.listed_in(root))
+            for holder in holders(root):
+                self.listed(holder, self.listed_in(holder))
             self.files[name] = packed(root, kind)
 
     def out_of_chests(self, area):
@@ -266,7 +340,8 @@ class Bench:
         root, kind = load_gff(self.files[f"{area}.git"])
         those = [one for one in root.get("Placeable List") or () if [event for event in NEXT if taken_out(one, event, SCRIPT)]]
         for one in those:
-            with_variables(one, dict.fromkeys((CHANCE, AGAIN)))
+            with_variables(one, dict.fromkeys((CHANCE, AGAIN, OWN)))
+            self.listed(one, [])
         self.listed(root, [])
         self.files[f"{area}.git"] = packed(root, kind)
         return len(those)
@@ -282,18 +357,23 @@ class Bench:
             at = numbers.get(names.get(name, name).lower())
             if at is None:  # all of them have other names now: the one that is as good
                 at = round((int(variables_of(fields).get(RARITY, 1)) - 1) * (len(new) - 1) / max(1, len(before) - 1))
-            self.tiers = [*new]
+            self.tiers, was = [*new], packed(fields, b"UTI ")
             self.mark(fields, at)
             data = packed(fields, b"UTI ")
-            changed += data != self.files[f"{code}.uti"]
+            changed += data != was
             self.files[f"{code}.uti"] = data
         self.tiers = [*new]
         self.sorted()
         return changed
 
 
+def holders(root):
+    """Whatever has lists of finds in an area: itself, and containers with lists of their own"""
+    return [root, *(one for one in root.get("Placeable List") or () if OWN in variables_of(one))]
+
+
 def keys_of(themes):
-    return " ".join(theme.key for theme in themes)
+    return " ".join(theme.mark for theme in themes)
 
 
 def script_files():

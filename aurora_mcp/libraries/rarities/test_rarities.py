@@ -65,14 +65,21 @@ def world():
         **{f"{name}.2da": table("Label Cost", *(f"{name}{n} 1" for n in range(many))) for name, many in WIDE.items()}})
 
 
+OWN = [test_shops.WARES[0]._replace(code=name.lower().replace(" ", ""), name=name, own=True) for name in ("Winterbrand", "Longsword", "Ring", "Old Tom")]  # two of them are called like a kind of thing
+
+
 def source(name):
     file = SCRIPTS / name
     return file.read_bytes().replace(b"\r\n", b"\n") if file.is_file() else test_smallgame.functions().get(name)
 
 
-def said(words, there=tiers.USUAL, titles=("Old Crypt", "The Sunken Ruins")):
+def ordered(words, there=tiers.USUAL, titles=("Old Crypt", "The Sunken Ruins", "Deep Mine"), own=OWN):
+    return rareasked.read(words, [*there], test_shops.WARES, own, titles)
+
+
+def said(words, there=tiers.USUAL, **more):
     """What a sentence says about finds, in short: "2 epic ring", and beside it what else it says"""
-    order = rareasked.read(words, [*there], test_shops.WARES, (), titles)
+    [order] = ordered(words, there, **more)
     some = lambda want: " ".join(filter(None, [str(want.many), there[want.tier].name if want.tier is not None else "", want.good.said if want.good else "", *(theme.key for theme in want.themes), f"+{want.plus}" if want.plus else "", want.name]))
     return [some(want) for want in order.wants], {name: value for name, value in order._asdict().items() if name not in ("wants", "marks") and value != order._field_defaults[name]}
 
@@ -102,6 +109,21 @@ class Rarities(unittest.TestCase):
                 tiers.changed([*tiers.USUAL], words)
         self.assertIsNone(tiers.changed([*tiers.USUAL], "three rare finds"))
 
+    def test_people_say_it_in_many_ways(self):
+        for words, wanted in (("legendary should be gold", ["the rarity legendary is gold"]), ("make legendary items gold", ["the rarity legendary is gold"]), ("change the color of legendary to gold", ["the rarity legendary is gold"]),
+                              ("the rarity Legendary is gold and epic is pink", ["the rarity Legendary is gold", "the rarity epic is pink"]), ("add rarities Mythic and Godly", ["add a rarity Mythic", "add a rarity Godly"]), ("Mythic: red, 1 in 500", ["add a rarity Mythic: red, 1 in 500"]),
+                              ("add mythic as a rarity, red", ["add a rarity Mythic: red"]), ("remove Common", ["remove the rarity Common"]), ("the rarity Common is removed", ["remove the rarity Common"]), ("rename Rare to Magic", ["rename the rarity Rare to Magic"]),
+                              ("a legendary gold ring", ["a legendary gold ring"]), ("make a rare ring", ["make a rare ring"])):
+            self.assertEqual(tiers.meant([*tiers.USUAL], words), wanted, words)
+        for words in ("the rarities are normal again", "reset the rarities", "back to the usual rarities"):
+            self.assertEqual(tiers.changed(tiers.spread(["Worn", "Fine"]), words), ([*tiers.USUAL], {}), words)
+        told = self.changed("the rarities are Poor (gray), Common (white) and Mythic (red)")[2]
+        self.assertEqual({name: tier.color for name, tier in told.items()}, {"Poor": "gray", "Common": "white", "Mythic": "red"})
+        with self.assertRaisesRegex(ValueError, "100 % is all"):
+            tiers.changed([*tiers.USUAL], "the rarity Epic has 300 % of the magic")
+        self.assertEqual(tiers.alike(tiers.changed([*tiers.USUAL], "the rarity Legendary is purple")[0]), [("Epic", "Legendary", "purple")])
+        self.assertEqual([bool(tiers.ASKS.search(words)) for words in ("list all legendary items", "how many finds are there?", "show me the rare finds", "a rare ring", "five rare finds for level 8")], [True, True, True, False, False])
+
     def test_they_stand_in_the_module_where_everybody_can_change_them(self):
         info = gff.Struct(0xFFFFFFFF)
         self.assertEqual(tiers.of_module(info), [*tiers.USUAL])
@@ -117,7 +139,7 @@ class Words(unittest.TestCase):
         for words, wants, more in (
                 ("five rare finds for level 8", ["5"], {"level": 8}), ("a rare longsword", ["1 Rare longsword"], {}), ("some rare finds", ["3"], {}), ("rare finds", ["5"], {}), ("a legendary longsword called Winterbrand, of frost, for level 12", ["1 Legendary longsword frost Winterbrand"], {"level": 12}),
                 ("two epic rings and a rare shield against fire", ["2 Epic rings", "1 Rare shield ember"], {}), ("two rings and a helmet, all of them epic", ["2 Epic rings", "1 Epic helmet"], {}), ("a +3 dagger, legendary", ["1 Legendary dagger +3"], {}),
-                ("Excalibur, a legendary longsword", ["1 Legendary longsword Excalibur"], {}), ("Three rings, a dagger", ["3 rings", "1 dagger"], {}), ('Winterbrand: a legendary longsword', ["1 Legendary longsword Winterbrand"], {}),
+                ("Excalibur, a legendary longsword", ["1 Legendary longsword Excalibur"], {}), ("Three rings, a dagger", ["3 rings", "1 dagger"], {}), ('Frostbite: a legendary longsword', ["1 Legendary longsword Frostbite"], {}),
                 ("the chests in the Old Crypt hand out three rare finds, again after 30 minutes", ["3"], {"boxes": "chests", "place": "Old Crypt", "again": 1800}), ("every chest in The Sunken Ruins holds an epic find", ["1 Epic"], {"boxes": "chest", "place": "The Sunken Ruins", "chance": 100}),
                 ("one in ten chests of the Old Crypt holds one of three rare finds", ["3"], {"boxes": "chests", "place": "Old Crypt", "chance": 10}), ("Hilda sells an epic ring", ["1 Epic ring"], {"shop": "Hilda"}),
                 ("all containers of the Old Crypt hold an epic ring, one in ten", ["1 Epic ring"], {"boxes": "containers", "place": "Old Crypt", "chance": 10}),
@@ -146,10 +168,64 @@ class Words(unittest.TestCase):
                 ("a rare black cloak", ["1 Rare black cloak"], {"lost": ("black",)}), ("an epic ring of invisibility", ["1 Epic ring"], {"lost": ("of invisibility",)}), ("a rare ring for my players", ["1 Rare ring"], {})):
             self.assertEqual(said(words), (wants, more), words)
 
+    def marked(self, words, **more):
+        """What a sentence changes of the things that are there, and how many new ones it wants"""
+        [order] = ordered(words, **more)
+        return {code: {name: value for name, value in want._asdict().items() if value != finds.Want._field_defaults[name]} for code, want in order.marks}, len(order.wants)
+
+    def test_what_is_there_changes_only_when_the_sentence_is_about_it(self):
+        for words, code, change in (("Winterbrand is epic", "winterbrand", {"tier": 3}), ("make Winterbrand stronger", "winterbrand", {"step": 1}), ("give Winterbrand another story", "winterbrand", {"anew": ("story",)}), ("rename Winterbrand to Summerbrand", "winterbrand", {"name": "Summerbrand"}),
+                                    ("Longsword is epic", "longsword", {"tier": 3}), ("make Ring legendary", "ring", {"tier": 4}), ("tag Old Tom as rare", "oldtom", {"tier": 2}), ("Winterbrand is not legendary, but rare", "winterbrand", {"tier": 2})):
+            self.assertEqual(self.marked(words), ({code: change}, 0), words)
+        self.assertEqual(self.marked("Winterbrand and Old Tom are epic")[0], {"winterbrand": {"tier": 3}, "oldtom": {"tier": 3}})
+        for words in ("a rare longsword", "an epic ring", "a rare ring to go with Winterbrand", "two rare daggers like Winterbrand"):  # new things, though something there is called so
+            self.assertEqual(self.marked(words), ({}, 1), words)
+        self.assertEqual(said("a rare ring to go with Winterbrand")[1]["lost"], ("to go with Winterbrand",))
+        self.assertIn("nothing is deleted here", ordered("delete Winterbrand")[0].lost[0])
+
+    def test_what_it_shall_not_be(self):
+        for words, never in (("ten rare finds, no weapons", ["weapons"]), ("an epic ring without fire", ["ember"]), ("an epic ring, no rings of fire", ["ember"]), ("a rare helmet, no light", ["dawn"])):
+            order = ordered(words)[0]
+            self.assertEqual([getattr(one, "key", None) or one.title for one in order.never], never, words)
+        self.assertTrue(order.dark)
+        self.assertEqual(said("a rare ring, no smell")[1], {"lost": ("no smell",)})
+
+    def test_a_price_a_number_and_a_name(self):
+        for words, wants, more in (
+                ("two rare rings worth 5000 gold", ["2 Rare rings"], ("worth 5000 gold, for what it is worth goes by its level and rarity",)), ("twenty-one rare finds", ["21"], None), ("two dozen rare rings", ["24 Rare rings"], None), ("rare ring x3", ["3 Rare ring"], None),
+                ("a rare dagger called The 13th Hour", ["1 Rare dagger The 13th Hour"], None), ("a rare dagger named 'The Rusty Nail'", ["1 Rare dagger The Rusty Nail"], None), ('a rare dagger: "Moonfall"', ["1 Rare dagger Moonfall"], None), ("a rare dagger (called Moonfall)", ["1 Rare dagger Moonfall"], None),
+                ("a rare dagger called old tooth", ["1 Rare dagger Old Tooth"], None), ("an epic ring and a legendary spoon called Sting", ["1 Epic ring"], ("a legendary spoon called Sting",)), ("an epic dagger, black, with a skull on the hilt", ["1 Epic dagger"], ("black", "with a skull on the hilt"))):
+            got = said(words)
+            self.assertEqual((got[0], got[1].get("lost")), (wants, more), words)
+        for words, level in (("a rare ring for level eight", 8), ("a rare ring for lvel 8", 8), ("a rare ring for level 41", 40), ("a rare ring for level 0", 1), ("rare rings for a party of five level 9 players", 9)):
+            self.assertEqual(ordered(words)[0].level, level, words)
+        self.assertEqual((said("40 rare rings")[0], said("40 rare rings")[1]["notes"]), (["24 Rare rings"], ("24 finds at once are the most, and not 40. Say it once more for others.",)))
+
+    def test_several_rarities_and_levels_in_one_sentence(self):
+        for words, wants in (("three rings: one rare, one epic, one legendary", ["1 Rare rings", "1 Epic rings", "1 Legendary rings"]), ("a rare, an epic and a legendary dagger", ["1 Rare dagger", "1 Epic dagger", "1 Legendary dagger"]), ("epic helmets and rings", ["5 Epic helmets", "5 Epic rings"]),
+                             ("three finds, but only one of them is legendary", ["1 Legendary", "2"]), ("epic finds: a ring, a dagger and a rare helmet", ["1 Epic ring", "1 Epic dagger", "1 Rare helmet"]), ("quest reward: an epic ring", ["1 Epic ring"]), ("something epic for a rogue", ["1 Epic silence"])):
+            self.assertEqual(said(words)[0], wants, words)
+        self.assertEqual([(want.many, want.level) for want in ordered("two rare rings for level 3 and two for level 12")[0].wants], [(2, 3), (2, 12)])
+        [want] = ordered("a rare dagger with +2 str and hide +5")[0].wants
+        self.assertEqual(want.exact, ((0, 0, 2), (52, 5, 5)))
+
+    def test_where_finds_shall_lie(self):
+        for words, more in (("the chests hand out a rare ring, 10%", {"chance": 10}), ("the chests hand out a rare ring with a chance of 10 %", {"chance": 10}), ("the chests hand out a rare ring, chance 1 in 20", {"chance": 5}), ("the chests always hold a rare ring", {"chance": 100}),
+                            ("the chests hold a rare ring and refill every hour", {"again": 3600}), ("the chests hold a rare ring, never again", {"again": 0}), ("put a rare ring in a chest", {"boxes": "chest", "chance": 100, "single": 1}), ("put a rare ring into one of the chests", {"chance": 100, "single": 1}),
+                            ("the chests in the Old Crypt and the Deep Mine hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine")}), ("all chests everywhere hold a rare ring", {"chance": 100, "places": (rareasked.EVERY_AREA,)})):
+            self.assertEqual(said(words), (["1 Rare ring"], {"boxes": "chests", **more}), words)
+        for words in ("no more rare finds in the chests", "no more finds", "the chests hold nothing special any more", "stop the chests", "the chests no longer hand out finds", "remove the finds from the chests"):
+            self.assertEqual(said(words), ([], {"boxes": "chests", "ends": True}), words)
+        for words in ("Hilda sells a rare ring", "a rare ring in Hilda's shop", "sell a rare ring at Hilda's", "a rare ring that Hilda sells"):
+            self.assertEqual(said(words), (["1 Rare ring"], {"shop": "Hilda"}), words)
+        places = lambda words: [(len(order.wants), order.shop, order.boxes, order.place, order.level) for order in ordered(words)]
+        self.assertEqual(places("two rare rings for level 8 in the chests of the Old Crypt and one epic dagger in the Deep Mine"), [(1, "", "chests", "Old Crypt", 8), (1, "", "chests", "Deep Mine", 8)])
+        self.assertEqual(places("Hilda sells two rare rings and the chests in the Old Crypt hold a rare shield"), [(1, "Hilda", "", "", 0), (1, "", "chests", "Old Crypt", 0)])
+
     def test_own_words_are_taken_to_the_letter(self):
-        [one] = rareasked.read('a ring called "The Third Door": story: It was found twice. Nobody lost it, they say. Before it is identified: It hums, softly.', [*tiers.USUAL], test_shops.WARES).wants
+        [one] = ordered('a ring called "The Third Door": story: It was found twice. Nobody lost it, they say. Before it is identified: It hums, softly.')[0].wants
         self.assertEqual((one.name, one.told, one.seen), ("The Third Door", "It was found twice. Nobody lost it, they say.", "It hums, softly."))
-        [one] = rareasked.read('an epic dagger, hint: "It is warm, always.", for level 9', [*tiers.USUAL], test_shops.WARES).wants
+        [one] = ordered('an epic dagger, hint: "It is warm, always.", for level 9')[0].wants
         self.assertEqual((one.seen, one.tier), ("It is warm, always.", 3))
 
     def test_in_a_whole_wish(self):
@@ -208,6 +284,93 @@ class Made(unittest.TestCase):
         """The paragraphs of its story. The last one is its rarity"""
         return colortext.plain(next(iter(fields["DescIdentified"].entries.values()))).split("\n\n")
 
+    def effects(self, code=None):
+        fields = next(iter(self.finds().values())) if code is None else self.finds()[code]
+        return {(int(one["PropertyName"]), int(one["Subtype"])): int(one["CostValue"]) for one in fields["PropertiesList"]}
+
+    def test_the_rarer_the_better_the_blade(self):
+        """By price alone a common sword put all of its gold into its edge, and a legendary one had to share it with everything else"""
+        for name in ("common", "rare", "legendary"):
+            self.make(f"a {name} longsword called {name.capitalize()} One for level 14")
+        edges = [self.effects(f"{name}_one").get((6, 0), 0) for name in ("common", "rare", "legendary")]
+        self.assertTrue(edges[0] < edges[1] < edges[2], edges)
+
+    def test_against_something_protects_from_it(self):
+        self.make("an epic ring called Coldproof, against frost, for level 12")
+        self.assertIn((23, 7), self.effects())
+        for words in ("resistant to fire", "that protects from fire", "against ice and fire"):
+            self.assertTrue(all(theme.ward for theme in gifts.heard(words)), words)
+        self.assertEqual([theme.ward for theme in gifts.heard("of fire")], [False])
+        self.make("Coldproof is legendary")
+        self.assertIn((23, 7), self.effects())
+
+    def test_what_somebody_asked_for_comes_before_a_better_blade(self):
+        for level in (6, 8, 12):
+            self.make(f"a rare dagger called Blaze {level}, of fire, for level {level}")
+            self.assertIn((16, 10), self.effects(f"blaze_{level}"), level)
+            self.make(f"Blaze {level} is uncommon")
+        self.make("an epic dagger called Tidy of silence for level 9")
+        self.assertIn((52, 8), self.effects("tidy"))
+
+    def test_a_spell_more_is_only_for_the_class_that_somebody_named(self):
+        slots = lambda words: [gift for theme in gifts.heard(words) for gift in theme.gifts if gift.effect == gifts.SLOTS]
+        self.assertEqual([slots(words) for words in ("of fire", "for a rogue", "of lore")], [[], [], []])
+        self.assertEqual([slots(f"for a {who}")[0].about for who in ("wizard", "sorcerer", "paladin", "bard")], [10, 9, 6, 1])
+        self.assertEqual(max(slots("for a paladin")[0].steps), 4)
+        for words in ("for a wizard", "against fire", "of wisdom", "of frost and luck"):
+            self.assertEqual(gifts.of_marks(finds.keys_of(gifts.heard(words))), tuple(gifts.heard(words)), words)
+
+    def test_what_was_said_to_the_letter_holds(self):
+        told = self.make("an epic ring called Quickhand with +3 dex and +7 hide for level 6")
+        self.assertEqual({key: self.effects()[key] for key in ((0, 1), (52, 5))}, {(0, 1): 3, (52, 5): 7})
+        self.make("Quickhand is rare")
+        self.assertEqual({key: self.effects()[key] for key in ((0, 1), (52, 5))}, {(0, 1): 3, (52, 5): 7})
+        told = self.make("a rare longsword called Overdone, +25, for level 6")
+        self.assertTrue(self.effects("overdone")[6, 0] == 20 and "+20 is the most there is" in told, told)
+        told = self.make("a rare ring called Dull with +2 attack for level 6")
+        self.assertIn("Not on it: '+2 attack'", told)
+
+    def test_what_it_shall_not_be_is_not_made(self):
+        self.make("sixteen rare finds for level 10, no weapons")
+        kinds = {int(fields["BaseItem"]) for fields in self.finds().values()}
+        self.assertTrue(kinds and all(gifts.Forge(reckoning.Book(())).kind(kind) == gifts.WORN for kind in kinds), kinds)
+        self.make("a rare shield called Dim, no light, for level 12")
+        self.assertNotIn(44, {effect for effect, _ in self.effects("dim")})
+
+    def test_leather_is_sewn_also_when_it_gets_another_story(self):
+        tables = {("baseitems", 16): {"label": "armor"}, ("parts_chest", 3): {"ACBONUS": "2"}, ("parts_chest", 5): {"ACBONUS": "8"}, ("parts_chest", 9): {"ACBONUS": "0"}}
+        bench = mock.Mock(book=mock.Mock(row=lambda table, row: tables.get((table, row), {})))
+        self.assertEqual([(kind.word, kind.makes) for torso in (3, 5, 9) for kind in [finds.Bench.kind(bench, {"BaseItem": 16, "ArmorPart_Torso": torso})]], [("armor", (legends.SEWN,)), ("armor", (legends.METAL,)), ("robe", (legends.SEWN,))])
+
+    def test_a_find_that_is_there_becomes_another(self):
+        self.make("a rare ring called Moonwell for level 6")
+        worth = lambda: int(self.finds()["moonwell"]["Cost"])
+        first, story = worth(), self.story(self.finds()["moonwell"])
+        self.make("Moonwell for level 14")
+        self.assertTrue(worth() > first and variables_of(self.finds()["moonwell"])["AU_LEVEL"] == 14)
+        self.make("make Moonwell stronger")
+        self.assertEqual(variables_of(self.finds()["moonwell"])[finds.CALLED], "Epic")
+        self.make("Moonwell is legendary")
+        self.assertIn("Legendary already", self.make("make Moonwell stronger"))
+        self.assertEqual(self.story(self.finds()["moonwell"])[:-1], story[:-1])
+        self.make("give Moonwell another story")
+        self.assertNotEqual(self.story(self.finds()["moonwell"])[0], story[0])
+        self.make("rename Moonwell to Sunwell")
+        self.assertEqual(colortext.title(self.finds()["moonwell"]["LocalizedName"]), "Sunwell")
+        self.assertIn("two things called Sunwell", self.make("a rare dagger called Sunwell"))
+        self.assertIn("nothing is deleted here", str(self.raised("delete Sunwell")))
+
+    def raised(self, words):
+        with self.assertRaises(Exception) as caught:
+            self.make(words)
+        return caught.exception
+
+    def test_only_finds_that_are_others_now_are_counted(self):
+        self.make("two rare rings and an epic dagger for level 8")
+        self.assertIn("1 find that is there has gone along", self.make("the rarity Epic is pink"))
+        self.assertNotIn("gone along", self.make("the rarity Uncommon is from level 2"))
+        self.assertIn("Epic and Legendary have the same color", self.make("the rarity Legendary is pink"))
+
     def test_a_find_says_how_rare_it_is_and_only_once(self):
         self.make("an epic ring for level 9")
         self.make("the rarity Epic is called Heroic and is pink")
@@ -242,7 +405,7 @@ class Made(unittest.TestCase):
         self.assertEqual({(variables_of(one)["AU_RARE"], variables_of(one)["AU_RARE_AGAIN"], str(one["OnDeath"])) for one in boxes}, {(10, 1200, "au_rare")})
         self.assertIn("in 10 of 100 cases", told)
         again = self.make("every chest holds one of them")  # that is about the chance, and makes nothing new
-        self.assertTrue("in 100 of 100 cases" in again and "Of what is there already" in again and len(self.finds()) == 4, again)
+        self.assertTrue("hold one of them as long as any are left" in again and "Of what is there already" in again and len(self.finds()) == 4, again)
         waits = {int(name[-1]): value.split() for name, value in variables_of(root).items() if name.startswith("AU_RARE_")}
         self.assertEqual({code: n for n, codes in waits.items() for code in codes}, {code: variables_of(fields)[finds.RARITY] for code, fields in self.finds().items()})
         self.assertTrue({"au_rare.nss", "au_rare.ncs"} <= {*self.module.files()})
@@ -253,6 +416,36 @@ class Made(unittest.TestCase):
         self.make("no more rare finds in the chests")
         root = load_gff(self.module.files()[f"{self.area}.git"])[0]
         self.assertEqual(([one for one in root["Placeable List"] if str(one["OnOpen"]) == "au_rare"], [name for name in variables_of(root) if name.startswith("AU_RARE_")], len(self.finds())), ([], [], 4))
+
+    def test_a_find_for_one_chest_lies_in_that_one(self):
+        self.module.call("place", area=self.area, things=[{"kind": "placeable", "what": "Keep Chest", "x": x, "y": 15} for x in (3, 5, 7)])
+        boxes = lambda: [variables_of(one) for one in load_gff(self.module.files()[f"{self.area}.git"])[0]["Placeable List"] if str(one["OnOpen"]) == "au_rare"]
+        self.assertIn("One chest in Old Crypt", self.make("put a legendary ring called Lonely for level 9 in a chest"))
+        [box] = boxes()
+        self.assertEqual({key: box.get(key) for key in (finds.CHANCE, finds.OWN, "AU_RARE_5")}, {finds.CHANCE: 100, finds.OWN: 1, "AU_RARE_5": "lonely"})
+        self.make("the chests hand out two rare rings for level 9, 10%")  # the others do that, and this one keeps what it has
+        self.assertEqual(sorted((box[finds.CHANCE], box.get("AU_RARE_5", "")) for box in boxes()), [(10, ""), (10, ""), (100, "lonely")])
+        self.make("Lonely is rare")
+        self.assertEqual([box["AU_RARE_3"] for box in boxes() if finds.OWN in box], ["lonely"])
+        self.assertIn("in the chests of", self.make("list all rare finds"))
+        self.make("no more finds")
+        self.assertEqual((boxes(), len(self.finds())), ([], 3))
+
+    def test_finds_for_several_areas(self):
+        self.module.call("new_area", name="Deep Mine", tileset="tkeep", rooms="a hall")
+        areas = [name[:-4] for name in self.module.files() if name.endswith(".git")]
+        self.assertIn("No area has a chest", str(self.raised("all chests everywhere hold a rare ring")))
+        self.module.call("place", area=self.area, things=[{"kind": "placeable", "what": "Keep Chest", "x": 5, "y": 15}])
+        self.make("the chests hand out a rare ring for level 4")  # only one area has any
+        for area in areas:
+            self.module.call("place", area=area, things=[{"kind": "placeable", "what": "Keep Chest", "x": 7, "y": 15}])
+        waits = lambda area: {*finds.Bench.listed_in(load_gff(self.module.files()[f"{area}.git"])[0])}
+        self.assertEqual([len(waits(area)) for area in sorted(areas, key=lambda area: area != self.area)], [1, 0])
+        self.make("the chests in the Old Crypt and the Deep Mine hand out two rare daggers for level 8")
+        self.assertEqual((len(waits(areas[0]) & waits(areas[1])), len(self.finds())), (2, 3))
+        self.assertIn("Say in which area", str(self.raised("the chests hand out a rare ring")))
+        self.make("a rare ring called Hat for level 8 in the chests of the Deep Mine and a rare ring called Cap for level 8 in the old crypt")
+        self.assertEqual([[code for code in ("hat", "cap") if code in waits(area)] for area in sorted(areas, key=lambda area: area != self.area)], [["cap"], ["hat"]])
 
     def test_what_was_put_on_a_chest_later_stays_and_so_does_its_own_treasure(self):
         self.module.call("place", area=self.area, things=[{"kind": "placeable", "what": "Keep Chest", "x": 5, "y": 15}])

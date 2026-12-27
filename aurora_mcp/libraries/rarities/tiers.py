@@ -1,5 +1,5 @@
 """The rarities of a module: what they are called, their colors, how often one is found, from which level on, and how much magic is in it. They stand in the variables of the module, one line for each, so whoever has a server
-changes them in the toolset, or says it in a sentence: "the rarity Legendary is purple, one in 200, from level 12". Library "rarities"."""
+changes them in the toolset, or says it in a sentence: "the rarity Legendary is gold, one in 200, from level 12". Library "rarities"."""
 import re
 from typing import NamedTuple
 
@@ -79,8 +79,9 @@ def whole(tiers):
 
 # ---- what somebody says about them ------------------------------------------------------------------
 _WORD = r"(?:rarit(?:y|ies)|tiers?)"
-ASKS = re.compile(rf"\b(?:which|what|list|show|tell)\b[^.!]*\b(?:{_WORD}|(?:rare|unique) (?:finds?|items?|things?)|finds?)\b", re.I)
+ASKS = re.compile(rf"\b(?:which|what|list|show|tell)\b[^.!]*\b(?:{_WORD}|(?:rare|unique) (?:finds?|items?|things?)|finds?)\b|^\s*(?:please\s+)?(?:list|which|how\s+many|what|(?:show|tell)\s+(?:me\s+|us\s+)?(?:all|the|my|our|every|which|what))\b", re.I)
 ABOUT = re.compile(rf"\b{_WORD}\b", re.I)
+RESET = re.compile(rf"\b(?:reset|restore|undo)\b.*\b{_WORD}\b|\b{_WORD}\b.*\b(?:normal|usual|default|standard|reset|as\s+(?:before|they\s+were))(?:\s+(?:again|ones?))?\s*[.!]?$|\bback\s+to\s+(?:the\s+)?(?:normal|usual|default|standard|old)\s+{_WORD}\b", re.I)
 CHANCE = re.compile(r"\b(?:one|1)\s+(?:in|out of|of)\s+(?:every\s+)?(?P<of>\d[\d,.]*)\b|\b(?P<many>\d+)\s+(?:in|out of|of)\s+(?:every\s+)?(?P<all>\d[\d,.]*)\b|\b(?P<part>\d+(?:\.\d+)?)\s*(?:%|percent)(?!\s*(?:of the )?(?:magic|power|strong))", re.I)
 STRONG = re.compile(r"\b(?P<share>\d+)\s*(?:%|percent)\s*(?:of the )?(?:magic|power|strong)", re.I)
 LEVEL = re.compile(r"\b(?:from|at|above|only|for)?\s*(?:level|lvl)\s*(?P<level>\d+)", re.I)
@@ -90,6 +91,41 @@ NEXT = re.compile(r"\s*,?\s+(?:and|but)\s+(?:(?:it|that)\s+)?(?:is|has|comes?|ge
 AWAY = re.compile(rf"\b(?:remove|delete|no|without)\s+(?:the\s+)?{_WORD}\s+(?P<name>[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]*)*)", re.I)
 ONE = re.compile(rf"\b(?P<new>(?:add|make|a new|new|another)\s+(?:an?\s+)?(?:new\s+)?)?(?:the\s+)?{_WORD}\s+(?:called\s+|named\s+)?[\"']?(?P<name>[\w'-]+(?:\s+(?-i:[A-Z])[\w'-]*)*)[\"']?", re.I)
 COLOR = re.compile(rf"(?<![\w#])(?P<color>#(?:[0-9a-f]{{6}}|[0-9a-f]{{3}})|{'|'.join(sorted(colortext.KNOWN, key=len, reverse=True))})(?![\w-])", re.I)
+
+
+_BE = r"(?:is|are|be|becomes?|shall\s+be|should\s+be|gets?|to|into|now)"
+_THINGS = r"(?:'s)?(?:\s+(?:items?|finds?|things?|ones?|names?|colou?rs?))?"
+
+
+def meant(tiers, words):
+    """A sentence that only names a rarity, in the words that changed() knows: "legendary should be gold" -> "the rarity Legendary is gold". And one with several of them as so many -> [sentences]"""
+    names = "|".join(re.escape(tier.name) for tier in sorted(tiers, key=lambda tier: -len(tier.name)))
+    what = rf"(?:{COLOR.pattern}|(?:one|1)\s+in\s+\d[\d,.]*|\d+(?:\.\d+)?\s*(?:%|percent)(?:\s+of\s+the\s+magic)?|(?:only\s+)?from\s+level\s+\d+(?:\s+on)?)"
+    words = words.strip(" .!")
+    for said in (rf"(?:please\s+)?(?:(?:make|turn|paint|colou?r|show)\s+)?(?:all\s+)?(?:the\s+)?(?:colou?r\s+of\s+)?(?P<name>{names}){_THINGS}\s+(?:{_BE}\s+)*(?P<what>{what})", rf"(?:please\s+)?(?:change|set|make)\s+(?:the\s+)?colou?r\s+of\s+(?:all\s+)?(?:the\s+)?(?P<name>{names}){_THINGS}\s+(?:{_BE}\s+)*(?P<what>{what})"):
+        if hit := re.fullmatch(said, words, re.I):
+            return [f"the rarity {hit['name']} is {hit['what']}"]
+    if hit := re.fullmatch(rf"(?:please\s+)?(?:(?P<away>remove|delete)|rename)\s+(?:the\s+)?(?P<name>{names})(?:\s+(?:to|as|into)\s+(?P<to>[\w' -]+))?", words, re.I):
+        if hit["away"] or hit["to"]:
+            return [f"remove the rarity {hit['name']}" if hit["away"] else f"rename the rarity {hit['name']} to {hit['to']}"]
+    if hit := re.fullmatch(rf"(?:the\s+)?(?:{_WORD}\s+)?(?P<name>{names})\s+(?:is|shall\s+be|gets?)\s+(?:removed|deleted|gone|dropped|not\s+needed|away)(?:\s+(?:any\s*more|now))?", words, re.I):
+        return [f"remove the rarity {hit['name']}"]
+    if hit := re.fullmatch(rf"(?:please\s+)?add\s+(?P<name>[\w' -]+?)\s+as\s+(?:an?\s+)?(?:new\s+)?{_WORD}\s*(?:[:,]\s*(?P<more>.+))?", words, re.I):
+        return [f"add a rarity {hit['name'][:1].upper()}{hit['name'][1:]}{': ' + hit['more'] if hit['more'] else ''}"]
+    if hit := re.fullmatch(rf"(?P<name>[A-Za-z][\w' -]{{1,30}}?)\s*:\s+(?P<more>{what}(?:\s*,\s*{what.replace('?P<color>', '?:')})*)", words, re.I):  # "Mythic: red, 1 in 500"
+        known = re.fullmatch(names, hit["name"], re.I)
+        return [f"the rarity {hit['name']} is {hit['more']}" if known else f"add a rarity {hit['name']}: {hit['more']}"]
+    if hit := re.search(rf"\b(?:add|make)\s+(?:the\s+|two\s+|new\s+|more\s+)*(?:rarities|tiers)\s+(?P<all>.+)", words, re.I):
+        return [f"add a rarity {name.strip()}" for name in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", hit["all"]) if name.strip()]
+    if not ABOUT.search(words) or LISTED.search(words):
+        return [words]
+    first, *more = re.split(rf"\s*(?:[,;]\s*(?:and\s+)?|\s+and\s+)(?=(?:the\s+)?(?:{_WORD}\s+)?(?:{names})\s+(?:{_BE}|from|has)\b)", words, flags=re.I)
+    return [first, *(one if ABOUT.search(one) else f"the rarity {re.sub(r'(?i)^the ', '', one)}" for one in more)]
+
+
+def alike(tiers):
+    """Those that nobody can tell apart in the game: [(name, name, color)]"""
+    return [(one.name, other.name, one.color) for n, one in enumerate(tiers) for other in tiers[n + 1:] if colortext.rgb(one.color) == colortext.rgb(other.color)]
 
 
 def named(tiers, name):
@@ -103,11 +139,19 @@ def there_are(tiers):
 
 def changed(tiers, words):
     """What a sentence makes of the rarities -> ([Tier], {old name: new name}), or None if it says nothing about them"""
+    if RESET.search(words):
+        return [*USUAL], {}
     if hit := LISTED.search(words):
         names = [name.strip(" .\"'") for name in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", hit["names"].strip(" ."))]
         if not all(names) or len({name.lower() for name in names}) < len(names) or len(names) > MOST:
             raise ValueError(f"The rarities need 1 to {MOST} names, each another one, from the plainest to the best: \"the rarities are Worn, Fine, Storied and Mythic\". Nothing was changed.")
-        return spread(names), {}
+        colors = {}
+        for n, name in enumerate(names):  # "Poor (gray)"
+            if behind := re.fullmatch(rf"(?P<name>.+?)\s*(?:\((?P<in>[^()]*)\)|[:=]\s*(?P<is>.+)|\s+in\s+(?P<of>{COLOR.pattern.replace('?P<color>', '?:')}))", name, re.I):
+                if not (color := COLOR.fullmatch((behind["in"] or behind["is"] or behind["of"] or "").strip())):
+                    raise ValueError(f"{name!r} can't be read. Say the names first, with a color behind each if you like: \"the rarities are Worn (gray), Fine (green) and Mythic (red)\", and all else about one of them after that. Nothing was changed.")
+                names[n], colors[n] = behind["name"], color["color"].lower()
+        return [tier._replace(color=colors.get(n, tier.color)) for n, tier in enumerate(spread(names))], {}
     if (hit := RENAMED.search(words)) and (n := named(tiers, hit["old"] or hit["old2"])) is not None:
         new, *more = NEXT.split(hit["new"] or hit["new2"], maxsplit=1)
         new, more = new.strip(" .\"'"), f"{' '.join(more)} {words[hit.end():]}"
@@ -145,7 +189,9 @@ def changed(tiers, words):
     if level:
         new["level"] = int(level["level"])
     if strong:
-        new["share"] = min(100, int(strong["share"]))
+        if int(strong["share"]) > 100:
+            raise ValueError("100 % is all the magic that a single thing may have for its level, so no rarity can have more. Nothing was changed.")
+        new["share"] = int(strong["share"])
     if n is not None:
         if not new:
             return None

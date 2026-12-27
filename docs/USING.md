@@ -470,7 +470,7 @@ Say how many, and for which level. Each gets a name that nothing else has, a sto
 - **In chests, now and then:** "the chests in the Old Crypt hand out three rare finds", "one in ten", "again after 30 minutes".
 - **In a shop:** "Hilda sells an epic ring".
 - **Never too strong:** the magic is raised step by step, up to what a thing for that level may be worth.
-- **Your own rarities:** "the rarities are Worn, Fine, Storied and Mythic", "the rarity Legendary is purple, one in 200".
+- **Your own rarities:** "the rarities are Worn, Fine, Storied and Mythic", "the rarity Legendary is gold, one in 200".
 - **Your own words:** story: "It was found twice, and nobody lost it."
 - **What is there already:** "Winterbrand is epic", "tag all items of the module for level 8".
 
