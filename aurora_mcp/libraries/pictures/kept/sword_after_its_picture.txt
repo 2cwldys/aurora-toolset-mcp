@@ -7,6 +7,7 @@ call: make_thing(what="a longsword with glowing blue runes", name="Runeblade")
 also: shown first, and made after a yes
 shows: pictures imagine, pictures shelf.MAKERS
 accepted: after update 331, 2026-12-26, f81b87e9: the first one
+accepted: after update 331, 2026-12-26, f83f1137: The runes of a painted weapon are light that is added to it. With clear places its front was black in the toolset, seen there
 ---
 said 1
   - 3 pictures of 'a longsword with glowing blue runes' are there. The user sees them on the preview page.
@@ -69,11 +70,13 @@ hak my_things
     | #9c9284 #99a0a9 #99a0a9 #9c9284
     | #ac956c #a19583 #a19584 #ac956c
     | #9c9284 #97733d #98733c #9c9284
-  runeblade_1.dds: 128 x 512, ~100 % see-through
-    | #000000 #55aaaa #55aaaa #000000
-    | #000000 #55aad4 #55d4d4 #000000
+  runeblade_1.dds: 128 x 512
+    | #000000 #010202 #000203 #000000
+    | #000000 #010506 #010506 #000000
     | #000000 #000000 #000000 #000000
     | #000000 #000000 #000000 #000000
+  runeblade_1.txi: 1 lines
+    | blending additive
   wswls_b_031.mdl: 0 triangles
   wswls_m_031.mdl: 210 triangles, 0.09 x 1.41 x 0.33 m
     pictures: runeblade 198 triangles, runeblade_1 12 triangles
