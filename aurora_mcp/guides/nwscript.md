@@ -40,7 +40,7 @@
 - Do not count on locals on a PC surviving a server reset.
 - Persistent: SetCampaignInt/String/Location/Json("db", "var", v, oPC), or SQLite (below). Journal:
   AddJournalQuestEntry("category_tag", id, oPC); a lower id is ignored unless bAllowOverrideHigher.
-- Conversation text tokens: SetCustomToken(1001, "x") shows as <CUSTOM1001>.
+- Conversation text tokens: SetCustomToken(1001, "x") shows as <CUSTOM1001>. One value for ALL players: set it in the Text Appears When script of the line that shows it, never once at the start of the talk.
 
 ## EE additions, in brief
 - JSON: JsonObject, JsonArray, JsonParse, JsonDump, JsonObjectGet/Set, JsonArrayGet/Insert/GetLength (JsonGetLength).

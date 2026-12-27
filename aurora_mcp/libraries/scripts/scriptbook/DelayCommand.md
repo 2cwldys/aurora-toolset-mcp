@@ -15,6 +15,7 @@ Things in order with pauses, things that must happen after a conversation or an 
 - The call's arguments are asked when it runs, not now: keep GetPCSpeaker() and the like in a variable first.
 - It dies with its object. For something after a death or DestroyObject use AssignCommand(GetModule(), DelayCommand(...)).
 - It only takes a void call: wrap CreateObject in your own void function. It is lost when the server restarts.
+- A function that calls itself again this way needs an end: a counter, or a test at its start whether it is still wanted.
 
 ## Example
 ```nss
