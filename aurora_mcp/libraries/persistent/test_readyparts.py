@@ -5,6 +5,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), *(str(HERE.parent / name) for name in ("levels", "life", "shops", "encounters", "campaigns", "doors", "gamescripts", "persistent"))]
@@ -15,6 +16,7 @@ from nwn.types import Gender, GenderedLanguage, Language  # noqa: E402
 import ownparts  # noqa: E402
 import paper  # noqa: E402
 import partcheck  # noqa: E402
+import partsetup  # noqa: E402
 import partwords  # noqa: E402
 import readyparts  # noqa: E402
 import shelf  # noqa: E402
@@ -106,6 +108,18 @@ class Read(unittest.TestCase):
                  "mood.utp": part("utp", "Mood", "MOOD", {"Kind": 3}, OnHeartbeat="mood")}
         self.assertEqual({one.name: one.role for one in ownparts.parts_of(files)["mood.utp"].settings}, {"Kind": "number"})
 
+    def test_a_time_counts_as_its_scripts_count_it(self):
+        """Scripts that turn real time into the calendar by the length of an hour of the game had their time taken for one of the calendar: a home for 7 real days would have been rented for 210"""
+        for turned, real in (("n / (HoursToSeconds(1) / 3600.0)", True), ("n * (3600.0 / HoursToSeconds(1))", True), ("n * (HoursToSeconds(1) / 3600.0)", False), ("n + 5.0", False)):
+            files = {"let.nss": f'''int Turned(int n) {{ return FloatToInt(IntToFloat({turned.replace("n", "n)", 1)}); }}
+void main() {{ int n = GetLocalInt(OBJECT_SELF, "Lasts"); SetCampaignInt("bay", "Until", Turned(n)); SpeakString(IntToString(n / 86400)); }}'''.encode(), "let.utp": part("utp", "Let", "LET", {"Lasts": 86400}, OnUsed="let")}
+            its, = ownparts.parts_of(files)["let.utp"].settings
+            self.assertEqual((its.role, its.real), ("time", real), turned)
+            day, module = 86400, SimpleNamespace(files={})  # an hour of the game takes two minutes there, so its calendar goes thirty times as fast
+            for said, lasts in (("a let, 7 days", 7 * day), ("a let, 7 real days", 7 * day if real else 210 * day), ("a let, 30 game days", day if real else 30 * day), ("a let, 30 days of the game", day if real else 30 * day)):
+                with self.subTest(said, turned=turned):
+                    self.assertEqual(partsetup.values_for(module, partwords.read(said), ownparts.parts_of(files)["let.utp"])[0], {"Lasts": lasts})
+
     def test_both_languages_of_a_name(self):
         self.assertEqual(self.parts["bay_door.utd"].names, ("Hütte", "Cottage"))
 
@@ -184,6 +198,20 @@ class SetUp(unittest.TestCase):
         tags = [str(one["Tag"]) for one in self.things("bay_chest")]
         self.assertEqual((len({*tags, "BAY_CHEST"}), [variables_of(one)["Room"] for one in self.things("bay_chest")]), (3, [40, 40]))
         self.assertIn("Mind: Two with the same tag", said)
+
+    def test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag(self):
+        """All boards of a module shared their letters, though its scripts take each tag that begins like theirs"""
+        asks = 'void main() { object o = GetItemActivatedTarget(); string s = "BAY_BOARD"; %s }'
+        for how, own in (('if (GetStringLeft(GetTag(o), 9) == "BAY_BOARD") SpeakString("Yes");', False), ('if (GetTag(o) == "BAY_BOARD") SpeakString("Yes");', False)):
+            self.assertEqual(ownparts.scripts_of({"a.nss": (asks % how).encode()}).begins("BAY_BOARD"), own)  # the text by itself could be anything
+        files = {"a.nss": b'void main() { string s = GetTag(GetItemActivatedTarget()); if (GetStringLeft(s, 9) == "BAY_BOARD") SpeakString("Yes"); }'}
+        self.assertTrue(ownparts.scripts_of(files).begins("BAY_BOARD"))
+        self.assertFalse(ownparts.scripts_of(files).begins("BAY_CHEST"))
+        tags = [partsetup.own_tag(self.module_of(tags), "Message Board", "BAY_BOARD") for tags in ((), ("BAY_BOARD_MESSAGE_BOARD",))]
+        self.assertTrue(all(tag.startswith("BAY_BOARD_") and len(tag) <= 26 for tag in tags) and tags[0] != tags[1], tags)
+
+    def module_of(self, tags):
+        return SimpleNamespace(titles={"hall": "Hall"}, files={"hall.git": b""}, git=lambda area: {"Placeable List": [{"Tag": tag} for tag in tags]})
 
     def test_nothing_goes_on_top_of_a_light_or_a_waypoint(self):
         """Two portals of light stood on one spot, for nobody bumps into light"""

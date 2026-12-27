@@ -108,9 +108,9 @@ def values_for(module, order, part):
         one = those[0]
         if role == "time":
             fast = pace(module)
-            seconds = value * fast if order.real else value
-            value = max(1, round(seconds / one.unit))
-            told[role] = f"{spoken_time(seconds)} of the game's calendar, which are {spoken_time(seconds / fast)} for a player"
+            lasts = value / fast if one.real and order.real is False else value * fast if order.real and not one.real else value
+            value = max(1, round(lasts / one.unit))
+            told[role] = f"{spoken_time(lasts)} of real time, for so its scripts count" if one.real else f"{spoken_time(lasts)} of the game's calendar, which are {spoken_time(lasts / fast)} for a player"
         elif role == "thing":
             value, told[role] = thing_called(module, value, part)
         else:
@@ -138,16 +138,18 @@ def next_number(module, part):
     return {numbers[0].name: next(n for n in range(1, 100000) if n not in taken)}
 
 
-def own_tag(module, words):
-    """A tag that nothing in the module has. It is short: scripts put more in front of it, and a name in the database has room for 32 letters"""
+def own_tag(module, words, front=""):
+    """A tag that nothing in the module has. It is short: scripts put more in front of it, and a name in the database has room for 32 letters. front: what the scripts look for at its beginning"""
     taken = {str(entry.get("Tag") or "").lower() for _, _, entry in everything(module)}
-    return meant.file_name(words, taken, 16).upper()
+    if front:
+        taken = {tag.removeprefix(f"{front.lower()}_") for tag in taken}
+    return f"{front}_{meant.file_name(words, taken, 14)}".upper().removeprefix("_") if front else meant.file_name(words, taken, 16).upper()
 
 
 # ---- where ---------------------------------------------------------------------------------------------------------------------------------
-def area_for(module, order, area=""):
+def area_for(module, order):
     """The area that is spoken of, or the only one, or the one where the thing stands that it goes beside"""
-    if said := order.area or area:
+    if said := order.area:
         if not (code := area_called(module, said)):
             raise ValueError(f"No area is called {said!r}. There are: {', '.join(module.titles.values())}. {STANDS}")
         return code
@@ -272,7 +274,7 @@ def becomes(module, entry, part, values, tag, title):
     return name
 
 
-def laid(module, order, area=""):
+def laid(module, order):
     """Does what an order says -> [what to tell]"""
     all_ = ready(module.files)
     part, topic, others = readyparts.meant(order, all_.parts, all_.topics)
@@ -293,7 +295,7 @@ def laid(module, order, area=""):
         told |= said
         lost.append(set(without))
     nowhere = set.intersection(*lost)
-    codes = [area_for(module, order, area)] if not order.of or order.area or area else sorted(module.titles)
+    codes = [area_for(module, order)] if not order.of or order.area else sorted(module.titles)
     where = codes[0]
     way = goal_for(module, order.goal, where) if order.goal and part.of("goal") else None
     if order.goal and not way:
@@ -321,7 +323,9 @@ def laid(module, order, area=""):
             values[one.file] |= {name: value for name, value in number.items() if name not in order.named}
         its_tag = ""
         if "kept by its tag" in part.traits:
-            if ownparts.scripts_of(module.files).names(part.tag):
+            if ownparts.scripts_of(module.files).begins(part.tag):
+                its_tag = own_tag(module, order.title or part.name, part.tag)
+            elif ownparts.scripts_of(module.files).names(part.tag):
                 out += [f"All {part.name}s share what is in them: the scripts of the module look for the tag {part.tag}, so it keeps that."] if not n and any(str(e.get("Tag") or "") == part.tag for _, _, e in everything(module)) else []
             else:
                 its_tag = own_tag(module, order.title or part.name)
@@ -412,7 +416,7 @@ def still_open(module, family, values):
             if one.role in ("goal", "thing"):
                 out.append(f"STILL OPEN: {WORTH[one.role]} ({one.name}). Until then {part.name} does nothing.")
             elif one.value is not None:
-                value = spoken_time(one.value * one.unit) + " of the game's calendar" if one.role == "time" and isinstance(one.value, (int, float)) else one.value
+                value = spoken_time(one.value * one.unit) + (" of real time" if one.real else " of the game's calendar") if one.role == "time" and isinstance(one.value, (int, float)) else one.value
                 out.append(f"As its blueprint has it: {WORTH[one.role]}: {value} ({one.name}).")
     return out
 

@@ -1610,6 +1610,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
+  of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
+- **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into
+  the list of the players. A topic now says in `makes_it` which part has to stand there. Read who fills a list before you add something to it. Test:
+  `test_a_portal_is_put_down_by_the_part_that_puts_it_into_the_list`.
+- **A home for 7 real days was rented for 210** (`ownparts.py`): the scripts of a module turned its rent from real time into the calendar themselves, by the length of an hour of the game, and we did
+  it once more before. Whatever is divided by `HoursToSeconds(1) / 3600` is real time, and the answer says which of the two counts. Test: `test_a_time_counts_as_its_scripts_count_it`.
 - **"The door of the mill becomes a home", and the mill can't be entered** (`persistent/partsetup.py`, `becomes`): a door that leads nowhere was locked by the library life with a script of its own,
   and that counted as somebody else's script in the way. It is taken off first, a script of the user stays and is named. Test: `test_a_door_becomes_a_home_with_its_sign`,
   `test_somebody_else_s_script_stays`.

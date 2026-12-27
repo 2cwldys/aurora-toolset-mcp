@@ -39,6 +39,7 @@ class Setting(NamedTuple):
     role: str             # see ORDER
     unit: int = 1         # of a time: how many seconds one is
     sure: bool = True     # it was read from a script, not only from its name
+    real: bool = False    # of a time: its scripts count it as a clock on the wall does, not as the calendar of the game
 
 
 class Part(NamedTuple):
@@ -132,6 +133,12 @@ class Scripts:
         """Whether a script of the module has this text in it, such as a tag that it looks for"""
         return any(f'"{text}"'.encode("cp1252", "replace") in data for name, data in self.files.items() if name.endswith(".nss"))
 
+    def begins(self, text):
+        """Whether the scripts that have this text only ask if a tag begins with it: then each may have a tag of its own behind it, "BOARD_HARBOR" """
+        code = b"\n".join(data for name, data in self.files.items() if name.endswith(".nss"))
+        quoted = re.escape(f'"{text}"'.encode("cp1252", "replace"))
+        return len(re.findall(rb"GetStringLeft\s*\([^;\n]*,\s*%d\s*\)\s*==\s*%s" % (len(text), quoted), code)) == len(re.findall(quoted, code)) > 0
+
 
 _LAST = {}
 
@@ -179,6 +186,18 @@ def calls_in(one):
     return frozenset(mine).union(*(calls_in(part) for part in one))
 
 
+@functools.lru_cache(20000)
+def hours_in(one):
+    """1 for what grows with the length of an hour of the game (HoursToSeconds(1) / 3600), -1 for what shrinks with it, 0 for all else. Who divides a time by the first turns real time into that of the calendar"""
+    if not isinstance(one, tuple) or not one:
+        return 0
+    if one[0] == "call" and len(one) > 2:
+        return 1 if one[1] == "HoursToSeconds" and not own_in(one) else hours_in(one[2][0]) if one[1] in PASSES and one[2] else 0
+    if one[0] == "two" and one[1] in ("*", "/"):
+        return hours_in(one[2]) + (1 if one[1] == "*" else -1) * hours_in(one[3])
+    return 0
+
+
 def roles_in(walk, back):
     """-> ({(name, kind): {role: the seconds that one is}}, the names it sets itself, the traits)"""
     roles, traits, sets = {}, set(), set()
@@ -218,6 +237,10 @@ def roles_in(walk, back):
             sign, a, b = one[1:]
             if sign in ("/", "%") and b[0] == "number" and b[1] in UNITS:
                 is_("time", a, UNITS[b[1]])
+            for this, other in ((a, b), (b, a)) if sign == "*" else ((a, b),) if sign == "/" else ():
+                if hours_in(other) == (-1 if sign == "*" else 1):
+                    is_("time", this)
+                    is_("real", this)
             for this, other in ((a, b), (b, a)):
                 there = calls_in(other)
                 if own_in(this) and not own_in(other):
@@ -291,7 +314,7 @@ def part_of(file, fields, scripts):
         if not role and blind:
             role = next((role for role, words in CALLED.items() if re.search(rf"(?:^|_|(?<=[a-z]))(?:{words})(?:$|_|(?=[A-Z]))", name, re.I)), "")
         if name in had or role in ("price", "time", "thing", "goal", "chance"):  # what no blueprint has is mostly a note of other scripts
-            settings.append(Setting(name, kind, had.get(name), role or "unknown", its.get(role, 1), sure))
+            settings.append(Setting(name, kind, had.get(name), role or "unknown", its.get(role, 1), sure, role == "time" and "real" in its))
     if int(fields.get("HasInventory") or 0):
         traits.add("holds things")
     return Part(file, KINDS[file[-3:]], named(fields), str(fields.get("Tag") or ""), about(fields), own, tuple(settings), does, frozenset(traits))

@@ -16,7 +16,7 @@ PRICE = re.compile(rf"[\s,]*\b(?:(?:and|it|that|which|for|costs?|at|with|an?|the
 FREE = re.compile(r"[\s,]*\b(?:(?:and|it|that|which|is|costs?)\s+)*(?:for free|free of charge|costs? nothing|nothing)\b", re.I)
 CHANCE = re.compile(rf"[\s,]*\b(?:(?:and|with|at|in|an?|the|chance|of)\s+)*({NUMBER})\s*(?:%|per\s?cent)(?:\s+(?:chance|of\s+(?:the\s+)?(?:time|times|cases)))?", re.I)
 TIME = re.compile(rf"[\s,]*\b(?:(?:and|for|every|each|after|within|per|lasts?|lasting|of|it|that|which|is|at a time)\s+)*({NUMBER}|{'|'.join(NUMBERS)})\s+(real(?:[- ]life|[- ]time|[- ]world)?\s+|game\s+|in-game\s+)?"
-                  rf"({'|'.join(SPANS)})s?\b(?:\s+(?:at a time|each|long))?(\s+(?:in\s+)?(?:real(?:[- ]life| time| life)?|of real time))?", re.I)
+                  rf"({'|'.join(SPANS)})s?\b(?:\s+(?:at a time|each|long))?(\s+(?:in\s+)?(?:real(?:[- ]life| time| life)?|of real time)|\s+(?P<game>(?:of|in)\s+the\s+game(?:'s\s+calendar)?))?", re.I)
 MOST = re.compile(rf"[\s,]*\b(?:(?:and|with|that|which|it|has|have|an?|the|room|space|for|holds?|takes?|keeps?|of)\s+)*(?:up to|at most|no more than|a?\s*max(?:imum)?(?:\s+of)?|(?:a\s+)?limit(?:\s+of)?|holds?|keeps?|(?:room|space)\s+for)"
                   rf"\s+({NUMBER})(?:\s+(?:things?|items?|pieces?|objects?))?\b", re.I)
 GOAL = re.compile(r"[\s,]*\b(?:(?:and|that|which|it)\s+)*(?:leads?|goes|go|brings?|takes?|teleports?|jumps?|links?|linked|belongs?)\s+(?:(?:players?|people|them|you|everybody|one)\s+)?(?:up\s+|down\s+)?(?:into|to)\s+(?P<goal>[^,.;]+)", re.I)
@@ -38,8 +38,8 @@ class Order(NamedTuple):
     area: str = ""        # the name of an area
     title: str = ""       # what it is called
     price: int | None = None
-    time: int | None = None   # seconds of the game's calendar, or of real time if real
-    real: bool = False
+    time: int | None = None   # in seconds
+    real: bool | None = None  # of real time, or of the game's calendar. None: nobody said which, so it is what the part counts
     chance: int | None = None
     most: int | None = None
     thing: str = ""
@@ -93,7 +93,7 @@ def read(sentence, areas=(), settings=()):
     if "price" not in said:
         cut(FREE, lambda hit: said.__setitem__("price", 0))
     cut(CHANCE, lambda hit: said.__setitem__("chance", min(number(hit[1]), 100)))
-    cut(TIME, lambda hit: said.update(time=(NUMBERS.get(hit[1].lower()) or number(hit[1])) * SPANS[hit[3].lower()], real=bool(hit[2] and hit[2].lower().startswith("real") or hit[4])))
+    cut(TIME, lambda hit: said.update(time=(NUMBERS.get(hit[1].lower()) or number(hit[1])) * SPANS[hit[3].lower()], real=False if hit["game"] else True if hit[4] or (hit[2] or "").lower().startswith("real") else False if hit[2] else None))
     cut(MOST, lambda hit: said.__setitem__("most", number(hit[1])))
     cut(POINT, lambda hit: said.__setitem__("at", (float(hit[1]), float(hit[2]))))
     for pattern in BECOMES:

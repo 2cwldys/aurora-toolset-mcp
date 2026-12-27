@@ -2,6 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), *(str(HERE.parent / name) for name in ("levels", "life", "shops", "encounters", "campaigns", "doors", "gamescripts", "persistent", "gigaschatten"))]
@@ -10,6 +11,7 @@ from nwn import gff  # noqa: E402
 
 import ownparts  # noqa: E402
 import partcheck  # noqa: E402
+import partwords  # noqa: E402
 import readyparts  # noqa: E402
 import shelf  # noqa: E402
 import test_readyparts  # noqa: E402
@@ -45,6 +47,16 @@ class Known(unittest.TestCase):
             with self.subTest(one.name):
                 self.assertEqual(readyparts.sorted_out({one.file: one}, readyparts.topics_for(SAYS_SO))[0][0][0].title, title)
 
+    def test_a_portal_is_put_down_by_the_part_that_puts_it_into_the_list(self):
+        """A portal placed as it is was in nobody's list, so no player could ever go there"""
+        parts = {one.file: one for one in (ownparts.Part(f"{n}.utp", "placeable", (name,), "P", "", {"OnUsed": "x"}, (), (), frozenset({"takes one away"} if name.startswith("Planar") else {"vanishes"}))
+                                           for n, name in enumerate(("Planar Portal", "Planar Portal Source", "Planar Portal Destination", "Startup: Register Portal", "Startup: Register Portal Destination")))}
+        for said, name in (("a planar portal", "Startup: Register Portal"), ("a portal", "Startup: Register Portal"), ("a portal destination", "Startup: Register Portal Destination"), ("planar portal source", "Planar Portal Source")):
+            with self.subTest(said):
+                part, topic, others = readyparts.meant(partwords.Order(what=said), parts, readyparts.topics_for(SAYS_SO))
+                self.assertEqual((part.name, topic.title), (name, "portals"))
+                self.assertNotIn(part, others)
+
     def test_each_example_is_about_its_own_topic(self):
         for topic in (*KIT.topics, *readyparts.TOPICS):
             if topic.example:
@@ -64,6 +76,12 @@ class Checks(unittest.TestCase):
         said = self.found(self.files(["HALL", "HALL", "CELLAR"]))
         self.assertIn("a0 and a1 have the same tag HALL", said[0])
         self.assertFalse([one for one in self.found(self.files(["HALL", "CELLAR"])) if "same tag" in one])
+
+    def test_a_portal_that_nobody_can_choose(self):
+        one = SimpleNamespace(area="a0", part=part("Planar Portal", "takes one away"), named="Planar Portal at (3, 4)")
+        files = self.files(["HALL"])
+        self.assertIn("in nobody's list", KIT.checks(partcheck.of_files(files), [one])[0][2])
+        self.assertFalse([what for _, _, what in KIT.checks(partcheck.of_files(files), [one.__class__(**{**vars(one), "part": part("Planar Portal Source", "takes one away")})]) if "list" in what])
 
     def test_events_that_run_nothing(self):
         said = self.found(self.files(["HALL"], Mod_OnModLoad="s1", Mod_OnHeartbeat="s2"))

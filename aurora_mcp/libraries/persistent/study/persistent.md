@@ -32,7 +32,7 @@
 <details>
 <summary><b>What else can be said in it?</b></summary>
 
-- **Time:** *"7 days"* are days of the game, *"7 real days"* are yours. The answer always says how long it is for a player. With two minutes for an hour of the game, a week is over after 5.6 hours.
+- **Time:** *"7 days"* are what the scripts of that part count, and that is either real days or days of the game. The answer says which, and how long it is for a player. *"7 real days"* and *"7 days of the game"* are always what they say. With two minutes for an hour of the game, a week is over after 5.6 hours.
 - **A setting by its own name:** *"Coins = 700"*, exactly as the scripts write it. The answer to "How do I ...?" names them.
 - **Several:** *"three veins of tin"*. **A name:** *called "Harbor Row"*.
 - **A place:** *"beside the well"*, *"at 30, 40"*, and the area with *"in Millbrook"*. *"The door at 63, 22"* takes that one.

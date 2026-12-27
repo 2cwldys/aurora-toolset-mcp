@@ -27,13 +27,16 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 | coming back to life | put a tombstone beside the temple |
 | the sky and weather of an area | put an ambience for a forest in the Old Wood |
 | the rules of an area | put an area setting for PvP in the arena |
-| portals | put a planar portal called "Millbrook" beside the temple |
+| portals | put a planar portal beside the temple |
+| letters | put a message board called "Harbor News" beside the inn |
 | water | put a well in the village |
 
 ## Good to know
 - **Treasure** is copied from containers in the area for the inventory. What isn't in there comes in no chest. It is renewed after six hours of the game.
-- **What one gathers** is rolled for five times when it is opened, and again after three hours of the game.
-- **A home** has a key, and is free again when its time is over. Say the time so that people who come once a week keep theirs: "14 real days".
+- **Ore, gems and wood** are hit with a weapon: one throw of the dice for each 25 damage. **Clay, sand and bushes** are opened: five throws, and again after three hours of the game.
+- **A home** has a key. Its time is real time, and counts anew each time the owner opens the door or reads the sign: it is free again when they have stayed away that long. For people who come once a week say "14 days".
+- **A portal** is put down by its part for the start of the server, for only that one puts it into the list of the players. The list has the name of the area: one portal in each. A player has to use it once before it is in their list.
 - **Encounters and bosses** are set by a dungeon master in the game, for each area, and are saved.
 - **Recipes** are made in the game, in the area for them.
-- **The arena** needs an entry, an exit, a board and four waypoints whose tags begin with that of the arena. Look at the one that is there before you build a second one.
+- **The arena** needs an entry, an exit, a board and four waypoints whose tags begin with that of the arena. All are blueprints of the module, and fit each other as they are. Its demo areas have no arena.
+- **How each system works,** with its numbers, stands in the guide `inside_giga`.

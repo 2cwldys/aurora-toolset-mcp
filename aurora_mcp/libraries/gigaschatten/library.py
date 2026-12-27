@@ -22,28 +22,43 @@ def called(pattern, *traits, kinds=("placeable", "door", "trigger")):
     return lambda part, parts: part.kind in kinds and any(said.search(name) for name in part.names) and all(trait in part.traits for trait in traits)
 
 
+PORTAL = re.compile(r"^(?:startup: register portal|planar portal)( destination)?$", re.I)
+
+
+def starts_as(part, parts):
+    """The part that puts a portal into the list of all portals when the server starts. One that is placed as it is sends people away, but nobody ever finds it in the list"""
+    said = [hit for name in part.names if (hit := PORTAL.match(name))]
+    return next((other for other in parts.values() for name in other.names if said and name.lower() == f"startup: register portal{(said[0][1] or '').lower()}"), None)
+
+
 TOPICS = (
+    Topic("portals", words(r"(?:planar |magic |town )?portals?(?: network)?|teleport(?:er|ation)?s?"), lambda part, parts: called(r"(?:planar )?portal", "takes one away")(part, parts) or called(r"startup: register portal")(part, parts),
+          "A player uses a portal once to make it theirs. From then on it is in their list at every other portal, and they choose where to go. One kind only sends, one only receives, and one does both.",
+          ("The list shows the name of the area that a portal stands in, not that of the portal, and whose it is counts for the whole area: put one in each area",
+           "What is put down is the part that makes the portal when the server starts. A portal placed by itself sends people away, and is in nobody's list. Only the kind that just sends is placed as it is",
+           "Dungeon masters see all portals"), "put a planar portal beside the temple", starts_as),
     Topic("the start of the server", words(r"start-?up|loading|register(?:ing)?"), lambda part, parts: called(r"startup")(part, parts),
-          "They read what was saved when the server starts, or put a portal where they stand, and vanish.", ("Those for the inventory, the recipes and the banished stay in the areas that only the server uses. Without them that comes back empty",)),
-    Topic("portals", words(r"(?:planar |magic |town )?portals?(?: network)?|teleport(?:er|ation)?s?"), called(r"(?:planar )?portal", "takes one away"),
-          "A player chooses among the portals that are active for them, and is there. One kind only sends, one only receives, and one does both.", ("The name of a portal is what players read in the list: give each one of its own",),
-          'put a planar portal called "Millbrook" beside the temple'),
-    Topic("the arena", words(r"arenas?|duels?|contests?|gladiators?"), called(r"arena|rankings? board"), "Players fight for a place in a ranking. The next two are let in at the entry, and the exit lets them out.",
-          ("Entry, exit, board and four waypoints, in and out for each of the two, find the arena by its tag with a word behind it. Take the names of the tags from the arena in the demo areas, and give a second arena other ones throughout",)),
-    Topic("the court", words(r"courts?|tribunals?|justice|crimes?|prisons?|jails?"), called(r"tribunal"), "Players accuse others at the board, and a trial lasts 15 minutes of play. A penalty lasts a day, a week or two weeks.",
+          "They read what was saved when the server starts, and vanish.", ("Those for the inventory, the recipes and the banished stay in the areas that only the server uses. Without them that comes back empty",)),
+    Topic("the arena", words(r"arenas?|duels?|contests?|gladiators?"), called(r"arena|rankings? board"), "Players sign up at the board, eleven at most. Two neighbors in the ranking fight, from the last place up to the first, for up to 4 minutes. Then the one with more of their life left wins, and has the better place.",
+          ("It needs eight things: the arena itself, its entry, exit and board, and four waypoints, in and out for each of the two. All are blueprints of the module, and their tags fit each other as they are. The demo areas have no arena",
+           "A second arena needs another tag throughout: each of the eight begins with that of the arena", "The ranking is gone when the server starts again")),
+    Topic("the court", words(r"courts?|tribunals?|justice|crimes?|prisons?|jails?"), called(r"tribunal"), "A player accuses another at the board, all others judge, and after 15 minutes the trial is over. Whoever loses is banned from the areas of that court, for up to a day, a week or two weeks of real time.",
           ("The board, the mark of the tribunal and the area itself name the same tag",), "put a tribunal board beside the judge"),
     Topic("altars and gods", words(r"altars?|gods?|deit(?:y|ies)|worship|sacrifices?|pray(?:er|ing)?s?"), called(r"altar|deities", kinds=("placeable",)),
-          "A player sacrifices to their god there. A god has presence and power from 0 to 100, and may raise a believer from the dead.", (), "put a sacrificial altar in the temple"),
+          "A player sacrifices to their god there. Each 100 gold raise the presence of the god by 1, up to 100. The more presence, the likelier a prayer is heard, or a believer is raised from the dead.",
+          ("Presence falls by 1 on each day of the game, and below 10 the power of the god goes to nothing: a god whom nobody gives anything does nothing",), "put a sacrificial altar in the temple"),
     Topic("where one wakes up after death", words(r"tomb ?stones?|grave ?stones?|respawn(?: points?| stones?)?|bind(?:ing)? (?:points?|stones?)"), called(r"tombstone", "keeps"),
           "A player who uses it comes back to life at this place from then on.", ("The area of the dead has to stay in the module: the way back to life begins there",), "put a tombstone beside the temple"),
     Topic("the way back to life", words(r"soul (?:gates?|guardians?)|back to life|area of the dead"), called(r"soul (?:gate|guardian|shell)", kinds=("placeable", "creature")),
-          "They stand in the area of the dead. The gate brings a player back after a waiting time, for the penalty that dying costs.", ("Leave them where they are",)),
+          "They stand in the area of the dead. The gate brings a player back to where they last used a tombstone. That costs experience for each level: 50 up to level 10, 100 up to 20, 200 above, and can cost a level.",
+          ("Leave them where they are", "A waiting time counts only if the module has one set")),
     Topic("players who are banned", words(r"bann?(?:ed|ish(?:ed|ment)?)?|soul cages?"), called(r"soul cage"), "A dungeon master catches the soul of a player with an item and puts it in here: that player can't come in any more.", ("It belongs into the area of the dungeon masters, and only there",)),
     Topic("the bodies of the dead", words(r"corpses?|bod(?:y|ies)|carcass(?:es)?"), called(r"corpse|carcass"), "Whoever dies leaves a body that others can carry away, or raise by a spell.", ("The scripts make them when somebody dies: place none by hand",)),
     Topic("places to craft", words(r"craft(?:ing)?|work ?(?:stations?|bench(?:es)?|shops?)|forges?|smith(?:y|ing)|alchemy|tailor(?:ing)?|cook(?:ing)?|carpent(?:er|ering|ry)|recipes?|trade (?:books?|skills?|system)"), called(r"work ?station|trade"),
           "Six crafts, each with a workstation of its own. The recipes are made in the game, in the area for it, and the book tells players what can be made of what.", ("A number says which craft a workstation is for: take the one for the craft, and leave the number",),
           "put a workstation for forging beside the smith"),
-    Topic("changing one's things", words(r"enchant(?:ing|ment)?(?: basins?)?|mirrors?|dye(?:ing)?|basins?"), called(r"enchantment|mirror"), "The basin adds powers to the one thing that lies in it, and the two mirrors change the colors and the form of what a player wears.", (), "put an enchantment basin in the tower"),
+    Topic("changing one's things", words(r"enchant(?:ing|ment)?(?: basins?)?|mirrors?|dye(?:ing)?|basins?"), called(r"enchantment|mirror"), "The basin adds a power to the one thing that lies in it, for as much gold as the thing is worth more by it, and the two mirrors change the colors and the form of what a player wears.",
+          ("The basin can destroy the thing: the more it is worth, the likelier, and from 10,000 gold on always. It says the chance before",), "put an enchantment basin in the tower"),
     Topic("what buys and what destroys things", words(r"gem scales|scales|trash|rubbish|garbage"), called(r"gem scales|trash"), "The scales pay half of its worth for each gem that is put in. The trash barrel destroys what is put in.", ()),
     Topic("the needs of the body", words(r"wells?|drink(?:ing)?|kegs?|hunger|thirst|tired(?:ness)?"), called(r"well|drink|keg"), "Players get hungry, thirsty and tired, and drink here.",
           ("The quality of the water is a percentage: 80 makes one in five who drink ill",), "put a well in the village"),
@@ -54,8 +69,8 @@ TOPICS = (
           "Placed anywhere in an area, it shows the map, allows fights between players or rest everywhere, or turns off one of the systems there, such as hunger, teleport or remembering where somebody was.",
           ("Its tag is what it does: never change it",), "put an area setting for PvP in the arena"),
     Topic("treasure by its worth", words(r"treasures?|loot|(?:weapon|armou?r) (?:racks?|shrines?|lockers?)|chests?|barrels?|crates?|book ?(?:shel(?:f|ves)|piles?)"), called(r"chest|barrel|crate|book|rack|locker|shrine", "gives things"),
-          "It fills itself when it is opened, and again after six hours of the game: with gold and copies of things from a container in the inventory area. Up to 2,500 gold is each thing worth in a low one, 7,500 in a medium and 22,500 in a high one.",
-          ("Its tag says which container it takes them from, and how much they may be worth: never change it", "What isn't in the container comes in no chest: put your own things there in the game"), "put a chest in the cellar"),
+          "It fills itself when it is opened, and again after six hours of the game if it is empty: with gold, and with copies of things from a container in the inventory area. A low one gives up to 2 things worth up to 2,500 gold each, a medium one 3 up to 7,500, a high one 4 up to 22,500.",
+          ("Its tag says which container it takes them from, and how much they may be worth: never change it", "What isn't in the container comes in no chest: put your own things there in the game", "Whoever breaks it open instead gets only the gold"), "put a chest in the cellar"),
     Topic("scenes, light and other effects", words(r"effects?|scenes?"), called(r"~?effect"), "They are made when the server starts: a scene of several things, a wall, a light.", ()))
 
 
@@ -67,6 +82,9 @@ EVENTS = {"Mod_OnModLoad": "OnModuleLoad", "Mod_OnClientEntr": "OnClientEnter", 
 def checks(module, there):
     """What only somebody who knows this world would miss"""
     out, tags = [], {}
+    for one in there:
+        if any(name.lower() in ("planar portal", "planar portal destination") for name in one.part.names):
+            out.append((3, one.area, f"{one.named} in {module.titles[one.area]} is in nobody's list, so no player can go there: only its part for the start of the server puts it in. Take it away, and say \"put a planar portal\" at that place"))
     for area in sorted(module.titles):
         if f"{area}.are" in module.files:
             tags.setdefault(str(module.root(f"{area}.are").get("Tag") or ""), []).append(area)

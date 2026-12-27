@@ -58,6 +58,9 @@ DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("
          "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
+GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
+GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
+              "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -210,6 +213,17 @@ CHARTS = {
             ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),
         "tall": ((360, 540), {"open": (146, 62, 204, 80), "area": (146, 196, 186, 80), "ready": (146, 330, 194, 80), "parts": (146, 464, 186, 84)}, [
             ("open.b", "area.t", "", "right"), ("area.b", "ready.t", "", "right"), ("ready.b", "parts.t", "", "right"), ("parts.r", "area.r", "and the|next area", (284, 316, "start"))])}),
+    "giga_hour": (GIGA_HOUR, "Each hour of the game the gods gain power, players get hungry, thirsty and tired, empty areas are cleaned, and the time is saved. Then the next hour", {
+        "": ((850, 220), {"gods": (104, 82, 176, 88), "body": (320, 82, 206, 88), "clean": (534, 82, 176, 88), "save": (746, 82, 176, 88)}, [
+            ("gods.r", "body.l", "", "over"), ("body.r", "clean.l", "", "over"), ("clean.r", "save.l", "", "over"), ("save.b", "gods.b", "the next hour of the game", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"gods": (146, 62, 186, 80), "body": (146, 196, 210, 80), "clean": (146, 330, 186, 80), "save": (146, 464, 186, 84)}, [
+            ("gods.b", "body.t", "", "right"), ("body.b", "clean.t", "", "right"), ("clean.b", "save.t", "", "right"), ("save.r", "gods.r", "the next|hour", (290, 256, "start"))])}),
+    "giga_death": (GIGA_DEATH, "A player dies. If their god hears them, they stand up again where they fell. If not, they come to the area of the dead, and their body with their gold stays behind. The soul gate brings them back to the "
+                   "tombstone that they used last, and costs experience once more", {
+        "": ((850, 330), {"dies": (116, 230, 196, 88), "god": (330, 82, 176, 88), "up": (560, 82, 186, 88), "dead": (330, 230, 196, 88), "gate": (546, 230, 206, 88), "stone": (752, 230, 180, 88)}, [
+            ("dies.t", "god.l", "heard", "over"), ("god.r", "up.l", "", "over"), ("dies.r", "dead.l", "", "over"), ("dead.r", "gate.l", "", "over"), ("gate.r", "stone.l", "", "over")]),
+        "tall": ((360, 640), {"dies": (180, 62, 196, 80), "god": (270, 210, 160, 80), "up": (270, 350, 164, 80), "dead": (92, 210, 170, 96), "gate": (92, 380, 170, 96), "stone": (92, 550, 170, 96)}, [
+            ("dies.b+30", "god.t", "heard", "right"), ("god.b", "up.t", "", "right"), ("dies.b-30", "dead.t", "", "right"), ("dead.b", "gate.t", "", "right"), ("gate.b", "stone.t", "", "right")])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [

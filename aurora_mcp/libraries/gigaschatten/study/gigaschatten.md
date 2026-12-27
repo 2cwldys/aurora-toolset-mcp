@@ -21,15 +21,19 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops of pl
 
 | For | You say |
 |---|---|
-| A home | "The door of the mill becomes a home for rent, 500 gold, 7 real days" |
+| A home | "The door of the mill becomes a home for rent, 500 gold, 7 days" |
 | A shop | "Put a shop for players beside the well, 1000 gold, 14 days" |
 | Storage | "Put a storage chest beside the innkeeper" |
 | Ore, bushes, clay | "An ore vein beside the pond that gives iron ore, 40 %" |
 | A place to craft | "Put a workstation for forging beside the smith" |
 | Coming back to life | "Put a tombstone beside the temple" |
 | The weather of an area | "Put an ambience for a forest in the Old Wood" |
-| Portals | "Put a planar portal called "Millbrook" beside the temple" |
+| Portals | "Put a planar portal beside the temple" |
+| A board for letters | "Put a message board called "Harbor News" beside the inn" |
 | Water to drink | "Put a well in the village" |
+
+> [!TIP]
+> **[Inside Gigaschatten](gigaschatten_systems.md)** goes through all systems one by one: homes, death, gods, court, arena, crafts and more, with their numbers and what breaks them.
 
 Everything on the page [Persistent worlds](../../persistent/study/persistent.md) holds here, too: the time, several at once, places, and saying it once more.
 
@@ -54,11 +58,12 @@ Everything on the page [Persistent worlds](../../persistent/study/persistent.md)
 
 - **Leave as they are:** the areas for the server, the dead, the inventory, the recipes and the dungeon masters, and the scripts at the events of the module.
 - **Treasure** is copied from containers in the area for the inventory. What isn't in there comes in no chest.
-- **What one gathers** is rolled for five times when it is opened, and again after three hours of the game.
-- **A home** has a key, and is free again when its time is over.
+- **Ore, gems and wood** are hit with a weapon, one throw of the dice for each 25 damage. **Clay and bushes** are opened, with five throws at once.
+- **A home** has a key. Its time counts anew whenever the owner opens the door, so it is free again when they have stayed away that long. Those are real days.
+- **Portals:** one in each area. Players use each once, and then it is in their list, under the name of its area.
 - **Encounters and bosses** are set by a dungeon master in the game, for each area, and are saved.
 - **Recipes** are made in the game, in the area for them.
-- **The arena** needs an entry, an exit, a board and four waypoints. Look at the one that is there before you build a second one.
+- **The arena** needs an entry, an exit, a board and four waypoints. All are blueprints of the module, but its demo areas have no arena.
 
 </details>
 
@@ -71,6 +76,7 @@ Its parts were set up on paper in the real module: homes, shops, chests, ore, cr
 | "have the same tag" | Two areas are one for its scripts. Give the new one a tag of its own |
 | "The module runs nothing at ..." | You began with an empty module. Begin with a copy of Gigaschatten's, its systems need these events |
 | A treasure chest stays empty | Its tag says from which container it takes things. That one is empty, or has no thing of that worth |
+| "is in nobody's list" | A portal was placed as it is, so no player can go there. Take it away, and say *"put a planar portal"* there |
 | "leads nowhere" | A passage without a goal: *"... that leads to the well in Millbrook"* |
 | Your agent doesn't know that the module is one of Gigaschatten's | The sources of its scripts were taken out. What each part is for can't be read then either |
 | You have a file that ends in `.gz` | Unpack it first. It is not opened by itself |
@@ -89,4 +95,4 @@ use_ready_part(what="look over what is set up")
 - **One sentence for each part,** in the user's own words. Read them each "Mind" and "STILL OPEN".
 - **Don't change tags** of what the module brought along: its scripts look for them.
 - Taking a system out of it into another module isn't possible with this tool. Say so.
-- The guides `gigaschatten` and `persistent` have the rest.
+- The guides `gigaschatten`, `inside_giga` and `persistent` have the rest.

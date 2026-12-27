@@ -15,7 +15,7 @@ A module for a server often brings along parts that are ready: a door that can b
 | make the area Old Crypt ready | The scripts that most other areas have at their events |
 | look over what is set up | What is wrong, see below |
 
-- **Time** is that of the game's calendar. The answer says how long that is for a player: at two minutes for an hour a week is 5.6 hours. "7 real days" is turned into the calendar.
+- **Time** is counted as the scripts of the part count it. Some take real time: then "7 days" are real days, and the answer says so. For all others it is that of the game's calendar. The answer says how long that is for a player: at two minutes for an hour a week is 5.6 hours. "7 real days" is turned into the calendar.
 - **A setting by its name:** `Coins = 700` sets the variable that is called so, exactly as the scripts write it.
 - **Several:** "three veins of tin". **A name:** `called "Harbor Row"`. **A place:** "beside the well", "at 30, 40", and the area with "in Millbrook".
 - **Once more** for the same door changes what is said and keeps its number, its sign and all else.
