@@ -8,7 +8,7 @@ right. Then it is built.
 <img src="../../../../docs/images/imagine_rounds.webp" alt="Four painted hammers with the words that led to each. 1: a dwarven war hammer with glowing blue runes. 2: the same hammer after the words: the runes glow red instead of blue. 3: the same after: a much bigger head and a longer handle. 4: with a head shaped like the head of a roaring dragon" width="100%">
 </div>
 
-**A weapon or a shield is built from that very picture:** its outline, its proportions and its paint are those that you saw, and its runes shine in the dark. The page shows both side by side, so that you can compare them yourself.
+**A weapon or a shield is built from that very picture:** its outline, its proportions and its paint are those that you saw, and its runes shine in the dark. The page shows both side by side, so that you can compare them yourself. Its metal catches the light of the world a little, as real metal does. If it shall be of stone or bone, say so, and it stays dull.
 
 <div align="center">
 <img src="../../../../docs/images/imagine_model.webp" alt="The preview page with the Hammer of Embers as a model: a heavy six-sided stone head with glowing red runes on a long handle with leather straps. At the right in a card the painted picture that it was built from" width="100%">

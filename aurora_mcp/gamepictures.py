@@ -101,6 +101,11 @@ def glow(picture):
     return {"dds": dds(Image.composite(picture.convert("RGB"), Image.new("RGB", picture.size), picture.getchannel("A")), soft=True), "txi": ADDS}
 
 
+def shiny(picture):
+    """{ending: bytes} of the picture of something that is worn or held and mirrors the world a little, as metal does. How little is in its alpha: 255 not at all"""
+    return {"dds": dds(picture), "txi": f"envmaptexture TTR01__ref01\r\nalphamean {ImageStat.Stat(picture.getchannel('A')).mean[0] / 255:.3f}\r\n".encode()}
+
+
 def is_light(note):
     """Whether the .txi of a picture says that it is only light"""
     return b"blending additive" in b" ".join((note or b"").lower().split())

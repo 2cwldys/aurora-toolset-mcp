@@ -475,6 +475,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
+  that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
+  second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
+  test_a_picture_is_there_as_a_whole_or_not_at_all, test_the_first_page_that_draws_a_scene_counts
+- **Green spots on a mace that was built from a picture of the user's own** (`libraries/pictures/carved.py`): its ground was green, shone back from the metal and was seen between the spikes. What the
+  painter makes was free of it, a file from elsewhere wasn't. The strong color of any ground is taken out of the paint now, and where the ground itself is seen the paint comes from beside it. Test:
+  test_a_green_ground_is_not_seen_on_it
+- **The far side of a painted hammer is black in the toolset, and its metal is only paint** (`libraries/pictures/carved.py`): a painter puts light and shadow into the picture. The game's own light
+  darkens a side in the shadow once more: of 44 on the paint 16 were left on the screen. Such sides are lightened now, but not cracks and not what has another color (`evened`). And nothing of the
+  world was seen on the metal. Now a blade, a guard and what is gray or golden on a head or a shield mirrors a little (`mirroring`), unless the words say stone, bone, wood or rust. How little is in
+  the picture's alpha, and `Material.mirror` keeps it apart from what is see-through. Tests: test_a_side_that_was_painted_in_the_shade_is_not_black,
+  test_metal_mirrors_a_little_and_what_is_gripped_does_not, test_its_blade_mirrors_the_world_and_one_of_bone_does_not
 - **Silver runes lie on black squares in the toolset** (`smithy.strips`): the same as with those that glow, and light is no way out for what does not shine. Each stroke of a rune is a strip of metal
   on the blade now, over a wider dark one, as if it was cut in. That needs no clear spots at all.
 - **The front of a hammer with glowing runes is black in the toolset, and in the preview it was right** (`gamepictures.glow`): the runes lay on it as a second picture that was clear between them. On
@@ -1521,6 +1533,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **Two clicks on the preview page arrive in the other order** (`previewer/page/page.js`): each was a request of its own, and on a busy computer the second one overtook the first. What the user says
+  and clicks goes out one after the other. Test: test_one_of_the_pictures_is_changed_by_words
+- **A test of a page writes into the fields of what was chosen before** (`toolset/by_hand.mjs`): it clicked the chest and wrote its name at once. On a busy computer the fields of the hall were still
+  there, and the hall got the name. Wait for what the next step needs, here the old name in the field, and not for a time or for "nothing is busy". Test: the same,
+  test_a_chest_gets_a_name_and_the_module_is_handed_over
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
   Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
@@ -1614,8 +1631,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The tests grow into the time limit of their job** (`all_tests.py`): one file after the other took 13 of 15 minutes. They run side by side now, as many as the computer has room for. A test may
   therefore lean on nothing that another file does at the same time: no fixed port, no file in this folder, no fixed wait.
 - **A job is cut off after 15 minutes, and no test waits for anything** (`checks.yml`): it had needed 14 the day before, and GitHub's computers are now and then a fifth slower. `harness.py look` says
-  that a job took longer than it may, which sounds like a test that hangs: compare with how long it took before. Two computers share the tests now, `all_tests.py --part 1/2`. Whoever adds a third
-  adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
+  that a job took longer than it may, which sounds like a test that hangs: compare with how long it took before. Several computers share the tests now, `all_tests.py --part 1/3`. Whoever adds one
+  more adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
+- **One of two computers had 6 minutes to do and the other 14** (`all_tests.py`): the files were given out by their size, and a large file isn't a slow one. On a slow day the second was cut off, with
+  no test that failed. They are given out by the seconds that `harness.py check` measured, in `SECONDS`. A new file that takes more than half a minute gets its line there. Test: the same.
 - **A job waits for ever for somebody else's server** (`checks.yml`): the packages of Wine never came, and the whole job stood still for its 25 minutes. A step that loads something has a limit of its
   own and a second and third try, and `harness.py look` names the step at which a job was stopped.
 - **A tool began to read a page of docs, and no job knew** (`checks.yml`): `look_up` opens docs/PITFALLS.md, but the jobs that test it named only docs/ENGINE.md. GitHub would have skipped them when

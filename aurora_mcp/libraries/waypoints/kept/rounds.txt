@@ -11,6 +11,7 @@ shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLAN
 accepted: after update 331, 2026-12-26, 045d6e4d: the first one
 accepted: after update 331, 2026-12-26, 1e1ffa61: "in the hall" is the largest room now, for none is called hall. The note lay in the middle of the area before
 accepted: after update 331, 2026-12-26, eaa5473a: all is made first and looked at then, so fast mode imports only once
+accepted: after update 358, 2026-12-26, 017d8ab9: since the levels count: the guard has the hit points and the challenge of its level now, as the toolset writes them, and rots away as others do
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -67,7 +68,7 @@ said 6
 module
   au_barred.nss: as in libraries/life/scripts
   guard.utc
-    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, Con 12, CurrentHitPoints 10, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 10, Int 10, LawfulChaotic 50, MaxHitPoints 10, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
+    fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Guard", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 9, Skin 2, Tattoo1 1, Tattoo2 1
     ClassList 2: ClassLevel 3
