@@ -230,7 +230,8 @@ class Drawn(unittest.TestCase):
         self.page.tell(show=scene)
         saw = self.used("page_acting.mjs")
         self.assertEqual(saw["shown"][:2], [-2, 0])  # the picture is of the best moment
-        self.assertAlmostEqual(saw["shown"][2], 0, delta=0.3)
+        self.assertTrue(1.5 <= saw["time"] < 2, saw["time"])  # it begins there, and goes on until the browser is asked: on a busy computer that takes a moment
+        self.assertAlmostEqual(saw["shown"][2], -2 + 4 * (saw["time"] - 1), delta=0.03)
         self.assertEqual((saw["before"], saw["after"]), ([-2, None, None], [-2, None, None]))
         self.assertAlmostEqual(saw["begins"][2], -1.8, delta=0.25)
         self.assertEqual((saw["again"], saw["names"]), ([0, [-2, None, None]], True))

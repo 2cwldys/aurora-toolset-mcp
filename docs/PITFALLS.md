@@ -2230,6 +2230,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The search field stayed empty until the next start** if its list of pages couldn't be read at that moment: it asked once, and only another letter made it ask again. Now it asks by itself for half
+  a minute and says so (`find.js`), and writing the list waits for a virus scanner that has it open (`findindex.py`).
 - **A hak that goes takes the ground of an area with it.** Its tileset is nowhere then, and neither the toolset nor the game opens that area. `haklist.py: stands_on` finds such areas first, and the
   hak stays. Rows of a hak's blueprints go out of the palette with it, else they would point to nothing.
 - **What a window can do and doesn't show, it can't do.** One could put every creature, thing and piece of ground into an area with the mouse, and all of it stood behind the one word *Palette*.
