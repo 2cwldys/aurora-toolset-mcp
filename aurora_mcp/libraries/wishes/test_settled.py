@@ -49,6 +49,14 @@ class Settled(unittest.TestCase):
                            ("A trapper in fur waits", "A trapper in a fur coat waits"), ("Two bears and a bigger one guard a cave", "a bear guards the cave, level 5"), ("A bard plays for the guests", "A bard plays beside the guests")):
             self.assertIn(line.lower(), [one.lower() for one in self.lines(wish)], wish)
 
+    def test_who_is_looked_for_does_not_do_what_the_other_one_does(self):
+        self.assertEqual(self.lines("Marta begs the player to find her son Pim and pays 100 gold for it."), ["her son Pim"])
+        self.assertEqual(self.lines("A village where a smith and a baker live"), ["a smith", "a baker"])
+
+    def test_one_place_is_heard_once(self):
+        """"a cave" was an area and also a room of it: one that nobody can check"""
+        self.assertEqual([one.kind for one in self.of("Make a goblin lair in a cave: three chambers") if one.words == "a cave"], ["area"])
+
     def test_groups_stand_apart(self):
         self.assertEqual(self.lines("Below: three groups of ghouls"), ["two ghouls stand in the second chamber", "two ghouls stand in the third chamber", "two ghouls stand in the last chamber"])
 

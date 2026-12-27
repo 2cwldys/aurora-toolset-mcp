@@ -676,6 +676,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"nobody is there who could ask"** (`demands.py`) was said in the village of Marta, who stands silent in the tavern. What is wrong with her there is said instead. Test:
+  test_what_is_wrong_next_door_is_said_as_it_is_there
+- **"furnish(what="stands, gold")"** (`wanted.py`): somebody stands behind the bar and pays 100 gold, and the palette has a weapon stand and a heap of gold. Test: test_what_a_wish_names
+- **Pim paid the 100 gold for finding himself** (`cast.py`): in "Marta begs the player to find her son Pim and pays 100 gold for it" the call for him had all that came after his name. After who is
+  looked for, the sentence goes on with who looks. Test: test_who_is_looked_for_does_not_do_what_the_other_one_does
+- **One cave was counted twice** (`demands.py`): as the area, and as a building in it. Test: test_one_place_is_heard_once
+- **"at the end" was for people only** (`depths.py`): of "a treasure chamber at the end with a chest" a bare "end" was left that nobody could check. How deep the chest stands says it. Test:
+  test_what_stands_at_the_end
+- **A village with one house was told to become another village** (`homes.py`, `demands.py`): its name was looked for first, and whoever counts the houses was not asked any more. The last word on a
+  village has who counts its houses, and says what brings more. Test: test_a_village_with_one_house_needs_houses
 - **Red hair was brown** (`proof.py`): the red of the game's chart is a reddish brown, and nobody's hair is redder. A color of hair or skin is right if it is the one that these words get. Test:
   test_hair_has_the_color_that_these_words_get
 - **What stands behind a door was missing** (`demands.py`): a village, its tavern and the cellar below were one wish, and asked about the tavern the answer was 11 of 34, with the advice to put Marta

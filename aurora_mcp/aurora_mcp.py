@@ -2759,8 +2759,8 @@ def review_area(area: str, wish: str = ""):
         told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
         asked, beside = demands.next_door(demands.checked(demands.heard(wish), files, (name[:-4],)), files, gameplay.transitions(files)[0], name[:-4])
         apart, rest = demands.apart(wish)
-        for one in asked:  # nobody has to come here who is behind the next door
-            if one.state == demands.THERE and one.area not in ("", name[:-4]) and one.start >= 0:
+        for one in asked:  # nobody has to come here who is behind the next door, and no ship of which somebody only tells
+            if one.start >= 0 and (one.kind in ("talk", "quest") or one.state == demands.THERE and one.area not in ("", name[:-4])):
                 rest = rest[:one.start] + " " * len(one.words) + rest[one.end:]
         calls = [f"IMPORTANT: {one.words!r}: {one.why}. {demands.way(one).replace('AREA', name[:-4])}" for one in asked if one.how and one.state in (demands.MISSING, demands.WRONG) and any(one.start == other.start for other in apart)]
         said = "\n".join((*filter(None, [demands.told(asked, 6, {jobs().shown(other): words for other, words in beside.items()})]), *calls, *lacking(rest, name[:-4], jobs()), *filter(None, [said])))

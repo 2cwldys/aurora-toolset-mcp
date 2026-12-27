@@ -119,6 +119,13 @@ class Demands(unittest.TestCase):
             with mock.patch.object(demands, "CHECKS", (lambda *_: last, sees)):
                 self.assertEqual(demands.checked(some, {}, ())[0].state, state)
 
+    def test_what_is_wrong_next_door_is_said_as_it_is_there(self):
+        """"nobody is there who could ask" was said in the village of somebody who stands in the tavern and is silent"""
+        check = lambda one, files, areas: (demands.WRONG, "is silent") if areas == ("inn",) else (demands.MISSING, "nobody is there who could say it")
+        with mock.patch.object(demands, "CHECKS", [check]):
+            some, _ = demands.next_door(demands.checked([Demand("asks for help", "talk", about="Marta")], {}, ("village",)), {}, [{"from_area": "village", "to_area": "inn"}], "village")
+        self.assertEqual([(one.state, one.why, one.area) for one in some], [(demands.WRONG, "is silent", "inn")])
+
     def test_what_stands_behind_a_door_is_not_missing(self):
         """A harbor village, its tavern and the cellar below were one wish. Asked about the tavern the answer was 11 of 34, for all that stood in the other two"""
         some = [Demand("a bar", "thing"), Demand("gulls", "mood"), Demand("four barrels", "thing", 4), Demand("rainy", "mood"), Demand("a lion", "person"), Demand("no dogs", "person", 0), Demand("scary")]
