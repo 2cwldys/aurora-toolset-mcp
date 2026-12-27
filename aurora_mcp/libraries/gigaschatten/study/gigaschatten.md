@@ -9,7 +9,7 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops of pl
 > - **Mithreas**, who added to its scripts and mended them.
 > - **Arelith**, the persistent world that has shown for many years what a world with such tools can be.
 >
-> Nothing of the module is in this project: no script, no blueprint and no text. The library reads the one that you have yourself. None of the three had a part in it or answers for it.
+> Nothing of the module is in this project: no script, no blueprint and no text. The library reads the one that you have yourself, and you get it [on the Neverwinter Vault](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition). None of the three had a part in it or answers for it.
 
 <div align="center">
 <img src="../../../../docs/images/ready_craft.webp" alt="The preview of a smithy: behind the anvil a workstation with a bottle and an open book, and a chest beside it, both set up with a sentence" width="100%">
@@ -46,12 +46,13 @@ Everything on the page [Persistent worlds](../../persistent/study/persistent.md)
 
 ## Step by step
 
-1. **Open a copy of the module** and build in it. Its scripts need each other, and some of its areas are only for the server.
-2. **Ask** *"what does this module have?"*.
-3. **Make a new area:** *"a village called Millbrook"*. Each area needs a tag of its own, for things are saved under it.
-4. **Make it ready:** *"make the area Millbrook ready"*. It gets the two scripts that every area there has.
-5. **Set up what you want in it,** one sentence for each part.
-6. **At the end:** *"look over what is set up"*.
+1. **Get the module:** [Gigaschatten's PW engine V4 - Arelith edition](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition) on the Neverwinter Vault, by Gigaschatten and Mithreas. Unpack the file that ends in `.gz`.
+2. **Open a copy of it** and build in it. Its scripts need each other, and some of its areas are only for the server.
+3. **Ask** *"what does this module have?"*.
+4. **Make a new area:** *"a village called Millbrook"*. Each area needs a tag of its own, for things are saved under it.
+5. **Make it ready:** *"make the area Millbrook ready"*. It gets the two scripts that every area there has.
+6. **Set up what you want in it,** one sentence for each part.
+7. **At the end:** *"look over what is set up"*.
 
 <details>
 <summary><b>Good to know about its parts</b></summary>

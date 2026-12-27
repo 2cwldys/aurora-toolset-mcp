@@ -5,4 +5,7 @@ Credits
 - Mithreas added to its scripts and mended them, and is named there at each place.
 - Arelith, the persistent world for Neverwinter Nights, has shown for many years what a world with such tools can be.
 
-Nothing of that module is in here: no script, no blueprint and no text of it. This library reads the module that you have yourself. Neither Gigaschatten, Mithreas nor Arelith had a part in this library, and they don't answer for it.
+Nothing of that module is in here: no script, no blueprint and no text of it. This library reads the module that you have yourself. It is on the Neverwinter Vault, as "Gigaschatten's PW engine V4 - Arelith edition":
+https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition
+
+Neither Gigaschatten, Mithreas nor Arelith had a part in this library, and they don't answer for it.

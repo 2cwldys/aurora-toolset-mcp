@@ -5,11 +5,12 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 **Thanks to** Gigaschatten, the original creator of all of it, to Mithreas, who added to its scripts and mended them, and to Arelith, the persistent world that has shown for many years what a world with such tools can be. Nothing of that module is in this library: it reads the one that the user has. None of the three had a part in this library.
 
 ## Begin
-1. The user opens the module, best a copy of it. Build in it: its scripts need each other, and the areas that only the server uses.
-2. `use_ready_part(what="what does this module have?")`.
-3. A new area: `new_area`, then `use_ready_part(what="make the area Millbrook ready")`. It gets the two scripts that every area there has.
-4. **Each area needs a tag of its own.** Things are saved under it.
-5. At the end `use_ready_part(what="look over what is set up")`.
+1. No module yet? It isn't in this project, and nothing here fetches it. Give the user the link: [Gigaschatten's PW engine V4 - Arelith edition](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition) on the Neverwinter Vault. The file ends in `.gz` and is unpacked first.
+2. The user opens the module, best a copy of it. Build in it: its scripts need each other, and the areas that only the server uses.
+3. `use_ready_part(what="what does this module have?")`.
+4. A new area: `new_area`, then `use_ready_part(what="make the area Millbrook ready")`. It gets the two scripts that every area there has.
+5. **Each area needs a tag of its own.** Things are saved under it.
+6. At the end `use_ready_part(what="look over what is set up")`.
 
 ## What stays as it is
 - The areas for the server, the dead, the inventory, the recipes and the dungeon masters.

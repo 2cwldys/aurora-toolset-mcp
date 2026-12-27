@@ -1,6 +1,6 @@
 # What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
 
-guide gigaschatten ~ Begin: how do I use gigaschatten; start a server with gigaschatten; gigaschatten new area; set up the gigaschatten module
+guide gigaschatten ~ Begin: how do I use gigaschatten; start a server with gigaschatten; gigaschatten new area; set up the gigaschatten module; where do I get gigaschatten; download the gigaschatten module
 guide gigaschatten ~ What to say: gigaschatten quarter; gigaschatten shop; gigaschatten workstation; gigaschatten ambience
 guide gigaschatten ~ Good to know: gigaschatten recipes
 guide inside_giga ~ Death: what happens when a player dies in gigaschatten; gigaschatten soul gate; how much xp does death cost in gigaschatten

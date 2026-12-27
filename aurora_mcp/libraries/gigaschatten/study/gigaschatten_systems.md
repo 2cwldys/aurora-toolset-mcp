@@ -9,7 +9,7 @@
 > - **Mithreas**, who added to its scripts and mended them.
 > - **Arelith**, the persistent world that has shown for many years what a world with such tools can be.
 >
-> Everything here was read from the scripts of version 4 of the module and is told in our own words. No script and no text of it is in this project. **If somebody has changed your copy, numbers in it can be others.**
+> Everything here was read from the scripts of version 4 of the module and is told in our own words. No script and no text of it is in this project: the module is [on the Neverwinter Vault](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition). In your own copy your agent can read each script and explain it to you. **If somebody has changed your copy, numbers in it can be others.**
 
 New to it? Begin with [Gigaschatten](gigaschatten.md): how to open it, make an area and set up its parts.
 
