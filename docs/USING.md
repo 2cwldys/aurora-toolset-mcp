@@ -495,7 +495,11 @@ Say "a merry tavern dance with a fiddle and a drum for the Old Inn", or "a crypt
 - **Your own music:** put an `.mp3` or `.wav` into the `workspace` folder and name it: "play inn.mp3 in the Old Inn by night".
 - **The game's own again:** "the game's own tavern music for the Old Inn". For those pieces nobody needs a hak.
 
-The tunes are played by instruments that this program makes itself, on your computer, and nothing leaves it. They sound plain, like a small band of an old game. Players need your hak to hear them: about
+- **Like an old game, or an old tape:** "a chiptune for the tavern", "dungeon synth for the crypt".
+- **Real instruments:** the switch with this name on the preview page fetches recorded ones, 32 MB, once and after your yes, and they play from then on. "Without the recordings" gives the computed ones again.
+  You can also put a SoundFont of your own (`.sf2`) into the `workspace` folder.
+
+The tunes are played on your computer, and nothing leaves it. Until you turn real instruments on, this program computes its own: they sound plain, like a small band of an old game. Players need your hak to hear them: about
 1.5 MB for a minute and a half. Nobody sings words. If you share a module with somebody else's music in it, you need the right to do that.
 
 ## Skies of your own

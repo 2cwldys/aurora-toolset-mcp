@@ -84,7 +84,7 @@ The last column is what the tool itself answers there.
 | Tool | From | What it needs, and the line that asks it | Needs an open module |
 |---|---|---|---|
 | helper | helper | a server on this computer, such as a local model, `libraries/helper/lending.py:84` `Loan.lent: opened.__enter__()` | yes |
-| make_music | music | Tracks, `libraries/music/playing.py:187` `played: tracks.mp3(composer.RATE, composer.played(tune))` | yes |
+| make_music | music | Tracks, `libraries/music/playing.py:201` `played: tracks.mp3(rate, lanes)` | yes |
 | make_tileset | tilesets | the tile maker (node, nwntilemaker/node_modules/zod), `libraries/tilesets/tilesets.py:44` `run: turns.run([node, str(program), *args], "tile maker", timeout, HOME)` | no |
 | sculpt | sculpting | Blender, `libraries/sculpting/studio.py:155` `carved: blender.at_work("sculpts")` | no |
 | sharpen_textures | textures | the texture upscaler (upscaler/model, upscaler/packages), `libraries/textures/sharper.py:223` `sharpen: (turns.run_there if linux else turns.run)(program, "texture upscaler", seconds + 600, FOLDER)` | no |
@@ -150,7 +150,7 @@ The names in the fourth column stand in the next table.
 | merge_2da | engine | no |  |  |
 | mobile_mode | engine | for a part of it |  | a program of its own, which wasn't started for this, `browser.py:206` `Browser.start: subprocess.Popen(server(self.folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, crea ...` |
 | model_for_blender | engine | no |  |  |
-| new_area | engine | for a part of it | `Work.renewed`, `Work.by_import`, `Open.edits`, `Open.save`, `Work.handed` | Tracks, `libraries/music/playing.py:187` `played: tracks.mp3(composer.RATE, composer.played(tune))` |
+| new_area | engine | for a part of it | `Work.renewed`, `Work.by_import`, `Open.edits`, `Open.save`, `Work.handed` | Tracks, `libraries/music/playing.py:201` `played: tracks.mp3(rate, lanes)` |
 | nwnx_server | nwnx | for a part of it | `Work.renewed` |  |
 | open_module | engine | it opens one |  |  |
 | original_areas | engine | no |  |  |

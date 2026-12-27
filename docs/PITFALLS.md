@@ -680,6 +680,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The user's words
 - **"Dungeon synth for a tavern" was music for a dungeon** (`libraries/music/styles.py`): "dungeon" is a place there, and stands far in front. Words that name a machine are read first and taken out,
   and what is left says the place. Test: test_they_are_heard_from_the_words_and_go_with_a_place.
+- **"Without the recordings" would have given another tune** (`libraries/music/recordings.py`): a tune takes its chance from its words, so one more word makes other notes, and nobody could have
+  compared the two sounds. What is said about the sound is taken out before anything is composed, and only the row in the module keeps it. Test: test_a_word_about_the_sound_changes_no_note.
 - **A blue robe with two ruby gems is a red robe** (`wardrobe.py`): gems have names of colors. The clothes of the game have no gems, so they are left out of the colors and told as not used.
   `test_gems_on_clothes_are_told_as_missing`.
 - **"A sunny morning" lies in the red light of a sunset** (`moods.py`): "morning" stood before "sunny" in the table, and the first word that fits counts. `test_a_sunny_morning_is_no_sunrise`.
