@@ -174,6 +174,8 @@ def flat_one(work, kind, name, copy=False):
         return None
     said, files, found = name.strip().lower(), work.drv.check.files(), []
     for its in ([kind] if kind else FLAT):
+        if not copy and not any(file.endswith(f".{FLAT[its]}") for file in files):
+            continue  # the module has none of its own, so nobody has to look through the palette
         rows = [(row["resref"].lower(), row["path"][-1].lower()) for row in palette.rows(its, files, tuple(work.haks())) if copy or f"{row['resref'].lower()}.{FLAT[its]}" in files]
         rows += [(file[:-4], (creatures.called(load_gff(data)[0]) or "").lower()) for file, data in files.items() if file.endswith(f".{FLAT[its]}")]
         found += [(its, code) for code in dict.fromkeys(code for code, title in rows if code == said)] or [(its, code) for code in dict.fromkeys(code for code, title in rows if title == said)]
