@@ -1,6 +1,7 @@
 """Tests of texts for the screen: what a sentence means, what is hung into an area, that what stood there before comes back, and what a wish has to have. All on paper, with the small game.
 What the script does with it is tested in test_showing.py, how it looks on the page in the engine's test_page.py"""
 import sys
+import types
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import noticed  # noqa: E402
 import notices  # noqa: E402
 import posting  # noqa: E402
 from module_check import load_gff, scripts_of, variables_of  # noqa: E402
+from nwn import gff  # noqa: E402
 
 
 class Words(unittest.TestCase):
@@ -154,6 +156,14 @@ class Area(unittest.TestCase):
         said = self.says("When somebody opens it, \"Empty...\" appears over their head")
         self.assertIn("What is meant is the plc_chest1", said)
         self.assertEqual(self.there()[-1][:2], ("thing", "used"))
+        entries = [gff.Struct(9, TemplateResRef=gff.ResRef("x"), Tag=gff.CExoString("X"), LocName=gff.CExoLocString(entries={0: name}), HasInventory=gff.Byte(1), Useable=gff.Byte(1), X=gff.Float(x), Y=gff.Float(5)) for x, name in enumerate(("Urn", "Old Chest", "Coffin"))]
+        site = types.SimpleNamespace(git={"Placeable List": entries}, lairs=types.SimpleNamespace(ways=types.SimpleNamespace(meters=lambda *spot: 0)))
+        told = []
+        self.assertEqual([posting.bare(one.name) for one in posting.the_only(site, "opened", told)], ["old chest"])  # a crypt has more that can be opened
+        self.assertIn("not the coffin, urn", told[0])
+        del entries[1]
+        with self.assertRaisesRegex(ValueError, "There are coffin, urn. Say its name"):
+            posting.the_only(site, "opened", [])
         self.assertIn("Nobody is there who could die", self.refused("when somebody kills it: \"Quiet.\""))
 
     def test_every_time_is_not_every_text(self):

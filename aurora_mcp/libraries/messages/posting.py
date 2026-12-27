@@ -211,11 +211,14 @@ def the_only(site, when, told):
             "used": lambda one: one.kind == "thing" and int(one.events.get("Useable", 0)), "broken": lambda one: one.kind == "door" or one.kind == "thing" and int(one.events.get("Useable", 0))}[when]
     can = [one for one in all_ if fits(one)]
     can = [one for one in can if one.kind == "thing"] or can
+    others = {bare(one.name) for one in can}
+    can = [one for one in can if when == "opened" and re.search(r"chest|strongbox|\bsafe\b", bare(one.name))] or can  # a crypt has coffins and urns besides
     names = sorted({bare(one.name) for one in can})
+    besides = ", ".join(sorted(others - {*names})[:4])
     if len(names) > 1:
         raise ValueError(f"{'Who is meant' if when == 'dies' else f'What has to be {when}'}? There are {', '.join(names[:8])}. Say its name instead of \"it\". Nothing was changed.")
     if names:
-        told.append(f"What is meant is the {names[0]}, for nothing else there can be {when}." if when != "dies" else f"What is meant is {names[0]}, for nobody else is there.")
+        told.append(f"What is meant is the {names[0]}{f', and not the {besides}' if besides else f', for nothing else there can be {when}'}." if when != "dies" else f"What is meant is {names[0]}, for nobody else is there.")
     return sorted(can, key=lambda one: site.lairs.ways.meters(*one.spot))
 
 
