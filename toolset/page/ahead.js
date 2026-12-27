@@ -1,5 +1,6 @@
 // While somebody only looks, what their next step will need is got ready: the engine reads its tables and the ground of the area, and the creatures of an encounter in the hand are loaded before it is drawn.
 // It goes in small pieces, each asked for by itself, and only while nobody clicks, types or waits for something. Without it all works the same, only the first step takes longer
+import { pale } from '../view/coming.js';
 import { Model } from '../view/model.js';
 import { read } from './small.js';
 
@@ -42,10 +43,11 @@ export class Ahead {
     document.documentElement.dataset.ahead = [...this.wanted.values()].join(' ');
   }
 
-  /** A model is in the memory of the page and of the graphics card before anybody sees it */
+  /** One of an encounter is in the memory of the page and of the graphics card before anybody sees them. They are drawn pale there, and for that the card needs programs of their own: to make those took longer than all else */
   async model(file) {
     const { renderer, camera, scene } = this.world;
     const { root } = await Model.of(file);
+    pale(root);
     await renderer.compileAsync(root, camera, scene);
     const maps = new Set();
     root.traverse(({ material }) => { if (material?.map) maps.add(material.map); });

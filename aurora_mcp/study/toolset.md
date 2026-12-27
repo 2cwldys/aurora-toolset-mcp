@@ -128,6 +128,8 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
 
+While you only look, the toolset gets ready what your next step needs: the tables of the game, the ground of the area, and the creatures of an encounter that is in your hand. So the first thing you put somewhere is there almost as quickly as the tenth. It gives way as soon as you click or type, and it rests while a game runs or your agent builds.
+
 ## Listen before you take it
 
 A round button with a triangle plays something, and a second click ends it. Only one sound plays at a time, and to listen takes nothing into your hand.

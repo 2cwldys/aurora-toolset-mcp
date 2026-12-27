@@ -247,7 +247,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("what comes next is got ready while nobody does anything, once, and never while they hold a button down"):
             self.assertEqual(saw["errors"], [])
             self.assertGreater(saw["ahead"]["hall"], 0)
-            self.assertEqual(saw["ahead"], {"hall": saw["ahead"]["hall"], "held": 0, "wolves": 1, "again": 0})
+            self.assertEqual(saw["ahead"], {"hall": saw["ahead"]["hall"], "held": 0, "wolves": 1, "again": 0, "programs": 0})  # what the graphics card needs for pale wolves was made while nobody clicked, too
         with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
             self.assertIn("Click each corner of New Generic", saw["hint"])
             self.assertRegex(saw["back"], "^Corner 4: ")

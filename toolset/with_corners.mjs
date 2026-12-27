@@ -60,6 +60,7 @@ drive(async ({ call, run, shot }) => {
   await run("document.querySelector('#right').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))");
   await until("document.documentElement.dataset.ahead === 'area:hall encounter:nw_wolves'");
   Object.assign(out.ahead, { wolves: await asked('encounter:nw_wolves'), again: await asked('area:hall') });
+  await run("window.programs = 0; const { linkProgram } = WebGL2RenderingContext.prototype; WebGL2RenderingContext.prototype.linkProgram = function (...those) { window.programs += 1; return linkProgram.apply(this, those); }"); // each costs the graphics card a tenth of a second
   await slowly([a, c, b]);
   await mouse('mouseMoved', d);
   out.crosses = await says();
@@ -75,6 +76,7 @@ drive(async ({ call, run, shot }) => {
   await shot('with_corners_encounter');
   await worked(() => press('Enter'));
   out.encounter = await state();
+  out.ahead.programs = await run('await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return window.programs');
   await press('Escape');
   out.free = await state();
 
