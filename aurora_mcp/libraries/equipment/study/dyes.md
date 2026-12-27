@@ -1,7 +1,7 @@
 <!-- study: feature | 🎨 | Colors on somebody who is there | Gloves, boots, cloaks and trim in another color, without making the person again | none | eq_colors_after.webp -->
 # Colors on somebody who is there
 
-They stand in your module already, and you want other boots. Say the new color with their name. Nobody is made twice. Which of the six color fields a word means is told in [armor, coats and cloaks](armor.md).
+They stand in your module already, and you want other boots. Say the new color with their name. Nobody is made twice. Which of the six color fields a word means is told in [armor, coats and cloaks](armor.md). This page is about colors of cloth and hair; for colors of words: [words in color](../../../study/colors.md).
 
 <img src="../../../../docs/images/eq_farmer.webp" alt="Hal before: a farmer in a brown shirt and brown boots" width="90%">
 
@@ -13,6 +13,7 @@ They stand in your module already, and you want other boots. Say the new color w
 | Other boots | *"blue boots"* |
 | A cloak | *"a dark red cloak"*, *"a green cloak"* |
 | The trim of a suit of your own | *"swap the trim to gold"*, with the name of the suit |
+| Other hair | *"red hair"* |
 | Only one thing of an outfit | *"black instead"*, with the name of the thing |
 
 ## Step by step
