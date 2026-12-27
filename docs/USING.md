@@ -491,6 +491,18 @@ Say who asks for what, where it is, and what they pay. That is the whole quest: 
 
 [Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
 
+## When a player dies
+Say where they wake up, how long that takes, and what it costs. It counts in the whole module.
+
+> When players die, they wake up in the temple, for 10 % of their gold
+
+- **A price:** "100 gold", "half of their gold", "50 xp per level". Nobody loses a level by it, unless you say so.
+- **A wait:** "after 30 seconds", "after two minutes".
+- **A body:** "players who die leave a body that others can carry to the priest, who raises them for 200 gold". An altar can do that, too.
+- **Only with help:** "nobody can respawn by themselves".
+- **Change it:** "raising costs 500 gold", "they wake up at the inn", "how is it when a player dies?", "take the death system off".
+
+[When a player dies](../aurora_mcp/libraries/systems/study/dying.md) shows all of it, step by step.
 ## Persistent worlds
 Your module brings along homes for rent, chests that keep what is in them, or ore to gather? Your agent reads its scripts, tells you what each part is for, and sets it up.
 

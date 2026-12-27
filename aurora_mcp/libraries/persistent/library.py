@@ -24,13 +24,12 @@ def asks(given):
 
 
 @here.tool(whole=True, doing="Sets up a ready part", looks=asks)
-def use_ready_part(what: str, area: str = "") -> str:
-    """Parts of a persistent world that the open module brings along with its own scripts, such as Gigaschatten's: homes for rent, players' shops, storage chests, ore. "what does this module have?", "the door of the mill becomes a
-    home for rent, 500 gold, 7 days", "an ore vein beside the pond that gives iron ore, 40 %", "make the area Old Crypt ready", "look over what is set up"."""
+def use_ready_part(what: str) -> str:
+    """Ready parts of a world. The open module brings them along, such as Gigaschatten's: "the door of the mill becomes a home for rent, 500 gold, 7 days", "what does this module have?", "look over what is set up"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = partsetup.opened(questing.opened(work, haks))
     if LOOK.search(what):
-        found = [one for one in partcheck.looked_over(module) if not area or one[1] in ("", partsetup.area_called(module, area))]
+        found = partcheck.looked_over(module)
         return "\n".join(f"{('Maybe', 'Maybe', 'Question', 'WRONG')[weight]}: {said}." for weight, _, said in found) or "Everything that is set up leads somewhere, gives something and has a number of its own. Whether it works in the game only a visit there shows."
     if questing.ASKS.search(what):
         return "\n".join(partsetup.told(module, what))
@@ -38,7 +37,7 @@ def use_ready_part(what: str, area: str = "") -> str:
         lines = partsetup.area_ready(module, code)
     else:
         names = {one.name for part in partsetup.ready(module.files).parts.values() for one in part.settings}
-        lines = partsetup.laid(module, partwords.read(what, partsetup.area_names(module), tuple(names)), area)
+        lines = partsetup.laid(module, partwords.read(what, partsetup.area_names(module), tuple(names)))
     module.plan.drv.check.kept |= module.done()
     return "\n".join([*lines, *work.brought(module.plan, "")])
 

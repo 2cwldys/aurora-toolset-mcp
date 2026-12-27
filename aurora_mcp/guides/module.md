@@ -39,7 +39,7 @@ toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor",
 | OnPlayerChat / Target / GuiEvent / TileAction, OnNuiEvent | Mod_OnPlrChat, Mod_OnPlrTarget, Mod_OnPlrGuiEvt, Mod_OnPlrTileAct, Mod_OnNuiEvent | EE only |
 
 - New modules often have standard scripts already (death, dying, respawn: nw_o0_death, nw_o0_dying, nw_o0_respawn).
-  If you replace one, keep its behaviour or players may be unable to respawn.
+  If you replace one, keep its behaviour or players may be unable to respawn. Where they wake up and what it costs: `make_system` with the user's words, guide `dying`.
 - Tag-based item scripts (x2 system) need the standard x2_mod_def_* module scripts (unconfirmed): read existing names first.
 
 ## Factions, repute.fac

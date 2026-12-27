@@ -42,7 +42,7 @@ here = Library(__file__, "1.0", "shops from a sentence: who sells what, for whic
 
 @here.tool(whole=True, takes=forsale.takes, doing="Fills a shop in {area}", looks=lambda given: bool(trading.ASKS.search(given.get("what") or "")))
 def make_shop(area: str, what: str) -> str:
-    """A shop in the user's words: who sells what. "a blacksmith who sells weapons and armor" makes the smith if nobody there is one, and fills the shop for the level of the area. Then "she also sells ten healing potions", "no
+    """A shop in the user's words. "a blacksmith who sells weapons and armor" makes the smith if nobody there is one, and fills the shop for the level of the area. Then "she also sells ten healing potions", "no
     scrolls", "for level 8", "20 percent cheaper", "buys stolen goods and has 500 gold", "what does he sell?", "close the shop"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     code = work.area(area)
