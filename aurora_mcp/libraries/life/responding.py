@@ -238,9 +238,9 @@ class Answers:
         opens = [one for one in self.root.get("Placeable List", ()) if int(one.get("HasInventory", 0))]
         called = lambda word: [one for one in opens if any(whereto.fits(word, name) or word in name.lower().split() for name in (*names_of(one), str(one.get("Tag", ""))))]
         word = furniture.one_of(re.sub(r"^(?:one|any) of (?:the|his|her|its|their)\s+", "", what))
-        near = sorted(called(word) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
+        near = sorted(called(word) or called(bare := re.sub(r"^.*['’]s?\s+", "", word)) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
         if not near:
-            return self.notes.append(f"no {word} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
+            return self.notes.append(f"no {bare} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
         for one in near if re.match(r"(?:one|any) of", what) or word != what else near[:1]:
             values = variables_of(one)
             tags = dict.fromkeys([str(values[name]) for name in sorted(values) if re.fullmatch(r"AU_WATCH_\d+", name)] + [str(self.those[number].get("Tag", "")) for number in numbers])

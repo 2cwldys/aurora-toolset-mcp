@@ -641,12 +641,14 @@ class Together(unittest.TestCase):
                             ("Berta, a baker; two guards. Whoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]), ("Berta, a baker\ntwo guards\nwhoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]),
                             ("Marta: a fat innkeeper; Tom: a thin cook; the innkeeper pours ale; the cook has gray hair", ["Marta: a fat innkeeper pours ale", "Tom: a thin cook with gray hair"]), ("Harold, a blacksmith; a guard; the smith yells when robbed", ["Harold: a blacksmith ..", "a guard"]),
                             ("two guards at the door\nthe guards wear red cloaks", ["two guards at the door, in red cloaks"]), ("a king\na queen\nthe king bows and the queen smiles", ["a king bows", "a queen smiles"]), ("a dwarf smith; a dwarf guard; the dwarf smith has a red apron", ["a dwarf smith with a red apron", "a dwarf guard"]),
+                            ("Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'", ["Berta: a baker ..", "two guards"]), ("a guard and a maid. When someone attacks the maid, she screams", ["a guard", "a maid .."]),
+                            ("Berta, a baker; two guards; if somebody opens Berta's chest, Berta yells 'Thief!'", ["Berta: a baker. Berta ..", "two guards"]), ("Tom Miller sweeps the floor\nAnna Miller cooks soup", ["Tom Miller sweeps the floor", "Anna Miller cooks soup"]),
                             # and these are somebody else, or somebody who stands there already
                             ("the king sits on the throne\nthe guard stands at the door\nthe guard stands at the throne", ["the king sits on the throne", "the guard stands at the door", "the guard stands at the throne"]), ("a guard at the gate; the guard at the tower", ["a guard at the gate", "the guard at the tower"]),
                             ("a guard at the gate; the guard captain sits there", ["a guard at the gate", "the guard captain sits there"]), ("a viking; the king sits on the throne", ["a viking", "the king sits on the throne"]), ("two guards; she sweeps the floor", ["two guards", "she sweeps the floor"]),
                             ("a merchant; the merchant's daughter sits there", ["a merchant", "the merchant's daughter sits there"])):
             with self.subTest(text):
-                self.assertEqual([re.sub("(?:(?<!a )\\bbows? ?)?[\U000f0000-\U000fffff]+", "..", one).strip() for one in aurora_mcp.lines_about(text)[0]], those)
+                self.assertEqual([re.sub("(?:\\bbows? ?)?[\U000f0000-\U000fffff]+", "..", one).strip() for one in aurora_mcp.lines_about(text)[0]], those)
 
     def test_the_baker_is_whoever_is_one(self):
         """Whatever their name is: the words that Berta was made from say it, also after others were said of her. And who only gets something to say isn't placed twice"""

@@ -1017,6 +1017,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"It isn't said who that is", though the sentence said it** (`reacting.py`): "Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'". What was understood is taken out of
+  the sentence, and whom it is about was only left in if that word stood nowhere else in the whole text. The words of the first person counted, too. Now it is left out only if the same sentence has
+  it, or if all before it is about that one alone. And "Berta's chest" was no chest, only "her chest" and "the baker's chest" were. Test: test_whom_it_is_about_stays_in_its_sentence,
+  test_a_chest_that_nobody_may_open, test_a_list_goes_on_about_who_is_in_it
 - **"The baker" was somebody new although a baker stood there** (`groups.py`, `people.py`, `living.py`, `jobs.py`, `aurora_mcp.py`): "Berta, a baker; two guards. Whoever steals from the baker is
   attacked by the guards" made Berta, two guards and one more baker, who called the guards while Berta was robbed. A line of a list was never joined to an earlier one, only a sentence behind a full
   stop was, and in a later call only names counted. Now a line that begins with "the baker" or "she" goes to whoever of the same text is one (`Told.again`), then to whoever in that area was made as

@@ -92,7 +92,7 @@ class Words(unittest.TestCase):
     def test_a_chest_that_nobody_may_open(self):
         for said, who, rows, chest in (("a baker who calls the guards when somebody opens her chest", "a baker", ["opened | -> calls guard"], "chest"), ("If somebody opens the big iron chest, the merchant yells 'Thief!' and calls the guards", "the merchant", ["opened | Thief! | -> calls guard"], "big iron chest"),
                                        ("the guards attack whoever opens one of the crates", "the guards", ["opened | -> attacks"], "one of the crates"), ("whoever takes something out of the wardrobe is attacked by the guards", "the guards", ["opened | -> attacks"], "wardrobe"),
-                                       ("when his chest is opened, the dwarf attacks", "the dwarf", ["opened | -> attacks"], "chest"), ("a merchant who screams when somebody steals from the chest", "a merchant", ["opened | *screams*"], "chest")):
+                                       ("when his chest is opened, the dwarf attacks", "the dwarf", ["opened | -> attacks"], "chest"), ("If somebody opens Berta's chest, Berta yells 'Thief!' and calls the guards", "Berta", ["opened | Thief! | -> calls guard"], "berta's chest"), ("a merchant who screams when somebody steals from the chest", "a merchant", ["opened | *screams*"], "chest")):
             with self.subTest(said):
                 (rest, reacts), = read(said)
                 self.assertEqual((rest, list(reacts.rows), reacts.watch, reacts.lost), (who, rows, chest, ()))
@@ -124,6 +124,15 @@ class Words(unittest.TestCase):
         self.assertEqual(read("a fat baker in a brown dress who bakes at the oven, runs away and calls for help when attacked")[0][0], "a fat baker in a brown dress who bakes at the oven")
         lines = read("a guard\na baker in a dress\nShe runs away when somebody attacks her\nWhen it rains they go inside")
         self.assertEqual([(rest, bool(reacts)) for rest, reacts in lines], [("a guard", False), ("a baker in a dress", True), ("everybody", True)])
+
+    def test_whom_it_is_about_stays_in_its_sentence(self):
+        """"Berta, a baker; two guards; if somebody opens her chest, the baker yells": the baker was left out, for that word stood in the text already, and nobody knew who yells"""
+        shown = lambda said: re.sub(rf"\s*(?:\bbows?)?{reacting.SIGN}", " ..", " ".join(reacting.taken(said).split()))
+        for said, left in (("Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!' and calls the guards", "Berta, a baker; two guards; the baker .."), ("a baker and two guards. If somebody opens the chest, the baker yells 'Thief!'", "a baker and two guards. the baker .."),
+                           ("a guard and a maid. When someone attacks the maid, she screams", "a guard and a maid. the maid .."), ("Odo, a merchant, and a guard. When someone attacks the merchant he yells", "Odo, a merchant, and a guard. the merchant .."),
+                           ("a baker at the stove, and if somebody opens her chest, the baker yells 'Thief!'", "a baker at the stove .."), ("Berta, a baker. When somebody attacks the baker, she screams", "Berta, a baker ..")):  # these are about one alone
+            with self.subTest(said):
+                self.assertEqual(shown(said).strip(" ."), left.strip(" ."))
 
     def test_each_keeps_their_own_reactions(self):
         """In "the guards salute the king. A cook works in the kitchen." it was the cook who saluted, and "the others bow" was done by those who sweep"""

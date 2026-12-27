@@ -191,8 +191,10 @@ class Told:
             line = todo.pop(0)
             one = self.whose(out, hit[1]) if (hit := THEY_DO.match(line)) else None
             rows = [f"\0{n}" if not one and re.match(r"\W*the\s", said, re.I) else said for n, said in enumerate(out)]
-            if one and one[1]:
-                out[-1] += f". {line}"
+            names = [] if re.match(r"[^:,]{2,40}:\s", line) else self.names_in(line)  # all of them: Anna Miller is not Tom Miller
+            its = len(out) - 1 if one and one[1] else next((n for n in reversed(range(len(out))) if names and all(re.search(rf"(?:^|\s){re.escape(name)}{END}", re.split(r"[.,:]|\s(?:with|and|in|is|for)\s", out[n])[0]) for name in names)), None)
+            if its is not None:
+                out[its] += f". {line}"
             elif (one or THE_SAME.match(line)) and self.known(rows, f"{one[0]} {line[hit.end():]}" if one else line, todo):
                 out = [out[int(row[1:])] if row[0] == "\0" else row for row in rows]
             else:
