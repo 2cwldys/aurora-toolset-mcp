@@ -388,6 +388,27 @@ class Written(Window):
         self.assertIn("trouble", reads(aurora_mcp.its_settings, "line:talk.dlg/7"))
         self.assertIn("Prevent Zoom", self.fields("talk:talk.dlg")[1])
 
+    def test_a_script_is_kept_with_its_mistakes_if_a_person_writes_it(self):
+        self.assertEqual(reads(aurora_mcp.its_choices, "code of greet.nss")["faults"], [])
+        code = 'void main()\n{\n    SpeakString("Hello")\n}\n'
+        self.assertIn("NO SEMICOLON", called("make_script", by_hand("The script hello"), name="hello", code=code))
+        self.assertEqual(reads(aurora_mcp.its_choices, "code of hello.nss"), {"code": code, "faults": ["hello.nss(4): ERROR: NO SEMICOLON AFTER EXPRESSION"]})
+        self.assertEqual(read_module(self.file)["hello.nss"], code.encode())  # saved, and without a line that says an agent has written it
+        self.assertEqual(aurora_mcp.background().script, "")  # and no editor is left open for the next step
+
+    def test_a_script_is_copied_and_taken_away(self):
+        self.assertIn("the script greet_two is there", called("set_properties", by_hand("greet copied"), what="script > greet", values={"Copy To": "Greet Two"}))
+        self.assertLessEqual({"greet_two.nss", "greet_two.ncs"}, read_module(self.file).keys())
+        self.assertIn("the script greet is gone", called("set_properties", by_hand("greet taken away"), what="script > greet", values={"Remove": True}))
+        self.assertFalse({"greet.nss", "greet.ncs"} & read_module(self.file).keys())
+        with self.assertRaisesRegex(Exception, "There is no script 'greet'.*There are: .*greet_two"):
+            called("set_properties", what="script > greet", values={"Remove": True})
+
+    def test_what_a_script_can_call_is_a_list_of_the_game(self):
+        rows = {name: call for name, call, _ in reads(aurora_mcp.its_choices, "functions")["rows"]}
+        self.assertRegex(rows["SpeakString"], r"^void SpeakString\(string ")
+        self.assertTrue([call for call in rows.values() if re.fullmatch(r"int [A-Z_]+ = \d+", call)])  # and its constants
+
 
 class Checked(Window):
     """What is wrong, and where a click on it goes"""

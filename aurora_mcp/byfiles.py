@@ -44,6 +44,7 @@ from panic import PanicKey
 from roomsense import Known
 
 KIND_OF = {ending: kind for kind, ending in ENDINGS.items()}  # of the files that a palette lists
+INCLUDES = re.compile(r'^\s*#include\s+"(\w+)"', re.M | re.I)
 PIECES = "each piece of work takes one call: new_area, shape_terrain, place, furnish, link_areas, set_properties, edit_blueprint, write_conversation, make_script, make_person, make_thing"
 DRAWS = 'area_map("AREA", picture_too=true) shows the area, place puts things at their meters, and shape_terrain changes the ground'
 SEEN = 'preview(area="AREA > way in") shows it as a player sees it'
@@ -195,21 +196,58 @@ class Open(plans.Still):
         self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode(colortext.WHOLE)
 
     def compiled(self, script, code):
-        """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
+        """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset. Whatever takes this script in is compiled again: else it would
+        go on with what stood here before"""
         self.check.kept[f"{script}.nss"] = colortext.script_file(code.replace("\r\n", "\n"))
-        try:
-            from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
-            lacks = "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"
-        except (ImportError, OSError) as err:
-            lacks = f"the game's compiler doesn't run here ({err})"
+        comp, lacks = self.compiler()
         if lacks:
             return self.answer(script, f"Nobody could compile it: {lacks}. Its code is in the module as {script}.nss, but the game does nothing with it before somebody compiles it. The Aurora toolset does so "
                                        f"with Build > Build Module. Tell the user")
+        if said := self.through(comp, script):
+            return self.answer(script, said)
+        again = {one: self.through(comp, one) for one in self.takes_in(script)}
+        summary, *rest = self.answer(script)
+        if f"{script}.ncs" not in self.check.kept:
+            summary = f"0 Errors. Script '{script}' has no main() and no StartingConditional(): it is an include, runs nothing by itself, and others take it in with #include \"{script}\""
+        for words, those in (("Compiled again, for they take it in: ", [one for one, said in again.items() if not said]), ("LOOK, these take it in and don't compile any more: ", [f"{one} ({said})" for one, said in again.items() if said])):
+            summary += f". {words}{', '.join(those)}" if those else ""
+        return summary, *rest
+
+    def compiler(self):
+        """(the game's compiler, why there is none here)"""
         try:
-            self.check.kept[f"{script}.ncs"] = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
+            from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
+            return comp, "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"
+        except (ImportError, OSError) as err:
+            return None, f"the game's compiler doesn't run here ({err})"
+
+    def through(self, comp, script, keep=True):
+        """What the compiler says against a script, or "". keep: what it makes of it goes into the module. Of an include it makes nothing"""
+        try:
+            made = comp.Compiler(self.finds, debug_info=False).compile(script)[0]
+            if keep:
+                self.check.kept[f"{script}.ncs"] = made
         except comp.CompilationError as err:
-            return self.answer(script, re.sub(r" \[[^]]*\]", "", err.message.split("\n")[0]).strip())  # where its reading of the code stood says nothing to people
-        return self.answer(script)
+            said = re.sub(r" \[[^]]*\]", "", err.message.split("\n")[0]).strip()  # where its reading of the code stood says nothing to people
+            if "NO FUNCTION MAIN" not in said:
+                return said or f"{script}.nss(1): ERROR: THERE IS NO CODE IN IT"
+            if keep:
+                self.check.kept.pop(f"{script}.ncs", None)
+        return ""
+
+    def takes_in(self, script):
+        """The scripts of this module that are something by themselves and take this one in, also by way of another include"""
+        takes = {name[:-4]: {one.lower() for one in INCLUDES.findall(data.decode(colortext.WHOLE))} for name, data in self.check.kept.items() if name.endswith(".nss")}
+        found, new = set(), {script}
+        while new := {name for name, those in takes.items() if those & new} - found - {script}:
+            found |= new
+        return sorted(name for name in found if f"{name}.ncs" in self.check.kept)
+
+    def faults_in(self, script):
+        """What the compiler says against a script as it is in the module now, for a window. [] if there is no compiler here"""
+        comp, lacks = self.compiler()
+        said = "" if lacks else self.through(comp, script, keep=False)
+        return [said] if said else []
 
     @staticmethod
     def answer(script, *faults):

@@ -122,6 +122,24 @@ def gone_in(values):
     return next((name for name in values or () if re.sub(r"[ :.]", "", str(name)).lower() in GONE), None)
 
 
+def script_changed(files, name, values):
+    """A whole script once more under another name, or away with it -> (new files, what to say, files that go). What it says is changed with make_script and change_script"""
+    code = name.strip().lower().removesuffix(".nss")
+    if f"{code}.nss" not in files:
+        there = sorted(file[:-4] for file in files if file.endswith(".nss"))
+        raise ValueError(f"There is no script {name.strip()!r} in this module. {'There are: ' + ', '.join(there[:60]) if there else 'It has none yet'}. make_script writes one. Nothing was changed.")
+    (key, value), *more = [*values.items()] or [("", "")]
+    does = re.sub(r"[\W_]", "", key).lower()
+    if more or does not in (*GONE, *LIKE) or does in GONE and str(value).lower() not in ("true", "yes", "1"):
+        raise ValueError('A script has {"Remove": true} or {"Copy To": "its name"} here, one of them alone. make_script and change_script change what it says. Nothing was changed.')
+    both = [f"{code}.{ending}" for ending in ("nss", "ncs") if f"{code}.{ending}" in files]
+    if does in LIKE:
+        new = meant.file_name(str(value), {file[:-4] for file in files if file.endswith((".nss", ".ncs"))})
+        return {f"{new}{file[-4:]}": files[file] for file in both}, [f"the script {new} is there, as {code} is. Nothing asks for it yet"], []
+    asks = sorted(release.references({file: data for file, data in files.items() if file not in both}).get(("ncs", code), ()))
+    return {}, [f"the script {code} is gone", *([f"LOOK: {', '.join(asks[:6])} still ask{'s' if len(asks) == 1 else ''} for it"] if asks else [])], both
+
+
 def blueprint_gone(work, kind, code, ending):
     """A blueprint of the module. Whoever was made after it and stands in an area stays, as in every toolset -> what to say"""
     files, file = work.drv.check.files(), f"{code}.{ending}"

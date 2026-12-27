@@ -32,6 +32,7 @@ changed: the module gets its own version. Choose with the user what it should ap
 - **Something extra, nothing changed:** a new script that calls `ExecuteScript("nw_c2_default7", OBJECT_SELF);` and does its own part.
 - **Everything in the module that uses it:** the same name, without save_as. The toolset then warns that the name exists in the base
   game; that is what the user asked for here. Say that it affects every object with that script, also ones placed later.
+- **Without the toolset** `make_script` compiles again by itself whatever takes the include in, and says which of them don't compile any more.
 - **An include** (no main, such as nw_i0_generic): a changed include does nothing until every script that uses it is compiled again. The
   game's own compiled scripts keep the old version, so those must come into the module too. Prefer a changed copy of the one script.
 Spell scripts are nw_s0_*, nw_s1_* and nw_s2_*, x0_s0_*, x2_s0_*; their names are in spells.2da. Afterwards test in the game: compiling

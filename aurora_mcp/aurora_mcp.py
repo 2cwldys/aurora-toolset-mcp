@@ -1836,6 +1836,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
 
     {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
     A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
+    A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
@@ -2137,7 +2138,7 @@ def write_script(name: str, code: str):
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
     untouched.setdefault(name.lower().removesuffix(".nss"), saved_script(name) or "")
-    return act("write_script", script=name, code=footprint.on_script(code))
+    return act("write_script", script=name, code=colortext.in_script(code) if themselves else footprint.on_script(code))  # what somebody writes with their own hand has no line of ours
 
 
 untouched = {}  # script -> what it was before the agent's changes, until they compile: hints are only about what it wrote
@@ -2464,6 +2465,9 @@ def make_script(name: str, code: str):
     write_script(script, code)
     told = compile_script(script)
     if not str(told[0]).startswith("COMPILED"):
+        if themselves and windowless():  # who writes with their own hand goes on later with what isn't finished yet. For an agent the editor stays open, to mend it
+            drv.act("button", {"text": "Exit"})
+            jobs().saved()
         return told
     drv.act("button", {"text": "Exit"})
     jobs().waiting()

@@ -17,6 +17,7 @@ from nwn.gff import Byte, Dword, Int, Word
 import books
 import colors
 import colortext
+import compiler
 import creatures
 import fieldbook
 import itemeffects
@@ -290,7 +291,7 @@ def settings(key, session, haks):
     if kind == "line" and (talk := code.partition("/"))[0] in files:
         return line(talk[0], talk[2], files, on)
     if kind == "script" and code in files:
-        return sheet(code[:-4], kind, None, None, {}, ["A script is only read here for now. An agent writes and changes it."])
+        return sheet(code[:-4], kind, "set_properties", {"what": f"script > {code[:-4]}"}, {"Functions": [{"label": "Functions", "kind": "functions", "now": ""}], "Where it hangs": [{"label": "Where it hangs", "kind": "page", "now": key}]})
     raise gone
 
 
@@ -396,11 +397,15 @@ def choices(name, session, haks):
         data = files[f"{asked[1]}.are"]
         its = tilebook.load(str(load_gff(data)[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
+    if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
+        return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if name in ("script", "conversation"):
         endings = (".nss", ".ncs") if name == "script" else (".dlg",)
         return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}
+    if name == "functions":  # that a script can call, and what the game's constants are called
+        return {"rows": [row for names in compiler.NAMES for row in names(haks)]}
     if not (asks := tables().get(name)):
         raise ValueError(f"There is no list {name}")
     return {"rows": listed(asks, fieldbook.On(files, haks), name)}
