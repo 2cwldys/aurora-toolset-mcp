@@ -101,6 +101,14 @@ class Drawn(unittest.TestCase):
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         return json.loads(got.stdout)
 
+    def test_search_finds_the_pages_of_the_wiki_while_somebody_types(self):
+        self.page.start()
+        self.page.tell(show=self.scene)
+        saw = self.used("page_find.mjs")
+        self.assertEqual((saw["errors"], saw["typed"], saw["person"]), ([], "tavren p", "false"))
+        self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
+        self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
+
     def test_a_plan_shows_one_thing_after_the_other(self):
         """What somebody has on lies beside them as in the game. A click shows one thing alone, and the plan leads back"""
         on, asked = scenes.Stage(self.page.folder), []
