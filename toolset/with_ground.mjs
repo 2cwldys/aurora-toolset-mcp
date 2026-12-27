@@ -1,31 +1,19 @@
 // Somebody changes the ground of a hall with the mouse, in a real browser without a window: a pool, a corridor, a building, another one where there is no room, both are taken away again, and all of it is undone.
 // It tells what they saw, see test_by_hand.py
-import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
+import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { atHand } from './at_hand.mjs';
 
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
-  const until = async (what, seconds = 60) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
-    await shot('with_ground_stuck');
-    throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.textContent || one.title).join(' / ')")}`);
-  };
-  const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
-  const press = async (key) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key }); };
-  const mouse = (type, [x, y], more = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: 1, ...more });
+  const { until, calm, worked, press, mouse, begin } = atHand({ call, run, shot }, 'with_ground');
   const says = () => run("return $('name').hidden ? '' : $('name').innerText");
   const lies = () => run("const [a, b] = [$('name'), $('stage')].map((one) => one.getBoundingClientRect()); return [a.left - b.left, b.right - a.right, a.top - b.top, b.bottom - a.bottom, a.right]");
   const map = () => run("const { call } = await import('./page/small.js'); return call('area_map', { area: 'hall' })");
   const state = async () => ({ undo: await run("return $('undo').disabled ? '' : $('undo').title"), told: await run("return $('notice').classList.contains('on') ? $('notice').innerText : ''"), held: await run("return document.documentElement.dataset.held ?? ''") });
   const out = { cut: [], beside: 0 };
 
-  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
-  await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
-  await until("document.documentElement.dataset.ready");
-  await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
-  await until("document.documentElement.dataset.shown === 'area:hall'");
-  await calm();
+  await begin(url);
   await press('p');
   await until("document.querySelector('#palette .row')");
   await calm();
@@ -58,8 +46,7 @@ drive(async ({ call, run, shot }) => {
     await mouse('mousePressed', those[0]);
     for (const spot of those.slice(1)) await mouse('mouseMoved', spot, { buttons: 1, button: 'left', modifiers });
     await shot(`with_ground_${name}`);
-    await mouse('mouseReleased', those.at(-1));
-    await calm();
+    await worked(() => mouse('mouseReleased', those.at(-1)));
     out[name] = { ...await state(), map: await map() };
   };
 
@@ -95,7 +82,7 @@ drive(async ({ call, run, shot }) => {
   await press('Escape');
 
   await run("document.querySelector('[data-side=tree]').click()");
-  for (const _ of [1, 2, 3, 4, 5]) { await run("$('undo').click()"); await calm(); }
+  for (const _ of [1, 2, 3, 4, 5]) await worked(() => run("$('undo').click()"));
   out.undone = { ...await state(), map: await map() };
   return out;
 });

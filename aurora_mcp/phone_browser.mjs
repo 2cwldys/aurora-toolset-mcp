@@ -91,6 +91,7 @@ async function once(work, turn, seconds) {
     for (const domain of ['Inspector', 'Runtime', 'Page']) await call(`${domain}.enable`);
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (Number(process.env.AURORA_SLOW_BROWSER) > 1) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.AURORA_SLOW_BROWSER) }); // 6 is about as slow as GitHub's Windows
     return { ...await work({ call, run, now, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
   };
   try {
