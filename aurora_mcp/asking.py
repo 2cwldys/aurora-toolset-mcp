@@ -23,6 +23,7 @@ import colors
 import colortext
 import compiler
 import creatures
+import everywhere
 import fieldbook
 import itemeffects
 import levels
@@ -500,6 +501,9 @@ def choices(name, session, haks):
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
+    if name.startswith("texts with "):  # in all of the module
+        rows, many = everywhere.found(files, name.removeprefix("texts with "))
+        return {"rows": rows, "many": many}
     if name.startswith("lines of ") and (talk := name.removeprefix("lines of ")) in files:  # a whole conversation, see talkbook.rows
         return {"rows": talkbook.rows(files[talk])}
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:

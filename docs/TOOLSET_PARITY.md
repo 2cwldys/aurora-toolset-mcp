@@ -16,21 +16,21 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 64 %.** 153 of 266 things, 35 partly, 78 not yet. Of what the Aurora toolset has it is 71 %, and of what Moonglow has 65 %.
+**By hand: 65 %.** 158 of 266 things, 35 partly, 73 not yet. Of what the Aurora toolset has it is 72 %, and of what Moonglow has 67 %.
 
-**By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
+**By an agent: 88 %.** 191 of 233 things, 30 partly, 12 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
-| What is in it | 9 | 50 % | 56 % |
+| What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 58 % | 85 % |
 | What stands in an area | 35 | 71 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
 | Conversations | 18 | 69 % | 92 % |
-| Scripts | 16 | 37 % | 79 % |
+| Scripts | 16 | 50 % | 87 % |
 | Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
@@ -60,11 +60,11 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Rename something everywhere | - | Rename | not yet | not yet | |
-| Find and replace a text in all of it | - | Edit > Find and Replace Text | not yet | not yet | |
-| Search by what is in the fields | - | Edit > Advanced Search | not yet | partly | `read_fields` |
 | Read and change raw fields | - | Raw fields | not yet | partly | `read_fields` only reads |
 | Where something is used | - | Find References | partly | partly | `middle.js: page` says it for scripts and quests, `look_up` |
+| Rename something everywhere | - | Rename | yes | yes | `everywhere.js: replace`, `set_properties` |
+| Find and replace a text in all of it | - | Edit > Find and Replace Text | yes | yes | `everywhere.js: replace`, `look_up`, `set_properties` |
+| Search by what is in the fields | - | Edit > Advanced Search | yes | yes | `everywhere.js: look`, `look_up` |
 | All of the module as a tree | View > Interface Panels > Module Contents | Left Dock > Module | yes | yes | `tree.js: nodes`, `inspect_module` |
 | What stands in an area, by kinds | the tree below an area | Outliner | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Find something by its name or tag | Edit > Find Instance | Edit > Find Instance, Quick Open | yes | yes | `tree.js: search`, `inspect_module` |
@@ -292,16 +292,16 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
-| Give something another name everywhere | - | Ctrl+Shift+R | not yet | partly | `change_script` |
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
-| Find in all scripts | Find in Files | Find In Files | not yet | partly | `look_up` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
 | Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
+| Find in all scripts | Find in Files | Find In Files | yes | yes | `everywhere.js: look`, `look_up` |
 | Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | yes | yes | `newarea.js: newScript`, `script.js: write`, `make_script`, `change_script` |
 | Compile it | Compile, F7 | Compile | yes | yes | `script.js: write`, `make_script` |
 | Errors with their line | the list below | Compiler | yes | yes | `script.js: told`, `make_script` |

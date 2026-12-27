@@ -30,8 +30,8 @@ export function nodes(module) {
 export class Tree {
   /** chosen(key, more): a row was clicked. more: 'one' with Ctrl, 'all' with Shift, which means all up to there. none: what stands there if a search finds nothing */
   constructor(place, chosen, none = 'Nothing in this module is called so.') {
-    Object.assign(this, { place, chosen, none, many: [], all: [], open: new Set(['areas']), key: '', words: '' });
-    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.added(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row'), event.shiftKey ? 'all' : event.ctrlKey ? 'one' : ''); });
+    Object.assign(this, { place, chosen, none, many: [], all: [], more: [], open: new Set(['areas']), key: '', words: '' });
+    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.press(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row'), event.shiftKey ? 'all' : event.ctrlKey ? 'one' : ''); });
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
@@ -95,7 +95,7 @@ export class Tree {
     };
     look(this.all);
     const named = ([one]) => parts.every((part) => one.title.toLowerCase().includes(part)); // "road" means the road before all that lies in "Roads, streams and walls"
-    return [...out.filter(named), ...out.filter((one) => !named(one))].slice(0, MOST);
+    return [...out.filter(named), ...out.filter((one) => !named(one))].slice(0, MOST).concat(this.more.map((one) => [one, 0])); // more: what was found otherwise, see everywhere.js
   }
 
   draw() {
@@ -104,7 +104,7 @@ export class Tree {
     const said = (one) => `${one.title}|${one.where}`;
     const many = Map.groupBy(this.shown.filter(({ key, code }) => code && /^(put|blueprint):/.test(key)), said);
     this.place.replaceChildren(...rows.map(([one, deep]) => {
-      const row = element('div', undefined, { className: `row${one.head ? ' head' : ''}${one.key === (this.at || this.key) ? ' at' : ''}` });
+      const row = element('div', undefined, { className: `row${one.head ? ' head' : ''}${one.found ? ' found' : ''}${one.key === (this.at || this.key) ? ' at' : ''}` });
       row.dataset.key = one.key;
       row.id = `row:${one.key}`;
       row.setAttribute('role', 'treeitem');
@@ -114,9 +114,9 @@ export class Tree {
       else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
       if (one.icon) row.append(sign(one.icon));
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
-      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : one.size ?? ''; // five barrels in one folder: their files tell them apart
+      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words && !one.head ? one.where : one.below ? one.many : one.size ?? ''; // five barrels in one folder: their files tell them apart
       if (more) row.append(element('i', more));
-      if (one.add) row.append(element('button', '+', { type: 'button', className: 'add', title: one.add, tabIndex: -1 })); // whoever works with the keys has a key for it
+      if (one.add) row.append(element('button', one.word ?? '+', { type: 'button', className: one.word ? 'add word' : 'add', title: one.add, tabIndex: -1 })); // whoever works with the keys has a key for it
       return row;
     }));
     this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);
@@ -124,9 +124,15 @@ export class Tree {
     this.drawn?.();
   }
 
+  press(key) {
+    const { press } = this.shown.find((one) => one.key === key) ?? {};
+    if (press) press(); else this.added(key);
+  }
+
   clicked(row, more = '') {
     const one = row && this.shown.find(({ key }) => key === row.dataset.key);
     if (!one) return;
+    if (one.go) { this.mark(one); one.go(); return; }
     const only = one.head || one.kinds; // a heading only opens and shuts
     if (one.below && !this.words && (only || this.key === one.key || !this.open.has(one.key))) this.fold(one, only || this.key === one.key ? !this.open.has(one.key) : true);
     if (!only) this.chosen(one.key, more && one.key.startsWith('thing:') ? more : '');

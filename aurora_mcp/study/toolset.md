@@ -174,6 +174,24 @@ Ada guards the gate now. She needs a sword, she should strike twice, and once a 
 
 All of it is an undo away, step by step. The powers belong to the blueprint of an item: one that lies in an area already shows them and keeps them as they are.
 
+## Find a word, and change it everywhere
+
+You called the place *Old Mill*. Now it is the *New Mill*, but the name is also in a sign, in three talks, in the journal and in a script.
+
+<div align="center">
+<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word hello: first Ada, whose conversation is called so, and below it In texts and scripts, four places, with a line of the talk and lines of two scripts. At the right the question Replace everywhere: these words, Hello, are these from now on, Welcome." width="100%">
+</div>
+
+1. **Type it into the search** at the left. First comes what is called so. A moment later, below *In texts and scripts*, come the places where it is written: descriptions, what people say, the journal, tags, variables, comments and lines of scripts.
+2. **Click one.** The talk opens at that line, the script with that line marked, the chest with its settings.
+3. **Replace** asks for the new words and does all of it in one step. The scripts are compiled anew. One **Undo** brings everything back.
+
+- Only whole words change, and only with the same capitals. *cat* stays as it is in *catalog*, and what is left over is told to you.
+- A **tag** changes only if it is exactly what you wrote. Then the doors that lead to it and the scripts that look for it follow.
+- The names of files stay, and so do your haks.
+
+In a module of 7,000 files the first search takes two seconds and each later one less than half a second.
+
 ## Keep somebody you are proud of
 
 You dressed Ada, gave her a sword and a scar, and you want five more like her in the castle.

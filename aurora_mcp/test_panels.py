@@ -410,6 +410,56 @@ class Chosen(unittest.TestCase):
             self.rows(f"powers of {its['base']} > Flying")
 
 
+class Everywhere(Window):
+    """A text in all of the module, and another one in its place"""
+    WORDS = "The Old Mill burns"
+
+    def setUp(self):
+        super().setUp()
+        self.change("area:hall", {"Name": "Old Mill"})
+        self.change("module", {"Description": "It begins at the Old Mill."})
+        self.change("thing:hall/placeable/0", {"Tag": "MILL", "Description": f"{self.WORDS}. The old mill, the Old Millers."})
+        self.change("thing:hall/placeable/1", {"Tag": "MILL_2"})
+        called("set_properties", by_hand("x"), what="journal > RATS", values={"Name": "Rats in the Old Mill"})
+        called("set_properties", by_hand("x"), what="conversation > talk > 1", values={"Text": self.WORDS})
+        called("make_script", by_hand("x"), name="burn", code=f'void main()\n{{\n    SpeakString("{self.WORDS}");\n    object oMill = GetObjectByTag("MILL");\n}}\n')
+
+    def test_each_place_is_named_as_the_window_calls_it(self):
+        rows = reads(aurora_mcp.its_choices, "texts with old mill")
+        its = {(key, what) for key, what, *_ in rows["rows"]}
+        self.assertLessEqual({("module", "description"), ("area:hall", "name"), ("thing:hall/placeable/0", "description"), ("quest:RATS", "name"), ("line:talk.dlg/1", "line"), ("script:burn.nss", "line 3")}, its)
+        self.assertEqual(rows["many"], len(rows["rows"]))
+        for key, *_ in rows["rows"]:
+            with self.subTest(key):
+                self.assertNotIn("trouble", reads(aurora_mcp.its_settings, key))
+        self.assertIn("burn.nss: line 3: …SpeakString", called("look_up", question="Old Mill", where="module"))
+        self.assertIn("Nothing in the module contains", called("look_up", question="zeppelin", where="module"))
+
+    def test_another_name_goes_into_all_of_it_with_one_undo(self):
+        before = read_module(self.file)
+        said = called("set_properties", by_hand("Old Mill is New Mill"), what="everywhere", values={"Old Mill": "New Mill"})
+        files = read_module(self.file)
+        self.assertRegex(said, "'Old Mill' is 'New Mill' now in 6 places: .*hall.are.*burn.nss")
+        self.assertIn("LOOK: in 1 texts it stands otherwise written", said)
+        self.assertIn("The New Mill burns. The old mill, the Old Millers.", str(load_gff(files["hall.git"])[0]["Placeable List"][0]["Description"]))
+        self.assertIn(b"The New Mill burns", files["burn.nss"])
+        self.assertNotEqual(files["burn.ncs"], before["burn.ncs"], "what the game runs says it, too")
+        called("open_module", module="yard", back_to="undo")
+        self.assertEqual(read_module(self.file), before)
+
+    def test_a_tag_is_changed_only_where_it_is_all_of_it_and_in_the_scripts(self):
+        called("set_properties", by_hand("x"), what="everywhere", values={"MILL": "TOWER"})
+        self.assertEqual([str(one["Tag"]) for one in self.chests()], ["TOWER", "MILL_2"])
+        self.assertIn(b'GetObjectByTag("TOWER")', read_module(self.file)["burn.nss"])
+
+    def test_what_stands_nowhere_changes_nothing(self):
+        before = self.sum()
+        for old in ("old mil", "x", "yard.hak"):
+            with self.subTest(old), self.assertRaisesRegex(aurora_mcp.ToolError, "Nothing was changed"):
+                called("set_properties", by_hand("x"), what="everywhere", values={old: "New"})
+        self.assertEqual(self.sum(), before)
+
+
 class Turned(Window):
     """A blueprint of what stands there"""
     def test_placed_again_it_is_the_same(self):

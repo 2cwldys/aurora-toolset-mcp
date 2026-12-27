@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { Everywhere } from './everywhere.js';
 import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
@@ -37,6 +38,7 @@ Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: asy
 /** The row at the left that a key belongs to: a line has none of its own */
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
+const texts = new Everywhere(tree, { go: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), named: (key) => tree.way(rowOf(key)).at(-1)?.title ?? '', does: (...step) => does(...step) });
 const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
   const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
   if (!loses) return mend();
@@ -280,6 +282,7 @@ async function side(name, kind = '') {
   $('say').hidden = name !== 'palette';
   $('search').value = '';
   $('search').placeholder = name === 'tree' ? 'Search in the module (/)' : kind ? `Search ${document.querySelector(`#kit [data-kit=${kind}] span`).textContent.toLowerCase()} (/)` : 'Search in the palettes (/)';
+  texts.search('');
   tree.search('');
   palette.tree.search('');
   if (name === 'palette') { palette.area = middle.area; await palette.show(module.blueprints); } else hands?.free();
@@ -429,10 +432,10 @@ for (const button of $('say').querySelectorAll('[data-say]')) button.addEventLis
   preview.front(false);
   hold({ key: `wish:${button.dataset.say}`, kind: 'wish', title: words.length > 34 ? `${words.slice(0, 32)}...` : words, words, way: WAYS[button.dataset.say] }).catch(wrong);
 });
-$('search').addEventListener('input', () => list().search($('search').value));
+$('search').addEventListener('input', () => { if (list() === tree) texts.search($('search').value); list().search($('search').value); });
 $('search').addEventListener('keydown', (event) => {
   if (event.key === 'ArrowDown') { list().place.focus(); event.preventDefault(); }
-  if (event.key === 'Escape') { $('search').value = ''; list().search(''); list().place.focus(); }
+  if (event.key === 'Escape') { $('search').value = ''; texts.search(''); list().search(''); list().place.focus(); }
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;

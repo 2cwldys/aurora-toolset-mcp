@@ -422,3 +422,7 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #layers .choice button { flex: 1; padding: 4px 2px; font-size: 12.5px; white-space: nowrap; }
 #layers .choice button[aria-checked=true] { background: var(--press); color: var(--light); }
 #layers > button { display: block; width: 100%; margin-top: 8px; border-color: var(--line); }
+#tree .add.word { font: inherit; font-size: 12.5px; padding: 1px 8px; border-color: var(--edge); }
+#tree .found { flex-wrap: wrap; row-gap: 0; padding-block: 4px; }
+#tree .found > span { flex: 1; min-width: 0; }
+#tree .found > i { flex-basis: 100%; margin: 0; padding-left: 23px; overflow: hidden; text-overflow: ellipsis; }

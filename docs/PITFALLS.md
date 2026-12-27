@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A search offers the bare look of a thing that is finished elsewhere.** The hak has the model, and the blueprint with its tag and settings lives in another module. `find_blueprints` named both, the
+  bare look first, and a small model takes the first line. What `store` can bring as a whole isn't offered as a look any more.
 - **A hak is added, and no palette shows anything of it** (`barelooks.py`): it has models with rows in placeables.2da, appearance.2da or the tables of doors, and no blueprints. Palettes list only
   blueprints. `find_blueprints` and our own palette name such rows as "look:1234", and `place` makes a plain blueprint from one. Tables are padded with thousands of empty rows and rows without a
   model, so a row alone is no sign that there is something to see.
@@ -868,6 +870,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the
+  module without being compiled. It hit whatever changed an existing script in one go. `scripts_made` now takes the old compiled form away on paper, and the test compares the .ncs, not only the .nss.
 - **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
   `study.pages()` once, and make a table of it.
 - **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the

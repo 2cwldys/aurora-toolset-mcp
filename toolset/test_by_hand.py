@@ -550,6 +550,17 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["shut"], saw["full"]), (True, True))
         self.assertTrue(saw["begins"].startswith("Players begin"), saw["begins"])
 
+    def test_a_text_is_found_and_said_in_other_words_everywhere(self):
+        """In the search at the left, below what is called so: a click opens the very line"""
+        saw, _ = self.seen("with_search.mjs")
+        self.assertEqual((saw["errors"], saw["said"], saw["left"]), ([], "", 0))
+        self.assertEqual({where.split(", ")[1] for _, where in saw["found"]}, {"line", "line 3"})
+        self.assertRegex(saw["head"], r"^In texts and scripts \d+ Replace$")
+        self.assertIn('SpeakString("Hello");', saw["line"])
+        self.assertEqual(saw["undo"], 'Undo: "Hello" is "Welcome" everywhere (Ctrl+Z)')
+        self.assertEqual([said.replace("Welcome", "Hello") for said, _ in saw["now"]], [said for said, _ in saw["found"]])
+        self.assertEqual(saw["back"], saw["found"])
+
     def test_several_things_get_the_same_setting(self):
         """What all of them have stands below their names, and a change of it is one step"""
         saw, _ = self.seen("with_shared.mjs")

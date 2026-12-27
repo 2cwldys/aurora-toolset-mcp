@@ -62,6 +62,7 @@ import demands
 import dialogs
 import drafts
 import editors
+import everywhere
 import gameplay
 import guests
 import hakbox
@@ -1810,7 +1811,7 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
 @tool
 def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
     """Every tile and turn where a feature or building of the tileset fits the saved ground: free, inside, right terrain and height, matching
-    roads. Use it for cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
+    roads. For cave mouths, ramps, gates, bridges and large buildings. near: [x, y] of a tile, to list the closest first."""
     work = jobs()
     land = work.land(work.area(area))
     entry = work.building(land, what)
@@ -1821,19 +1822,19 @@ def where_fits(area: str, what: str, near: list[int] | None = None) -> str:
 @tool
 def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merchant", "placeable", "sound", "trigger", "waypoint"],
                     contains: str) -> str:
-    """Names in the palette that contain a word, at once: with folder, blueprint name and, for creatures, challenge rating (CR,
+    """Names in the palette that contain a word: with folder, blueprint name and, for creatures, challenge rating (CR,
     their strength). For place: what = the name, or the blueprint name if several have the same name."""
     rows = jobs().blueprints(kind)
     found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
-    looks = [r for r in barelooks.rows(kind, own_files(), module_haks()) if contains.lower() in " > ".join(r["path"][1:]).lower()] if its_module() else []
     other = guests.whose(module_haks(), own_files(), contains, [ENDINGS[kind]], part=True).strip() if its_module() else ""
+    looks = [r for r in barelooks.rows(kind, own_files(), module_haks()) if contains.lower() in " > ".join(r["path"][1:]).lower() and r["path"][-1] not in other] if its_module() else []  # what other brings has its tag and its settings, too
     return "\n".join(filter(None, [listed(found, 80), listed(looks, 80) and f"Without a blueprint, place makes it. what = \"look:NUMBER\":\n{listed(looks, 80)}", other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
         "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
 
 
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change settings: finds each one on its tab, fills it in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
+    """QUICKEST way to change settings: finds them, fills them in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
     > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
     label changes nothing and lists all labels. Placed objects are also moved, turned and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
@@ -1848,9 +1849,12 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
     A trigger or an encounter: {"Corners": "10, 10; 20, 10; 10, 16"} draws its outline anew, {"Spawns": "30, 30; 12, 32"} says where the creatures of an encounter appear.
     A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
+    A word in the whole module, scripts too: "everywhere", {"Old Mill": "New Mill"}. look_up(where="module") finds it.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
+    if what.strip().lower() == "everywhere" and not wears and what.strip().lower() not in jobs().drv.areas():
+        return shown("\n".join(renamed(values)))
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
         values, wears = meant.worn(values, wears)
     wears, forged, pictures = armed(wears, who=(what.rpartition(">")[2].strip(), lambda: jobs().fields_of(what)))
@@ -1858,6 +1862,27 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     done = with_talks(lambda: work.properties(what, values or {}, wears))
     done = done if any(len(part) > 200 for part in done) else ["Set and saved: " + ", ".join(done)]
     return shown("\n".join([*done, *work.notes, *forged])) + pictures
+
+
+def renamed(values):
+    """Other words in all of the module, {old: new} -> [what to say]. The scripts are compiled anew, and one that does not compile with them is named"""
+    work, said = jobs(), []
+    for old, new in values.items():
+        try:
+            trees, scripts, many = everywhere.replaced(now().check.files(), str(old), str(new))
+        except ValueError as err:
+            raise ToolError(str(err)) from err
+        if not many:
+            raise ToolError("\n".join([*said, f"{old!r} stands nowhere in the module as a whole word, written like that. Nothing was changed."]))
+        if trees:
+            work.while_closed(trees)
+        failed = scripts_made(scripts) if scripts else []
+        said.append(f"{old!r} is {new!r} now in {many} places: {', '.join([*sorted(trees), *(f'{one}.nss' for one in sorted(scripts))])}")
+        said += failed
+        if others := everywhere.left(now().check.files(), str(old)):
+            said.append(f"LOOK: in {others} texts it stands otherwise written or as a part of a longer word. Those stay as they were: look_up({str(old)!r}, where=\"module\")")
+    work.saved()
+    return said
 
 
 def sounds_of(values, kind):
@@ -1886,7 +1911,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
-    copy_of any blueprint, also a standard one, or what stands in an area with all that was changed in it: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    copy_of any blueprint, also a standard one, or somebody placed, as they are now: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -2356,12 +2381,12 @@ def from_the_web(question, search):
 
 
 @tool
-def look_up(question: str, where: Literal[("all", *reference.PLACES)] = "all", web: bool = False) -> str:
-    """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once, and answers with the few lines that matter.
+def look_up(question: str, where: Literal[("all", "module", *reference.PLACES)] = "all", web: bool = False) -> str:
+    """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once: the few lines that matter.
     If nothing fits, the user is asked for the web; web=true asks at once.
     where: only there, each line with that text, such as "nw_it_torch001"; functions also by plain words.
 
-    {places}. read_script then shows a script."""
+    module: every text and script of it. {places}. read_script then shows a script."""
     global no_web
     if where != "all":
         return searched(question, where)
@@ -2428,6 +2453,11 @@ def known_about(tool, text):
 
 def searched(text, where):
     """Every line of the scripts or tables of one place with that text"""
+    if where == "module":
+        try:
+            return everywhere.told(now().check.files(), text) or f"Nothing in the module contains {text!r}"
+        except ValueError as err:
+            raise ToolError(str(err)) from err
     haks = module_haks()
     try:
         if answer := reference.PLACES[where].answer:  # a library's own search
@@ -2526,6 +2556,8 @@ def scripts_made(scripts, at_once=8):
     """The same for several scripts {name: code}, without closing the editor each time -> [what went wrong]"""
     if isinstance(session, rehearsal.OnStage):  # only the toolset compiles, so an error in one is told after the yes
         session.check.kept |= {f"{name}.nss": colortext.script_file(code.replace("\r\n", "\n").replace("\n", "\r\n")) for name, code in scripts.items()}
+        for name in scripts:  # what was compiled before says something else, and with it the script would count as ready
+            session.check.kept.pop(f"{name}.ncs", None)
         return []
     failed, names, desk = [], list(scripts), background()
     for k in range(0, len(names), at_once):
