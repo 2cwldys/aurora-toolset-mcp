@@ -459,6 +459,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
+  that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
+  second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
+  test_a_picture_is_there_as_a_whole_or_not_at_all, test_the_first_page_that_draws_a_scene_counts
 - **Silver runes lie on black squares in the toolset** (`smithy.strips`): the same as with those that glow, and light is no way out for what does not shine. Each stroke of a rune is a strip of metal
   on the blade now, over a wider dark one, as if it was cut in. That needs no clear spots at all.
 - **The front of a hammer with glowing runes is black in the toolset, and in the preview it was right** (`gamepictures.glow`): the runes lay on it as a second picture that was clear between them. On
