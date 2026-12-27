@@ -324,7 +324,8 @@ def figures(wish, folk, talks=()):
             text = f"{trimmed(text)} {re.sub(r'^([a-z]+)', lambda hit: hit[0] + 's' * (many == 1), crowd[start])}"
         if many > 1 and not re.match(rf"{NUMBER.pattern}\b|(?:some|many|several|a few|all|both|the|his|her|their|an?)\b", text.strip(), re.I):  # "chickens": two at least
             text = f"{spelled(many)} {text.strip()}"
-        if (them := IN_THEM.match(text)) and (these := re.search(r"([\w-]+)\s*,?\s+(?:and\s+)?(in|on|at)\s+$", wish[:start], re.I)):  # "ten beds, in six of them lie sick people who moan"
+        them = next((one for one in IN_THEM.finditer(wish, 0, stop) if start in (one.start(), one.start("who"))), None)
+        if them and (these := re.search(r"([\w-]+)\s*,?\s+(?:and\s+)?(in|on|at)\s+$", wish[:them.start()], re.I)):  # "ten beds, in six of them lie sick people who moan"
             text = f"{them['many']} {re.sub(r'[ ]+who[ ].*$', '', trimmed(them['who']))} {'sleep' if them['does'].lower().startswith(('lie', 'sleep')) else them['does'].lower().removesuffix('s')} {these[2]} the {these[1].lower()}"
         many, lines, ends = parts(wish, spots, n, many, text, stop, out)
         if among := re.search(r"\bamong (?:them|these|whom)\b", wish[end:stop], re.I):  # they do what all of them do

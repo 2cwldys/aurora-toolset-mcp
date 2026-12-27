@@ -203,7 +203,8 @@ def unheard(wish, some):
         says = [hit for hit in re.finditer(r"[^\W_][\w'’-]*", text[start:end[0]]) if hit[0].lower().replace("’", "'") not in SMALL]
         if says:
             first, last = start + says[0].start(), start + says[-1].end()
-            if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)):
+            if not (len(says) == 1 and re.search(r"\bthe\s+$", wish[:first], re.I) and any(one.kind in ("area", "room", "thing") and re.search(rf"\b{re.escape(furniture.one_of(wish[first:last].lower()))}\b", one.words.lower()) for one in some)
+                    or re.fullmatch(rf"{NUMBER.pattern} of (?:them|these|those) \w+", wish[first:last], re.I) and any(one.kind == "person" and 0 < one.start - last < 3 for one in some)):  # "in six of them lie sick people"
                 out.append(Demand(wish[first:last], start=first, why=UNHEARD))  # but "In the forest a hermit sleeps", after "a forest in the north", says only where he is
         start = end[1]
     return out

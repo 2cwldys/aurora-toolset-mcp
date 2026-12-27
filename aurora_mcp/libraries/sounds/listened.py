@@ -19,7 +19,7 @@ SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\
 OWNED = re.compile(r"(?:their|his|her|our|its|my)\s+", re.I)
 ONE_OF = rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}(?:\s+(?:that\s+)?{VOICE}(?:e?s|ing)?)?"
 ONLY = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?P<list>{ONE_OF}(?:\s*,\s*(?:and\s+)?{ONE_OF})*(?:\s*,?\s+and\s+{ONE_OF})?)(?:\s+(?:far away|in the distance))?(?=\s*(?:[.;!?\n]|$))", re.I)  # "Crows, an owl, and a bell that tolls.": nobody does anything there, one only hears them
-UTTERED = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!and\b|or\b|of\b|with\b)[a-z]+\s+)?(?:laughter|applause|groans?|moans?|sobbing|weeping|cheering)\b(?=\s*(?:[.,;!?\n]|$|\s(?:in|now|from|and|every|far|out)\b))", re.I)
+UTTERED = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!(?:and|or|of|with|who|that|which|they|to)\b)[a-z]+\s+)?(?:laughter|applause|groans?|moans?|sobbing|weeping|cheering)\b(?=\s*(?:[.,;!?\n]|$|\s(?:in|now|from|and|every|far|out)\b))", re.I)
 NOISE = (r"(?:(?:bubbl|hammer|sing|whisper|rumbl|hiss|creak|drip|squeak|crackl|howl|chant|humm|buzz|rattl|clank|clatter|scream|moan|groan|chirp|splash|gurgl|roar|scratch|snor|sobb|weep|giggl|laugh|cough|knock|rustl|growl|snarl|bark|screech|murmur|thunder)ing"
          r"|footsteps|waves|whispers|screams|splashes)")
 LISTED = re.compile(rf"(?:(?<=[.;:!?\n,])|^|\band\b)\s*(?:(?:an?|the|some)\s+)?(?:(?:far|distant|low|deep|loud|soft|faint|constant|steady)\s+)?(?P<what>{NOISE}|{VOICE}ing\s+{NOISY})(?=\s*(?:[.,;!?\n]|$)|\s+(?:and|out of|from|everywhere|in the (?:distance|dark(?:ness)?|walls?)|far away)\b)", re.I)  # "Bubbling, hammering and singing.": nobody is said to do it

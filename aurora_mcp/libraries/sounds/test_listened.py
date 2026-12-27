@@ -73,6 +73,7 @@ class Listened(unittest.TestCase):
         self.assertEqual(self.heard("Crickets chirp, a bell that tolls."), ["Crickets chirp", "a bell that tolls"])
         self.assertEqual(self.heard("A yard. Ravens, an owl and a dog."), ["Ravens", "an owl", "a dog"])
         self.assertEqual(self.heard("applause and laughter"), ["applause", "laughter"])
+        self.assertEqual(self.heard("A temple with sick people who moan."), ["moan"])  # there was a sound called "who moan"
         self.assertEqual(self.heard("a dog that barks at strangers"), [])
 
     def test_a_list_of_noises_at_the_end_of_a_wish(self):

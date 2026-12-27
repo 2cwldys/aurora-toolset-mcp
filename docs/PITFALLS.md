@@ -743,6 +743,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Ten beds, in six of them lie sick people who moan" makes three who stand around** (`IN_THEM` in `libraries/wishes/cast.py`): the number belongs to the beds and to the people, and was read only
+  where the person's own words begin with it. The noise they make was called "who moan" (`libraries/sounds/listened.py`). And a piece that only says how many of them are taken is nothing that nobody
+  heard (`demands.unheard`). Tests: `test_how_many_of_the_beds_are_taken`, `test_who_makes_a_sound_is_heard`.
 - **What somebody promises for a deed is given, and never said** (`favor` and `quest` in `libraries/wishes/telling.py`): of a potion and 80 gold only the gold was in the words, and in a quest that is
   called one not even that. So no player knows what the danger is worth. A toll that a troll demands is no reward. Test: `test_whoever_asks_says_all_that_one_gets`.
 - **A door that somebody only knows of was built** (`demands.TOLD_OF`): a library that is asked before all others takes its words out of the wish, and "a monk knows of a hidden door" became a door and

@@ -285,6 +285,11 @@ class Settled(unittest.TestCase):
                             ("A troll demands 50 gold from everybody. A king and six ogres. The king has a quest: kill the ogres. He pays 300 gold.", "It is worth 300 gold to us.")):
             self.assertIn(words, next(one.how for one in self.of(wish, "quest")), wish)
 
+    def test_how_many_of_the_beds_are_taken(self):
+        self.assertEqual(self.lines("A temple with ten beds, in six of them lie sick people who moan."), ["six sick people sleep in the beds"])
+        self.assertEqual(self.lines("A hall with eight chairs, on three of them sit old men."), ["three old men sit on the chairs"])
+        self.assertEqual([one.words for one in demands.heard("A hall with eight chairs, on three of them sit old men.") if not one.kind], [])
+
 
     def test_those_who_are_named_after_a_group_are_that_group(self):
         self.assertEqual(self.lines("Two smiths work there: a dwarf with a red beard and an old woman in gray"), ["a dwarf smith with a red beard works there", "an old woman smith in gray works there"])
