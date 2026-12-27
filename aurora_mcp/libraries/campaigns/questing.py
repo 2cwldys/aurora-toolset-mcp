@@ -191,6 +191,7 @@ def waits_for(entry, course, many=0, beside=""):
 def hung(entry, event):
     """au_quest comes into an event, and what ran there still runs before it"""
     if "au_quest" not in (those := module_check.scripts_of(entry, event)):
+        module_check.fits(those, event, "au_quest")
         before = next((name for name in those if not module_check.keeps_in(name, event)), "")
         module_check.set_script(entry, event, "au_quest")
         with_variables(entry, {NEXT[event]: before or None})
