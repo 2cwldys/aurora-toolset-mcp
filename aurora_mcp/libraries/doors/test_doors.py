@@ -1,0 +1,340 @@
+"""Tests of the library doors: what a sentence says about a door, which door is meant, that each kind fits its doorway and gives way when it opens, and whole wishes in the small made-up game. There the
+picture of a door is only one color, so it takes no time"""
+import json
+import math
+import sys
+import unittest
+import zlib
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
+
+import aurora_mcp  # noqa: E402
+import demands  # noqa: E402
+import doorbox  # noqa: E402
+import doorheard  # noqa: E402
+import doorways  # noqa: E402
+import doorwords  # noqa: E402
+import glb  # noqa: E402
+import hakbox  # noqa: E402
+import leaves  # noqa: E402
+import making  # noqa: E402
+import modeltext  # noqa: E402
+import moves  # noqa: E402
+import paintbox  # noqa: E402
+import paper  # noqa: E402
+import shapebox  # noqa: E402
+import shelving  # noqa: E402
+import test_levels  # noqa: E402
+import test_smallgame  # noqa: E402
+import ways  # noqa: E402
+import trips  # noqa: E402
+from module_check import load_gff, variables_of  # noqa: E402
+from PIL import Image  # noqa: E402
+
+LARGE = doorbox.Fit(3.0, 3.6, 2.2, 0.3, 0.1)  # an arch that doesn't stand in the middle
+
+
+def by_mark(builder, name, *_, **__):
+    """In place of the painter: the same faces, all in one color that is a mark of what they are made of"""
+    mark = zlib.crc32(repr(sorted({repr((field.look.stuff.name if hasattr(field.look.stuff, "name") else field.look.stuff.kind, field.look.patterns)) for _, field, _ in builder.faces})).encode())
+    material, objects = glb.Material(name, (1, 1, 1, 1), Image.new("RGBA", (16, 16), (mark & 255, mark >> 8 & 255, mark >> 16 & 255, 255)), False), {}
+    for object_, _, rows in builder.faces:
+        part = objects.setdefault(object_, glb.Part(material, [], [], [], [], object_))
+        first = len(part.spots)
+        part.spots += [tuple(p) for p, _, _ in rows]
+        part.normals += [tuple(n) for _, n, _ in rows]
+        part.laid += [(0.5, 0.5)] * len(rows)
+        part.faces.append(tuple(range(first, first + len(rows))))
+    return [*objects.values()]
+
+
+def world():
+    """The small game with a kind of item for keys, with traps, and with sounds for doors"""
+    small = test_smallgame.with_lids()
+    kinds = small.files["baseitems.2da"].decode().split("\r\n")[2:-1]
+    row = kinds[1].split()[1:]
+    keys = test_smallgame.table(kinds[0], *(line.split(maxsplit=1)[1] for line in kinds[1:]), *(" ".join([f"none{n}", *row[1:]]) for n in range(len(kinds) - 1, 65)), " ".join(["key", *row[1:]]))
+    return small.with_files({"baseitems.2da": keys, **{name: data for name, data in test_levels.GAME.items() if name != "classes.2da"},
+                             "placeableobjsnds.2da": test_smallgame.table("Label Opened", "none ****", "medium_wood a", "medium_metal b", "medium_stone c")})._replace(instead=((shapebox, "finished", by_mark),))
+
+
+def read(text):
+    return doorwords.read(text)
+
+
+class Words(unittest.TestCase):
+    def test_how_it_looks(self):
+        for text, kind, way, many, main, trim in (
+                ("a heavy oak door with iron bands", "planks", "turn", 0, "oak", "iron"), ("a round green door with a brass knob", "round", "turn", 0, "green wood", "brass"), ("a red velvet curtain", "curtain", "part", 0, "red velvet", ""),
+                ("a black iron portcullis", "portcullis", "up", 0, "black iron", ""), ("a stone slab that sinks into the floor", "slab", "down", 0, "stone", ""), ("an iron door with rivets", "iron", "turn", 0, "iron", ""),
+                ("a prison door", "bars", "turn", 0, "", ""), ("heavy oak doors", "planks", "turn", 2, "oak", ""), ("a double door of walnut with gold trim", "planks", "turn", 2, "walnut", "gold"), ("a shimmering blue veil of light", "veil", "fade", 0, "glowing blue light", ""),
+                ("a giant spider web", "web", "fade", 0, "", ""), ("a thicket of thorny roots", "roots", "part", 0, "", ""), ("a rolling stone", "rolling", "roll", 0, "", ""), ("a secret door that looks like a bookcase", "hidden", "turn", 0, "", "")):
+            plan = read(text).plan
+            self.assertEqual((plan.kind, plan.way, plan.leaves), (kind, way, many), text)
+            self.assertTrue(main in plan.main if main else True, (text, plan))
+            self.assertTrue(trim in plan.trim if trim else True, (text, plan))
+        self.assertEqual(read("a secret door that looks like a bookcase").plan.thing, "bookcase")
+        for text, more in (("a walnut door with gold trim and stained glass", ("stained glass",)), ("a white door with blue glass", ("blue glass",)), ("an oak door with glass panes", ("glass",))):
+            plan = read(text).plan
+            self.assertEqual((plan.kind, plan.more), ("panels", more), text)
+        self.assertIn("knocker", read("an oak door with a brass knocker").plan.more)
+        self.assertEqual(read("an oak door with a sign that says 'The Rusty Anchor'").plan.says, "The Rusty Anchor")
+        self.assertIn("runes", read("a stone slab with glowing blue runes").plan.patterns)
+
+    def test_which_one_is_meant_and_that_it_keeps_its_look(self):
+        for text, which in (("the door to the cellar is locked", ("to", "the cellar")), ("the front door is locked", ("side", "front")), ("the cellar door is locked", ("called", "cellar")), ("the door of the mill is locked", ("of", "the mill")),
+                            ("the north gate is locked", ("side", "north")), ("the door between the hall and the crypt is locked", ("between", "the hall and the crypt")), ("the door at 24, 15.7 is locked", ("spot", "24, 15.7")),
+                            ("lock the door to the vault", ("to", "the vault"))):
+            wish = read(text)
+            self.assertEqual((wish.which, wish.plan, wish.lock.locked), ((which,), None, True), text)
+        self.assertTrue(read("all doors are locked").every)
+        wish = read("make the door to the cellar an iron door")
+        self.assertEqual((wish.which, wish.plan.kind), ((("to", "the cellar"),), "iron"))
+        self.assertEqual(read("the wooden doors become iron doors").is_, "wooden")
+
+    def test_the_lock_and_who_has_its_key(self):
+        for text, key, who in (("the door is locked, and the innkeeper has the key", "key", "the innkeeper"), ("the guard has the brass key", "brass key", "the guard"), ("the door to the cellar has a brass key", "brass key", ""),
+                               ("the door is locked, its key lies in the desk", "key", "the desk"), ("the key to the crypt door is in the desk", "key", "the desk"), ("give Tom the innkeeper the brass key to the cellar door", "brass key", "Tom the innkeeper"),
+                               ("lock the door and give the guard the key", "key", "the guard"), ("an iron door, and the captain of the guard has its key", "key", "the captain of the guard"), ("the door needs the rusty key", "rusty key", "")):
+            lock = read(text).lock
+            self.assertEqual((lock.locked, lock.key, lock.who), (True, key, who), text)
+        self.assertEqual(read("the door is locked, DC 30").lock.dc, 30)
+        self.assertGreater(read("the door has a very hard lock").lock.dc, read("the door has a rusty lock").lock.dc)
+        self.assertTrue(read("the door is locked, only the brass key opens it").lock.sure)
+        self.assertIs(read("the door is unlocked").lock.locked, False)
+        self.assertIsNone(read("a door with a barred window").lock.locked)
+
+    def test_traps_and_what_it_says(self):
+        self.assertEqual(read("the door is trapped with fire").trap, doorwords.Trap("fire", 0))
+        self.assertEqual(read("the door has a deadly gas trap").trap, doorwords.Trap("gas", 14))
+        self.assertEqual(read("the door is trapped for level 7").trap.level, 7)
+        self.assertTrue(read("the door has no trap").disarmed)
+        wish = read("the door says 'Go away!' when it is locked")
+        self.assertEqual((wish.text, wish.lock.locked, wish.plan), ("Go away!", True, None))
+        self.assertTrue(read("nobody can break the front door").firm)
+        self.assertTrue(read("the front door stands open").open)
+
+    def test_the_wall_around_a_round_door_is_a_look_and_no_place(self):
+        for text, which, around in (("a round green door in a wall of white plaster, locked", (), "white plaster"), ("a rolling stone in a plaster wall", (), "plaster"), ("an oak door with a stone frame", (), "stone"),
+                                    ("the door in the north wall is a round door with a stone frame", (("in", "the north wall"),), "stone")):
+            self.assertEqual((read(text).which, read(text).plan.around), (which, around), text)
+        self.assertEqual(read("the door in a corner is locked").which, (("in", "a corner"),))
+
+    def test_what_is_behind_it(self):
+        for text, behind in (("the front door is an oak door that leads to a wine cellar with barrels and a rat", "a wine cellar with barrels and a rat"), ("the front door leads down to a cave, and it is locked", "a cave"),
+                             ("the front door is locked, behind it is a small shop, and the innkeeper has the key", "a small shop"), ("the door that leads to the cellar is locked", "")):
+            self.assertEqual(read(text).behind, behind, text)
+        self.assertEqual(read("the front door is locked, behind it is a small shop, and the innkeeper has the key").lock.who, "the innkeeper")
+        self.assertEqual(making.titled_place("a wine cellar with barrels"), "Wine Cellar")
+
+    def test_what_was_not_understood_is_told(self):
+        self.assertIn("banana", read("an oak door with a banana").unused)
+        self.assertEqual(read("a heavy oak door with iron bands").unused, "")
+
+    def test_several_doors_in_one_sentence(self):
+        self.assertEqual(doorwords.apart("the front door is a red curtain, and the door to the cellar is locked"), ["the front door is a red curtain", "the door to the cellar is locked"])
+        self.assertEqual(len(doorwords.apart("The front door is round. The cellar door is locked. The innkeeper has its key.")), 2)
+        self.assertEqual(len(doorwords.apart("the front door says 'the back door is open', and it is locked")), 1)
+
+
+class Leaves(unittest.TestCase):
+    """Every kind in a usual doorway, and in a large arch that doesn't stand in the middle"""
+    @classmethod
+    def setUpClass(cls):
+        cls.enterClassContext(mock.patch.object(shapebox, "finished", by_mark))
+
+    def each(self):
+        for kind, about in leaves.KINDS.items():
+            for size in (doorbox.Fit(), LARGE):
+                for way in about.ways:
+                    yield kind, about, size, way, leaves.Plan(kind, way, 2 if size is LARGE and not about.whole else 1, about.main, about.trim, thing="bookcase" if kind == "hidden" else "")
+
+    def test_each_fits_its_doorway_and_gives_way(self):
+        for kind, about, size, way, plan in self.each():
+            with self.subTest(kind=kind, way=way, wide=size.wide):
+                parts, wings = leaves.built(plan, size, "zz_door", 3)
+                spots = [p for part in parts for p in part.spots]
+                self.assertLess(max(abs(p[0]) for p in spots), size.wide / 2 + 0.3)
+                self.assertLess(max(p[2] for p in spots), size.high + 0.25)
+                self.assertGreater(max(p[2] for p in spots), 0.6 * size.high)
+                self.assertGreater(max(p[0] for p in spots) - min(p[0] for p in spots), 0.8 * size.wide)
+                self.assertTrue(wings)
+                gone = [wing for wing in wings if not wing.seen]
+                bones = doorbox.boned("zz_door", wings)
+                for part in parts:
+                    part.links = [{(wing.name if (wing := doorbox.wing_of(part.name, wings)) else "zz_door_all"): 1.0}] * len(part.spots)
+                opened = moves.posed([part for part in parts if not doorbox.wing_of(part.name, gone)], bones, doorbox.states(wings, bones, size.high)["opened1"][0], 0.0)
+                inside = [p for part in opened for p in part.spots if abs(p[0]) < 0.25 * size.wide and abs(p[1]) < 0.3 and 0.35 < p[2] < 1.5]
+                self.assertFalse(inside, "somebody would walk into it")
+
+    def test_a_secret_door_is_one_from_wherever_somebody_comes(self):
+        parts, _ = leaves.built(leaves.Plan("hidden", "turn", thing="bookcase"), doorbox.Fit(), "secret")
+        far = [y for part in parts for _, y, _ in part.spots if abs(y) > 0.1]
+        self.assertAlmostEqual(max(far), -min(far), 2)
+        self.assertAlmostEqual(sum(y > 0 for y in far) / len(far), 0.5, 1)
+
+    def test_what_a_wall_is_of_says_how_it_is_laid(self):
+        look = shapebox.Look(paintbox.stuff("oak"))
+        for words, laid in (("stone", ("blocks",)), ("old red bricks", ("bricks",)), ("dark oak", ("planks",)), ("white plaster", ()), ("rough rock", ())):
+            self.assertEqual(leaves.masonry(shapebox.Builder(look, look, 1), words).patterns, laid, words)
+
+    def test_a_door_is_shaped_once_for_all_that_shows_it(self):
+        plan = leaves.Plan("planks", "turn", 1, "oak", "iron")
+        with mock.patch.object(leaves.shapebox, "finished", side_effect=by_mark) as finished:
+            one, _ = leaves.built(plan, doorbox.Fit(), "zz_once", 5)
+            two, _ = leaves.built(plan, doorbox.Fit(), "zz_once", 5)
+        self.assertEqual(finished.call_count, 1)
+        self.assertIsNot(one[0], two[0])  # whoever makes a door of it writes into it
+
+
+class Whole(unittest.TestCase):
+    """Doors in an area, as a user has them"""
+    def setUp(self):
+        self.M = self.enterContext(paper.opened(world(), looks_first=True))
+
+    def ask(self, tool, **values):
+        return "\n".join(map(str, self.M.call(tool, **values)))
+
+    def keep(self, rooms="a kitchen and a crypt", more=()):
+        self.ask("new_area", name="Old Keep", tileset="tkeep", width=6, height=6, rooms=rooms)
+        self.ask("make_it", number=1, user_said="yes")
+
+    def door(self):
+        return load_gff(self.M.files()["oldkeep.git"])[0]["Door List"][0]
+
+    def scene(self, start):
+        return json.loads(max((aurora_mcp.page.folder / "scenes").glob(f"{start}-*.json"), key=lambda path: path.stat().st_mtime_ns).read_text("utf-8"))
+
+    def test_a_door_is_shown_then_hung_and_somebody_has_its_key(self):
+        self.keep()
+        self.ask("make_person", who="a fat innkeeper", area="Old Keep")
+        text = self.ask("make_door", what="the front door becomes a round green door with a brass knob, locked, DC 25, and the innkeeper has the brass key", area="Old Keep")
+        self.assertIn("SHOWN ONLY", text)
+        self.assertIn("a round door in a wall, green wood and brass, with knob", text)
+        self.assertIn("Locked, difficulty 25", text)
+        self.assertIn("opens it, and Innkeeper has it", text)
+        scene = self.scene("oldkeep")
+        self.assertEqual((scene["title"], scene["facts"][0][0]), ("Round Green Door in Old Keep", "How it opens"))
+        self.assertEqual(int(self.door().get("GenericType_New", 0)), 0)  # nothing was made yet
+        self.ask("make_it", number=2, user_said="yes")
+        door, files = self.door(), self.M.files()
+        self.assertEqual((int(door["Appearance"]), int(door["GenericType_New"]), int(door["Locked"]), int(door["OpenLockDC"]), str(door["KeyName"])), (0, 1, 1, 25, "key_brass"))
+        self.assertIn('new_area(name="...", inside_of="Old Keep > ', text)  # it leads nowhere yet, and somebody can open it now
+        self.assertFalse(variables_of(door))  # it is no longer barred because it leads nowhere
+        self.assertEqual(int(load_gff(files["key_brass.uti"])[0]["BaseItem"]), doorways.KEY)
+        keeper = next(one for one in load_gff(files["oldkeep.git"])[0]["Creature List"] if "innkeeper" in str(one["TemplateResRef"]))
+        self.assertIn("key_brass", [str(it.get("InventoryRes") or it.get("TemplateResRef")) for it in keeper["ItemList"]])
+        self.assertIn(f"{door['TemplateResRef']}.mdl", hakbox.all_names("my_things"))
+
+    def test_only_what_was_said_changes(self):
+        self.keep()
+        self.ask("make_door", what="the front door is an oak door", area="Old Keep")
+        self.ask("make_it", number=2, user_said="yes")
+        before = self.door()
+        self.ask("make_door", what="the front door is trapped with spikes, it says 'Go away!' when it is locked, and nobody can break it", area="Old Keep")
+        now = self.door()
+        self.assertEqual((int(now["GenericType_New"]), str(now["Tag"]), str(now["LocName"])), (int(before["GenericType_New"]), str(before["Tag"]), str(before["LocName"])))
+        self.assertEqual((int(now["TrapFlag"]), int(now["Plot"]), str(now["OnFailToOpen"]), variables_of(now)["AU_TEXT"]), (1, 1, "au_barred", "Go away!"))
+        self.assertIn("au_barred.ncs", self.M.files())
+        self.ask("make_door", what="the front door has no trap and is unlocked", area="Old Keep")
+        now = self.door()
+        self.assertEqual((int(now["TrapFlag"]), int(now["Locked"])), (0, 0))
+
+    def test_words_for_a_new_area(self):
+        """The planner of rooms leaves the sentence whole, and the library hangs the door"""
+        text = self.ask("new_area", name="Old Keep", tileset="tkeep", width=6, height=6, rooms="a kitchen and a crypt. The front door is a round green door with a brass knob, locked")
+        self.assertIn("Library doors took 'The front door is a round green door with a brass knob, locked', with make_door", text)
+        self.assertNotIn("LEFT OVER", text)
+        self.ask("make_it", number=1, user_said="yes")
+        self.assertEqual((int(self.door()["GenericType_New"]), int(self.door()["Locked"])), (1, 1))
+
+    def test_without_an_area_only_its_look_is_made(self):
+        text = self.ask("make_door", what="Old Gate: an oak door with iron bands, locked")
+        self.assertIn("'Old Gate'", text)
+        self.assertIn("It hangs nowhere yet", text)
+        self.assertIn("Not set yet, for that belongs to a door that hangs: lock", text)
+        self.ask("make_it", number=1, user_said="yes")
+        self.assertIn("'Old Gate', blueprint old_gate: a door of bars", self.ask("make_door", what="Old Gate: a door of iron bars"))
+        self.ask("make_it", number=2, user_said="yes")
+        self.assertEqual(len([row for row in making.bench.table_for("my_things", "genericdoors").rows if "Old Gate" in str(row[0])]), 1)
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "In which area"):
+            self.ask("make_door", what="the front door is locked")
+
+    def test_who_names_no_door_of_the_area_hears_which_there_are(self):
+        self.keep()
+        with self.assertRaisesRegex(aurora_mcp.ToolError, r"known as to 'the moon'. There are: Door at \([\d.]+, [\d.]+\) of the exit"):
+            self.ask("make_door", what="the door to the moon is locked", area="Old Keep")
+        self.assertIn("NOBODY HAS IT: 'the dragon' is not there", self.ask("make_door", what="the front door is locked, and the dragon has the key", area="Old Keep"))
+
+    def test_free_doorways_and_doors_between_rooms(self):
+        """The small game has no doorway inside, so one is put between two rooms here"""
+        self.keep()
+        work = making.bench.jobs()
+        rooms = work.rooms_in("oldkeep")
+        (a, b), (one, other) = next(((n, m), (p, q)) for n, (tiles, _) in rooms.items() for p in tiles for m, (others, _) in rooms.items() if m != n for q in others if math.dist(p, q) == 2)
+        middle = ((one[0] + other[0]) / 2 + 0.5) * 10, ((one[1] + other[1]) / 2 + 0.5) * 10
+        slot = {"x": middle[0], "y": middle[1], "z": 0.0, "facing": 0 if one[0] == other[0] else 90, "type": 0, "tile": other, "door": None}
+        real = doorways.door_slots
+        with mock.patch.object(doorways, "door_slots", lambda *given: [*real(*given), slot]), mock.patch.object(doorways, "sides", lambda spot: {one, other} if (spot.x, spot.y) == middle else set()):
+            every = doorways.spots(work, "oldkeep")
+            self.assertEqual(len(every), 2)
+            self.assertEqual(len(every[-1].rooms), 2)
+            self.assertIn("a doorway without a door", doorways.told(work, every[-1]))
+            wish = read(f"the door between room {a} and room {b} is a red curtain")
+            self.assertEqual([(spot.x, spot.y) for spot in doorways.which(work, "oldkeep", wish)[0]], [middle])
+            text = self.ask("make_door", what=f"the door at {middle[0]:g}, {middle[1]:g} is a red curtain", area="Old Keep")
+            self.ask("make_it", number=2, user_said="yes")
+        self.assertIn("a curtain, red cloth", text)
+        self.assertEqual(len(load_gff(self.M.files()["oldkeep.git"])[0]["Door List"]), 2)
+
+    def test_of_several_doors_the_first_one_on_foot_is_meant(self):
+        """In a straight line another one may be nearer. While a place is only shown and isn't the first of its module, nobody knows yet where players come in: then it counts from its way out"""
+        self.keep()
+        work = making.bench.jobs()
+        rooms = work.rooms_in("oldkeep")
+        middle = lambda tiles: [(sum(v) / len(tiles) + 0.5) * 10 for v in zip(*tiles)]
+        those = [doorways.Spot(*middle(tiles), 0.0, 0.0, 0, None) for _, (tiles, kind) in sorted(rooms.items(), reverse=True) if len(tiles) > 1]
+        self.assertGreater(len(those), 1)
+        self.assertEqual(doorways.front(work, "oldkeep", those), those[-1:])
+        with mock.patch.object(type(work), "ways", lambda work, area: ways.Ways(work.ground(area), [])):
+            self.assertTrue(work.ways("oldkeep").guessed)
+            self.assertEqual(doorways.front(work, "oldkeep", those), those[-1:])
+
+    def test_a_door_is_no_thing_that_stands_somewhere(self):
+        with self.assertRaisesRegex(aurora_mcp.ToolError, r'make_door\(what="an oak door with iron bands"'):
+            self.ask("make_thing", what="an oak door with iron bands")
+        self.assertFalse(making.claims("", "a cabinet with a red door", {}))
+
+
+class Heard(unittest.TestCase):
+    def test_what_a_wish_says_of_doors(self):
+        for wish, words in (("a tavern with an oak door with iron bands and a brass knocker, locked, and the innkeeper has the key. A bard plays.", ["an oak door with iron bands and a brass knocker, locked, and the innkeeper has the key"]),
+                            ("two guards stand at the door, and a cat sleeps", []), ("a hall with three doors and a long table", []), ("a doorman in blue at the gate", []), ("a prison with barred doors and a jailer who has the key", ["barred doors"]),
+                            ("a crypt behind a stone slab door with glowing runes, and four skeletons", ["a stone slab door with glowing runes"]), ("the front door of the inn is locked, a fat innkeeper stands behind the bar", ["the front door of the inn is locked"]),
+                            ("make the door to the cellar an iron door, and let Tom the guard carry its key", ["the door to the cellar an iron door, and let Tom the guard carry its key"])):
+            self.assertEqual([one.words for one in demands.heard(wish) if one.how.startswith("make_door")], words, wish)
+
+    def test_whether_it_hangs_there(self):
+        with paper.opened(world()) as module:
+            module.call("new_area", name="Old Keep", tileset="tkeep", width=6, height=6, rooms="a kitchen and a crypt")
+            state = lambda words: demands.checked([one for one in demands.heard(f"a keep with {words}") if one.how.startswith("make_door")], module.files(), ("oldkeep",))[0]
+            self.assertEqual(state("a round green door").state, demands.MISSING)
+            module.call("make_door", what="the front door is a round green door", area="Old Keep")
+            self.assertEqual(state("a round green door").state, demands.THERE)
+            self.assertEqual(state("a round green door, trapped with fire").why, "it has no trap")
+
+
+class Library(unittest.TestCase):
+    def test_nothing_is_missing(self):
+        self.assertEqual(shelving.check("doors"), [])
+
+    def test_fast_mode_makes_no_trip_too_many(self):
+        """Counted with the kept results of this library, once docs/SPEED.md has them: trips.py write"""
+        self.assertEqual(trips.too_many("doors"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
