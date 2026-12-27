@@ -41,6 +41,7 @@ class Spoils(unittest.TestCase):
     def test_the_words_for_it(self):
         self.assertEqual(self.heard("An old mine for a party of level 5. Six traps, and five chests with loot that fits, the best one at the end"),
                          [("for a party of level 5", "loot", 1), ("Six traps", "trap", 6), ("loot that fits", "loot", 1), ("the best one", "loot", 1)])
+        self.assertEqual(self.heard("A cave for a level 5 party of four"), [("for a level 5 party of four", "loot", 1)])
         self.assertEqual(self.heard("a crypt without traps"), [("without traps", "trap", 0)])
         self.assertEqual(self.heard("a trap door"), [])
 

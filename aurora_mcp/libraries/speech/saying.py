@@ -2,6 +2,8 @@
 import re
 from typing import NamedTuple
 
+import colortext
+
 
 class Way(NamedTuple):
     """How something is said, each as so many times the usual"""
@@ -21,7 +23,9 @@ WAYS = [(r"whisper\w*|under (?:his|her|their) breath|softly|quiet(?:ly)?|secretl
 OF_ALL = [(pattern, way) for pattern, way in WAYS if way.name != "slowly"]  # those that can be said of all that somebody says: a slow voice is no way, but its pace (casting.TRAITS)
 ASIDE = re.compile(r"<StartAction>.*?</Start>|<StartCheck>.*?</Start>|\[[^\[\]]*\]|\*[^*\n]+\*|\([^()]*\)", re.I | re.S)  # what is done and not said
 TOKEN = re.compile(r"</?[A-Za-z][\w/ ]*>")  # <FirstName>, <CUSTOM1001>: the game puts something in there that no file can say
-COLOR = re.compile(r"</?(?:c[^>]{0,3}|StartHighlight|Start)>", re.I | re.S)
+HIGHLIGHT = re.compile(r"</?Start(?:Highlight)?>", re.I)
+STYLES = [("whisper", "whispers"), ("shout", "shouts")]  # of colortext.py: what is written in that color is meant like that
+EMOTE = re.compile(r"<emote>(.*?)</emote>", re.S)
 
 
 class Spoken(NamedTuple):
@@ -35,14 +39,20 @@ def way_of(words, among=WAYS):
     return next((way for pattern, way in among if re.search(rf"\b(?:{pattern})\b", words, re.I)), None)
 
 
+def bare(line):
+    """A line without its colors. <emote>laughs</emote> is a gesture then, as *laughs* is"""
+    return HIGHLIGHT.sub("", colortext.colorless(EMOTE.sub(lambda hit: hit[1] if ASIDE.fullmatch(hit[1].strip()) else f"*{hit[1]}*", colortext.read(line))))
+
+
 def of_itself(line):
-    """The way that a line tells in brackets or a gesture, or None"""
-    return way_of(" ".join(ASIDE.findall(COLOR.sub("", line))))
+    """The way that a line tells in brackets, a gesture or the color of its style, or None"""
+    told = colortext.read(line)
+    return way_of(" ".join([*ASIDE.findall(bare(line)), *(way for style, way in STYLES if f"<{style}>" in told)]))
 
 
 def said(line, names=None, way=None):
     """-> Spoken. names: {"Xvim": "Zvim"}: how a name is said. way: the one that the user wants for this line, else what the line itself tells"""
-    text = COLOR.sub("", line)
+    text = bare(line)
     text = ASIDE.sub(" ", text)
     lost = tuple(dict.fromkeys(TOKEN.findall(text)))
     text = re.sub(r"\s*,?\s*<<gone>>", "", TOKEN.sub("<<gone>>", text)) if lost else text  # "Welcome, <FirstName>!" becomes "Welcome!"

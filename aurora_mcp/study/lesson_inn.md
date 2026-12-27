@@ -11,7 +11,7 @@ The user says, in one message:
 
 A module is open. Nothing may be made before the user has said yes.
 
-**Before you read on:** write down what the user named. There are twelve things. Which one can't be done with what the game has? And which one can no program judge?
+**Before you read on:** write down what the user named. The check counts thirteen things. Which one can't be done with what the game has? And which word of the sentence can no program judge?
 
 ## One way to do it
 
@@ -74,7 +74,7 @@ review_area(area="The Gilded Oak", wish="Make a cosy tavern called The Gilded Oa
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 12 of 13. The hat is missing, and whether the fire looks warm only the user can say |
+| The list of the wish | 12 of 13. Only the hat is missing. `cosy` is not counted at all: whether it looks cosy only the user can say |
 | The people | The barkeep stands behind the bar, the dwarves at a table, the bard by the hearth. Nobody stands in a table |
 | The talk | It belongs to Marta, and each branch ends |
 | The door | It leads somewhere, or it is locked and says so |

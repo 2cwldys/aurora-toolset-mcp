@@ -10,6 +10,7 @@ from collections import namedtuple
 from pathlib import Path
 
 import allowed  # finds the game before nwn.environ
+import gfftree
 from nwn import environ, gff
 
 import hakbox
@@ -254,5 +255,5 @@ def with_fields(data, values):
     (fields, kind), out = load_gff(data), io.BytesIO()
     for key, value in values.items():
         fields[key] = typed(fields, key, value)
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()

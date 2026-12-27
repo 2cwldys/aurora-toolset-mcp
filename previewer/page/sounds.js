@@ -1,5 +1,6 @@
 // Listening: a list of sounds to choose from, or the sounds that a creature or a thing on the stage makes. Only one plays at a time.
 import { PLAY } from './reading.js';
+import { put } from './colored.js';
 
 const ACROSS = 90;
 
@@ -36,7 +37,7 @@ function play(button, file, { part, loop = false, moved } = {}) {
 
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
-  if (text !== undefined) made.textContent = text;
+  if (text !== undefined) put(made, text);
   return made;
 }
 

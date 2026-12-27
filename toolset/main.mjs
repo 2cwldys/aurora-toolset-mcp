@@ -7,7 +7,7 @@
 //   TOOLSET_ENGINE=[...]      another engine: a program and what it is told, in JSON
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = dirname(HERE);
 const DATA = process.env.TOOLSET_DATA ?? join(ROOT, 'aurora_mcp', 'agent_data');
 const KEPT = join(DATA, 'toolset.json'); // which module was open last
+const THERE = join(DATA, 'toolset_open.json'); // where this window is, for an agent's server of this folder: what it would show in a browser appears here (aurora_mcp/nextdoor.py)
+const SHOWN = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[\w-]{10,60}\/$/; // the page of such a server
 const WORD = process.env.TOOLSET_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const ALONE = Number(process.env.TOOLSET_ALONE ?? 30); // seconds without any page, after which nobody is there any more
 const MOST = 1024 * 1024; // bytes that a page may send at once
@@ -43,6 +45,7 @@ const pages = new Set();
 const questions = new Map(); // {number: what the answer is given to}
 let opened = ''; // the module that is open
 let asked = 0;
+let shown = ''; // the preview page of an agent, as long as its server runs
 let last = ''; // the one that was open the last time
 try { last = JSON.parse(await readFile(KEPT, 'utf8')).last ?? ''; } catch { /* the first time */ }
 
@@ -83,7 +86,7 @@ async function front(res) {
   const nonce = randomBytes(12).toString('base64');
   const text = (await readFile(join(PLACES.page, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
   answer(res, 200, text, KINDS['.html'], { 'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; frame-src http://127.0.0.1:*; `
       + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
 }
 
@@ -106,6 +109,7 @@ function listen(req, res) {
   res.flushHeaders();
   pages.add(res);
   clearTimeout(alone);
+  if (shown) res.write(`data: ${JSON.stringify({ shown })}\n\n`);
   req.on('close', () => { pages.delete(res); leave(); });
 }
 
@@ -118,8 +122,17 @@ function leave() {
 
 async function end() {
   server.close();
+  const mine = await readFile(THERE, 'utf8').catch(() => '');
+  if (mine.includes(WORD)) await rm(THERE, { force: true });
   await engine.stop();
   process.exit(0);
+}
+
+/** An agent's page is there as long as its server is */
+async function still() {
+  if (!shown || await fetch(`${shown}page/icon.svg`, { signal: AbortSignal.timeout(3000) }).then((got) => got.body?.cancel() ?? true, () => null) !== null) return;
+  shown = '';
+  tell({ shown });
 }
 
 /** A person did something. Which module is open is remembered, so that an engine that fell has it again */
@@ -156,6 +169,17 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no', 'text/plain');
     const what = await body(req);
     if (place === 'call') return answer(res, 200, await called(what));
+    if (place === 'there') return answer(res, 200, { module: opened });
+    if (place === 'show') { // an agent shows something. Without a page nobody would see it here
+      if (!SHOWN.test(what.url ?? '') || !pages.size) return answer(res, 200, { shown: false });
+      shown = what.url;
+      tell({ shown, look: true });
+      return answer(res, 200, { shown: true });
+    }
+    if (place === 'written') { // an agent has changed a module
+      tell({ written: String(what.module) });
+      return answer(res, 200, {});
+    }
     if (place === 'answer') {
       questions.get(what.number)?.(what.answer ?? null);
       return answer(res, 200, {});
@@ -168,10 +192,12 @@ const server = createServer(async (req, res) => {
 
 server.listen(Number(process.env.TOOLSET_PORT ?? 0), '127.0.0.1', () => {
   const address = `http://127.0.0.1:${server.address().port}/${WORD}/`;
-  process.stdout.write(`${JSON.stringify({ ready: address })}\n`);
+  mkdir(DATA, { recursive: true }).then(() => writeFile(`${THERE}.new`, JSON.stringify({ address }))).then(() => rename(`${THERE}.new`, THERE)).catch(() => {}) // without it an agent opens its page in the browser
+    .then(() => process.stdout.write(`${JSON.stringify({ ready: address })}\n`));
   show(address, join(DATA, 'toolset'));
   leave();
 });
 setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
+setInterval(still, 4000).unref();
 engine.start().catch((err) => tell({ ended: err.message })); // so it is ready when somebody clicks
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end);

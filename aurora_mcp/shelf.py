@@ -106,7 +106,7 @@ class Tool(NamedTuple):
     means: Callable | None = None  # means(sentence, haks) -> whether preview shall take that one for this tool. Without it preview shows it only by its name and values
     in_hak: bool = False  # it only writes into a hak: make_it then brings that into the module
     looks: Callable | bool = False  # True: it only looks, such as at a tileset, so a helper may use it, too, see drafts.py. looks(given) -> whether this call only tells something about the module:
-    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made
+    # then it finds what is only shown so far, too. If not, it is shown first in any case, however little there is to see: for a tool that goes through what the user has made. None: as without looks
     beside: bool = False  # it only thinks or waits, for a local model or for somebody at work: other tools go on meanwhile, and it touches neither the module nor a window
     without: str = ""  # why a local agent does without it
     takes: Callable | None = None  # takes([pieces of what the user said], {"area": .., and "x", "y", "next_to" if they were said}) -> what it is called with for them, or None: words that a tool of the engine
@@ -347,6 +347,10 @@ class Library:
             return fn
         return add
 
+    def pages(self):
+        """The names of its guides and study pages"""
+        return {*self.guides, *(path.stem for path in (self.folder / "study").glob("*.md"))}
+
     def sheet(self, tool):
         """What a client learns about the library with each of its tools"""
         also = [one for one in SHELF.values() if any(HOOKS[hook].within == tool.do.__name__ for hook in one.hung)]
@@ -525,7 +529,7 @@ def strongest():
 # In which tools a library works that hangs something there, for who()
 WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
           "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
-          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.TALKS": "write_conversation", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "reference.ALSO": "look_up", "skills.KEEPERS": "save_note",
+          "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.TALKS": "write_conversation", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "lookup.MEETS": "look_up", "reference.ALSO": "look_up", "reference.MEANT": "read_script", "skills.KEEPERS": "save_note",
           "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
 
 

@@ -79,6 +79,7 @@ Whatever is new is shown to you first, without your asking. Your browser opens a
 
 The hall appears on the page after a few seconds, then the king, his clothes, his servants and what they say. **All of a wish is one preview, and one question at the end:** shall I make it like that?
 Say yes, or what should be different. Then only that changes, and you are asked again. "Forget it" drops all of it.
+A wish of many sentences works too: [a long wish, made whole](../aurora_mcp/study/long_wish.md) says what happens to it and where to look afterwards.
 
 <img src="images/preview.jpg" alt="The preview page with a tiefling and with a planned village" width="100%">
 
@@ -212,6 +213,15 @@ Say it in a sentence, and look at it before it is made:
 - **Somebody who has it:** "a frost dwarf storm knight, level 8, who knows Ice Burst".
 
 Your players need the hak and the .tlk with the texts; a release packs both. Try new rules in the game before they do.
+
+## House rules in plain words
+"Arrows stack to 500." "Potions weigh nothing, and a longsword costs 10 gold." "Wizards have a d6." "Half of the experience up to level 10." "Goblins walk faster." What the game does already, you change
+by saying it, and you need not know in which table it stands.
+
+You see what it was and what it will be, with a picture of the thing, before anything is written. After your yes it goes into a hak of your own, and is read back and compared. Several wishes in one
+sentence need one yes. "What have I changed so far?" lists it all, and "arrows back to how they were" takes one thing back. "What can I change?" has an example for each.
+
+Some wishes no table can grant, such as more damage for Fireball or larger ogres: then you hear why, and what does it instead.
 
 ## Hills, roads and empty floors
 You can ask for ground in plain words: "raise a hill there", "make the ground even", "lead a road up to it", "a pond by the mill".
@@ -444,6 +454,22 @@ It is made of encounters, triggers and waypoints, as you would draw them, so you
 - **All ways out:** "put notes on the map at all ways out" names each door after the area behind it.
 
 [Patrols and the map](../aurora_mcp/libraries/waypoints/study/patrols.md) shows all of it, step by step.
+
+## The game's own scripts
+The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
+
+<div align="center">
+<img src="images/game_scripts_inn.svg" alt="An inn from above with seven numbers: the innkeeper, a stool, a chair, a torch, a trap door, a chest and barrels" width="70%">
+</div>
+
+- **What happens:** "the innkeeper opens his shop in the talk", "the players can sit on the stools", "the torch burns only at night", "rats come out of the barrels".
+- **Who hears a line:** "only elves", "only if he has 100 gold", "only at the first meeting", "only once".
+- **How creatures behave:** "an old man sits on this chair from the start", "the monster blows up when it dies", "everybody goes home at night".
+- **Treasure and traps:** "treasure in the chest that fits the level", "a campfire that burns whoever stands in it".
+- **What the game has nothing for** is said, too: "a lever opens the door at the end of the hall". Then your agent writes the script.
+
+When you ask for the first time, the scripts of your own game are read. That takes a few seconds, and never again until the game gets an update.
+[The game's own scripts](../aurora_mcp/libraries/gamescripts/study/game_scripts.md) shows all of it, step by step.
 
 ## Loading screens
 While an area loads, players see a picture. "Give the Royal Hall a loading screen of its own" paints one from the area itself, in the game's own frame, and shows it to you first:

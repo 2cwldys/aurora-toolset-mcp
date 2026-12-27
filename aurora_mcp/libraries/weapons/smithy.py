@@ -12,7 +12,9 @@ from typing import NamedTuple
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 import colors
+import colortext
 import footprint
+import gfftree
 import glb
 import hakbox
 import modelbox
@@ -1083,7 +1085,7 @@ def new_item(wish, code, title, hak, tables, haks=(), own=None, sentence="", nam
     name = gff.CExoLocString(0xFFFFFFFF, {modelbox.GenderedLanguage(modelbox.Language.ENGLISH, modelbox.Gender.MALE): title})
     fields |= {"TemplateResRef": gff.ResRef(code), "LocalizedName": name, "Comment": gff.CExoString(footprint.with_wish(old.get("Comment", "") if old else "", sentence, MARK))} | ({} if old else {"Tag": gff.CExoString(code.upper())})
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     files[f"{code}.uti"] = out.getvalue()
     return files, said
 
@@ -1111,7 +1113,7 @@ def title_of(data):
     """The name of an item, from its file"""
     from palette import text_of
     name = load_gff(data)[0]["LocalizedName"]
-    return next(iter(name.entries.values()), "") or text_of(name.strref)
+    return colortext.title(name) or text_of(name.strref)
 
 
 def plain_words(text):

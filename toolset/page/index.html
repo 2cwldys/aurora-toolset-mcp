@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Toolset</title>
-<link rel="icon" href="page/icon.svg">
+<link rel="icon" href="view/icon.svg">
 <link rel="stylesheet" href="page/look.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
@@ -17,6 +17,7 @@
     <button type="button" id="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg><span>Undo</span></button>
     <button type="button" id="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg><span>Redo</span></button>
   </span>
+  <button type="button" id="agent" aria-pressed="false" title="What your agent shows you, and your answer to it" hidden>Preview</button>
   <p id="work" role="status"></p>
   <span id="doors" hidden>
     <button type="button" id="check" title="What is wrong with the module? (F9)">Check</button>
@@ -33,8 +34,10 @@
 
 <div id="desk" hidden>
   <nav id="left" aria-label="What is in the module">
+    <div class="tabs" id="sides" role="tablist"><button type="button" role="tab" aria-selected="true" data-side="tree">Module</button><button type="button" role="tab" aria-selected="false" data-side="palette" title="What there is to put into an area (P)">Palette</button></div>
     <input type="search" id="search" autocomplete="off" maxlength="60" placeholder="Search in the module (/)" aria-label="Search in the module" aria-controls="tree">
     <div id="tree" role="tree" tabindex="0" aria-label="The module"></div>
+    <div id="palette" role="tree" tabindex="0" aria-label="The palettes" hidden></div>
   </nav>
   <section id="middle" aria-label="What it looks like">
     <div id="stage">
@@ -43,6 +46,8 @@
     <header id="over"><h2 id="title"></h2><p id="said"></p></header>
     <article id="read" tabindex="0" hidden></article>
     <p id="name" hidden></p>
+    <p id="hint" role="status" hidden></p>
+    <div id="does" role="toolbar" aria-label="With what is chosen" hidden></div>
     <div id="tools" role="toolbar" aria-label="View" hidden>
       <button type="button" data-light="work" title="Bright enough to see all of it. The others are the light that players see">Bright</button><button type="button" data-light="day">Day</button><button type="button" data-light="dusk">Dusk</button><button type="button" data-light="night">Night</button>
       <i></i>
@@ -56,6 +61,7 @@
   </section>
   <aside id="right" aria-label="Settings"></aside>
 </div>
+<iframe id="shown" title="What your agent shows you" hidden></iframe>
 
 <dialog id="ask"></dialog>
 <p id="notice" role="status"></p>

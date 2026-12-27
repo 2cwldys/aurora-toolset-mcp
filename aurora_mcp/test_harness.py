@@ -2646,6 +2646,18 @@ class Tests(WithToolset):
         with mock.patch.object(terrain.resman, "create", dict):  # so that it doesn't need the game
             self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
 
+    def test_a_script_is_read_by_what_it_does_if_a_library_knows_which_one_is_meant(self):
+        import reference
+        import terrain
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "nw_lamp.nss": b"void main() { int nLamp; }"})
+        known = {"a lamp that burns": ("nw_lamp", "It lights the lamp."), "a lamp that sings": ("", "No script makes a lamp sing.")}
+        with mock.patch.object(terrain.resman, "create", dict), mock.patch.object(reference, "MEANT", [lambda *_: None, lambda name, haks, data: known.get(name)]):
+            error, text, _ = self.call("read_script", name="a lamp that burns")
+            self.assertEqual((error, text), (False, "It lights the lamp.\nnw_lamp, 1 lines, from the hak core. From line 1 to the end.\n    1  void main() { int nLamp; }"))
+            error, text, _ = self.call("read_script", name="a lamp that sings")
+            self.assertTrue(error and "There is no script a lamp that sings" in text and text.endswith("No script makes a lamp sing."), text)
+            self.assertIn("There is no script a lamp that hums", self.call("read_script", name="a lamp that hums")[1])
+
     def test_changed_name_of_a_copied_item_is_plain(self):
         english = GenderedLanguage.from_id(0)
         for number in (166, 0xFFFFFFFF):
@@ -2715,9 +2727,17 @@ class Tests(WithToolset):
 
     def test_the_original_game_can_be_searched(self):
         import reference
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(reference, "HOME", Path(folder)), mock.patch.object(reference.tilebook, "shipped", dict):
             with self.assertRaisesRegex(ValueError, "submodule update.*NWNEEGameData"):
                 reference.search("GetLastKiller")
+            # without those files the installed game itself is searched
+            game = {"nw_door.nss": b"void main()\r\n{\r\n    ActionOpenDoor(oDoor);\r\n}", "doors.2da": b"2DA V2.0\n\n   LABEL SOUND\n0  Oak  1\n", "nw_door.ncs": b"ActionOpenDoor"}
+            with mock.patch.object(reference.tilebook, "shipped", lambda: game):
+                self.assertEqual(reference.search("actionopendoor"), ["nw_door:3  ActionOpenDoor(oDoor);"])
+                self.assertEqual(reference.search("oak", "tables"), ["doors.2da  LABEL SOUND", "    0 Oak 1"])
+                self.assertEqual(reference.search("doors.2da", "tables"), ["doors.2da\n2DA V2.0\n\n   LABEL SOUND\n0  Oak  1"])
+                with self.assertRaisesRegex(ValueError, "submodule update"):  # the campaigns are nowhere else
+                    reference.search("actionopendoor", "campaigns")
             self.assertIsNone(reference.script("notice"))
             for name, text in {"NWNEEGameData/nwscript/game/nw_flee.nss": "void main()\r\n{\r\n    ActionMoveAwayFromObject(oPC);\r\n}",
                                "NWNEEGameData/nwscript/module/One/notice.nss": "// one", "NWNEEGameData/nwscript/module/Two/notice.nss": "// two",
@@ -3741,8 +3761,11 @@ endnode
         (folder / "mine.jpg").write_bytes(b"keep me")
         for number in range(25):
             (folder / f"20200101_0000{number:02}_old.webp").write_bytes(b"x")
-        video = preview.Recorder(lambda: (Image.new("RGB", (1600, 960), (next(shades, 240),) * 3), (50, 50)), rate=20)
-        time.sleep(0.6)
+        taken = []
+        video = preview.Recorder(lambda: taken.append(1) or (Image.new("RGB", (1600, 960), (next(shades, 240),) * 3), (50, 50)), rate=20)
+        until = time.monotonic() + 60
+        while len(taken) < 7 and time.monotonic() < until:  # a busy computer takes three in the time of twelve
+            time.sleep(0.05)
         path, _ = video.finish(folder, "a test!")
         with Image.open(path) as film:
             self.assertEqual((film.format, film.size), ("AVIF", (1024, 614)))

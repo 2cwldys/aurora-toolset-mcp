@@ -11,6 +11,7 @@ import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
+import { bare, put } from './colored.js';
 
 const $ = (id) => document.getElementById(id);
 const world = new World($('view'));
@@ -27,12 +28,23 @@ async function settled() {
   await pause(40);
   for (let n = 0; n < 180 && loading; n += 1) await pause(50);
 }
-const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+const waiting = []; // what the user says and clicks goes out one after the other: two at once came in the wrong order on a busy computer
+async function say() {
+  document.documentElement.dataset.saying = 'yes';
+  for (; waiting.length; waiting.shift()) await deliver(...waiting[0]);
+  delete document.documentElement.dataset.saying;
+}
+addEventListener('pagehide', () => { for (const [place, what, id] of waiting.slice(1)) navigator.sendBeacon(`${place}/${id}`, what); }); // they click and close the page: that counts, too
+function send(place, what, id = scene?.id ?? '') {
+  if (place !== 'said') deliver(place, what, id);
+  else if (waiting.push([place, what, id]) === 1) say();
+}
+const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
 /** act: [the words of a button, what it does] */
 function notice(words, long = 3200, act = null) {
-  $('notice').textContent = words;
+  put($('notice'), words);
   if (act) {
     const button = element('button', act[0], { type: 'button' });
     button.addEventListener('click', () => { $('notice').classList.remove('on'); act[1](); });
@@ -49,7 +61,7 @@ try { before = sessionStorage.getItem('seen') ?? ''; } catch { /* the same */ }
 
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
-  if (text !== undefined) made.textContent = text;
+  if (text !== undefined) put(made, text);
   return made;
 }
 
@@ -120,9 +132,9 @@ function under() {
 addEventListener('resize', under);
 
 function about() {
-  document.title = `${scene.title} · Aurora preview`;
-  $('title').textContent = scene.title;
-  $('said').textContent = scene.said ?? '';
+  document.title = `${bare(scene.title)} · Aurora preview`;
+  put($('title'), scene.title);
+  put($('said'), scene.said);
   const listen = Boolean(scene.sounds);
   document.body.classList.toggle('listening', listen || Boolean(scene.read));
   $('read').hidden = !scene.read;
@@ -337,7 +349,7 @@ function remember(picture) {
   earlier.splice(0, Math.max(0, earlier.length - 7));
   $('earlier').replaceChildren(...(earlier.length > 1 ? earlier.map((one) => {
     const row = element('li');
-    const button = element('button', undefined, { type: 'button', title: one.title });
+    const button = element('button', undefined, { type: 'button', title: bare(one.title) });
     button.append(Object.assign(new Image(), { src: one.picture, alt: '' }), element('span', one.title));
     button.setAttribute('aria-current', one.id === scene.id);
     button.addEventListener('click', () => show(one.id, true).then(marked, trouble));
@@ -464,8 +476,8 @@ function ask(what) {
   form.classList.toggle('beside', Boolean(what.beside));
   form.setAttribute('role', what.beside ? 'dialog' : 'alertdialog');
   form.dataset.id = what.id;
-  $('asktitle').textContent = what.title;
-  $('asktext').textContent = what.text;
+  put($('asktitle'), what.title);
+  put($('asktext'), what.text);
   if (!same) words.value = '';
   words.hidden = !what.words;
   Object.assign(words, { placeholder: what.words });
@@ -513,7 +525,7 @@ $('view').addEventListener('pointermove', (event) => {
     asked = requestAnimationFrame(() => {
       const what = flags.under(...spot(event));
       $('name').hidden = !what;
-      $('name').textContent = what;
+      put($('name'), what);
       Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
     });
     return;
@@ -524,7 +536,7 @@ $('view').addEventListener('pointermove', (event) => {
   const name = hit?.model.about.name ?? place();
   $('name').hidden = !name;
   if (!name) return;
-  $('name').textContent = name;
+  put($('name'), name);
   Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
 });
 

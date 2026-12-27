@@ -7,6 +7,7 @@ import math
 from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
+import gfftree
 import hakbox
 from module_check import LISTS as THINGS
 from module_check import load_gff
@@ -187,7 +188,7 @@ def with_things(entry, find, blueprint=None):
 
 def written(root, magic):
     out = io.BytesIO()
-    gff.write(out, root, magic if isinstance(magic, FileMagic) else FileMagic(magic))
+    gfftree.write(out, root, magic if isinstance(magic, FileMagic) else FileMagic(magic))
     return out.getvalue()
 
 

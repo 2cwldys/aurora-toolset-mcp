@@ -1,7 +1,7 @@
 <!-- study: lesson | 🕳️ | A village with a secret below | A road, a well, four people, and a cellar under the house: a whole small wish, and what the checks say about it | none | lesson_wellby.webp -->
 # A village with a secret below
 
-A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
+([A harbor village in eight sentences](lesson_long_wish.md) is the longer one.) A lesson in putting several kinds of things into one preview: land, people, an inside behind a door, and another one below it. It also shows where a check ends, and where only somebody's own eyes help.
 
 <div align="center">
 <img src="../../docs/images/lesson_wellby.webp" alt="Wellby on the preview page: an old woman in a brown dress, a baker in a white apron and a child at a well, between a timbered house and a sandy road" width="100%">
@@ -48,7 +48,7 @@ new_area(name="The Secret Cellar", inside_of="grans_house > Stairs Down", rooms=
 <img src="../../docs/images/lesson_cellar.webp" alt="The cellar from above: barrels, crates and sacks on a plank floor, and on the right the list of what was asked for" width="100%">
 </div>
 
-The list on the right counts the whole preview, so it finds the chest in the cellar: nine of eleven. A small village with one house is not quite what was said, and whether something under a house is a secret is for the user.
+The list on the right counts the whole preview, so it finds the chest in the cellar: today nine of twelve (the picture is from an earlier count, with one demand less). A small village with one house may not be what was meant, and whether something under a house is a secret is for the user.
 
 **4. Look, and check the ways.**
 
@@ -61,7 +61,7 @@ verify_transitions()
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 7 of 12. `review_area` of one area looks only there: the secret and the chest are in the cellar, so they are "missing" here. No area is called *a small village*, for this one is called Wellby, and what is under the house is for your own eyes |
+| The list of the wish | 7 of 12. `review_area` of one area looks only there: the chest is in the cellar, so it is "missing" here. So are `a secret`, which the count takes for a thing, and `a small village`, of which it says `no area has this name` although Wellby is it. Don't follow the advice to make a second village. The cellar is for your own eyes |
 | The links | `PASSED: 4 links.` From the village into the house and down into the cellar, and back |
 | The road | It comes in at the east border, passes behind the house and leaves in the west |
 | The people | Each stands in the village, nobody in a tree |

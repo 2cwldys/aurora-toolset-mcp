@@ -9,6 +9,7 @@ from PIL import Image
 
 import colors
 import gear
+import gfftree
 import hakbox
 import modelbox
 from module_check import load_gff
@@ -402,7 +403,7 @@ def copied(resref, code, title, changes, files=None, haks=(), instead=None):
             entry |= {"PropertyName": gff.Word(new[0]), "Subtype": gff.Word(new[1]), "CostValue": gff.Word(new[2])}
     fields |= {"TemplateResRef": gff.ResRef(code), "Tag": gff.CExoString(code.upper()), "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): title})}
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 

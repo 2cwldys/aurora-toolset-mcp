@@ -16,6 +16,7 @@ from nwn import gff
 from PIL import Image, ImageStat
 
 import colors
+import colortext
 import doll
 import flags
 import gamesounds
@@ -453,8 +454,9 @@ class Stage:
 
     def written(self, name, scene):
         """-> its id. The page reads the file"""
-        code = f"{''.join(c if c.isalnum() else '_' for c in name.lower())[:32]}-{int(time.time()):x}{next(number):x}"
-        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | scene
+        code = f"{''.join(c if c.isalnum() else '_' for c in colortext.plain(name).lower())[:32]}-{int(time.time()):x}{next(number):x}"
+        name = colortext.plain(name)
+        scene = {"id": code, "name": name, "flags": flags.carried_on(self.folder, name, scene.get("things") or ())} | colortext.shown(scene)
         stage.keep(self.folder / "scenes" / f"{code}.json", json.dumps({k: v for k, v in scene.items() if v not in (None, "", [])}, ensure_ascii=False))
         return code
 

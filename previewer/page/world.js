@@ -34,7 +34,7 @@ const GRID = `
   }`;
 
 /** Puts a thing where the area's file has it, as large, tilted and moved as in the toolset's window Adjust Location */
-function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, deep, high] = [1, 1, 1], tilt = [0, 0, 0], off = [0, 0, 0] }) {
+export function placed(root, { at: [x = 0, y = 0, z = 0] = [], turn = 0, scale: [wide, deep, high] = [1, 1, 1], tilt = [0, 0, 0], off = [0, 0, 0] }) {
   const { degToRad } = THREE.MathUtils;
   root.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), degToRad(turn));
   root.position.copy(spot(...off)).applyQuaternion(root.quaternion).add(spot(x, y, z));

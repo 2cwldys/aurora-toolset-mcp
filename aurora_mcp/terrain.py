@@ -1,5 +1,6 @@
 """Terrain: turns map positions into clicks, and reads painted tiles back out of the saved area."""
 import configparser
+import contextlib
 import functools
 import math
 import re
@@ -227,6 +228,30 @@ def found_file(name, haks=()):
     if name not in base:
         raise ValueError(f"{name} wasn't found in the module's haks or the base game")
     return base[name], "the base game"
+
+
+@functools.cache
+def game_sign(name):
+    """Where a file of the game may lie, and how large and how old each of these is: what it goes by, for whoever wants to know whether it is still the same. To open all of the game for that takes a quarter of a second.
+    The places are those of resman.create"""
+    alias, homes = environ.Alias, []
+    with contextlib.suppress(OSError):  # who only has the game and never started it has no folder of his own
+        homes = [Path(environ.resolve_alias(one)) / name for one in (alias.PORTRAITS, alias.PORTRAITSINSTALL, alias.DEVELOPMENT, alias.OVERRIDE, alias.OVERRIDELOCINSTALL, alias.AMBIENT, alias.AMBIENTINSTALL, alias.MUSIC, alias.MUSICINSTALL)]
+    install = environ.get_install_directory() / "data"
+    there = [*homes, environ.get_install_language_directory() / "data" / "nwn_base_loc.key", install / "nwn_retail.key", install / "nwn_base.key"]
+    return tuple((str(path), now.st_size, now.st_mtime_ns) for path in there if path.is_file() and (now := path.stat()))
+
+
+def sign_of(name, haks=()):
+    """What found_file(name, haks) goes by, without reading it: as long as this is the same, so is that"""
+    if name in over:
+        return over[name],
+    for hak in haks:
+        archive = Hak(Path(environ.resolve_alias(environ.Alias.HAK)) / f"{hak}.hak")
+        if name in archive:
+            now = Path(archive.path).stat()
+            return archive.path, now.st_size, now.st_mtime_ns
+    return game_sign(name) if hasattr(game_files, "cache_info") else (found_file(name)[0],)  # else it is a game that a test made up
 
 
 def read_corners(are_data, tileset):

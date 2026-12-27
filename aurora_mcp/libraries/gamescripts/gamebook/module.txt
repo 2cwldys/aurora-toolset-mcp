@@ -1,0 +1,126 @@
+# What happens for the whole module: death, rest, items, players. Our own words about the game's scripts, never their text
+
+= x2_mod_def_act
+does: runs the script that is named like the tag of the item, whenever a player uses an item's Unique Power
+hang: module OnActivateItem
+needs: x2_mod_def_load at OnModuleLoad; an item with the property Cast Spell: Unique Power; a script with the item's tag for its name
+but: x2_mod_def_aqu, _equ, _unequ and _unaqu do the same when it is taken, put on, taken off or lost
+code: TAGBASED
+say: an item starts its own script when it is used
+say: a script for the unique power of an item
+say: something happens when somebody uses this wand
+say: tag-based scripts for items
+say: tag based item scripts
+say: a potion with an effect of my own
+say: use the horn and something happens
+say: an item with its own ability
+
+= x2_mod_def_rest
+does: rest with danger: monsters may come upon the party while it sleeps
+hang: module OnPlayerRest
+needs: the module variable X2_SWITCH_ENABLE_XP2_RESTSYSTEM = 1; in the area the variable X2_WM_ENCOUNTERTABLE (text): a row of des_restsystem.2da
+code: MODULE_SWITCH_USE_XP2_RESTSYSTEM
+say: monsters attack while the players rest
+say: wolves or bandits come when the party rests in the forest
+say: resting in the wilderness is dangerous, wandering monsters come
+say: bandits interrupt our sleep
+say: an ambush while the party sleeps
+
+= nw_o0_respawn x0_o0_respawn
+does: the player lives again after his death: at the temple if there is one, with a loss of experience and gold
+hang: module OnPlayerRespawn
+needs: a waypoint with the tag NW_DEATH_TEMPLE where he wakes up; without it he gets up where he fell
+but: x0_o0_respawn brings him to the place that x0_o0_respawnset remembered
+code: EffectResurrection
+say: who dies wakes up in the temple and loses experience
+say: respawn at the temple with a penalty
+say: come back to life with less xp
+say: a player who died lives again
+say: death costs gold and experience
+say: the dead are brought back at the shrine
+
+= x0_o0_respawnset
+does: remembers where the player is now: there he comes back after his death
+hang: talk do
+needs: x0_o0_respawn at the module's OnPlayerRespawn
+code: X0_RESPAWN_LOC
+say: a shrine that sets the place where i come back to life
+say: bind my soul to this place
+say: a checkpoint
+say: save where i respawn
+say: pray here to come back here after death
+
+= nw_o0_death
+does: shows the player who died the window with Respawn, Load and Exit
+hang: module OnPlayerDeath
+but: every new module has it already
+code: PopUpDeathGUIPanel|PopUpGUIPanel
+say: the window with the respawn button after death
+say: what happens when a player dies: he may choose to respawn or load
+
+= nw_o0_dying
+does: who falls to 0 hit points is dead at once, no bleeding
+hang: module OnPlayerDying
+but: every new module has it already
+code: EffectDeath
+say: no bleeding, who falls is dead at once
+say: players die at once at zero hit points
+
+= nw_o0_levelup
+does: the henchman of the base game's kind gains a level when his player does
+hang: module OnPlayerLevelUp
+needs: henchmen made like those of the base game, with a blueprint for each level
+but: simpler for your own henchman: x0_d1_hen_levlup in his talk
+code: GetPCLevellingUp
+say: my henchman levels up together with me
+say: henchmen keep up with my level
+
+= x3_mod_def_enter x3_mod_alt_enter
+does: gives every player who comes in the menu for riding
+hang: module OnClientEnter
+needs: x3_mod_def_load at OnModuleLoad
+code: X3_HORSE_ENABLE_ADHOC_PALADIN_MOUNT|horse|HORSE
+say: players can ride horses
+say: riding in my module
+say: horses for the players
+say: mount a horse
+
+= x3_tr_dismount x3_tr_dismounth
+does: riders get off their horses here
+hang: trigger OnEnter
+needs: for x3_tr_dismounth a hitching post nearby with the tag X3_HITCHING_POST
+code: Horse|HORSE
+say: nobody may ride into the inn, they have to dismount at the door
+say: horses stay outside
+say: get off the horse before you go inside
+
+= nw_s3_alcohol
+does: makes whoever drinks it drunk: less Intelligence and strange movements
+hang: item
+needs: nothing to hang: an item with the property Cast Spell: Special Alcohol (beer, wine, spirits) has it; the game's nw_it_mpotion021 to 023 are such drinks
+code: EffectAbilityDecrease
+say: ale that makes you drunk
+say: wine makes the player dizzy
+say: wine with an effect
+say: a drink with too much alcohol
+say: get drunk
+
+= x0_o2_raise_dead
+does: the nearest dead creature lives again when a player steps in
+hang: trigger OnEnter
+code: EffectResurrection
+say: a holy place that brings the dead back to life
+say: step into the circle and the dead companion lives again
+say: revive the fallen friend at the altar
+say: the magic circle revives the dead
+say: raise the dead npc
+
+= x2_mod_def_{n}
+n: aqu=gets|OnAcquireItem unaqu=loses|OnUnAcquireItem equ=puts~on|OnPlayerEquipItem unequ=takes~off|OnPlayerUnEquipItem
+does: runs the script that is named like the tag of the item, at {n}
+hang: module {n}
+needs: x2_mod_def_load at OnModuleLoad; a script with the item's tag for its name, which asks GetUserDefinedItemEventNumber what happened
+but: every new module has it already
+code: TAGBASED
+say: something happens when a player {n} this item
+say: an item starts its own script when somebody {n} it

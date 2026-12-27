@@ -123,7 +123,8 @@ def plainer(line):
     line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
     line = re.sub(r"(\b(?:beside|behind|at)\s+the\s+[\w-]+)\s+(?:in front of|before|behind|near|beside|next to)\s+(?:the|an?)\s+[\w-]+", r"\1", line)  # one place is enough: "beside the cauldron in front of the hut"
     line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)
-    return trimmed(re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+", r"\1 \2 the ", line, flags=re.I))
+    line = re.sub(r"\b(sits?|stands?|lies?|works?|kneels?|sleeps?)\s+(at|in|on|beside|near|behind|before)\s+an?\s+", r"\1 \2 the ", line, flags=re.I)
+    return trimmed(re.sub(r"\s+(?:live|dwell)s?$", "", trimmed(line), flags=re.I))  # "where a smith and a baker live" says nothing of what they do
 
 
 def figures(wish, folk, talks=()):
@@ -187,6 +188,9 @@ def figures(wish, folk, talks=()):
                 text = text.replace(wish[a:b] + own, f"the {noun}", 1) if not re.match(r"(?:her|his|their)\s", wish[a:b], re.I) else text.replace(wish[a:b] + own, "", 1)
             lead = re.search(r"(?:^|[,;:]|\band\b)\s*(?:at|in|inside|on|near|beside|behind)\s+the\s+([\w'-]+(?:\s+[\w'-]+)?)\s*,?\s*$", wish[begin:start], re.I)  # "in the kitchen two servants"
             text += f" in the {lead[1]}" if lead and ROOMS.search(lead[1]) else ""
+        inside = next((b for a, b in talks if a < start < b), 0)
+        if inside and not title and re.match(r"\s+and\s+[a-z]+s\b", wish[inside:]):  # "Marta begs the player to find her son Pim and pays 100 gold": she pays, not he
+            text = wish[start:inside]
         base = start if not title else start2
         gone = [(a - base, b - base) for a, b in talks if a >= base]
         if not objects[n]:

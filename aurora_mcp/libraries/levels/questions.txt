@@ -1,0 +1,18 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide levels ~ how hard is it: how difficult is my dungeon; right for level 5; too hard for beginners; balance the whole dungeon; is the area fair; tune the difficulty; suitable for a party of four
+guide levels ~ Fights: whoever stands: how is the difficulty measured
+guide levels ~ Finds: how much gold is right for level 5; how valuable may treasure be
+guide levels ~ Locks: how hard should a lock be; only thieves can open it; lock for a good thief; how hard may the lock be
+guide levels ~ Harder from room to room: gets harder the deeper you go; each room more difficult; last room is the hardest
+guide levels ~ better loot, for level 5: more treasure; better rewards; loot is boring; too much gold; put treasure into all chests; loot that fits the level; magic items as a reward
+guide levels ~ three traps in the corridor: put traps on the floor; trap on the chest; spike trap; poison gas; fire trap; trap in front of the door; more traps; deadly corridor; arrow trap; pit trap
+guide levels ~ stronger monsters, for level 8: monsters are too weak for my players; make the enemies fit; boss should be harder
+guide levels ~ made by hand: does it change what I made myself
+
+lesson levels: how hard is it; loot; traps; balance; dungeon for a level
+
+about grade: make it fit for level 5; how hard is my dungeon; too easy; too hard; balance; more treasure; better loot; put traps; stronger monsters; right for four players; harder from room to room
+about grade: difficulty; poison trap; only good thieves can open it; my party dies all the time; far too many monsters; boring because it is so easy; my players are level 10; I play alone
+about grade: put something valuable in there; nothing to find in the dungeon; the treasure is worth too much; traps everywhere; the lock is too hard; adapt it to my group; is it fair
+about grade: what level is this for; make it a challenge

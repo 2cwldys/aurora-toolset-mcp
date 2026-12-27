@@ -14,6 +14,7 @@ import time
 from nwn import erf, gff
 
 import brief
+import colortext
 import footprint
 import gfftree
 import modfile  # noqa: F401  it mends erf.Reader
@@ -82,7 +83,7 @@ def load_gff(data):
 def packed(fields, kind):
     """The bytes of such a file. The package nwn cuts the name of a field off after 16 letters without a word, and the game looks for it in vain: here that is a ValueError"""
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     data = out.getvalue()
     at, count = struct.unpack_from("<II", data, 24)  # the names of all fields, each once
     if full := {name for n in range(count) if (name := data[at + 16 * n:at + 16 * n + 16])[-1]} - FULL:
@@ -244,7 +245,7 @@ class ModuleCheck:
             except ValueError:
                 same = False
         else:
-            same = str(actual) == str(expected)
+            same = colortext.same(str(expected), str(actual))
         return same, f"{name} {path} is {json.dumps(actual)}" + ("" if same else f", not {expected!r}")
 
     def inspect(self, name=None):
@@ -294,8 +295,8 @@ class ModuleCheck:
         source, compiled = files.get(name + ".nss"), files.get(name + ".ncs")
         if source is None:
             return False, f"{name}.nss is not in the saved module. Was the MODULE saved, not just the script?"
-        text = source.decode("cp1252", "replace")
-        if expected is not None and normal_code(text) != normal_code(expected):
+        text = source.decode(colortext.WHOLE)
+        if expected is not None and normal_code(text) != normal_code(colortext.in_script(expected)):
             return False, f"{name}.nss was saved, but its text differs from what was entered."
         if not ENTRY_POINT.search(without_comments(text)):
             return True, f"{name}.nss is saved. It has no main() or StartingConditional(), so it's an include and compiles to nothing."

@@ -10,6 +10,7 @@ from PIL import Image
 
 import armorforms as forms
 import colors
+import colortext
 import dyelayers
 import footprint
 import glb
@@ -534,7 +535,7 @@ def those_of(own, opened):
 def known_as(code, fields):
     """Known, or None if this item was not made here, or somebody wrote something else into its comment"""
     piece, group, *said = noted if len(noted := footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")) > 2 else ("", "")
-    return Known(code, next(iter(fields["LocalizedName"].entries.values()), code), piece, "" if group == "-" else group, tuple(said), fields) if said else None
+    return Known(code, colortext.title(fields["LocalizedName"], code), piece, "" if group == "-" else group, tuple(said), fields) if said else None
 
 
 def again(title):
@@ -754,7 +755,7 @@ def codes_of(group, own, opened):
     """The blueprints of all that belongs to a set, with its weapon, shield and cloak, which other parts of the program made"""
     out = [one.code for one in those_of(own, opened) if one.group == group]
     for file, data in own.items():
-        if file.endswith(".uti") and file[:-4] not in out and group.encode() in data and next(iter(opened(data)["LocalizedName"].entries.values()), "").startswith(f"{group} "):
+        if file.endswith(".uti") and file[:-4] not in out and group.encode() in data and colortext.title(opened(data)["LocalizedName"]).startswith(f"{group} "):
             out.append(file[:-4])
     return out
 

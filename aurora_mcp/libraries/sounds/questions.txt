@@ -1,0 +1,21 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide sounds ~ find_sounds: find a sound; creaking door; which sounds does the game have; scream; wolf howl; sound effect; footsteps; thunder
+guide sounds ~ where="online": sound from the internet; free sounds; freesound; download a sound
+guide sounds ~ prefer("sounds": which sounds do I like better
+guide sounds ~ crows now and then: birds; wind in the trees; waterfall; crowd in the market; crackling fire; rats; whispering; owls at night; waves of the sea; sound for the forest; dripping water
+guide sounds ~ crows now and then: place a sound; ambient sound; bells of the church
+guide sounds ~ How it goes: sound plays again and again; only sometimes; how often; loop
+guide sounds ~ Where:** everywhere: how far can one hear it; hear it only at the well; sound of the whole area
+guide sounds ~ How loud: too loud; too quiet; louder; volume; silent
+guide sounds ~ An area sounds alive: more life by sounds; atmosphere with sounds
+guide sounds ~ edit_blueprint("boss_wolf": other sound for a monster; voice of a dragon; sound when a chest opens; squeaking door; sound of a placeable
+guide sounds ~ PlaySound: sound in a script; play a sound when somebody enters; sound in a conversation
+guide sounds ~ credits.txt: who made the sounds; license of a sound; credits
+
+lesson sounds: sounds of a place; birds; waterfall; loud and quiet
+
+about find_sounds: find a sound; is there a sound of a creaking door; sound from the internet; search for a scream
+about make_sound: birds in the trees; sound of a waterfall; make it louder; wind; crowd noise; creepy whispers; fire crackles; remove the sound; quieter; spooky sounds in the graveyard; one should hear steps; noise of boots on stone
+about make_sound: waves at the beach; dogs bark far away; snoring; hammer of the smith; the ghost whispers; rattling chains; the wind howls; market noise; it is too silent here
+about make_sound: the fire should crackle; clock ticks; rain on the roof; screams from the dungeon; creaking ship; laughing children; loud bang; heartbeat

@@ -1,0 +1,228 @@
+# What people say: what it is called here. Each word, or few words, before the colon stands for every word behind it. look_up uses it to understand a question, see aurora_mcp/plainwords.py
+## the module and the game
+mod, project, campaign, adventure, chapter: module
+title, headline, rename, renamed, naming, nickname, named: name
+clock, oclock, hours, minutes: hour time
+morning, noon, evening, afternoon, dusk, dawn, sunrise, sunset, midnight, nighttime, nightfall, nite, tonite: night day hour time
+daytime, daylight, daily: day
+begin, begins, beginning, beginner, begun: start new
+starting, spawnpoint, entry point: start location
+join, joins, joined, login, logs, logged, enters the game, connects: enter start
+leaves, quits, disconnect, disconnects, logout: leave
+publish, published, publishing, distribute, upload, uploaded, vault, deliver, hand out, give away: release
+friend, friends, buddy, buddies, mate, mates, colleague, coworker, teammate, team, wife, husband, brother: together share
+zip, zipped, package, packed, archive, bundle: pack release
+undo, undone, revert, reverted, rollback, restore, restored, yesterday, earlier, previous, previously, old version, take it back, take back, go back: back backup
+crash, crashed, crashes, crashing, frozen, hangs, hanging, not responding: crash fault
+corrupt, corrupted, damaged, destroyed, ruined: damaged broken
+lost, disappeared, vanished, vanishes, disappears, disappear, missing, gone: gone missing
+quick, quicker, quickly, faster, fastest, speed, hurry, rush, impatient: fast quick
+phone, smartphone, tablet, iphone, android, cellphone: phone mobile
+lag, lags, laggy, lagging, stutter, stutters, stuttering, fps, framerate, frame rate, jerky, choppy, slowly, frames: performance slow
+halt, quit, cancel, abort, enough, stop: stop
+continue, resume, proceed, go on, carry on, keep going: resume continue
+experience, exp, levelling, leveling: xp level
+test, try, try out, playtest, testing, tried: test
+difficulty, difficult, tough, tougher, harder, hard, easy, easier, impossible, unfair, balance, balanced: hard level balance
+errors, mistake, mistakes, problem, problems, trouble, bug, bugs, bugged, fault, faults, broken, issue, issues, warning: fault error wrong
+fix, repair, solve, mend, correct, repaired: repair fault
+explain, explanation, tutorial, manual, documentation, learn, instructions, helpful: guide help
+rule, rules, permitted, allowed, forbid, forbidden, forbids, ban: rule
+stuck, lost, confused, clueless: stuck
+store, stores: store shop
+## areas and the land
+map, maps, zone, zones, region, regions, location, locations, scene, level: area
+bigger, larger, enlarge, extend, expand, grow, widen, stretch: larger size
+smaller, shrink, shorten, reduce, crop: smaller size
+size, big, large, huge, dimensions, wide, width, enormous, massive, tiny, small, little: size large
+maximum, max, limit, biggest, largest, limits: largest most limit
+minimum, min, least, smallest: smallest least
+dungeon, dungeons, labyrinth, maze, crypt, catacombs, tomb, tombs, sewer, sewers, mine, mines, cavern, caverns, grotto, vault, ruins, ruin, lair, den, tunnel, tunnels: cave dungeon
+river, rivers, stream, creek, brook, lake, lakes, pond, sea, ocean, shore, coast, beach, waterfall, swamp, marsh, bog, puddle, canal, moat, harbor, harbour, port, dock, docks, pier: water terrain
+mountain, mountains, hill, hills, cliff, cliffs, slope, valley, canyon, plateau, ridge, peak, volcano, ravine, gorge: hill cliff height
+lower, sink, deep, deeper, below, underground, beneath, under, downstairs: below cave level
+elevate, lift, raise, higher, height, high, tall, taller, upstairs: height raise
+path, paths, trail, trails, street, streets, road, roads, highway, crossroads, sidewalk, alley, lane: road street
+bush, bushes, shrub, shrubs, stones, rubble, debris, junk, rocks, boulder, boulders, clutter, weeds, leaves, plants: rocks bushes clear
+delete, remove, removed, erase, rid, clean, throw away, take away, delete it, get rid of, tear down, destroy: remove delete clear
+grass, dirt, sand, soil, terrain, landscape, ground, floor, meadow, field, fields, desert, plain, plains, jungle, forest, forests, wood, woods, tundra, snow, ice, garden, park: ground terrain area
+fog, foggy, mist, misty, rain, rainy, raining, snowing, storm, stormy, thunder, lightning, wind, windy, weather, sunny, cloudy, thunderstorm, blizzard: weather mood fog
+dark, darker, darkness, gloomy, dim, bright, brighter, brightness, lighting, illumination, lit, shadow, shadows, shadowy: light dark mood
+mood, spooky, scary, creepy, eerie, haunted, cozy, cosy, romantic, sinister, atmosphere, atmospheric, ambience, ambiance, horror, dreary, cheerful: mood light sound
+town, city, village, hamlet, settlement, towns, cities, villages, outpost, camp, farm, farms, graveyard, cemetery, marketplace, market, castle, castles, fortress, fort, palace, monastery, island: area building
+rest, sleep, sleeping, resting, nap: rest sleep
+pvp, versus, player killing: pvp
+unreachable, blocked, blocks, inaccessible: walk reach free
+walkable, unwalkable: walk
+entrance, entrances, exit, entry, way in, way out, doorway: door entrance transition
+view, eyes, perspective, angle, camera, first person: view preview camera
+realistic, natural, believable, real, lifelike, authentic: natural real sense
+tile, tiles, square, squares, grid: tile
+bioware, original, official, vanilla, default, stock: original standard game
+layout, plan, floor plan, blueprint of the area: plan map
+## doors and ways
+portal, portals, teleport, teleporter, teleports, transition, transitions, passage, warp, beam me: transition link jump teleport
+connect, connected, connection, attach, linked: link connect
+between: link transition
+travel: transition link
+stairs, staircase, ladder, trapdoor, hatch, elevator, lift platform: stairs transition
+cellar, basement: cellar cave below
+storey, storeys, second story, second floor, another story, upper story, upper floor, two stories: level floor stairs
+lock, locked, unlock, unlocked, padlock, key, keys, keyhole: lock key locked
+gate, gates, portcullis, doors, drawbridge: door gate
+lever, levers, switch, button, buttons, pull, handle, pressure plate: lever used click
+nowhere, dead end: nowhere
+house, houses, building, buildings, hut, cottage, home, cabin, tower, towers, barn, shed, mill, windmill, warehouse, mansion, manor, lighthouse, church, chapel, shrine: house building
+inside, interior, interiors, indoors, indoor: interior inside
+outside, exterior, outdoors, outdoor: exterior outdoors
+secret, hidden door, concealed: secret hidden
+## things
+object, objects, stuff, prop, props, decoration, decorations, decor, item to place, scenery, thing: placeable thing
+furniture, table, tables, chair, chairs, stool, bench, benches, bed, beds, bookshelf, bookcase, shelf, shelves, wardrobe, cupboard, desk, sofa, couch, carpet, rug, curtain, curtains, mirror, stove, oven, sink, pot, pots, pan, kettle, dresser, fireplace, hearth, painting, tapestry, chandelier, cradle: furniture room placeable
+statue, statues, barrel, barrels, crate, crates, lamp, fountain, well, cart, wagon, tent, tree, trees, flower, flowers, plant, pillar, column, fence, bridge, boat, ship, altar, throne, gravestone, tombstone, coffin, sarcophagus, anvil, forge, cannon, ladder, rope, bucket, sack, basket, haystack, pumpkin, banner, flag, obelisk, monument, idol, cage, gallows, telescope, cauldron, clock tower, machine: placeable thing
+torch, torches, lantern, lanterns, candle, candles, campfire, bonfire, brazier, fire, flame, flames, burning, burn, burns: fire light flame
+rotate, rotated, rotation, turn around, facing, orientation, direction, sideways, backwards: facing turn
+shift, nudge, relocate, reposition, moved: move position
+resize, scale, twice, double, doubled, half: size scale
+duplicate, copy, clone, copies, duplicated: copy
+sign, signs, signpost, plaque, inscription, writing, letters, label, engraved text, poster, notice, noticeboard, billboard: sign words written
+clickable, usable, useable, interact, interactive, interaction: usable static click
+invisible, transparent, unseen: invisible
+row, line, along, alongside: row line
+hang, hung, hanging, floating, floats, hover, hovers: height
+stack, pile, on top: on
+decorate, furnish, equip, fill, furnished: furnish
+chest, chests, crate, container, containers, box, boxes, coffer, strongbox, drawer, drawers, treasure chest, urn: chest container
+kitchen, bedroom, library, throne room, hall, temple, inn, inns, tavern, pub, bar, saloon, cell, jail, prison, dungeon cell, barracks, armory, study, laboratory, lab, classroom, chamber, chambers, bathroom, attic, dining room, office, workshop, stable, smithy, bakery: room inn tavern
+## people
+npc, npcs, guy, guys, man, men, woman, women, folk, folks, villager, villagers, citizen, citizens, commoner, commoners, inhabitants, character, characters, peasant, peasants, girl, boy, boys, girls, lady, ladies, dude, child, children, kid, kids, baby, grandma, grandpa, elder, stranger, person, people, human, humans, family, wife of, townsfolk, crowd: person people npc
+innkeeper, barkeeper, barkeep, bartender, barmaid, waitress, waiter, bard, minstrel, blacksmith, smith, priest, priestess, monk, nun, beggar, sailor, captain, pirate, noble, nobleman, king, queen, prince, princess, baron, duke, emperor, wizard, witch, sorcerer, mage, alchemist, healer, farmer, fisherman, hunter, miner, cook, baker, butcher, servant, maid, slave, prisoner, scholar, librarian, messenger, courier, gravedigger, executioner, jester, dancer, singer, assassin, ranger, druid, paladin, knight, warrior, fighter, hero, villain, cultist, fortune teller, carpenter, tailor, gardener, judge, mayor, sheriff: person somebody
+shopkeeper, merchant, vendor, trader, seller, dealer, peddler, salesman: merchant shop store
+guard, guards, soldier, soldiers, watchman, watchmen, sentry, sentinel, patrolman, bodyguard: guard
+mob, mobs, enemy, enemies, foe, foes, hostile, opponent, opponents, bandit, bandits, robber, robbers, thug, thugs, raider, raiders, attacker, attackers, evil guys, bad guys: hostile monster enemy
+beard, moustache, mustache, hair, haircut, hairstyle, bald, ponytail, braid, braids: hair beard head
+hat, hats, crown, hood, mask, headgear, tiara, circlet, helmet, helmets, helm: helmet head
+clothes, clothing, dress, dressed, outfit, wear, wears, wearing, costume, robe, robes, garment, uniform, shirt, trousers, pants, skirt, boots, shoes, gloves, belt, jacket, coat, vest, naked, nude, undressed: clothes wear armor
+cape, capes, cloak, cloaks, mantle: cloak
+wings, wing: wings
+tail, tails: tail
+horn, horns, antlers: horns
+skin, complexion, tattoo, tattoos, pale: skin color
+fat, thin, slim, skinny, chubby, muscular: heavy slim
+short, giant, giants, gigantic: size height
+stats, attributes, strength, ability, abilities, hitpoints, hp, health, lives, constitution, dexterity, intelligence, wisdom, charisma: abilities strength hit points
+stronger, strong, buff, weaken, weak, weaker, nerf, overpowered, powerful: stronger weaker level
+immortal, invincible, invulnerable, unkillable, never die, cannot die, cannot be killed, indestructible: immortal plot
+attack, attacks, attacking, attacked, fight, fights, fighting, combat, battle, battles, aggressive, brawl, war: attack fight hostile
+friendly, neutral, peaceful, ally, allies, peace: faction friendly
+faction, factions, reputation, side, sides, alliance: faction
+patrol, patrols, patrolling, wander, wanders, wandering, route, routes, walks, walking, strolls, roams, roam, marching: patrol waypoint walk
+follow, follows, following, companion, companions, henchman, henchmen, hireling, sidekick, pet, escort: follow henchman
+sit, sits, sitting, seat, seated, seats: sit
+dance, dances, dancing, gesture, gestures, bow, bows, wave, waves at, kneel, kneels, animation, animations, emote, pose, laugh, laughs, cheer, cry, juggle: movement animation dance
+greet, greets, greeting, welcome, welcomes, say hello, says hello, say hi, say goodbye: greet say
+schedule, routine, routines, bedtime: day night
+steal, steals, stealing, thief, thieves, pickpocket, robs, rob, stolen, burglar: steal
+crowded, busy, bunch, several people: crowd several
+face, faces, portrait, portraits: face portrait
+picture, pictures, image, images, photo, photos, drawing: picture preview
+react, reacts, reaction, notices, notice, recognizes, remembers me: react
+## enemies and fights
+ambush, ambushes, surprise, jump out, lurk, lurks, hide, hides, hidden, hiding: ambush hide
+waves of, horde, hordes, swarm, endless, invasion, siege: waves
+boss, bosses, chief, leader, chieftain, warlord, overlord: boss level
+respawn, respawns, come back, comes back, reappear, reappears, again after, refill, refills, regenerate: respawn
+spawn, spawns, spawning, spawned, pop up, appear, appears, appearing: spawn encounter appear
+party, players, group, adventurers, heroes: party player
+cr, rating, challenge: challenge rating
+drop, drops, dropping, droppable, treasure, treasures, loot, reward, rewards, prize, riches: loot treasure
+skeleton, skeletons, goblin, goblins, wolf, wolves, dragon, dragons, orc, orcs, zombie, zombies, undead, spider, spiders, troll, trolls, ogre, ogres, bear, bears, rat, rats, vampire, vampires, ghost, ghosts, ghoul, demon, demons, devil, devils, lich, werewolf, kobold, kobolds, gnoll, bugbear, minotaur, beholder, golem, elemental, slime, ooze, harpy, medusa, hydra, griffon, basilisk, snake, snakes, scorpion, beast, beasts, creature, creatures, animal, animals, dog, dogs, cat, cats, horse, horses, cow, cows, chicken, chickens, pig, bird, birds, deer, bat, bats, crow, raven, fish, shark, monster, monsters, wild animals: monster creature
+trap, traps, trapped, snare, pitfall, spikes, tripwire: trap
+disarm, disarmed: disarm trap
+kill, kills, killed, killing, slain, slay, murdered: kill death
+death, dies, died, dead, dying, corpse, die: death dead
+resurrect, revive, revived, raise dead, back to life, comes back to life: resurrection respawn
+## items, loot and shops
+weapon, weapons, sword, swords, axe, axes, bow, bows, dagger, daggers, mace, staff, spear, hammer, blade, crossbow, rapier, katana, scythe, whip, halberd, arrow, arrows, knife: weapon item
+armor, armour, plate, chainmail, breastplate, gauntlets, pauldrons: armor
+shoulder, shoulders: shoulders armor
+shield, shields: shield
+potion, potions, scroll, scrolls, wand, wands, ring, rings, amulet, amulets, necklace, gem, gems, jewel, jewelry, jewellery, book, books, letter, note, artifact, relic, trinket, food, bread, apple, wine, beer, ale: item
+shop, shops, trading, sells, sell, selling, sold, buys, buy, buying, bought, trade, wares, goods, merchandise: store shop merchant
+price, prices, cost, costs, expensive, cheap, cheaper, value, worth, discount: cost price
+magic, magical, enchanted, enchantment, enchant, bonus: magic properties bonus
+glow, glows, glowing, shine, shines, shining, sparkles, luminous: glow light
+quest item, undroppable, cursed: undroppable plot
+heal, heals, healing, cure, cures, healed: heal
+gold, coins, coin, money, cash, pay, paid, paying: gold
+color, colour, colors, colored, coloured, dye, dyed, paint, painted, repaint, recolor, blue, red, green, black, white, yellow, purple, violet, orange, pink, brown, golden, silver, grey, gray: color
+grey: gray
+inventory, backpack, bag, pack, carries, carry, carrying, pocket, pockets: inventory
+## talk and quests
+dialog, dialogue, dialogs, dialogues, conversation, conversations, chat, chats, talk, talks, talking, speak, speaks, speaking, discussion, interview, monologue: conversation talk
+answer, answers, reply, replies, choice, choices, option, options, choose, response, responses: reply answer line
+quest, quests, mission, missions, task, tasks, errand, errands, journal, diary, questlog, side quest, main quest: journal quest
+rumor, rumors, rumour, rumours, gossip, small talk: rumors say
+voice, voices, voiced, aloud, read out, narrator, spoken, voiceover, pronounce: voice speak
+robot, robotic, artificial, mechanical: natural machine
+condition, conditions, requirement, requires: condition true
+players name, character name: firstname token
+tells, shouts, shout, whisper, whispers, mumbles, yells, screams: say speak
+## scripts
+script, scripts, scripting, code, coding, program, programming, function, functions, command, commands: script function
+compile, compiler, compiled, compiling, compiles: compile
+variable, variables, remember, remembers, flag, state, counter, count, first time, second time, only once, just once, never again: variable local
+persistent, permanently, forever, for good, for ever, database, sql, reboot, restarts, restart, permanent, saved for ever: persistent database campaign
+wait, waits, delay, later, seconds, timer, countdown: delay delaycommand seconds
+dice, roll, rolls, random, chance, percent, randomly, probability, coin flip: random dice
+loop, all players, everyone: loop first next
+array, arrays, list, lists: array json list
+event, events, fires, triggered, handler, triggers: event script
+paralyze, paralyzed, freeze, freezes, petrify, stun, stunned, hold, cannot move, cant move: paralyze effect
+explosion, explode, explodes, visual, effect, effects, sparkle, sparks, vfx, beam, fireworks: visual effect
+window, windows, gui, ui, menu, menus, interface, popup, hud: window nui
+include, includes, import code, library of functions: include
+semicolon, bracket, brackets, parenthesis, brace, braces: compiler
+## haks and tables
+hakpak, hakpaks, hakpack, haks, hak pack, hak file: hak
+download, downloaded, addon, custom content, cep, project q, workshop, internet pack: hak custom install
+column, columns, table, tables, 2das, row, rows: 2da table column row
+combine, merge, merging, merged, unite, conflict, conflicts, incompatible, compatible: merge conflict
+order, priority, wins, override, overrides, overwrite, precedence: order wins
+tlk, strings, strref, translate, translation, language, languages: tlk strref language
+import, imported, export, exported, erf: erf import export
+## models, pictures and tilesets
+model, models, mesh, 3d, blender, glb, mdl, obj, fbx, gltf, sketchfab, modelling, modeling: model blender
+polygon, polygons, polys, triangles, tris, vertices: triangles
+texture, textures, material, materials, skin texture, wallpaper: texture picture
+blurry, pixelated, pixely, low res, resolution, hd, sharper, sharp, ugly, washed out, high resolution: sharpen textures
+shiny, reflective, reflection, glossy, chrome, metallic: chrome
+untextured, white model, no texture, pink: gray picture texture
+sketch, draft, concept, draw, artwork, illustration: picture imagine
+animated, moving, moves: movement animation
+own building, own house, my house: building tileset
+## sound, music, sky
+music, song, songs, tune, tunes, melody, soundtrack, theme song, battle theme, main theme, violin, lute, flute, drum, drums, harp, piano, guitar, fiddle, orchestra, choir, trumpet: music
+sound, sounds, noise, noises, audio, chirp, chirping, howl, howling, roar, scream, creak, creaking, footsteps, echo, bell, bells, crackle, crackling, splash, whispering: sound
+loud, louder, quiet, quieter, volume, silent, silence, mute: loud quiet volume
+mp3, wav, ogg, bmu: file music
+sky, skybox, moon, moons, sun, stars, star, clouds, cloud, horizon, comet, rainbow: sky
+loading, loadscreen, loads, loading screen, splash screen: loading
+## own rules
+spell, spells, cast, casts, caster, sorcery, fireball, incantation, curse, blessing: spell
+class, classes, prestige, profession, subclass: class
+race, races, species, subrace: race
+feat, feats, skill, skills, talent, perk, passive: feat skill
+homebrew, house rules, own rules: rule
+## together and besides
+multiplayer, server, servers, online, host, hosting, linux, docker, co op, coop, lan: server nwnx
+memory, last time, last session, history, log, todo, unfinished: story memory
+setting, style, lore, medieval, steampunk, nordic, viking, oriental, asian, egyptian, tropical, winter, cold, theme: world style
+idea, ideas, inspiration, brainstorm, suggest, suggestion, suggestions, inspire, creative: ideas
+ollama, local model, small model, offline, local ai, second agent: helper local model
+video, videos, film, record, recording, movie, gif, filming: recording video film
+screenshot, screenshots, snapshot, screen capture: picture save
+repeat, macro, once more, automate: repeat skill
+browser, webpage, website, page, tab: browser page
+settings, preferences, options menu, configure, configuration: setting prefer
+save, saving, saved: save
