@@ -119,7 +119,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #tools i { width: 1px; height: 18px; margin: 0 5px; background: var(--line); }
 #does { bottom: 58px; }
 #does:is([data-kind=door], [data-kind=sound], [data-kind=trigger], [data-kind=encounter]) :is([data-does=left], [data-does=right]), #does[data-kind=door] [data-does=copy] { display: none; }
-#hint { text-wrap: balance; position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
+#hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
 #hint kbd { display: inline-block; min-width: 1.5em; margin: 0 2px; border: 1px solid; border-radius: 5px; font: inherit; font-weight: 700; text-align: center; }
 [data-held] #does { display: none; }
 [data-held] #view { cursor: crosshair; }
@@ -217,6 +217,7 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .rows .entry p b { color: var(--ink); }
 .rows .entry label { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 textarea { resize: vertical; line-height: 1.4; }
+#right textarea { field-sizing: content; min-height: 5.6em; max-height: 19em; } /* as high as what stands in it */
 
 /* ---- somebody else wrote it ---- */
 #elsewhere { position: fixed; z-index: 3; left: 50%; top: 56px; display: flex; align-items: center; gap: 16px; width: min(760px, 90vw); padding: 11px 14px 11px 18px; transform: translateX(-50%); background: var(--card); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 14px 40px rgb(0 0 0 / 40%); }
@@ -259,4 +260,4 @@ dialog .answers button.first { border-color: var(--gold); }
 dialog.hand { width: min(600px, 92vw); max-width: none; }
 dialog.hand ul { margin: 10px 0 14px; padding-left: 20px; }
 dialog.hand li { margin: 5px 0; }
-dialog .word { padding: 10px 12px; border-radius: 9px; background: var(--over); }
+dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--over); }

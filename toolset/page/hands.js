@@ -19,6 +19,7 @@ export class Hands {
     this.ghost.visible = false;
     middle.world.scene.add(this.ghost);
     this.ground = new Ground(middle.world);
+    this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
     this.ray = new THREE.Raycaster();
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
@@ -55,6 +56,7 @@ export class Hands {
     const { left, top } = $('stage').getBoundingClientRect();
     $('name').hidden = false;
     $('name').textContent = words;
+    this.mouse = event;
     const { offsetWidth: wide, offsetHeight: high } = $('name'), x = event.clientX - left, y = event.clientY - top;
     const beside = x + wide + 20 > $('stage').clientWidth, above = y + high + 20 > $('stage').clientHeight; // at the edge it would be cut off, so it changes to the other side of the mouse
     Object.assign($('name').style, { left: `${beside ? Math.max(0, x - wide - 24) : x}px`, top: `${above ? y - high - 28 : y}px` });
@@ -193,7 +195,7 @@ export class Hands {
       if (event.buttons && !this.ground.first) return; // they turn the picture
       event.stopPropagation();
       if (!spot) {
-        if (!this.ground.first) this.ground.draw([]);
+        if (!this.ground.first) { this.ground.draw([]); this.ground.at = null; }
         $('name').hidden = true;
         return;
       }

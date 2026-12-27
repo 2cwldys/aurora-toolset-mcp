@@ -80,6 +80,7 @@ drive(async ({ call, run, shot }) => {
   }
   const there = spots[out.room[0][0]];
   await stroke('stairs', [there]);
+  await until("$('name').innerText.endsWith('It has no room here')"); // also for a mouse that stays where it is
   await stroke('twice', [there]);
   out.red = await run("return $('notice').classList.contains('bad')");
   await take('features and');

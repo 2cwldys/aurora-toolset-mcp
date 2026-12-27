@@ -1843,6 +1843,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The windmill said nothing about its room, and was refused when they clicked** (`toolset/page/ground.js`): after each change the engine is asked anew where the building fits. The answer came when
+  the mouse stood still already, and only the color of the tiles followed it, and not even that while the button was held. Now the words at the mouse and the tiles are written again when the answer is
+  there, and when the building is turned. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
 - **Two empty chests were each said to be empty "2 times"** (`triage.py`): faults were counted by their words, but each thing has a line of its own. They are counted by their words and by what they
   are about now. Test: `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
 - **After a mend nothing of before could be undone** (`triage()` in `aurora_mcp.py`): it opened the module anew and gave no word of the steps before, so the row of Undo began with the mend. It hands
