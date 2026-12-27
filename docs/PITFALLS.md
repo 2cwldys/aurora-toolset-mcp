@@ -1220,6 +1220,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Two scripts would have run each other for ever** (`module_check.py`): an ogre calls something when he dies, a text for his death was put in front of that, and then he got other last words.
+  `au_react` took the text for a script of the user's and ran it first, and the text ran `au_react`. In the same way "no more rare finds" lost a chest's own treasure once a text stood in front, and so
+  did an area with a quest. Each library looked only at the script that stands first. Now all of them use `in_front` and `taken_out`, which know the whole row. Test:
+  `test_two_that_run_what_was_there_before_never_run_each_other`.
 - **A story lost its paragraphs, and had two rarities at its end** (`libraries/rarities/finds.py`): `palette.spoken` makes one line of a text, so the last paragraph was not found again and the new one
   stood behind the old one. It is for names. A text that is changed and written again is read with `colortext.read`, which keeps lines and colors. Test:
   `test_a_find_says_how_rare_it_is_and_only_once`.

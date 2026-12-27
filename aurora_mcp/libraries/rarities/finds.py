@@ -23,7 +23,7 @@ import tiers
 import yardstick
 from creatures import text
 from legends import METAL, SEWN, SMALL
-from module_check import load_gff, packed, variables_of, with_variables
+from module_check import in_front, load_gff, packed, taken_out, variables_of, with_variables
 
 SCRIPTS = Path(__file__).with_name("scripts")
 SCRIPT = "au_rare"
@@ -233,11 +233,8 @@ class Bench:
             rich = [one for one in rich if id(one) in chosen]
         for one in rich:
             had = variables_of(one)
-            if SCRIPT not in (str(one.get(event, "")).lower() for event in NEXT):
-                for event, name in NEXT.items():
-                    before = str(one.get(event) or "")
-                    with_variables(one, {name: before or None})
-                    one[event] = ResRef(SCRIPT)
+            for event in NEXT:
+                in_front(one, event, SCRIPT)
             with_variables(one, {CHANCE: chance if chance is not None else int(had.get(CHANCE) or USUAL_CHANCE), AGAIN: (again if again is not None else int(had.get(AGAIN) or had.get("AU_LOOT_AGAIN") or 0)) or None})
         self.listed(root, [*self.listed_in(root), *codes])
         self.files[f"{area}.git"] = packed(root, kind)
@@ -267,13 +264,9 @@ class Bench:
     def out_of_chests(self, area):
         """The chests of an area hand out no finds any more, and do again what they did before -> how many"""
         root, kind = load_gff(self.files[f"{area}.git"])
-        those = [one for one in root.get("Placeable List") or () if SCRIPT in (str(one.get(event, "")).lower() for event in NEXT)]
+        those = [one for one in root.get("Placeable List") or () if [event for event in NEXT if taken_out(one, event, SCRIPT)]]
         for one in those:
-            had = variables_of(one)
-            for event, name in NEXT.items():
-                if str(one.get(event, "")).lower() == SCRIPT:
-                    one[event] = ResRef(str(had.get(name) or ""))
-            with_variables(one, dict.fromkeys((*NEXT.values(), CHANCE, AGAIN)))
+            with_variables(one, dict.fromkeys((CHANCE, AGAIN)))
         self.listed(root, [])
         self.files[f"{area}.git"] = packed(root, kind)
         return len(those)

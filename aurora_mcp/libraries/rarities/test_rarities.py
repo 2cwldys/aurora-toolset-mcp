@@ -7,6 +7,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), *(str(HERE.parent / name) for name in ("levels", "life", "shops", "rarities"))]
@@ -21,6 +22,7 @@ import demands  # noqa: E402
 import finds  # noqa: E402
 import gifts  # noqa: E402
 import legends  # noqa: E402
+import module_check  # noqa: E402
 import paper  # noqa: E402
 import rareasked  # noqa: E402
 import reckoning  # noqa: E402
@@ -251,6 +253,26 @@ class Made(unittest.TestCase):
         self.make("no more rare finds in the chests")
         root = load_gff(self.module.files()[f"{self.area}.git"])[0]
         self.assertEqual(([one for one in root["Placeable List"] if str(one["OnOpen"]) == "au_rare"], [name for name in variables_of(root) if name.startswith("AU_RARE_")], len(self.finds())), ([], [], 4))
+
+    def test_what_was_put_on_a_chest_later_stays_and_so_does_its_own_treasure(self):
+        self.module.call("place", area=self.area, things=[{"kind": "placeable", "what": "Keep Chest", "x": 5, "y": 15}])
+        chest = lambda: load_gff(self.module.files()[f"{self.area}.git"])[0]["Placeable List"][-1]
+
+        def change(work):
+            root, kind = load_gff(self.module.files()[f"{self.area}.git"])
+            work(root["Placeable List"][-1])
+            self.module.check.kept |= {f"{self.area}.git": packed(root, kind)}
+        rows = lambda: [module_check.scripts_of(chest(), event) for event in finds.NEXT]
+        change(lambda box: box.update(OnOpen=gff.ResRef("my_gold")))
+        self.make("the chests hand out two rare finds for level 8")
+        self.make("the chests hand out an epic ring for level 8")
+        self.assertEqual(rows(), [["au_rare", "my_gold"], ["au_rare"]])
+        with mock.patch.object(module_check, "CHAINS", [*module_check.CHAINS, {"au_later": "LATER"}]):
+            change(lambda box: module_check.in_front(box, "OnOpen", "au_later"))
+            self.make("the chests hand out a rare dagger for level 8")
+            self.assertEqual(rows(), [["au_later", "au_rare", "my_gold"], ["au_rare"]])
+            self.make("no more rare finds in the chests")
+            self.assertEqual((rows(), [name for name in variables_of(chest()) if name.startswith(("AU_RARE", "AU_NEXT"))]), ([["au_later", "my_gold"], []], []))
 
     def test_a_shop_sells_them(self):
         self.module.call("make_person", who="Hilda: an old merchant", area=self.area)

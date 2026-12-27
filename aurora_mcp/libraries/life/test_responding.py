@@ -11,6 +11,7 @@ from nwn import gff
 import aurora_mcp
 import jobs
 import living
+import module_check
 import scenes
 import test_life
 import whole
@@ -237,6 +238,18 @@ class People(test_life.Calls):
         guard = self.root["Creature List"][0]
         self.assertEqual({field: str(guard[field]) for field in own}, own)
         self.assertEqual([name for name in variables_of(guard) if name.startswith("AU_")], [])
+
+    def test_another_reaction_goes_past_a_script_that_came_later(self):
+        """A text for when somebody dies stands in front of ours. Taken for one of the user's, it would run ours, and ours would run it"""
+        self.enterContext(mock.patch.object(module_check, "CHAINS", [*module_check.CHAINS, {"au_later": "LATER"}]))
+        ogre = gff.Struct(4, ScriptDeath=gff.ResRef("nw_c2_default7"))
+        for words in ("dies | Argh!", "dies | Mama!"):
+            wiring.off(ogre)
+            wiring.on(ogre, wiring.numbered([words]))
+            module_check.in_front(ogre, "ScriptDeath", "au_later")
+        self.assertEqual(module_check.scripts_of(ogre, "ScriptDeath"), ["au_react", "au_later", "nw_c2_default7"])
+        wiring.off(ogre)
+        self.assertEqual(module_check.scripts_of(ogre, "ScriptDeath"), ["au_later", "nw_c2_default7"])
 
     def test_who_does_something_else_still_reacts(self):
         self.call("a king who sits on the throne and greets dwarves with 'Hail!'")

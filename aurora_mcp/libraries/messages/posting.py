@@ -14,7 +14,7 @@ import notices
 import waves
 import whole
 import yardstick
-from module_check import scripts_of, variables_of, with_variables
+from module_check import in_front, scripts_of, taken_out, variables_of, with_variables
 
 SCRIPTS, SCRIPT, TAG, WAS = Path(__file__).with_name("scripts"), "au_show", "AU_SHOW_", "AU_SHOW_WAS"
 FIELDS = {"area": {"enter": "OnEnter", "leave": "OnExit"}, "place": {"enter": "ScriptOnEnter", "leave": "ScriptOnExit"}, "thing": {"used": "OnUsed", "opened": "OnOpen", "broken": "OnDeath"},
@@ -96,7 +96,7 @@ def appear(are, git):
 def asleep(holder):
     """The events in which its script no longer stands: somebody put another one there"""
     fields = FIELDS[holder.kind]
-    return [one for one in shown(holder) if one.when in fields and SCRIPT not in scripts_of({**holder.events, "VarTable": holder.keeps.get("VarTable") or []}, fields[one.when])]
+    return [one for one in shown(holder) if one.when in fields and SCRIPT not in scripts_of(holder.events, fields[one.when], holder.keeps)]
 
 
 # ---- what is written -------------------------------------------------------------------------------------------
@@ -106,17 +106,7 @@ def write(site, holder, those):
     gone = {name: None for name in own if re.fullmatch(r"AU_SHOWS?(?:_\d+)?", name)}
     with_variables(holder.keeps, gone | ({"AU_SHOWS": len(those)} if those else {}) | {f"AU_SHOW_{n}": notices.row(one) for n, one in enumerate(those, 1)})
     for when, field in fields.items():
-        both = {**holder.events, "VarTable": holder.keeps.get("VarTable") or []}  # of an area the scripts stand in one file and the variables in the other
-        chain, before = scripts_of(both, field), str(variables_of(holder.keeps).get(KEEPS[field], ""))
-        if any(one.when == when for one in those):
-            if SCRIPT not in chain:
-                with_variables(holder.keeps, {KEEPS[field]: chain[0] if chain else None})
-                holder.events[field] = gff.ResRef(SCRIPT)
-        elif chain[:1] == [SCRIPT]:
-            holder.events[field] = gff.ResRef(before)
-            with_variables(holder.keeps, {KEEPS[field]: None})
-        elif SCRIPT in chain:  # another library's stands before it: it finds nothing to show, and still runs what was there
-            continue
+        (in_front if any(one.when == when for one in those) else taken_out)(holder.events, field, SCRIPT, holder.keeps)
     if not those:
         if holder.kind == "place":
             site.git["TriggerList"] = gff.List([one for one in site.git["TriggerList"] if one is not holder.events])
