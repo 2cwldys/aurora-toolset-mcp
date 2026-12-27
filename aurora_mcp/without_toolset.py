@@ -425,7 +425,7 @@ CALLS = [
     ("place", "triggers", {"area": "Cellar", "things": [{"kind": "trigger", "what": "Area Transition", "x": 15, "y": 15, "tag": "CELLAR_GATE"}]}),
     ("link_areas", "with triggers instead of doors", {"area": HALL, "tag": "HALL_GATE", "to_area": "Cellar", "to_tag": "CELLAR_GATE"}),
     ("make_script", "", {"name": "lever", "code": "void main()\n{\n    SpeakString(\"Click\");\n}"}), ("change_script", "", {"name": "lever", "changes": [{"old": "Click", "new": "Clack"}]}),
-    ("write_script", "", {"name": "lever", "code": "void main() {}"}), ("compile_script", "", {"name": "lever"}),
+    ("write_script", "", {"name": "lever", "code": "void main() {}"}), ("compile_script", "", {"name": "lever"}), ("compile_script", "all scripts of the module", {"name": "*"}),
     ("guide", "", {"topic": "start"}), ("color_chart", "", {"what": "skin"}), ("list_tilesets", "", {}), ("describe_tiles", "", {"tileset": "tkeep"}), ("original_areas", "", {"tileset": "tkeep"}),
     ("read_script", "a script of the game", {"name": "nwscript", "contains": "ActionSit"}), ("read_script", "a script of the module", {"name": "lever"}),
     ("find_blueprints", "", {"kind": "placeable", "contains": "chest"}), ("shape_terrain", "", {"area": HALL, "steps": [{"do": "paint", "what": "Water", "box": [3, 3, 3, 3]}]}),

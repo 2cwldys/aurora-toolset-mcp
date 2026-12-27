@@ -31,6 +31,8 @@ Here you say nothing, you click. This is what is there today:
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
+| Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
+| Turn a door around | Choose it, and press *Turn around* below the picture |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
@@ -40,6 +42,7 @@ Here you say nothing, you click. This is what is there today:
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
 | Hear a conversation through | Choose it and press **Play** |
+| Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
 | Find out how something is done | **Help** at the top, and type |
 | Play it in the game | **Hand over**, which says where it lies and what opens it |
 
@@ -78,6 +81,22 @@ Whatever one can put into an area has its button here. A click opens what there 
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
 
+## All that you can do, in one list
+
+You know what you want, but not where its button is? Press **Ctrl+K** and type a word of it. The list holds everything that can be done right now, with its key, and what can't be done now isn't in it:
+
+1. Choose the chest by the door.
+2. **Ctrl+K**, type `cut`, **Enter**. The chest stays where it is for now.
+3. Click the attic in the list of the module.
+4. **Ctrl+K**, `paste`, **Enter**, and a click where it shall stand. Now it is in the attic, with its lock and all that lies in it, and it is gone below.
+5. One **Undo** takes all of that back.
+
+<img src="../../docs/images/toolset_list.webp" alt="A chest is chosen, and above the window lies the list What you can do now, with a search. First stands what one can do with the chest and with the area: Cut, Copy, Choose all, Search, Turn left, Turn right, Take away and Into the palette. Below it what can be put into the area" width="100%">
+
+The arrow keys go through the list, and Esc shuts it. *File > All that you can do now* opens it, too.
+
+**For an agent** moving something into another area is one call: `do_steps([{"tool": "set_properties", "what": "Inn > Chest", "values": {"Copy To": "Attic at 12, 8"}}, {"tool": "set_properties", "what": "Inn > Chest", "values": {"Remove": true}}])`.
+
 ## The File menu
 
 Each step in the window is saved at once, so there is no button for that. **File**, beside the name of the module, has the rest:
@@ -88,9 +107,10 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **How it was earlier** lists the states that were kept: how all began, each time you opened the module, and every few minutes while you worked. A click on one says what has changed since. *Go back to that* returns to it, and how it is now is kept as well, so you can come back.
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
+- **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **Another module** leads to all modules of your game.
 
-**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)` and `make_hak("mill.erf", files=["The Old Mill"])`.
+**For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")` and `make_hak("mill.erf", files=["The Old Mill"])`.
 
 ## Your own haks
 
@@ -107,9 +127,32 @@ A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
 
 The cross takes a hak out again, and **Undo** does it, too. If an area stands on the ground of a hak, that hak can't go: nobody could open the area any more.
 
+**What is in it?** *Look*, beside a hak of the module, lists its files. It says which of them stand for one of the game's, and which don't count because a hak above has the same file. Both matter when a look of one pack disappears after you add another.
+
 **Nothing new in the palette?** Then the hak only brings looks, and nobody made a creature or a thing from them. Put any placeable somewhere, and choose the new look under *Appearance Type* at the right.
 
 [Haks, your own and others'](haks.md) tells how to look into one, find out what is broken in it, and make your own.
+
+## Change a table
+
+Most of what the game knows stands in tables, the `.2da` files: how fast a troll walks, what a feat asks for, which model a chest has. You can read and change them as you would a sheet.
+
+1. **Haks**, and then **Tables**. Type its name or what it is for, such as *feats* or *placeables*. Those that a hak of this module changes come first.
+2. **Find the row** with the line above the table. *Changed* leaves only the rows that are other than in the game, and what is other in them is green.
+3. **Click on a cell.** At the right stands what the whole row means in words, with what is broken in it. Above the table stands what this column is for.
+4. **Type.** Enter keeps it, Esc doesn't. The arrows go from cell to cell, Delete empties one, and an empty cell shows a dot.
+5. **The first time** you are asked for a name: your changes go into a hak of your own, which this module gets above the others. The game's tables and the haks of others stay as they are.
+6. **Something new**, such as another look for a placeable? Choose a row that is much like it, press *New row like this*, and change what shall be other. It takes the first row that is free for you.
+
+<div align="center">
+<img src="../../docs/images/toolset_tables.webp" alt="The table placeables with the four rows that have chest in them, each cell below its heading. Row 37 is chosen, and at the right stands what its label, its model and its light mean" width="100%">
+</div>
+
+*Take it back* undoes your cells one by one, as long as the table is open. The *Undo* at the top is for the module, and a hak is a file of its own.
+
+**It doesn't show?** The game reads its tables when a module begins, so load it anew. And whoever plays with you needs your hak, too: [Play it with friends](friends.md).
+
+**For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
 ## Furnish a room
 
@@ -331,6 +374,8 @@ Marta shall offer a bed, and let the player say no.
 
 A copied line brings all with it that stands below. So does Delete, and Undo gets it back.
 
+**A long talk** gets short with the little arrow before a line: what stands below it folds away, and the line says how many those are. The keys - and + do the same. *Fold all* leaves only the beginning, and *Unfold all* brings everything back.
+
 ## Write a script
 
 1. **Begin one** with the + beside *Scripts*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.
@@ -341,6 +386,8 @@ A copied line brings all with it that stands below. So does Delete, and Undo get
 <div align="center">
 <img src="../../docs/images/toolset_script.webp" alt="A script of five lines in the editor, in which a bracket is missing in line 4. The number 4 is red, and below stands: Line 4, Unknown state in compiler. Above the text stands what GetGold wants and what it does" width="100%">
 </div>
+
+**Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
 

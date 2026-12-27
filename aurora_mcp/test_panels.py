@@ -510,6 +510,26 @@ class Files(Window):
         self.assertEqual(read_module(self.file), before)
         self.assertIn("There is no backup of 2001-01-01 10:00:00", reads(aurora_mcp.its_choices, "since 2001-01-01 10:00:00")["trouble"])
 
+    def test_all_scripts_are_compiled_at_once(self):
+        """What takes an include in is made anew, a mistake is told with its line, and what worked before goes on working"""
+        write = lambda name, code: called("make_script", by_hand("x"), name=name, code=code)
+        write("inc_word", 'string Word() { return "one"; }\n')
+        write("says", '#include "inc_word"\nvoid main() { SpeakString(Word()); }\n')
+        called("compile_script", by_hand("x"), name="*")  # what this module was begun with came from another compiler
+        self.assertIn("None is other than before.", called("compile_script", by_hand("x"), name="*"))
+        before = read_module(self.file)["says.ncs"]
+        files = aurora_mcp.session.check.kept
+        files["inc_word.nss"] = b'string Word() { return "two"; }\r\n'  # as from an .erf, or from another program
+        said = called("compile_script", by_hand("x"), name="*")
+        self.assertRegex(said, r"(?m)^COMPILED: (\d+) of \1 scripts are in order\.$")
+        self.assertIn("Other than before: says.", said)
+        after = read_module(self.file)["says.ncs"]
+        self.assertNotEqual(after, before)
+        files["says.nss"] = b"void main()\r\n{\r\n    SpeakString(1)\r\n}\r\n"
+        said = called("compile_script", by_hand("x"), name="*")
+        self.assertRegex(said, r"(?s)^NOT ALL COMPILED: .*, 1 not:\nsays\.nss\(\d\): ERROR")
+        self.assertEqual(read_module(self.file)["says.ncs"], after)
+
     def test_what_is_picked_goes_into_an_erf_and_comes_into_another_module(self):
         rows = self.asked("parts")["rows"]
         self.assertEqual(rows[0], ["hall.are", "Hall", "area"])

@@ -1,5 +1,7 @@
 """Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
 on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
+import contextlib
+import io
 import json
 import math
 import os
@@ -10,6 +12,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -27,6 +30,7 @@ import test_smallgame  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 NODE = shutil.which("node")
+STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
 import faulthandler, sys
@@ -71,7 +75,17 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
 
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
-    def seen(self, script, *more, before=None, haks=None):
+    def seen(self, script, *more, **given):
+        """What the page showed, and the folder of it all. A browser that got stuck gets a second try, with everything new: in what the first one left behind the module is open already and half of the work is done"""
+        for turn in (1, 2):
+            got, folder = self.tried(script, *more, **given)
+            if got.returncode != STUCK or turn == 2:
+                break
+            print(f"{script}: once more, with everything new.\n{got.stderr[-1500:]}", file=sys.stderr)
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
+        return json.loads(got.stdout), folder
+
+    def tried(self, script, *more, before=None, haks=None):
         """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
@@ -95,9 +109,24 @@ class ByHand(unittest.TestCase):
             for name, files in (haks or {}).items():
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
-                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400)
-        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
-        return json.loads(got.stdout), folder
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=400, env=os.environ | {"AURORA_ONE_BROWSER": "240"})
+        return got, folder
+
+    def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
+        """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
+        ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 240 s")
+        (folder := Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "data").mkdir()  # the browser is still closing its files
+        (folder / "stands.txt").write_text("in a queue", "utf-8")
+        for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
+            with self.subTest(answers), mock.patch.object(self, "tried", side_effect=[(ends(code, '{"errors": []}'), folder.parent) for code in answers]) as tried, contextlib.redirect_stderr(io.StringIO()):
+                if good:
+                    self.assertEqual(self.seen("x.mjs", before=len)[0], {"errors": []})
+                else:
+                    self.assertRaises(AssertionError, self.seen, "x.mjs", before=len)
+                self.assertEqual(tried.call_args_list, [mock.call("x.mjs", before=len)] * many)
+        (Path(folder) / "stuck.mjs").write_text(f"import {{ drive }} from {json.dumps((ENGINE / 'phone_browser.mjs').as_uri())};\ndrive(async () => new Promise(() => {{}}));\n", "utf-8")
+        got = subprocess.run([NODE, str(folder / "stuck.mjs"), browser.on_windows(), str(folder)], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=60, env=os.environ | {"AURORA_ONE_BROWSER": "3"})
+        self.assertEqual((got.returncode, got.stderr.count("nothing came for 3 s"), "Once more" in got.stderr), (STUCK, 1, False), got.stderr)
 
     def test_a_chest_gets_a_name_and_the_module_is_handed_over(self):
         saw, folder = self.seen("by_hand.mjs")
@@ -457,6 +486,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
             self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])
             self.assertEqual(saw["typed"]["undo"], "Undo: the_bed, a line after 1.1 (Ctrl+Z)")
+        with self.subTest("what is below a line is folded, with its button and with the keys"):
+            self.assertEqual(saw["folded"], ["1 true", "1.1 false 1 line below", "1.2"])
+            self.assertEqual((saw["unfolded"], saw["closed"]), (["1 true", "1.1 true", "1.1.1", "1.2"], ["1 false 3 lines below"]))
         with self.subTest("it moves, is copied and goes, and one is chosen all the time"):
             self.assertEqual((saw["up"]["lines"][1:], saw["up"]["at"]), (["1.1 | No.", "1.2 | Yes.", "1.2.1 | Sleep well."], "line:the_bed.dlg/1.1"))
             self.assertEqual((saw["copied"]["lines"][4:], saw["copied"]["at"]), (["1.3 | Yes.", "1.3.1 | Sleep well."], "line:the_bed.dlg/1.3"))
@@ -480,6 +512,8 @@ class ByHand(unittest.TestCase):
         with self.subTest("a quest begins with its name and what the journal says first"):
             self.assertRegex(saw["quest"]["at"], "^quest:")
             self.assertEqual(saw["quest"]["entry"], "Find the miller.")
+        with self.subTest("a new faction begins like another one, and is chosen then"):
+            self.assertEqual(saw["side"], ["The Millers", ""])
         with self.subTest("all of it is undone, and the module is as it was"):
             self.assertTrue(saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
@@ -510,6 +544,10 @@ class ByHand(unittest.TestCase):
         with self.subTest("a script is tried at once, and another answer to its question changes what it does"):
             self.assertEqual(saw["tried"], [["It answers FALSE: a line with this condition is left out", "Whoever has this script says: Who goes there?"], ["Is it night?"]])
             self.assertEqual((saw["other"][0], saw["shut"]), ("It answers TRUE: a line with this condition is shown", True))
+        with self.subTest("a word is found and replaced, in one step for all of them, and lines become a comment"):
+            self.assertEqual((saw["finds"], saw["nexts"], saw["one"]), ("2", "2 of 2", 'Greet("dong"); Say("dong");'))
+            self.assertEqual((saw["all"], saw["back"]), ('Hail("dong"); Say("dong");'.replace("dong", "ding"), 'Greet("dong"); Say("dong");'))
+            self.assertEqual(saw["remark"], ["// a();\n    // b();", "a();\n    b();"])
         with self.subTest("one goes, and all of it is undone"):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
@@ -579,6 +617,41 @@ class ByHand(unittest.TestCase):
             looks = [math.degrees(math.atan2(-one[4], one[5])) for one in (moved, turned)]
             self.assertAlmostEqual((looks[1] - looks[0]) % 360, 15, delta=1)
 
+    def test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted(self):
+        """Ctrl+K: whoever doesn't know where a button is types what it does. What is cut out stays until it stands elsewhere, and one Undo brings it back"""
+        saw, _ = self.seen("with_list.mjs")
+        self.assertEqual(saw["errors"], [])
+        first, chosen = [[words for words, _ in saw[when]] for when in ("first", "chosen")]
+        for words in ("Creatures", "Haks", "New area", "Check", "Hand over", "Night", "Copy", "Take away", "Save under another name", "Search", "Choose all that is in the area"):
+            self.assertEqual(first.count(words), 1, words)
+        self.assertNotIn("Undo", first)  # nothing was done yet
+        self.assertEqual(([one in first for one in ("Cut", "Turn left", "File")], [one in chosen for one in ("Cut", "Turn left", "Undo")]), ([False] * 3, [True] * 3))
+        self.assertEqual((saw["none"], saw["copy"][0][0]), ([], "Copy"))
+        (hall, many), (north, same) = sorted(saw["areas"], key=lambda row: row[0] != "hall")
+        self.assertEqual((hall, many), ("hall", same))
+        self.assertEqual(saw["said"], "Chest: Ctrl+V moves it to where you click, also into another area")
+        self.assertEqual(dict(saw["still"]), {"hall": many, north: many})
+        self.assertEqual((dict(saw["moved"][0]), saw["moved"][1:], saw["twice"]), ({"hall": many - 1, north: many + 1}, ["Undo: Chest moved to another place (Ctrl+Z)", ""], ""))
+        self.assertEqual(saw["back"], saw["was"])
+        with self.subTest("a door opens to its other side"):
+            buttons, was, now = saw["door"]
+            self.assertEqual((buttons, (now - was) % 360), (["Turn around", "Take away"], 180))
+
+    def test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own(self):
+        """From the hak in which it lies. The first change asks for a name, the own hak comes above the other, and the one of others stays as it is"""
+        lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n1  Tin   ****\r\n"
+        def with_oak(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+        saw, folder = self.seen("with_tables.mjs", before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertEqual((saw["inside"], saw["lamps"]), (["lamps.2da table", "oak.mdl model"], ["0|Brass|3", "1|Tin|\u00b7"]))
+        self.assertEqual((saw["named"], saw["changed"][0], saw["changed"][2]), ("yard_own", ["0|Brass|3", "1|Tin|7"], ["yard_own", "oak"]))
+        self.assertIn("Light", saw["changed"][1])
+        self.assertEqual((saw["again"][0], saw["back"][0], saw["fresh"]), ("0|Brass|9", "0|Brass|3", [["0|Brass|3", "1|Tin|7", "2|Brass|3"], "2"]))
+        self.assertTrue(saw["tables"][0].startswith("lamps"))
+        self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
+        self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
+
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""
         saw, _ = self.seen("with_haks.mjs", haks={name.lower(): {"oak_chest.utp": test_haklist.chest(f"{name} Chest")} for name in ("Oak", "Ash")})
@@ -595,6 +668,7 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
+        self.assertRegex(saw["compiled"], r"^All \d+ are in order\.$")
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
         self.assertIn("1 area: Hall", saw["holds"])

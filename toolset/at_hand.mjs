@@ -63,7 +63,7 @@ export function withFingers({ call, run, shot }, { until, calm }, name) {
         if (!one.checkVisibility({ visibilityProperty: true }) || one.closest('svg')?.contains(one) && one.tagName !== 'svg') continue;
         const { left, right, width, height } = one.getBoundingClientRect();
         if (!width || !height) continue;
-        const written = one.closest('pre, .code, #signs, #kit'); // the bar goes sideways under the finger
+        const written = one.closest('pre, .code, .grid, #signs, #kit'); // a table and the bar go sideways under the finger
         if (!written && (right > wide + 1 || left < -1)) faults.push('beyond the edge: ' + named(one) + ' ' + Math.round(left) + ' to ' + Math.round(right));
         if (!written && one.scrollWidth > one.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(one).overflowX)) faults.push('scrolls sideways: ' + named(one));
         const met = one.matches('button, select, summary, input, .row[data-key]') && !one.matches('#signs *') && !(one.type === 'checkbox' && one.closest('label'));

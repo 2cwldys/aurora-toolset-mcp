@@ -69,6 +69,8 @@
   #read { padding-inline: 12px; }
   #read .line { min-height: 44px; align-content: center; margin-left: calc(9px * min(var(--deep-in, 0), 9)); }
   #read:has(.code) .acts { flex-wrap: wrap; }
+  #read .line .folds { width: 44px; height: 44px; margin: -6px 0; }
+  .grid .cells input { min-height: 0; } /* a table has hundreds of rows, and they stay as low as they are: one goes over them with the finger */
   #read .help { flex-basis: 100%; }
   #read .code :is(pre, textarea) { font-size: 16px; }
   :is(#read, #right) .trial { grid-template: auto auto auto / minmax(0, 1fr); overflow: auto; }

@@ -3,7 +3,8 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
-    all_tests.py --part 1/4 a quarter of them: on GitHub several computers share them, and each needs about as long as the others"""
+    all_tests.py --part 1/6 a sixth of them: on GitHub several computers share them, and each needs about as long as the others
+    all_tests.py --part 1/3 toolset/test_by_hand.py  one of the parts of a long file (harness.PARTS)"""
 import os
 import re
 import subprocess
@@ -19,11 +20,11 @@ MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
 SLOW = 25    # from so many on it is named
 # As harness.py check measured them on 2026-12-27. Roughly is enough: they begin first, and each computer gets about as many seconds. When that is no longer so, harness.py check says it, and what belongs here
-SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 131, "aurora_mcp/test_rehearsal.py": 124,
-           "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 98, "aurora_mcp/test_trips.py": 96,
+SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 192, "aurora_mcp/test_rehearsal.py": 133,
+           "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 135, "aurora_mcp/test_trips.py": 131,
            "aurora_mcp/libraries/people/test_people.py": 94, "aurora_mcp/libraries/encounters/test_foes.py": 88, "aurora_mcp/libraries/life/test_life.py": 79,
-           "toolset/test_by_hand.py": 78, "aurora_mcp/test_guests.py": 77, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
-           "aurora_mcp/test_panels.py": 62, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
+           "toolset/test_by_hand.py": 150, "aurora_mcp/test_guests.py": 98, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
+           "aurora_mcp/test_panels.py": 99, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
            "local_agent/test_agent.py": 48, "aurora_mcp/libraries/rooms/test_insides.py": 47, "aurora_mcp/test_held.py": 43, "aurora_mcp/libraries/life/test_responding.py": 40,
            "aurora_mcp/libraries/rarities/test_rarities.py": 48, "aurora_mcp/libraries/doors/test_doors.py": 42, "aurora_mcp/libraries/skies/test_skies.py": 37, "aurora_mcp/libraries/campaigns/test_quests.py": 36, "aurora_mcp/test_harness.py": 35,
            "aurora_mcp/libraries/pictures/test_modeled.py": 33, "aurora_mcp/libraries/bodies/test_races.py": 32, "aurora_mcp/libraries/writs/test_writs.py": 32, "aurora_mcp/test_sheets.py": 31,
@@ -36,8 +37,9 @@ def parts(folder, github):
     """A harness.Check for each file with tests. The longest ones are cut into parts, each test is in one of them"""
     python = [sys.executable, "-W", "ignore"]  # not in the mode that reads each file as UTF-8, for a user has none either
     files = [file for file in harness.test_files(folder) if file not in harness.PARTS and not (github and file == APART)]
-    return [*(harness.Check(name, [*python, file, *some], folder) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
-            *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (-SECONDS.get(file, 0), -(folder / file).stat().st_size)))]
+    draws = lambda file: "browser.on_windows()" in (folder / file).read_text("utf-8")
+    return [*(harness.Check(name, [*python, file, *some], folder, draws=draws(file)) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
+            *(harness.Check(file, [*python, file], folder, draws=draws(file)) for file in sorted(files, key=lambda file: (-SECONDS.get(file, 0), -(folder / file).stat().st_size)))]
 
 
 def portion(every, words):
@@ -48,14 +50,14 @@ def portion(every, words):
         raise SystemExit(f"--part takes a share such as 1/2, not {words!r}")
     shares = [[] for _ in range(int(said[2]))]
     long = [sum(map(seconds, some)) for some in shares]
-    for one in sorted(every, key=lambda one: -seconds(one)):
-        least = long.index(min(long))
+    for one in sorted(every, key=lambda one: (not one.draws, -seconds(one))):
+        least = min(range(len(long)), key=lambda n: (sum(other.draws for other in shares[n]) if one.draws else 0, long[n]))  # a browser on each, and not two of them on one
         shares[least].append(one)
         long[least] += seconds(one)
     return shares[int(said[1]) - 1]
 
 
-def uneven(took, many=4, folder=harness.ROOT):
+def uneven(took, many=6, folder=harness.ROOT):
     """What to say if the computers on GitHub no longer get about as much to do each -> [lines]. took: {name of a harness.Check: seconds that it took}"""
     every = parts(folder, github=True)
     if sum(one.name in took for one in every) < 0.8 * len(every):
@@ -78,6 +80,11 @@ def seconds(one):
 
 def main(names, folder=harness.ROOT, say=print):
     mine = names[1] if names[:1] == ["--part"] and len(names) == 2 else ""
+    if names[:1] == ["--part"] and len(names) == 3 and names[2] in harness.PARTS:  # one of the parts of one long file, where nothing else is to run
+        here = {name.split()[-1]: some for name, some in harness.in_parts(folder, names[2])}
+        if names[1] not in here:
+            raise SystemExit(f"{names[2]} has the parts {', '.join(here)}, not {names[1]!r}")
+        return subprocess.run([sys.executable, "-W", "ignore", names[2], *here[names[1]]], cwd=folder).returncode
     if names and not mine:
         return subprocess.run([sys.executable, harness.LONG, *names], cwd=folder).returncode
     github = bool(os.environ.get("GITHUB_ACTIONS"))
@@ -85,12 +92,13 @@ def main(names, folder=harness.ROOT, say=print):
     os.environ["PYTHONIOENCODING"] = "utf-8"  # what they print goes into a file
     os.environ["AURORA_STUDY"] = "none"  # only test_docs.py looks at the study pages, so whoever writes one waits for no other test
     if github:
-        bad = harness.run_all(every, os.cpu_count() or 2, say, MOST)
+        bad = harness.run_all(every, os.cpu_count() or 2, say, MOST, browsers=1)  # they have no graphics card
     else:
         with turns.turn(turns.BIG, "all tests", say):
             share = turns.limits(turns.BIG).percent
             turns.cap(None, share)
             bad = harness.run_all(every, max(1, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), say, MOST)
+    bad = sorted(bad, key=lambda pair: pair[0].name)  # and not by who was ready first, which is another one on each computer
     for one, text in bad:
         say(f"\n== {one.name}\n{text}")
     say(f"\n{len(bad)} of {len(every)} are RED: {', '.join(one.name for one, _ in bad)}" if bad else f"\nAll {len(every)} are green.")

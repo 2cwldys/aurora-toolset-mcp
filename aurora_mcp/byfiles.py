@@ -235,6 +235,25 @@ class Open(plans.Still):
                 self.check.kept.pop(f"{script}.ncs", None)
         return ""
 
+    def every_script(self):
+        """Compiles all scripts of the module again, as after a new version of an include -> what is to be told. One that doesn't compile keeps what it was before, so that nothing stops working by it"""
+        comp, lacks = self.compiler()
+        if lacks:
+            raise ValueError(f"Nobody could compile them: {lacks}")
+        kept = self.check.kept
+        names, before = sorted(name[:-4] for name in kept if name.endswith(".nss")), {name: data for name, data in kept.items() if name.endswith(".ncs")}
+        wrong = [said for name in names if (said := self.through(comp, name))]
+        runs = [name for name in names if f"{name}.ncs" in kept]
+        new = [name for name in runs if kept[f"{name}.ncs"] != before.get(f"{name}.ncs")]
+        alone = sorted(name[:-4] for name in before if f"{name[:-4]}.nss" not in kept)
+        good = len(names) - len(wrong)
+        told = [f"{'COMPILED' if not wrong else 'NOT ALL COMPILED'}: {good} of {len(names)} scripts are in order" + (f", {len(wrong)} not:" if wrong else ".")]
+        told += wrong
+        told.append(f"Other than before: {', '.join(new)}." if new else "None is other than before.")
+        if alone:
+            told.append(f"Without their code, so they stay as they are: {', '.join(alone)}.")
+        return "\n".join(told)
+
     def takes_in(self, script):
         """The scripts of this module that are something by themselves and take this one in, also by way of another include"""
         takes = {name[:-4]: {one.lower() for one in INCLUDES.findall(data.decode(colortext.WHOLE))} for name, data in self.check.kept.items() if name.endswith(".nss")}

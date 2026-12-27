@@ -1,6 +1,6 @@
 """Runs a test file as GitHub's computers do: as_github.py FOLDER windows|linux|plain|here FILE [names of tests]
 Always without the game, wherever it is installed here. linux: file names and Node.js as the server has them there, where it runs through Wine.
-plain: with a Python that has none of our packages, as a job has it that only says python3.
+plain: with a Python that has none of our packages, as a job has it that only says python3, and so has each Python that a test starts. Tests that are skipped there for want of them run once more with them.
 It names the tests that would do something else with the game: those that are skipped for want of it, and those that look for it and find none. The harness runs them once more with
 "here": with the game of this computer, and with an empty folder instead of the user's own, so nothing of theirs is touched, and nothing of theirs changes what comes out.
 windows: the folder for what is only needed for a while has a short name there, C:\\Users\\RUNNER~1\\..., and it has one here, too. A path that was compared with the long name of the same folder is no longer found then.
@@ -24,6 +24,7 @@ for one in ("what_changed", "run_page"):
     sys.modules.pop(one)  # their own tests take those of the folder that is looked at
 
 GAME = ("NWN_ROOT", "NWN_HOME", "NWN_USER_DIRECTORY")
+PACKED = re.compile(r"\bneeds our packages\b", re.I)
 LATER = re.compile(r"\bgame runs\b", re.I)  # as blender.not_now says it: no fault, for beside a game nothing heavy is done
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -39,10 +40,37 @@ def only_if_told(real, missed, *told):
     return find
 
 
+BARE = ("import sys\nfrom pathlib import Path\nsys.path[:] = [path for path in sys.path if 'site-packages' not in Path(path).parts]\n"
+        "sys.modules['winreg'] = sys.modules['winsound'] = None\n")
+
+
+def bare(args):
+    """The same call of this Python, for one that has none of our packages either. Any other program stays as it is"""
+    if isinstance(args, str) or not [*args] or str(args[0]) != sys.executable:
+        return args
+    args, n = [*args], 1
+    while n < len(args) and str(args[n]).startswith("-") and args[n] not in ("-c", "-m"):
+        n += 2 if args[n] in ("-X", "-W") else 1
+    if n >= len(args) or args[n] == "-m":
+        return args
+    if args[n] == "-c":
+        return [*args[:n + 1], BARE + args[n + 1], *args[n + 2:]]
+    return [*args[:n], "-c", f"{BARE}import runpy\nsys.argv = sys.argv[1:]\nsys.path.insert(0, str(Path(sys.argv[0]).resolve().parent))\nrunpy.run_path(sys.argv[0], run_name='__main__')", *args[n:]]
+
+
 def without_packages():
     """From now on this is a Python as Linux brings it: what we carry along isn't there, and nothing that only Windows has"""
     sys.path[:] = [path for path in sys.path if "site-packages" not in Path(path).parts]
     sys.modules["winreg"] = sys.modules["winsound"] = None
+    begin = subprocess.Popen.__init__
+    subprocess.Popen.__init__ = lambda self, args, *more, **given: begin(self, bare(args), *more, **given)  # and what a test starts is no better off
+    return begin
+
+
+def asked_again(root, file, names):
+    """The tests that need our packages, once more with them: the job of GitHub leaves them out, and here somebody has to run them -> what is wrong"""
+    done = subprocess.run([sys.executable, "-X", "utf8", str(root / file), *names], cwd=root, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env={key: value for key, value in os.environ.items() if key != "AURORA_STUDY"})
+    return [f"with our packages: {' '.join(names)}"] if done.returncode else []
 
 
 def forget():
@@ -113,8 +141,8 @@ def opened(root):
 
 def without_it():
     """Sets that get the tests that would do something else with the game, from now on: each one that is skipped for want of it, or its class if none of it could begin, those of them that only wait
-    until no game runs, and each one that looks for it and finds none -> (the first, the second, the third, what to call when it is looked for)"""
-    skipped, later, looked, now, run, skip = set(), set(), set(), [], unittest.TestCase.run, unittest.TestResult.addSkip
+    until no game runs, each one that looks for it and finds none, and those that need our packages -> (these four, and what to call when it is looked for)"""
+    skipped, later, looked, packed, now, run, skip = set(), set(), set(), set(), [], unittest.TestCase.run, unittest.TestResult.addSkip
 
     def name(test):
         found = re.search(r"\b__main__\.(\w+(?:\.\w+)?)", test.id())
@@ -132,9 +160,11 @@ def without_it():
             skipped.add(name(test))
         if LATER.search(why):
             later.add(name(test))
+        if PACKED.search(why):
+            packed.add(name(test))
         skip(result, test, why)
     unittest.TestCase.run, unittest.TestResult.addSkip = runs, is_skipped
-    return skipped, later, looked, lambda: looked.update(now[-1:])
+    return skipped, later, looked, packed, lambda: looked.update(now[-1:])
 
 
 def unnamed(root, file, seen):
@@ -160,13 +190,13 @@ def main(root, system, file, names):
     sys.path[:] = [*map(str, folders), *(path for path in sys.path if Path(path).resolve() not in (here, Path(__file__).resolve().parent))]
     os.environ.setdefault("AURORA_TURN", "1")  # as within a turn: a test never waits in the line for heavy work
     os.environ["AURORA_STUDY"] = "none"  # as all_tests.py does it
-    skipped, later, looked, missed = without_it()
+    skipped, later, looked, packed, missed = without_it()
     if system != "here":
         forget()
         import find_game  # noqa: F401  it looks for the game, and tells the others by the environment
         forget()
     if system == "plain":
-        without_packages()
+        begin = without_packages()
     elif system != "here":
         from nwn import environ
         environ.get_install_directory = only_if_told(environ.get_install_directory, missed, "NWN_ROOT")
@@ -184,6 +214,9 @@ def main(root, system, file, names):
     wrong = []
     if left := unnamed(root, file, seen):
         wrong.append(f"opens files that the lines covers of its jobs don't name in .github/workflows/checks.yml: {' '.join(left)}")
+    if system == "plain" and packed:
+        subprocess.Popen.__init__ = begin
+        wrong += asked_again(root, file, sorted(packed))
     if system == "here":
         if later:
             print(f"later: {' '.join(sorted(later))}", file=sys.stderr)

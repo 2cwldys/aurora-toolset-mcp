@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Two windows opened one module in the same second, and one of them got "the file is in use"** (`aurora_mcp/copies.py: laid`): both wrote the backup of that second, under the same name. A copy is
+  written beside its place now and put there in one go, and a file that another program has open is tried again for five seconds. So nobody finds half a backup either. Test:
+  `test_nextdoor.Together.test_a_module_is_opened_while_another_program_writes_the_same_backup`.
 - **A search offers the bare look of a thing that is finished elsewhere.** The hak has the model, and the blueprint with its tag and settings lives in another module. `find_blueprints` named both, the
   bare look first, and a small model takes the first line. What `store` can bring as a whole isn't offered as a look any more.
 - **A hak is added, and no palette shows anything of it** (`barelooks.py`): it has models with rows in placeables.2da, appearance.2da or the tables of doors, and no blueprints. Palettes list only
@@ -428,6 +431,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## On paper, kept results and tests
 - **A picture was missing though nothing was wrong with it: "The hidden browser that takes the pictures did not start".** Beside much other work a browser needs longer than 15 seconds to start, or
   hangs as it starts. It gets a second try now, with twice the time. Do you still read that sentence? Then the computer is very busy: wait until the big task has ended, and show it again.
+- **A test was red on one computer in ten, for two names had changed places** (`workflow_harness/all_tests.py`): the list of red files had them in the order in which they were ready. What several
+  programs do at the same time is sorted before it is told or compared. Test: `test_all_tests_are_found_and_each_runs_once`.
 - **A test is green alone and red in the check, and says that nothing fits.** The check runs the tests of the code without the pages of the wiki (AURORA_STUDY=none), so that a new page starts none of
   them again. A test that searches those pages finds nothing there. It brings a small list of its own.
 - **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
@@ -581,6 +586,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The words on a stone board could be read on Windows and not quite on Linux** (`aurora_mcp/paintbox.py`): a computer without old-looking letters takes plain ones, and those are thinner. Light
+  letters on stone have a darker rim now. What depends on a typeface is tested with the plain one, too. Test: `test_words_are_read_on_any_board_and_in_the_shade`.
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
   alone don't show that. `in_hand` measures it at the hand and makes it thinner, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
@@ -2378,6 +2385,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is
+  until Ctrl+V has put it elsewhere, and copy and removal are one step, so one Undo brings it back. Test: `test_all_that_one_can_do_is_in_one_list_and_a_chest_is_cut_and_pasted`.
+- **A new faction was made, and the page went on showing what was there before** (`toolset/page/tree.js`, `keys`): only what stands in that list can be chosen as new. A new kind of thing in the tree
+  belongs into it. Test: `test_a_conversation_is_written_line_by_line_and_played_through`.
+- **The rows of a table stood 17 pixels beside their headings** (`toolset/page/tables.js`, `toolset/page/look.css`): they were called `row` in `rows`, and a list elsewhere has a style for just that.
+  Now they have names of their own. Test: `test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own` compares each cell with its heading.
+- **The line to find a word in a script looked like the search bar of the wiki** (`toolset/page/script.js`, `previewer/page/find.css`): brown, round and with a gold edge. Both had the class `finder`,
+  and our toolset loads the style of both pages. A new part of the page gets a class that no other style sheet names: look for it in `toolset/page` and `previewer/page` first.
 - **A test typed into a field of our window, and nothing was written** (`with_shared.mjs`): in a browser without a window no field ever has the focus, so `blur()` tells nobody. A test sets the value
   and sends `change` itself. Test: test_several_things_get_the_same_setting
 - **A property of our own is on the thing, and its cold damage isn't** (`itemeffects.py`, `jobs.py`): the toolset's window adds one row for one click and knows nothing of prop_parts.2da, while on
@@ -2447,6 +2462,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Three browsers drew rooms side by side on one small computer** (`workflow_harness/harness.py: run_all`): GitHub's have no graphics card, so each of them wants the whole processor. A file that
+  takes two minutes alone took eleven, and other tests never got an answer. One at a time draws there now, and they are spread over the computers first. Test:
+  `test_one_browser_at_a_time_draws_on_a_computer_of_github`.
+- **A second try that could never succeed** (`toolset/test_by_hand.py: seen`, `aurora_mcp/phone_browser.mjs`): on a crowded computer of GitHub the browser never answered, and another browser came to
+  the same window. The module was open there already, so the test looked for a list that was gone, and told that instead of the real cause. A second try begins with everything new: another folder,
+  another engine, another browser. The program that drives the browser ends with 75 if it got stuck, and only then it is tried again. Six Windows computers share the tests now instead of four. Test:
+  `test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new`.
+- **A job on GitHub was cut off after ten minutes, and nothing in it was red** (`.github/workflows/previewer.yml`, `workflow_harness/all_tests.py`): the window of the toolset had 5 tests in a real
+  browser and has 23 now, all in one row. Three computers share them (`harness.PARTS`, `all_tests.py --part 1/3 toolset/test_by_hand.py`), and the Windows jobs have 20 minutes, for GitHub once needed
+  6 only to hand out the files. Whoever adds many tests to one file looks at how long its job takes. Test: `test_a_long_file_is_shared_by_computers_of_its_own`.
+- **The trial at GitHub was red for something that main would have taken** (`.github/workflows/checks.yml`): it was compared with the trial before it, not with main, so a test that was new in this
+  batch and got a `skipTest` in it counted as lost. A branch under `try/` is compared with main now. Test: `test_a_trial_is_compared_with_main`.
+- **A job of GitHub is red with `No module named 'mcp'`, and here everything was green** (`workflow_harness/as_github.py`, `workflow_harness/test_docs.py`): the job only says `python3`, which has none
+  of our packages. That was imitated here for the test itself, but not for a Python that the test starts, and that one had them. Now those have none either, and a test that is skipped with "needs our
+  packages" runs once more with them, so that it isn't left out by everybody. The job of the docs also writes what failed on the page of the run now. Test:
+  `test_a_job_with_a_plain_python_is_tried_with_one`.
 - **A page of the preview was built from the wiki's own programs, and two tests about the jobs were red** (`checks.yml`, `test_what_changed.py`): what a test newly opens has to stand behind `covers`
   of its job, and an example of "nobody reads this" has to be one still. After a new file is read by a test, run `workflow_harness/test_docs.py` and `test_what_changed.py`. Test:
   test_no_job_of_ours_runs_for_what_it_never_reads

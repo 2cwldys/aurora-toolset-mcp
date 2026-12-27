@@ -169,12 +169,14 @@ export class Many {
     return { key: 'thing:many', kind: 'many', title: counted(parts.map(({ key }) => key)), parts: those.map(({ kind, what, off }, n) => ({ kind, what, off, facing: facings[n] })), things };
   }
 
-  /** Another one of each, around this spot. turned: by how many degrees all of it was turned at the mouse */
-  put({ parts, title }, at, turned, area) {
-    return this.hands.does('do_steps', { steps: parts.map(({ what, off, facing }) => {
+  /** Another one of each, around this spot, and if they were cut out, the old ones go. turned: by how many degrees all of it was turned at the mouse */
+  put({ parts, title, cut }, at, turned, area) {
+    const steps = parts.map(({ what, off, facing }) => {
       const { x, z } = off.clone().applyAxisAngle(UP, degToRad(turned)).add(at);
       return { tool: 'set_properties', what, values: { 'Copy To': `${area} at ${round(x)}, ${round(-z)}`, ...(facing === null || !turned ? {} : { Facing: full(facing + turned) }) } };
-    }) }, `Another ${title}`, true);
+    });
+    if (cut) steps.push(...parts.map(({ what }) => ({ tool: 'set_properties', what, values: { Remove: true } })));
+    return this.hands.does('do_steps', { steps }, cut ? `${title} moved to another place` : `Another ${title}`, true);
   }
 }
 

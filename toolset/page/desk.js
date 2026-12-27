@@ -6,6 +6,7 @@ import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { files } from './files.js';
+import { commands } from './commands.js';
 import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
@@ -14,10 +15,11 @@ import { MOST, asSet, toggled } from './many.js';
 import { Middle } from './middle.js';
 import { Narrow } from './narrow.js';
 import { Palette, kit } from './palette.js';
-import { field, filled, newArea, newQuest, newScript, newTalk } from './newarea.js';
+import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
+import { Tables } from './tables.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
 
@@ -35,8 +37,10 @@ const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0);
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
-tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing })[key]().catch(wrong);
+tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
+const itsHaks = () => during('Looking into your hak folder', haks(more, tables)).catch(wrong);
+const tables = new Tables($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks });
 const script = new Script($('read'), { does: (...step) => does(...step) });
 Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
 /** The row at the left that a key belongs to: a line has none of its own */
@@ -56,6 +60,7 @@ function shownFor(key) {
   if (kind === 'area') return ['look', key];
   if (kind === 'blueprint') return LOOKS.has(code.slice(-3)) ? ['look', key] : READS.has(code.slice(-3)) ? ['page', key] : [];
   if (['talk', 'line'].includes(kind)) return ['talk', rowOf(key)];
+  if (kind === 'table') return ['table', key];
   return kind === 'script' ? ['script', key] : kind === 'quest' ? ['page', key] : [];
 }
 
@@ -81,6 +86,7 @@ const nameOf = (key) => { const { title, tag } = tree.way(key).at(-1) ?? {}; ret
 let called = []; // what they were called when they were chosen: by a change of somebody else a number can be that of another one
 
 function showFields(key) {
+  if (key.startsWith('table:')) { fields.clear(); return tables.its && tables.name === key.slice(6) ? tables.tell() : Promise.resolve(); }
   if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
   return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
 }
@@ -99,6 +105,7 @@ async function choose(key, go = false) {
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how === 'talk') await lines(key);
   else if (how === 'script') await code(key);
+  else if (how === 'table') await sheet(key);
   else if (how) {
     if (middle.key !== what) {
       if (hands?.held?.kind === 'ground' || hands?.corners.one) hands.free(); // another place has another ground
@@ -123,6 +130,14 @@ async function lines(key, anew = false) {
 async function code(key) {
   middle.sheet(key, tree.way(key).at(-1)?.title ?? key, 'Script');
   await during('Reading', script.show(key.slice(7)));
+  document.documentElement.dataset.shown = key;
+}
+
+/** A table of the game in the middle. What its rows mean stands at the right */
+async function sheet(key) {
+  middle.sheet(key, key.slice(6), 'Table');
+  await during('Reading', tables.show(key.slice(6)));
+  $('said').textContent = tables.its.about || 'Table';
   document.documentElement.dataset.shown = key;
 }
 
@@ -153,6 +168,7 @@ async function renewed() {
   if (middle.many.some((key, n) => nameOf(key) !== called[n])) middle.many = [];
   tree.many = middle.many;
   tree.show(module);
+  if (chosen.startsWith('table:')) return sheet(chosen);
   if (!tree.way(rowOf(chosen)).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
   if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
@@ -195,7 +211,7 @@ async function done(tool, given, hand, fresh) {
     said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = tool === 'make_script' ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
@@ -277,6 +293,12 @@ async function questing() {
   if ($('ask').open) return;
   const said = await newQuest();
   if (said) await does('set_properties', { what: `journal > ${said[0]}`, values: { 10: said[1] } }, `New quest ${said[0]}`, true);
+}
+
+async function siding() {
+  if ($('ask').open) return;
+  const said = await newFaction(module.factions);
+  if (said) await does('set_properties', { what: `faction > ${said[0]}`, values: { Parent: said[1] } }, `New faction ${said[0]}`, true);
 }
 
 /** kind: only this palette, for a button above the area was clicked */
@@ -415,10 +437,20 @@ async function modules() {
 }
 
 $('all').addEventListener('click', () => modules().catch(wrong));
+const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, go: (key) => choose(key, true).catch(wrong) });
+/** All that one can do now, in one list */
+function every() {
+  if ($('ask').open) return;
+  preview.front(false);
+  const pressed = (key, more = {}) => () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more }));
+  const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
+  commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ['Search', '/', () => $('search').focus()]], filing());
+}
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
   preview.front(false);
-  files({ name: module.name, does: more, open, back, modules });
+  files(filing());
 });
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
@@ -433,7 +465,7 @@ kit($('kit'), (kind) => {
   if (kind === 'start') into().then(() => hands.take({ key: 'put:start', kind, title: 'Players begin', things: [] })).catch(wrong);
   else if (kind) placing(kind).catch(wrong);
 }, [['area', 'New area', 'A new place in this module (Ctrl+Alt+A)', () => another().catch(wrong)],
-  ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) during('Looking into your hak folder', haks(more)).catch(wrong); }]]);
+  ['hak', 'Haks', 'Custom content: what this module uses besides the game, and in which order', () => { if (!$('ask').open) itsHaks(); }]]);
 /** What is chosen is kept in the store, beside all modules, and stands in the palette from then on */
 async function keepSet() {
   if ($('ask').open) return;
@@ -450,9 +482,10 @@ palette.dropped = (code, title) => show(`Take the set ${title} away?`, [element(
 }, true]]);
 /** Other haks: other palettes, other ground, other looks */
 async function more(...step) {
-  if (!await does(...step)) return;
+  if (!await does(...step)) return false;
   palette.anew();
   if (!$('palette').hidden) await palette.show(module.blueprints);
+  return true;
 }
 /** One of the buttons above the area: its palette is open at the left, and an area is there to put it into */
 async function placing(kind) {
@@ -475,6 +508,7 @@ $('search').addEventListener('keydown', (event) => {
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
+  if (event.ctrlKey && event.key.toLowerCase() === 'k') { event.preventDefault(); every(); return; }
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }

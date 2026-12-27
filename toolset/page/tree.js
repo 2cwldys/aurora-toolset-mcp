@@ -23,7 +23,7 @@ export function nodes(module) {
     group('talks', 'Conversations', '', rows('talk', module.talks), { head: true, add: 'New conversation' }),
     group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true, add: 'New script' }),
     group('quests', 'Journal', '', rows('quest', module.quests), { head: true, add: 'New quest' }),
-    group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true }),
+    group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true, add: 'New faction' }),
   ].filter((one) => one.key === 'module' || one.many || one.add);
 }
 
@@ -46,7 +46,7 @@ export class Tree {
 
   /** All that one can choose, without the headings */
   keys(those = this.all) {
-    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
+    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest|faction):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
   }
 
   /** The way from the top to a node with this key, itself included */
