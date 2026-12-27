@@ -62,7 +62,7 @@ export class Hands {
     const { world } = this.middle;
     if (!world.ground) return null;
     this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
-    const hits = this.ray.intersectObject(world.ground, true).filter(({ face }) => face);
+    const hits = this.ray.intersectObject(world.ground, true).filter(({ face, point }) => face && !world.renderer.clippingPlanes.some((plane) => plane.distanceToPoint(point) < 0)); // what is cut off is no ground
     return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;
   }
 

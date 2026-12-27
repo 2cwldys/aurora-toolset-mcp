@@ -2,7 +2,7 @@
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
 import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
-import { about } from './many.js';
+import { about, bunched } from './many.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
 import { $, element, read, sign } from './small.js';
@@ -36,6 +36,12 @@ export class Fields {
     const top = about(rows, leave, go, arrange, keep);
     if (this.shown !== key) { this.place.replaceChildren(...top); this.shown = ''; this.about = null; } // the settings of three hundred things take a moment
     return this.show(key, null, top);
+  }
+
+  /** Whole areas or blueprints, and what all of them have in common */
+  bunch(rows, leave, go, away) {
+    const [kind] = rows[0].key.split(':');
+    return this.show(`${kind}s:${rows.map(({ key }) => key.slice(kind.length + 1)).join('+')}`, null, bunched(rows, leave, go, away));
   }
 
   /** Shows what is set in one thing. The tab and the place in it stay, as long as it is a thing of the same kind */

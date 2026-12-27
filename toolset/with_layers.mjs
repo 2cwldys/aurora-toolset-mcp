@@ -69,6 +69,21 @@ drive(async ({ call, run, shot }) => {
   await run('window.full = 0; document.documentElement.requestFullscreen = async () => { window.full += 1; };'); // a browser without a window grants none
   await click(await spotOf(button('Full screen')));
   out.full = await run('return window.full === 1');
+  // walls that end at a meter: behind them lies the floor, and what is cut off is no ground for the mouse
+  await run("$('home').click(); if ($('layers').hidden) $('layered').click()");
+  const cut = (words) => run(`[...document.querySelectorAll('#layers [aria-label^="Cut off"] button')].find((one) => one.innerText === '${words}').click()`);
+  const dark = () => run("const at = $('view'), small = document.createElement('canvas'); small.width = 160; small.height = 100; return new Promise((done) => requestAnimationFrame(() => { const pen = small.getContext('2d'); pen.drawImage(at, 0, 0, 160, 100); const all = pen.getImageData(0, 0, 160, 100).data; let many = 0; for (let n = 0; n < all.length; n += 4) many += all[n] + all[n + 1] + all[n + 2] < 12 && all[n + 3] > 200; done(many); }))");
+  out.cut = [await dark()];
+  await cut('1 m');
+  await sleep(200);
+  out.cut.push(await dark(), await run("return $('layered').innerText"));
+  await run("$('layered').click()");
+  await shot('with_layers_cut');
+  await run("$('layered').click()");
+  await cut('Nothing');
+  await sleep(200);
+  out.cut.push(await dark(), await run("return $('layered').innerText"));
+  await run("$('layered').click()");
   out.said = await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''");
   // how far it is, corner by corner, and the hall from above
   await run("if ($('layers').hidden) $('layered').click()");

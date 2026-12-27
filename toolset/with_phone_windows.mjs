@@ -134,6 +134,13 @@ drive(async ({ call, run, shot }) => {
   if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"in:hall/\"]'))")) await tap('#tree [data-key="area:hall"] .fold');
   for (const kind of ['creature', 'placeable']) if (!await run(`return Boolean(document.querySelector('#tree [data-key^="thing:hall/${kind}/"]'))`)) await tap(`#tree [data-key="in:hall/${kind}"]`);
   await tap('#left > .several');
+  for (const closed = '#tree [data-key^="prints"][aria-expanded=false]'; await run(`return Boolean(document.querySelector('${closed}'))`);) await tap(closed);
+  const prints = await run("return [...document.querySelectorAll('#tree [data-key^=\"blueprint:\"]')].map((one) => one.dataset.key)");
+  for (const key of prints.slice(0, 2)) { await tap(`#tree [data-key="${key}"]`); await calm(); }
+  out.prints = { part: await part(), head: await run("return document.querySelector('#right h2').innerText"), how: await run("return document.querySelector('#right p.word').innerText") };
+  await to('right');
+  await measured('bunch');
+  await to('left');
   for (const key of ['thing:hall/creature/0', 'thing:hall/placeable/0', 'thing:hall/placeable/1']) { await tap(`#tree [data-key="${key}"]`); await calm(); }
   out.picked = { part: await part(), many: await run("return document.querySelectorAll('#right .many b').length") };
   await measured('several');

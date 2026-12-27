@@ -34,6 +34,19 @@ drive(async ({ call, run, shot }) => {
   await looked(() => run("$('check').click()"));
   out.found = await lines();
   await shot('with_check_found');
+  const shown = () => run("return [...document.querySelectorAll('#faults section:first-child > :not(h3)')].filter((one) => !one.hidden).map((one) => one.className || one.tagName)");
+  const only = (words) => run(`{ const at = $('only'); at.value = '${words}'; at.dispatchEvent(new Event('input')); }`);
+  out.all = await shown();
+  await only('SAME spot');
+  out.only = await shown();
+  await run("HTMLAnchorElement.prototype.click = function () { window.saved = [this.download, decodeURIComponent(this.href.split(',')[1])]; }"); // a browser without a window saves nothing
+  await run("$('written').click()");
+  out.text = await run('return window.saved');
+  await shot('with_check_only');
+  await only('nobody says this');
+  out.none = await shown();
+  await only('');
+  out.again = await shown();
   await looked(() => worked(mend));
   out.mended = { spot: await both(), found: await lines(), undo: await run("return $('undo').title") };
   await worked(() => run("$('undo').click()"));

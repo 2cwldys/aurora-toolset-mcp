@@ -79,7 +79,9 @@
   #read .code :is(pre, textarea) { font-size: 16px; }
   :is(#read, #right) .trial { grid-template: auto auto auto / minmax(0, 1fr); overflow: auto; }
   :is(#read, #right) .trial .asks { border-left: 0; border-top: 1px solid var(--line); }
-  #found > header { flex-wrap: wrap; padding-inline: 12px; }
+  #found > header { flex-wrap: wrap; row-gap: 4px; padding-inline: 12px; }
+  #only { order: 1; flex: 1 1 120px; width: auto; font-size: 16px; }
+  #written { order: 1; } /* both have a row of their own, below the name and the two buttons that one needs more often */
 
   .hear[aria-label], .picks .hear[aria-label] { width: 44px; height: 44px; }
   .many button:last-child, #ask .haks button, #palette .row > .add { min-width: 44px; }

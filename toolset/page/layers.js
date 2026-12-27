@@ -6,14 +6,15 @@ import { $, KINDS, element, notice, read, sign } from './small.js';
 const ORDER = ['creature', 'placeable', 'door', 'item', 'store', 'waypoint', 'sound', 'trigger', 'encounter', 'start'];
 const GRIDS = [[0, 'Free'], [0.5, '0.5 m'], [1, '1 m'], [2.5, '2.5 m'], [5, '5 m']];
 const ANGLES = [5, 15, 45, 90];
+const CUTS = [[0, 'Nothing'], [1, '1 m'], [2, '2 m'], [3, '3 m'], [6, '6 m']];
 
 export class Layers {
   /** start(): goes to where players begin */
   constructor(middle, hands, start) {
-    Object.assign(this, { middle, hands, start, walks: false });
+    Object.assign(this, { middle, hands, start, walks: false, high: 0, cut: null });
     this.ground = new THREE.Group();
     middle.world.scene.add(this.ground);
-    middle.drawn = () => this.walk();
+    middle.drawn = () => { this.lid(); return this.walk(); };
     this.box = element('div', undefined, { id: 'layers', hidden: true });
     this.box.setAttribute('role', 'group');
     this.box.setAttribute('aria-label', 'What the picture shows');
@@ -50,6 +51,7 @@ export class Layers {
     box.addEventListener('change', () => { this.walks = box.checked; this.walk(); this.draw(); });
     walk.append(box, element('span', 'Where one can walk'));
     this.box.replaceChildren(element('h3', 'Show'), list, both, walk, ...(this.walks ? [element('p', 'Green: people get there from where they come in. Red: they could stand there, but no way leads to it. Furniture isn\'t counted.', { className: 'key' })] : []),
+      ...this.choice('Cut off what is higher than', CUTS, this.high, (value) => { this.high = value; this.lid(); this.told(); }),
       ...this.choice('Move in steps of', GRIDS, hands.grid, (value) => { hands.grid = value; }), ...this.choice('Turn in steps of', ANGLES.map((one) => [one, `${one}\u00b0`]), hands.step, (value) => { hands.step = value; }),
       this.pair(this.button('Measure a way', () => { this.open(false); this.hands.take({ key: 'ruler', kind: 'ruler', title: 'Measure' }); }), this.button('Full screen', () => { this.open(false); this.full(); })),
       this.pair(this.button('Where players begin', () => { this.open(false); this.start(); }), this.button('Map', () => { this.open(false); plan(this.middle, this.hands.size(this.middle.area)); }, 'All of it from above, as a picture to keep')));
@@ -85,8 +87,19 @@ export class Layers {
   hide(kinds) {
     this.middle.hidden = new Set(kinds);
     this.middle.laid();
-    $('layered').textContent = kinds.length ? `Show (${kinds.length} hidden)` : 'Show';
-    $('layered').classList.toggle('some', kinds.length > 0);
+    this.told();
+  }
+
+  told() {
+    const some = [...(this.middle.hidden.size ? [`${this.middle.hidden.size} hidden`] : []), ...(this.high ? [`cut at ${this.high} m`] : [])];
+    $('layered').textContent = some.length ? `Show (${some.join(', ')})` : 'Show';
+    $('layered').classList.toggle('some', some.length > 0);
+  }
+
+  /** Walls and roofs end at that height over the highest floor, so that one looks into the rooms. A place that is drawn anew is cut anew */
+  lid() {
+    this.cut?.close();
+    this.cut = this.high && this.middle.area ? this.middle.world.opened(this.high) : null;
   }
 
   /** Green and red spots on the ground, as long as somebody wants them. After each change in the area they are asked for anew */
