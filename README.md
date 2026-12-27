@@ -1113,6 +1113,10 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 
 <div align="center">
 
+**Thanks to [Gigaschatten](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition),** the original creator of the module and tools that taught this project about persistent worlds,<br>
+to **Mithreas**, who added to them and mended them, and to **Arelith**, which has shown for many years what such a world can be.<br>
+<sub>Nothing of the module is in this project, and none of the three had a part in it.</sub>
+
 **[License](LICENSE.md)**
 
 <sub>A fan project. The tool and its author are not associated with BioWare, Beamdog or Anthropic, and it is not confirmed that they endorse it.<br>
