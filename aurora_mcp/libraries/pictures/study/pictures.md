@@ -43,9 +43,10 @@ Image help is **off until you turn it on**. When something is about to get a loo
 | *"a much bigger head and a longer handle"* | The same hammer, bigger and longer where you said it. That takes a second, and needs no painter |
 | *"a head like that of a wolf"* | Another head on the same handle |
 | *"others, with a curved blade"* | New pictures |
+| *"a floor of old gray cobbles with moss"* | Three grounds for a tileset, without a seam |
 | *"number 2"* | That one is taken |
 
-It works for weapons, armor, things, creatures, buildings, rooms, landscapes and signs.
+It works for weapons, armor, things, creatures, buildings, rooms, landscapes and signs, and for what floors, walls and roads are made of.
 
 ## Step by step
 
@@ -118,6 +119,19 @@ It works best with a drawing of the whole weapon from its side, on a plain groun
 
 Above what the game has, below what was painted after it: *"a chest of black iron with a skull on its lid"*, *"a throne of blue ice"*, *"a wolf with glowing green eyes and moss on its back"*.
 
+### A floor, a wall or a road
+
+*"A floor of old gray cobbles with moss"*, *"grass with clover"*, *"lava"*, *"walls of rough sandstone"*: these are no things but surfaces. They are painted flat, straight from above or from the front, and they go on at their edges: laid side by side
+nobody sees where one ends. The page shows each of them three times three, as it will lie in your area. Then your agent makes a tileset with them.
+
+<div align="center">
+<img src="../../../../docs/images/tiles_painted.webp" alt="At the left four painted squares: gray cobbles with moss, grass with clover, dark lava with glowing cracks, a wall of sandstone. At the right a small area made of them: a cobbled road through the meadow, a field of lava, and a hut with walls of that sandstone" width="100%">
+</div>
+
+- **One picture covers 5 x 5 meters.** Say how large a stone is if it matters: *"slabs as wide as a man is tall"*.
+- **The best ground has nothing special in it.** A flower or a big stone comes again every five meters, and the eye finds it. A picture that is all large bright shapes, such as the cracks of lava, is laid out over ten meters by itself.
+- **How it is laid**, and the same with a photo or a picture of the game: [Tilesets of your own](../../tilesets/study/tilesets.md).
+
 ### When it doesn't know a word
 
 Look at the three chests of the sheet. *"Covered with barnacles"* was said, and it painted flowers: it knows that word badly. Then say what the thing looks like instead: *"small gray cones with a hole on top, no flowers"*.
@@ -161,6 +175,7 @@ The painter is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion
 
 ```python
 imagine(what="a dwarven war hammer with glowing blue runes")            # three pictures. The user takes one or has it changed, and the tool waits for that
+imagine(what="a floor of old gray cobbles with moss")                  # what a floor, a wall or a road is made of: the answer names the call that lays it
 imagine(take=2, different="the runes glow red")                        # they said it in the chat: exactly number 2 is changed
 imagine(take=2)                                                        # and that one they take
 make_thing(["a dwarven war hammer with glowing blue runes"], name="Hammer of Embers")     # a weapon or a shield is built from the picture by itself

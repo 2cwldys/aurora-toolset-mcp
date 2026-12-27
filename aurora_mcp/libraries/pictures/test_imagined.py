@@ -20,8 +20,10 @@ import paper  # noqa: E402
 import pictured  # noqa: E402
 import settings  # noqa: E402
 import shelf  # noqa: E402
+import surfaces  # noqa: E402
 import test_smallgame  # noqa: E402
 import wording  # noqa: E402
+from test_surfaces import stones  # noqa: E402
 
 WISH = "a dwarven war hammer with glowing blue runes"
 
@@ -33,6 +35,12 @@ def hammer(turn=0, size=(320, 320)):
     pen.rectangle((wide * 0.47, high * 0.1, wide * 0.53, high * 0.92), fill="#6b4423")
     pen.rectangle((wide * 0.28, high * 0.12, wide * 0.72, high * 0.34), fill="#3c4048")
     return picture.rotate(turn) if turn else picture
+
+
+def stony(folder, number):
+    folder.mkdir(parents=True, exist_ok=True)
+    stones(512, seed=number + 1).save(folder / f"{number + 1}.png")
+    return folder / f"{number + 1}.png"
 
 
 class Painter:
@@ -62,7 +70,7 @@ class Painter:
     def is_due(self):
         return False
 
-    def paint(self, words, into, many=3, like=(), shape="square"):
+    def paint(self, words, into, many=3, like=(), shape="square", repeats=False):
         self.painted.append((words, many, [Path(one).name for one in like], shape))
         into.mkdir(parents=True, exist_ok=True)
         for n in range(many):
@@ -80,7 +88,9 @@ class Words(unittest.TestCase):
     def test_what_it_is_says_how_it_is_shown(self):
         for words, kind in ((WISH, "weapon"), ("a tavern sign with a silver raven", "flat"), ("a dragon helmet", "helmet"), ("a shield with a dragon on it", "shield"), ("a red robe with a gold hem", "armor"),
                             ("a fire breathing dragon", "creature"), ("an old innkeeper with a beard", "person"), ("the throne room of a dwarven king", "room"), ("a watchtower at the river", "building"), ("an old windmill", "building"), ("a gatehouse", "building"),
-                            ("a village in the snow", "land"), ("a chest", "thing"), ("something odd", "thing")):
+                            ("a village in the snow", "land"), ("a chest", "thing"), ("something odd", "thing"), ("a floor of wet cobbles", "surface"), ("mossy bricks, as the surface of a wall", "surface"),
+                            ("a rough stone texture", "surface"), ("walls of rough sandstone", "surface"), ("a wall of old bricks with ivy", "surface"), ("grass with clover", "surface"), ("snow", "surface"),
+                            ("a statue covered with moss", "thing"), ("a wall of stone with a gate", "building"), ("a castle wall", "building"), ("a snow golem", "creature"), ("a hall with a marble floor", "room"), ("a golem of lava", "creature"), ("a floor lamp", "thing")):
             self.assertEqual(wording.kind_of(words).name, kind, words)
 
     def test_the_users_own_words_stand_first_and_unchanged(self):
@@ -104,6 +114,16 @@ class Words(unittest.TestCase):
                 self.assertEqual(wording.stuff_of(what), stuff)
                 self.assertEqual("nothing is left of the old material" in wording.asked_for(what, like=True), bool(stuff))
                 self.assertNotIn("old material", wording.asked_for(what))
+
+    def test_a_surface_is_asked_for_flat_and_without_an_end(self):
+        """A floor was painted as a room with a floor before: walls around it, light from one side, and stones that get smaller toward the back"""
+        said = wording.asked_for("a floor of wet cobbles", different="with moss in the joints")
+        self.assertTrue(said.startswith("A floor of wet cobbles. with moss in the joints. Shown is one bare surface and nothing else"), said)
+        for part in ("from edge to edge", "Seamless game texture seen straight from above", "no perspective", "no shadows", "5 x 5 meters", "No people"):
+            self.assertIn(part, said)
+        for part in ("sturdy simple shapes", "Plain light gray"):
+            self.assertNotIn(part, said)
+        self.assertEqual([wording.on_ground(what) for what in ("a floor of wet cobbles", "the surface of a wall: mossy bricks", "lava", "thatch")], [True, False, True, False])
 
     def test_nobody_is_painted_naked(self):
         for words in ("a naked elf", "a topless mermaid", "erotic mural"):
@@ -181,7 +201,7 @@ class Imagined(unittest.TestCase):
         self.painter = Painter()
         self.enterContext(mock.patch.multiple(painting.PAINTER, extra=self.painter, download=None))
         self.takes = []  # what the user presses for each round of pictures
-        self.rounds, self.asked = [], []
+        self.rounds, self.asked, self.shown = [], [], []
         self.enterContext(mock.patch.object(aurora_mcp, "choose", self.choose))
         self.enterContext(mock.patch.object(shelf.bench, "choose", self.choose))
         self.likes("on")
@@ -191,6 +211,7 @@ class Imagined(unittest.TestCase):
         os.environ["AURORA_IMAGE_HELP"] = choice  # paper.opened puts all of them back
 
     def choose(self, title, rows, then, more="", said="", changes=""):
+        self.shown.append([picture for picture, _ in rows])
         self.rounds.append((title, len(rows), then, more))
         self.asked.append((said, changes, [words for _, words in rows]))
         return (self.takes.pop(0) if self.takes else ""), ""
@@ -217,6 +238,20 @@ class Imagined(unittest.TestCase):
         self.assertIn("Look at it for: ", text)
         self.assertIn("first the largest shape with these proportions", text)
         self.assertIn("Plain light gray background", self.painter.painted[0][0])
+
+    def test_a_surface_is_shown_as_it_will_lie_there(self):
+        """The painter's picture ended at its edges. It is joined, shown three times three, and the answer names both ways to lay it"""
+        with mock.patch.object(Painter, "paint", lambda painter, words, into, many=3, like=(), shape="square", repeats=False: self.assertTrue(repeats) or [stony(into, n) for n in range(many)]):
+            self.takes = ["2"]
+            text, _ = self.imagine(what="a floor of wet cobbles")
+            self.assertEqual([one.size for one in self.shown[-1]], [(768, 768)] * 3)
+            self.assertIn('"textures": {"floor": ', text)
+            self.assertIn("change_tileset(base, hak, pictures=", text)
+            self.assertNotIn("first the largest shape", text)
+            with Image.open(painting.chosen()["file"]) as one:
+                self.assertLess(surfaces.seam(one), 0.3)
+            self.takes = ["1"]
+            self.assertIn('"textures": {"wall": ', self.imagine(what="mossy bricks, as the surface of a wall")[0])
 
     def test_the_one_they_picked_is_changed_until_they_take_it(self):
         """The owner: "you can just in the input box keep asking to improve the image until that's what we like and it makes it?" Three new pictures were painted from scratch for every word before"""

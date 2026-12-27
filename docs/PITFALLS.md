@@ -549,6 +549,26 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
   alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
+- **A floor was painted as a room with a floor** (`wording.py`): "a floor of wet cobbles" went to the painter like any thing, so there were walls around it, light from one side, and stones that get
+  smaller toward the back. What floors, walls and roads are made of is a kind of its own now: flat, seen straight on, without an end, and the painter gets its switch `--circular`. Tests:
+  test_a_surface_is_asked_for_flat_and_without_an_end, test_a_surface_is_shown_as_it_will_lie_there
+- **A chess board was cut at its edge and got half squares** (`surfaces.py`, `woven`): its last row is another one than its first, as between any two of its squares, and that was measured as a seam.
+  What comes again across and along goes on by itself. Test: test_squares_that_end_at_the_edge_are_no_seam
+- **From above, a plaza showed dark diamonds in rows** (`surfaces.py`, `calmed`): its picture had no seam, but more joints here than there, so it was darker over a meter or two, again and again every
+  5 m. What is light or dark over more than a meter is taken out of a joined picture for the ground, and its stones and joints stay as sharp as they were. What differs by much was drawn so, as a chess
+  board, and stays. Test: test_wide_spots_go_and_stones_stay
+- **A field of lava showed the same bright cracks in rows** (`surfaces.py`, `widened`): its picture had no seam and no wide spots, but shapes of half a meter to two that stand out come again every 5
+  m, and the eye finds them. They are measured now (floors of the game have 5 to 11 shades, its lava 20), and such a picture covers a whole tile, in four pieces that are turned and mirrored. A chess
+  board has large shapes, too, and stays: it is like itself a bit further on. Test: test_large_shapes_do_not_come_again_every_five_meters
+- **A road lay on the grass as if cut out with a ruler** (`edges.py` of the tile maker): two pictures met at a line. The game lays a strip over it that has holes, 1 cm above the ground and with
+  `transparencyhint 1`. Ours is cut from the road's own picture at the very place where it lies, so its stones go on. A stone is there as a whole or not at all, and each has a little luck of its own:
+  with small bends alone, groups of them stuck out like teeth, at the same place in every tile. Test: catches a road whose soft edge is missing
+- **Lines between tiles although the picture has no seam** (`surfaces.py`): the ground turns with its tiles, so a dark edge comes to lie beside a bright one. The light from one side is taken out, and
+  rows of bricks are named, for no picture of them can be turned. Test: test_light_from_one_side_goes
+- **A picture of the game was called faulty although nobody sees a seam** (`surfaces.py`): the last line was compared with the first one alone, and a joint between stones lies right there. What is
+  near the edge counts now, too, and what is fine stays as it is, dot for dot. Test: test_what_is_right_stays_as_it_is
+- **Everybody saw where a floor begins anew** (`surfaces.py`): somebody's own picture was laid as it came, and at every fifth meter stones ended in a line. Its edges are joined now along the way where
+  both sides differ least, between the stones, and nothing is blurred. Test: test_no_seam_is_left
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words

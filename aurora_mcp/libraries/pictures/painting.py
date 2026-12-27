@@ -14,6 +14,7 @@ import glimpse
 import progress
 import reshaped
 import settings
+import surfaces
 import turns
 import wording
 from PIL import Image, PngImagePlugin
@@ -133,7 +134,11 @@ def taken(number):
     with Image.open(path) as one:
         shown = one.convert("RGB")
     lines = [f"The user's picture of {told_of(was)}: {path}", *(f"- {line}" for line in glimpse.seen(shown))]
-    if wording.carved_as(was["what"]):
+    if kind.name == "surface":
+        lines = [lines[0], f"It goes on at its edges, and one of it covers {wording.METERS} x {wording.METERS} m. With large bright shapes, such as lava, it is laid out over {2 * wording.METERS} m by itself.",
+                 f"Now lay it: make_tileset(design={{.., \"textures\": {{\"{'floor' if wording.on_ground(was['what']) else 'wall'}\": {json.dumps(str(path))}}}}}) for a new tileset, or as the \"texture\" of a road or of another ground in it. "
+                 f"In one that is there: change_tileset(base, hak, pictures={{\"a picture that describe_tileset names\": {json.dumps(str(path))}}}). Then show a place with it, and say what differs."]
+    elif wording.carved_as(was["what"]):
         words = was["what"].replace('"', "'")
         lines.append(f"Now make_thing([\"{words}\"]): it builds this weapon or shield after this very picture by itself, with its outline, its proportions and its paint. Then look at both side by side and say what differs. "
                      "Bigger, longer, thicker is one more call about the thing. Other colors or parts: imagine(take=, different=) again.")
@@ -157,6 +162,21 @@ def finished(files, ground, grown=(1.0, 1.0)):
             alone = backdrop.cleared(one, ground) or one.copy()
         keep(alone, file, grown)
     return files
+
+
+def laid(files, what):
+    """A surface goes on beside itself. What the painter gave as one that does already stays as it is"""
+    for file in files if wording.is_surface(what) else ():
+        surfaces.finished(seen_of(file), wording.on_ground(what), calm=True).picture.save(file)
+    return files
+
+
+def shown(file, what):
+    """What the user sees of it: a thing as it was painted, a surface as it will lie there, three times three"""
+    if not wording.is_surface(what):
+        return seen_of(file)
+    done = surfaces.finished(seen_of(file), ground := wording.on_ground(what), meters=None)
+    return surfaces.shown(done.picture, ground, 3, 256, meters=done.meters)
 
 
 def keep(picture, file, grown=(1.0, 1.0)):
@@ -205,9 +225,10 @@ def painted(what, like, place, different, many):
     ground = ground_of(f"{what} {different}", what)
     words = wording.asked_for(what, place, different, bool(by), backdrop.WORDS.format(ground.name) if ground else "")
     progress.say(f"Paints {many} picture{'s' * (many != 1)} of {what}")
-    files = finished(PAINTER.it.paint(words, folder, many=many, like=by, shape=wording.kind_of(what).shape), ground)
+    files = finished(PAINTER.it.paint(words, folder, many=many, like=by, shape=wording.kind_of(what).shape, repeats=wording.is_surface(what)), ground)
     if not files:
         raise ValueError("The painter gave only empty pictures. Say it in other words, or go on without a picture.")
+    laid(files, what)
     return kept_round(what, files, words=words, like=like, place=place)
 
 
@@ -240,9 +261,10 @@ def changed(base, what, different, many, changes=()):
         if times:
             (backdrop.before(one, ground.color) if ground else one.convert("RGB")).save(home() / "like.png")
             words = wording.changed(what, rest, one is bare, *((backdrop.WORDS.format(ground.name), f"bright {ground.name}") if ground else ()))
-            files += finished(PAINTER.it.paint(words, folder, many=times, like=[home() / "like.png"], shape=wording.kind_of(what).shape), ground, (large_now, long * longer))
+            files += finished(PAINTER.it.paint(words, folder, many=times, like=[home() / "like.png"], shape=wording.kind_of(what).shape, repeats=wording.is_surface(what)), ground, (large_now, long * longer))
     if not files:
         raise ValueError("The painter gave only empty pictures. Say it in other words, or take the one before.")
+    laid(files, what)
     return kept_round(what, [was, *files], changes=[*changes, different])
 
 
@@ -284,7 +306,7 @@ def imagined(what, like="", place="", different="", many=MANY, take=0):
         PAINTER.keeps_up()
         if quick:
             return taken(len(files))
-        rows = [(seen_of(file), caption(file, what, bool(base) and not n)) for n, file in enumerate(files)]
+        rows = [(shown(file, what), caption(file, what, bool(base) and not n)) for n, file in enumerate(files)]
         said = (f"Changed: {different}. Take the one you like, or change one of them again." if base else
                 "Take the one you like. Or change it: press Change this one and write what shall be different, as often as you want. Your agent builds after the one you take.")
         choice, told = bench.choose(what[:1].upper() + what[1:], rows, "imagine(take={})", more="Paint others", said=said, changes="different")

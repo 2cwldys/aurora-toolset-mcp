@@ -62,6 +62,10 @@ door between two areas | guide transitions | about link_areas | lesson ways | gu
 connect the inn with the town | about link_areas | guide transitions | lesson ways | guide areas ~ Doors and building pairs
 ? how does one get from the village into the house | guide transitions | about link_areas | lesson ways | guide areas ~ Doors and building pairs | guide caves ~ behind a house
 the door goes nowhere | guide life ~ Doors that lead nowhere | about verify_transitions | lesson ways ~ nowhere | guide transitions ~ verify_transitions
+a round green door for my inn | about make_door | guide doors | lesson doors
+the bookcase should be a hidden door | about make_door | guide doors | lesson doors
+door shuold slide into the wall | about make_door | guide doors | lesson doors
+the name of the shop on its door | about make_door | guide doors | lesson doors
 lock a door so that it needs a key | guide loot ~ Lock | guide transitions ~ locked door | guide recipes ~ Locked door | note doors
 player cant open the door | guide life ~ Doors that lead nowhere | guide loot ~ Lock | guide recipes ~ Locked door | note doors | guide transitions ~ locked
 where can I put a door in this building | about list_door_slots | guide areas ~ Doors and building pairs | guide transitions ~ list_door_slots
@@ -203,6 +207,9 @@ put my blender model into the game | about make_placeable | guide models | lesso
 the model is grey without a picture | guide models ~ Gray parts | guide models ~ picture | about check_haks | guide haks ~ White or black
 my own sword model | about make_item | guide models ~ Weapons | guide models ~ Items
 new tileset from nothing | about make_tileset | guide tilesets ~ nothing | lesson tilesets
+my own photo as the floor of a tileset | about make_tileset | guide tilesets | about change_tileset | lesson tilesets
+paint me a floor with moss | about imagine | guide pictures | lesson pictures
+the road looks cut off at the grass | guide tilesets | lesson tilesets
 a gate in a cliff | about build_into | guide tilesets ~ Difficult places | about study_places | guide caves ~ cave wall | lesson tilesets
 textures are blurry | about sharpen_textures | lesson textures | guide models ~ blurry
 a blue troll | guide new_monsters ~ repainted | about make_monster | lesson monsters | guide creatures ~ Color

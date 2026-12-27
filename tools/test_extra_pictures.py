@@ -67,10 +67,12 @@ class Painter(unittest.TestCase):
         line = " ".join(command)
         for part in ("-p a tavern sign with a raven", "--steps 4", "-W 1216 -H 832", "--batch-count 3", "--seed 5", "--ref-image one.png --ref-image two.png", "--offload-to-cpu"):
             self.assertIn(part, line)
+        self.assertNotIn("--circular", line)
         old = out[0].read_bytes()
         self.color = (10, 90, 200)
-        self.assertEqual([file.name for file in self.painter.paint("another", self.home / "out", many=2)], ["picture_3.png", "picture_4.png"])  # only what is new comes back, and nothing is painted over
+        self.assertEqual([file.name for file in self.painter.paint("a floor", self.home / "out", many=2, repeats=True)], ["picture_3.png", "picture_4.png"])  # only what is new comes back, and nothing is painted over
         self.assertEqual(out[0].read_bytes(), old)
+        self.assertIn("--circular", self.runs[-1][0])  # a floor goes on beside itself, and a thing needn't
 
     def test_nothing_is_painted_beside_a_game_or_without_the_painter(self):
         with self.assertRaisesRegex(extras.NotThere, r"isn't here yet.*GB in all"):

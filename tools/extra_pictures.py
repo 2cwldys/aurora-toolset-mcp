@@ -98,14 +98,15 @@ class Painter(extras.Extra):
         return f"{game} is running, and a picture needs the whole graphics card. Try again when it is closed." if (game := turns.game()) else ""
 
     # ---- painting ----
-    def command(self, words, into, many, like, shape, seed, folder="program", side=0, first=0):
+    def command(self, words, into, many, like, shape, seed, folder="program", side=0, first=0, repeats=False):
         (wide, high), model = (side, side) if side else sides(shape), {part: str(self.home / one.into / one.name) for part, one in self.model(self.which()).items()}
         return [str(self.program(folder)), "--diffusion-model", model["painter"], "--llm", model["reader"], "--vae", model["finisher"], "-p", words, "--cfg-scale", "1.0", "--steps", str(self.pinned["steps"]),
                 "--sampling-method", "euler", "-W", str(wide), "-H", str(high), "--batch-count", str(many), "--seed", str(seed), "--offload-to-cpu", *(part for one in like for part in ("--ref-image", str(one))),
-                "-o", str(Path(into) / "picture_%d.png"), "--output-begin-idx", str(first)]
+                "-o", str(Path(into) / "picture_%d.png"), "--output-begin-idx", str(first), *(["--circular"] if repeats else [])]
 
-    def paint(self, words, into, many=3, like=(), shape="square", seed=None, patience=900, timeout=900, folder="program", side=0):
-        """Paints the same words several times, each time another way. like: files of pictures that it goes by, up to 4, such as a thing of the game that shall look otherwise -> [files]. It waits for its
+    def paint(self, words, into, many=3, like=(), shape="square", seed=None, patience=900, timeout=900, folder="program", side=0, repeats=False):
+        """Paints the same words several times, each time another way. like: files of pictures that it goes by, up to 4, such as a thing of the game that shall look otherwise;
+        repeats: it goes on beside itself, as a floor has to -> [files]. It waits for its
         turn in the line for the graphics card, and never paints beside a game"""
         if not (self.program(folder) and self.which()):
             raise NotThere(f"The painter isn't here yet. It would be {self.told()}.")
@@ -118,7 +119,7 @@ class Painter(extras.Extra):
         seed = random.randrange(1 << 31) if seed is None else seed
         language_model_rests()
         try:
-            done = self.started(self.command(words, into, many, [*like][:4], shape, seed, folder, side, first), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience)
+            done = self.started(self.command(words, into, many, [*like][:4], shape, seed, folder, side, first, repeats), "a picture from words", timeout=timeout, folder=self.program(folder).parent, kind=turns.CARD, patience=patience)
         except subprocess.TimeoutExpired:
             raise Problem(f"After {timeout // 60} minutes no picture was there. The graphics card may be too busy or too small.") from None
         out = sorted({*into.glob("picture_*.png")} - before, key=lambda file: int(re.sub(r"\D", "", file.stem) or 0))

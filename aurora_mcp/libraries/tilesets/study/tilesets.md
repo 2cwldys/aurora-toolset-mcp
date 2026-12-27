@@ -78,11 +78,44 @@ The answer also names the tileset's **code** (here `ztf11`). `new_area` wants th
 
 An open-air tileset without roads or heights starts as solid wall, so paint the floor first. It needs Node.js and Blender, and you set the tile maker up once with `setup` in `nwntilemaker`.
 
+### 5. Your own picture under their feet
+
+A photo of cobbles, something painted, or one of the game's pictures can be the floor, the walls and the roads of it. Say which, and what for:
+
+> *Make a tileset of old lanes: grass, a road of cobbles.png, and a plaza of the game's tcn01_cobb02*
+
+```python
+make_tileset(design={"name": "Old Lanes", "description": "Lanes and a plaza", "interior": False, "floorSurface": "Grass",
+    "textures": {"floor": "game:ttr01_grass02", "wall": "game:tcn01_cobb02"},
+    "crossers": [{"name": "Road", "strref": 63641, "width": 4, "surface": "Stone", "texture": "cobbles.png"}],
+    "terrains": [{"name": "Plaza", "strref": 9312, "surface": "Stone", "texture": "game:tcn01_cobb02"}]})
+```
+
+<div align="center">
+<img src="../../../../docs/images/tiles_lanes.webp" alt="A crossing of cobbled roads on a meadow and a plaza of large slabs. Along the roads single stones stick out into the grass, and the grass creeps in between them" width="100%">
+</div>
+
+Two things happen by themselves:
+
+- **It goes on at its edges.** A picture is laid side by side with itself, every five meters. Where its left side doesn't go on at its right one, everybody sees a line. So the edges are joined along a way between the stones, as a
+  mason would lay them. Nothing is blurred, and a picture that fits already isn't touched. Light that falls on it from one side is taken out, for tiles get turned, and so are wide dark spots: seen from above, they would stand in
+  rows. Where a tile is turned, a stone may end at its border, as in the game's own sets.
+- **Nobody sees the same crack in rows.** What has large shapes that catch the eye, as lava has, is laid out anew over ten meters: four pieces of it, each turned or in a mirror. What has an order of its own, as a chess board, stays as it is.
+- **It ends as the game's own roads do.** The border wanders a little, single stones stick out, dark earth lies around them, and the grass creeps in. For a carpet, a deck or a hall of marble say *"with straight edges"*.
+
+<div align="center">
+<img src="../../../../docs/images/tiles_joined.webp" alt="Cobbles and a wall of sandstone, each three times three. On the left as the pictures came: dark lines and a plant again and again where they begin anew. On the right joined: the stones go on, and no line is to be seen" width="100%">
+</div>
+
+The answer shows each picture three times three. Look for one stone that catches your eye again and again: a picture without anything special in it is the best floor. One picture covers 5 x 5 m, so a stone in it as wide as a
+sixteenth of the picture is 30 cm in the game. Rows of bricks or planks belong on walls: on the ground, each tile would turn them another way, and the answer says so.
+
 ## When it goes wrong
 
 - **"There is no picture ttr01_grass01."** Picture names are not guessable: use the ones `describe_tileset` names.
 - **"Unrecognized keys" in a design.** The answer says which field of which part is wrong: a cylinder takes `radius`, a box `width` and `depth`.
 - **"No tileset is called red_desert."** Give `new_area` the code from the answer.
+- **A picture is changed that you want as it is.** Say so: `{"file": "cobbles.png", "as_it_is": true}`.
 - **"The tile maker isn't set up yet."** Run the setup of `nwntilemaker` once.
 - **The toolset keeps the old version.** It stays loaded: close the toolset and open the module again.
 - **Areas show other tiles.** Don't take a building away from a tileset of your own, or change their order, once areas use it.
