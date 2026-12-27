@@ -23,7 +23,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 | "the captain wants the goblin chief in the Old Crypt dead" | Fight. Is there no goblin chief yet? Then one is made, as an enemy, in the farthest corner |
 | "the priest asks the players to bring a letter to Rolf" | Carry it. They get the letter when they say yes |
 | "the captain asks the players to talk to the hermit" | Go and speak with somebody |
-| "Marta asks you to find her daughter in the crypt and bring her home" | The daughter comes along, and it is done when she stands near Marta |
+| "Marta asks you to find her daughter in the Old Crypt and bring her home" | The daughter comes along, and it is done when she stands near Marta |
 | "the guard asks the players to escort the merchant to Fort Elm" | Bring somebody there alive |
 | "the mayor wants the Sunken Ruins explored" | Go there |
 | "the story goes on in the module Storm Coast, after The Dragon" | Travel on to the next module, all together |
@@ -41,6 +41,8 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 
 </details>
 
+**Call a place by its whole name.** An area called *Old Crypt* is *"the Old Crypt"*, not just *"the crypt"*.
+
 A job that can be done again and again is no quest: that is a [writ](../../writs/study/writs.md).
 
 ## How it goes
@@ -57,12 +59,12 @@ A job that can be done again and again is no quest: that is a [writ](../../writs
 
 ## Step by step
 
-1. **First the places,** with a way between them: *"a village called Millbrook"*, *"a crypt with four rooms"*. The far end is only known when a way leads in.
+1. **First the places,** with a way between them: *"a village called Millbrook with two houses"*, then *"a crypt with four rooms"* behind the door of one of them. Where the lost thing is best hidden is only known when a way leads in.
 2. **Then whoever has a name:** *"Marta, a young woman in a blue dress, in Millbrook."* An old hermit, ten wolves or a goblin chief are made with the quest.
 3. **Say the quest.** Nothing is made yet, you read it first:
    ```
    Quest Marta's Ring (MARTAS_RING): Marta in Millbrook asks for it, for 200 gold and 300 XP for each player of the party.
-   It lies in Sarcophagus at 27, 9 in Old Crypt.
+   It lies in Sarcophagus at 53, 41 in Old Crypt.
    Journal: 10 "Marta in Millbrook has lost a ring and asks for it back. It must be in the Old Crypt."
             20 "Marta's ring is found. Marta in Millbrook is waiting for it." 30 "Marta has the ring back."
    They say: "I have lost my ring in the Old Crypt. I will give you 200 gold for it. Will you find it and bring it back to me?"
@@ -111,9 +113,11 @@ You can play it as often as you like. Who plays alone and begins a module once m
 |---|---|---|
 | "Nobody is called Berta" | A name alone says nothing about how she looks | *"Berta, a stout innkeeper in blue"* first, then the quest |
 | "It isn't clear who asks for it" | The sentence has nobody who wants something | Who, what, where: *"the hunter wants ten wolf pelts"* |
-| "No area is called Blue Tower" | A place in the sentence has to be the name of an area | Make the area, or leave the place out |
+| "No area is called 'Blue Tower'" | A place in the sentence has to be the whole name of an area | Make the area, call it by its whole name, or leave the place out |
+| "No module is called 'Dragon Keep'" | The module that came before has to lie in the game's folder `modules` | Put it there, or say the whole path |
+| "LIES NOWHERE" before you have said yes | The list looks at what is made, and nothing is yet | Say yes, then ask for the list |
 | "No way leads into Old Crypt yet" | The ring lies somewhere, but not for sure at the far end | Link the areas, then say the same quest again |
-| The list says "LIES NOWHERE" | Somebody took the chest away, with the ring in it | Say the quest again |
+| "LIES NOWHERE" after you have made it | Somebody took the chest away, with the ring in it | Say the quest again |
 | "is no enemy of players, so they have to strike first" | A friendly person shall die | Make an enemy of them, or leave it as a hard choice |
 | Marta says nothing at a click | She is hostile, or somebody fights beside her | See *"faction"* in her properties |
 
@@ -129,6 +133,7 @@ You can play it as often as you like. Who plays alone and begins a module once m
 - **One call with the user's own words,** after the areas and whoever has a name:
 
 ```python
+new_area(name="Old Crypt", tileset="tdc01", width=6, height=5, rooms="a crypt with four rooms", inside_of="Millbrook > NormalDoor at 27.7, 46")  # behind a door of the village
 make_person(who="Marta: a young woman in a blue dress", area="Millbrook")
 make_quest(what="Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp")
 ```
