@@ -175,6 +175,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"What have I changed so far?" says nothing, while the page shows a change** (`first_in_any_case` in `aurora_mcp.py`): a tool that makes something was asked only for what lies in the hak already.
   With `looks` it can say that this one call only asks, and then finds what is just shown; `None` leaves all its other calls as they were. Test:
   `test_a_tool_that_makes_something_can_answer_questions_too`.
+- **Permission denied for a picture that was made this very moment** (`stage.py`): two threads draw at once, and while one puts a file in its place, or a virus scanner looks at it, Windows refuses it
+  to the other. Writing had patience for that, and reading none, so the picture of the area stayed as it was. Test:
+  `test_preview.Pages.test_a_file_that_windows_refuses_for_a_moment_is_read_a_moment_later`
 - **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
   have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
   the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
@@ -708,6 +711,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
+  thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
+- **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
+  for whom. Test: test_every_time_is_not_every_text
+- **"Show 'Run!' to everybody when the ogre is dead" was read by one player only** (`libraries/messages/notices.py`): "to everybody" was left out without a word, because it stood among the words that
+  mean nothing. Before a word goes into such a list, look whether it can be an order. The same with "in the middle", which became a place in the area. Test: test_everybody_reads_it,
+  test_in_the_middle_is_the_middle_of_the_screen
 - **"Pim is a frightened boy who hides in the cellar" made a boy without a name** (`libraries/wishes/cast.py`), and "her son Pim" from the sentence before stood in the tavern as a second one. A name
   before "is a" now belongs to whoever is told of, and "her son Pim" is nobody new if such a sentence follows. "This is a guard" and "He is a smith" have no name in them. Test:
   test_who_is_named_in_a_sentence_keeps_the_name
@@ -1457,6 +1467,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   (`guessed`). Whoever hides something by the way to it says so, and once the areas are linked the same quest hides it anew. Test: `test_something_is_found`.
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
+- **A table with two stools stood in three corners, and none was where it was wanted** (`libraries/rooms/interiors.py`): a spot given to `furnish` only told in which room, and each piece took the
+  place that suits its kind. For a whole room that is right. Whoever names one table and a spot means the spot: the pieces go around it now, and if it is taken the answer says how far away they stand.
+  Test: `test_furnishing.Furnishing.test_what_is_asked_for_at_a_spot_stands_there`
 - **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
   by the same way. Test: `test_pieces.Pieces.test_the_creatures_of_an_encounter_come_along`
 - **One large library decided which words are rare** (`catalog.py`): a word counts the more, the fewer passages have it. Ten thousand entries of one library made common words of what is rare in the
@@ -1727,6 +1740,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What was said in words after a yes was made without being shown** (`aurora_mcp.py`): for an agent one yes counts for the whole wish, and its next calls join what is still shown. In the window each
+  sentence is a wish of its own: a table brought somebody along whom they had looked at and not wanted. Only a change to the one that they see joins it. Test:
+  `test_panels.Hand.test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own`
+- **After a thing that needed a hak, Undo had forgotten everything** (`aurora_mcp.py`, `byfiles.py`): the module is closed and opened again for a new hak, and the one that was open anew began with an
+  empty row of steps and without a name for this one. The other window heard no word about it either, and asked who had changed the file. The row goes on now, and what is written meanwhile leaves its
+  word. A module on paper has a short way to close and open, so a test of this puts the real one back. Test:
+  `test_nextdoor.Window.test_a_thing_that_needs_a_hak_is_one_step_and_nobody_asks_who_wrote_the_module`
 - **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
   button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
   second chest stood 1.2 m beside the click

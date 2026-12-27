@@ -126,7 +126,7 @@ class Page(unittest.TestCase):
         with self.running():
             got = self.call("set_properties", given={"what": "hall > placeable/0"}, hand="Chest, Name: Old")
             self.assertEqual((got["tool"], got["given"], got["meta"], got["wrong"]), ("set_properties", {"what": "hall > placeable/0"}, {"hand": "Chest, Name: Old"}, False))
-            self.assertEqual(got["env"], {"AURORA_EDITOR": "files", "AURORA_PREVIEW": "off", "AURORA_HAND": "1"})
+            self.assertEqual(got["env"], {"AURORA_EDITOR": "files", "AURORA_PREVIEW": "address", "AURORA_HAND": "1"})
             self.assertTrue(self.call("wrong")["wrong"])
             self.assertEqual(json.loads(self.ask(f"/{self.word}/read/settings/thing%3Ahall%2Fplaceable%2F0")[1]), {"read": "aurora://settings/thing%3Ahall%2Fplaceable%2F0"})
 

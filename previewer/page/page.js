@@ -44,8 +44,12 @@ const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', b
 
 let quiet;
 /** act: [the words of a button, what it does] */
+/** In the window of our own toolset somebody can make things without any agent. Then nothing is told of one */
+const alone = new URLSearchParams(location.search).has('alone');
+const spoken = (words) => (alone ? words.replace(/\s*(?:Your agent|If (?:your agent|it) has stopped)[^.]*\./g, '').trim() || 'It goes on.' : words);
+if (alone) $('words').placeholder = spoken($('words').placeholder);
 function notice(words, long = 3200, act = null) {
-  put($('notice'), words);
+  put($('notice'), spoken(words));
   if (act) {
     const button = element('button', act[0], { type: 'button' });
     button.addEventListener('click', () => { $('notice').classList.remove('on'); act[1](); });
@@ -109,7 +113,7 @@ async function show(id, again = false, live = false, key = '') {
   if (!again) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
-    if (scene.shows && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
+    if (scene.shows?.length && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
   }
   document.documentElement.dataset.ready = id;
 }
@@ -288,7 +292,7 @@ function tagged() {
     row.addEventListener('click', () => flags.look(flag));
     return row;
   }));
-  if (flags.all.length) $('words').placeholder = `Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.`;
+  if (flags.all.length) $('words').placeholder = spoken(`Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.`);
   else asksfor(askedAbout);
   $('about').hidden = [...$('about').children].every((part) => part.hidden || part.id === 'fold');
 }

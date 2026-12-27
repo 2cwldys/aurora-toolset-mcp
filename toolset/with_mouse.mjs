@@ -8,7 +8,7 @@ drive(async ({ call, run, shot }) => {
   const until = async (what, seconds = 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
     await shot('with_mouse_stuck');
-    throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.innerText || one.title).join(' / ')")}`);
+    throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('hint'), $('undo')].map((one) => one.textContent || one.title).join(' / ')")}`);
   };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
   const press = async (key, more = {}) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, ...more }); };
@@ -102,5 +102,20 @@ drive(async ({ call, run, shot }) => {
   await until("$('undo').disabled && $('redo').title");
   await calm();
   out.undone = await state();
+
+  await run("document.querySelector('#tree .add').click()"); // a new area, with one of the two tilesets that this pretend game has
+  await until("$('ask').open");
+  out.asked = await run("return [[...$('ask').querySelectorAll('label > span')].map((one) => one.innerText), [...$('ask').querySelectorAll('optgroup')].map((one) => one.children.length > 0)]");
+  await run(`const { name, tileset, width, height } = $('ask').querySelector('form').elements;
+    Object.assign(name, { value: 'Green' }); Object.assign(tileset, { value: 'tkeep' }); Object.assign(width, { value: 4 }); Object.assign(height, { value: 3 });`);
+  await shot('with_mouse_4');
+  await run("$('ask').querySelector('.first').click()");
+  await until("document.documentElement.dataset.shown === 'area:green'");
+  await calm();
+  out.area = { ...await state(), said: await run("return $('said').innerText") };
+  await press('z', { modifiers: 2, windowsVirtualKeyCode: 90 });
+  await until("$('undo').disabled && !document.querySelector('#tree [data-key=\"area:green\"]')");
+  await calm();
+  out.unmade = await state();
   return out;
 });

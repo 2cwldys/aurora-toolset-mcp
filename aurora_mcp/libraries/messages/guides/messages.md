@@ -7,7 +7,7 @@ screen_text(area="Old Crypt", what="when somebody enters: 'You feel a cold breat
 The answer says what comes when, and names what it did not understand. New ones are shown first: the preview page plays each with a click, in its place, its color and for its time. One yes for all.
 
 - **The area first.** The chest, the bridge or the ogre has to be there, or part of the same preview.
-- **Or all in one sentence.** `new_area(name="Old Crypt", rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")` makes both.
+- **Or all in one sentence.** `new_area(name="Old Crypt", rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")` makes both. "It" is the one thing there that can be opened, used or destroyed; with several the answer asks which.
 - **Nobody said what it says?** Write it yourself, short, in the mood of the place, and put it into quotes. Without a text nothing is made.
 - **No text for what people say:** talks are `write_conversation`, what somebody calls out is `make_person` and the guide life. A sign or a book has a description.
 
@@ -18,11 +18,11 @@ The answer says what comes when, and names what it did not understand. New ones 
 - **How long:** "for 5 seconds". Nothing said: as long as it takes to read it. Over a head the game itself says how long.
 - **Color:** "in gold", "in dark red", "#12ab9f", "in gold fading to red". On the screen a text has one color. Over a head and in the chat each word can have its own: `'<ice>Cold...</ice> and empty.'`, see guide('colors').
 - **How often:** a place says it once to each player, a thing each time. "once", "every time", "once for ever" (also after the game was loaded again).
-- **For whom:** whoever did it. "for the whole party", "for everybody in the area", "for all players". "Only at night", "only by day".
+- **For whom:** whoever did it. "for the whole party", "to everybody" (all who are in the area), "for all players" (on the whole server). "Only at night", "only by day".
 - **Lines:** `\n` begins a new one. Six lines of 60 letters fit at one place; what is longer comes in a window.
 
 ## Change it
-"make it gold", "the text at the chest stays for 10 seconds", "change 'Empty...' to 'Only dust.'", "also show it in the chat", "remove the text at the bridge", "remove all texts". Without a name the one is meant that was made last. "which texts are there?" lists them and changes nothing.
+"make it gold", "the text at the chest stays for 10 seconds", "change 'Empty...' to 'Only dust.'", "also show it in the chat", "remove the text at the bridge", "remove all texts". Without a name the one is meant that was made last, with "all texts" every one of the area. "which texts are there?" lists them and changes nothing.
 Two texts at one place of the screen come one after the other. "at once" lets the new one take the place of the old one.
 
 ## What it makes

@@ -23,6 +23,11 @@
 
 Put into quotes what players shall read. Everything else is about when, where and how, in your own words. What isn't understood is named in the answer.
 
+**Good to know:**
+- *"to everybody"* means all who are in the area, *"for the whole party"* only those, and *"for all players"* the whole server. Nothing said: whoever did it.
+- *"in the middle"* is the middle of the screen. *"In the middle of the hall"* is a spot to walk to.
+- *"make it gold"* changes the text that was made last, *"make all texts gold"* every one of the area. The answer names the color.
+
 ## The four ways, and when to take which
 
 - **On the screen:** for the mood of a place, a hint, a title. It lies over everything, so keep it short. Six lines fit, and what is longer comes in a window by itself.
@@ -43,7 +48,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 
 ## When it goes wrong
 
-- **It never comes.** It may have come already: a place says its text once to each player. *"Show it every time"* changes that. Did somebody put another script into the same event? *"Which texts are there?"* says so.
+- **It never comes.** It may have come already: a place says its text once to each player. *"Show it every time"* changes that for the one that was made last. Did somebody put another script into the same event? *"Which texts are there?"* says so.
 - **It comes a few seconds late.** Two texts for the same moment and the same place come one after the other. Give one of them another place, or say *"at once"*.
 - **"What shall it say?"** The words for the players were not in quotes.
 - **"Nothing is called the lamp."** The thing has to be there first. The answer lists what is.
@@ -53,7 +58,7 @@ Put into quotes what players shall read. Everything else is about when, where an
 ## For agents
 
 - One call for each text: `screen_text(area, what)`, with the user's words as they are. Write the text yourself if they only said what it is about.
-- In one sentence with the area it works, too: `new_area(..., rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")`.
+- In one sentence with the area it works, too: `new_area(..., rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")`. *"It"* is the one thing there that can be opened; with several the answer asks which.
 - What people *say* is no text for the screen: "a guard who shouts 'Halt!'" is `make_person`, a talk is `write_conversation`.
 - The scripts and variables are in [the guide](../guides/messages.md). In the toolset everybody can change the variables by hand, and `screen_text` reads them again.
 - Tell the user honestly: it was compiled and played through in a simulation, and seen on the preview page. In the running game they see it first.

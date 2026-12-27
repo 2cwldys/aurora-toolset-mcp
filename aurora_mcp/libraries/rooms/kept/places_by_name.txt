@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 115, 2026-12-25, a9afc21e: the first one
 accepted: after update 230, 2026-12-25, de0c3de6: how large a thing is stands in words now, nothing else is different
 accepted: after update 301, 2026-12-26, 8a2f67b3: which door it is says its blueprint already, only in the older field, so it isn't told a second time
+accepted: after update 359, 2026-12-27, a0f281f8: the bar and the counter of a room have the name that people call them by
 ---
 said 1
   - Made and saved: bakery (Bakery), City Interior, 4 x 4 tiles
@@ -115,7 +116,7 @@ module
     placeable x0_hangshield: at 20.3 38.6, 0°
     placeable x0_ruglarge: at 12.6 29.5, 270°
     placeable x0_scales: at 24.0 30.1, 0.5 up, 219°, 0.60 times as large
-    placeable x3_plc_table001: at 24.0 29.5, 270°
+    placeable x3_plc_table001: at 24.0 29.5, 270°, LocName "Counter"
       VarTable: AU_GOES_FOR counter
     placeable x3_plc_torch003: at 1.6 26.1, 90°
     placeable x3_plc_torch003: at 12.1 36.1, 270°

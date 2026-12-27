@@ -131,8 +131,13 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🚪&nbsp;**Ways&nbsp;between&nbsp;them** | Doors and transitions, [linked in both directions](#it-links-areas) |
 | 🧱&nbsp;**Tilesets** | Knows every tileset you have, [changes them, and makes new ones](#-tilesets) |
 | 🔊&nbsp;**Sounds** | [From the game, made here, or free ones from the internet](#-sounds) |
-| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight |
+| 🎻&nbsp;**Music** | [A new tune for each place](docs/USING.md#music-of-your-own), composed from your words, by day, by night and in a fight; with recorded instruments after your yes |
 | 🌌&nbsp;**Skies** | [Painted from your words](docs/USING.md#skies-of-your-own): two moons, northern lights, a storm over the sea |
+| 🛡️&nbsp;**Clothes&nbsp;and&nbsp;gear** | [Dress somebody in one sentence](aurora_mcp/libraries/equipment/study/dressing.md), from the helmet to the boots, and [change colors later](aurora_mcp/libraries/equipment/study/dyes.md) |
+| 🌈&nbsp;**Text&nbsp;in&nbsp;color** | [Gestures, warnings and names in color](aurora_mcp/study/colors.md), written in words, in every text that players read |
+| 💬&nbsp;**Texts&nbsp;on&nbsp;the&nbsp;screen** | [A line that appears and goes](aurora_mcp/libraries/messages/study/screen_texts.md): on entering, over a head, on black |
+| ✋&nbsp;**By&nbsp;hand,&nbsp;too** | [`toolset.cmd`](#or-change-it-with-your-own-hands): look, place, move and change it yourself, with your agent beside you or without one |
+| 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
 | 🧭&nbsp;**Patrols&nbsp;and&nbsp;maps** | [See who walks where](aurora_mcp/libraries/waypoints/study/patrols.md), learn why a guard stands still, and write notes on the map that players open |
@@ -149,6 +154,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🔨&nbsp;**New&nbsp;models** | [Placeables, items, armor and monsters](#-new-models) from Blender, with icons and portraits |
 | 📦&nbsp;**Files** | Exports to the folder you name, and tells you the full path |
 | 🎁&nbsp;**Ready&nbsp;for&nbsp;others** | Packs [one folder and one .zip](#-give-it-to-others), and checks that nothing is missing |
+| 🎲&nbsp;**In&nbsp;the&nbsp;game** | Nobody has played any of it yet: [what is checked, and how](docs/STATUS.md) |
 
 </details>
 
@@ -377,7 +383,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
 It has undo, a check, and hands your module over when you are done.<br>
 It needs the game and nothing else: no Aurora toolset, and no agent.<br>
-It is the first part. Placing with the mouse and painting the ground come next. [What it can do today](aurora_mcp/study/toolset.md)
+It is the first part: you place and move things with the mouse, and painting the ground comes next. [What it can do today](aurora_mcp/study/toolset.md)
 
 <p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 

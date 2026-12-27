@@ -5,6 +5,7 @@ also: shown first, and made after a yes
 user: a hall with a chest. When somebody comes in, 'You feel a cold breath.' appears on the screen in pale blue for five seconds
 shows: life jobs.FINISHES, messages screen_text, rooms shelf.PLANNERS
 accepted: after update 359, 2026-12-27, 698a2c3f: the first one
+accepted: after update 359, 2026-12-27, 80393016: the answer names the color, and where it goes to
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 12 x 12 tiles
@@ -19,7 +20,7 @@ said 1
   - Players begin in Hall at 65.0, 5.0, looking north
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (65.0, 1.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
   - Library messages took "When somebody comes in, 'You feel a cold breath.' appears on the screen in pale blue for five seconds", with screen_text:
-  - "You feel a cold breath.": when somebody enters, after 2 seconds, on the screen, at the top, for 5 seconds, once for each player, not in the chat.
+  - "You feel a cold breath.": when somebody enters, after 2 seconds, on the screen, at the top, in light blue, for 5 seconds, once for each player, not in the chat.
 module
   au_barred.nss: as in libraries/life/scripts
   au_show.nss: as in libraries/messages/scripts

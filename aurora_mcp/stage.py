@@ -59,6 +59,22 @@ def keep(path, data, same=True, tries=20):
         time.sleep(0.01)
 
 
+def patient(read, tries=100):
+    """What read() gives. While somebody puts a file in its place, or a virus scanner looks at it, Windows refuses it for a moment. tries: as with keep"""
+    for left in range(tries, -1, -1):
+        try:
+            return read()
+        except PermissionError:
+            if not left:
+                raise
+        time.sleep(0.01)
+
+
+def kept(path):
+    """The text of such a file, or "" if there is none"""
+    return patient(lambda: path.read_text("utf-8")) if path.exists() else ""
+
+
 def saved(picture, path, kind, **more):
     """The same for a picture"""
     out = io.BytesIO()
@@ -69,7 +85,7 @@ def saved(picture, path, kind, **more):
 def named_in(path):
     """The pictures that a .glb of this page needs, or None if the file was cut off. Those of flames and of what mirrors stand in extras, by their name alone:
     without them tidying took them away after an hour, and every light and mirror stayed dark"""
-    with Path(path).open("rb") as file:
+    with patient(lambda: Path(path).open("rb")) as file:
         head = struct.unpack("<5I", file.read(20).ljust(20, b"\0"))
         words = file.read(head[3])  # what a .glb says about itself comes first
         whole = file.seek(0, 2) == head[2]
@@ -121,7 +137,7 @@ class Pictures:
         around = re.search(r"(?m)^\s*(?:envmaptexture|bumpyshinytexture)\s+(\S+)", notes)
         code = hashlib.sha1(b"|".join((VERSION, data, notes.encode("latin1"), repr((ending, hint, bool(mirrors), sorted((dyes or {}).items()))).encode()))).hexdigest()[:20]
         about = self.folder / f"{code}.json"
-        said = json.loads(about.read_text("utf-8")) if about.exists() else {}
+        said = json.loads(kept(about) or "{}")
         if not said or not all((self.folder / said[key]).exists() for key in ("file", "mirror") if key in said):
             said = self._written(code, name, ending, data, hint, bool(around or mirrors), dyes, "blending additive" in " ".join(notes.split()))
             keep(about, json.dumps(said))
