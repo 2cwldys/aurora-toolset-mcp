@@ -2304,6 +2304,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A thing in the hand hung in the wrong place after "Go there"** (`toolset/page/hands.js`, `middle.js`): the camera flew, the mouse lay still, and nobody asked again what is below it. When a flight
+  ends, what is in the hand goes to where the mouse is now (`watch`), and a sign below the mouse no longer counts as leaving the picture. `data-flies` on the page says that the camera is on its way: a
+  test waits for its end before it clicks on the ground. Test: test_kinds_are_hidden_and_the_mouse_goes_by_steps
 - **"127.0.0.1 refused to connect", and the toolset was gone before anybody saw it.** Its window ends the program half a minute after its last page is closed. That clock also ran before the first page
   had come, and on a busy computer a browser takes longer than that to start. The first page has three minutes now: `FIRST` in `toolset/main.mjs`.
 - **"There are no backups of … yet", though the module had been changed.** The first copy of a module wasn't kept as a state of its own, so nobody could go back to how all began, only to what came

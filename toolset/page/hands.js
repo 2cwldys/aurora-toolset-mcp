@@ -30,7 +30,8 @@ export class Hands {
     this.many = new Many(this);
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
-    stage.addEventListener('pointermove', (event) => this.over(event), true);
+    stage.addEventListener('pointermove', (event) => { this.last = event; this.over(event); }, true);
+    this.watch();
     stage.addEventListener('pointerup', (event) => this.up(event), true);
     stage.addEventListener('click', (event) => { if (this.ruler.on && event.target.closest('#signs')) event.stopPropagation(); }, true); // it is a corner of the way, and nobody wants to choose what stands there
     stage.addEventListener('contextmenu', (event) => {
@@ -38,6 +39,20 @@ export class Hands {
       event.preventDefault();
       if (this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) this.free(); // else they have turned the picture with it
     });
+  }
+
+  /** The camera flew somewhere, and the mouse lay still: then something else is below it than before, and what is in the hand goes there */
+  watch() {
+    const { world, news } = this.middle, before = world.onframe;
+    let flew = false;
+    world.onframe = (...all) => {
+      before?.(...all);
+      const flies = Boolean(news.flight);
+      if (flew === flies) return;
+      flew = flies;
+      document.documentElement.toggleAttribute('data-flies', flies);
+      if (!flies && this.held && this.last?.target.closest('#view, #signs')) this.over(this.last);
+    };
   }
 
   // ---- where the mouse is ----------------------------------------------------------------
