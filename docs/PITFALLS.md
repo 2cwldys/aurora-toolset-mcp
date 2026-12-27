@@ -1380,6 +1380,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A chest was renamed, and for a moment the tree still calls it as before; a second Ctrl+Z right after the first does nothing** (`desk.js`): "at work" ended as soon as the change was written, while
+  the tree, the picture and the settings were still being drawn anew. So neither a person nor a test knew when to go on. It stands above now until all three show what is new, and the test waits for
+  that after it has seen the button. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over
 - **What somebody wrote into "Portrait" landed in "No Interrupt"** (`slips.py`): the server remembers calls that were refused and what worked right after, and after three times it takes the second
   name for the first by itself. An agent corrects itself that way. A person who is refused goes on to the next field, and that was taken for what they had meant. What comes from the window is no
   longer learned from, and nothing in it is put right. Test: `test_panels.Hand.test_what_they_change_next_is_not_taken_for_what_they_had_meant`

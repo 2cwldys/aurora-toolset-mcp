@@ -5923,7 +5923,7 @@ def world(says: str = "", region: str = "") -> str:
 @tool
 def prefer(what: str, choice: str) -> str:
     """Remember for all later talks what the user likes, when they say so. preview: "browser" (the page opens by itself), "address" (you only tell where it is),
-    "off" (only small pictures in the chat). yes: "button" (only clicks count). editor: "files" (builds without any toolset), "aurora" (in the toolset, the usual one)."""
+    "off" (only small pictures in the chat). yes: "button" (only clicks count). editor: "files" (builds without any toolset), "aurora" (in the toolset, as usual)."""
     said = f"Remembered in {settings.FILE.name}. {settings.put(what, choice)}"
     if session and what.strip().lower() == "editor" and session.editor.name != settings.of("editor"):
         said += (f". It counts from the next module on: {session.module.name} stays open in {session.editor.title}. "

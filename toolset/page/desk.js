@@ -56,8 +56,9 @@ async function known() {
   state(module);
 }
 
-/** After a change: the tree, the picture and the settings show what is in the module now */
-async function renew() {
+/** After a change: the tree, the picture and the settings show what is in the module now. Until all three do, it stands above that something is at work */
+const renew = () => during('Showing what is new', renewed());
+async function renewed() {
   forget();
   check.changed();
   await known();
