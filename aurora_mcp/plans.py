@@ -1,4 +1,5 @@
 """Areas and people as they would be: the same jobs as in the toolset, with the same rules, but on files that only exist in here. Nothing is opened, clicked or saved."""
+import difflib
 import collections
 import io
 import math
@@ -380,30 +381,41 @@ class Plan(Jobs):
         return entry
 
     def outlined(self, area, thing, linked=False):
-        """See Jobs.outlined. One whose name the palette doesn't have is a plain one that is called so. linked: it gets its goal right after this"""
-        what, rows, size = " ".join(str(thing["what"]).split()), self.blueprints("trigger"), [side * TILE for side in self.land(area).size]
-        code = outlines.NAMES.get(meant.words(what), what.lower())
+        """See Jobs.outlined. A trigger whose name the palette doesn't have is a plain one that is called so, for an encounter one has to know who comes. linked: it gets its goal right after this"""
+        kind = "encounter" if thing.get("kind") == "encounter" else "trigger"
+        what, rows, size = " ".join(str(thing["what"]).split()), self.blueprints(kind), [side * TILE for side in self.land(area).size]
+        code = outlines.NAMES.get(meant.words(what), what.lower()) if kind == "trigger" else what.lower()
         row = next((row for fits in (lambda row: row["resref"].lower() == code, lambda row: meant.words(row["path"][-1]) == meant.words(what)) for row in rows if fits(row)), None)
+        if not row and kind == "encounter":
+            near = difflib.get_close_matches(what.lower(), [one["path"][-1].lower() for one in rows], 5, 0.5)
+            raise ValueError(f"The palette has no encounter {what!r}. " + (f"There are: {', '.join(near)}" if near else 'find_blueprints("encounter") lists them'))
         code = row["resref"].lower() if row else outlines.PLAIN
         if thing.get("next_to"):  # around it, and not beside it: whoever comes to the well sets it off
             name, *spot, _ = whereto.handle(thing["next_to"])
             thing = {**thing, **dict(zip("xy", middle_of(self.meant(area, thing["next_to"], *(side / 2 for side in size))) if name else spot))}
-        turn = self.bearing(area, "trigger", thing["facing"], (float(thing["x"]), float(thing["y"]))) if thing.get("facing") is not None and not thing.get("corners") else 0
+        turn = self.bearing(area, kind, thing["facing"], (float(thing["x"]), float(thing["y"]))) if thing.get("facing") is not None and not thing.get("corners") else 0
         points = outlines.corners(thing, *size, turn)
-        fields = load_gff(self.drv.check.kept.get(f"{code}.utt") or found_file(f"{code}.utt", self.haks())[0])[0]
+        rows_of, ending = outlines.KINDS[kind]
+        fields = load_gff(self.drv.check.kept.get(f"{code}.{ending}") or found_file(f"{code}.{ending}", self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(code)
-        root, kind = load_gff(self.drv.check.kept[f"{area}.git"])
-        tag = str(thing.get("tag") or self.free_tag("T_", area if row else what))
-        text = f"trigger {tag} around ({', '.join(f'{at:g}' for at in outlines.middle(points))}) m, {' x '.join(f'{max(side) - min(side):g}' for side in zip(*points))} m from west to east and from south to north"
-        here = lambda one: one["kind"] == "trigger" and one["tag"] == tag and math.dist((one["x"], one["y"]), points[0]) < 0.1
+        root, file = load_gff(self.drv.check.kept[f"{area}.git"])
+        tag = str(thing.get("tag") or (self.free_tag("T_", area if row else what) if kind == "trigger" else self.free_tag("E_", row["path"][-1])))
+        text = f"{kind} {tag} around ({', '.join(f'{at:g}' for at in outlines.middle(points))}) m, {' x '.join(f'{max(side) - min(side):g}' for side in zip(*points))} m from west to east and from south to north"
+        here = lambda one: one["kind"] == kind and one["tag"] == tag and math.dist((one["x"], one["y"]), points[0]) < 0.1
         if any(here(one) for one in self.standing_there(area)):
             return f"{text}, which was there already", lambda *_: "OK"
-        fieldbook.set_in("trigger", fields, {**({} if row else {"Name": what}), "Tag": tag, **(thing.get("set") or {})}, fieldbook.On(self.files(), self.haks()))
-        root["TriggerList"] = gff.List([*root.get("TriggerList", ()), self.as_placed("TriggerList", outlines.written(fields, points, lambda x, y: self.on_ground(area, x, y)))])
-        self.kept(f"{area}.git", root, kind)
+        fieldbook.set_in(kind, fields, {**({} if row else {"Name": what}), "Tag": tag, **(thing.get("set") or {})}, fieldbook.On(self.files(), self.haks()))
         ground = self.ground(area)
-        if not any(gameplay.inside(*spot, root["TriggerList"][-1]) and ground.stands(*spot) is not False for spot in outlines.within(points)):
-            self.notes.append(f"LOOK: nobody can stand inside of {tag}, so nobody will set it off. Lay it where people walk")
+        free = lambda *spot: ground.stands(*spot) is not False
+        spots = outlines.appear(thing.get("spawns"), points, free, *size) if kind == "encounter" else None
+        root[rows_of] = gff.List([*root.get(rows_of, ()), self.as_placed(rows_of, outlines.written(fields, points, lambda x, y: self.on_ground(area, x, y), spots))])
+        self.kept(f"{area}.git", root, file)
+        self.notes += outlines.doubts(tag, points, spots, free)
+        if spots:
+            text += f", they appear at {' or '.join(f'{x:g}, {y:g}' for x, y, _ in spots)}"
+            if not fields.get("CreatureList"):
+                self.notes.append(f"LOOK: nobody comes in {tag} yet. set_properties({f'{self.shown(area)} > {tag}'!r}, {{\"Creatures\": \"Goblin, Goblin\"}}) says who")
+            return text, lambda there=None: any(map(here, there or self.standing_there(area))) and "OK"
         if not int(fields.get("Type", 0)) and not str(fields.get("ScriptOnEnter", "")):
             self.notes.append(f"{tag} does nothing yet. set_properties({f'{self.shown(area)} > {tag}'!r}, {{\"OnEnter\": \"a_script\"}}) runs a script when somebody walks in, and link_areas makes it a way to another area.")
         if int(fields.get("Type", 0)) == 1 and not linked and not str(fields.get("LinkedTo", "")):
@@ -412,7 +424,7 @@ class Plan(Jobs):
 
     def free_tag(self, first, said):
         """A tag that nothing in the module has, for a link finds its goal by it: these letters, such as T_, and what is said. There has to be room for WP_ before it"""
-        taken = {str(one.get("Tag", "")).lower().removeprefix(first.lower()) for area in self.drv.areas() for rows in ("Door List", "WaypointList", "TriggerList") for one in self.drv.check.fields(f"{area}.git").get(rows, ())}
+        taken = {str(one.get("Tag", "")).lower().removeprefix(first.lower()) for area in self.drv.areas() for rows in ("Door List", "WaypointList", "TriggerList", "Encounter List") for one in self.drv.check.fields(f"{area}.git").get(rows, ())}
         return first + meant.file_name(said, taken, 26).upper()
 
     def place(self, area, things):

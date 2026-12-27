@@ -31,10 +31,12 @@ faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt"
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
 import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
+from nwn import gff
 data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
-with paper.opened(test_smallgame.world(), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))]))
+with paper.opened(test_smallgame.world().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():
@@ -156,7 +158,7 @@ class ByHand(unittest.TestCase):
         begins, number = saw["begins"]["chests"], lambda name: [float(one) for one in saw[name]]
         with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
             self.assertEqual(saw["errors"], [])
-            self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
+            self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds", "Triggers", "Encounters"])
             self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it.")
             self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
             self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
@@ -229,6 +231,40 @@ class ByHand(unittest.TestCase):
             self.assertEqual([saw[one]["told"] for one in ("pool", "way", "stairs", "gone", "rubbed")], [""] * 5)
         with self.subTest("five steps back, and the module is as it was"):
             self.assertEqual((saw["undone"]["undo"], saw["undone"]["map"]), ("", saw["map"]))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_triggers_and_encounters_are_drawn_corner_by_corner(self):
+        saw, folder = self.seen("with_corners.mjs")
+        mine = lambda name, kind: [one for one in saw[name]["lies"] if one["kind"] == kind][len([one for one in saw["first"]["lies"] if one["kind"] == kind]):]
+        near = lambda some, those: self.assertTrue(len(some) == len(those) and all(min(abs(a - x) + abs(b - y) for a, b, *_ in some) < 0.2 for x, y in those), (some, those))
+        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
+            self.assertEqual(saw["errors"], [])
+            self.assertIn("Click each corner of New Generic", saw["hint"])
+            self.assertRegex(saw["back"], "^Corner 4: ")
+            self.assertEqual(saw["close"], "Click: the outline is done")
+            self.assertEqual(saw["trigger"]["undo"], "Undo: New Generic drawn (Ctrl+Z)")
+            near(mine("trigger", "trigger")[0]["round"], saw["corners"])
+        with self.subTest("what can't be is said while one draws, and nothing is made"):
+            self.assertIn("The edges cross each other so", saw["crosses"])
+            self.assertEqual((saw["wrong"]["told"], saw["wrong"]["undo"]), ("Its edges cross each other", saw["trigger"]["undo"]))
+            self.assertEqual(saw["empty"]["held"], "put:encounter/nw_wolves")  # Esc takes half an outline away first
+        with self.subTest("an encounter asks where its creatures appear"):
+            self.assertRegex(saw["asks"], "^Now click where its creatures shall appear")
+            made, = mine("encounter", "encounter")
+            self.assertEqual((len(made["round"]), saw["encounter"]["undo"], saw["free"]["held"]), (3, "Undo: Wolves drawn (Ctrl+Z)", ""))
+            near(made["spots"], [saw["come"]])
+        with self.subTest("it gets other spots, or another outline, and the rest stays"):
+            spots, shape = mine("spots", "encounter")[0], mine("shape", "encounter")[0]
+            self.assertEqual(spots["round"], made["round"])
+            near(spots["spots"], [saw["other"]])
+            self.assertEqual(shape["spots"], spots["spots"])
+            self.assertNotEqual(shape["round"], made["round"])
+            self.assertEqual((len(shape["round"]), saw["shape"]["held"]), (3, ""))
+        with self.subTest("a trigger is copied with its outline"):
+            self.assertEqual([len(one["round"]) for one in mine("copied", "trigger")], [4, 4])
+        with self.subTest("five steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["undo"], saw["undone"]["lies"]), ("", saw["first"]["lies"]))
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 

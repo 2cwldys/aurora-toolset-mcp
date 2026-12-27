@@ -168,6 +168,8 @@ class Sorting:
         """-> (kind, the name to place it by), or ("somebody", "") for whom the palette doesn't have"""
         if kind == "trigger" or not kind and words(what) in outlines.NAMES:  # it may be called whatever one likes, see Plan.outlined
             return "trigger", what
+        if kind == "encounter":  # and this one is of the palette, or there is none
+            return kind, what
         if kind in (None, "", "building"):
             if self.is_building(what, kind == "building"):
                 return "building", what
@@ -239,7 +241,7 @@ class Sorting:
                 lost.append((asked, "It is made, but the palette doesn't list it yet. open_module reads the palettes anew, then place it by this name"))
             elif kind == "somebody":
                 somebody.append(asked)
-            elif kind != "building" and not asked.get("next_to") and not (kind == "trigger" and asked.get("corners")) and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
+            elif kind != "building" and not asked.get("next_to") and not (kind in outlines.KINDS and asked.get("corners")) and (asked.get("x") is None or asked.get("y") is None):  # a building finds its place, see Jobs.site
                 lost.append((asked, "It needs a place: x and y in meters, or next_to" + (
                     f". furnish({self.job.shown(self.area)!r}, {what!r}) finds one by itself" if self.land.set.interior and kind == "placeable" else "")))
             else:

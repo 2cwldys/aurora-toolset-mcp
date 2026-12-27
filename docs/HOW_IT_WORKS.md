@@ -35,7 +35,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `talkbook.py` | A conversation as a tree of lines, changed one line at a time: added, moved, copied, led on to another one, taken away |
 | `journal.py` | What a conversation says shall stand in the journal gets its quest and its number there |
 | `hanging.py` | What hangs on something in an area: the scripts at its events, its variables, and whether it can be used |
-| `outlines.py` | Triggers: an outline on the ground, written into the file of its area |
+| `outlines.py` | Triggers and encounters: an outline on the ground, written into the file of its area, and the spots where creatures appear |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |

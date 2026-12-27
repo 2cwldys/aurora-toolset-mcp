@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
+import { EDGE, dots } from './corners.js';
 import { $, KINDS, element, read, sign } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
@@ -12,7 +13,6 @@ const DOWN = [20, 30, 44, 60, 74];
 const SEEN = 5.5; // meters above and below it that one sees at least, so that one knows where it stands
 const GRID = [-0.8, -0.4, 0, 0.4, 0.8].flatMap((x) => [-0.9, -0.5, -0.1, 0.3, 0.7].map((y) => new THREE.Vector2(x, y)));
 const { degToRad } = THREE.MathUtils;
-const EDGE = { trigger: '#79b8ff', encounter: '#ff8f79' };
 
 export class Middle {
   /** chosen(key): something in the picture was clicked */
@@ -94,9 +94,10 @@ export class Middle {
       const key = `thing:${this.area}/${mark.kind}/${mark.n}`;
       if (mark.round) {
         const corners = mark.round.map(([x, y, z]) => spot(x, y, z + 0.06));
-        const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: EDGE[mark.kind] ?? '#ffffff', transparent: true, opacity: 0.85 }));
+        const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: EDGE[mark.kind] ?? '#ffffff', transparent: true, opacity: 0.85, depthTest: false })); // also where a tree stands before it
         this.lines.add(line);
       }
+      if (mark.spots?.length) this.lines.add(dots(mark.spots, EDGE[mark.kind])); // where its creatures appear
       const button = element('button', undefined, { type: 'button', title: `${KINDS[mark.kind][0]}: ${mark.name}` });
       button.setAttribute('aria-label', button.title);
       button.append(sign(mark.kind));

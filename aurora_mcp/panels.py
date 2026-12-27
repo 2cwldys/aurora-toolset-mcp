@@ -99,7 +99,7 @@ def tree(session, about):
 
 # ---- how something looks ---------------------------------------------------------------------------------------------------------
 def marks(git):
-    """What stands in an area and has no model: {kind, n, name, at, turn, round: its corners}, for whoever draws a sign there"""
+    """What stands in an area and has no model: {kind, n, name, at, turn, round: its corners, spots: where creatures appear}, for whoever draws a sign there"""
     out = []
     for kind in UNSEEN:
         for n, one in enumerate(git.get(ROWS[kind], ())):
@@ -109,6 +109,8 @@ def marks(git):
                 mark["turn"] = round(math.degrees(math.atan2(float(one.get("YOrientation", 1)), float(one["XOrientation"]))) - 90, 1)
             if corners := one.get("Geometry"):  # counted from the thing itself
                 mark["round"] = [[round(base + float(corner.get(side, corner.get(f"Point{side}", 0)) or 0), 2) for side, base in zip("XYZ", at)] for corner in corners]
+            if kind == "encounter":  # and where its creatures appear, counted from the corner of the area
+                mark["spots"] = [[round(float(place.get(side, 0)), 2) for side in "XYZ"] for place in one.get("SpawnPointList", ())]
             if kind == "sound" and int(one.get("Positional", 1)):
                 mark["far"] = round(float(one.get("MaxDistance", 0)), 1)
             out.append(mark)
