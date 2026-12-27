@@ -764,6 +764,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
+  gets quotation marks before anything reads the sentence, for every tool with `who` or `what`. "With Ranger Boots.glb" says by its last word what it is. Test:
+  `test_a_file_name_makes_nobody_and_decides_nothing`.
 - **A bare fist stood in a slender hand from Blender** (`forge.py`): what covers little of the body gets the naked piece under it, as sandals do. A hand that came open is a whole one, so its note says
   that and nothing goes under it. Test: `test_no_bare_fist_stands_in_a_hand_of_its_own`.
 - **Claws of a gauntlet from Blender hung beside the sword** (`fingers.py`): the game moves no finger, and an open hand can't hold anything. Now each finger is laid around the grip, or around the fist
@@ -874,6 +877,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The user's words
 - **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the
   module without being compiled. It hit whatever changed an existing script in one go. `scripts_made` now takes the old compiled form away on paper, and the test compares the .ncs, not only the .nss.
+- **"A leather armor" named "Old Leather" is "in the palette already"** (`equipment/tailor.py`: `made`): nothing had to be made for its look, so nothing was, and the name was dropped. A name of its
+  own is a wish, too: it gets a copy that is called so. Test: `test_plain_clothes_get_the_name_that_was_given`.
+- **"Changed 'Boots with Spurs': boots." after "white instead"** (`equipment/armory.py`: `Work.one`, `outfits.py`: `in_words`): the boots were white, and the answer left that open. What had no
+  meaning, as "sparkly", was lost without a word. It says how the thing looks now, and what was not used. The same for the colors of a cloak. Test: `test_a_changed_thing_says_how_it_looks_now`.
+- **"A straw hat" becomes a bale of hay** (`things/maker.py`, `aurora_mcp.py`: `make_thing`): "straw" is the name of a shape, and the hat behind it was only a word that was not used. If the word
+  behind the shape is a thing that `nearest.py` knows, that is what was meant, so it is refused. Straw that the game has ready is no hat either. Test: `test_a_straw_hat_is_no_bale_of_hay`.
+- **"Not used: 'pitchfork'" and nothing more** (`nearest.py`): true, and it leaves whoever asked without a way on. What people often want and the game has nothing of stands in one table with the
+  nearest names. The engine puts the sentence behind the answer of every tool that lost such a word (`with_the_nearest`), also behind a refusal, and names only what the palette really has. Test:
+  `test_nearest.py`.
+- **"Ice blue" came out as a deep blue** (`colors.py`): two colors side by side were always mixed half and half, so ice (light) and blue (dark) met in the middle. A named color before a simple one of
+  nearly the same hue only says WHICH blue it is, so it alone counts (`is_kind_of`): sky, navy, ice before blue, forest before green. "Steel blue" and "blue green" stay mixed. Test: `test_colors.py`.
 - **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
   `study.pages()` once, and make a table of it.
 - **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
@@ -1514,6 +1528,22 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"A black cat" is a man in a green shirt called Black Cat** (`people.py`: `titled`): a word that nobody knows becomes a name, which is right for a lamplighter and wrong for an animal. The animals
+  that the game lacks stand in `nearest.py`, and they are refused with the nearest that there are. Test: `test_a_cat_is_nobody_of_that_name`.
+- **"Not used: 'straw hat'", and there is a hat on his head** (`people.py`: `describe`, `looks`): the hats of the game belong to heads, and "hat" had chosen one, but its color was told as lost, and
+  with it the hat. With "leather cap" only "leather" was lost. The answer names the head now, and for a dwarf, who has none, the whole words. Test: `test_a_hat_is_on_the_head_that_was_chosen`.
+- **A brown wolf is gray, and the answer says only "Not used: brown"** (`people.py`: `settle`): that is true and helps nobody. It says why now, and which others stand beside it in the palette. Test:
+  `test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are`.
+- **"Tilda, a human woman, a knight in silver plate" are two people** (`people.py`: `is_same`): each "a ..." behind a comma was somebody else. If one part says no more than race, sex or age and the
+  other the trade, both are about her. With "and", with two trades, or a man and a woman, they stay two. Test: `test_a_race_and_a_trade_are_one_person`.
+- **A storm knight is called "Knight"** (`people.py`: `titled`): an unknown word was taken into the name only where there was no trade. One that stands right before the trade belongs to the name, and
+  the answer says that it is no more than that. Not for a ghost: "the spirit of a drowned sailor". Test: `test_a_word_before_a_trade_is_part_of_the_name`.
+- **The sash that was asked for is under a coat that nobody asked for** (`people.py`: `belted`): the clothes were picked without a look at what another library had taken out of the sentence. The whole
+  sentence is asked, and a coat, an apron or a dress is left out then. Test: `test_who_should_show_a_sash_wears_no_coat_over_it` in `test_outfits.py`.
+- **"A green dress with a white apron" had no apron** (`people.py`: `wears`): an apron counted as a second garment, and only one is worn. What is worn OVER something (`OVER`) is put before it now, "a
+  white apron over a green dress", which `plainwear.py` makes. Test: `test_a_dress_is_no_robe`.
+- **A baker in a brown dress wears a "Brown Conjurer's Robe"** (`people.py`: `dressed`): the game has one dress, and it is called so. The name of the game went into the phrase, and a copy is named by
+  its phrase. The word that was said goes in now, and `wardrobe.COMMON` finds the row. A dress without a color gets one, for without a copy the old name shows. Test: `test_a_dress_is_no_robe`.
 - **Two agents in one module, and the slower one was told "Do it once more".** A step was tried again for 8 seconds, and beside other work the quicker one came first all that time (`aurora_mcp.py`
   `PATIENT`, `test_nextdoor.py`). A second try is cheaper than an answer that a small model has to understand.
 - **An altar could still be used after the death system was gone** (`libraries/systems/dying.py`): it was scenery before and was made usable, and nobody had written that down. What it was like stands
@@ -1797,6 +1827,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A blueprint made of somebody who stands there has to lose their place and nothing else** (`whole.py` `as_blueprint`): in an area each coat and sword is whole, in a blueprint only its name stands.
   So a coat with a color of its own would have become the plain one again. The test places the new blueprint and holds it against who stood there, field by field. Test:
   test_placed_again_it_is_the_same
+- **"The guest rooms" were one room, or none** (`roomsense.py`): only the first of a kind was taken for a plural, and a guest room with one bed in it is known as a bedroom from its furniture. A plural
+  means all of them, and `KIN` lets the one kind stand for the other where there is none of its own. Test: `test_a_bedroom_is_a_guest_room_where_there_is_no_other`.
+- **A bar in each guest room, and beds in a storeroom** (`housing.py`): in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" all words up to a room went into it, and a room that
+  isn't there was passed over, so its things went into the next one without a word. A list ends with "and", so what comes after a comma without one is a new wish, and an unknown room is refused with
+  the names of those that are there. Test: `test_what_was_said_of_other_rooms_does_not_go_along`.
+- **A barrel right before the chest that was asked for with it** (`arrange.py`): they touched nowhere, so every check was green, and nobody could open the chest. Not standing in each other is not
+  enough: what is opened needs its floor. `OPENED` names those things, and `before` keeps the 0.7 m at their front free for whatever comes later. Test: `test_nothing_stands_before_what_is_opened`.
 - **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
   of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
 - **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into

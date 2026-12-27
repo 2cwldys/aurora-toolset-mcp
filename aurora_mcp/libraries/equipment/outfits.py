@@ -409,22 +409,35 @@ def less(want, words):
     return want._replace(more=want.more - gone.more, sign="" if gone.sign == want.sign else want.sign, stone="" if gone.stone == want.stone else want.stone)
 
 
+def in_words(want):
+    """How a thing looks now, for the answer: "white, with spurs, edges gold". "" if nothing was said of it"""
+    more = [*sorted(want.more), *([want.sign] if want.sign else []), *([f"a gem ({want.stone})"] if want.stone else [])]
+    return ", ".join(filter(None, (want.color, more and f"with {' and '.join(more)}", want.trim and f"edges and fittings {want.trim}")))
+
+
 def later(want, words):
     """The Want after a sentence about it alone: "black instead", "no spurs but claws", "boots with claws" """
+    return heard(want, words)[0]
+
+
+def heard(want, words):
+    """-> (the Want as later gives it, [the words that say nothing about how it looks])"""
     low = re.sub(r"\s+(?:instead of|rather than) .*$", "", words.lower())
     again = next((new for new in apart(low)[1] if new.what == want.what), None)
     if want.what == "helmet":
         helm = want.helm or armory.understood("a helmet", "", "", "helmet")
         helm = armory.changed(helm._replace(helm_more=()) if again and again.more else helm, low, "helmet")
-        return want._replace(helm=helm, more=frozenset(helm.helm_more), said=again.said if again and again.more else want.said, noun=again.noun if again and again.more else want.noun)
+        return want._replace(helm=helm, more=frozenset(helm.helm_more), said=again.said if again and again.more else want.said, noun=again.noun if again and again.more else want.noun), []
     if again:
-        return merged(want, again)
+        return merged(want, again), []
+    lost = []
     for gone in re.findall(armory.GONE, low):
         want = less(want, gone)
     rest = " ".join(re.sub(r"\b(?:instead|now|make (?:it|them)|please|also|too|all of (?:it|them))\b", " ", re.sub(armory.GONE, " ", low)).split()).strip(" ,.;")
     for part in filter(None, re.split(r"\s*[,;]\s*|(?:^|\s+)(?:and|but|with)\s+", rest)):
-        want = merged(want, says(want._replace(more=frozenset(), noun=""), part, bool(re.search(EDGES, part)))[0])
-    return want
+        new, left = says(want._replace(more=frozenset(), noun=""), part, bool(re.search(EDGES, part)))
+        want, lost = merged(want, new), [*lost, *([left] if left else [])]
+    return want, lost
 
 
 def changed(order, sentence):

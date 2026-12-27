@@ -69,7 +69,7 @@ make_thing(what="black instead", name="Boots with Spurs")
 inspect_module(name="Aldric")
 ```
 
-The second line makes the boots black, and the feet of the armor with them. The third one tells what Aldric wears, place by place. Clothes of the game stay as they are: a farmer in a brown shirt who gets boots with spurs keeps the shirt, and only the feet are new.
+The second line makes the boots black, and the feet of the armor with them. The answer says how they look now, *boots, black, with spurs*, and which word it had no use for. The third one tells what Aldric wears, place by place. Clothes of the game stay as they are: a farmer in a brown shirt who gets boots with spurs keeps the shirt, and only the feet are new.
 
 **See all of it at a glance.** On the preview page everything that somebody wears stands around them, with its picture and its name, and the empty places are gray. Click on a thing: the page shows it alone, and says what it does. An empty place says what you could ask for. It works for whoever stands in your module already, too. In a small window the things lie beside them instead, as in the game's own inventory, and on the page for the phone they have numbers.
 
@@ -109,6 +109,8 @@ edit_blueprint(name="spikyguard", values={"Metal 2": "gold"})
 ```
 
 `change_armor` needs an open area. The pieces and the colors are numbers: `color_chart` shows the 176 colors with theirs.
+
+**A ready thing under a name of your own.** `make_thing(what="a leather armor", name="Old Leather")` makes a copy of the game's leather armor that is called Old Leather. Without a name the answer only says which one the palette has.
 
 ## When it goes wrong
 

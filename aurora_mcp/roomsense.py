@@ -191,6 +191,8 @@ def numbers(words):
     hit = NUMBERS.fullmatch(" ".join(str(words).split()))
     return list(dict.fromkeys(map(int, re.findall(r"\d+", hit[0])))) if hit else []
 
+KIN = ("bedroom", "guest room")  # what a room is gets known by its furniture, and with one bed in it the guest room of an inn is a bedroom
+
 
 def meant(words, every, order, like, whole="", named=False):
     """The rooms that these words begin with: "the last chamber", "room 3", "each cell", "the northern hall", "the kitchen" -> ([their numbers], how many letters say it, whether they were counted out),
@@ -215,17 +217,19 @@ def meant(words, every, order, like, whole="", named=False):
     kind, any_ = like(" ".join([*before, noun])), re.fullmatch(ANY, noun)
     if not how and any_ and not kind and (hit["lead"] or "").lower().strip() == "the":
         how = "largest" if {"large", "big", "huge", "vast"} & {*before} else "smallest" if {"small", "little", "tiny", "narrow"} & {*before} else ""
-    none = ([], hit.end(), False) if named and re.fullmatch(NAMED, noun) and not PASSING.fullmatch(noun) and not EVERYWHERE.match(words) and noun.rstrip("s") not in whole.lower() else None
+    none = ([], hit.end(), False) if named and (re.fullmatch(NAMED, noun) or kind and before and re.fullmatch("rooms?|chambers?", noun)) and not PASSING.fullmatch(noun) and not EVERYWHERE.match(words) and noun.rstrip("s") not in whole.lower() else None
     if not how and any_ and not before and (hit["lead"] or "").lower().strip() == "the" and re.match(ENDS, words[hit.end():], re.I) and not EVERYWHERE.match(words) and not any(kind and like(what) is kind for _, what in every().values()):
         if (those := order(False)) and (noun == "hall" or len(those) == 1):  # no room is called so: then the hall is the largest one, and the chamber the only one there is
             return [max(those, key=lambda n: len(every()[n][0]))], hit.end(), False
     if not how and (not kind or like(whole) is kind):
         return None if kind else none
-    those = [n for n in order(False) if kind and like(every()[n][1]) is kind] or (order(False) if how and any_ else [])
+    are = lambda some: [n for n in order(False) if kind and any(like(every()[n][1]) is one for one in some)]
+    those = are([kind]) or any(like(name) is kind for name in KIN) and are([like(name) for name in KIN]) or (order(False) if how and any_ else [])
     if len(those) > 1 and how not in ("largest", "smallest", "side"):  # it is long work to find out how one walks there
         those = [n for n in order(True) if n in those]
     if not how:
-        return (those[:many or 1] if len(those) >= many else [], hit.end(), False) if those else none
+        all_ = len(those) if noun.endswith("s") and not re.fullmatch("barracks|catacombs", noun) else 1  # "the guest rooms" are all of them
+        return (those[:many or all_] if len(those) >= many else [], hit.end(), False) if those else none
     return chosen(how, hit["which"] or "", [(n, every()[n][0]) for n in those], many), hit.end(), True
 
 

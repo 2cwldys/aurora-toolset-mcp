@@ -1,5 +1,6 @@
 """Tests of forge.py and grips.py: what comes back from Blender. Whose thing is meant, where it has to sit, what a hand can hold, and how weapons are painted"""
 import math
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -192,6 +193,25 @@ class ThereAndBack(unittest.TestCase):
                     self.assertIn(f"Made 'Try of a {slot}'", said)
                     self.assertNotIn("is about", said)
             self.assertGreater(sum(name.endswith((".mdl", ".MDL")) for name in module.files()) + len([*Path(module.call("list_custom_content") and forge.store()).glob("*.glb")]), 5)
+
+    def test_a_file_name_makes_nobody_and_decides_nothing(self):
+        """"A guard with boots from Ranger Boots.glb" were two: a guard in the usual boots, and beside him a stranger with that file on his feet"""
+        with paper.opened() as module:
+            module.call("new_area", name="Hall", tileset="Castle Interior", width=6, height=6, rooms="an empty hall")
+            module.call("model_for_blender", what="a start for new boots")
+            start = next(forge.folder().glob("*.glb"))
+            for n, (name, words) in enumerate((("Ranger Boots", "boots from Ranger Boots.glb"), ("Boots of the Dwarf King", "Boots of the Dwarf King.glb"), ("old knight boots", "boots from old knight boots.glb"))):
+                shutil.copy(start, start.with_name(f"{name}.glb"))
+                before = {file for file in module.files() if file.endswith(".utc")}
+                said, *_ = module.call("make_person", who=f"{('Odo', 'Udo', 'Ado')[n]}: a guard with {words}")
+                new = {file for file in module.files() if file.endswith(".utc")} - before
+                self.assertEqual(new, {f"{('odo', 'udo', 'ado')[n]}.utc"}, said)
+                self.assertIn("Fighter", said)
+                self.assertIn("Boots", said.split("Wears: ")[1].split(".")[0], said)
+                self.assertNotIn("Not used", said)
+            before = len(before) + 1
+            module.call("make_person", who="a guard with boots from Ranger Boots.glb")
+            self.assertEqual(len([file for file in module.files() if file.endswith(".utc")]), before + 1)
 
     def test_an_open_helmet_is_refused(self):
         with paper.opened() as module:

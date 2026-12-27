@@ -13,6 +13,7 @@ import faces
 import groups
 import hakbox
 import levels
+import nearest
 import paintbox
 import shelf
 import wardrobe
@@ -159,7 +160,7 @@ WINGS = (("Dragon", r"drag\w+|scal\w+"), ("Bat", r"bat|vampire"), ("Demon", r"de
          ("Angel", r"ange\w+|feather\w*|holy|celestial|white|swan|dove"))
 TAILS = (("Lizard", r"lizard|reptil\w+|scal\w+"), ("Bone", r"bon[ey]\w*|skelet\w+"), ("Devil", r"dem\w+|devil\w*|fiend\w*|spaded|pointed|infernal"))
 # generic words for clothes; what "armor" and "robe" mean depends on the class
-GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "Conjurer's Robe"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?|suits?|tuxedo(?:e?s)?|liver(?:y|ies)|apparel|raiments?|costumes?|silks|motley|finery|regalia", ""), "rags": (r"rags|tatters|tattered clothes|sackcloth", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
+GARMENTS = {"dress": (r"(?:dress(?:es)?|gowns?|frocks?)", "dress"), "clothes": (r"clothes|clothing|outfits?|garb|attire|garments?|suits?|tuxedo(?:e?s)?|liver(?:y|ies)|apparel|raiments?|costumes?|silks|motley|finery|regalia", ""), "rags": (r"rags|tatters|tattered clothes|sackcloth", "Vagabond Rags"), "uniform": (r"uniforms?", "Soldier's Tunic"),
             "armor": (r"armou?rs?|body armou?r", ""), "robe": (r"robes?|togas?|kimonos?", ""), "tunic": (r"tunics?|shirts?|vests?|blouses?|jerkins?|doublets?|(?:waist|tail|over)?coats?|jackets?|aprons?|smocks?|overalls?|jerseys?|sweaters?|ponchos?|kilts?", "Commoner's Tunic"), "habit": (r"habits?|cassocks?|vestments?|surplices?", "Priest's Robe"),
             "helmet": (r"helm(?:et)?s?", "Pot Helmet"), "cloak": (r"cloaks?|capes?|mantles?", "")}
 HEAVY = {"Fighter": "Full Plate", "Paladin": "Full Plate", "Blackguard": "Full Plate", "Cleric": "Full Plate", "Barbarian": "Hide Armor", "Druid": "Hide Armor", "Ranger": "Studded Leather Armor", "Rogue": "Studded Leather Armor", "Bard": "Studded Leather Armor",
@@ -173,6 +174,8 @@ CHARACTER = (r"loyal|faithful|trusty|trustworthy|devoted|dutiful|obedient|brave|
              r"cunning|sly|stupid|dumb|shy|timid|nervous|anxious|worried|frightened|scared|cheerful|merry|jolly|happy|sad|lonely|gloomy|bored|jealous|greedy|stingy|lazy|hard-?working|curious|nosy|suspicious|stern|strict|cruel|mean|wicked|"
              r"honest|crooked|talkative|quiet|mysterious|eccentric|crazy|confused|forgetful|hot-tempered|patient|impatient|romantic|superstitious|pious|religious")
 OVER = r"(?:over)?coats?|jackets?|aprons?|vests?"  # what is worn over a shirt or a dress
+HIDES = r"\b(?:coat|apron|regalia)\b"  # of the outfits in crowds.py: what hides a belt
+DYED = dict.fromkeys(("brown", "dark green", "blue", "burgundy", "beige"), 1.0)  # dresses that nobody named a color for
 WORN = ("clothes", "armor", "robe", "dress", "tunic", "habit", "uniform", "rags")
 PRECIOUS = (r"\b(?:glow\w*|aura|light|flam\w+|fire|lightning|frost\w*|sparks?|runes?|glyphs?|sigils?|gems?|jewels?|rub(?:y|ies)|emeralds?|sapphires?|diamonds?|topaz|amethysts?|crystals?|orb|blades?|pommel|hilt|crossguard|handle|grip|haft|"
             r"shaft|engravings?)\b")
@@ -315,6 +318,7 @@ class Reader:
         self.job = self.level = self.head = self.beast = None
         self.kin = ""  # what a creature of the palette is called whose name there says its trade, too: "lizardfolk"
         self.classes, self.rank, self.align, self.stout = [], 0, ("", ""), False
+        self.dressed_heads = {}  # {one of LOOKS: with which words it was said, "straw hat"}
         self.tags, self.without, self.unused, self.things = set(), set(), [], []
 
     # ---- things ------------------------------------------------------------------------------------
@@ -497,8 +501,9 @@ class Reader:
         for tag, pattern in LOOKS.items():
             if hit := self.take(pattern):
                 self.tags.add(tag)
-                if color := self.before(hit.start())[0]:  # the game's horns and hoods have a color of their own
-                    self.unused.append(f"{color} {hit[0]}")
+                color, stuff = self.before(hit.start(), r"leather|straw|felt|wool(?:l?en)?|fur|cloth|silk|linen|velvet|wide|broad|brimmed|(?:wide|broad)-brimmed")
+                if color or stuff:  # the game's hats, horns and hoods belong to a head and have a color of their own
+                    self.dressed_heads[tag] = " ".join(filter(None, (*reversed(stuff), color, hit[0])))
         if hit := self.take(r"(?:(?:glowing|shining|big|bright) )?[\w-]+ eye[sd]|eyes"):
             self.unused.append(hit[0])
         self.stout |= bool(self.take(STOUT))
@@ -898,6 +903,10 @@ class Sentence:
             values |= self.looks(kind, fresh)
         elif colored := [f"{color} {what}" for what, color in (("skin", read.skin), ("hair", read.hair), ("tattoos", read.tattoo)) if color]:
             self.told.append(f"{', '.join(colored)}: not possible in the toolset, for it is one whole model. make_monster without a model repaints one")
+        elif fresh and read.beast and (coat := next((one for one in read.unused if color_of(one) and self.stands_before(one, title.lower(), read.called, *(name[-1] for name in (title.lower().split(), read.beast["path"][-1].lower().split())))), "")):  # "a brown wolf"
+            read.unused.remove(coat)
+            near = list(dict.fromkeys(row["path"][-1] for row in read.creatures if row["path"][:-1] == read.beast["path"][:-1] and row["path"][-1] != read.beast["path"][-1]))
+            self.told.append(f"{coat!r}: the game has this one in a single coat, for it is one whole model" + (f". Beside it in the palette: {', '.join(near[:8])}" if near else "") + ". make_monster without a model repaints one")
         values |= classes
         if side := read.side or (read.job.side or "Commoner" if fresh and not read.beast and read.job else "Commoner" if fresh and not read.beast else ""):
             values["Faction"] = side
@@ -959,13 +968,24 @@ class Sentence:
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
+            if animal := nearest.gap_of(word, gaps=nearest.ANIMALS):  # "a black cat" was a man of that name
+                raise ValueError(f"{nearest.in_words(animal, {row['path'][-1].lower() for row in read.creatures})} A model of your own can be one: guide('new_monsters'). Nothing was made")
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
             what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:[\w-]+ )*?(?:wo)?man\b", self.heads) else ""  # "a tall dark-skinned woman" is a Tall Woman
+        elif does not in ("", "man", "woman") and read.kind != "Ghost" and (word := next((one for one in read.unused if not any(re.fullmatch(CHARACTER, w) for w in one.split()) and self.stands_before(one, f"{what} {does}".strip(), does)), "")):  # "a storm knight", "a silk merchant"
+            read.unused.remove(word)
+            self.told.append(f"{word!r} is only in its name. What it looks like and wears, say in other words")
+            what = f"{word} {what}".strip()
         elif not what and (not does and not read.ranked or does in ("man", "woman") and re.search(BOTH, self.text)):
             what, does = "commoner" if does or re.search(r"\b(?:people|persons|living)\b", self.text) else "stranger", ""
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))
+
+    def stands_before(self, word, *trades):
+        """Whether a word nobody knew stands right before what somebody is, among the words that say who it is"""
+        hit = re.search(rf"(?<![\w-]){re.escape(word)}\s+(.+)$", self.heads)
+        return bool(hit) and singular(hit[1].strip()) in trades
 
     def classes(self, values):
         """{"Classes": ..., "Alignment": ...}"""
@@ -1035,7 +1055,10 @@ class Sentence:
             self.head_words = " ".join(faces.words_of(body, out["Head"]))
         if "Head" in out:
             has = faces.table_of(faces.HEADS[f"{body[:3]}0"]).get(str(out["Head"]), frozenset())
-            read.unused += [tag for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
+            read.unused += [read.dressed_heads.pop(tag, tag) for tag in sorted(read.tags & (faces.STRIKING | faces.BEARDS | faces.SHAPES)) if tag not in has and tag != "old"]
+            self.told += [f"{said!r}: head {out['Head']} of the game has the nearest, {'an' if tag[0] in 'aeiou' else 'a'} {tag} in a color and shape of its own" for tag, said in read.dressed_heads.items() if tag in has]
+        else:
+            read.unused += read.dressed_heads.values()
         dark = {"black": "very dark"} if not kind and self.race in ("Human", "Half-Elf", "Halfling", "Gnome", "Dwarf") and not fresh else {}
         skin = dark.get(read.skin, read.skin) or usual.get("Skin") or (faces.pick(dict.fromkeys(("normal", "fair", "tan"), 1.0), self.seed) if fresh and self.race != "Half-Orc" else "half-orc" if fresh else "")
         hair = read.hair or usual.get("Hair") or ("gray" if "old" in read.tags and (fresh or "hair" in read.tags) else faces.pick(dict.fromkeys(NATURAL[self.race], 1.0), self.seed) if fresh else "")
@@ -1104,6 +1127,11 @@ class Sentence:
             worn[0].extras += more
         elif more:
             out.append(f"armor: {self.colored_so('', more)}")
+        if over := next((t for t in worn if re.fullmatch(OVER, t.what)), None):  # "a green dress with a white apron" is an apron over a dress
+            below = next((t for t in worn if t is not over and t.kind in ("dress", "robe", "tunic")), None)
+            if below and wardrobe.cut_for(both := " ".join(f"{over.look} {over.what} over a {below.look} {below.what}".split())):
+                worn = [Thing(both, "", "", "tunic"), *(t for t in worn if t is not over and t is not below)]
+                worn[0].extras += over.extras + below.extras
         for thing in worn[:1]:
             out.append(self.dressed(thing, cls))
         for more in worn[1:]:  # "golden plate armor with crimson robes": only one can be worn, and the color of the other is seen where the first has cloth
@@ -1230,7 +1258,7 @@ class Sentence:
         words = words or next((job.clothes for job in JOBS if job.cls == cls), "commoner's outfit")
         words = f"{crowds.PLAIN}|commoner's tunic" if words == "blue dress" and not self.female else words  # a nurse may be a man
         *first, words = words.split("|")
-        if first and (not self.female or "apron" in first[0] or first[0] in (crowds.POOR, crowds.ROYAL)) and wardrobe.cut_for(phrase := self.put_on(first[0])):
+        if first and (not self.female or self.belted() or "apron" in first[0] or first[0] in (crowds.POOR, crowds.ROYAL)) and wardrobe.cut_for(phrase := self.put_on(first[0])):
             return Thing(phrase, "", "", "clothes")
         noun = next((some for n in range(len(words.split())) if (some := " ".join(words.split()[n:])) == "dress" or read.row_of(some)[0]), "")
         if not noun:
@@ -1238,16 +1266,20 @@ class Sentence:
         look = read.tint or known(words.removesuffix(noun).strip())[0]  # where the palette has no "noble's tunic", nobody said "noble's"
         if self.female and re.match(r"commoner|noble|woodsman", noun) and (cls == "Commoner" or read.job and read.job.cls == "Commoner"):  # the game has trousers and bare legs for women
             rich = noun.startswith("noble")
-            look = look or ("purple" if rich else faces.pick(dict.fromkeys(("brown", "dark green", "blue", "burgundy", "beige"), 1.0), self.text))
+            look = look or ("purple" if rich else faces.pick(DYED, self.text))
             thing = Thing("dress", look, "", "dress")
             thing.extras = ["gold trim"] if rich else []
             return thing
         return Thing(noun, look, "", "clothes")
 
+    def belted(self):
+        """Whether a sash or a belt was asked for, which another library makes. One sees it only on clothes that nothing hangs over, so neither under a coat nor on a dress"""
+        return bool(re.search(r"\b(?:sash(?:es)?|belts?)\b", self.sentence, re.I))
+
     def put_on(self, words):
         """One outfit of those that people of this kind wear, in the color that was said of them: "a red cook" has a red apron"""
         if words in crowds.OUTFITS:
-            words = faces.pick(dict.fromkeys(crowds.OUTFITS[words], 1.0), self.seed)
+            words = faces.pick(dict.fromkeys([one for one in crowds.OUTFITS[words] if not (self.belted() and re.search(HIDES, one))] or crowds.OUTFITS[words], 1.0), self.seed)
         return crowds.tinted(words, self.read.tint)
 
     def in_own_words(self, thing):
@@ -1287,15 +1319,15 @@ class Sentence:
             rich = rich + [{"finery": "fine", "regalia": "royal"}[what]] if what in ("finery", "regalia") else rich
             royal = "royal" in rich
             fine = self.put_on(crowds.ROYAL if royal else crowds.FINE) if rich and (royal or not self.female) and thing.kind != "dress" else ""
-            what = "Conjurer's Robe" if thing.kind == "dress" else ("rags" if wardrobe.cut_for("rags") else "Vagabond Rags") if poor else fine if fine and wardrobe.cut_for(fine) else "Noble Outfit" if rich else "Conjurer's Robe" if usual.kind == "dress" else usual.what
-            look = look or usual.look
+            what = "dress" if thing.kind == "dress" else ("rags" if wardrobe.cut_for("rags") else "Vagabond Rags") if poor else fine if fine and wardrobe.cut_for(fine) else "Noble Outfit" if rich else "dress" if usual.kind == "dress" else usual.what
+            look = look or usual.look or (faces.pick(DYED, self.text) if what == "dress" else "")  # the game's dress is called Conjurer's Robe, and only a copy in a color of its own has the name that was said
             if wardrobe.cut_for(what):  # "a cook in red": of what is put together one sees one piece most
                 what, look = crowds.tinted(what, look), ""
             if rich and thing.kind == "dress":
                 thing.extras.append("gold trim")
             odd = [w for w in odd if not re.fullmatch(f"{FINE}|{POOR}", w)]
         elif thing.kind in GARMENTS and re.fullmatch(GARMENTS[thing.kind][0], what):
-            what = "Conjurer's Robe" if self.female and thing.kind == "tunic" else GARMENTS[thing.kind][1]  # a woman's tunic of the game is bare legs and little else, see usual
+            what = "dress" if self.female and thing.kind == "tunic" else GARMENTS[thing.kind][1]  # a woman's tunic of the game is bare legs and little else, see usual
         self.read.tags |= {"hood"} & {w.removesuffix("ed") for w in odd}
         self.read.unused += [w for w in odd if w not in ("hooded", "long", "short")]
         if wardrobe.cut_for(f"{look} {what}".strip()):
@@ -1560,10 +1592,20 @@ def listed_after(text):
             sure = sure or named or whose
         else:
             told += joint + piece  # what they have: "and a golden crown"
+    if len(others) == 1 and not sure and "," in more[0] and " and " not in f"{more[0]} " and is_same(told, others[0]):  # "Tilda, a human woman, a knight in silver plate"
+        return text, []
     apart = bool(others) and (do_all().match(others[0]) or "," in more[0] and re.search(rf"\s(?:{groups.AT})\s|{dialogs.MARK}", others[0]))  # "Hilda, a smith, and a guard on the bridge"
     if len(others) == 1 and not sure and not apart and number_in(others[0].lower())[0] < 2 and not re.search(r"\s(?:with|in|who|that|which|wearing|holding)\s|,", told):  # "Tom, a guard and a drunk"
         return text, []
     return told, others
+
+
+def is_same(one, other):
+    """Whether two sayings with a comma between them are about one person: one says no more than a race, a sex or an age, and the other what they do. A man is no "woman in red" """
+    if any(re.search(rf"(?<![\w-])(?:{WOMAN})(?![\w-])", a, re.I) and re.search(rf"(?<![\w-])(?:{MAN})(?![\w-])", b, re.I) for a, b in ((one, other), (other, one))) or max(number_in(some.lower())[0] for some in (one, other)) > 1:
+        return False
+    trades = [[hit[0] for hit in re.finditer(rf"(?<![\w-])(?:{beings()})(?!['’\w-])", re.split(r",|\s(?:with|in|who|that|which|wearing|holding)\s", some)[0], re.I) if not re.fullmatch(ANYBODY, hit[0], re.I)] for some in (one, other)]
+    return bool(trades[0]) != bool(trades[1])
 
 
 def somebody_in(words):

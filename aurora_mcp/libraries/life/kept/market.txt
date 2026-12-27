@@ -8,11 +8,11 @@ call: make_person(who="The guard greets tall plumbers with 'Leaky?'")
 call: preview(area="Market Hall")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 331, 2026-12-26, 020adaed: The old baker in a brown dress at the table stands at the table: clothes right before a place had hidden it
-accepted: after update 331, 2026-12-26, 4011f6de: The answer says how a chest is watched, and names goods that the game has
 accepted: after update 348, 2026-12-26, ddda8a33: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 359, 2026-12-27, 0bbb28e1: a trader is called "Trader" again, and the counter of the stall is called Counter
 accepted: after update 383, 2026-12-27, e77c1672: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 453, 2026-12-27, 887ded45: a dress is called a dress, and no longer Conjurer's Robe
+accepted: after update 453, 2026-12-27, ddae9caf: The floor before a chest, a wardrobe and a chest of drawers stays free, so other things stand elsewhere
 ---
 said 1
   - Made and saved: markethall (Market Hall), Keep, 6 x 6 tiles
@@ -21,20 +21,20 @@ said 1
   - 2: Market hall, about 4 x 5 tiles, middle at x 20, y 25, to 1
   - Exit 1 at tile (5, 4)
   - Doors: in 1 doorways
-  - Room 2 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 2 side tables, 2 cloths, 5 crates, 1 barrel, 1 sacks, 1 weapon rack, 1 rug, 3 shields, 4 torches, 1 long table, 10 chairs, 1 fireplace. Spots: counter 20, 7.7; fireplace 36.2, 46.5; open floor 30 x 14 m around 20, 37
+  - Room 2 is furnished as a shop, plain: 1 counter, 2 bookcases, 1 chest, 2 sideboards, 2 side tables, 2 cloths, 3 crates, 1 pots, 1 barrel, 2 sacks, 1 weapon rack, 1 rug, 3 shields, 4 torches, 1 long table, 10 chairs, 1 fireplace. Spots: counter 20, 7.7; fireplace 18.2, 45.2; open floor 28 x 14 m around 19.5, 37
   - Every room can be reached on foot.
   - Players begin in Market Hall at 55.0, 45.0, looking north
   - 1 door in Market Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (55.0, 41.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 5; skin fair; hair auburn; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
-  - Made 'Baker', blueprint baker: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Brown Conjurer's Robe.
+  - Made 'Baker', blueprint baker: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Brown Dress.
   - In markethall and saved, nothing more to do:
   - Guard: 2, stand guard at the door, (35.0, 46.9), (33.2, 44.4)
   - Baker: work at the table, (18.1, 25.0)
   - Guard (2) react: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10
   - Baker reacts: Greets those it met before: You again!; When attacked or robbed: calls guard / runs away
   - Stealing is what a player takes out of their own pockets. A chest is watched if you say so: "when somebody opens her chest, she calls the guards"
-  - new item brown_conjurers (Brown Conjurer's Robe): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+  - new item brown_dress (Brown Dress): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
   - Silent when a player clicks on them: Guard, Baker. Shall they speak? make_person("everybody has something to say", area="markethall")
 said 3
   - Made 'Trader', blueprint trader: Human man, Commoner 1, True Neutral. Chosen or said: head 9; skin tan; hair dark brown; faction Merchant; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Green Doublet and Brown Trousers.
@@ -46,7 +46,7 @@ said 3
 said 4
   - Made 'Dwarf Squire', blueprint dwarf_squire: Dwarf man, Fighter 1, True Neutral. Chosen or said: head 10; skin fair; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Commoner's Tunic, Longsword.
   - In markethall and saved, nothing more to do:
-  - Dwarf Squire: stand near the baker, (16.9, 25.0)
+  - Dwarf Squire: stand near the baker, (18.9, 25.5)
   - All 5 react: From 12:00 to 14:00: sit at the long table; Follows: the baker (1 of them); and 6 more, as before
   - Dwarf Squire reacts: Follows: the baker; From 12:00 to 14:00: sit at the long table
 said 5
@@ -61,10 +61,10 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: brown_conjurers
+    Equip_ItemList: brown_dress
     FeatList: 0
     SkillList
-  brown_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  brown_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 3, Cloth2Color 174, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   dark_green.uti
     fields: BaseItem 2, Cloth1Color 3, Cloth2Color 107, Identified 1, Leather1Color 107, Leather2Color 3, LocalizedName "Dark Green Doublet and Brown Trousers", Metal1Color 9, Metal2Color 2, ModelPart1 11
     ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
@@ -98,7 +98,7 @@ module
   markethall.git
     creature baker: at 18.1 25.0, 270°, ScriptAttacked au_react, ScriptDamaged au_react, ScriptDisturbed au_react, ScriptEndRound au_react, ScriptHeartbeat au_life, ScriptOnNotice au_react, ScriptSpellAt au_react
       VarTable: AU_AT_H1 au_seat_3, AU_DO work, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_REACTS 2, AU_REACT_1 "sees again | You again!", AU_REACT_2 "attacked or robbed | -> calls guard | -> runs away", AU_WHERE_H1 "at the long table"
-    creature dwarf_squire: at 16.9 25.0, 270°, ScriptHeartbeat au_life
+    creature dwarf_squire: at 19.0 25.5, 122°, ScriptHeartbeat au_life
       VarTable: AU_AT BAKER, AU_AT_H1 au_seat_5, AU_DO follow, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_WHERE "the baker", AU_WHERE_H1 "at the long table"
     creature guard: at 33.2 44.4, 180°, Appearance_Head 7, Color_Hair 3, Color_Skin 2, ScriptHeartbeat au_life, ScriptOnNotice au_react, Tag GUARD_2
       VarTable: AU_AT_H1 au_seat_2, AU_DO_H1 sit, AU_HOURS_1 12-14, AU_REACTS 3, AU_REACT_1 "sees dwarf | Well met, cousin!", AU_REACT_2 "sees woman | My lady.", AU_REACT_3 "weapon | Put that away! | -> attacks after 10", AU_WHERE_H1 "at the long table"
@@ -108,75 +108,78 @@ module
       VarTable: AU_AT_H1 au_seat_4, AU_CLOSED "We are closed. Come back at eight.", AU_DO stand, AU_DO_H1 sit, AU_EVERY 30, AU_HOURS_1 12-14, AU_OPEN 8-18, AU_SAYS 4, AU_SAY_1 "*counts coins*", AU_SAY_2 "For you? A special price.", AU_SAY_3 "Fresh wares, fair prices!", AU_SAY_4 "Look, touch, buy! In that order, please.", AU_WHERE_H1 "at the long table"
     door nw_door_normal: at 55.0 41.0, 0°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
-    placeable plc_bltofcloth: at 5.4 24.8, 90°
-    placeable plc_bltofcloth: at 19.2 44.5, 0°
-    placeable plc_bookpiles: at 26.0 29.0, 0.9 up, 66°, 0.60 times as large
+    placeable plc_barrel: at 33.1 22.9, 269°
+    placeable plc_bltofcloth: at 5.4 25.0, 90°
+    placeable plc_bltofcloth: at 19.5 44.5, 0°
     placeable plc_bookshelf: at 20.0 5.3, 180°
     placeable plc_bookshelf: at 21.5 5.3, 180°
-    placeable plc_box1: at 7.7 5.2, 171°
-    placeable plc_box1: at 33.8 12.1, 275°
-    placeable plc_box2: at 6.8 5.4, 180°
-    placeable plc_box3: at 34.5 11.8, 270°
-    placeable plc_box4: at 34.7 12.7, 266°
-    placeable plc_cabinet: at 34.5 46.5, 90°
+    placeable plc_box2: at 34.5 23.5, 270°
     placeable plc_cabinet: at 34.5 24.5, 270°
-    placeable plc_chair: at 18.8 22.9, 88°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
-    placeable plc_chair: at 18.8 24.0, 83°, OnUsed x2_plc_used_sit, Tag au_seat_3, Useable 1
-    placeable plc_chair: at 18.8 25.0, 96°, OnUsed x2_plc_used_sit, Tag au_seat_5, Useable 1
-    placeable plc_chair: at 18.8 26.0, 88°
-    placeable plc_chair: at 18.8 27.1, 83°
-    placeable plc_chair: at 21.2 22.9, 266°, OnUsed x2_plc_used_sit, Tag au_seat_2, Useable 1
-    placeable plc_chair: at 21.2 24.0, 271°, OnUsed x2_plc_used_sit, Tag au_seat_4, Useable 1
-    placeable plc_chair: at 21.2 25.0, 278°
-    placeable plc_chair: at 21.2 26.0, 266°
-    placeable plc_chair: at 21.2 27.1, 279°
+    placeable plc_cabinet: at 35.5 46.5, 270°
+    placeable plc_chair: at 18.8 22.9, 82°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
+    placeable plc_chair: at 18.8 24.0, 90°, OnUsed x2_plc_used_sit, Tag au_seat_3, Useable 1
+    placeable plc_chair: at 18.8 25.0, 87°, OnUsed x2_plc_used_sit, Tag au_seat_5, Useable 1
+    placeable plc_chair: at 18.8 26.0, 84°
+    placeable plc_chair: at 18.8 27.1, 90°
+    placeable plc_chair: at 21.2 22.9, 264°, OnUsed x2_plc_used_sit, Tag au_seat_2, Useable 1
+    placeable plc_chair: at 21.2 24.0, 274°, OnUsed x2_plc_used_sit, Tag au_seat_4, Useable 1
+    placeable plc_chair: at 21.2 25.0, 276°
+    placeable plc_chair: at 21.2 26.0, 270°
+    placeable plc_chair: at 21.2 27.1, 273°
     placeable plc_chest1: at 35.5 44.4, 180°
-    placeable plc_sacks: at 7.2 6.1, 183°
+    placeable plc_sacks: at 34.2 29.6, 275°
+    placeable plc_sacks: at 35.0 27.9, 271°
     placeable plc_table: at 13.4 29.0, 180°
     placeable plc_table: at 26.6 29.0, 180°
-    placeable plc_weaponrack: at 20.5 44.5, 0°
-    placeable tm_pl_btlgreen: at 14.1 29.0, 0.9 up, 14°
-    placeable tm_pl_btlgreen: at 20.0 22.8, 0.9 up, 73°
-    placeable tm_pl_btlgreen: at 20.0 27.2, 0.9 up, 294°
+    placeable plc_weaponrack: at 5.4 24.0, 90°
+    placeable tm_pl_btlclear: at 27.2 29.0, 0.9 up, 205°
+    placeable tm_pl_btlgreen: at 12.8 29.0, 0.9 up, 125°
+    placeable tm_pl_btlgreen: at 20.1 22.8, 0.9 up, 104°
+    placeable tm_pl_btlgreen: at 19.9 27.2, 0.9 up, 75°
     placeable tm_pl_candle05: at 19.2 7.7, 0.9 up, 41°
-    placeable tm_pl_candle05: at 19.9 25.0, 0.9 up, 256°
-    placeable tm_pl_chswhelyel: at 12.8 29.0, 0.9 up, 111°
-    placeable tm_pl_chswhelyel: at 20.1 23.9, 0.9 up, 194°
-    placeable tm_pl_chswhelyel: at 20.1 26.1, 0.9 up, 171°
-    placeable tm_pl_fireplace2: at 36.2 46.5, 270°, 0.62 times as large
-    placeable tm_pl_mugbrnfl: at 20.4 22.6, 0.9 up, 238°
-    placeable tm_pl_mugbrnfl: at 19.6 23.7, 0.9 up, 83°
-    placeable tm_pl_mugbrnfl: at 20.4 24.7, 0.9 up, 260°
-    placeable tm_pl_mugbrnfl: at 19.6 25.8, 0.9 up, 236°
-    placeable tm_pl_mugbrnfl: at 20.4 26.8, 0.9 up, 126°
-    placeable tm_pl_platesteak: at 20.5 22.9, 0.9 up, 130°
-    placeable tm_pl_platesteak: at 19.5 25.0, 0.9 up, 145°
-    placeable tm_pl_platesteak: at 20.5 26.0, 0.9 up, 96°
-    placeable tm_pl_platestew: at 19.5 22.9, 0.9 up, 33°
-    placeable tm_pl_platestew: at 20.5 24.0, 0.9 up, 254°
-    placeable tm_pl_platestew: at 19.5 26.0, 0.9 up, 308°
-    placeable tm_pl_platestew: at 20.5 27.1, 0.9 up, 95°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 22.6, 0.9 up, 12°
-    placeable tm_pl_tnkrdpwtfl: at 20.4 23.7, 0.9 up, 18°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 24.7, 0.9 up, 50°
-    placeable tm_pl_tnkrdpwtfl: at 20.4 25.8, 0.9 up, 180°
-    placeable tm_pl_tnkrdpwtfl: at 19.6 26.8, 0.9 up, 246°
-    placeable x0_hangshield: at 5.3 24.8, 90°
-    placeable x0_hangshield: at 19.5 44.7, 0°
+    placeable tm_pl_candle05: at 20.0 25.0, 0.9 up, 253°
+    placeable tm_pl_chswhelyel: at 20.0 23.9, 0.9 up, 27°
+    placeable tm_pl_chswhelyel: at 20.1 26.1, 0.9 up, 121°
+    placeable tm_pl_fireplace2: at 18.2 45.2, 0°, 0.62 times as large
+    placeable tm_pl_mugbrnfl: at 14.1 29.0, 0.9 up, 33°
+    placeable tm_pl_mugbrnfl: at 20.4 22.6, 0.9 up, 21°
+    placeable tm_pl_mugbrnfl: at 19.6 23.7, 0.9 up, 156°
+    placeable tm_pl_mugbrnfl: at 20.4 24.7, 0.9 up, 116°
+    placeable tm_pl_mugbrnfl: at 19.6 25.8, 0.9 up, 305°
+    placeable tm_pl_mugbrnfl: at 20.4 26.8, 0.9 up, 333°
+    placeable tm_pl_platesteak: at 20.5 22.9, 0.9 up, 173°
+    placeable tm_pl_platesteak: at 19.5 25.0, 0.9 up, 350°
+    placeable tm_pl_platesteak: at 20.5 26.0, 0.9 up, 71°
+    placeable tm_pl_platestew: at 19.5 22.9, 0.9 up, 79°
+    placeable tm_pl_platestew: at 20.5 24.0, 0.9 up, 34°
+    placeable tm_pl_platestew: at 19.5 26.0, 0.9 up, 326°
+    placeable tm_pl_platestew: at 20.5 27.1, 0.9 up, 306°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 22.6, 0.9 up, 256°
+    placeable tm_pl_tnkrdpwtfl: at 20.4 23.7, 0.9 up, 121°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 24.7, 0.9 up, 49°
+    placeable tm_pl_tnkrdpwtfl: at 20.4 25.8, 0.9 up, 168°
+    placeable tm_pl_tnkrdpwtfl: at 19.6 26.8, 0.9 up, 282°
+    placeable x0_bread: at 13.4 29.0, 0.9 up, 114°
+    placeable x0_bread: at 26.0 29.0, 0.9 up, 16°
+    placeable x0_hangshield: at 19.8 44.7, 0°
+    placeable x0_hangshield: at 34.7 24.8, 270°
     placeable x0_hangshield: at 35.7 47.0, 270°
-    placeable x0_plate: at 19.5 24.0, 0.9 up, 255°
-    placeable x0_plate: at 20.5 25.0, 0.9 up, 207°
-    placeable x0_plate: at 19.5 27.1, 0.9 up, 93°
+    placeable x0_plate: at 19.5 24.0, 0.9 up, 327°
+    placeable x0_plate: at 20.5 25.0, 0.9 up, 281°
+    placeable x0_plate: at 19.5 27.1, 0.9 up, 318°
     placeable x0_ruglarge: at 20.0 29.0, 270°
     placeable x0_scales: at 20.6 7.7, 0.9 up, 279°, 0.60 times as large
-    placeable x3_plc_barrel1: at 33.7 13.0, 269°
+    placeable x0_tomepile: at 26.6 29.0, 0.9 up, 31°, 0.60 times as large
+    placeable x2_easy_crate2: at 33.8 23.3, 280°
+    placeable x2_easy_crate2: at 34.5 28.8, 270°
+    placeable x3_plc_jars001: at 33.8 24.2, 269°
     placeable x3_plc_table001: at 20.0 7.7, 180°, LocName "Counter"
       VarTable: AU_GOES_FOR counter
     placeable x3_plc_table002: at 20.0 25.0, 270°
-    placeable x3_plc_torch003: at 5.4 26.2, 90°
-    placeable x3_plc_torch003: at 18.5 44.6, 0°
-    placeable x3_plc_torch003: at 34.4 47.5, 90°
-    placeable x3_plc_torch003: at 34.6 24.8, 270°
+    placeable x3_plc_torch003: at 5.4 24.5, 90°
+    placeable x3_plc_torch003: at 20.8 44.6, 0°
+    placeable x3_plc_torch003: at 34.6 25.8, 270°
+    placeable x3_plc_torch003: at 35.5 44.4, 180°
     waypoint nw_waypoint001: at 33.2 44.4, 180°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
     waypoint nw_waypoint001: at 35.0 46.9, 180°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
@@ -191,12 +194,12 @@ module
     FeatList: 0
     SkillList
 page
-  Market Hall: 5 creatures, 1 door, 68 placeables
+  Market Hall: 5 creatures, 1 door, 71 placeables
     Guard: pause1 at 35.0 46.9, looks to 180°
     Guard: pause1 at 33.2 44.4, looks to 180°
     Baker: getmid at 18.1 25.0, looks to 270°
     Trader: pause1 at 20.0 8.9, looks to 180°
-    Dwarf Squire: pause1 at 16.9 25.0, looks to 270°
+    Dwarf Squire: pause1 at 18.9 25.5, looks to 122°
     told of Guard: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10; From 12:00 to 14:00: sit at the long table
     told of Guard: Greets dwarves: Well met, cousin!; Greets women: My lady.; When a weapon is drawn: Put that away! / attacks after 10; From 12:00 to 14:00: sit at the long table
     told of Baker: Greets those it met before: You again!; When attacked or robbed: calls guard / runs away; From 12:00 to 14:00: sit at the long table

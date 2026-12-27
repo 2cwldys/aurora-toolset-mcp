@@ -1,5 +1,6 @@
 """Clothes from a sentence: armor, robes, helmets and cloaks of the game in colors of their own, as an item of the module. "black full plate with gold trim" """
 import contextlib
+import copy
 import re
 from collections import namedtuple
 
@@ -43,16 +44,18 @@ def made(sentence, name="", own=None, haks=()):
     if slot not in wardrobe.CLOTHES or len(puts) > 1:
         return None
     code, title, said = row["resref"].lower(), row["path"][-1], "; ".join(plan.notes)
-    if code not in plan.made and mine.get(slot, code) == code:
+    own_name = name.strip() and slot not in mine and name.strip().lower() != title.lower()  # "a leather armor" that shall be called Old Leather is a copy with that name
+    if code not in plan.made and mine.get(slot, code) == code and not own_name:
         return Sewn(code, title, "", False), {}
-    fields = load_gff(plan.made[code])[0] if code in plan.made else dict(wardrobe.blueprint(code, own, haks))  # another thing looks like that already, and this one is to look so, too
+    fields = load_gff(plan.made[code])[0] if code in plan.made else copy.deepcopy(wardrobe.blueprint(code, own, haks))  # another thing looks like that already, and this one is to look so, too
+    looks = title
     title, fresh = name.strip() or wardrobe.titled(title), slot not in mine
     if name:
         code = wardrobe.code_of(wardrobe.unmistakable(title), set(taken)) if fresh else mine[slot]
     old = {"Tag": gff.CExoString(code.upper())} if fresh else taken[code]
     fields |= {"LocalizedName": creatures.text(title), "TemplateResRef": gff.ResRef(code)} | {field: old[field] for field in GIVEN if field in old}  # another color takes no magic away, and no tag that a script looks for
     fields |= {field: old[field] for field in ("Description", "DescIdentified") if getattr(old.get(field), "entries", None)}
-    said = f"a cloak{'' if fields.get('PropertiesList') else ' without magic'}. The game shows it on people, the toolset doesn't" if slot == "cloak" else said.split("): ", 1)[-1] or "it looks like that now"
+    said = f"a cloak{'' if fields.get('PropertiesList') else ' without magic'}. The game shows it on people, the toolset doesn't" if slot == "cloak" else said.split("): ", 1)[-1] or (f"it looks like {looks}" if own_name else "it looks like that now")
     return Sewn(code, title, said, fresh), {f"{code}.uti": packed(fields, FileMagic(b"UTI "))}
 
 

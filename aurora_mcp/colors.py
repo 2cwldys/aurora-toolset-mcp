@@ -53,6 +53,7 @@ NAMED = {"black": "121214", "white": "f0eef0", "gray": "808084", "red": "a81c1c"
          "cream": "e8d8b0", "ivory": "ece0c8", "beige": "c8ac84", "tan": "b08858", "khaki": "96885a", "sand": "c0a070", "straw": "ccb060", "rust": "8a4620", "copper": "b06030", "bronze": "a07840",
          "brass": "b8942c", "chocolate": "4a2a18", "coffee": "4c3424", "chestnut": "6c3820", "mahogany": "5c2018", "slate": "505a6c", "steel": "8890a0", "silver": "c0c4cc", "charcoal": "303236", "ash": "a8a4a0",
          "midnight": "141a3c", "ice": "a8d0e8"}
+SIMPLE = {"black", "white", "gray", "red", "orange", "yellow", "green", "blue", "purple", "violet", "pink", "brown", "gold", "silver"}
 ISH = {"reddish": "red", "bluish": "blue", "greenish": "green", "purplish": "purple", "violetish": "purple", "yellowish": "yellow", "orangish": "orange", "orangey": "orange", "pinkish": "pink", "brownish": "brown",
        "grayish": "gray", "blackish": "black", "whitish": "white", "golden": "gold", "silvery": "silver", "bloody": "blood", "rosy": "rose"}
 # (how much lighter or darker, how much more color) that a word before a color makes it
@@ -110,13 +111,25 @@ def mirrored(dot):
     return tuple(round(c * own + a * (1 - own)) for c, a in zip(dot, AROUND))
 
 
+def is_kind_of(name, simple):
+    """Whether "ice" before "blue" says which blue it is: so do sky, navy, forest and lemon, but not "purple" before "blue", which gives a color between both, and not "steel", which is a gray"""
+    if name in SIMPLE or name not in NAMED or simple not in SIMPLE:
+        return False
+    (_, a, b), (_, c, d) = (lab(bytes.fromhex(NAMED[one])) for one in (name, simple))
+    own, other = math.hypot(a, b), math.hypot(c, d)
+    if other < 0.02:  # ash gray, ivory white
+        return own < 0.06
+    return own > 0.05 and a * c + b * d > 0.8 * own * other  # up to 36 degrees apart on the wheel of colors
+
+
 def meant(words):
     """The color in mind for "purplish red" or "#304050" as (lightness, a, b), or None"""
     if found := re.search(r"#([0-9a-f]{6})\b", words):
         return lab(bytes.fromhex(found[1]))
     words = re.sub(r"[-/&]| and ", " ", words).replace("grey", "gray")
     names = [ISH.get(w, w) for w in words.split()]
-    colors = [(w in ISH and ISH[w] != "gold", lab(bytes.fromhex(NAMED[n]))) for w, n in zip(words.split(), names) if n in NAMED]
+    known = [(w, n) for w, n in zip(words.split(), names) if n in NAMED]
+    colors = [(w in ISH and ISH[w] != "gold", lab(bytes.fromhex(NAMED[n]))) for at, (w, n) in enumerate(known) if not (at and is_kind_of(known[at - 1][0], n))]
     if not colors:
         return None
     main = colors[-1][1]  # "purplish red" is a red, "blue green" as much blue as green

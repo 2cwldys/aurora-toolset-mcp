@@ -4,11 +4,11 @@ call: new_area(name="Millbrook", tileset="Rural", width=12, height=12, rooms="a 
 call: new_area(name="The Golden Goose", inside_of="Millbrook > tavern")
 call: make_person(who="Old Marta: a fat innkeeper in a brown dress who stands behind the bar and says 'A bed?'", area="The Golden Goose")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, villages jobs.ALIKE, villages jobs.MORE
-accepted: after update 308, 2026-12-26, 3d8a82ba: a new place outside has the sky of its ground from the start: without one players saw black behind the last tile
 accepted: after update 308, 2026-12-26, 79d36677: a village is one green with houses around the well, and the road that was asked for is drawn
 accepted: after update 321, 2026-12-26, 528aaf45: two changes came together: the sky of its ground, and a village with one green
 accepted: after update 321, 2026-12-26, 2b513378: the tables that belong to the floor of a tileset's inn have seats of their own, and these count: the tavern gets fewer tables and stools besides
 accepted: after update 359, 2026-12-27, a7da9864: the bar and the counter of a room have the name that people call them by
+accepted: after update 453, 2026-12-27, 99364222: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Rural, 12 x 12 tiles
@@ -43,15 +43,15 @@ said 2
   - Every room can be reached on foot.
   - Unlocked again, for it leads somewhere now: millbrook_to_thegoldengoose at (64.0, 82.3)
 said 3
-  - Made 'Old Marta', blueprint old_marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Older, Strange Hermit. Wears: Brown Conjurer's Robe. Spoken to, in the conversation old_marta, it says 'A bed?'.
+  - Made 'Old Marta', blueprint old_marta: Human woman, Commoner 1, True Neutral. Chosen or said: head 16; skin normal; hair gray; faction Commoner; portrait hu_f_20_; sound set Human, Female, Older, Strange Hermit. Wears: Brown Dress. Spoken to, in the conversation old_marta, it says 'A bed?'.
   - In thegoldengoose and saved, nothing more to do:
   - Old Marta: stand behind the bar, (56.6, 11.1)
-  - new item brown_conjurers (Brown Conjurer's Robe): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
+  - new item brown_dress (Brown Dress): Leather 1, Cloth 1: 3 (brown), Leather 2, Cloth 2: 174 (dark brown)
 module
   au_barred.nss: as in libraries/life/scripts
   au_life.nss: as in libraries/life/scripts
-  brown_conjurers.uti
-    fields: BaseItem 16, Cloth1Color 3, Cloth2Color 174, Cost 1, Identified 1, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Conjurer's Robe", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
+  brown_dress.uti
+    fields: BaseItem 16, Cloth1Color 3, Cloth2Color 174, Cost 1, Identified 1, Leather1Color 3, Leather2Color 174, LocalizedName "Brown Dress", Metal1Color 35, Metal2Color 35, PaletteID 5, StackSize 1
     ArmorPart: Belt 11, LBicep 8, LFArm 22, LFoot 8, LHand 1, LShin 14, LShoul 11, LThigh 8, Neck 1, Pelvis 3, RBicep 8, RFArm 22, RFoot 8, RHand 1, RShin 14, RShoul 11, RThigh 8, Robe 4, Torso 19
   millbrook.are: "Millbrook", tileset ttr01, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SkyBox 1, SunAmbientColor x643232, SunDiffuseColor xffffff
     buildings
@@ -93,7 +93,7 @@ module
     Color: Hair 19, Skin 1, Tattoo1 1, Tattoo2 1
     Script: Attacked nw_c2_default5, Damaged nw_c2_default6, Death nw_c2_default7, Dialogue nw_c2_default4, Disturbed nw_c2_default8, EndRound nw_c2_default3, Heartbeat nw_c2_default1, OnBlocked nw_c2_defaulte, OnNotice nw_c2_default2, Rested nw_c2_defaulta, Spawn nw_c2_default9, SpellAt nw_c2_defaultb, UserDefine nw_c2_defaultd
     ClassList 2: Class 20, ClassLevel 1
-    Equip_ItemList: brown_conjurers
+    Equip_ItemList: brown_dress
     FeatList: 258, 40
     SkillList: 7 is 2, 18 is 2
   thegoldengoose.are: "The Golden Goose", tileset tin01, 6 x 5 tiles, Flags 1, IsNight 1, LightingScheme 21, MoonAmbientColor x081221, MoonDiffuseColor x16345c, MoonFogAmount 10

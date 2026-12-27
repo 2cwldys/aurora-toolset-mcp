@@ -5,16 +5,17 @@ drawn: 4 people | people 4 of 4, the tallest 82 %, blocked 0 %, bright 79, black
 shows: people shelf.FOLK
 accepted: after update 279, 2026-12-25, 0cedb2f4: the first one
 accepted: after update 291, 2026-12-26, 9f10bf64: people wear plain and royal clothes now that are put together from the game's own pieces: a brown coat over a cream shirt
+accepted: after update 453, 2026-12-27, f3d3b77c: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - New files, if it needs any, go into my_things.hak; for another give values={"hak": "NAME"}.
   - Shown: 'Man': Human man, Commoner 1, True Neutral. Chosen or said: head 5; skin normal; hair dark blond; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Brown Coat and Cream Shirt.
   - Shown: 'Woman': Human woman, Commoner 1, True Neutral. Chosen or said: head 13; skin tan; hair blond; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Blue Conjurer's Robe.
   - Shown: 'Dwarf Man': Dwarf man, Commoner 1, True Neutral. Chosen or said: head 10; skin tan; hair red; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Chainmail.
-  - Shown: 'Halfling Woman': Halfling woman, Commoner 1, True Neutral. Chosen or said: head 8; skin normal; hair red; faction Commoner; sound set Human, Female, Pleasant. Wears: Green Conjurer's Robe.
+  - Shown: 'Halfling Woman': Halfling woman, Commoner 1, True Neutral. Chosen or said: head 8; skin normal; hair red; faction Commoner; sound set Human, Female, Pleasant. Wears: Green Dress.
   - new item brown_coat_cream (Brown Coat and Cream Shirt), put together from pieces of the game
   - new item blue_conjurers (Blue Conjurer's Robe): Leather 1, Cloth 1: 27 (blue), Leather 2, Cloth 2: 25 (dark blue)
-  - new item green_conjurers (Green Conjurer's Robe): Leather 1, Cloth 1: 31 (green), Leather 2, Cloth 2: 107 (dark green)
+  - new item green_dress (Green Dress): Leather 1, Cloth 1: 31 (green), Leather 2, Cloth 2: 107 (dark green)
   - Only shown, nothing is made. make_it(1) makes it.
 page
   4 people: 4 other things

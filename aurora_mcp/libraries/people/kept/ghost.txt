@@ -5,6 +5,7 @@ call: make_person(who="a ghost of an old woman, says \"Who goes there?\"", area=
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, people shelf.FOLK, people shelf.GIVERS, rooms shelf.PLANNERS
 accepted: after update 383, 2026-12-27, c40c260b: the first one
+accepted: after update 453, 2026-12-27, 14710f7d: a dress is called a dress, and no longer Conjurer's Robe
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -17,13 +18,13 @@ said 1
   - Players begin in Hall at 35.0, 5.0, looking west
   - 1 door in Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (39.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
 said 2
-  - Made 'Old Ghost Woman', blueprint old_ghost_woman: Human woman, Ghost, Commoner 1, True Neutral. Chosen or said: head 16; skin pale blue; hair white; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Beige Conjurer's Robe. In the game one sees through her. The portrait is of somebody alive: the game has one of a ghost, a man with white hair. Spoken to, in the conversation old_ghost_woman, it says 'Who goes there?'.
+  - Made 'Old Ghost Woman', blueprint old_ghost_woman: Human woman, Ghost, Commoner 1, True Neutral. Chosen or said: head 16; skin pale blue; hair white; faction Commoner; portrait hu_f_20_; sound set Human, Female, Pleasant. Wears: Beige Dress. In the game one sees through her. The portrait is of somebody alive: the game has one of a ghost, a man with white hair. Spoken to, in the conversation old_ghost_woman, it says 'Who goes there?'.
   - Placed in hall and saved, nothing more to do: OK: creature Old Ghost Woman at (20, 20) m.
-  - new item beige_conjurers (Beige Conjurer's Robe): Leather 1 and 2, Cloth 1 and 2: 1 (brown)
+  - new item beige_dress (Beige Dress): Leather 1 and 2, Cloth 1 and 2: 1 (brown)
 module
   au_barred.nss: as in libraries/life/scripts
   au_ghost.nss: as in libraries/people/scripts
-  beige_conjurers.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 1, Cloth2Color 1, Leather1Color 1, Leather2Color 1, LocalizedName "Beige Conjurer's Robe", Metal1Color 4, Metal2Color 4, ModelPart1 11
+  beige_dress.uti: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 1, Cloth2Color 1, Leather1Color 1, Leather2Color 1, LocalizedName "Beige Dress", Metal1Color 4, Metal2Color 4, ModelPart1 11
   hall.are: "Hall", tileset tkeep, 4 x 4 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
     buildings
       Exit 1: at 3 0, turned 1
@@ -45,6 +46,6 @@ module
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
     Color: Hair 16, Skin 20, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
-    Equip_ItemList: beige_conjurers
+    Equip_ItemList: beige_dress
     FeatList: 0
     SkillList

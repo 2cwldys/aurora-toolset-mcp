@@ -114,3 +114,18 @@ def renamed(fields, names):
         return gff.ResRef(names[str(value).lower()])
     changed(fields, follow)
     return bool(hits)
+
+
+MODEL_FILE = re.compile(r"""(?P<from>\bfrom (?:the )?(?:file |model )?)(?P<long>(?:(?!\bfrom\b)[^"“”,;:\n])+?\.glb)(?![\w-])|(?<![\w"'“-])(?P<alone>(?:[A-ZÀ-Þ][\w'’-]*\s+(?:(?:of|the|and)\s+)*)+[\w'’-]+\.glb)(?![\w-])""")
+
+
+def as_one(text):
+    """A sentence in which the name of a file is one piece: 'boots from "Ranger Boots.glb"'. Without the marks a ranger was read there, and a person with that trade was made. "with Ranger Boots.glb" says
+    what it is by its last word, or by the one before "of", so it becomes 'with boots from "Ranger Boots.glb"' """
+    def put(hit):
+        name = hit["long"] or hit["alone"]
+        if not re.search(r"\s", name):
+            return hit[0]
+        what = "" if hit["from"] else f"{re.sub(r'[^a-zà-þ]', '', re.split(r' of ', name[:-4])[0].split()[-1].lower())} from "
+        return f'{hit["from"] or what}"{name}"'
+    return MODEL_FILE.sub(put, str(text))

@@ -620,6 +620,25 @@ class Furnishing(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No furniture and no kind of room"):
             plan.fitted_out(area, "a hall of the chief", "")  # which one?
 
+    def test_nothing_stands_before_what_is_opened(self):
+        """A barrel stood right before the chest that was asked for with it: they didn't touch, and nobody could open it"""
+        for wishes in (("a locked chest and a barrel",), ("a chest", "a barrel"), ("a barrel", "a chest"), ("a wardrobe and two crates",)):
+            for spot in range(6):
+                plan, area, _ = self.planned("one large chamber, empty", name=f"Test {spot}")
+                layout_of = lambda: plan.layouts[area, self.largest(plan)]
+                plan.fitted_out(area, "a table", str(self.largest(plan)))
+                room = layout_of().room
+                x, y = room.spot(sorted(room.high)[len(room.high) * (spot + 1) // 7])
+                for words in wishes:
+                    plan.fitted_out(area, words, f"{x:.1f}, {y:.1f}")
+                things = layout_of().things
+                (one,) = [thing for thing in things if thing.role in ("chest", "wardrobe")]
+                way, far = math.radians(one.turn), (one.piece.deep + 0.6) / 2 + 0.1
+                front = arrange.cells(one.x + far * math.sin(way), one.y - far * math.cos(way), one.piece.wide * 0.7, 0.6, one.turn)
+                for other in things:
+                    if other is not one and not other.piece.flat and other.low < 1.2:
+                        self.assertFalse(front & arrange.cells(other.x, other.y, max(0.1, other.piece.wide - 0.2), max(0.1, other.piece.deep - 0.2), other.turn), f"{wishes} at {x:.1f}, {y:.1f}: {other.role} before the {one.role}")
+
     def test_the_room_may_stand_in_the_same_words(self):
         """"A bed in the last chamber" went into the largest room, and nothing said so"""
         plan, area, _ = self.planned("two large chambers, empty", 16, 12)
@@ -633,6 +652,25 @@ class Furnishing(unittest.TestCase):
         self.assertTrue(f"{first} of" in said and f"{last} of" in said, said)
         with self.assertRaisesRegex(ValueError, "no ninth room"):
             plan.fitted_out(area, "a bed in the ninth room")
+
+    def test_what_was_said_of_other_rooms_does_not_go_along(self):
+        """"A tavern with a bar, beds in the guest rooms" stood a bar into each guest room, and what was wanted in a room that isn't there went into another without a word"""
+        plan, area, _ = self.planned("a tavern, a storeroom and two guest rooms, all of them empty", 22, 22)
+        which = plan.room_meant(area)
+        store, guests = (f"room {'&'.join(map(str, which(words)[0]))}" for words in ("the storeroom", "the guest rooms"))
+        self.assertIn("&", guests)
+        for words, those in (("beds in the guest rooms, a locked chest in the storeroom", [("beds", guests), ("a locked chest", store)]),
+                             ("a tavern with a bar, tables and chairs, a fireplace, beds in the guest rooms, barrels and a locked chest in the storeroom",
+                              [("a tavern with a bar, tables and chairs, a fireplace", ""), ("beds", guests), ("barrels and a locked chest", store)]),
+                             ("a tavern with a bar, beds in the guest rooms", [("a tavern with a bar", ""), ("beds", guests)]),
+                             ("a storeroom with shelves, two crates in the storeroom", [("a storeroom with shelves, two crates", store)]),
+                             ("two beds, a table and a chest in the storeroom", [("two beds, a table and a chest", store)]), ("a bed, a table, and a chest in room 1, a rug in room 2", [("a bed, a table, and a chest", "room 1"), ("a rug", "room 2")])):
+            self.assertEqual(housing.in_rooms(words, which), those, words)
+        for words, missing in (("beds in the guest rooms, books in the library", "library"), ("a desk in the classroom", "classroom"), ("two altars in the torture room", "torture room")):
+            with self.assertRaisesRegex(ValueError, f"[Nn]o .*{missing}.*Nothing was changed"):
+                plan.fitted_out(area, words)
+        plan, area, _ = self.planned("one large chamber, empty")  # the only room is the one that is meant, whatever it is called
+        self.assertIn("1 stove", plan.fitted_out(area, "a stove in the kitchen")[0])
 
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
