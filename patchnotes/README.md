@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 444 | 2026-12-27 | [Properties of your own bring all they do, also in the Aurora toolset](0444-properties-of-your-own-bring-all-they-do-also-in-t.md) |
+| 443 | 2026-12-27 | [Try a script at once, without the game](0443-try-a-script-at-once-without-the-game.md) |
 | 442 | 2026-12-27 | [The check before a push is faster, and gives way to your game](0442-the-check-before-a-push-is-faster-and-gives-way-to.md) |
 | 441 | 2026-12-27 | [A script that does not compile says where to read more](0441-a-script-that-does-not-compile-says-where-to-read.md) |
 | 440 | 2026-12-27 | [Ask whether it can, and get the wiki page](0440-ask-whether-it-can-and-get-the-wiki-page.md) |
