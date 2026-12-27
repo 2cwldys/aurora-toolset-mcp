@@ -2385,6 +2385,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A window that was narrow for a moment came back with thin lists** (`toolset/page/sides.js`): the list at the left was 200 pixels wide in place of 296, for its width is never more than 45 percent
+  of the window, and only that smaller number was kept. What somebody wants and what fits just now are two numbers: the first one is kept, and with each new size of the window it is asked again what
+  fits. Test: `test_a_phone_can_do_what_the_wide_window_can`.
 - **A message covered the buttons of a narrow window for up to 15 seconds** (`toolset/page/narrow.js`): there it stands above, for below there are the buttons that matter most, and so it lay over
   Module and Palette. The buttons above showed through its words as well. A tap puts it away now, and so does going to another part of the window. Test: `test_a_phone_can_do_what_the_wide_window_can`.
 - **A small window inside a bar was cut off by the bar** (`toolset/page/narrow.css`, `#layers` in `#tools`): what scrolls cuts off what stands out of it. `position: fixed` leads out of that, but not

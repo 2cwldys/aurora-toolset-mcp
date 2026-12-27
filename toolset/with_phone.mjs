@@ -105,7 +105,7 @@ drive(async ({ call, run, shot }) => {
   out.pinched = [Math.abs(((near.way - before.way + 540) % 360) - 180), before.far / near.far];
   await swipe([[at(0.5, 0.5), at(0.62, 0.5)]]);
   const there = await seen();
-  out.went = [near.far / there.far, Math.hypot(there.at[0] - near.at[0], there.at[1] - near.at[1])];
+  out.went = [near.far / there.far, Math.hypot(there.at[0] - near.at[0], there.at[1] - near.at[1]) / near.far]; // the finger went half as far as the two spots are apart
   out.looked = await undo();
   const spot = at(0.5, 0.5);
   await touch(spot);

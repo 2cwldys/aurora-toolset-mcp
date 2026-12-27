@@ -326,7 +326,7 @@ class ByHand(unittest.TestCase):
             turned, larger = saw["pinched"]
             self.assertGreater(larger, 1.2)
             self.assertGreater(turned, 8)
-            self.assertGreater(saw["went"][1], 1)
+            self.assertAlmostEqual(saw["went"][1], 0.5, delta=0.2)  # the ground goes with the finger
             self.assertLess(abs(saw["went"][0] - 1), 0.25)
             self.assertEqual(saw["looked"], "")
         with self.subTest("a finger moves what is chosen, and with a second one it stays where it was"):
