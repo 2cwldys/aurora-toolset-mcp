@@ -320,7 +320,7 @@ You dressed Ada, gave her a sword and a scar, and you want five more like her in
 1. **Click her** and press **Into the palette** below her name. Say what the new blueprint is called.
 2. It opens at once, and stands in the palette among your own. Place it wherever you like.
 
-It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. It works for creatures, doors, placeables, shops, sounds and waypoints, and not for triggers and encounters.
+It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. A trap or an encounter goes into the palette the same way, without its outline: you draw it anew at the next place.
 
 ## Make a door, a shop or a trap of your own
 
@@ -341,8 +341,9 @@ What the others ask:
 | **Shop** | whose wares it begins with, its prices, its gold, whether it buys stolen goods | it hangs at the mouse |
 | **Waypoint** | its tag, and what players read there on their map | it hangs at the mouse |
 | **Sound** | what one hears, how often, when, how loud and how far | it hangs at the mouse |
-| **Trigger** | which script runs when somebody walks in, and whether it is a trap | you draw where it lies |
-| **Encounter** | who comes, where, when, and whether they come again | they are there at once |
+| **Trigger** | what it begins as, which script runs when somebody walks in, and whether it is a trap | you draw where it lies, and it stays in the palette for the next corridor |
+| **Encounter** | *I draw on the ground*: who comes, how many, and whether they come again | you draw where it lies, and it stays in the palette, too |
+| | *I say it in words*: who comes, where, when, and after how many minutes again | they are there at once |
 
 **Somebody who stands there shall sell something?** Choose them and press **Open a shop** at the right. Say what they sell, `weapons, armor and ten healing potions`, for which level, how dear, and when it is open. The wares, the
 prices and the words of the shopkeeper are made for you.
