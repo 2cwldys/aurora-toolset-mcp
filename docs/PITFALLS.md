@@ -844,6 +844,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A question to the study pages reads all of them.** `study.about` in a loop over 1200 questions opened 87,000 files, and the page would have started 17 seconds later (`findindex.py`). Ask
+  `study.pages()` once, and make a table of it.
 - **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
   text came at once and in another place. The name of the area itself counts first, and only then its rooms: `all_of_it`. Test: test_the_area_by_its_own_name_is_the_area
 - **"Over Marta's head" stands over the player** (`notices.py`, `posting.py`): only the player's own head was known, and Marta was "not understood". The game shows a floating text only over a player;

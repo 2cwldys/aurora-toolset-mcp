@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "aurora_mcp"
@@ -73,7 +74,7 @@ class ByHand(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
         (folder / "agent.py").write_text(AGENT, "utf-8")
-        (folder / "data").mkdir()
+        (folder / "data").mkdir(exist_ok=True)
         window = subprocess.Popen([NODE, str(HERE / "main.mjs")], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env=os.environ | {
             "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"),
             "TOOLSET_ENGINE": json.dumps([sys.executable, "-X", "utf8", str(folder / "engine.py"), str(ENGINE), str(folder / "data")])})
@@ -461,6 +462,19 @@ class ByHand(unittest.TestCase):
         with self.subTest("who has less gold can't buy it"):
             self.assertIn("Yes, here you are. has_gold says no", saw["poor"])
         self.assertTrue(saw["back"].startswith("line:talk.dlg/1"))
+
+    def test_help_finds_the_pages_of_the_wiki_while_somebody_types(self):
+        import findindex
+        real = tempfile.TemporaryDirectory
+        def with_the_list(*more, **given):  # start.py writes it before the window opens
+            made = real(*more, **given)
+            findindex.write(Path(made.name) / "data" / "stage" / "find")
+            return made
+        with mock.patch.object(tempfile, "TemporaryDirectory", with_the_list):
+            saw, _ = self.seen("with_help.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
+        self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""

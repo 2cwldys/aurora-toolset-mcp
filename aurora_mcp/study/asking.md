@@ -56,6 +56,10 @@ So your agent doesn't begin to build what is there already. It says what there i
 
 **While you type** it answers on our own pages: the button *Search* in the preview page and *Help* in our own toolset. It forgives slips and knows other words for the same, and it needs no net to search. The same field is ready as a page of its own for GitHub Pages, which shows nothing until the owner of the project switches Pages on.
 
+<div align="center">
+<img src="../../docs/images/search_help.webp" alt="The Help window of our own toolset. Somebody typed tavren, and the page A tavern with people in it stands first, with four more below it, each with a line about it" width="70%">
+</div>
+
 ## Add to it
 
 - **It didn't find what you know is there?** Tell us how you asked. A line in `questions.txt` leads that kind of question to its passage from then on:

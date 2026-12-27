@@ -17,13 +17,16 @@ ROOT = Path(__file__).resolve().parent.parent
 WIKI = "https://github.com/2cwldys/aurora-toolset-mcp/wiki/"
 
 
-def learned(files):
+def learned(files, pages):
     """({name of a study page: [what people ask in its lesson]}, {the same: [what leads to a guide or a tool that it covers]})"""
-    own, borrowed = {}, {}
+    own, borrowed, about = {}, {}, {}
+    for name, page in pages.items():
+        for topic in page.covers:
+            about.setdefault(topic, name)  # as study.about says it, which reads all pages for each question
     for path in files:
         for line in path.read_text("utf-8").splitlines():
             if found := re.match(r"(lesson|guide|about) ([\w.-]+)(?: ~ [^:]+)?: (.+)", line):
-                if name := found[2] if found[1] == "lesson" else study.about(found[2]):
+                if name := found[2] if found[1] == "lesson" else about.get(found[2]):
                     (own if found[1] == "lesson" else borrowed).setdefault(name, []).append(found[3].replace(";", " "))
     return own, borrowed
 
@@ -36,7 +39,7 @@ def index():
     for path in sorted((ROOT / "aurora_mcp" / "libraries").glob("*/guides/*.md")):
         wiki_look.of_library(path)
     pages = study.pages()
-    own, borrowed = learned([*sorted((ROOT / "aurora_mcp").glob("questions.txt")), *sorted((ROOT / "aurora_mcp" / "libraries").glob("*/questions.txt"))])
+    own, borrowed = learned([*sorted((ROOT / "aurora_mcp").glob("questions.txt")), *sorted((ROOT / "aurora_mcp" / "libraries").glob("*/questions.txt"))], pages)
     rows = [[page.title, page.address, page.about, " ".join([name.replace("_", " "), *own.get(name, []), *(one.replace("_", " ") for one in page.covers)]), " ".join(borrowed.get(name, []))] for name, page in pages.items()]
     rows += [[page.title, page.name, page.about, "", ""] for key, page in wiki_look.looks().items()]
     texts = {page.address: (page.title, page.about, page.text) for page in pages.values()}

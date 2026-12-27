@@ -270,7 +270,9 @@ class Search(unittest.TestCase):
              "shoop": "Shops", "tavren": "A-tavern-with-people-in-it", "musci": "Music-for-every-place"}
 
     def test_the_list_holds_every_page_and_part_of_the_project(self):
-        data = findindex.index()
+        with mock.patch.object(findindex.study, "pages", wraps=study.pages) as asked:
+            data = findindex.index()
+        self.assertLess(asked.call_count, 4, "all pages are read for each question, and whoever opens the window waits for it")
         addresses = {row[1] for row in data["pages"]}
         self.assertEqual([page.name for page in study.pages().values() if page.address not in addresses], [])
         self.assertLess(len(json.dumps(data)), 400_000, "a small file")
