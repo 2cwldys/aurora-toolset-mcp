@@ -151,6 +151,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if server.asked:
                 mine.put({"ask": server.asked})
             server.told()
+            if pages is server.unseen:
+                say(came=True)  # else nobody could tell a slow browser from one that never comes
         try:
             self.send_response(200)
             for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):

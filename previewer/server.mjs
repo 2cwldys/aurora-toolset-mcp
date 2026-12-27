@@ -87,6 +87,7 @@ function listen(req, res, mine) {
   if (shown) tell(res, { show: shown });
   if (switches) tell(res, { switches });
   if (asked) tell(res, { ask: asked });
+  if (mine === unseen) say({ came: true }); // else nobody could tell a slow browser from one that never comes
   req.on('close', () => {
     mine.delete(res);
     told();

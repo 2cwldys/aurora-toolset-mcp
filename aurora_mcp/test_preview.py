@@ -979,6 +979,8 @@ class Pages(Tried):
                     line.request("GET", f"/{secret}/news{how}")
                     heard.append(line.getresponse())
                     self.assertEqual(json.loads(next(lines)), {"pages": pages}, how)
+                    if how:
+                        self.assertEqual(json.loads(next(lines)), {"came": True})  # so it is only slow, if its picture takes long
                 server.stdin.write(b'{"show": "one-1"}\n')
                 server.stdin.flush()
                 self.assertEqual([json.loads(news.readline()[6:]) for news in heard], [{"show": "one-1"}] * 2)
@@ -1014,7 +1016,7 @@ class Pages(Tried):
 
     UNSEEN = staticmethod(lambda code=None, **more: mock.Mock(**{"poll.return_value": code}, **more))  # stands for a browser without a window that runs, or that has ended with a code
 
-    def reader(self, url, draws=True, says=None):
+    def reader(self, url, draws=True, says=None, waits=0):
         """Acts as an open page: draws what it shall show"""
         port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
 
@@ -1025,6 +1027,7 @@ class Pages(Tried):
                 news = line.getresponse()
                 while text := news.readline():
                     if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
+                        time.sleep(waits)
                         place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
                         self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
                         if says:
@@ -1083,6 +1086,22 @@ class Pages(Tried):
             self.assertEqual(page.show("a-1", 60, how="address")[0].read_bytes(), b"drawn a-1")
         self.assertEqual(len(came), 2)
         self.assertLess(time.time() - begun, 40)
+
+    def test_a_browser_that_runs_and_never_comes_makes_room_for_another(self):
+        """It was waited for until the time was over, and the picture was missing. One that came and draws slowly keeps its time"""
+        page, came, ended = self.browser(opens=lambda url: self.fail("it opened a window")), [], []
+
+        def hidden(url, folder, gently):
+            came.append(url)
+            if len(came) > 1:
+                self.reader(url)
+            return self.UNSEEN(kill=lambda n=len(came): ended.append(n))
+        with mock.patch.object(browser, "hidden", hidden), mock.patch.object(browser, "COMING", 2):
+            self.assertEqual(page.show("a-1", 60, how="off")[0].read_bytes(), b"drawn a-1")
+            self.assertEqual((len(came), ended), (2, [1, 2]))
+        with mock.patch.object(browser, "hidden", lambda url, folder, gently: came.append(url) or self.reader(url, waits=4) or self.UNSEEN()), mock.patch.object(browser, "COMING", 2):
+            self.assertEqual(page.show("a-2", 60, how="off")[0].read_bytes(), b"drawn a-2")
+        self.assertEqual(len(came), 3)
 
     def test_a_page_that_is_closed_meanwhile_is_not_waited_for(self):
         """It was still open when the picture was asked for, so nobody else drew it"""
