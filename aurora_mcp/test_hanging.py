@@ -87,8 +87,17 @@ class Played(unittest.TestCase):
             hall(module)
             chest(module, 5)
             self.assertIn("there is no compiled script called my_lidd in the module, its haks or the game", words_of(module.call("set_properties", what="Hall > LID", values={"OnOpen": "my_lidd"})))
-            with self.assertRaisesRegex(ToolError, "variables of the module can't be set from here"):
-                module.call("set_properties", what="module", values={"Variable A": 1})
+
+    def test_the_module_has_variables_too(self):
+        for looks_first in (True, False):
+            with self.subTest(looks_first=looks_first), paper.opened(test_smallgame.world(), looks_first=looks_first) as module:
+                hall(module)
+                said = words_of(module.call("set_properties", what="module", values={"Variable Realm": "North", "Variables": "Year = 1372"}))
+                self.assertIn("variable Realm = North (text)", said)
+                if looks_first:
+                    module.yes()
+                there = variables_of(load_gff(module.files()["module.ifo"])[0])
+                self.assertEqual((there.pop("Realm"), there.pop("Year"), [*there]), ("North", 1372, ["aurora_mcp"]))  # who made it stays in there
 
 
 class InTheOpenModule(unittest.TestCase):
@@ -124,6 +133,16 @@ class InTheOpenModule(unittest.TestCase):
         self.assertEqual((self.lids(), self.windows, self.brought), ([("", {}), ("", {})], [{"OnUsed": "my_lid", "Name": "Lid"}], []))
         self.work.properties("Hall > LID at 8, 15", {"OnUsed": "my_lid", "Name": "Lid", "Variable A": "x"})
         self.assertEqual((self.lids()[1], self.windows[1:], len(self.brought)), (("my_lid", {"A": "x"}), [{"Name": "Lid"}], 1))
+
+    def test_those_of_the_module_go_in_while_it_is_closed(self):
+        """The toolset holds the settings of the module in its memory, and would write its own over them"""
+        went, self.work.fill = [], lambda values, save=False: self.windows.append(values) or [*values]
+        self.work.while_closed, self.work.window_of = went.append, lambda what: None
+        self.assertEqual(self.work.properties("module", {"Variable Year": 1372}), ["variable Year = 1372 (whole number)"])
+        self.assertEqual([[*files] for files in went], [["module.ifo"]])
+        self.assertEqual(variables_of(load_gff(went[0]["module.ifo"])[0])["Year"], 1372)
+        self.assertEqual(self.windows, [])
+        self.assertEqual((self.work.properties("module", {"Name": "Vale", "Variable Year": 1}), self.windows, len(went)), (["Name"], [{"Name": "Vale"}], 2))
 
     def test_an_area_has_variables_too(self):
         self.assertEqual(self.work.properties("Hall", {"Variables": "Table = 2"}), ["variable Table = 2 (whole number)"])

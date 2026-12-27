@@ -2250,9 +2250,15 @@ class Jobs:
                 if not (values := {name: value for name, value in values.items() if name != key}):
                     return told
                 self.notes += told
-            if any(map(hanging.VARIABLE.fullmatch, values)):
-                raise ValueError("The variables of the module can't be set from here: a script at its OnModuleLoad sets them, SetLocalInt(GetModule(), \"NAME\", 1); or the user does, Edit > Module Properties > Advanced > "
-                                 "Variables. Those of an area and of what stands in one can. Nothing was changed.")
+            _, variables, left = hanging.taken("module", values)
+            if variables:  # its file is written anew with each save, so it is read right before
+                self.saved()
+                root, form = load_gff(self.drv.check.files()["module.ifo"])
+                told = hanging.hang(root, {}, variables)
+                self.while_closed({"module.ifo": packed(root, form)})
+                if not (values := left):
+                    return told
+                self.notes += told
             self.window_of("module")
         elif (book := what.partition(">")[0].strip().lower()) in ("journal", "faction") and book not in self.drv.areas():
             new, told = books.changed(book, what.partition(">")[2], values, self.drv.check.files())

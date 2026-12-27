@@ -61,7 +61,7 @@ Entries appear only when a script runs, usually a conversation "Actions Taken":
 
 ## Plots and variables
 Of an area, or of something in it: `set_properties("millbrook > LEVER", {"Variable Count": 3, "Variable Target": "WP_CELLAR"})`. 3 is a whole number, 2.5 one with a point, all else a text; "" takes it away.
-Of the module: a script at OnModuleLoad sets them, or the user in its properties, button Variables. All are saved in VarTable.
+Of the module itself: `set_properties("module", {"Variable Realm": "North"})`. All are saved in VarTable.
 Scripts read them with GetLocalInt and friends. Quest state is usually a local int on the player, or the journal state.
 Local variables on players don't survive a server restart; campaign database functions do.
 Conversations test state in "Text Appears When". The Plot Wizard generates quest scripts and dialogue (Wizards menu).
