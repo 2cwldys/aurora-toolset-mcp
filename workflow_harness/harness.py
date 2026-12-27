@@ -46,7 +46,7 @@ import turns  # noqa: E402  (who may work now)
 TRIAL = "try/next"
 API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # the longest one
-PARTS = {LONG: 5, "aurora_mcp/test_kept.py": 3}  # files whose tests are run in so many parts, side by side
+PARTS = {LONG: 5, "aurora_mcp/test_kept.py": 3, "toolset/test_by_hand.py": 3}  # files whose tests are run in so many parts, side by side
 MOST = 300  # seconds for one check
 SOON = 30  # seconds that a test gives at least to what shall be done at once, or to what it waits for
 LITTLE = 10  # percent of the processor. With so little, beside a game, a check may take four times as long

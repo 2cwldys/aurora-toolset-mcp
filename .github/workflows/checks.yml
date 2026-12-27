@@ -121,7 +121,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'windows')
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20  # they need 5 to 8. Once GitHub took 6 more only to hand out the files
     strategy:
       fail-fast: false  # what the others find is wanted, too
       matrix:

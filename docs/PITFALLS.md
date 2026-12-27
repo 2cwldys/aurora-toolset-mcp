@@ -581,6 +581,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The words on a stone board could be read on Windows and not quite on Linux** (`aurora_mcp/paintbox.py`): a computer without old-looking letters takes plain ones, and those are thinner. Light
+  letters on stone have a darker rim now. What depends on a typeface is tested with the plain one, too. Test: `test_words_are_read_on_any_board_and_in_the_shade`.
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
   alone don't show that. `in_hand` measures it at the hand and makes it thinner, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
@@ -2445,6 +2447,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A job on GitHub was cut off after ten minutes, and nothing in it was red** (`.github/workflows/previewer.yml`, `workflow_harness/all_tests.py`): the window of the toolset had 5 tests in a real
+  browser and has 23 now, all in one row. Three computers share them (`harness.PARTS`, `all_tests.py --part 1/3 toolset/test_by_hand.py`), and the Windows jobs have 20 minutes, for GitHub once needed
+  6 only to hand out the files. Whoever adds many tests to one file looks at how long its job takes. Test: `test_a_long_file_is_shared_by_computers_of_its_own`.
 - **The trial at GitHub was red for something that main would have taken** (`.github/workflows/checks.yml`): it was compared with the trial before it, not with main, so a test that was new in this
   batch and got a `skipTest` in it counted as lost. A branch under `try/` is compared with main now. Test: `test_a_trial_is_compared_with_main`.
 - **A job of GitHub is red with `No module named 'mcp'`, and here everything was green** (`workflow_harness/as_github.py`, `workflow_harness/test_docs.py`): the job only says `python3`, which has none

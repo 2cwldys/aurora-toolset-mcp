@@ -784,7 +784,7 @@ def painted(wide, high, scale, material, patterns=(), trim=None, around=False, g
         flat = isinstance(relief.ink, tuple)
         pale = bright(relief.ink if flat else relief.ink.mean) > bright(material.mean)  # light letters get a dark rim and dark ones a pale one, so that one reads them from afar, on rough stone and in the shade
         wider = ink.filter(ImageFilter.GaussianBlur(max(1.0, scale * 0.008))).point(lambda v: min(215, v * 3))
-        page = Image.composite(page.point(lambda v: v // 3 if pale else min(255, round(v * 1.25 + 50))), page, wider)
+        page = Image.composite(page.point(lambda v: v // (5 if material.kind == "stone" else 3) if pale else min(255, round(v * 1.25 + 50))), page, wider)
         page = Image.composite(Image.new("RGB", grown, relief.ink) if flat else laid(relief.ink, grown, scale, "", seed + 9, both).point(lambda v: min(255, round(v * 1.25))), page, ink)
     if shining:
         page = Image.composite(laid(light, grown, scale, "", seed + 5, both), page, shining)
