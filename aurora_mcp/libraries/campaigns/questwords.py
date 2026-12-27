@@ -45,6 +45,7 @@ OWN = re.compile(r"^(?:his|her|their|its|my|our)\s+(?:own\s+)?", re.I)
 ARTICLE = re.compile(r"^(?:an?|the|some|this|that|all(?: the| of the)?|every|each)\s+", re.I)
 PREPOSITION = r"(?:\b(?:which|that|who|she|he|it|they)\s+)?(?:\b(?:is|are|lies|lie|lives|live|hides?|waits?|was|stands?|sits?)\s+)?(?:\b(?:somewhere|deep|hidden|held|lost|kept|captive|trapped)\s+)*\b(?:in|inside|into|from|at|on|below|under|near|of|to|within|through)\s+(?:the\s+|an?\s+)?"
 PLACE = re.compile(rf"\s*,?\s*{PREPOSITION}(?P<where>.+)$", re.I)
+NOBODY = re.compile(r"(?:somebody|someone|anybody|anyone|everybody|everyone|nobody|they)", re.I)  # "somebody lost a ring" says nothing about who asks
 SMALL = {"of", "the", "a", "an", "and", "in", "to", "for", "with", "from", "at", "on"}
 
 
@@ -96,6 +97,14 @@ def placed(words, places):
         short = re.sub(r"^the\s+", "", title.lower())
         if short and (hit := re.search(rf"\s*,?\s*{PREPOSITION}{re.escape(short)}(?=\W|$)", low)):
             return (words[:hit.start()] + words[hit.end():]).strip(" ,"), title
+    ends = {}  # "in the crypt" means the Old Crypt, if no other area ends so
+    for title in places:
+        named = re.sub(r"^the\s+", "", title.lower()).split()
+        for n in range(1, len(named)):
+            ends.setdefault(" ".join(named[-n:]), []).append(title)
+    for end in sorted(ends, key=len, reverse=True):
+        if len(ends[end]) == 1 and end not in SMALL and (hit := re.search(rf"\s*,?\s*\b(?:in|inside|into)\s+(?:the\s+)?{re.escape(end)}(?=\s*(?:[,;.:]|$))", low)):
+            return (words[:hit.start()] + words[hit.end():]).strip(" ,"), ends[end][0]
     if hit := re.search(rf"\s*,?\s*{PREPOSITION}(?P<where>(?:[\w'-]+\s*){{1,6}})$", words, re.I):  # "of" belongs to a name: the amulet of her mother
         if not re.search(r"\b(?:of|on|to)\s+(?:the\s+|an?\s+)?$", words[hit.start():hit.start("where")], re.I):
             return words[:hit.start()].strip(" ,"), hit["where"].strip()
@@ -200,6 +209,7 @@ def read(what, places=(), somebody=lambda words: False):
     if not giver and to and goal in ("fetch", "gather", "home") and not PRONOUN.fullmatch(to):
         giver, to = to, ""
     to = "" if PRONOUN.fullmatch(to) or same(to, giver) else to
+    giver = "" if NOBODY.fullmatch(giver) else giver
     if goal in ("fetch", "gather"):
         thing = re.sub(r"\s+back$", "", thing, flags=re.I)  # "wants the amulet back from the bandits"
         if number(thing)[0] == 1:

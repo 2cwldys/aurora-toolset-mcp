@@ -22,6 +22,7 @@ import books  # noqa: E402
 import chaptering  # noqa: E402
 import demands  # noqa: E402
 import dialogs  # noqa: E402
+import goods  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
 import questasked  # noqa: E402
@@ -508,6 +509,33 @@ class Played(unittest.TestCase):
             with self.assertRaisesRegex(Exception, re.escape(why), msg=words):
                 self.quest(words)
         self.assertEqual({name for name, data in self.module.files().items() if before.get(name) != data}, set())
+
+
+class Heard(unittest.TestCase):
+    """What the wiki's own sentences did not do when they were tried on paper"""
+    def test_what_is_lost_in_a_preview_lies_somewhere(self):
+        with paper.opened(world(), looks_first=True) as module:
+            for name in ("Millbrook", "Old Crypt"):
+                module.call("new_area", name=name, tileset="tkeep", rooms="a hall")
+            module.call("make_person", area="Millbrook", who="Marta: a young woman in a blue dress")
+            module.call("make_quest", what="Marta has lost her ring in the Old Crypt, for 200 gold")
+            self.assertRegex("\n".join(map(str, module.call("make_quest", what="which quests are there?"))), r"it lies in: plc_chest1 in Old Crypt; for 200 gold")
+
+    def test_the_end_of_an_area_s_name_is_the_area_if_only_one_ends_so(self):
+        said = as_said("Marta asks you to find her daughter in the crypt and bring her home")
+        self.assertEqual((said["goal"], said["where"], said["what"]), ("home", "Old Crypt", "daughter"))
+        self.assertEqual(as_said("Marta has lost her ring in the forest, for 5 gold")["where"], "Wolf Forest")
+        self.assertEqual(questwords.placed("a ring in the crypt", ("Old Crypt", "New Crypt")), ("a ring", "crypt"))  # which one? nothing is guessed
+        self.assertEqual(as_said("Marta has lost her ring at the ruins, for 5 gold")["spot"].removeprefix("the "), "ruins")  # "at" is a thing beside which it lies
+
+    def test_somebody_is_nobody_who_could_ask(self):
+        for words in ("somebody lost a ring in the Old Crypt", "somebody has lost a ring", "everybody wants the goblins dead"):
+            self.assertNotIn("giver", as_said(words), words)
+
+    def test_a_potion_as_a_reward_is_not_the_strongest_one(self):
+        wares = [goods.Ware(f"cure{n}", f"Potion of Cure {name} Wounds", "Miscellaneous > Potions > Potion of Cure", price, True, 49) for n, (name, price) in enumerate((("Light", 20), ("Moderate", 33), ("Serious", 66), ("Critical", 280)))]
+        self.assertEqual([questing.reward("healing potion", wares, level)[1].split()[-2] for level in (1, 3, 8)], ["Moderate", "Serious", "Critical"])
+        self.assertEqual(questing.reward("Potion of Cure Critical Wounds", wares, 1)[0], "cure3")  # named: that one
 
 
 class Chapters(unittest.TestCase):
