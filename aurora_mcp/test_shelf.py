@@ -566,7 +566,8 @@ class Server(unittest.TestCase):
     def test_a_wish_is_counted_with_what_is_only_shown(self):
         """What the user has not said yes to yet is a part of the answer to their wish, and without their words nothing is counted"""
         ledger, before = aurora_mcp.demands.Ledger(), {"hall.git": b"1", "hall.are": b"1"}
-        seen = lambda one, files, areas: (aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None
+        tables = []  # a rule of the game is in one that goes into a hak
+        seen = lambda one, files, areas: tables.append([name for name in files if name.startswith("base")]) or ((aurora_mcp.demands.THERE, "") if files.get("hall.git") == b"2" and areas == ("hall",) else None)
         hears = lambda wish, so_far: [aurora_mcp.demands.Demand("a bell", "thing")] if "a bell" in wish else []
         with mock.patch.multiple(aurora_mcp.demands, HEARS=(hears,), CHECKS=(seen,)), mock.patch.multiple(aurora_mcp, ledger=ledger, calling=("", ""), told_once=("", 0), own_files=lambda: before, its_module=lambda: "a", open_wish=lambda: None):
             aurora_mcp.count_again()
@@ -574,12 +575,12 @@ class Server(unittest.TestCase):
             aurora_mcp.calling = "a bell", "a-client"
             aurora_mcp.count_again()
             self.assertEqual(ledger.some[0].state, aurora_mcp.demands.OPEN)
-            aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"})
+            aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, files={"baseitems.2da": b"3", "base.mdl": b"4"})
             aurora_mcp.count_again()
-            self.assertEqual((ledger.some[0].state, ledger.some[0].area), (aurora_mcp.demands.THERE, "hall"))
+            self.assertEqual((ledger.some[0].state, ledger.some[0].area, tables), (aurora_mcp.demands.THERE, "hall", [[], ["baseitems.2da"]]))
             aurora_mcp.calling, aurora_mcp.told_once = ("", "a-client"), ("a bell", 4)  # an agent that told the words itself, while preview 4 was open
             for number, many in ((4, 1), (5, 0)):
-                aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, number=number)
+                aurora_mcp.open_wish = lambda: SimpleNamespace(changes={"hall.git": b"2"}, files={}, number=number)
                 self.assertEqual(len(aurora_mcp.count_again()), many)
 
     def test_what_libraries_know_of_a_module_is_told_when_it_opens(self):

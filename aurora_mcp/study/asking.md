@@ -1,0 +1,68 @@
+<!-- study: system | 🙋 | Ask it anything | Stuck, or not sure how? One question in your own words, with slips and all, goes through everything that is known here, and the few lines that matter come back | look_up | flow_ask.svg -->
+# Ask it anything
+
+You don't have to know how something is called here. Ask as you would ask a friend, and say it wrong if you like: *"make a tavren with a barkeep"*, *"nobody can open the chest"*, *"npc wont talk"*. Your agent looks through all guides, all pages of this wiki, its tools, the functions of the script language, the game's tables, its own notes and yours. That takes about a hundredth of a second.
+
+## Why it is like that
+
+There are some six thousand passages here, and they were written with our words. People have words of their own: a portal is a *transition* here, a shop is a *store*, and nobody says *placeable*. An agent that doesn't find what is written guesses, and then it builds the wrong thing. So the search has to understand people, and people don't have to learn its words.
+
+<div align="center">
+<picture>
+<source media="(max-width: 600px)" srcset="../../docs/images/flow_ask_tall.svg">
+<img src="../../docs/images/flow_ask.svg" alt="A question is understood, compared with all that is known here, and the best four passages come back. Only if nothing fits, and after your yes, the web is asked" width="100%">
+</picture>
+</div>
+
+## How it works
+
+**It hears what you mean.** Four things happen to the words of a question:
+
+| You say | It understands |
+|---|---|
+| *wolves*, *moved*, *decoration* | the same as *wolf*, *move*, *decorate* |
+| *tavren*, *inkeeper*, *gaurd* | *tavern*, *innkeeper*, *guard*: a letter too many or too few, two in the wrong order, or the key beside it |
+| *tile set*, *loadscreen*, *set local int* | *tileset*, *load screen*, *SetLocalInt* |
+| *shop*, *portal*, *skybox*, *get rid of* | *store*, *transition*, *sky*, *remove* as well |
+
+**It knows what people ask.** With each part of a guide stand questions that lead there, such as *"nobody can open the barrel"* beside the line about chests. Yours doesn't have to be the same. It only has to be like one of them.
+
+**The rare words decide.** *Door* stands in hundreds of passages and says little, *halberd* in few and says much. A passage that meets only one common word of your question is no answer, and then it says so: *"Nothing here answers that."* It names the nearest it has, and asks you whether it may look on the web. Only general words go there, never a name out of your module or your notes.
+
+**You get four passages at most,** each with the call that opens the whole:
+
+```text
+nobody can open the chest
+
+- guide loot [guide("loot")]: It must have Has Inventory and Usable on, and Static off, or nobody can open it.
+- script note placeables [look_up("placeables", where="functions")]: A placeable shows states with animations ...
+```
+
+**It is read once.** Claude and each local agent have a server of their own. What one of them has read lies in one file, `agent_data/known.db`, and the others read it from there. A guide that was changed is read again, and only that one. The file can be thrown away at any time: the next server makes it anew.
+
+**The game's own scripts** are searched as quickly, if you have fetched that optional folder: `look_up("SurrenderToEnemies", where="game")` goes through more than four thousand of them in a hundredth of a second.
+
+## Add to it
+
+- **It didn't find what you know is there?** Tell us how you asked. A line in `questions.txt` leads that kind of question to its passage from then on:
+
+  ```text
+  guide loot ~ It must have Has Inventory: chest cannot be opened; nobody can open the barrel
+  ```
+- **A word is missing?** `synonyms.txt` has one group in each line: `portal, teleporter, warp: transition link`.
+- **A library of yours** has a `questions.txt` of its own, and says in one line how one sees that its knowledge is still the same: [the engine's page](../../docs/ENGINE.md) shows it under "What people ask".
+- Some hundred real questions are a test, `test_questions.py`. All of them are asked before each push, for what helps one question can hurt ten others.
+
+## When it goes wrong
+
+- **It tells something else.** Say it with another word, or name the thing: a door, a chest, a guard. One word more helps most.
+- **"Nothing here answers that."** Then it isn't known here. Your agent asks whether it may look on the web, and you may say no.
+- **Your question is in another language.** It knows English words only. Your agent can put the question into English for you.
+
+## For agents
+
+- `look_up("the question")`: pass on what the user said, in their words. Don't shorten it to keywords: *"npc wont talk"* finds more than *"conversation"*.
+- The call in brackets opens the whole. Read it before you build, the passage is only its best part.
+- `where="functions"`, `"game"`, `"tables"`: only there, each line with that text. For names such as `nw_it_torch001` that is the quicker way.
+- Stuck with a tool twice? Then the answer of the tool already carries what is known about it.
+- A small local model has it from its first message, without `more_tools`.

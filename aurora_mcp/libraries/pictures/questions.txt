@@ -1,0 +1,12 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide pictures ~ paints three pictures: sketch before building; concept art; show me how it could look; draw it first; picture of an idea; paint a design; drawing
+guide pictures ~ Image help is off: turn on image help; no pictures please; picture generator
+guide pictures ~ Paint others: I do not like the pictures; other picture
+guide pictures ~ graphics card: does my graphics card work for pictures; how much memory for pictures
+guide pictures ~ Build after it: build it like in the picture; make it from this photo; from an image to a model
+
+lesson pictures: picture before a model; sketch; paint
+
+about imagine: draw it first; show me a picture of the idea; sketch; concept art; paint it; how could it look; draw me a dragon gate; how might that look; give me three designs; make a picture first
+about imagine: I cannot imagine it; painting of the city; design for my sword; mood picture

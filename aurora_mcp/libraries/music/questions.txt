@@ -1,0 +1,17 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide music ~ composes a tune: music for my inn; own song; background music; sad song; play music in the area; drums; flute; epic boss music; melody; soundtrack; compose
+guide music ~ Several at once: day and night music; battle music; other music in a fight
+guide music ~ another one: I do not like the music; faster; slower; other instrument
+guide music ~ A file of the user's: my own mp3; import a song; music file; wav; play a recording; bmu
+guide music ~ without a pause: music stops after a minute; loop; pause between the songs
+guide music ~ the game's own, a tavern: music of the game; original music; standard song; change the track of an area
+guide music ~ Players hear nothing: no music in the game; music cannot be heard
+guide music ~ song from that film: famous song; copyright of music
+guide music ~ Nobody sings: singing; song with words; choir
+
+lesson music: music for a place; own mp3; battle music
+
+about make_music: music for the inn; own song; sad music at night; battle music; my mp3 in the game; play music in this area; something sad for the funeral; music for the final fight; no more music; silence instead of the song
+about make_music: quiet melody at night; cheerful song in the inn; organ in the church; mysterious music for the forest; stop the music; other music here; it should sound like pirates; heroic; lullaby
+about make_music: spooky music; dramatic music; theme for the boss

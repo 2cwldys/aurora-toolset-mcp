@@ -49,6 +49,8 @@ LOCAL = {"try": ("🌙", "It tries", "the same wish, again"), "talk": ("📜", "
 AMBUSH = {"walk": ("🚶", "Somebody comes", "where all have to pass"), "first": ("🏹", "The first attack", "out of the dark"), "dead": ("💀", "All of them dead?", "or 20 seconds later"), "next": ("🧌", "The next ones", "a wave, or their chief"),
           "over": ("🌙", "It is over", "for good, or not")}
 SHOP = {"say": ("💬", "Your words", "who sells what"), "look": ("🔎", "The goods", "game, haks, your own"), "level": ("⚖️", "The level", "nothing too dear"), "store": ("🏪", "The store", "beside its keeper"), "click": ("🪙", "A player", "clicks, or asks")}
+GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The game's own", "about 4,000 scripts"), "fit": ("🎯", "One that fits", "tried for years"), "hang": ("🔔", "Hung up", "with what it needs"),
+         "own": ("📝", "A new one", "only for what is missing")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -82,6 +84,8 @@ NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U00
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
 SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
+ASK = {"ask": ("\U0001f64b", "You ask", "a tavren in the woods"), "mean": ("\U0001f50e", "It understands", "tavern, inn, forest"), "all": ("\U0001f4da", "All that is known", "6,000 passages"), "told": ("\U0001f4cc", "The best four", "and what opens them"),
+       "web": ("\U0001f310", "The web", "only after your yes")}
 HELPER = {"you": ("\U0001f9d9", "Claude", "plans the whole"), "task": ("\U0001f91d", "helper", "one small job"), "local": ("\U0001f4bb", "Local model", "on your computer"), "look": ("\U0001f440", "You look", "a draft only")}
 TANK = {"ask": ("\U0001f4ac", "think_tank", "about what"), "roles": ("\U0001f3ad", "Four short rounds", "four roles"), "best": ("\U0001f3c6", "The best three", "with a reason"), "you": ("\u2702\ufe0f", "You pick", "or join them")}
 STORY = {"wish": ("\U0001f4ac", "A wish", "in your words"), "file": ("\U0001f4d6", "A story file", "one per module"), "next": ("\U0001f319", "Next talk", "goes on there")}
@@ -160,6 +164,12 @@ CHARTS = {
                      ("say.r", "look.l", "", "over"), ("look.r", "level.l", "", "over"), ("level.r", "store.l", "", "over"), ("store.r", "click.l", "", "over"), ("store.t", "say.t", "say more, and the same store is changed", (343, 50, "middle"))]),
                  "tall": ((360, 600), {"say": (180, 54, 170, 80), "look": (180, 172, 176, 80), "level": (180, 290, 160, 80), "store": (180, 408, 164, 80), "click": (180, 538, 150, 84)}, [
                      ("say.b", "look.t", "", "right"), ("look.b", "level.t", "", "right"), ("level.b", "store.t", "", "right"), ("store.b", "click.t", "", "right"), ("store.r", "say.r", "say|more", (314, 214, "start"))])}),
+    "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
+                     "new script is written", {
+                         "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
+                             ("wish.r", "look.l", "", "over"), ("look.r", "fit.l", "found", "over"), ("fit.r", "hang.l", "", "over"), ("look.b", "own.l", "the game has none", (300, 252, "middle")), ("own.r", "hang.b", "", "right")]),
+                         "tall": ((360, 640), {"wish": (120, 50, 150, 80), "look": (120, 176, 184, 84), "fit": (120, 318, 150, 84), "hang": (120, 460, 164, 84), "own": (232, 584, 210, 84)}, [
+                             ("wish.b", "look.t", "", "right"), ("look.b", "fit.t", "found", "right"), ("fit.b", "hang.t", "", "right"), ("look.r", "own.t+40", "the game|has none", (292, 330, "middle")), ("own.t-66", "hang.b+46", "", "right")])}),
     "own": (OWN, "What you say about your world, your recipes and your own library go into the engine with all its libraries, beside the updates that come from here. What comes out is your module, and it is yours", {
         "": ((830, 320), {"say": (110, 58, 158, 80), "again": (110, 160, 158, 80), "lib": (110, 262, 158, 80), "new": (430, 58, 128, 80), "eng": (430, 196, 176, 96), "mod": (716, 196, 144, 92)}, [
             ("say.r", "eng.l", "", "over"), ("again.r", "eng.l", "", "over"), ("lib.r", "eng.l", "", "over"), ("new.b", "eng.t", "whenever|you like", "right"), ("eng.r", "mod.l", "", "over")]),
@@ -262,6 +272,11 @@ CHARTS = {
     "slips": (SLIP, 'A call that was refused and the call that worked afterwards are written down without your names, and when the same goes wrong again the answer says what helped', {
                     "": ((830, 160), {"wrong": (110, 80, 160, 92), "right": (313, 80, 160, 92), "note": (516, 80, 160, 92), "told": (719, 80, 160, 92)}, [("wrong.r", "right.l", "", "over"), ("right.r", "note.l", "", "over"), ("note.r", "told.l", "", "over")]),
                     "tall": ((360, 540), {"wrong": (180, 62, 170, 92), "right": (180, 200, 170, 92), "note": (180, 338, 170, 92), "told": (180, 476, 170, 92)}, [("wrong.b", "right.t", "", "right"), ("right.b", "note.t", "", "right"), ("note.b", "told.t", "", "right")])}),
+    "ask": (ASK, 'A question in plain words, with slips and all, is understood, compared with all that is known here, and the few passages that answer it come back. Only if nothing fits, and after your yes, the web is asked', {
+                    "": ((830, 300), {"ask": (110, 80, 172, 92), "mean": (313, 80, 160, 92), "all": (516, 80, 160, 92), "told": (719, 80, 166, 92), "web": (516, 232, 166, 92)}, [
+                        ("ask.r", "mean.l", "", "over"), ("mean.r", "all.l", "", "over"), ("all.r", "told.l", "", "over"), ("all.b", "web.t", "nothing fits", "right")]),
+                    "tall": ((360, 640), {"ask": (124, 62, 180, 92), "mean": (124, 214, 170, 92), "all": (124, 366, 170, 92), "told": (124, 540, 170, 92), "web": (298, 366, 116, 92)}, [
+                        ("ask.b", "mean.t", "", "right"), ("mean.b", "all.t", "", "right"), ("all.b", "told.t", "", "right"), ("all.r", "web.l", "", "over")])}),
     "helper": (HELPER, 'Claude gives one small job to the local model on your computer, and what it makes is a draft that you look at', {
                     "": ((830, 160), {"you": (110, 80, 160, 92), "task": (313, 80, 160, 92), "local": (516, 80, 160, 92), "look": (719, 80, 160, 92)}, [("you.r", "task.l", "", "over"), ("task.r", "local.l", "", "over"), ("local.r", "look.l", "", "over")]),
                     "tall": ((360, 540), {"you": (180, 62, 170, 92), "task": (180, 200, 170, 92), "local": (180, 338, 170, 92), "look": (180, 476, 170, 92)}, [("you.b", "task.t", "", "right"), ("task.b", "local.t", "", "right"), ("local.b", "look.t", "", "right")])}),

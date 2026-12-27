@@ -50,6 +50,7 @@ class Kept(ModuleCheck):
 class Still(editors.Session):
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
+    windows = False  # of the toolset: there are none, so what they would do is written into files as far as that goes
     last_save = safe_point = 0
 
     def __init__(self, files):

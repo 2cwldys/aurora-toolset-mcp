@@ -7,6 +7,7 @@ import lookup
 import reference
 import scriptdocs
 import skills
+import terrain
 from shelf import Library, Place
 
 
@@ -38,15 +39,32 @@ def keep(text, data):
         return entries.note(script[1], script[2], data / "scriptbook")
 
 
+def passages(notes):
+    return [lookup.Find(f"script note {note.name}", f'look_up("{note.name}", where="functions")', " ".join([*note.parts.get("Does", "").split(), *note.parts.get("Pitfalls", "").split()]), note.fields.get("words", "")) for note in notes]
+
+
+def learned(haks, data):
+    """The notes that were kept here. They are the user's, so they are read each time and lie in no other file"""
+    return passages(entries.read(path.read_text("utf-8"), True) for path in sorted((data / "scriptbook").glob("*.md")))
+
+
 def finds(haks, data):
     """What this library knows, for look_up: our notes and every engine function"""
-    out = [lookup.Find(f"script note {note.name}", f'look_up("{note.name}", where="functions")', " ".join([*note.parts.get("Does", "").split(), *note.parts.get("Pitfalls", "").split()]), note.fields.get("words", ""))
-           for note in entries.everything(data / "scriptbook").values()]
+    out = passages(entries.everything().values())
     try:
         out += [lookup.Find("function", f'look_up("{one.name}", where="functions")', f"{one.signature}: {one.summary}", " ".join(one.doc)[:300]) for one in scriptdocs.load(haks).functions.values()]
     except (ValueError, OSError):
         pass  # the notes stand without the function file
     return out
+
+
+def goes_by(haks, data):
+    """What finds depends on: our notes, and the nwscript.nss of these haks"""
+    try:
+        engine = terrain.sign_of("nwscript.nss", haks)
+    except (ValueError, OSError):  # no game here
+        engine = ()
+    return [*entries.books, *engine]
 
 
 here = Library(__file__, "1.0", "script help: every engine function and constant, our own notes with compiled examples, and hints after compiling",
@@ -55,5 +73,6 @@ compiler.HINTS.append(scriptdocs.hint)
 compiler.AFTER.append(compiled)
 reference.ALSO.append(in_game)
 skills.KEEPERS.append(keep)
-lookup.FINDS.append(finds)
+lookup.FINDS.append(lookup.Steady(finds, goes_by))
+lookup.FINDS.append(learned)
 lookup.ALIKE.append(scriptdocs.ALIKE)

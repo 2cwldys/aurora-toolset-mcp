@@ -49,6 +49,7 @@ if os.environ.get(allowed.TRIAL):
 import asking
 import brief
 import browser
+import catalog
 import colors
 import colortext
 import compiler
@@ -1843,8 +1844,8 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
     """QUICKEST: a whole talk, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
     so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": scripts from make_script, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
-    "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". In color as below: guide('colors').
+    the NPC says next. Optional: "if", "do": scripts of the module or the game, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
+    "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". Colors: guide('colors').
     Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "<emote>*nods*</emote> Sleep well."}]}, {"text": "No."}]}]"""
     before = {**now().check.kept} if isinstance(session, rehearsal.OnStage) else None
     said = "\n".join(jobs().conversation(name, lines, speaker))
@@ -2057,12 +2058,25 @@ def script_text(name):
     return data.decode(colortext.WHOLE).replace("\r\n", "\n"), origin
 
 
+def script_meant(name):
+    """(its name, what to say about it first, (text, where it is from)) of a script that was asked for by its name, or by what it does"""
+    try:
+        return name, "", script_text(name)
+    except ToolError as err:
+        said = next(filter(None, (meant(name, module_haks(), DATA) for meant in reference.MEANT)), None)
+        if not said:
+            raise
+        if not said[0]:
+            raise ToolError(f"{err} {said[1]}") from err
+        return said[0], f"{said[1]}\n", script_text(said[0])
+
+
 @tool
 def read_script(name: str, contains: str | None = None, first_line: int = 1) -> str:
     """Read any script with line numbers: from the module, else its haks, else the game's own, such as 'nw_c2_default7' or
     the include 'nw_i0_generic'. contains shows only the lines with that text and a few around them, such as a function's
     name; 'nwscript' holds every engine function. Long scripts come in parts: first_line starts further down."""
-    text, origin = script_text(name)
+    name, about, (text, origin) = script_meant(name)
     lines = text.split("\n")
     if contains:
         hits = [n for n, line in enumerate(lines) if contains.lower() in line.lower()]
@@ -2077,21 +2091,41 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
             head = f"CUT after line {out[-1][0] if out else n}: go on with first_line"
             break
         out.append((n + 1, f"{n + 1:>5}  {lines[n]}"))
-    return f"{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
+    return f"{about}{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
+
+
+@functools.cache
+def catalog_in(path):
+    return catalog.Catalog(path)
+
+
+reference.keep = lambda *what: catalog_in(DATA / "known.db").kept(*what)
+
+
+def all_known():
+    """[Source] of everything that is known here, but for what is only the user's"""
+    guides = {topic: HERE / "guides" / f"{topic}.md" for topic in GUIDES if topic not in shelf.guides()} | shelf.guides()
+    homes, tables = {tool.do.__name__: library.folder for library in shelf.SHELF.values() for tool in library.tools}, []
+    with contextlib.suppress(ValueError, OSError):  # that submodule is optional
+        tables = [lookup.of_tables(*reference.listed("tables"))]
+    who = lookup.Find("who does what", 'guide("who")', "Which library or tool is there for a wish, what the engine makes first and what libraries add, in which order tools are called")
+    return [*lookup.of_files(guides, study.files()),
+            *lookup.of_tools(((homes.get(one.name, HERE), one.name, MORE.get(one.name) or one.description) for one in mcp._tool_manager.list_tools()),
+                             ((library.folder, name, trap) for library in shelf.SHELF.values() for name, trap in library.traps.items())),
+            lookup.of_docs(HERE.parent / "docs" / "PITFALLS.md"), lookup.of_rows("the rest", [who, *lookup.from_causes()]), *tables, *lookup.of_libraries(module_haks(), DATA)]
 
 
 def looked_through():
-    """Everything that is known here, as passages for lookup.py"""
-    guides = {topic: HERE / "guides" / f"{topic}.md" for topic in GUIDES if topic not in shelf.guides()} | shelf.guides()
-    tables, haks = (), module_haks()
-    with contextlib.suppress(ValueError, OSError):  # that submodule is optional
-        folder, files = reference.files("tables")
-        tables = lookup.table_finds(str(folder), tuple(path.relative_to(folder).as_posix() for path in files))
-    more = [find for does in lookup.FINDS for find in does(haks, DATA)]
-    return lookup.Search([*lookup.from_guides(guides), *lookup.from_lessons(study.pages().values()), *(find for one in mcp._tool_manager.list_tools() for find in lookup.tool_finds(one.name, MORE.get(one.name) or one.description)),
-                          *(lookup.Find(f"about {name}", f'guide("{name}")', trap, name) for library in shelf.SHELF.values() for name, trap in library.traps.items()), lookup.Find("who does what", 'guide("who")', "Which library or tool is there for a wish, what the engine makes first and what libraries add, in which order tools are called"), *lookup.from_faults(logbook()), *lookup.from_docs(HERE.parent / "docs" / "PITFALLS.md"),
-                          *(lookup.Find("what went wrong here before", f'guide("{row["tool"]}")', line.lstrip("- ")) for row, line in mishaps().told_of() if row["helped"]),
-                          *lookup.from_notes((session.memory if session else skills.Memory(DATA)).notes()), *tables, *more, *web_kept().finds()])
+    """Everything that is known here, ready to be searched. What stays the same is read once, see catalog.py"""
+    own = [*(lookup.Find("what went wrong here before", f'guide("{row["tool"]}")', line.lstrip("- ")) for row, line in mishaps().told_of() if row["helped"]),
+           *lookup.from_faults(logbook()), *lookup.from_notes((session.memory if session else skills.Memory(DATA)).notes()), *web_kept().finds()]
+    return catalog_in(DATA / "known.db").search([*all_known(), lookup.of_rows("the user's own", own, private=True)], lookup.ALIKE)
+
+
+def read_ahead():
+    """After an update its guides are read anew, and that takes a second: so it is done before anybody asks for them. At any other start all lies in the file, and nothing is read"""
+    with contextlib.suppress(Exception):  # whoever asks later hears what is wrong
+        catalog_in(DATA / "known.db").prepare(all_known(), lookup.ALIKE)
 
 
 def found_here(question, search):
@@ -2099,17 +2133,19 @@ def found_here(question, search):
     out = []
     if fault := pitfalls.read(question):
         why = pitfalls.known(fault)
-        out.append((1, lookup.Find("faults of the toolset", f'guide("fault {fault.address or fault.words[:60]}")', f"{pitfalls.because(why)} " * bool(why) + f"{pitfalls.TYPES[fault.type].means} {pitfalls.TYPES[fault.type].helps}")))
-    rows = lookup.answers(search.best(question))
+        out.append((1, lookup.Find("faults of the toolset", f'guide("fault {fault.address or fault.words[:60]}")', (f"{pitfalls.because(why)} " if why else "") + f"{pitfalls.TYPES[fault.type].means} {pitfalls.TYPES[fault.type].helps}")))
+    rows = search.answers(question)
     for name in [one for one in dict.fromkeys(lookup.NAME.findall(question)) if not one.endswith(".2da")][:2]:
         with contextlib.suppress(ValueError, OSError):
             if lines := reference.search(name, "game")[:2]:
                 rows.append((0.9, lookup.Find("the game's scripts", f'look_up("{name}", where="game")', " | ".join(lines))))
     with contextlib.suppress(ValueError, OSError):
-        said = storage.look(" ".join(lookup.asked(question))).splitlines()
+        words = " ".join(dict.fromkeys(short if word.startswith(short := lookup.stem(word)) else word for word in lookup.telling(question)))  # it finds words by their beginning
+        said = storage.look(words).splitlines()
         if len(said) > 1 and " hit" in said[0] and "none with all" not in said[0]:
-            rows.append((0.8, lookup.Find("the user's store", f'store("look", "{" ".join(lookup.asked(question))}")', said[1])))
-    return out + rows
+            rows.append((0.8, lookup.Find("the user's store", f'store("look", "{words}")', said[1])))
+    met = [(shelf.of(meets), found) for meets in lookup.MEETS if (found := meets(question, module_haks(), DATA))]
+    return out + lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
 
 
 def words_out(question, search):
@@ -2129,6 +2165,19 @@ def web_kept():
     return kept_in(DATA / "looked_up.json")
 
 
+found_before = {}  # {question: (the Search, when, what it found)}
+
+
+def found_once(question, search):
+    """found_here, for all of one call: whether the user has to be asked for the web, the same once more when they said it, and the answer itself"""
+    before, when, rows = found_before.get(question, (None, 0, []))
+    if before is not search or time.time() - when > 600:
+        found_before.clear()
+        rows = found_here(question, search)
+        found_before[question] = search, time.time(), rows
+    return rows
+
+
 no_web = 0.0  # so long the user's no to the web counts for questions that find nothing here. Who asks with web=true may ask them again
 
 
@@ -2137,8 +2186,10 @@ def wants_web(given):
     if (given.get("where") or "all") != "all" or settings.of("web") == "offline" or not lookup.asked(given["question"]):
         return False
     search = looked_through()
+    if not given.get("web") and (time.time() <= no_web or found_once(given["question"], search)):
+        return False
     words = words_out(given["question"], search)
-    return bool(words) and not web_kept().of(words) and bool(given.get("web") or time.time() > no_web and not found_here(given["question"], search))
+    return bool(words) and not web_kept().of(words)
 
 
 def web_words(given):
@@ -2182,19 +2233,20 @@ def look_up(question: str, where: Literal[("all", *reference.PLACES)] = "all", w
         raise ToolError("Ask with a word that says what it is about, such as \"door between two areas\".")
     said_no, search = ("no lookup", False) in allowed.once, looked_through()
     no_web = time.time() + 1800 if said_no else no_web
-    rows, trouble = found_here(question, search), ""
+    rows, trouble, heard = found_once(question, search), "", search.heard(question)
+    found_before.clear()
     if settings.of("web") == "offline":
         trouble = "\nThe user wants nothing looked up on the web." * web
     elif web or said_no or not rows and time.time() > no_web:
         try:
             said = from_the_web(question, search)
-            return "\n".join([*lookup.told(rows, question, 500, 1), said])
+            return "\n".join([*lookup.told(rows, heard, 500, 1), said])
         except allowed.NotAllowed as err:
             trouble = f"\nNot looked up on the web: {err}"
-    if lines := lookup.told(rows, question):
+    if lines := lookup.told(rows, heard):
         web_kept().last = [find.call for _, find in rows if find.call.startswith("https:")]
         return "\n".join(lines) + (trouble or "\nNot enough? web=true asks the user for the web.")
-    near = lookup.told([one for one in search.best(question)[:3] if one[0] > 0.5], question, 500, 2)
+    near = lookup.told([one for one in search.best(question)[:3] if one[0] > 0.3], heard, 500, 2)
     return "Nothing here answers that." + trouble + ("\nThe nearest:\n" + "\n".join(near) if near else "")
 
 
@@ -2203,10 +2255,11 @@ def known_about(tool, text):
     with contextlib.suppress(ValueError, OSError):
         search = looked_through()
         said = lookup.sentences(re.sub(r"(?<!\w)'[^'\n]*'(?!\w)|\"[^\"\n]*\"", " ", text.split("\n")[0]))[:2]
-        words = [" ".join(word for word in lookup.asked(one[:200]) if word in search.known) for one in (said[0], " ".join(said))] if said else []  # what nobody here knows is only a name
+        words = [" ".join(word for word in lookup.telling(one[:200]) if lookup.stem(word) in search.known) for one in (said[0], " ".join(said))] if said else []  # what nobody here knows is only a name
         if not (question := next((one for one in words if " " in one), "")):  # the second sentence only if the first says too little: one word stands in too many places
             return ""
         rows = [(part, find) for part, find in search.best(question, tool) if part >= (lookup.ENOUGH if lookup.is_about(find, tool) else 0.7 if question.count(" ") > 1 else 2)]
+        rows.sort(key=lambda row: row[1].where != f"about {tool}")  # what the tool says of itself comes before what others say of it
         if lines := lookup.told(rows, question, 420, 1):
             return f"({lookup.STUCK}, since it came twice: {lines[0][2:]})"
     return ""
@@ -3150,6 +3203,7 @@ def follow_up(path):
 
 hakbox.after.append(follow_up)
 hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
+hakbox.after.append(lambda path: ledger.look_again())
 
 
 def after_hak(path):
@@ -4743,8 +4797,8 @@ def count_again():
     if not words or isinstance(session, rehearsal.OnStage):
         return []
     with contextlib.suppress(OSError, ValueError):  # a file that somebody else holds just now makes no step wrong that worked
-        files = own_files()
-        return ledger.now(words, its_module(), {**files, **(one.changes if one else {})}, files)
+        files, shown = own_files(), {**one.changes, **{name: data for name, data in one.files.items() if name.endswith(".2da")}} if one else {}
+        return ledger.now(words, its_module(), {**files, **shown}, files)
     return []
 
 
@@ -4873,7 +4927,7 @@ def only_looks(name, given, own):
 
 def first_in_any_case(name, given, own):
     """Whether this is shown first however little there is to see: it takes from the work of others, or goes through what the user has made"""
-    return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and not own.looks(given))
+    return name == "store" and given.get("do") == "take" or name == "install_custom_content" and bool(given.get("into_module")) or bool(own and callable(own.looks) and (looks := own.looks(given)) is not None and not looks)
 
 
 def only_for_hak(name, given, own):
@@ -6311,4 +6365,5 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         sys.exit(self_check())
     begins()
+    meanwhile(lambda: time.sleep(5) or read_ahead())  # once whoever started it has heard which tools there are
     mcp.run()

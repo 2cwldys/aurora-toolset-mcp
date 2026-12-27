@@ -1,0 +1,42 @@
+# Traps and dangers. Our own words about the game's scripts, never their text
+
+= nw_t1_{what}{how}c
+what: fire=fire spike=spikes gas=poison~gas acid=acid elec=electric~shock cold=frost holy=holy~power neg=negative~energy sonc=sound splsh=acid~splash tang=sticky~tangle
+how: mino=weak avg=medium str=strong dead=deadly
+does: a {how} trap of {what}: hurts whoever steps in, one time for each step in
+hang: trigger OnEnter
+but: the palette's trap of this type runs it by itself, and can be found and disarmed
+code: GetEnteringObject
+say: {what} hurts whoever steps on it
+say: a {how} trap of {what}
+say: a {what} trap
+say: a {how} {what} trap in the floor
+say: {what} comes out of the floor when somebody walks over it
+
+= nw_t1_{what}{how}c
+what: neg=negative~energy sonc=sound splsh=acid~splash
+how: min=weak
+does: a {how} trap of {what}: hurts whoever steps in, one time for each step in
+hang: trigger OnEnter
+code: GetEnteringObject
+
+= x0_trap{how}_{what}
+how: wk=weak avg=medium str=strong dly=deadly ftl=fatal
+what: arrow=arrow|an~arrow bolt=bolt|a~bolt dart=dart|a~dart shuri=throwing~star|a~throwing~star
+does: a {how} trap that shoots {what} at whoever steps in
+hang: trigger OnEnter
+but: without poison. On a plain trigger nobody can find or disarm it: the palette's trap of the same name is a real one
+code: ActionCastSpellAtObject|CreateTrap|TRAP
+say: {what}s shoot out of the wall when somebody steps on the plate
+say: a trap that fires {what}s
+say: a corridor with poison {what}s
+
+= x0_trap{how}_{what}
+how: wk=weak avg=medium str=strong dly=deadly ftl=fatal
+what: fball=fireball litng=lightning~bolt cltng=chain~lightning ccold=cone~of~cold ckill=cloudkill~gas web=web sleep=sleep~spell stink=stinking~cloud mmiss=magic~missiles entan=entangle greas=grease hpers=hold~person wlfir=wall~of~fire bhand=burning~hands melfs=acid~arrow delay=delayed~fireball blbar=blades cdeth=circle~of~death fbrnd=firebrand
+does: a {how} magic trap that casts {what} at whoever steps in
+hang: trigger OnEnter
+but: on a plain trigger nobody can find or disarm it: the palette's trap of the same name is a real one
+code: ActionCastSpellAtObject
+say: a magic trap with a {what}
+say: a {what} hits whoever steps in

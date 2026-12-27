@@ -18,13 +18,15 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 - `list_custom_content`: installed haks, and which the module uses, in which order.
 - `look_in_hak(hak)`: its tilesets, which rows its tables change or add, which files of the game it replaces, and what it fights over with the
   module's other haks. `contains` finds single files.
-- `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one.
+- `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one. A table that is shorter than the game's is from before an update and
+  hides what came with it: `merge_2da([table], "my_merged")` puts both together, also if only one hak has it.
 - `study_2da("spells")`: what a table is for, what each column means and points to, usual values, and which tables use its rows. `study_2da("spells", "Fireball")`
   explains one row in words, with its texts, files and links. **Do both before you change a table you don't know by heart.**
 - `read_2da(table, contains, rows, columns)`: the table as the game would use it, where it is from, and a CONFLICT if several haks have it.
 Look a row up before you use its number: numbers from memory are often wrong, and CEP and other packs add thousands of rows.
 
 ## Change a table
+**A number the game has already**, such as how many arrows stack, a price, a hit die or the experience? No table by hand: `make_rule("arrows stack to 500")`, guide `tweaks`. Else:
 1. `study_2da(table)`, then `study_2da(table, row)` for the row, or for one like the row you want.
 2. `change_2da(table, changes, hak)` starts from the version the module uses now, so the rows of its other haks stay in. For a new thing use
    `"row": "new"` with `copy_of` the most similar row, and set only what differs.
