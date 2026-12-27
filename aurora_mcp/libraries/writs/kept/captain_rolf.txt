@@ -10,6 +10,7 @@ call: make_writs(what="which writs are there?")
 also: shown first, and made after a yes
 shows: writs jobs.TALKS, writs make_writs
 accepted: after update 383, 2026-12-27, 6217d2e2: the first one
+accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -92,68 +93,6 @@ module
     each: writ, writ_if, writ_inc
   captain_rolf.dlg
     | Good day to you.
-    |   you: Do you have any writs for me? (if au_writ_if by=ROLF)
-    |     I have writs for whoever wants to earn something. Which one is it? (if au_writ_if by=ROLF is=some)
-    |       you: I have killed ten goblins in the Old Crypt. (if au_writ_if by=ROLF is=ready writ=GOBLINS_OF_THE_OLD)
-    |         Well done. Here is what I promised. (do au_writ does=pays writ=GOBLINS_OF_THE_OLD)
-    |           you: Goodbye.
-    |       you: I have brought you four wolf pelts. (if au_writ_if by=ROLF is=ready writ=WOLF_PELTS)
-    |         Well done. Here is what I promised. (do au_writ does=pays writ=WOLF_PELTS)
-    |           you: Goodbye.
-    |       you: I have been to the Old Crypt. (if au_writ_if by=ROLF is=ready writ=WAY_TO_THE_OLD_CRYPT)
-    |         Well done. Here is what I promised. (do au_writ does=pays writ=WAY_TO_THE_OLD_CRYPT)
-    |           you: Goodbye.
-    |       you: I have killed the troll. (if au_writ_if by=ROLF is=ready writ=TROLL)
-    |         Well done. Here is what I promised. (do au_writ does=pays writ=TROLL)
-    |           you: Goodbye.
-    |       you: What is the writ "Goblins of the Old Crypt" about? (if au_writ_if by=ROLF is=free writ=GOBLINS_OF_THE_OLD)
-    |         Kill ten goblins in the Old Crypt. It pays <CUSTOM47110> gold. (if au_writ_if by=ROLF is=told writ=GOBLINS_OF_THE_OLD)
-    |           you: I will do it. (do au_writ does=takes writ=GOBLINS_OF_THE_OLD)
-    |             Good. Come back to me when it is done.
-    |           you: Not now.
-    |       you: What is the writ "Wolf Pelts" about? (if au_writ_if by=ROLF is=free writ=WOLF_PELTS)
-    |         Bring me four wolf pelts. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. (if au_writ_if by=ROLF is=told writ=WOLF_PELTS)
-    |           you: I will do it. (do au_writ does=takes writ=WOLF_PELTS)
-    |             Good. Come back to me when it is done.
-    |           you: Not now.
-    |       you: What is the writ "The Way to the Old Crypt" about? (if au_writ_if by=ROLF is=free writ=WAY_TO_THE_OLD_CRYPT)
-    |         Go to the Old Crypt. It pays <CUSTOM47110> gold and <CUSTOM47111> XP. (if au_writ_if by=ROLF is=told writ=WAY_TO_THE_OLD_CRYPT)
-    |           you: I will do it. (do au_writ does=takes writ=WAY_TO_THE_OLD_CRYPT)
-    |             Good. Come back to me when it is done.
-    |           you: Not now.
-    |       you: What is the writ "Troll" about? (if au_writ_if by=ROLF is=free writ=TROLL)
-    |         Kill the troll. It pays <CUSTOM47110> gold, <CUSTOM47111> XP and a rare ring. (if au_writ_if by=ROLF is=told writ=TROLL)
-    |           you: I will do it. (do au_writ does=takes writ=TROLL)
-    |             Good. Come back to me when it is done.
-    |           you: Not now.
-    |       you: How far am I with "Goblins of the Old Crypt"? (if au_writ_if by=ROLF is=taken writ=GOBLINS_OF_THE_OLD)
-    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=GOBLINS_OF_THE_OLD)
-    |           you: I go on with it.
-    |           you: I give it up. (do au_writ does=drops writ=GOBLINS_OF_THE_OLD)
-    |             As you wish. Somebody else will do it.
-    |       you: How far am I with "Wolf Pelts"? (if au_writ_if by=ROLF is=taken writ=WOLF_PELTS)
-    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=WOLF_PELTS)
-    |           you: I go on with it.
-    |           you: I give it up. (do au_writ does=drops writ=WOLF_PELTS)
-    |             As you wish. Somebody else will do it.
-    |       you: How far am I with "The Way to the Old Crypt"? (if au_writ_if by=ROLF is=taken writ=WAY_TO_THE_OLD_CRYPT)
-    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=WAY_TO_THE_OLD_CRYPT)
-    |           you: I go on with it.
-    |           you: I give it up. (do au_writ does=drops writ=WAY_TO_THE_OLD_CRYPT)
-    |             As you wish. Somebody else will do it.
-    |       you: How far am I with "Troll"? (if au_writ_if by=ROLF is=taken writ=TROLL)
-    |         <CUSTOM47112>. (if au_writ_if by=ROLF is=taken writ=TROLL)
-    |           you: I go on with it.
-    |           you: I give it up. (do au_writ does=drops writ=TROLL)
-    |             As you wish. Somebody else will do it.
-    |       you: Is there nothing else? (if au_writ_if by=ROLF is=full)
-    |         No more writs for you today. Come back in <CUSTOM47113> hours. (if au_writ_if by=ROLF is=full)
-    |       you: What do you think of me?
-    |         To me you are a Recruit. <CUSTOM47114> more writs done, and you are a Trusted. (if au_writ_if by=ROLF is=rank rank=0)
-    |         To me you are a Trusted. <CUSTOM47114> more writs done, and you are a Captain. (if au_writ_if by=ROLF is=rank rank=1)
-    |         To me you are a Captain. There is nobody I trust more. (if au_writ_if by=ROLF is=rank rank=2)
-    |       you: Goodbye.
-    |     I have nothing for you now. Come back when you have seen more of the world.
   captain_rolf.utc
     fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 2.00, Con 12, Conversation rolf_talk, CurrentHitPoints 21, DecayTime 5000, Dex 12, FactionID 4, FirstName "Captain Rolf", GoodEvil 50, HitPoints 21, Int 10, LawfulChaotic 50, MaxHitPoints 24, PaletteID 3, PortraitId 1, Race 6, SoundSetFile 1, Str 13, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
