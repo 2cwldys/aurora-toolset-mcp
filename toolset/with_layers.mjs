@@ -69,5 +69,31 @@ drive(async ({ call, run, shot }) => {
   await click(await spotOf(button('Full screen')));
   out.full = await run('return window.full === 1');
   out.said = await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''");
+  // how far it is, corner by corner, and the hall from above
+  await run("if ($('layers').hidden) $('layered').click()");
+  await click(await spotOf(button('5 m')));
+  await click(await spotOf(button('Measure a way')));
+  await until("document.documentElement.dataset.inhand === 'ruler'");
+  const said = () => run("return $('name').hidden ? '' : $('name').innerText");
+  const undone = await run("return $('undo').title");
+  out.way = [];
+  for (const spot of [[0.35, 0.5], [0.55, 0.5], [0.5, 0.62]].map(([u, v]) => [Math.round(left + wide * u), Math.round(top + high * v)])) {
+    await mouse('mouseMoved', spot);
+    await sleep(120);
+    out.way.push(await said());
+    await mouse('mousePressed', spot);
+    await mouse('mouseReleased', spot);
+    await sleep(120);
+  }
+  await shot('with_layers_ruler');
+  await press('Escape');
+  out.after = [await run("return document.documentElement.dataset.held ?? ''"), await run("return $('undo').title") === undone];
+  await run("if ($('layers').hidden) $('layered').click()");
+  await run(`${button('A map as a picture')}.click()`);
+  await until("document.querySelector('#ask img.plan')?.naturalWidth");
+  await shot('with_layers_map');
+  out.map = await run(`const it = document.querySelector('#ask img.plan'), page = document.createElement('canvas'); [page.width, page.height] = [it.naturalWidth, it.naturalHeight]; const pen = page.getContext('2d'); pen.drawImage(it, 0, 0);
+    const { data } = pen.getImageData(0, 0, page.width, page.height); let lit = 0; for (let n = 0; n < data.length; n += 4) lit += data[n] + data[n + 1] + data[n + 2] > 40; return [page.width, page.height, lit / (data.length / 4), document.querySelector('#ask h2').innerText]`);
+  await run("[...document.querySelectorAll('#ask .answers button')].find((one) => one.innerText === 'Close').click()");
   return out;
 });

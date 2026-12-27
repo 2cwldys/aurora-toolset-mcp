@@ -1,0 +1,77 @@
+// A door, a shop, a waypoint, a sound, a trigger or an encounter of one's own, from a few questions. What they answered is written with the tools that an agent has, too, and then it hangs at the mouse
+import { element, read } from './small.js';
+import { field, filled } from './newarea.js';
+
+const pick = (words, name, rows, more = {}) => {
+  const made = field(words, name, more, 'select');
+  made.querySelector('select').append(...rows.map(([value, title]) => element('option', title, { value })));
+  return made;
+};
+const tick = (words, name) => {
+  const made = element('label', undefined, { className: 'tick' });
+  made.append(element('input', undefined, { type: 'checkbox', name }), element('span', words));
+  return made;
+};
+const count = (words, name, max, more = {}) => field(words, name, { type: 'number', min: 0, max, ...more });
+const tagged = (words = 'Its tag, for scripts. Without one it gets its own') => field(words, 'tag', { maxLength: 32, pattern: '[A-Za-z0-9_]+' });
+
+/** What it is like in the beginning: one of the palette, in the folders in which it lies there */
+async function like(kind, words) {
+  const { rows } = await read('choices', `palette of ${kind}`), made = pick(words, 'like', []), groups = new Map();
+  for (const [code, title, where = ''] of rows) {
+    if (!groups.has(where)) groups.set(where, element('optgroup', undefined, { label: where || 'Without a folder' }));
+    groups.get(where).append(element('option', title, { value: code }));
+  }
+  made.querySelector('select').append(...groups.values());
+  return made;
+}
+
+/** ask(area): the questions. gives(said): [tool, what it is told]. drawn: it is no blueprint, and one draws where it lies. there: it comes into the area at once */
+export const WIZARDS = {
+  door: { title: 'A new door', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'The iron door' }), await like('door', 'It looks like'),
+    pick('Is it locked?', 'lock', [['', 'No'], ['pick', 'Yes, and who is good at it opens the lock'], ['key', 'Yes, and only its key opens it']]), count('How hard the lock is, if somebody picks it', 'hard', 250, { placeholder: '20' }),
+    field('The tag of its key', 'key', { maxLength: 32, placeholder: 'IRON_KEY' }), tagged()],
+  gives: ({ name, like: copy, lock, hard, key, tag }) => {
+    if (lock === 'key' && !key) throw new Error('Which key opens it? Write the tag of the key');
+    return ['edit_blueprint', { name, kind: 'door', copy_of: copy, values: { ...(tag && { Tag: tag }), ...(lock && { Locked: true, 'Can be relocked': true }), ...(lock === 'pick' && { 'Open Lock DC': Number(hard ?? 20) }),
+      ...(lock === 'key' && { 'Key required to unlock or lock': true }), ...(lock && key && { 'Key Tag': key }) } }];
+  } },
+  merchant: { title: 'A new shop', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'The Copper Kettle' }), await like('merchant', 'It begins with the wares of'),
+    count('What it asks, in percent of what a thing is worth', 'asks', 10000, { value: 120 }), count('What it pays for what players bring, in percent', 'pays', 10000, { value: 40 }),
+    count('How much gold it has. Empty: as much as it needs', 'gold', 100000000), tick('It buys stolen goods, too', 'stolen'), tagged()],
+  gives: ({ name, like: copy, asks, pays, gold, stolen, tag }) => ['edit_blueprint', { name, kind: 'merchant', copy_of: copy, values: { ...(tag && { Tag: tag }), ...(asks && { 'Sell Mark Up': Number(asks) }), ...(pays && { 'Buy Mark Down': Number(pays) }),
+    'Gold Amount': gold ? Number(gold) : -1, 'Buy Stolen Goods': stolen } }] },
+  waypoint: { title: 'A new waypoint', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'By the old well' }), tagged('Its tag, by which scripts, walks and doors find it. Without one it gets its own'),
+    field('What players read at this spot of their map. Empty: nothing', 'note', { maxLength: 200, placeholder: 'The old well' }), await like('waypoint', 'You see it here as')],
+  gives: ({ name, like: copy, tag, note }) => ['edit_blueprint', { name, kind: 'waypoint', copy_of: copy, values: { ...(tag && { Tag: tag }), ...(note && { 'Map Note Text': note, 'Waypoint Contains a Map Note': true, 'Map Note Enabled': true }) } }] },
+  sound: { title: 'A new sound', ask: async () => [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'The brook' }), field('What one hears', 'what', { required: true, maxLength: 200, placeholder: 'a small waterfall' }),
+    pick('How often', 'often', [['on and on', 'On and on'], ['now and then', 'Now and then'], ['for scripts', 'Only when a script plays it']]), pick('When', 'when', [['', 'Always'], ['by day', 'By day'], ['at night', 'At night']]),
+    pick('How loud', 'loud', [['', 'As it should be'], ['loud', 'Loud'], ['quietly', 'Quietly'], ['very quietly', 'Very quietly']]), count('How far away one hears it, in meters', 'far', 200, { min: 1, placeholder: '15' })],
+  gives: ({ name, what, often, when, loud, far }) => ['make_sound', { name, what: [what, often, when, loud, far && `heard ${far} m far`].filter(Boolean).join(', ') }] },
+  trigger: { title: 'A new trigger', drawn: true, ask: async (area, { scripts }) => {
+    return [field('Its name', 'name', { required: true, maxLength: 60, placeholder: 'At the altar' }),
+      pick('What happens when somebody walks in', 'script', [['', 'Nothing yet'], ...scripts.map(([code]) => [code, `The script ${code}`])]), tagged('Its tag, for scripts'), tick('It is a trap', 'trap'),
+      count('How hard the trap is to find', 'find', 250, { placeholder: '20' }), count('How hard it is to take apart', 'apart', 250, { placeholder: '20' })];
+  },
+  gives: ({ name, script, tag, trap, find, apart }) => [name, tag || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 32), { Name: name, ...(script && { OnEnter: script }), ...(trap && { 'Trigger Type': 'Trap', 'Is Trapped': true, Detectable: true, Disarmable: true, 'Detection DC': Number(find ?? 20), 'Disarm DC': Number(apart ?? 20) }) }] },
+  encounter: { title: 'A new encounter', there: true, ask: async (area) => [field('Who comes', 'who', { required: true, maxLength: 200, placeholder: 'four wolves and a big one' }), field('Where. Something that stands there, or a room', 'where', { required: true, maxLength: 120, placeholder: 'at the bridge' }),
+    pick('When', 'when', [['', 'At any time'], ['only at night', 'Only at night'], ['only by day', 'Only by day']]), count('Minutes until they come again. Empty: only once', 'again', 1440)],
+  gives: ({ who, where, when, again }, area) => ['make_encounter', { area, what: [`${who} ${where}`, when, again ? `comes back after ${again} minutes` : 'only once'].filter(Boolean).join(', ') }] },
+};
+
+/** -> what is to be done with their answers, or null after "Not now" */
+export async function wizard(kind, area, module) {
+  const { title, ask, gives } = WIZARDS[kind], said = await filled(title, kind === 'trigger' ? 'Draw it' : 'Make it', ...await ask(area, module));
+  return said && { name: said.name ?? said.who, given: gives(said, area) };
+}
+
+/** The answers about a shop as one sentence, for make_shop */
+export const sells = (who, area, said) => ({ area, what: [`${who} sells ${said.sells}`, said.level && `for level ${said.level}`, said.dear, said.open, said.stolen && 'buys stolen goods'].filter(Boolean).join(', ') });
+
+/** Whoever is chosen opens a shop -> what make_shop is told, or null */
+export async function opensShop(who, area) {
+  const said = await filled(`${who} opens a shop`, 'Open it', field('What they sell', 'sells', { required: true, rows: 2, maxLength: 400, placeholder: 'weapons, armor and ten healing potions' }, 'textarea'),
+    count('For players of which level. Empty: as the area is', 'level', 40, { min: 1 }), pick('How dear', 'dear', [['', 'As usual'], ['20 percent cheaper', 'A little cheaper'], ['50 percent dearer', 'Dear']]),
+    pick('When it is open', 'open', [['', 'Always'], ['open from 8 to 18', 'By day, from 8 to 18'], ['open from 20 to 4', 'At night, from 20 to 4']]), tick('They buy stolen goods, too', 'stolen'));
+  return said && sells(who, area, said);
+}

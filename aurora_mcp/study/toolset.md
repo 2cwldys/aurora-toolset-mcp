@@ -253,6 +253,19 @@ Forty barrels stand in front of the trigger you are looking for. **Show**, at th
 
 What you have chosen stays in sight, even if its kind is hidden, so you always see what you move.
 
+## How far is it, and how does it look from above?
+
+A player shall need a minute from the gate to the tower, but do they? **Show**, then **Measure a way**: click the gate, each corner of the road and the tower. At the mouse stands how long the way is and how many seconds somebody
+runs it: `38.4 m, all of it 121.0 m. Running: 30.3 s`. Backspace takes the last corner back, and Esc ends it. With *Move in steps of* the corners keep to the grid.
+
+**A map as a picture**, in the same place, shows the whole area straight from above with north at the top, in the light that you have chosen, and **Save the picture** keeps it: for a handout to your players, or for your notes.
+
+<img src="../../docs/images/toolset_ruler.webp" alt="A golden line runs over the floor of a hall from corner to corner, and beside the mouse stands how long the way is and how long somebody runs it" width="100%">
+
+Nothing of either is written into your module.
+
+**For an agent** `area_map` tells ways and distances, and draws the area in letters.
+
 ## Lock ten chests with one click
 
 <div align="center">
@@ -307,6 +320,34 @@ You dressed Ada, gave her a sword and a scar, and you want five more like her in
 2. It opens at once, and stands in the palette among your own. Place it wherever you like.
 
 It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. It works for creatures, doors, placeables, shops, sounds and waypoints, and not for triggers and encounters.
+
+## Make a door, a shop or a trap of your own
+
+You want the iron door to the vault, and none in the palette is it. Each palette of doors, shops, waypoints, sounds, triggers and encounters has a button below its list that makes one of your own from a few questions, like the
+wizards of the Aurora toolset:
+
+1. Press **Doors** in the bar, and below the list **A new door of your own**.
+2. Its name is `The iron door`. Choose which door it looks like.
+3. Is it locked? *Yes, and only its key opens it*. The tag of its key is `IRON_KEY`.
+4. **Make it**. It hangs at the mouse now: click the doorway where it belongs. It also stays in the palette for the next vault.
+
+<img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, what it looks like, whether it is locked and which key opens it. Behind it the hall and the palette of the doors" width="100%">
+
+What the others ask:
+
+| | They ask | And then |
+|---|---|---|
+| **Shop** | whose wares it begins with, its prices, its gold, whether it buys stolen goods | it hangs at the mouse |
+| **Waypoint** | its tag, and what players read there on their map | it hangs at the mouse |
+| **Sound** | what one hears, how often, when, how loud and how far | it hangs at the mouse |
+| **Trigger** | which script runs when somebody walks in, and whether it is a trap | you draw where it lies |
+| **Encounter** | who comes, where, when, and whether they come again | they are there at once |
+
+**Somebody who stands there shall sell something?** Choose them and press **Open a shop** at the right. Say what they sell, `weapons, armor and ten healing potions`, for which level, how dear, and when it is open. The wares, the
+prices and the words of the shopkeeper are made for you.
+
+**For an agent** it is one call each: `edit_blueprint` with `copy_of` for doors, shops and waypoints, `make_sound`, `make_encounter` and `make_shop`. A trap is a `place` with `kind: trigger` and a `set_properties` with
+`{"Trigger Type": "Trap", "Is Trapped": true}`.
 
 ## Draw a trigger or an encounter
 

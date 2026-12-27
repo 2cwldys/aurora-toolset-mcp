@@ -1,5 +1,6 @@
 // What the picture shows of an area, and how the mouse works in it: kinds that are hidden for a while, a grid, the angle of a turn, full screen. Nothing of it is written into the module
 import * as THREE from 'three';
+import { plan } from './ruler.js';
 import { $, KINDS, element, notice, read, sign } from './small.js';
 
 const ORDER = ['creature', 'placeable', 'door', 'item', 'store', 'waypoint', 'sound', 'trigger', 'encounter', 'start'];
@@ -50,6 +51,7 @@ export class Layers {
     walk.append(box, element('span', 'Where one can walk'));
     this.box.replaceChildren(element('h3', 'Show'), list, both, walk, ...(this.walks ? [element('p', 'Green: people get there from where they come in. Red: they could stand there, but no way leads to it. Furniture isn\'t counted.', { className: 'key' })] : []),
       ...this.choice('Move in steps of', GRIDS, hands.grid, (value) => { hands.grid = value; }), ...this.choice('Turn in steps of', ANGLES.map((one) => [one, `${one}\u00b0`]), hands.step, (value) => { hands.step = value; }),
+      this.button('Measure a way', () => { this.open(false); this.hands.take({ key: 'ruler', kind: 'ruler', title: 'Measure' }); }), this.button('A map as a picture', () => { this.open(false); plan(this.middle, this.hands.size(this.middle.area)); }),
       this.button('Where players begin', () => { this.open(false); this.start(); }), this.button('Full screen', () => { this.open(false); this.full(); }));
   }
 

@@ -1,0 +1,107 @@
+"""What the guided forms of the window make of their answers (page/wizards.js), and what the engine makes of that: on a made-up game, without a browser. That somebody fills them in with the mouse and the keys
+is tested in test_by_hand.py."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / "aurora_mcp"), *(str(HERE.parent / "aurora_mcp" / "libraries" / name) for name in ("shops", "encounters"))]
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+import browser  # noqa: E402
+import paper  # noqa: E402
+import test_foes  # noqa: E402
+import test_panels  # noqa: E402
+import test_shops  # noqa: E402
+from module_check import load_gff  # noqa: E402
+
+NODE = shutil.which("node")
+ANSWERS = {"door": {"name": "The iron door", "like": "nw_door_normal", "lock": "pick", "hard": "25", "tag": "IRON"}, "waypoint": {"name": "By the old well", "like": "way", "tag": "WP_OLD", "note": "The old well"},
+           "merchant": {"name": "The Copper Kettle", "like": "empty", "asks": "130", "pays": "30", "gold": "500", "stolen": True}, "sound": {"name": "The brook", "what": "a bell", "often": "on and on", "far": "12"},
+           "trigger": {"name": "At the altar", "script": "greet", "trap": True, "find": "15"}, "encounter": {"who": "two wolves", "where": "at the chest", "when": "only at night", "again": "10"}}
+KEEPER = {"sells": "weapons, armor and three healing potions", "level": "5", "dear": "20 percent cheaper", "open": "open from 8 to 18", "stolen": True}
+ASKS = """
+const { WIZARDS, sells } = await import(process.argv[1]);
+const [answers, keeper] = JSON.parse(process.argv[2]);
+const refused = (kind, said) => { try { WIZARDS[kind].gives(said, 'hall'); return ''; } catch (err) { return err.message; } };
+console.log(JSON.stringify({ gives: Object.fromEntries(Object.entries(answers).map(([kind, said]) => [kind, WIZARDS[kind].gives(said, 'hall')])), sells: sells('Ada', 'hall', keeper), kinds: Object.keys(WIZARDS),
+  key: refused('door', { name: 'The iron door', like: 'nw_door_normal', lock: 'key' }), bare: WIZARDS.trigger.gives({ name: "The witch's circle!" }, 'hall') }));
+"""
+
+
+@unittest.skipUnless(NODE, "needs Node.js")
+class Wizards(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        got = subprocess.run([NODE, "--input-type=module", "-e", ASKS, (HERE / "page" / "wizards.js").as_uri(), json.dumps([ANSWERS, KEEPER])], capture_output=True, text=True, encoding="utf-8", timeout=60,
+                             creationflags=browser.NO_WINDOW, env=os.environ | {"NODE_NO_WARNINGS": "1"})
+        if got.returncode:
+            raise AssertionError(got.stderr)
+        cls.told = json.loads(got.stdout)
+
+    def made(self, small, kind):
+        tool, given = self.told["gives"][kind]
+        return test_panels.called(tool, **given)
+
+    def test_each_form_makes_what_was_answered(self):
+        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"}) | paper.prints("trigger", {"newgeneric": "New Generic"})
+        self.assertEqual(set(self.told["gives"]), set(self.told["kinds"]))  # a new form is tried here, too
+        with paper.opened(test_panels.game().with_files(prints)) as small:
+            for tool, given in test_panels.MADE:
+                test_panels.called(tool, **given)
+            fields = lambda name: load_gff(small.check.files()[name])[0]
+            with self.subTest("a door that one can pick"):
+                self.made(small, "door")
+                door = fields("the_iron_door.utd")
+                self.assertEqual([int(door[one]) for one in ("Locked", "Lockable", "OpenLockDC")] + [int(door.get("KeyRequired", 0))], [1, 1, 25, 0])
+                self.assertEqual(str(door["Tag"]), "IRON")
+            with self.subTest("a waypoint with words on the map"):
+                self.made(small, "waypoint")
+                spot = fields("by_the_old_well.utw")
+                self.assertEqual((str(spot["Tag"]), int(spot["HasMapNote"]), int(spot["MapNoteEnabled"])), ("WP_OLD", 1, 1))
+            with self.subTest("a shop"):
+                self.made(small, "merchant")
+                shop = fields("the_copper_kettl.utm")
+                self.assertEqual([int(shop[one]) for one in ("MarkUp", "MarkDown", "StoreGold", "BlackMarket")], [130, 30, 500, 1])
+            with self.subTest("a sound"):
+                self.assertIn("on and on without a gap; at any time; heard up to 12 m", self.made(small, "sound"))
+            with self.subTest("a trap that is drawn"):
+                name, tag, values = self.told["gives"]["trigger"]
+                corners = {"kind": "trigger", "what": "newgeneric", "corners": [[12, 12], [16, 12], [16, 16]], "tag": tag}
+                said = test_panels.called("do_steps", steps=[{"tool": "place", "area": "hall", "things": [corners]}, {"tool": "set_properties", "what": f"hall > {tag}", "values": values}])
+                self.assertIn("All 2 steps done", said)
+                lies = fields("hall.git")["TriggerList"][-1]
+                self.assertEqual([int(lies[one]) for one in ("Type", "TrapFlag", "TrapDetectDC", "DisarmDC")] + [str(lies["ScriptOnEnter"]), str(lies["Tag"])], [2, 1, 15, 20, "greet", "AT_THE_ALTAR"])
+
+    def test_monsters_come_where_and_when_it_was_said(self):
+        with paper.opened(test_foes.world()) as small:
+            test_panels.called("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+            test_panels.called("place", area="Hall", things=[{"what": "Chest", "x": 25, "y": 25, "tag": "CHEST"}])
+            said = self.made(small, "encounter")
+            for words in ("at night", "10 minutes"):
+                self.assertIn(words, said)
+
+    def test_a_door_that_only_its_key_opens_needs_the_key(self):
+        self.assertEqual(self.told["key"], "Which key opens it? Write the tag of the key")
+
+    def test_a_trigger_without_more_gets_a_tag_that_scripts_can_use(self):
+        self.assertEqual(self.told["bare"], ["The witch's circle!", "THE_WITCH_S_CIRCLE_", {"Name": "The witch's circle!"}])
+
+    def test_somebody_opens_a_shop_with_these_words(self):
+        """Every part of the form is a part that the library understands, and nothing of it is left over"""
+        with paper.opened(test_shops.world()) as small:
+            test_panels.called("new_area", name="Hall", tileset="tkeep", width=6, height=6, rooms="an empty hall")
+            test_panels.called("make_person", who="Ada: a commoner", area="Hall")
+            said = test_panels.called("make_shop", **self.told["sells"])
+            self.assertNotRegex(said, "LEFT OUT|not understood|not used")
+            for words in ("three healing potions", "for level 5", "Prices are 120 %", "from 8:00 to 18:00", "stolen goods, too"):  # a fifth less than the usual 150 %
+                self.assertIn(words, said)
+            store = load_gff(small.check.files()["hall.git"])[0]["StoreList"][0]
+            self.assertEqual(int(store["BlackMarket"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
