@@ -68,7 +68,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 
 - change the settings of several things together,
 - make a blueprint out of one that is there. What is new comes from your own words,
-- change feats, spells and the powers of an item. They are shown, and a line says so.
+- choose single spells for somebody who casts, or what lies in their backpack. Their spells follow from the class and its levels, and your agent does both.
 
 ## The bar at the top
 
@@ -131,6 +131,22 @@ You placed a fire, five tents and seven people, and the camp should stand on the
 5. **Ctrl+D** hangs a second camp at your mouse. **Delete** takes all of it away.
 
 However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
+
+## Give somebody a sword, a feat or a trick
+
+Ada guards the gate now. She needs a sword, she should strike twice, and once a day she may breathe acid.
+
+<div align="center">
+<img src="../../docs/images/toolset_choices.webp" alt="Three views of the right side. Feats and Spells: the feat Armor and the ability Cone of Acid, 2 a day, each with a cross, and a button Add below. Inventory: the right hand holds a longsword, the chest wears a dark green robe, all other places say nothing. Properties of the robe: 1d6 cold damage and haste." width="85%">
+</div>
+
+1. **Click her** and open the tab *Inventory*. Each place on the body has a line of its own.
+2. **Click the line *Right hand*.** The list has only what a hand can hold, from the game, your haks and your own items. Type *sword* and click one. The cross takes it off again.
+3. On the tab *Feats and Spells* press **Add** below *Feats* and type a part of the name. Whoever needs a feat to hold a weapon gets that one by itself.
+4. ***Special Abilities*** are what somebody does like a spell. Each click on the same one is once more a day.
+5. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.
+
+All of it is an undo away, step by step. The powers belong to the blueprint of an item: one that lies in an area already shows them and keeps them as they are.
 
 ## Draw a trigger or an encounter
 
@@ -344,4 +360,5 @@ aurora://handover             where the module lies, and what opens it
 ```
 
 7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
-8. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.
+8. A field that the page shows as text only (spells, the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
+9. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.

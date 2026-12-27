@@ -276,6 +276,43 @@ export class Fields {
     return button;
   }
 
+  /** Each stands for itself: it comes and goes by its own name, and the others stay as they are. counts: it can be there more than once, and once more with each click */
+  each(field, row) {
+    const many = (name) => (field.now.find(([one]) => one === name)?.[2] ?? 0) + 1;
+    const set = (name, on) => this.set(field, field.counts ? { [field.label]: on ? `${name} ${many(name)}` : `no ${name}` } : { [name]: on }, row);
+    const box = this.rows(field.now.map(([name, words]) => [words, () => set(name, false)]));
+    box.append(this.more('Add', () => this.pick(field, (name) => set(name, true))));
+    return box;
+  }
+
+  /** What an item can do. A power is chosen first, then how strong it is, and for some of them one thing more */
+  powers(field, row) {
+    const give = (hand, more) => this.set({ ...field, more }, { [field.label]: hand }, row);
+    const box = this.rows(field.now.map(([name]) => [name, () => give(`without ${name}`, { remove_effects: [name] })]));
+    const from = `powers of ${field.base}`;
+    box.append(this.more('Add', () => this.pick({ from, label: 'Add a power' }, async (effect) => {
+      const { rows, more } = await list(`${from} > ${effect}`), wish = { effect };
+      const done = () => give(Object.values(wish).join(', '), { effects: [wish] });
+      const extra = () => (more.length ? this.pick({ rows: more, label: effect }, (one) => { wish.extra = one; done(); }) : done());
+      if (rows.length) this.pick({ rows, label: `${effect}: how much` }, (one) => { wish.value = one; extra(); }); else extra();
+    })));
+    return box;
+  }
+
+  /** What somebody wears and holds, slot by slot */
+  worn(field, row) {
+    const on = new Map(field.now), box = element('div', undefined, { className: 'rows' });
+    for (const slot of [...field.slots, ...[...on.keys()].filter((one) => !field.slots.includes(one))]) {
+      const line = element('div', undefined, { className: 'row' }), named = slot[0].toUpperCase() + slot.slice(1);
+      const choose = element('button', on.get(slot) ?? 'nothing', { type: 'button', className: on.has(slot) ? 'choose' : 'choose bare', title: on.get(slot) ?? `Choose for: ${slot}` });
+      choose.addEventListener('click', () => this.pick({ from: `item for ${slot}`, label: named }, (code) => this.set({ ...field, title: named, more: { wears: [`${slot}: ${code}`] } }, { [slot]: code }, row)));
+      line.append(element('span', named), choose);
+      if (on.has(slot)) line.append(this.away(named, () => this.set({ ...field, title: named, more: { wears: [`no ${slot}`] } }, { [slot]: 'nothing' }, row)));
+      box.append(line);
+    }
+    return box;
+  }
+
   several(field, row) {
     const box = this.rows(field.now.map((name) => [name, () => this.set(field, { [field.label]: field.now.filter((one) => one !== name).join(', ') || 'none' }, row)]));
     box.append(this.more('Add', () => this.pick(field, (value) => this.set(field, { [field.label]: [...field.now, value].join(', ') }, row))));
@@ -414,5 +451,5 @@ export class Fields {
 
 /** The lists that depend on what is in the module are asked for anew after a change */
 export function forget() {
-  for (const name of [...lists.keys()]) if (/^(script|conversation|item|creature|folders)/.test(name)) lists.delete(name);
+  for (const name of [...lists.keys()]) if (/^(script|conversation|item|creature|folders|powers|feats|special)/.test(name)) lists.delete(name);
 }

@@ -269,7 +269,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 .field { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 3px 10px; align-items: center; margin-bottom: 7px; border-radius: 7px; }
 .field > label, .field > span { color: var(--soft); font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
 .field.busy { opacity: .55; pointer-events: none; }
-.field.long, .field.things, .field.variables, .field.several, .field.said, .field.entries { grid-template-columns: minmax(0, 1fr); margin-top: 4px; margin-bottom: 12px; }
+.field.long, .field.things, .field.variables, .field.several, .field.said, .field.each, .field.worn, .field.powers, .field.entries { grid-template-columns: minmax(0, 1fr); margin-top: 4px; margin-bottom: 12px; }
 .field.tick { grid-template-columns: minmax(0, 1fr); }
 .field.tick label { display: flex; align-items: center; gap: 9px; padding: 2px 0; color: var(--ink); cursor: pointer; }
 input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--gold); flex: none; }
@@ -402,3 +402,6 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .haks > .note { padding: 9px 12px; }
 #ask h3 { margin-top: 14px; font-size: 16px; }
 #ask select { width: auto; margin-left: 4px; }
+.field.worn .row > span { flex: none; width: 82px; font-size: 13px; color: var(--soft); }
+.field.worn .choose { flex: 1; min-width: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field.worn .bare { color: var(--faint); }

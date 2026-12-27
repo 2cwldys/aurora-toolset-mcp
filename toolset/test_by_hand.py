@@ -40,7 +40,7 @@ data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
 wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))]))
-with paper.opened(test_smallgame.world().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():
@@ -512,6 +512,25 @@ class ByHand(unittest.TestCase):
         self.assertIn("1 blueprint", saw["now"][0])
         self.assertEqual((saw["undo"], saw["said"]), ("Undo: Haks: oak, ash (Ctrl+Z)", ""))
         self.assertEqual((saw["oak"], saw["ash"], saw["none"], saw["back"]), (["Oak Chest"], ["Ash Chest"], [], []))
+
+    def test_feats_clothes_and_powers_are_chosen_from_lists(self):
+        """All that a person can do, wears and holds, and what an item can do: each from a list with a search, and away again with a click"""
+        saw, _ = self.seen("with_choices.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        with self.subTest("a feat"):
+            had, more, back = [[one.removesuffix(" \u00d7") for one in those] for those in saw["feats"]]
+            self.assertEqual((sorted([*had, "Cleave"]), had), (more, back))
+            self.assertIn("Cleave", saw["undo"])
+        with self.subTest("an ability, and once more a day with the second click"):
+            self.assertEqual([[one.split(", level")[0] for one in those] for those in saw["casts"]], [["Cone of Acid, 1 a day"], ["Cone of Acid, 2 a day"]])
+        with self.subTest("a sword for the right hand, and the clothes stay on"):
+            before, held, after = [dict(zip(("right", "chest"), (those[0], those[3]))) for those in saw["wears"]]
+            self.assertEqual((before["right"], held["right"], after), ("Right hand nothing", "Right hand Longsword \u00d7", before))
+            self.assertEqual((held["chest"], saw["asked"]), (before["chest"], "Right hand"))
+        with self.subTest("a power, and how strong it is"):
+            cold = "Damage Bonus : Cold [1d6 Damage] \u00d7"
+            self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
+            self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
     def test_several_things_are_chosen_and_moved_together(self):
         saw, _ = self.seen("with_many.mjs")

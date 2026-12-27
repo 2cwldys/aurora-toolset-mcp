@@ -158,7 +158,7 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 function change({ title, tool, given }, field, values) {
   const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(field.colors ? value.replace(/<\/?#?\w*>/g, '') : value)}`).join(', ')}`;
-  return does(tool, { ...given, values }, hand);
+  return does(tool, field.more ? { ...given, ...field.more } : { ...given, values }, hand);
 }
 
 /** One step of a person in the module -> whether it was done. fresh: what is new by it is chosen then, or what this says of the answer. Steps wait for each other, however quickly they come */

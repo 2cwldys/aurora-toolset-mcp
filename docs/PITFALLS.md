@@ -2238,6 +2238,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **"Set and saved: Cleave", and nobody had it** (`rehearsal.py` `edit`): of a person who stands in an area the short way kept only what one sees, and took a feat, their strength, their side and their
+  race as done. What it can't keep is said with `Later`, and the whole change goes the long way. A test that gives each setting back as it is can't find that: change it to another one, and read the
+  file. Test: test_what_nobody_can_see_of_a_person_is_written_too
 - **The search field stayed empty until the next start** if its list of pages couldn't be read at that moment: it asked once, and only another letter made it ask again. Now it asks by itself for half
   a minute and says so (`find.js`), and writing the list waits for a virus scanner that has it open (`findindex.py`).
 - **A hak that goes takes the ground of an area with it.** Its tileset is nowhere then, and neither the toolset nor the game opens that area. `haklist.py: stands_on` finds such areas first, and the

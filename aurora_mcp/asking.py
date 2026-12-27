@@ -25,6 +25,7 @@ import creatures
 import fieldbook
 import itemeffects
 import levels
+import modelbox
 import palette
 import plans
 import reckoning
@@ -78,11 +79,47 @@ def feats(fields, on):
     return sorted(rules(on.haks).feat(int(one["Feat"])) for one in fields.get("FeatList", ()))
 
 
+def all_feats(on):
+    known = rules(on.haks)
+    return [(name, [name]) for name in sorted({known.feat(n) for n, row in enumerate(known.rows("feat")) if str(row.get("FEAT")).isdigit() and row.get("LABEL")} - {""})]
+
+
+def abilities(fields, _, on):
+    """[[name, how often and how high, how often]] of what somebody casts like a spell"""
+    rows, out = rules(on.haks).rows("spells"), {}
+    for one in fields.get("SpecAbilityList", ()):
+        name = palette.text_of(int(rows[int(one["Spell"])]["Name"])) or str(rows[int(one["Spell"])]["Label"])
+        out.setdefault(name, []).append(int(one["SpellCasterLevel"]))
+    return [[name, f"{name}, {len(high)} a day, level {max(high)}", len(high)] for name, high in sorted(out.items())]
+
+
+def for_slot(slot, files, haks):
+    """Of all items those that can be worn or held there, by what baseitems.2da says of their kind"""
+    if slot not in wardrobe.SLOTS:
+        raise ValueError(f"There is no place {slot!r}, only {', '.join(wardrobe.SLOTS)}")
+    bit, kinds, out = wardrobe.SLOTS[slot][1], wardrobe.base_items(haks), []
+    fits = {number for number, row in kinds.items() if int(str(row.get("EquipableSlots") or "0"), 16) & bit}
+    for row in palette.rows("item", files, haks):
+        code = row["resref"].lower()
+        try:
+            data = files.get(f"{code}.uti") or wardrobe.found_file(f"{code}.uti", haks)[0]
+        except (ValueError, OSError):  # a palette can name what is in no file
+            continue
+        if modelbox.field(data, "BaseItem")[0] in fits:
+            out.append([code, row["path"][-1], " > ".join(row["path"][:-1])])
+    return out
+
+
+def all_abilities(on):
+    rows = rules(on.haks).rows("spells")
+    return [(name, [name]) for name in sorted({palette.text_of(int(row["Name"])) for row in rows if str(row.get("Name")).isdigit()} - {"", None, "<DELETED>"})]
+
+
 def spells(fields, on):
-    """What somebody can cast: like a spell, by heart and prepared"""
+    """What somebody can cast: by heart and prepared"""
     rows = rules(on.haks).rows("spells")
     called = lambda one: palette.text_of(int(rows[int(one["Spell"])]["Name"])) or str(rows[int(one["Spell"])]["Label"])
-    out = [f"{name} (level {int(one['SpellCasterLevel'])})" for one in fields.get("SpecAbilityList", ()) for name in (called(one),)]
+    out = []
     for one in fields.get("ClassList", ()):
         for high in range(10):
             for name in ("KnownList", "MemorizedList"):
@@ -97,7 +134,7 @@ def worn(fields, on):
     for one in fields.get("Equip_ItemList", ()):
         code = str(one.get("EquippedRes") or one.get("TemplateResRef") or "").lower()
         item = one if "BaseItem" in one else find(f"{code}.uti")
-        out.append(f"{slots.get(one.struct_id, 'somewhere').capitalize()}: {creatures.called(item) or code if item is not None else f'{code}, which is in no file'}")
+        out.append([slots.get(one.struct_id, "somewhere"), creatures.called(item) or code if item is not None else f"{code}, which is in no file"])
     return out
 
 
@@ -117,8 +154,10 @@ PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
         "Wings": ("Wings_New", fieldbook.row(Dword, "wingmodel", "LABEL").asks), "Tail": ("Tail_New", fieldbook.row(Dword, "tailmodel", "LABEL").asks)},
     "Statistics": {name: (field, number(1, 250)) for field, name in levels.SCORES.items()},
     "Classes": {"Classes": ("ClassList", Asks("text", classes, {"note": "Such as \"Fighter 6, Blackguard 4\". Hit points, skills, feats and spells follow."}))},
-    "Feats and Spells": {"Feats": ("FeatList", said(feats)), "Spells": ("", said(spells))},
-    "Inventory": {"Wears": ("Equip_ItemList", said(worn))}}
+    "Feats and Spells": {"Feats": ("FeatList", Asks("each", lambda fields, _, on: [[name, name] for name in feats(fields, on)], {"table": "feats", "rows": all_feats})),
+                         "Special Abilities": ("SpecAbilityList", Asks("each", abilities, {"table": "special abilities", "rows": all_abilities, "counts": True, "note": "What they do like a spell. Add it again, and they can do it once more a day."})),
+                         "Spells": ("", said(spells, "They follow from the classes and their levels."))},
+    "Inventory": {"Wears": ("Equip_ItemList", Asks("worn", lambda fields, _, on: worn(fields, on), {"slots": [slot for slot in wardrobe.SLOTS if slot not in wardrobe.NATURAL]}))}}
 PARTS = tuple("Head,Neck,Torso,Belt,Pelvis,Left Shoulder,Left Bicep,Left Forearm,Left Hand,Left Thigh,Left Shin,Left Foot,Right Shoulder,Right Bicep,Right Forearm,Right Hand,Right Thigh,Right Shin,Right Foot".split(","))
 TABS = {"creature": ("Basic", "Appearance", "Statistics", "Classes", "Skills", "Feats and Spells", "Inventory", "Scripts", "Advanced", "Comments")}  # the others stay as fieldbook has them
 
@@ -146,8 +185,25 @@ def made_of(label, fields, haks):
     return model == (wardrobe.THREE if label.split()[0] in ("Top", "Middle", "Bottom") else wardrobe.ARMOR) if label != "Appearance" else model not in (wardrobe.THREE, wardrobe.ARMOR)
 
 
-def item(fields, on):
-    out = {"Properties": {"Properties": ("PropertiesList", said(lambda fields, on: itemeffects.Effects(fields, reckoning.Book(on.haks)).told()))}}
+def powers(base, haks, path=""):
+    """What such a kind of item can do -> {"rows": [["Damage Bonus > Cold", its name]]}. With a path: how strong that can be, and in "more" what some have to choose besides"""
+    book = itemeffects.Effects({"BaseItem": int(base)}, reckoning.Book(haks))
+    if not path:
+        ways = [[name, *about] for n, name in book.offered().items() for about in ([[one] for one in book.kinds(n).values()] or [[]])]
+        return {"rows": sorted([" > ".join(way)] * 2 for way in ways)}
+    first, _, about = path.partition(" > ")
+    n = next((n for n, name in book.offered().items() if name == first), None)
+    kind = next((one for one, name in book.kinds(n).items() if name == about), None if about else 0) if n is not None else None
+    if kind is None:
+        raise ValueError(f"This kind of item has no power {path}")
+    return {"rows": [[name, name] for name in book.values(n).values()], "more": [[name, name] for name in book.second(n, kind)[1].values()]}
+
+
+def item(fields, on, alone=True):
+    """alone: it is a blueprint. One that lies in an area keeps what it can do"""
+    told = lambda fields, on: itemeffects.Effects(fields, reckoning.Book(on.haks)).told()
+    can = Asks("powers", lambda fields, _, on: [[name, name] for name in told(fields, on)], {"base": int(fields.get("BaseItem", -1))}) if alone else said(told, "The blueprint in the palette is where this is changed.")
+    out = {"Properties": {"Properties": ("PropertiesList", can)}}
     if wardrobe.kind_of(fields, on.haks)[1] in (wardrobe.LAYERED, wardrobe.ARMOR):
         out["Appearance"] = {layer: dye(layer, field) for layer, field in DYED.items()}
     return out
@@ -180,7 +236,7 @@ def field_of(label, asks, now, on, more=None):
         if name not in ("rows", "hints", "table"):
             out[name] = value
     table = asks.more.get("table")
-    if asks.kind in ("list", "several") and "rows" in asks.more:
+    if asks.kind in ("list", "several", "each") and "rows" in asks.more:
         rows = listed(asks, on, table)
         if len(rows) <= FEW:
             out["rows"] = rows
@@ -235,7 +291,7 @@ def filled(kind, fields, on, placed="", area=""):
             continue
         if now is not None and not (placed and creatures.plain(label) == "category"):  # where the palette shows it is a matter of its blueprint
             add(tab, label, asks, now=now)
-    more = person(fields, on) if kind == "creature" else item(fields, on) if kind == "item" else {}
+    more = person(fields, on) if kind == "creature" else item(fields, on, not area) if kind == "item" else {}
     for tab, those in more.items():
         for label, (field, asks) in those.items():
             if not placed or label != "Category":
@@ -303,8 +359,8 @@ def plainly(one):
     """What a field says now, for whoever can only read it"""
     if one["kind"] in ("tick", "one"):
         return "Yes" if one["now"] else ""
-    if one["kind"] in ("things", "variables", "several"):
-        return ", ".join(" ".join(map(str, row[1:3] if one["kind"] == "things" else row)) if isinstance(row, list) else str(row) for row in one["now"])
+    if one["kind"] in ("things", "variables", "several", "each", "worn", "powers"):
+        return ", ".join(" ".join(map(str, row[1:3] if one["kind"] in ("things", "each", "powers") else row)) if isinstance(row, list) else str(row) for row in one["now"])
     return str(one.get("shown") or next((row[1] for row in one.get("rows", ()) if row[0] == one["now"]), one["now"]))
 
 
@@ -431,6 +487,10 @@ def choices(name, session, haks):
         return compiler.CASTS[-1][1](int(asked[1]), files, finder(session, files, haks), given.get("what if") or {}, given.get("at"))
     if name in ("item", "creature"):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
+    if asked := re.fullmatch(r"powers of (\d+)(?: > (.+))?", name):  # and with one of them behind it, how strong that can be
+        return powers(asked[1], haks, asked[2] or "")
+    if name.startswith("item for "):  # a place on somebody's body
+        return {"rows": for_slot(name.removeprefix("item for "), files, haks)}
     if name in ("script", "conversation"):
         endings = (".nss", ".ncs") if name == "script" else (".dlg",)
         return {"rows": [["", "(none)"], *([code, code] for code in sorted({file[:-4] for file in files if file.endswith(endings)}))]}

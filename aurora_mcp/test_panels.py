@@ -24,6 +24,7 @@ import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
+import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import whatswrong  # noqa: E402
@@ -46,6 +47,12 @@ MORE = {  # what the made-up game has no blueprint for: {list: (number of its st
     "TriggerList": (1, dict(Tag=gff.CExoString("ARCH"), LocalizedName=whole.words("Under the arch"), TemplateResRef=gff.ResRef("arch"), Type=gff.Int(0), Geometry=SQUARE)),
     "Encounter List": (7, dict(Tag=gff.CExoString("RATS"), LocalizedName=whole.words("Rats"), TemplateResRef=gff.ResRef("rats"), Active=gff.Byte(1), Difficulty=gff.Int(1), DifficultyIndex=gff.Int(1), RecCreatures=gff.Int(2), MaxCreatures=gff.Int(4), Geometry=SQUARE,
                                  SpawnPointList=gff.List([gff.Struct(5, X=gff.Float(31), Y=gff.Float(21), Z=gff.Float(0), Orientation=gff.Float(0))])))}
+
+
+def game():
+    """The made-up game, in which an item can have powers and somebody can cast something"""
+    small = test_sheets.with_powers(test_smallgame.world())
+    return small.with_files({"spells.2da": test_smallgame.table("Label Name Wiz_Sorc", "Cone_of_Acid 3030 5 ****")})._replace(texts={**small.texts, 3030: "Cone of Acid"})
 
 
 def called(tool, /, along=None, **given):
@@ -151,7 +158,7 @@ class Shown(Window):
         for key in ("module", "area:hall", *(f"thing:hall/{kind}/{n}" for kind, n in things.items()), "blueprint:ada.utc", "faction:2", "quest:RATS"):
             with self.subTest(key):
                 about, fields = self.fields(key)
-                given = {label: field["now"] for label, field in fields.items() if field["kind"] not in ("said", "things", "variables", "several", "entries") and label not in ("Size", "Mood")
+                given = {label: field["now"] for label, field in fields.items() if field["kind"] not in ("said", "things", "variables", "several", "entries", "each", "worn", "powers") and label not in ("Size", "Mood")
                          and not (field["kind"] == "one" and not field["now"]) and not (field["kind"] == "list" and field["now"] in ("", None))}
                 self.assertGreater(len(given), 3)
                 self.change(key, given)
@@ -241,6 +248,26 @@ class Changed(Window):
         self.change("thing:hall/creature/0", {"Left Hand": 3, "Skin": 5})
         self.assertEqual(([int(its()[name]) for name in ("BodyPart_LHand", "BodyPart_RHand", "Color_Skin")], its()["Equip_ItemList"]), ([3, 1, 5], wears))
 
+    def test_what_nobody_can_see_of_a_person_is_written_too(self):
+        """A feat, their strength, their side: it said "Set and saved", and all of it was as before"""
+        its = lambda: load_gff(read_module(self.file)["hall.git"])[0]["Creature List"][0]
+        for label, value in (("Cleave", True), ("Strength", 17), ("Alignment", "Chaotic Evil"), ("Faction", "Hostile")):
+            with self.subTest(label):
+                before = {name: field["now"] for name, field in self.fields("thing:hall/creature/0")[1].items()}
+                self.assertNotEqual(before.get(label), value)
+                self.change("thing:hall/creature/0", {label: value, "Skin": 5})
+                now = {name: field["now"] for name, field in self.fields("thing:hall/creature/0")[1].items()}
+                self.assertEqual((value if label != "Cleave" else True, now["Skin"]), (now[label] if label != "Cleave" else 5 in [int(one["Feat"]) for one in its()["FeatList"]], 5))
+
+    def test_whoever_gets_a_sword_can_hold_it(self):
+        """The feat for it comes along, and the answer says what they hold"""
+        key, needed = "thing:hall/creature/0", mock.patch.object(creatures, "feats_for", lambda item, haks=(): [5])
+        about = self.fields(key)[0]
+        with needed:
+            self.assertIn("Set and saved: right hand: Longsword", called(about["tool"], by_hand("a sword"), **about["given"], wears=["right hand: nw_wswls001"]))
+        self.assertEqual(([name for name, _ in self.fields(key)[1]["Feats"]["now"]], dict(self.fields(key)[1]["Wears"]["now"])["right hand"]), (["Armor", "Cleave"], "Longsword"))
+        self.assertIn("right hand: nothing", called(about["tool"], by_hand("none"), **about["given"], wears=["no right hand"]))
+
     def test_one_change_is_one_step_and_undone_the_file_is_as_before(self):
         before, words = self.sum(), "Chest, Name: The old chest"
         self.change("thing:hall/placeable/0", {"Name": "The old chest"}, words)
@@ -303,6 +330,60 @@ class Changed(Window):
         window = SimpleNamespace(module=self.file, editor=SimpleNamespace(title="the Aurora toolset"))
         with mock.patch.object(aurora_mcp, "session", window), self.assertRaisesRegex(aurora_mcp.ToolError, r"^the Aurora toolset keeps its own steps"):
             aurora_mcp.one_back(self.file, "undo")
+
+
+class Chosen(unittest.TestCase):
+    """What people choose from a list in the window, one after the other, and all else stays as it was"""
+    def setUp(self):
+        self.enterContext(paper.opened(game()))
+        for tool, given in (("new_area", {"name": "Hall", "tileset": "tkeep", "width": 6, "height": 6, "rooms": "an empty hall"}), ("make_person", {"who": "Ada: a commoner", "area": "Hall"})):
+            called(tool, **given)
+
+    def now(self, label, key="blueprint:ada.utc"):
+        return next(field for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] for field in tab["fields"] if field["label"] == label)
+
+    def rows(self, name):
+        return [row[0] for row in asking.choices(name, aurora_mcp.session, ())["rows"]]
+
+    def test_a_feat_comes_and_goes_by_its_name(self):
+        had = [name for name, _ in self.now("Feats")["now"]]
+        self.assertNotIn("Cleave", had)
+        self.assertIn("Cleave", [row[0] for row in self.now("Feats")["rows"]])
+        for on, those in ((True, sorted([*had, "Cleave"])), (False, had)):
+            called("edit_blueprint", name="ada", kind="creature", values={"Cleave": on})
+            self.assertEqual([name for name, _ in self.now("Feats")["now"]], those)
+
+    def test_an_ability_once_more_with_each_click(self):
+        self.assertEqual(self.now("Special Abilities")["rows"], [["Cone of Acid", "Cone of Acid"]])
+        for said, many in (("Cone of Acid 1", [1]), ("Cone of Acid 2", [2]), ("no Cone of Acid", [])):
+            called("edit_blueprint", name="ada", kind="creature", values={"Special Abilities": said})
+            self.assertEqual([row[2] for row in self.now("Special Abilities")["now"]], many)
+
+    def test_each_place_on_the_body_offers_what_fits_there(self):
+        self.assertIn("nw_wswls001", self.rows("item for right hand"))
+        self.assertNotIn("nw_wswls001", self.rows("item for chest"))
+        chest = dict(self.now("Wears")["now"])["chest"]
+        for wears, there in (("right hand: nw_wswls001", {"chest": chest, "right hand": "Longsword"}), ("no right hand", {"chest": chest})):
+            called("edit_blueprint", name="ada", kind="creature", wears=[wears])
+            self.assertEqual(dict(self.now("Wears")["now"]), there)
+        with self.assertRaisesRegex(ValueError, "no place 'nose'"):
+            self.rows("item for nose")
+
+    def test_the_powers_of_an_item(self):
+        called("edit_blueprint", name="blade", kind="item", copy_of="nw_wswls001", values={"Name": "Blade"})
+        its = self.now("Properties", "blueprint:blade.uti")
+        self.assertEqual((its["kind"], its["now"]), ("powers", []))
+        self.assertEqual(self.rows(f"powers of {its['base']}"), ["Damage Bonus > Cold", "Damage Bonus > Fire", "Haste"])
+        self.assertEqual(self.rows(f"powers of {its['base']} > Damage Bonus > Cold"), ["2 Damage", "1d6 Damage"])
+        self.assertEqual(self.rows(f"powers of {its['base']} > Haste"), [])
+        called("edit_blueprint", name="blade", kind="item", effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])
+        called("edit_blueprint", name="blade", kind="item", effects=[{"effect": "Haste"}])
+        there = [name for name, _ in self.now("Properties", "blueprint:blade.uti")["now"]]
+        self.assertEqual(there, ["Damage Bonus : Cold [1d6 Damage]", "Haste"])
+        called("edit_blueprint", name="blade", kind="item", remove_effects=[there[0]])
+        self.assertEqual(self.now("Properties", "blueprint:blade.uti")["now"], [["Haste", "Haste"]])
+        with self.assertRaisesRegex(ValueError, "has no power Flying"):
+            self.rows(f"powers of {its['base']} > Flying")
 
 
 class Hand(Window):
