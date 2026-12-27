@@ -19,7 +19,7 @@ class Topic(NamedTuple):
     how: str                # what it does, and what is needed for it
     care: tuple = ()        # what goes wrong with it
     example: str = ""       # a sentence for use_ready_part
-    makes_it: Callable = lambda part, parts: None  # makes_it(Part, parts) -> the part that has to stand there so that this one comes to be when the server starts, or None
+    makes_it: Callable | None = None  # makes_it(Part, parts) -> the part that has to stand there so that this one comes to be when the server starts, or None
 
 
 class Kit(NamedTuple):
@@ -27,7 +27,7 @@ class Kit(NamedTuple):
     known: Callable         # known(files) -> whether this module is built with it
     topics: tuple
     about: str              # what one has to know first
-    checks: Callable = lambda module, parts: []  # checks(module, parts) -> [(weight, area or "", what)]
+    checks: Callable | None = None  # checks(module, parts) -> [(weight, area or "", what)]
 
 
 def words(text):
@@ -118,7 +118,7 @@ def sorted_out(parts, topics):
 def meant(order, parts, topics):
     """-> (the Part that an order means, its Topic or None, [others that could be meant]). Where another part has to stand so that it comes to be, that one is meant"""
     part, topic, others = asked_for(order, parts, topics)
-    maker = topic.makes_it(part, parts) if topic else None
+    maker = topic.makes_it(part, parts) if topic and topic.makes_it else None
     return maker or part, topic, [other for other in others if other is not maker]
 
 

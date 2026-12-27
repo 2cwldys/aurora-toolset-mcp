@@ -81,7 +81,7 @@ def looked_over(module):
         if f"{area}.are" in module.files and (lacks := {event: script for event, script in usual.items() if not str(module.root(f"{area}.are").get(event) or "")}):
             out.append((ASKS, area, f"{module.titles[area]} doesn't run {' and '.join(f'{script} at {event}' for event, script in lacks.items())}, as the other areas do. use_ready_part(\"make the area {module.titles[area]} ready\") puts that right"))
     for kit in readyparts.kits_for(module.files):
-        out += kit.checks(module, there)
+        out += kit.checks(module, there) if kit.checks else []
     return sorted(set(out), key=lambda one: (-one[0], one[1], one[2]))
 
 
