@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 442 | 2026-12-27 | [The check before a push is faster, and gives way to your game](0442-the-check-before-a-push-is-faster-and-gives-way-to.md) |
+| 441 | 2026-12-27 | [A script that does not compile says where to read more](0441-a-script-that-does-not-compile-says-where-to-read.md) |
+| 440 | 2026-12-27 | [Ask whether it can, and get the wiki page](0440-ask-whether-it-can-and-get-the-wiki-page.md) |
 | 439 | 2026-12-27 | [Draw triggers and encounters corner by corner](0439-draw-triggers-and-encounters-corner-by-corner.md) |
 | 438 | 2026-12-27 | [Building is a quarter faster](0438-building-is-a-quarter-faster.md) |
 | 437 | 2026-12-27 | [Let my friends play this](0437-let-my-friends-play-this.md) |

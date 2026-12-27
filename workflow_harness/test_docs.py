@@ -240,6 +240,13 @@ class Pages(unittest.TestCase):
         self.assertNotIn("Its updates", make_wiki.studied(page, {}, {}, set()))
 
 
+class Questions(unittest.TestCase):
+    def test_a_question_of_a_user_names_the_page_of_the_wiki(self):
+        """In a process of its own: the server keeps its files elsewhere in a test, and that has to be set before anything else is read"""
+        done = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "aurora_mcp" / "test_wikipages.py"), "Asked"], capture_output=True, text=True, encoding="utf-8", timeout=600, cwd=ROOT)
+        self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+
+
 class Study(unittest.TestCase):
     """The long pages of the wiki. Agents read them as well, in pieces"""
     def test_each_page_is_in_order_and_what_has_none_is_known(self):

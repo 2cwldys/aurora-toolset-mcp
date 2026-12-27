@@ -16,7 +16,14 @@ HERE = Path(__file__).resolve().parent
 ASKED = "look_up"
 SIGN = "calls"  # the entry of the logbook that holds them. It looks like one of a fault, for a server from before knows no others
 MOST, DAYS, SURE, LONG = 120, 90, 3, 160  # entries kept, days until one that didn't come back goes, how often a name was mixed up until the server takes the right one itself, characters
-VAIN = re.compile(r"\s*(?:Nothing (?:was|is|were)\b|FAILED\b|NOT (?:DONE|MADE)\b)")
+VAIN = re.compile(r"\s*(?:Nothing (?:was|is|were)\b|FAILED\b|NOT (?:DONE|MADE|COMPILED)\b)")
+COMPILER = re.compile(r"(?m)^\w+\.nss\(\d+\): ERROR: ([A-Z][A-Z ]*[A-Z])")
+
+
+def compiler_said(text):
+    """The message of the compiler in an answer about a script that didn't compile, or "" """
+    found = COMPILER.search(text) if text.lstrip().startswith("NOT COMPILED") else None
+    return found[1] if found else ""
 NO_SLIPS = "NotAllowed", "OnlyATrial", "Halted", "PanicStop"  # the user's no, or their stop
 WORD = re.compile(r"[^\W\d_][\w'’-]*|#")
 
@@ -150,7 +157,7 @@ class Slips:
         version = read(file)[0].get(function)
         if version is None:
             return ""
-        what = plain(text or err, given, where or [(file, function)])
+        what = f"NOT COMPILED {said}" if (said := compiler_said(text)) else plain(text or err, given, where or [(file, function)])  # the first line of each such answer is alike
         row = next((one for one in self.rows if (one["tool"], one["what"], one["function"]) == (tool, what, function)), None)
         if not row:
             self.rows.append(row := {"tool": tool, "what": what, "file": file, "function": function, "version": version, "times": 0, "helped": {}, "swaps": {}, "last": 0})

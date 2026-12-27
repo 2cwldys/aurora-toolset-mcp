@@ -45,7 +45,8 @@ class Limits(NamedTuple):
     percent: int  # of the whole processor, for each. 0: no limit
 
 
-USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50), CARD: Limits(1, 25)}
+PUSH = "check before a push"  # one big task that somebody waits for. Beside a game it is as slow as all others
+USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50), CARD: Limits(1, 25), PUSH: Limits(1, 50)}
 
 
 def main_folder(home=HOME):

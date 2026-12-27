@@ -90,7 +90,7 @@ class Looking(unittest.TestCase):
         self.addCleanup(hakbox.at_hand.clear)
         hakbox.at_hand.clear()
         rows = lambda: hakbox.read_table("lamp", ("lamps",))[0].rows
-        with mock.patch.object(hakbox, "found_file", wraps=terrain.found_file) as found:
+        with mock.patch.object(Hak, "__getitem__", autospec=True, side_effect=Hak.__getitem__) as found:
             self.assertEqual((rows(), rows(), found.call_count), ([["Oil"]], [["Oil"]], 2))
             long_ago = self.path.stat().st_mtime - 60
             os.utime(self.path, (long_ago, long_ago))

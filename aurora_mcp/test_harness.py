@@ -3526,7 +3526,7 @@ endnode
                     fields, kind = module_check.load_gff(files.get(f"{code}.utc") or self.game[f"{base}.utc"])
                     files[f"{code}.utc"] = creatures.written(fields, kind, code, {k: v for k, v in values.items() if k in ("First Name", "Tag", "Comment", "Hair", "Conversation")}, None, {}, None, files)[0]
                 return [([], figure) for _ in wanted]
-            room_of = lambda work, kind, what: 0.6
+            room_of, indoors = lambda work, kind, what: 0.6, lambda work, area: {}  # it has no room called "the old inn"
 
             def spots_for(work, wishes):
                 out = []

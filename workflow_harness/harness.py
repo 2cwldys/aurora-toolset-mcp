@@ -242,11 +242,16 @@ took = {}  # {name of a check: seconds} of all that run_all() has seen to its en
 def run_all(every, most, say=print, longest=0, ended=None):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
     that wait until no game runs])"""
-    longest = longest or patience()
+    longest, gives_way = longest or patience(), False
     waiting, running, bad, number = sorted(every, key=lambda one: not one.name.startswith(("test_harness", "test_kept", "kept results"))), {}, [], itertools.count()
-    env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         while waiting or running:
+            if not gives_way and turns.game():  # somebody began to play: what starts from now on takes a little of the processor only, and what runs already ends soon
+                gives_way, most = True, min(most, 2)
+                turns.cap(None, LITTLE)
+                longest = max(longest, patience())
+                say(f"{turns.game()} runs. From here on this goes slowly, beside it")
+            env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
             while len(running) < most and (one := next((one for one in waiting if not one.game or sum(other.game for other, *_ in running.values()) < 2), None)):
                 waiting.remove(one)
                 path = Path(notes) / f"{next(number)}.txt"
@@ -349,9 +354,9 @@ def keep(ended, commit, base):
 def check(here=False, most=0, base="origin/main", say=print, commit="HEAD", all_of_it=False, only_owed=False):
     """Whether everything is green here. only_owed: only what waited until no game runs"""
     with turns.turn(turns.BIG, "workflow harness", say):
-        share = turns.limits(turns.BIG).percent
+        share = turns.limits(turns.PUSH).percent
         turns.cap(None, share)
-        return check_now(here, most or max(2, min(8, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it, only_owed)
+        return check_now(here, most or max(2, min(12, round((os.cpu_count() or 4) * (share or 50) / 100))), base, say, commit, all_of_it, only_owed)
 
 
 def check_now(here, most, base, say, commit, all_of_it, only_owed=False):

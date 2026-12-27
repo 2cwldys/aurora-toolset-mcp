@@ -2087,6 +2087,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **The same script failed to compile the same way again, and the answer brought nothing new** (`slips.py`, `aurora_mcp.py`, `about_compiler`): only refusals counted as going wrong, and an answer that begins with
+  NOT COMPILED is none. Its first line is alike for every script, too, so two faults could not be told apart. Now the message of the compiler is what went wrong, and the second time brings a note, a pitfall
+  or a line of the guide `nwscript` that fits it. Test: `test_wikipages.Scripts`.
 - **One tool more, and the room of all libraries is full** (`together` in `toolroom.py`): the shortest text and a single argument take 150 characters of 8,000, and nothing was left to cut but meaning. An argument
   that may be of several kinds stood there as `anyOf` with a form for each. As one list of kinds, `"type": ["string", "number"]`, it says the same in a third fewer characters. Not where a kind has choices of its
   own (`enum`), or two are lists: there it would say something else. The next tool finds the room full again: first ask whether a tool that is there can take the sentence. Test:
@@ -2336,6 +2339,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The check before a push stays as fast as before when somebody begins to play** (`harness.py`): it looked for a game only when it began, and only to leave out what needs the game's files. `run_all`
+  asks before each part now, and from then on starts two at a time with 10 % of the processor: `test_as_soon_as_a_game_runs_the_rest_goes_slowly`.
 - **A new sentence in the README, and the arrows back to its top are "not where they belong"** (`make_buttons.py`): the thin line between two sections counted as a picture of 420 dots, for the part
   before it, although it goes with the next one. So whether the test was green hung on where the lines happened to be. A line counts as a line now. Test:
   `test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back`

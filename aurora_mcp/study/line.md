@@ -19,6 +19,7 @@ The numbers stand in `limits.ini`. Each kind has its own line:
 | Kind | At once | Share of the processor, each |
 |---|:---:|:---:|
 | Big tasks: the upscaler, the tile maker, Blender, all tests | 2 | 25 % |
+| The check before a push | 1 | 50 %, and 10 % as soon as a game runs |
 | Small tasks | 3 | 5 % |
 | The graphics card | 1 | 25 % |
 | The local model | 1 | 50 % |
@@ -36,7 +37,7 @@ These are the numbers as the project comes. Put your own into `limits.local.ini`
 - The tests that need the game's files are put off and made up later.
 - The preview page makes no small pictures. On Windows a game that fills the screen also keeps it from opening a window.
 
-The line itself does not look for a game. A kind of work that is not in this list starts beside one, within its share.
+The line itself does not look for a game. Only the check before a push does, all the time, and slows down for it. A kind of work that is not in this list starts beside one, within its share.
 
 ## Add to it
 

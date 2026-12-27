@@ -46,6 +46,8 @@ change_script("rc_bad", [{"old": "GetClickingObject()\n", "new": "GetClickingObj
 compile_script("rc_bad")
 ```
 
+Below stands where to read more: the guide `nwscript` and its page of the wiki. Does the same script fail the same way a second time, the answer brings one thing more: a note of yours about that message, a known pitfall, or what to look at next.
+
 **Never guess a name.** `look_up` answers from the user's own game, so the names fit their version. A wrong name gives the right ones: *"CreateObjekt"* answers with `CreateObject`.
 
 ```python

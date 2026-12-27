@@ -107,8 +107,8 @@ def read_table(name, haks=()):
     """-> (Table, where it is from)"""
     name, haks = table_name(name), tuple(haks)
     try:
-        sign = terrain.sign_of(name, haks)
-    except (ValueError, OSError):  # there is none, or no game on this computer: found_file says which, or somebody put other files in its place
+        sign = terrain.sign_of(name, haks) if found_file is terrain.found_file else None  # a test that gives files of its own changes them without any sign
+    except (ValueError, OSError):  # there is none, or no game on this computer: found_file says which
         sign = None
     if sign and (kept := at_hand.get((name, haks))) and kept[0] == sign:  # not even its bytes are asked for again
         return kept[1].copy(), kept[2]

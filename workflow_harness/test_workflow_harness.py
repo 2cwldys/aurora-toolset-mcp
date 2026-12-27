@@ -59,6 +59,7 @@ class Causes(unittest.TestCase):
 
 class Here(unittest.TestCase):
     def setUp(self):
+        self.enterContext(mock.patch.object(harness.turns, "game", lambda: ""))  # whoever plays while these run
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.dir = Path(folder.name)
@@ -183,6 +184,19 @@ class Here(unittest.TestCase):
         self.assertIn("oh", texts["bad"])
         self.assertIn("longer than it may", causes.explained(texts["slow"]))
         self.assertEqual(sorted(line.split()[0] for line in said), ["RED", "RED", "green"])
+
+    def test_as_soon_as_a_game_runs_the_rest_goes_slowly(self):
+        """Half of the processor is for a check that somebody waits for, and not for one beside a game that began meanwhile"""
+        said, asked, code = [], [], "import os; print(os.environ.get('AURORA_PERCENT'))"
+        every = [harness.Check(f"n{n}", [sys.executable, "-c", code], self.dir) for n in range(3)]
+
+        def capped(process, percent):
+            asked.append(percent)
+            os.environ[harness.turns.LIMITED] = f"{percent:g}"
+        with mock.patch.dict(os.environ, {harness.turns.LIMITED: "50"}), mock.patch.object(harness.turns, "cap", capped), mock.patch.object(harness.turns, "game", side_effect=["", *["nwmain.exe"] * 99]):
+            self.assertEqual(harness.run_all(every, 1, said.append), [])
+        self.assertEqual((asked, [line for line in said if "slowly" in line]), ([harness.LITTLE], ["nwmain.exe runs. From here on this goes slowly, beside it"]))
+        self.assertEqual(harness.turns.limits(harness.turns.PUSH).percent, 50)
 
     def test_beside_a_game_a_check_may_take_longer(self):
         """With 5 % of the processor three sound tests were stopped after 300 seconds, and nothing could go out"""
