@@ -1,13 +1,19 @@
-<!-- study: feature | 📜 | Quests | Say who asks for what, where it is and what they pay. The journal, the lines, the ring and the reward come of one sentence | quests, make_quest | quest_crypt.svg -->
+<!-- study: feature | 📜 | Quests | Say who asks for what, where it is and what they pay. The journal, the lines, the ring and the reward come of one sentence | quests, make_quest | quest_village.webp -->
 # Quests
 
 *"Marta has lost her ring in the Old Crypt, for 200 gold and 300 xp."* Then Marta asks every player for help, the ring lies in the farthest room of the crypt, the journal knows how far somebody is, and Marta pays when she has it back. Once, and not twice.
 
 <div align="center">
-<img src="../../../../docs/images/quest_crypt.svg" alt="The Old Crypt from above: a dotted line leads from the stairs, 1, through three rooms to a coffin in the room farthest away, 2, where the ring lies" width="70%">
+<img src="../../../../docs/images/quest_village.webp" alt="A village green: a young woman in a blue dress, a chest, a bench and a well with a rope" width="90%">
 </div>
 
-This is a crypt made from the words *"a crypt with four rooms"*. Players come down the stairs at 1. The ring went by itself to 2, the hiding place with the longest way to it.
+This is Marta in Millbrook. The chest is there because of another sentence, *"Marta has lost her locket at the well"*: it was put by the well, with the locket in it.
+
+<div align="center">
+<img src="../../../../docs/images/quest_ring.webp" alt="A crypt chamber with rows of stone coffins and a dark sarcophagus. At the wall stand three men with swords and a small goblin" width="90%">
+</div>
+
+And this is the far end of the Old Crypt, where the first ring lies in one of the stone coffins. It went by itself to the hiding place with the longest way to it. The goblin chief and the three pirates at the wall came with later sentences: they are the ones who have to die in them.
 
 By hand such a quest is a journal, a conversation with five beginnings, a ring, a chest, and three or four scripts that have to agree about one number. Here it is one sentence, and all of it can be opened and changed in the toolset afterwards.
 
