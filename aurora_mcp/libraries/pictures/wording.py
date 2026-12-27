@@ -20,7 +20,7 @@ KINDS = (
     Kind("shield", r"shields?|bucklers?", "the shield alone, straight from the front", parts="outline, boss, rim, emblem"),
     Kind("armor", r"armou?rs?|(?:chain|scale|plate|splint|banded|studded)(?: ?mail)?|breastplates?|cuirass(?:es)?|robes?|gowns?|dress(?:es)?|coats?|tunics?|cloaks?|capes?|vestments?|uniforms?|outfits?|clothes|clothing|garments?|boots?|gauntlets?|gloves?|belts?",
          "worn by a gray tailor's dummy with a blank head, the whole figure from head to toe, straight from the front", "tall", parts="shoulders, chest, belt, arms, legs, and where one material ends and the next begins"),
-    Kind("weapon", r"swords?|blades?|daggers?|kni(?:fe|ves)|axes?|battle ?axes?|hammers?|maces?|clubs?|flails?|morning ?stars?|spears?|halberds?|glaives?|scythes?|pole ?arms?|lances?|tridents?|sta(?:ff|ves)|wands?|rods?|bows?|crossbows?|slings?|whips?|kukris?|sickles?|scimitars?|rapiers?|katanas?|quivers?|arrows?|bolts?",
+    Kind("weapon", r"\w*swords?|\w*blades?|daggers?|\w*kni(?:fe|ves)|(?:battle|great|hand|war|pole|pick|throwing)?axes?|\w*hammers?|maces?|clubs?|cudgels?|flails?|morning ?stars?|\w*spears?|javelins?|halberds?|glaives?|scythes?|pole ?arms?|lances?|tridents?|(?:quarter)?sta(?:ff|ves)|wands?|rods?|scept(?:er|re)s?|(?:long|short|cross|war|horn)?bows?|slings?|whips?|kukris?|kamas?|sickles?|scimitars?|sab(?:er|re)s?|rapiers?|katanas?|stilettos?|shuriken|quivers?|arrows?|bolts?",
          "the whole weapon from end to end, lying flat, seen straight from its side", "wide", parts="head or blade, guard, grip, pommel"),
     Kind("flat", r"signs?|sign ?boards?|banners?|flags?|tapestr(?:y|ies)|carpets?|rugs?|paintings?|emblems?|crests?|heraldry|coats? of arms|runes?|maps?|posters?|murals?|mosaics?|stained glass|windows?|labels?|playing cards?",
          "only its flat face, straight from the front, filling the whole picture", parts="its motif, its border, two or three main colors"),
@@ -34,7 +34,26 @@ KINDS = (
          "the whole building, seen from one corner and a little from above", parts="its footprint, the number of floors, roof, door, windows, where stone ends and timber begins"),
     Kind("land", r"landscapes?|forests?|woods?|swamps?|marsh(?:es)?|villages?|towns?|cit(?:y|ies)|streets?|market(?:s| ?places?)?|harbou?rs?|ports?|docks?|coasts?|beach(?:es)?|islands?|deserts?|mountains?|valleys?|fields?|gardens?|graveyards?|cemeter(?:y|ies)|parks?|camps?|roads?|rivers?|lakes?",
          "as a traveler sees it who comes along the way, at the height of their eyes", "wide", False, "what stands near and far, ground, light, the two or three buildings that make it special"),
-    Kind("thing", r"", "the whole thing alone, seen from one corner and a little from above", parts="its largest shape, what is put onto that, and what each part is made of"))
+    Kind("thing", r"statues?|busts?|idols?|totems?|obelisks?|monuments?|fountains?|wells?|altars?|thrones?|chests?|cof(?:fer|fin)s?|sarcophag(?:us|i)|tombstones?|gravestones?|tables?|desks?|chairs?|bench(?:es)?|stools?|beds?|"
+                  r"wardrobes?|cabinets?|shel(?:f|ves)|bookshel(?:f|ves)|barrels?|crates?|(?:candle|lamp|lan)\w*|braziers?|torch(?:es)?|chandeliers?|cauldrons?|pots?|vases?|urns?|anvils?|carts?|wagons?|cages?|mirrors?|clocks?|racks?|pillars?|columns?",
+         "the whole thing alone, seen from one corner and a little from above", parts="its largest shape, what is put onto that, and what each part is made of"))
+
+# What such a weapon looks like. Without this the painter gave a mace no head and a halberd no blade: sticks with a knob
+BUILT = {
+    r"halberds?": "a long wooden shaft, and at its upper end a broad axe blade on one side, a hook on the other and a long spike on top",
+    r"glaives?": "a long wooden shaft with a long curved single-edged blade at its upper end",
+    r"scythes?": "a long wooden shaft with a long curved blade that stands off to one side at its upper end",
+    r"tridents?": "a long shaft with three pointed prongs side by side at its upper end",
+    r"\w*spears?|javelins?|lances?": "a long straight shaft with a pointed metal head at its upper end",
+    r"morning ?stars?": "a short thick shaft with a big round metal head full of long spikes at its upper end",
+    r"maces?": "a short straight shaft, and at its upper end a heavy round metal head with ridges or spikes, three times as thick as the shaft",
+    r"flails?": "a short wooden handle, a short iron chain, and a spiked iron ball at the end of the chain, all stretched out in one straight line",
+    r"clubs?|cudgels?": "a thick wooden shaft that gets much thicker toward its upper end",
+    r"double[- ]?(?:bladed|headed|bitted) (?:\w+ )?(?:battle|great|hand|war|pole|pick|throwing)?axes?|(?:battle|great|hand|war|pole|pick|throwing)?axes? with two blades": "a straight shaft with one axe blade on each side of its upper end",
+    r"(?:battle|great|hand|war|pole|pick|throwing)?axes?": "a straight shaft with an axe blade on one side of its upper end",
+    r"\w*hammers?": "a straight shaft with a big heavy metal head across its upper end",
+    r"(?:quarter)?sta(?:ff|ves)": "a long straight shaft, as long as a person is tall, with its ornament at the upper end",
+    r"\w*swords?|scimitars?|sab(?:er|re)s?|katanas?|rapiers?": "a long blade, a guard across it, a grip for the hand and a pommel at its end"}
 
 # How the peoples of this world build and forge. Said in shapes and materials, for that is what a painter and a modeler can use
 PEOPLES = {
@@ -76,6 +95,11 @@ PLACES = {
     r"city|town": "a medieval town, cobbled street, half-timbered houses, slate roofs"}
 
 LOOKS = "In the style of a high fantasy role-playing game of the early 2000s: sturdy simple shapes that can be built from few polygons, painted surfaces with worn edges, nothing modern."
+# How the words of a weapon tell carved.py and reshaped.py what its parts are. The last one that is said counts: "an axe hammer" is a hammer
+CARVED = ((r"shields?|bucklers?", "shield"), (r"\w*hammers?|mauls?|mallets?", "hammer"), (r"\w*axes?|hatchets?|tomahawks?", "axe"), (r"maces?|morning ?stars?|flails?|clubs?|cudgels?", "mace"),
+          (r"halberds?|glaives?|scythes?|\w*spears?|javelins?|lances?|tridents?|pikes?|pole ?arms?", "pole"), (r"(?:quarter ?)?sta(?:ff|ves)|scept(?:er|re)s?|wands?|rods?", "staff"),
+          (r"\w*swords?|\w*blades?|daggers?|dirks?|\w*kni(?:fe|ves)|scimitars?|sab(?:er|re)s?|katanas?|rapiers?|kukris?|kamas?|sickles?|cutlass(?:es)?|falchions?|stilettos?", "blade"))
+
 PLAIN = "Plain light gray background, soft even light, nothing else in the picture, no text."
 OPEN = "No people, no text."
 NEVER = re.compile(r"\b(?:nudes?|naked|topless|undressed|unclothed|erotic\w*|sex(?:y|ual\w*)?|porn\w*|lingerie|fetish\w*|genital\w*|nipples?|breasts?)\b", re.I)
@@ -104,9 +128,20 @@ def kind_of(words):
     return KINDS[-1]
 
 
+def carved_as(what):
+    """How carved.py builds a thing with this name: "blade", "hammer" and so on, or "" for what isn't built after its outline"""
+    where, kind = max((last_of(pattern, head_of(what)), kind) for pattern, kind in CARVED)
+    return kind if where >= 0 else ""
+
+
 def refused(words):
     """Why this isn't painted, or "" """
     return "No pictures of naked people or of sexual things are painted here. Say what they wear." if NEVER.search(words) else ""
+
+
+def built(what):
+    """How such a weapon is put together, or "" """
+    return next((said for pattern, said in BUILT.items() if fits(pattern, head_of(what))), "")
 
 
 def stuff_of(what):
@@ -115,9 +150,18 @@ def stuff_of(what):
     return next((said for _, _, said in paintbox.materials_in(head.lower())), "")
 
 
-def asked_for(what, place="", different="", like=False):
+def changed(what, different, anew=False, plain=PLAIN, ground="light gray"):
+    """The words for a painter that gets a picture and changes it. anew: a part was taken out of it, and another one shall stand there. It keeps the outline of all that it sees. ground: the color behind it,
+    which has to be said: when runes should glow red, a green ground became gray"""
+    thing, how = re.sub(r"^(?:an?|the|some)\s+", "", head_of(what), flags=re.I), " ".join(different.split()).strip(" .")
+    if anew:
+        return f"The same {thing} in the same style, now complete: {how}. {kind_of(what).view[:1].upper()}{kind_of(what).view[1:]}, all of it inside the picture. {plain}"
+    return (f"Change the given picture: {how}. All else stays exactly as it is on the given picture: the same {thing}, the same view, the same size, the same solid plain {ground} background without any gradient or shadow.")
+
+
+def asked_for(what, place="", different="", like=False, plain=""):
     """The words for the painter. what: the user's own, place: the name of a tileset or words for where it stands, different: what they want otherwise than on the last pictures, like: whether it
-    gets a picture to go by"""
+    gets a picture to go by, plain: words for the ground behind it, if not the usual one"""
     what, kind = " ".join(what.split()).strip(" .") or "a thing", kind_of(what)
     out = [f"{what[:1].upper()}{what[1:]}."]
     if different.strip():
@@ -126,8 +170,10 @@ def asked_for(what, place="", different="", like=False):
         stuff = stuff_of(what)  # without this a chest of black iron stayed as wooden as the one on the picture
         out.append("It has the build and the proportions of the thing on the given picture, but its own look." + (f" Every part of it is made of {stuff} now, and nothing is left of the old material and its colors." if stuff else ""))
     out.append(f"Shown is {kind.view}." if not kind.alone or kind.name == "flat" else f"Shown is {kind.view}, all of it inside the picture.")
+    if kind.name == "weapon" and (parts := built(what)):
+        out.append(f"It is made of {parts}.")
     out += [f"{style[:1].upper()}{style[1:]}." for style in [next((style for pattern, style in PEOPLES.items() if fits(pattern, what)), "")] if style]
     if place.strip():
         around = next((look for pattern, look in PLACES.items() if fits(rf"\w*(?:{pattern})\w*", place)), place.strip())
         out.append(f"It belongs into this place: {around}." if kind.alone else f"The place: {around}.")
-    return " ".join([*out, LOOKS, OPEN if not kind.alone or kind.name == "flat" else PLAIN])
+    return " ".join([*out, LOOKS, OPEN if not kind.alone or kind.name == "flat" else plain or PLAIN])

@@ -39,12 +39,33 @@ class Skies(unittest.TestCase):
         for words, now, sky in (("overcast and gloomy", 1, 2), ("a thunderstorm", 1, 2), ("a sunny day", 2, 1), ("rain", 3, None), ("snow", 1, 4), ("sunset", 1, None), ("a clear sky", 0, 1), ("overcast", 0, None), ("no sky, dark", 1, 0), ("without a sky", 1, 0)):
             self.assertEqual(self.fields(words, SkyBox=now).get("SkyBox"), sky, words)
 
+    def test_a_sunny_morning_is_no_sunrise(self):
+        """A village on "a sunny morning" lay in the red light of a sunset, dark in the preview and in the toolset"""
+        for words, scheme, inside in (("a sunny morning", 0, 12), ("a bright and clear morning in spring", 0, 12), ("a lovely summer afternoon", 0, 12), ("morning sun", 0, 12), ("sunshine", 0, 12), ("a sunny day", 0, 12),
+                                      ("early morning", 3, None), ("a golden evening", 3, None), ("dawn", 3, None), ("a beautiful sunset", 3, 12), ("dark and gloomy", 2, 14)):
+            self.assertEqual(moods.mood(words, True, {}).scheme, scheme, words)
+            if inside:
+                self.assertEqual(moods.mood(words, False, {}).scheme, inside, words)
+
     def test_the_color_of_a_sky_is_not_that_of_the_ground(self):
         """"An icy sky" made all the snow blue-green, and "a blue sky" all the grass blue"""
         for words in ("an icy sky", "a blue sky", "a clear blue sky"):
             self.assertNotIn("light", " ".join(one for one in moods.mood(words, True, {"SkyBox": 0}).told if not one.startswith("light as in")), words)
         self.assertIn("blue light", moods.mood("blue light", True, {}).told)
         self.assertIn("aqua light", " ".join(moods.mood("an icy cave", False, {}).told))
+
+    def test_day_is_a_mood_as_well(self):
+        """new_area(mood="day") was refused with "No mood is known", and with it the whole area"""
+        for words in ("day", "by day", "daylight", "in broad daylight", "daytime", "during the day", "at noon", "a hot afternoon", "it is day", "birds, day"):
+            self.assertEqual(self.fields(words).get("DayNightCycle"), 0, words)
+            self.assertEqual(self.fields(words, DayNightCycle=0, IsNight=1).get("IsNight"), 0, words)
+        for words in ("sunny", "a sunny day", "a nice day", "a rainy day", "a clear morning", "day and night"):  # weather, and night comes as well
+            self.assertEqual(moods.mood(words, True, {"DayNightCycle": 0, "IsNight": 1}).fields | {"SkyBox": 0}, moods.mood(words, True, {"DayNightCycle": 0, "IsNight": 1}).fields | {"DayNightCycle": 1, "IsNight": 0, "SkyBox": 0}, words)
+        self.assertEqual((moods.mood("day", True, {"DayNightCycle": 0, "IsNight": 0}).fields, moods.mood("night", True, {"DayNightCycle": 0, "IsNight": 1, "MoonDiffuseColor": 255}).fields), ({}, {}))  # it is so already
+        self.assertEqual([moods.mood(words, False, {}).scheme for words in ("day", "a bright morning", "at night", "evening", "a cozy evening", "night, torches")], [12, 12, 14, 14, 13, 21])  # inside there is no sky
+        self.assertEqual([moods.known(words) for words in ("a day", "today", "Thursday", "daylight")], [True, False, False, True])
+        for words in ("blurb", "today"):
+            self.assertRaisesRegex(ValueError, "No mood is known", moods.mood, words, True, {"DayNightCycle": 1})
 
     def test_the_ground_says_which_sky_a_new_area_has(self):
         self.assertEqual([moods.sky_over(name) for name in ("Rural", "Rural Winter", "Desert", "City Exterior", "Frozen Wastes")], [1, 4, 3, 1, 4])
@@ -60,7 +81,10 @@ class NewAreas(unittest.TestCase):
             M.call("new_area", name="Green", tileset="tmead", width=3, height=2)
             M.call("new_area", name="Bare", tileset="tmead", width=3, height=2, mood="no sky, dark")
             M.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
-            self.assertEqual([int(load_gff(M.files()[f"{name}.are"])[0].get("SkyBox", 0)) for name in ("green", "bare", "hall")], [1, 0, 0])
+            M.call("new_area", name="Noon", tileset="tmead", width=3, height=2, mood="day")
+            fields = lambda name: load_gff(M.files()[f"{name}.are"])[0]
+            self.assertEqual([int(fields(name).get("SkyBox", 0)) for name in ("green", "bare", "hall", "noon")], [1, 0, 0, 1])
+            self.assertEqual([(int(fields(name)["DayNightCycle"]), int(fields(name)["IsNight"])) for name in ("green", "noon")], [(1, 0), (0, 0)])
 
 
 if __name__ == "__main__":

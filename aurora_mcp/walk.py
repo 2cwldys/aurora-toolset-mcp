@@ -6,6 +6,7 @@ import math
 import re
 
 import hakbox
+import modeltext
 import tilebook
 from module_check import load_gff
 from terrain import TILE, found_file
@@ -20,6 +21,39 @@ def solid():
     """The kinds of ground in surfacemat.2da that nobody can walk on."""
     rows = found_file("surfacemat.2da")[0].decode("latin1").splitlines()[3:]
     return {int(cells[0]) for row in rows if len(cells := row.split()) > 2 and cells[2] == "0"}
+
+
+@functools.cache
+def water():
+    """The kinds of ground in surfacemat.2da that are water. One can wade through most of it"""
+    rows = found_file("surfacemat.2da")[0].decode("latin1").splitlines()[3:]
+    return {int(cells[0]) for row in rows if len(cells := row.split()) > 2 and "water" in cells[1].lower()}
+
+
+def flows(picture, haks=()):
+    """Whether a picture is water: the game lets it flow, or it is called so"""
+    try:
+        return bool(re.search(rb"proceduretype\s+(?:arturo|water)", found_file(f"{picture}.txi", haks)[0].lower()))
+    except ValueError:
+        return "water" in picture
+
+
+@functools.cache
+def pools(model, haks=()):
+    """[(three corners, True)] of the water that one sees in a tile, as floor gives its ground, in meters from its middle. The walk map can't tell where it ends: at the edge of a stream it says "dirt", and
+    that lies a hand under the water"""
+    try:
+        if not any(int(kind) in water() for _, kind in triangles(found_file(f"{model}.wok", haks)[0].decode("latin1"))):
+            return []  # most tiles have none, and their models are big
+        tile = modeltext.read(found_file(f"{model}.mdl", haks)[0])
+    except ValueError:
+        return []
+    out = []
+    for node, whole in tile.ways().items():
+        if node.tables.get("faces") and node.numbers("render", (1,))[0] and flows(str((node.values.get("bitmap") or [""])[0]).lower(), haks):
+            spots = [whole(tuple(float(v) for v in row[:3])) for row in node.tables["verts"]]
+            out += [(tuple(spots[int(n)] for n in face[:3]), True) for face in node.tables["faces"]]
+    return out
 
 
 @functools.cache
@@ -74,7 +108,7 @@ def column(table, name, haks=()):
     return tuple(row[at] for row in found.rows)
 
 
-tilebook.forget += [floor, footprint, column]
+tilebook.forget += [floor, pools, footprint, column]
 
 
 def model_of(entry, haks=()):
@@ -84,7 +118,7 @@ def model_of(entry, haks=()):
 
 def forget():
     """What was read from haks, for one of them has changed"""
-    for one in (footprint, column, floor, paths, stands):
+    for one in (footprint, column, floor, pools, paths, stands):
         one.cache_clear()
 
 
@@ -196,17 +230,31 @@ class Walk:
         here = height([one for one in floor(self.set.models.get(number, ""), self.haks) or () if one[1] or not free], a, b)
         return None if here is None else here + self.levels[row * self.width + col]
 
+    def wet(self, x, y):
+        """Whether somebody would stand in water there: it lies above the ground they walk on"""
+        col, row = int(x // TILE), int(y // TILE)
+        if not (0 <= col < self.width and 0 <= row < self.height):
+            return False
+        number, turns = self.tiles[row * self.width + col]
+        model, a, b = self.set.models.get(number, ""), x - (col + 0.5) * TILE, y - (row + 0.5) * TILE
+        for _ in range(turns):
+            a, b = b, -a
+        if (over := height(pools(model, self.haks), a, b)) is None:
+            return False
+        ground = height([one for one in floor(model, self.haks) or () if one[1]], a, b)
+        return ground is not None and over > ground
+
     def free(self, x, y, room=ROOM):
         """Whether something that needs so much room can go there: on ground for walking, inside of the area, and not on another thing"""
         return (1 <= x <= self.width * TILE - 1 and 1 <= y <= self.height * TILE - 1 and self.stands(x, y) is not False
                 and all(away(thing, x, y) >= room for thing in self.things))
 
     def beside(self, thing, room=ROOM, many=1, close=True, gap=1.0):
-        """Free spots next to a thing, on the side of the middle of the area if there is room. close: all of them together, such as guards, else on all sides, such as
-        chairs. thing: (x, y, turn, its ground)"""
+        """Free spots next to a thing, on the side of the middle of the area if there is room, and in water only if no dry one is near. close: all of them together, such as guards, else on all sides, such
+        as chairs. thing: (x, y, turn, its ground)"""
         middle, out = (self.width * TILE / 2, self.height * TILE / 2), []
-        for more in (0, 0.5, 1.5, 3, 4.5, 6):
-            spots = [spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room) and all(math.dist(spot, other) > 0.3 for other in self.small)]
+        rings = [[spot for spot in around(thing, max(gap, room + GAP) + more, middle) if self.free(*spot, room) and all(math.dist(spot, other) > 0.3 for other in self.small)] for more in (0, 0.5, 1.5, 3, 4.5, 6)]
+        for spots in [*([spot for spot in ring if not self.wet(*spot)] for ring in rings), *rings]:
             while len(out) < many and (left := [spot for spot in spots if all(math.dist(spot, other) >= 2 * room + GAP / 2 for other in out)]):
                 out.append(min(left, key=lambda spot: math.dist(spot, out[0])) if out and close else left[0])
         if not out:

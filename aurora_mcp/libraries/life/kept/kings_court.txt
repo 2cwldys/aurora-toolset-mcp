@@ -9,8 +9,8 @@ shows: bodies shelf.GIVERS, life jobs.FINISHES, life scenes.POSERS, life shelf.L
 accepted: after update 279, 2026-12-26, f664da77: people wear plain and royal clothes now that are put together from the game's own pieces, and each of the four guests has a face, a sex and colors of their own. Nobody asked for a seat beside the throne, so that isn't told as something that failed
 accepted: after update 279, 2026-12-25, c5a17868: how its preview looks is kept, too
 accepted: after update 291, 2026-12-26, 1bdfd757: both lines of work that came together changed it: guests with faces, sexes and clothes of their own, and the reactions of update 284. Read as a whole
-accepted: after update 301, 2026-12-26, ed35b6d4: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
-accepted: after update 301, 2026-12-26, 0d9d5b36: of two spots that are equally near to where the jester shall be, always the first one is taken now, however the turn of the throne is written
+accepted: after update 321, 2026-12-26, 4448b855: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 0d9d5b36: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: throneroom (Throne Room), Keep, 6 x 6 tiles

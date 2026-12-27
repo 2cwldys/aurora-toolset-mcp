@@ -5,6 +5,8 @@ files of the module, changes what is in them, and writes them back. It is taken 
 [how](SETUP.md#without-the-aurora-toolset). This page says how far that carries: which tools do all of their work with it, which don't, and which line of the code still wants a window. The files of
 the game are needed in any case: tilesets, blueprints and tables come from there.
 
+The real toolset has opened a module that was made like this, built it without an error and saved it without a loss. But **nobody has played such a module yet.**
+
 A program finds that out. It calls the real tools in a made-up game, as on a computer without any toolset, four times over: in fast mode, at the normal pace, with previews turned off, and with no
 module open. At the normal pace what is new is shown first, and the program says yes to it. All else is done at once, as it is for you. Each wish for a window is written down, also where a tool goes
 on without one, and `checkup.py` looks at the finished modules from outside.

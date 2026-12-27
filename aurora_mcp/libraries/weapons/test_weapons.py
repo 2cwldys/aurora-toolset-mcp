@@ -18,6 +18,8 @@ import hakbox  # noqa: E402
 import jobs  # noqa: E402
 import modeltext  # noqa: E402
 import module_check  # noqa: E402
+import naming  # noqa: E402
+import paintbox  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
 import smithy  # noqa: E402
@@ -85,6 +87,36 @@ class Weapons(base.WithToolset):
         rows, *_ = self.armory(smithy)
         for sentence in ("a longsword of holy light", "a battleaxe with a faint blue shimmer", "a longsword that shines with a pale blue light"):
             self.assertEqual((wish := smithy.understood(sentence, rows)).looks | {"unused": wish.unused}, {"unused": []}, sentence)
+
+    def test_what_is_said_of_runes_and_gems_belongs_to_them(self):
+        """"Runes that glow blue" made the whole sword glow, "a large ruby in the pommel" a larger blade, and of blue runes and red runes only the red ones were left, without a word about it"""
+        for said, meant in (("a war hammer with runes that glow blue", "a war hammer with glowing blue runes"), ("a longsword with blue runes that glow", "a longsword with glowing blue runes"),
+                            ("a war hammer with runes carved into its head with a blue glow", "a war hammer with glowing blue runes carved into its head"), ("a mace, its runes glowing green", "a mace, its glowing green runes"),
+                            ("a shield with runic symbols glowing softly in pale blue", "a shield with glowing pale blue runes"), ("a longsword with runes of blue fire", "a longsword with glowing blue runes"),
+                            ("a sword with a ruby that glows", "a sword with a glowing ruby"), ("a dagger with two emeralds that glow", "a dagger with two glowing emeralds"), ("a staff with a crystal that shines white", "a staff with a glowing white crystal"),
+                            ("an orb that glows", None), ("a sword with a ruby in gold", None), ("a longsword with silver runes that glow blue", None), ("blue runes that glows", None)):
+            self.assertEqual(paintbox.in_order(said), meant or said)
+        rows, *_ = self.armory(smithy)
+        for said, looks, shining, shape, seat, unused in (
+                ("a longsword with runes that glow blue", {"runes": "blue"}, ["runes"], "", "", []), ("a battleaxe bearing glowing green runes", {"runes": "green"}, ["runes"], "", "", []),
+                ("a longsword with a large ruby in the pommel", {"gem": "ruby"}, [], "", "Bottom", ["large"]), ("a longsword featuring an emerald in its guard", {"gem": "emerald"}, [], "", "Middle", []),
+                ("a longsword with blue runes and red runes", {"runes": "blue"}, [], "", "", ["red runes (runes is blue already)"]), ("a longsword with wide golden runes", {"runes": "golden"}, [], "", "", ["wide"]),
+                ("a wide longsword", {}, [], "wide", "", []), ("a runed longsword with blue runes", {"runes": "blue"}, [], "", "", []),
+                ("a longsword of black steel with glowing blue runes and a leather grip", {"main": "black steel", "runes": "blue", "grip": "leather"}, ["runes"], "", "", [])):
+            wish = smithy.understood(said, rows)
+            self.assertEqual((wish.looks, [*wish.shining], wish.glow, wish.shape, wish.seat, wish.unused), (looks, shining, None, shape, seat, unused), said)
+
+    def test_a_material_beside_the_sentence_is_that_of_the_thing(self):
+        """make_thing("a longsword with blue runes", material="black steel") gave runes of black steel: what comes last belongs to whatever was named last"""
+        for said, material, more, whole in (("a longsword with blue runes", "black steel", [], "a longsword of black steel with blue runes"), ("Doom: an axe", "black steel", ["gold trim"], "Doom: an axe of black steel with gold trim"),
+                                            ("a war hammer", "", ["a wolf's head", ""], "a war hammer with a wolf's head"), ("a shield, round and heavy", "oak", [], "a shield of oak, round and heavy")):
+            self.assertEqual(naming.with_more(said, material, more), whole)
+        with paper.opened(test_smallgame.world()) as module:
+            said = "\n".join(map(str, module.call("make_thing", what="a longsword with glowing blue runes", name="Nightfall", material="black steel", trim="gold")))
+            self.assertIn("from Longsword: black steel, glowing runes blue, trim gold.", said)
+            self.assertNotIn("NOT USED", said)
+            said = "\n".join(map(str, module.call("make_thing", what="a longsword with glowing blue runes", name="Nightfall", size=[0.2, 0.1, 1.4], use="usable", solid=False)))
+            self.assertIn("NOT USED: size, use, solid, which are for things that stand somewhere.", said)
 
     def test_the_head_of_a_staff_looks_as_it_was_said(self):
         """The head of many a staff and club of the game is nothing but fittings. "With a golden head" was answered, and it stayed gray"""
@@ -224,10 +256,22 @@ class Weapons(base.WithToolset):
             self.assertEqual({row[0] > 0 for row in runes.tables["verts"]}, {True, False})  # on both sides
             self.assertTrue(all(0.01 < abs(row[0]) < 0.0125 and abs(row[2]) < 0.15 for row in runes.tables["verts"]), "they lie on the blade")
             page = gamepictures.read_picture(files["runed_battlea_r.dds"], "x.dds")
-            self.assertEqual(page.getchannel("A").getextrema(), (0, 255))
+            self.assertEqual((page.getchannel("A").getextrema(), max(page.getpixel((0, 0))[:3]) < 20, gamepictures.is_light(files["runed_battlea_r.txi"])), ((255, 255), True, True))  # light alone: nothing on a weapon is see-through
+            page = gamepictures.see_through(page)
             red, _, blue = ImageStat.Stat(page.convert("RGB"), page.getchannel("A").point(lambda v: 255 if v > 200 else 0)).mean
             self.assertGreater(blue, 1.5 * red)
             self.assertIn("glowing runes blue", smithy.told_of(made))
+            glow = smithy.rune_picture(None, (60, 90, 255)).getchannel("A")
+            cells = [glow.crop((64 * n, 128 * k, 64 * n + 64, 128 * k + 128)) for n in range(8) for k in range(2)]
+            self.assertLess(max(max(one.crop(edge).getextrema()[1] for edge in ((0, 0, 64, 1), (0, 127, 64, 128), (0, 0, 1, 128), (63, 0, 64, 128))) for one in cells), 12)  # it fades before the edge: one saw a row of squares
+            files, item, made = forge("a battleaxe with golden runes")  # they don't shine: with a picture that is clear around them they lay on black squares in the toolset
+            runes = next(n for n in modeltext.read(files["waxbt_t_015.mdl"]).nodes if n.name.endswith("_runes"))
+            page = gamepictures.read_picture(files["runed_battlea_r.dds"], "x.dds")
+            self.assertEqual((runes.values["transparencyhint"], runes.values["selfillumcolor"], page.getchannel("A").getextrema(), "runed_battlea_r.txi" in files), ([0], [0, 0, 0], (255, 255), False))
+            spots, faces = runes.tables["verts"], runes.tables["faces"]
+            out = lambda a, b, c: ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) * a[0]
+            self.assertTrue(faces and all(out(*(spots[n] for n in face[:3])) > 0 for face in faces), "each strip of metal looks away from the blade")
+            self.assertEqual({row[0] > 0 for row in spots}, {True, False})
             ring = smithy.rune_spots({(i, k): 0.1 for i in range(-60, 60) for k in range(-50, 50) if abs(i) + abs(k) > 12}, True)
             self.assertEqual((len(ring), len({round(y, 2) for y, *_ in ring})), (8, 5))  # around the middle of a shield
             self.assertEqual(smithy.rune_spots({(i, 0): 0.0 for i in range(20)}), [])  # no room

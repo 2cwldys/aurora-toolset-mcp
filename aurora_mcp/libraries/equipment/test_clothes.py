@@ -169,6 +169,15 @@ class OnPaper(unittest.TestCase):
                     self.assertEqual((int(after["PropertiesList"][0]["CostValue"]), int(after["Cost"]), after["DescIdentified"].entries, str(after["Tag"])), (3, 900, given["DescIdentified"].entries, "CAPTAINS"))
                     self.assertEqual(int(after["Leather1Color"]), colors.number("Leather 1", "dark red"))
 
+    def test_gems_on_clothes_are_told_as_missing(self):
+        """"A blue robe with two ruby gems" was a red robe: the clothes of the game have no gems, and their colors aren't those of the cloth"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=2, height=2)
+            said, *_ = module.call("make_person", who="Bram: a guard in black full plate with two ruby gems")
+            self.assertIn("Wears: Black Full Plate, Longsword, Large Shield. Not used: 'two ruby gems'.", said)
+            said = "\n".join(map(str, module.call("preview", tool="edit_blueprint", values={"name": "Bram", "kind": "creature", "wears": ["white full plate with two ruby gems"]})))
+            self.assertIn("not used: 'two ruby gems', for the clothes of the game have no gems", said)
+
     def test_a_color_is_enough_for_a_thing_with_a_name(self):
         """"The same name again changes that thing", says make_thing. "dark red" alone was refused, and "a dark green cloak" took the hood off a hooded one"""
         with paper.opened(test_smallgame.world()) as module:

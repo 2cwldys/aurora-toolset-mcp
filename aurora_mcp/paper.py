@@ -9,7 +9,7 @@ Everything is made at once. With looks_first=True whatever is new is only shown,
 The game's files are those of the installed game, or made-up ones, a World: then everything is the same on every computer, and GitHub has no game.
 While it is open, no tool can change a file elsewhere on this computer: it gets an Elsewhere for it, and WENT tells which one that was, also if the tool goes on.
 Scripts are compiled, by the game's own compiler: it comes with the runtime. A made-up game needs an nwscript.nss for that, which says what functions there are; without one the code only goes in.
-Not here is what only the toolset does: hit points and spells of a class, and all that is set in its windows. Those tools say so. Engine."""
+Not here is what only the toolset does: the spells of a class, and all that is set in its windows. Those tools say so. Engine."""
 import contextlib
 import functools
 import inspect
@@ -324,7 +324,7 @@ def sketched(about):
     wide, high = about["shot"]
     (west, south, _), (east, north, _) = about["size"]
     page = Image.new("RGB", (wide, high), about["light"][about["strip"].get("light", "day")]["around"])
-    for thing in about["things"]:
+    for thing in about.get("things", ()):
         if kind := thing.get("is"):
             x, y = (thing["at"][0] - west) / (east - west) * wide, (0.95 - 0.6 * (thing["at"][1] - south) / (north - south)) * high
             half, tall, color = (high / 40, high / 4, "#e8c08a") if kind[0] == "creature" else (high / 14, high / 9, "#7a5a3c")

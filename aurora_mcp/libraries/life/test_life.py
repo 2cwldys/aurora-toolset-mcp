@@ -103,12 +103,15 @@ class Words(unittest.TestCase):
                 ("Marta: a cook who works at the stove with a white apron", "Marta: a cook with a white apron", ("work", "at", "stove")),
                 ("Fisherman: a man in blue overalls, mending a net", "Fisherman: a man in blue overalls", ("work", "", "")),
                 ("a sailor who repairs the old boat, in a red shirt", "a sailor in a red shirt", ("work", "", "")),
-                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar"))):
+                ("an innkeeper behind the bar", "an innkeeper", ("", "behind", "bar")),
+                ("an alchemist in a green robe behind the counter", "an alchemist in a green robe", ("", "behind", "counter")),
+                ("a king in a red cloak on the throne", "a king in a red cloak", ("", "on", "throne")),
+                ("two guards with a sword at the door", "two guards with a sword", ("", "at", "door"))):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
     def test_what_is_no_doing(self):
-        for sentence in ("an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
+        for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):
                 rest, _, does = self.understood(sentence)
                 self.assertEqual((rest, does), (sentence, doing.Doing()))
@@ -472,7 +475,7 @@ class Places(World):
             told = self.settle(plan, area, (said, "commoner", 1, "Fisherman" if "fisherman" in said else "Man"))
             one = self.root["Creature List"][-1]
             far = min(math.dist((float(one["XPosition"]), float(one["YPosition"])), spot) for spot in shore)
-            self.assertEqual((far < 5 or not near, "the water" in told), (True, near), told)
+            self.assertEqual((far < 5 or not near, "at the water" in told or "by the water" in told), (True, near), told)  # nobody stands on it, as "on the pier" was told
         plan.shore = lambda _: []
         self.assertIn("no quay is there for Man", self.settle(plan, area, ("a man, mending his net on the quay", "commoner", 1, "Man")))
 
@@ -676,6 +679,18 @@ class Places(World):
         part = lambda trade, who: SimpleNamespace(trade=trade, wish=SimpleNamespace(who=who))
         for trade, who, inside, low in (("guest", "three villagers", False, True), ("guest", "three villagers", True, False), ("guest", "a noble lady", False, False), ("child", "a boy", True, True), ("ruler", "a king", False, False)):
             self.assertEqual(living.sits_low(part(trade, who), inside), low, who)
+
+    def test_a_table_of_the_floor_is_known_by_its_seats(self):
+        """The tables of a tileset's inns are no things: "no table is there", and two dwarves drank in the open beside six of them"""
+        there = company.Company.__new__(company.Company)
+        seat = lambda x, y, turn: company.Seat(x, y, turn, None, None, False, "stool")
+        there.things, there.used, there.seats = [], [], [seat(4, 5, 270), seat(6, 5, 90), seat(5, 4, 0), seat(20, 5, 0), seat(14, 5, 270), seat(16, 5, 90)]
+        tables = lambda: [(round(one.x, 1), round(one.y, 1)) for one in there.tables_of_the_floor("the table")]
+        self.assertEqual(tables(), [(5, 5), (15, 5)])  # whoever looks at a wall alone has none
+        there.used = there.seats[:2]
+        self.assertEqual(tables(), [(15, 5), (5, 5)])
+        there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
+        self.assertEqual(tables(), [(5, 5)])
 
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""

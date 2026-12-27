@@ -219,9 +219,11 @@ def in_words(scene, flag):
     if thing and thing.get("name"):
         part, side, up = part_of(flag.part), side_of(thing, flag.up), z - thing.get("at", (0, 0, 0))[2]
         piece = " of ".join(filter(None, (part, f"the {side}" if side and not part else "", thing["name"])))
-        what = f" ({thing['is'][0]} {thing['is'][1]}, tag {thing['is'][2] or 'none'})" if thing.get("is") else ""
+        what = f" ({thing['is'][1]}), who isn't there yet: {thing['comes']}" if thing.get("comes") else f" ({thing['is'][0]} {thing['is'][1]}, tag {thing['is'][2] or 'none'})" if thing.get("is") else ""
         text += piece + what + f", {up:.2f} m up" + (f" at {x:.1f}, {y:.1f} m" if area and flag.ground and what[2:].startswith("placeable") else "") + (f", on its {side}" if part and side else "")
-        if area and thing.get("is"):
+        if area and thing.get("comes"):
+            text += f". Shown in {where.replace(f'{x:.1f}, {y:.1f}', '{:.1f}, {:.1f}'.format(*thing['at'][:2]))}. No tool finds anybody there: change what brings them"
+        elif area and thing.get("is"):
             text += f". It stands in {where.replace(f'{x:.1f}, {y:.1f}', '{:.1f}, {:.1f}'.format(*thing['at'][:2]))}. For set_properties: {area + ' > ' + called(thing)!r}"
         elif not area:
             own = " > ".join(flag.part[:3])
@@ -239,7 +241,7 @@ def in_words(scene, flag):
     if not area:
         return f"{text}, {math.dist((x, y), (0, 0)):.1f} m from the middle."
     text += f", {where}" + (f", {z:.2f} m high" if flag.ground and abs(z) > 0.05 else "") + f", tile {int(x // TILE)}, {int(y // TILE)}"
-    near = sorted((math.dist((x, y), one["at"][:2]), n) for n, one in enumerate(scene.get("things") or ()) if one.get("is") and one.get("name"))
+    near = sorted((math.dist((x, y), one["at"][:2]), n) for n, one in enumerate(scene.get("things") or ()) if one.get("is") and one.get("name") and not one.get("comes"))
     close = [f"{far:.1f} m {way_to(scene['things'][n]['at'], (x, y))} of the {scene['things'][n]['name']}" for far, n in near[:2] if 0.05 < far < NEAR]
     return text + (f"; {' and '.join(close)}" if close else "") + "."
 
@@ -333,6 +335,8 @@ def spot(folder, number, area="", ground=None, planned=True):
         raise ValueError(f"Tag {number} is in {scene['title']}, which is only a preview so far. preview(number={scene.get('number', 0)}, things=[...]) changes it there; after the user's yes make_it makes it. "
                          "Nothing was made.")
     low = low or 0 if ground or scene.get("inside") else z
+    if flag.thing and flag.thing.get("comes"):
+        return Spot(scene["area"], *(round(v, 2) for v in flag.thing["at"][:2]), 0)  # nobody is there yet to stand beside, but the ground is
     thing = flag.thing if flag.thing and flag.thing.get("is") else None
     up = round(z - low, 2) if flag.ground and (not thing or thing["is"][0] == "placeable") else 0
     flat = bool(thing) and flag.ground and thing["is"][0] == "placeable" and up <= LAID[0]

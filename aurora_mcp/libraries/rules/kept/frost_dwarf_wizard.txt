@@ -6,7 +6,8 @@ call: make_person(who="a frost dwarf wizard, level 8, who knows Ice Burst")
 shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
 accepted: after update 253, 2026-12-25, 97b35b3d: the first one
 accepted: after update 288, 2026-12-26, f36a50c7: a hall without rooms says that it has no floor yet
-accepted: after update 321, 2026-12-26, 71d12afb: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, 96fe8de7: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, c44f8725: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
@@ -197,10 +198,10 @@ hak my_things
     | #000001 #3e4176 #b7bcff #1a1d3e
     | #000000 #02020c #1a1c3e #010105
   iss_ice_burst.tga: 32 x 32, ~7 % see-through
-    | #9f622c #9a5d28 #a76425 #a66425
-    | #9b6030 #8a7cb0 #9c7b73 #9d5e25
-    | #a46124 #9e7d75 #c8cbfd #9a6a4a
-    | #aa6526 #a06027 #996948 #a05f23
+    | #9f622c #9d5f29 #a56224 #a66425
+    | #9b6030 #8a7bb0 #9c7b73 #a06027
+    | #a66325 #9e7d75 #c8cbfd #9b6a49
+    | #a66325 #9d5e25 #9b6b4a #a05f23
   portraits.2da: 16001 rows
     row 1318, changed: BaseResRef dw_m_01_, Sex 0, Race 30, Plot 0
     row 1319, changed: BaseResRef dw_m_02_, Sex 0, Race 30, Plot 0

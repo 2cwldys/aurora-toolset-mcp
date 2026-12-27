@@ -4,10 +4,11 @@ call: new_area(name="Old Keep", tileset="tkeep", rooms="a keep with six chambers
 call: make_person(who="two guards in the first chamber\nKing Aldric: a king on his throne in the last chamber", area="Old Keep")
 call: new_area(name="Deep Keep", tileset="tkeep", rooms="a keep with four chambers, one of them is a library, the others are bedrooms, an altar in the seventh chamber")
 shows: levels grade, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 253, 2026-12-25, b505f190: the first one
 accepted: after update 279, 2026-12-26, 15f3a8e7: people wear plain and royal clothes now that are put together from the game's own pieces: a king has royal ones, where the palette had nothing
 accepted: after update 301, 2026-12-26, e4cd736f: People get through every doorway now: a way through an area goes in steps of 0.71 m, no longer of 1 to 3 m. So traps lie a few decimeters elsewhere, or where the way is really narrowest
-accepted: after update 321, 2026-12-26, 46da9a33: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, 79e94fa9: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 321, 2026-12-26, a9a97239: each chamber has a chest, as the sentence says: the ten bunks of the barracks bring none of their own any more
+accepted: after update 348, 2026-12-26, bdc17556: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 12 x 12 tiles
@@ -25,11 +26,11 @@ said 1
   - Exit 1 at tile (0, 8), turned 2x
   - Stairs Down 1 at tile (11, 3), turned 2x
   - Doors: in 2 doorways
-  - Room 2 is furnished as a storage, plain: 9 crates, 7 barrels, 1 keg, 5 sacks, 15 barrels, 5 pots, 2 chests, 1 wheelbarrow, 1 drawers, 4 torches. Spots: open floor 7 x 18 m around 28.9, 84.2
+  - Room 2 is furnished as a storage, plain: 9 crates, 7 barrels, 1 keg, 5 sacks, 15 barrels, 5 pots, 1 chest, 1 wheelbarrow, 1 drawers, 4 torches. Spots: open floor 7 x 18 m around 28.9, 84.2
   - Room 3 is furnished as a kitchen, plain: 1 stove, 1 cauldron, 1 table, 2 sideboards, 1 side table, 2 kegs, 3 barrels, 3 sacks, 3 pots, 1 firewood, 1 meat, 4 torches, 1 chest. Spots: stove 20, 114.5; open floor 6 x 4 m around 20.9, 112.2
   - Room 4 has what was named for it: 1 chest. Spots: open floor 30 x 19 m around 40, 44.8
   - Room 5 is furnished as an entrance, plain: 5 runners, 4 statues, 2 benches, 1 side table, 3 plants, 4 banners, 4 paintings, 6 torches, 1 chest. Spots: open floor 28 x 18 m around 20.5, 15
-  - Room 6 is furnished as barracks, plain: 10 bunks, 10 chests, 2 weapon racks, 1 shield rack, 2 barrels, 2 banners, 4 shields, 6 torches. Spots: open floor 19 x 17 m around 84.8, 15
+  - Room 6 is furnished as barracks, plain: 10 bunks, 1 chest, 2 weapon racks, 1 shield rack, 2 barrels, 2 banners, 4 shields, 6 torches. Spots: open floor 19 x 18 m around 84.6, 14.6
   - Room 7 is furnished as a throne room, plain: 1 great banner, 7 banners, 1 rug, 1 throne, 2 standing lights, 1 statue, 1 brazier, 1 bench, 2 plants, 6 torches, 1 chest. Spots: throne 113, 10; open floor 7 x 8 m around 108.9, 11
   - Every room can be reached on foot.
   - Players begin in Old Keep at 5.0, 85.0, looking south
@@ -37,7 +38,7 @@ said 1
   - Library levels took 'harder from chamber to chamber', 'level 3 to 8', 'a trap in each chamber', with grade:
   - Old Keep, by parts: room 2 level 3, room 3 level 4, room 4 level 5, room 5 level 6, room 6 level 7, room 7 level 8.
   - Room 2, for level 3:
-  - - 2 x Chest at 38.8, 94.6; 44.6, 87.8: common: 1 of the common list, up to 5 gold
+  - - Chest at 44.6, 87.8: common: 1 of the common list, up to 5 gold
   - - 3 x Barrel at 37.7, 94.8; 38.4, 93.4; 31.4, 94.9: common: 1 of the common list, up to 5 gold
   - Room 3, for level 4:
   - - Chest at 19, 114.6: common: 1 of the common list, up to 5 gold
@@ -45,10 +46,9 @@ said 1
   - Room 4, for level 5:
   - - Chest at 50.2, 54.6: common: 1 of the common list, up to 5 gold
   - Room 5, for level 6:
-  - - Chest at 18.2, 24.6: common: 1 of the common list, up to 6 gold
+  - - Chest at 18.2, 24.6: good: 1 of the good list, up to 18 gold
   - Room 6, for level 7:
-  - - 2 x Chest at 90.2, 6.2; 87.2, 6.2: good: 1 of the good list, up to 21 gold
-  - - 8 x Chest at 84.5, 6.2; 82, 6.2; 79.2, 6.2; 91.2, 23.8 and 4 more: common: 1 of the common list, up to 7 gold
+  - - Chest at 85.5, 23.8: good: 1 of the good list, up to 21 gold
   - Room 7, for level 8:
   - - Chest at 110.5, 5.4: best: 1 of the best list, up to 48 gold
   - Traps:
@@ -302,38 +302,18 @@ module
     placeable plc_candelabra: at 113.0 7.7, 0°
     placeable plc_candelabra: at 113.0 12.3, 0°
     placeable plc_chest1: at 18.2 24.6, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 6, AU_LOOT common, AU_LOOT_GOLD 6, AU_LOOT_MANY 1
+      VarTable: AU_LEVEL 6, AU_LOOT good, AU_LOOT_GOLD 18, AU_LOOT_MANY 1
     placeable plc_chest1: at 19.0 114.6, 0°, OnDeath au_loot, OnOpen au_loot
       VarTable: AU_LEVEL 4, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
-    placeable plc_chest1: at 38.8 94.6, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 3, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
     placeable plc_chest1: at 44.6 87.8, 270°, OnDeath au_loot, OnOpen au_loot
       VarTable: AU_LEVEL 3, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
     placeable plc_chest1: at 50.2 54.6, 0°, OnDeath au_loot, OnOpen au_loot
       VarTable: AU_LEVEL 5, AU_LOOT common, AU_LOOT_GOLD 5, AU_LOOT_MANY 1
-    placeable plc_chest1: at 79.2 6.2, 180°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 80.5 23.8, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 82.0 6.2, 180°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 83.2 23.8, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 84.5 6.2, 180°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
     placeable plc_chest1: at 85.5 23.8, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 87.2 6.2, 180°, OnDeath au_loot, OnOpen au_loot
       VarTable: AU_LEVEL 7, AU_LOOT good, AU_LOOT_GOLD 21, AU_LOOT_MANY 1
-    placeable plc_chest1: at 88.2 23.8, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
-    placeable plc_chest1: at 90.2 6.2, 180°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT good, AU_LOOT_GOLD 21, AU_LOOT_MANY 1
-    placeable plc_chest1: at 91.2 23.8, 0°, OnDeath au_loot, OnOpen au_loot
-      VarTable: AU_LEVEL 7, AU_LOOT common, AU_LOOT_GOLD 7, AU_LOOT_MANY 1
     placeable plc_chest1: at 110.5 5.4, 180°, OnDeath au_loot, OnOpen au_loot
       VarTable: AU_LEVEL 8, AU_LOOT best, AU_LOOT_GOLD 48, AU_LOOT_MANY 1
-    placeable plc_chstdrwrs: at 44.5 81.8, 270°
+    placeable plc_chstdrwrs: at 44.5 89.0, 270°
     placeable plc_keg: at 15.7 111.0, 90°
     placeable plc_keg: at 16.9 111.4, 80°
     placeable plc_keg: at 37.3 93.9, 2°
@@ -387,7 +367,7 @@ module
     placeable x0_painting: at 37.5 25.6, 0°
     placeable x0_ruglarge: at 111.6 10.0, 0°
     placeable x0_thronewood: at 113.0 10.0, 270°, OnUsed x2_plc_used_sit, Tag au_seat_1, Useable 1
-    placeable x0_wheelbarrow: at 44.5 89.0, 270°
+    placeable x0_wheelbarrow: at 38.8 94.6, 0°
     placeable x2_easy_crate2: at 44.6 92.9, 8°
     placeable x2_plc_bunkbed: at 79.2 5.4, 180°
     placeable x2_plc_bunkbed: at 80.5 24.5, 0°
@@ -442,14 +422,14 @@ module
     placeable x3_plc_torch003: at 18.2 24.6, 0°
     placeable x3_plc_torch003: at 19.2 105.4, 180°
     placeable x3_plc_torch003: at 22.0 5.4, 180°
-    placeable x3_plc_torch003: at 24.5 94.4, 180°
-    placeable x3_plc_torch003: at 25.4 84.8, 90°
     placeable x3_plc_torch003: at 24.6 110.5, 270°
+    placeable x3_plc_torch003: at 25.6 97.5, 270°
     placeable x3_plc_torch003: at 25.6 103.0, 270°
     placeable x3_plc_torch003: at 34.6 13.0, 270°
-    placeable x3_plc_torch003: at 35.2 75.4, 180°
     placeable x3_plc_torch003: at 35.6 27.5, 270°
-    placeable x3_plc_torch003: at 44.6 85.5, 270°
+    placeable x3_plc_torch003: at 35.5 75.4, 180°
+    placeable x3_plc_torch003: at 36.0 94.6, 0°
+    placeable x3_plc_torch003: at 44.4 72.5, 90°
     placeable x3_plc_torch003: at 75.4 15.2, 90°
     placeable x3_plc_torch003: at 75.6 25.5, 270°
     placeable x3_plc_torch003: at 84.0 5.4, 180°
@@ -470,10 +450,10 @@ module
       Geometry 4: PointX -0.75, PointY -1.00, PointZ 0.03
       VarTable: AU_TRAP 4
     trigger AU_TRAP: at 26.1 76.1, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
-      Geometry 1: PointX -0.18, PointY -1.24, PointZ 0.03
-      Geometry 2: PointX 1.24, PointY 0.18, PointZ 0.03
-      Geometry 3: PointX 0.18, PointY 1.24, PointZ 0.03
-      Geometry 4: PointX -1.24, PointY -0.18, PointZ 0.03
+      Geometry 1: PointX -0.71, PointY -1.03, PointZ 0.03
+      Geometry 2: PointX 1.19, PointY -0.40, PointZ 0.03
+      Geometry 3: PointX 0.71, PointY 1.03, PointZ 0.03
+      Geometry 4: PointX -1.19, PointY 0.40, PointZ 0.03
       VarTable: AU_TRAP 3
     trigger AU_TRAP: at 34.6 26.1, DisarmDC 22, Faction 1, Tag AU_TRAP, TrapDetectDC 10, TrapDetectable 1, TrapDisarmable 1, TrapFlag 1, TrapOneShot 1, Type 2
       Geometry 1: PointX -0.57, PointY 1.11, PointZ 0.03

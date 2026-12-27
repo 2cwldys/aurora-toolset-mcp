@@ -108,6 +108,20 @@ class ReadOnce(unittest.TestCase):
                     self.assertEqual(self.read.call_count, 1)
 
 
+class Chains(unittest.TestCase):
+    def test_a_script_in_front_runs_the_one_before_it_first(self):
+        chest = gff.Struct(9, OnOpen=gff.ResRef("au_react"), OnDeath=gff.ResRef("my_own"))
+        module_check.with_variables(chest, {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "nw_o2_generallow"})
+        both = [{"au_react": {"OnOpen": "AU_NEXT_OPENED"}}, {"au_ambush": "AU_RINGS_NEXT"}]
+        with mock.patch.object(module_check, "CHAINS", both):
+            self.assertEqual((module_check.scripts_of(chest, "OnOpen"), module_check.scripts_of(chest, "OnDeath"), module_check.scripts_of(chest, "OnUsed")), (["au_react", "au_ambush", "nw_o2_generallow"], ["my_own"], []))
+            for event in ("OnOpen", "OnDeath"):
+                module_check.set_script(chest, event, "au_loot")
+            self.assertEqual((str(chest["OnOpen"]), str(chest["OnDeath"]), module_check.variables_of(chest)), ("au_react", "au_loot", {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "au_loot"}))
+            module_check.with_variables(chest, {"AU_RINGS_NEXT": "au_react"})  # a circle comes to an end
+            self.assertEqual(module_check.scripts_of(chest, "OnOpen"), ["au_react", "au_ambush"])
+
+
 class Heads(unittest.TestCase):
     """People and other programs read what stands before the files: a description in each language, and its number in the game's own texts"""
     head = modfile.Pack(words=((0, b"A hall"), (4, "Eine Halle für dich".encode("cp1252")), (999, b"no language of the game")), number=17, spelled={"hall.are": "HALL"}, others=(("odd", 8000, b"??"),))

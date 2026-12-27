@@ -15,6 +15,7 @@ import creatures
 import hakbox
 import palette
 import plans
+import ratings
 import wardrobe
 from jobs import ENDINGS, Jobs, copies_in, followed, full_names, names_of
 from module_check import digest, load_gff
@@ -156,7 +157,7 @@ class Rehearsal:
         for code, undone in stage.plan.undone.items():  # who is changed once more still has to climb the levels of the first time
             had = self.undone.get(code)
             self.undone[code] = undone if not had else plans.Undone(had.classes, had.left | undone.left, undone.climb or had.climb, had.puts | undone.puts, had.dyes | undone.dyes,
-                                                                    undone.said if undone.climb else had.said | undone.said, had.hit)  # new levels add to what was said before them
+                                                                    undone.said if undone.climb else had.said | undone.said, had.was or undone.was)  # new levels add to what was said before them
         self.gifts += stage.gifts
         self.pages = [*stage.pages]
         planned = getattr(stage.plan.shaped, "way_in", None)  # an area that was all wall gets its rooms in a later step, and only that one knows the way in
@@ -372,6 +373,9 @@ class Staged(Jobs):
     def plan(self):
         return self.its
 
+    def entry(self, area):
+        return self.its.entry(area)
+
     def brought(self, plan, show="", signed=False):
         self.drv.front = show or self.drv.front
         return []
@@ -452,8 +456,10 @@ class Staged(Jobs):
                 data, left = creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), left, climb, {slot: row and row["resref"] for slot, row in (puts or {}).items()},
                                                lambda name: wardrobe.blueprint(name, files, haks), files, haks)
                 entry |= {name: value for name, value in load_gff(data)[0].items() if name.startswith((*SEEN[".utc"], "FirstName", "LastName"))}
+            if climb:
+                ratings.risen(entry, [(number, level) for _, number, level in climb.levels], ratings.of(haks, files))
         self.rewritten(path, changed)
         self.bring_in()
-        if left:
-            raise Later(", ".join(left))
+        if left or climb:  # the toolset's own window gives the levels. The step once counted as done here, and nobody got them
+            raise Later(", ".join([*left, *(["levels"] if climb else [])]))
         return [f"{name} {value}" for name, value in values.items()]

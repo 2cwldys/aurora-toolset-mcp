@@ -62,7 +62,8 @@ KINDS = {"creature": ("tbCreatures", "Creatures"), "door": ("tbDoors", "Doors"),
 COUNTED = re.compile(r"\s*(\w+)/(\d+)\s*")  # "placeable/12": what stands there by its number in its list, as a window of our own counts them (panels.py). Not everything has a tag or a name
 COMPASS = {"north": 0, "northwest": 45, "west": 90, "southwest": 135, "south": 180, "southeast": 225, "east": 270, "northeast": 315}  # degrees as the toolset counts them
 SUNKEN = {"rock", "statue", "great statue", "fish", "plant", "skeleton", "bones", "skulls", "treasure", "mushrooms", "crystal", "pedestal", "fountain"}  # what may be meant to lie or stand in deep water
-WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water)(?:['’]?s? edge)?", re.I)
+WATERSIDE = re.compile(r"(?:(?:the|a|an|wooden|old|stone|fishing)\s+)*(?:piers?|docks?|quays?|whar(?:f|fs|ves)|jett(?:y|ies)|shores?|banks?|harbou?rs?|waterfront|waterside|sea|lake|river|pond|water|stream|brook|creek|canal|ford)(?:['’]?s? edge)?", re.I)
+FLOWS = re.compile(r"\b(?:streams?|brooks?|creeks?|rivers?|canals?|ford)\b", re.I)  # a tileset lays them across its land, from tile to tile. A lake is land of its own kind
 CAME = "Doors came along: "
 LOOKS = {"scale": "eScale", **{f"{word} {axis}": f"e{word.capitalize()}{axis.upper()}" for word in ("rotation", "translation") for axis in "xyz"}}
 NOT_STILL = "{}: not static any more, for the game can't scale or tilt static scenery"
@@ -115,6 +116,7 @@ OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # wha
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
+TALKS = Hook("jobs.TALKS")  # what libraries still do once somebody has another conversation: talks(the Jobs, its name) -> [what is told]
 LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
 
@@ -509,7 +511,7 @@ class Jobs:
         """[[(x, y, what it faces or None)]] in meters for [(Where or None, how many, the room each of them needs around its middle, are they people, the blueprint if it is a thing)]: from a spot, beside
         something, or in the middle of the area, in rows of four, and never where something stands. next_to can be (number of a wish before it, words), for what is
         not placed yet. What needs no room, such as a sound, is right where the other thing is. grounds: the same dict for calls after each other, of which nothing is placed yet"""
-        grounds, out, before, gits = {} if grounds is None else grounds, [], set(), {}
+        grounds, out, before, gits, paths = {} if grounds is None else grounds, [], set(), {}, {}
         for where, many, room, people, *code in wishes:
             if not where or not many:
                 out.append([])
@@ -551,9 +553,23 @@ class Jobs:
             except ValueError as err:
                 self.notes += [why] if (why := f"Not placed: {err}") not in self.notes else []  # once is enough for all that this call makes
                 spots = []
-            out.append([(*spot, facing or None) for spot in spots])
+            out.append([(*spot, facing or (self.comes_from(area, spot, paths) if people else None)) for spot in spots])
             ground.fill(spots, room, people)
         return out
+
+    def comes_from(self, area, spot, paths):
+        """Where somebody looks if nobody said it: a few steps back on the way on which one comes to them. Who stands right at the way in looks to the middle, as all do while nobody knows a way in, and
+        whoever is there already to the south, from where the toolset and most pictures look. paths: {area: its ways}, for the next one"""
+        if area not in paths:
+            try:
+                paths[area] = self.ways(area)
+            except (KeyError, ValueError):  # nobody knows how one gets there
+                paths[area] = None
+        if not paths[area]:
+            return None
+        ground, back = paths[area].ground, [] if paths[area].guessed else reversed(paths[area].way(*spot))
+        middle = ground.width * TILE / 2, ground.height * TILE / 2
+        return next((step for step in back if math.dist(step, spot) > 4), None) or (middle if math.dist(middle, spot) > 1 else (spot[0], spot[1] - 5))
 
     def no_room(self, area, ground, room=0.0):
         """Why nothing finds a place in an area, and the call that makes one"""
@@ -833,7 +849,7 @@ class Jobs:
         or, later, only stand ready in self.made"""
         rows, haks = self.blueprints("item"), self.haks()
         worn = {gameplay.SLOTS.get(i.struct_id): str(i.get("EquippedRes") or i.get("TemplateResRef") or "").lower() for i in creature.get("Equip_ItemList", [])}
-        plan, puts = [], {}
+        plan, puts, lost = [], {}, ()
         for wish, new in self.wishes(wears, {**creature, **({"Gender": str(values["Gender"]).lower() == "female"} if "Gender" in (values or {}) else {})}):  # everything is looked up before anything is made
             cut, own = new or (None, None)
             if cut and not own.said and worn.get(own.slot):  # one of its own keeps its shape, and its trim unless that is meant
@@ -861,6 +877,7 @@ class Jobs:
             if slot not in slots:
                 raise ValueError(f"A {label} can't be worn there ({slot or 'anywhere'})." + (f" It goes to: {', '.join(slots)}." if slots else "") + " Nothing was changed.")
             title = wish.title if wish.row else wardrobe.renamed(row["path"][-1], wish.title, rows)
+            lost += wish.lost
             puts[slot] = row
             plan.append((slot, row, item, wish.dyes, title))
         right, left = (puts[hand]["resref"] if puts.get(hand) else None if hand in puts else worn.get(hand) for hand in ("right hand", "left hand"))
@@ -873,6 +890,8 @@ class Jobs:
         for slot, row, item, dyes, title in plan:
             if dyes:
                 puts[slot] = self.dyed(row, item, dyes, title)
+        if lost:
+            self.notes.append(f"not used: {', '.join(map(repr, lost))}, for the clothes of the game have no gems")
         if self.made and not later:
             self.bring_in()
             rows = self.blueprints("item")
@@ -1396,9 +1415,9 @@ class Jobs:
         return walk.Walk(files[f"{area}.are"], self.tileset(area), self.haks(), files[f"{area}.git"])
 
     def ways(self, area):
-        """How one walks through the saved area from where one comes in, see ways.py"""
+        """How one walks through the saved area from where one comes in, see ways.py. While a module is only shown its plan knows where that will be"""
         files = self.drv.check.files()
-        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files))
+        return ways.Ways(self.ground(area), ways.entrances(load_gff(files[f"{area}.git"])[0], area, files, getattr(self, "entry", None)))
 
     def ground_without(self, area, spot):
         """The same without what stands at this spot, for it goes away from there"""
@@ -1466,19 +1485,26 @@ class Jobs:
             kin[one] = entry["path"][-1]
         return [row for row in rows if row[0] in kin or row[0] in kin.values()]
 
+    def finds(self, area, name):
+        """Whether next_to finds something by these words, see meant: what is called so, the building that a library knows by another name, or the edge of the water"""
+        return bool(self.called_so(area, name, [[n, thing] for n, thing in self.all_in(area)]) or WATERSIDE.fullmatch(name.strip()) and self.shore(area))
+
     def next_to(self, area, name, x=None, y=None, room=walk.ROOM):
         """A free spot beside a building or object, on the side of the middle of the area if there is one"""
         return self.ground(area).beside(self.meant(area, name, x, y, spread=True), room)[0]
 
-    def shore(self, area):
-        """Where land and water meet, in meters, what is nearest to the middle of the area first: for "next to the pier" where no pier has that name, and for whoever mends a net"""
+    def shore(self, area, name=""):
+        """Where land and water meet, in meters, what is nearest to the middle of the area first: for "next to the pier" where no pier has that name, and for whoever mends a net. name: what it was called,
+        for an area with a lake and a stream"""
         if f"{area}.are" not in self.drv.check.files():
             return []
         land = self.land(area)
         wet = {at for at, (name, _) in land.corner.items() if "water" in name.lower()}
         middle = [max(at[axis] for at in land.corner) / 2 for axis in (0, 1)]
         shore = [(x + dx / 2, y + dy / 2) for x, y in wet for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + dx, y + dy) in land.corner and (x + dx, y + dy) not in wet]
-        return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(shore)), key=lambda at: math.dist(at, middle))]
+        flows = [(x + 0.5, y) if side == "h" else (x, y + 0.5) for (x, y, side), what in land.edge.items() if FLOWS.search(what) or "water" in what.lower()]
+        those = flows or shore if FLOWS.search(name) else shore or flows
+        return [(TILE * x, TILE * y) for x, y in sorted(sorted(set(those)), key=lambda at: math.dist(at, middle))]
 
     def meant(self, area, name, x=None, y=None, ground=None, spread=False):
         """The building or object of this name, as (x, y, turn, its ground). ground: what will stand there, too. With it nobody can be asked any more: of several
@@ -1495,7 +1521,7 @@ class Jobs:
         if not hits and (room := self.middle_of_room(area, name)):
             self.notes.append(f"{name} is a room and no thing, so its middle was taken, ({room[0]:.0f}, {room[1]:.0f}) m")
             return *room, 0, (-0.5, -0.5, 0.5, 0.5)
-        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area)):
+        if not hits and WATERSIDE.fullmatch(name.strip()) and (shore := self.shore(area, name)):
             self.notes.append(f"Nothing is called {name}, so the edge of the water was taken, ({shore[0][0]:.0f}, {shore[0][1]:.0f}) m")
             return *shore[0], 0, (-0.5, -0.5, 0.5, 0.5)
         if not hits:
@@ -2267,7 +2293,7 @@ class Jobs:
                 self.locate(area, kind, path, number, {**over, **exact}, spot)
                 spot = there
                 done = [f"{name} {value if isinstance(value, str) else format(value, 'g')}" for name, value in exact.items()]
-            if not values and not puts:
+            if not values and not puts and not climb:  # the levels alone are a change, too
                 self.saved()
                 return done
             done += self.edit(path, values, save=True, number=number, puts=puts, worn=worn, climb=climb)
@@ -3034,6 +3060,8 @@ class Jobs:
             said.insert(0, f"NOBODY HAS IT YET: nobody is called {speaker!r}. {self.who_is_there()}. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to one of them")
         else:
             said.insert(0, f"Nobody has it yet. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to somebody")
+        if before or spot:
+            said += [line for talks in TALKS for line in talks(self, name)]
         return [f"OK: the conversation {name} is saved, with all {sum(1 for _ in dialogs.every(lines))} lines as wanted.", *said]
 
     def greets_only(self, name, code, files):

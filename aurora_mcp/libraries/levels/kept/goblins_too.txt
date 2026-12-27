@@ -7,7 +7,8 @@ call: grade(area="Keep", what="how hard is it?")
 also: shown first, and made after a yes
 shows: levels grade, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 309, 2026-12-26, d9ea4734: the first one
-accepted: after update 331, 2026-12-26, bc3977b9: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 331, 2026-12-26, 96384eb2: Goblins that get levels for the party have the hit points of these levels, as the toolset counts them: they stood at the 5 of a plain goblin
+accepted: after update 348, 2026-12-26, bc3977b9: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles

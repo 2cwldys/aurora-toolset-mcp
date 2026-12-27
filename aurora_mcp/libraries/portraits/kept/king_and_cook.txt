@@ -5,11 +5,11 @@ call: make_person(who="King Aldric, a king in full plate, with a portrait of his
 call: portrait(of="the cook", how="closer, on wine")
 call: make_person(who="in a robe", name="King Aldric")
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, portraits portrait, portraits shelf.GIVERS, rooms shelf.PLANNERS
-accepted: after update 214, 2026-12-25, 5ba8cc34: the first one
 accepted: after update 231, 2026-12-25, 4f0cbc84: the small game has a wolf now, whose portrait is one more row, so new ones come one later
 accepted: after update 233, 2026-12-25, 952f7a6b: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 279, 2026-12-26, 3f8be145: people wear plain and royal clothes now that are put together from the game's own pieces: a cook has an apron. No free seat is no longer told as a wish that failed, for nobody had asked for one
-accepted: after update 301, 2026-12-26, fee95cf8: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, 74a2eb16: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, fee95cf8: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 5 x 5 tiles

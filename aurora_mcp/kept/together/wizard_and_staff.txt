@@ -7,7 +7,8 @@ also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
 accepted: after update 215, 2026-12-25, 6dded959: the first one
 accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
-accepted: after update 301, 2026-12-26, 02dee132: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, c9ab95d4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 02dee132: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles

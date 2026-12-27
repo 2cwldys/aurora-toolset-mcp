@@ -38,6 +38,7 @@ import engine
 import held
 import inbox
 import oldnames
+import picked
 import popup
 import settings
 import turns
@@ -569,6 +570,7 @@ class Agent:
         self.aside = []  # what they typed before they stopped it: that says nothing about how it goes on
         self.wished = ""  # the wish that is worked on, in the user's words: the server writes the story of a module with it
         self.wanted = []  # what the server hears in the wish, each demand with its state in the files, see demands.py
+        self.choice = {}  # what the server lets the user choose from just now, such as three pictures, see picked.py
         self.waiting, self.agreed, self.paused = 0, False, False  # waiting: the number of the preview that holds what is new and not made yet, agreed: they said yes to one, and this counts for repairs until they speak again
         self.looks = os.environ.get("AURORA_LOOK", "on") != "off"
         self.followed = False  # the page in the user's browser was opened
@@ -702,10 +704,9 @@ class Agent:
         if AGREED.match(said) or pressed(said):
             return await self.made(said, job)
         if not (gone := FORGET.match(said)) and not A_NO.match(said):  # they want it otherwise, or more of it
-            if said not in job.wishes:
-                job.wishes.append(said)
+            if (counts := await self.heard(said) or said) not in job.wishes:
+                job.wishes.append(counts)
             job.checked = False
-            await self.heard(said)
             return True
         self.messages.append({"role": "user", "content": f"({SHALL_I}) {said}"})
         if gone and not A_NO.match(said):
@@ -1035,8 +1036,11 @@ class Agent:
         their own word, which nothing that a model writes ever does"""
         meta = {**({"wish": self.wished} if self.wished else {}), **({"said": said} if said else {})}
         answer = await self.client.call_tool(name, args, **more, **({"meta": meta} if meta else {}))
-        if (rows := ((getattr(answer, "meta", None) or {}).get("aurora") or {}).get("demands")) is not None:
+        tells = (getattr(answer, "meta", None) or {}).get("aurora") or {}
+        if (rows := tells.get("demands")) is not None:
             self.wanted = demands.read(rows)
+        if not answer.is_error:
+            self.choice = tells.get("choice") or {}
         return answer
 
     def asks_for_more(self, job):
@@ -1059,18 +1063,37 @@ class Agent:
 
     def wishes(self, words, more=False):
         """What was wished, from what they say now. A mere yes or no is no wish. more: it belongs to the one before, as do the answer to a question and what they say to a preview"""
-        if AGREED.match(words) or pressed(words) or FORGET.match(words) or A_NO.match(words):
+        if not words or AGREED.match(words) or pressed(words) or FORGET.match(words) or A_NO.match(words) or words.startswith("On the preview page"):
             return
         last = next((one["content"] for one in reversed(self.messages) if one["role"] in ("assistant", "user")), "") if self.wished else ""
         self.wished = f"{self.wished.rstrip(' .')}. {words}" if self.wished and (more or self.waiting or closing.question(last)) else words
 
+    async def takes(self, number, different=""):
+        """They took one of several pictures, or want exactly that one otherwise: the program tells that to the server -> what the agent goes by from now on, and its picture"""
+        call, title = ast.parse(self.choice["then"].format(number), mode="eval").body, self.choice["title"]
+        self.screen.step(f"Changes number {number}: {different}" if different else f"Takes number {number}: {title[:1].lower()}{title[1:]}")
+        answer = await self.server(call.func.id, {one.arg: ast.literal_eval(one.value) for one in call.keywords} | ({self.choice["changes"]: different} if different else {}))
+        return "\n".join(c.text for c in answer.content if c.type == "text"), [c.data for c in answer.content if c.type == "image"]
+
     async def heard(self, words, more=False):
-        """A wish goes into the talk. If it speaks of "my 3rd tag", what that is goes along: then no model has to think of looking it up"""
+        """A wish goes into the talk. If it speaks of "my 3rd tag", or takes the second of three pictures, what that is goes along: then no model has to think of looking it up
+        -> what counts as the wish, if that isn't all they said"""
         self.since.append(words)
-        self.wishes(words, more)
-        self.box.heard(words)
-        about, pictures = "", []
-        if (lines := PHONE_TAGS.search(words)) and "look_at_tags" in self.names:  # numbers for the program, not for a model
+        about, pictures, wish, whole = "", [], "", words
+        number, different = picked.changed(words, self.choice)
+        number, rest = (number, "") if number else picked.picked(words, self.choice)
+        if number:
+            title = self.choice["title"]
+            wish, more = ". ".join(filter(None, [title, rest])), True
+            whole = rest if title.lower() in self.wished.lower() else wish  # what they wished before goes on, and nothing is wished twice. "A bigger head" is about the picture: no head has to stand somewhere
+            with contextlib.suppress(Exception):  # without the server the next call says so
+                about, pictures = await self.takes(number, different)
+                about = f"\n({about})"
+        self.wishes(whole, more)
+        self.box.heard(wish or words)
+        if number:
+            pass
+        elif (lines := PHONE_TAGS.search(words)) and "look_at_tags" in self.names:  # numbers for the program, not for a model
             with contextlib.suppress(Exception):
                 answer = await self.client.call_tool("look_at_tags", {"from_phone": lines[0].strip()})
                 about = "\n(" + "\n".join(c.text for c in answer.content if c.type == "text") + ")"
@@ -1085,8 +1108,9 @@ class Agent:
                     about = "" if "\nTag " in words else "\n(" + "\n".join(c.text for c in answer.content if c.type == "text") + ")"  # what comes from the page says it already
                     pictures = [c.data for c in answer.content if c.type == "image"]
         if pictures and self.model.sees:
-            self.messages.append({"role": "user", "content": "(My tags on the preview page.)", "images": pictures[:1]})
+            self.messages.append({"role": "user", "content": f"(The {'pictures now' if different and 'not taken one' in about else 'picture that I took'}.)" if number else "(My tags on the preview page.)", "images": pictures[:1]})
         self.messages.append({"role": "user", "content": words + about + (AWAY_NOTE if await self.away(words) else "")})
+        return wish
 
     async def listen(self, folder):
         """What the user says on the preview page while nothing is in work counts like a line they typed here. During work the answers of the tools bring it"""
@@ -1139,12 +1163,12 @@ class Agent:
                     return
                 await self._work(job=job)
                 return
-            await self.heard(wish)
+            counts = await self.heard(wish)
             if back:
                 self.messages[-1]["content"] += f"\n({back})"
             if await self.pace(wish, self.fast_next):
                 self.messages[-1]["content"] += FAST_NOTE
-            await self._work(await self.pitfalls() + await self.in_order(wish))
+            await self._work(await self.pitfalls() + await self.in_order(wish), wish=counts)
         except Stopped:
             self.close_calls()
             self.set_aside()
@@ -1262,13 +1286,15 @@ class Agent:
             for call in (self.messages[at].get("tool_calls") or [])[sum(m["role"] == "tool" for m in self.messages[at:]):]:
                 self.messages.append({"role": "tool", "tool_name": call["function"]["name"], "content": "Stopped by the user."})
 
-    async def _work(self, warning="", job=None):
-        """warning: goes behind the wish, and is no part of it. job: one that is begun already"""
-        job, last, again, garbled, nudged = job or Job(self.messages[-1]["content"], self.box.parts, self.box.livelier(self.messages[-1]["content"]), self.box.whole), None, 0, 0, 0
+    async def _work(self, warning="", job=None, wish=""):
+        """warning: goes behind the wish, and is no part of it. job: one that is begun already. wish: what of their words counts as the wish, if not all of them, see heard"""
+        wish = wish or self.messages[-1]["content"]
+        job, last, again, garbled, nudged = job or Job(wish, self.box.parts, self.box.livelier(wish), self.box.whole), None, 0, 0, 0
         self.messages[-1]["content"] += warning
         for _ in range(STEPS):
             await self.shorten()
-            first, held = True, []
+            first, held, aloud = True, [], []
+            with_call = {name for name in self.names if "_" in name}  # "look" and "place" are words, too
 
             def line(text):
                 nonlocal first
@@ -1276,7 +1302,11 @@ class Agent:
                     return held.append(text)
                 if self.stop.is_set() or first and not text.strip():
                     return
-                (self.screen.answer if first else self.screen.more)(text)
+                if (left := closing.spoken(text, with_call)) != text:  # it talks to itself
+                    aloud.append(text)
+                    if not left:
+                        return
+                (self.screen.answer if first else self.screen.more)(left)
                 first = False
             self.screen.status("Thinking")
             began = time.time()
@@ -1296,7 +1326,7 @@ class Agent:
             garbled = 0
             self.messages.append(answer)
             calls, pictures, slow = answer.get("tool_calls") or [], [], time.time() - began > SLOW
-            if calls and (said := " ".join(" ".join(held).split())):
+            if calls and (said := closing.spoken(" ".join(" ".join(held).split()), with_call)):
                 self.screen.note(f"  {said[:200]}")
             at_once = {}  # {id of a call: its answer} of those that were done together with one before
             for call in calls:
@@ -1351,10 +1381,9 @@ class Agent:
                         return
                 elif not words.startswith("/"):
                     said.append(words)
-                    job.wishes.append(words)
+                    job.wishes.append(await self.heard(words, more=True) or words)
                     job.checked = False
                     job.in_vain.clear()  # what they say may be what was missing
-                    await self.heard(words, more=True)
                     await self.pace(words)
                     self.screen.note("Noted, for the next step.")
                 else:
@@ -1387,6 +1416,9 @@ class Agent:
                 self.messages.append({"role": "user", "content": "(You only said what you will do. Do it now: call the tool.)" if answer["content"] else
                                       "(That was an empty answer. Do the next step now with a call, or say in one sentence what is done.)"})
                 continue
+            for text in aloud if first and not job.did & BUILT else ():  # it said nothing else
+                (self.screen.answer if first else self.screen.more)(text)
+                first = False
             if not job.checked and (asks := job.check(answer["content"], await self.reviewed(job))):
                 job.checked = True
                 answer["content"] = "Done." if job.did & BUILT else answer["content"]  # or it reads its own claims again and believes them

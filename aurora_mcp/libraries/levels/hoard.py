@@ -10,7 +10,7 @@ from nwn import gff
 import palette
 import roomsense
 import yardstick
-from module_check import load_gff, with_variables
+from module_check import keeps_in, load_gff, scripts_of, set_script, with_variables
 
 SCRIPT = "au_loot"
 CODE = Path(__file__).with_name("au_loot.nss")
@@ -73,8 +73,7 @@ def gold(yard, level, kind):
 # ---- which container gets what ----------------------------------------------------------------------
 def by_hand(entry):
     """Why somebody made this one, and not this library or the game's palette: a text for the table, or \"\" """
-    scripts = {str(entry.get(event, "")).lower() for event in EVENTS} - {""}
-    own = sorted(one for one in scripts if not yardstick.TREASURE.fullmatch(one) and one != SCRIPT)
+    own = sorted({one for event in EVENTS for one in scripts_of(entry, event) if not yardstick.TREASURE.fullmatch(one) and one != SCRIPT and not keeps_in(one, event)})  # who watches a chest doesn't fill it
     if own:
         return f"has the script {own[0]}"
     return "holds things put in by hand" if entry.get("ItemList") else ""
@@ -150,13 +149,14 @@ def filled(root, files, yard, wish, words, ways, items, seed, hands, every=None,
         if was == (level, kind) and wish.rich == 0:
             wanted |= {name: int(variable(one, name) or 0) for name in ("AU_LOOT_MANY", "AU_LOOT_GOLD")}
         gone = [thing for thing in one.get("ItemList") or () if (price := yardstick.price_of(str(thing.get("InventoryRes") or thing.get("TemplateResRef") or "?"), files, yard, thing)) and price > yard.dearest(level)]
-        if all(str(variable(one, name) or "") == str(value or "") for name, value in wanted.items()) and str(one.get("OnOpen", "")).lower() == SCRIPT and not gone:
+        if all(str(variable(one, name) or "") == str(value or "") for name, value in wanted.items()) and SCRIPT in scripts_of(one, "OnOpen") and not gone:
             rows.append((yardstick.name_of(one), yardstick.spot(one), f"{kind}, stays as it is"))
             continue
         for event in EVENTS:
             if yardstick.TREASURE.fullmatch(str(one.get(event, ""))):
                 one[event] = gff.ResRef("")
-        one["OnOpen"], one["OnDeath"] = gff.ResRef(SCRIPT), gff.ResRef(SCRIPT)
+        for event in ("OnOpen", "OnDeath"):
+            set_script(one, event, SCRIPT)
         with_variables(one, wanted)
         if by[id(one)]:
             hands.changed.append(one)
@@ -203,7 +203,7 @@ def worth(root, files, yard):
 
 def told(entry, root, files, yard, level):
     """What a container of this library holds, and what of it doesn't fit: for yardstick.holds"""
-    if str(entry.get("OnOpen", "")).lower() != SCRIPT:
+    if SCRIPT not in scripts_of(entry, "OnOpen"):
         return None
     priced = [(code, yardstick.price_of(code, files, yard)) for code in drawable(entry, root)]
     if not priced:

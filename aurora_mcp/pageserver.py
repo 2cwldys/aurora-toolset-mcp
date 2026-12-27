@@ -9,6 +9,7 @@ import os
 import queue
 import re
 import secrets
+import select
 import socket
 import sys
 import threading
@@ -43,6 +44,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.page, self.frame = Path(page or HERE / "page").resolve(), frame if FRAME.fullmatch(frame) else ""
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
         self.asked = None  # the question that lies over each page until the user answers it
+        self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
         self.switches = None  # what the user can turn on there
         self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
@@ -57,7 +59,7 @@ class Page(http.server.ThreadingHTTPServer):
             self.shown, self.switches = what.get("show") or self.shown, what.get("switches") or self.switches
             if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
                 self.asked = what["ask"]
-            for page in (*self.open, *self.cameras):
+            for page in (*self.open, *self.cameras, *self.unseen):
                 page.put(what)
 
     def told(self):
@@ -118,7 +120,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def news(self):
         """An open page hears here what to show"""
         mine, server = queue.Queue(), self.server
-        pages = server.cameras if urllib.parse.urlsplit(self.path).query == "camera" else server.open
+        pages = {"camera": server.cameras, "unseen": server.unseen}.get(urllib.parse.urlsplit(self.path).query, server.open)
         with server.at_open:  # before the answer begins: whoever sees the line open may count on it
             pages.add(mine)
             if server.shown:
@@ -133,11 +135,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             for name, value in (("Content-Type", "text/event-stream"), ("Cache-Control", "no-store"), ("Connection", "close")):
                 self.send_header(name, value)
             self.end_headers()
-            while True:
+            quiet = 0
+            while not self.left():
                 try:
-                    self.wfile.write(f"data: {json.dumps(mine.get(timeout=5))}\n\n".encode())
+                    said = f"data: {json.dumps(mine.get(timeout=0.5))}\n\n"
                 except queue.Empty:
-                    self.wfile.write(b": still here\n\n")
+                    quiet += 1
+                    if quiet % 10:
+                        continue
+                    said = ": still here\n\n"
+                self.wfile.write(said.encode())
                 self.wfile.flush()
         except OSError:
             pass
@@ -146,6 +153,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with server.at_open:
                 pages.discard(mine)
                 server.told()
+
+    def left(self):
+        """Whether the page is gone. A write alone tells that only seconds later, and meanwhile a picture would be waited for in vain"""
+        return bool(select.select([self.connection], [], [], 0)[0]) and not self.connection.recv(1, socket.MSG_PEEK)
 
     def body(self):
         """What a page of this server sends, or None: then somebody else asked, and has heard 403"""

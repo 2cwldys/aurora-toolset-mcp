@@ -263,8 +263,8 @@ def spans(text, more=None):
     for role, said in {**CALLED, **(more or {})}.items():
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
-    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too
-        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
     return sorted(kept)
 
@@ -333,3 +333,13 @@ def ready_made(sentence, placeables=()):
 ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great banner",), "chair": ("armchair", "throne", "stool"), "table": ("long table", "round table", "side table"), "bed": ("large bed", "bunk"), "statue": ("great statue",),
          "barrel": ("barrels", "keg"), "bench": ("pew",), "pew": ("bench",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
 SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what
+BY_NAME = ("rug", "banner", "table", "bed", "barrel", "statue")  # whose others in ALIKE are called the same: a bunk is a bed, but a throne is no chair and a coffin no tomb
+
+
+class Only(int):
+    """How many of a thing there shall be, as a number that was said: "three chests" are three, whatever a treasury brings by itself. "Some" and "a chest" say none"""
+
+
+def same(role):
+    """The roles that a number for this one counts"""
+    return {role, *(ALIKE.get(role, ()) if role in BY_NAME else ())}

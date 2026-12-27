@@ -244,8 +244,8 @@ class Real(unittest.TestCase):
         self.assertRegex((HERE.parent / "linux" / "aurora.sh").read_text("utf-8"), r"extras\)(?s:.{0,160})tools\\extras\.py' \"\$@\"")
 
     def test_the_local_agents_folder_has_the_painters_script_too(self):
-        """Whoever sets up a local agent looks there. It is the same script: it gets all words, and says how it ended"""
-        cmd, sh = (HERE.parent / "local_agent" / f"install_pictures.{kind}" for kind in ("cmd", "sh"))
+        """Whoever sets up a local agent looks there, beside setup_ollama.cmd, and for the name Stable Diffusion: as install_pictures.cmd the owner didn't find it. It gives on all words, and says how it ended"""
+        cmd, sh = (HERE.parent / "local_agent" / f"setup_stable_diffusion.{kind}" for kind in ("cmd", "sh"))
         self.assertIn('/../tools/install_pictures.sh" "$@"', sh.read_text("utf-8"))
         done = self.begun(cmd, {"tools/install_pictures.cmd": "@echo off\r\necho got %*\r\nexit /b 7\r\n"}, "--try", "two words", "--yes")
         self.assertEqual((done.returncode, done.stdout.strip()), (7, 'got --try "two words" --yes'), done.stderr)

@@ -8,11 +8,16 @@ import functools
 import math
 import struct
 
+from nwn import gff
+
+import hakbox
 from levels import TOUGH
+from module_check import load_gff
 
 SCORES = "Str", "Dex", "Con", "Int", "Wis", "Cha"
 SAVES = {"fortbonus": "FortSave", "refbonus": "RefSave", "willbonus": "WillSave"}
 CLAWS = 0x4000       # from this slot on it is claws, a bite and a hide, which are worth nothing
+COUNTED = ("HitPoints", "CurrentHitPoints", "MaxHitPoints", "ChallengeRating")  # what comes with the levels of somebody, see risen
 
 
 def classes_of(fields):
@@ -23,6 +28,33 @@ def classes_of(fields):
 def single(value):
     """As a number with a point is held in the toolset, with about seven digits: some sums come out one lower that way"""
     return struct.unpack("f", struct.pack("f", value))[0]
+
+
+def of(haks=(), files=None):
+    """The Ratings by the tables of these haks. files: those of the module, for what somebody wears of its own"""
+    def table(name):
+        try:
+            return hakbox.read_table(name, tuple(haks))[0]
+        except ValueError:
+            return None
+
+    def price(code):
+        try:
+            its = load_gff((files or {}).get(f"{code}.uti") or hakbox.found_file(f"{code}.uti", tuple(haks))[0])[0]
+        except ValueError:
+            return 0
+        return int(its.get("Cost", 0)) + int(its.get("AddCost", 0))
+    return Ratings(table, price)
+
+
+def risen(fields, levels, rate, feats=()):
+    """Somebody with these levels, [(class, how many)], and with what comes with them as far as it can be counted: a preview shows that, and the toolset's own count comes after the yes. feats: the numbers of
+    those that the levels bring, if they aren't in the file yet"""
+    its = {**fields, **({"FeatList": [{"Feat": one} for one in feats]} if feats else {})}
+    bare, most = rate.hit_points(its, levels)
+    fields |= {"HitPoints": gff.Short(bare), "CurrentHitPoints": gff.Short(bare), "MaxHitPoints": gff.Short(most), "ChallengeRating": gff.Float(rate.challenge(its, levels, bare)),
+               "ClassList": gff.List([gff.Struct(2, Class=gff.Int(one), ClassLevel=gff.Short(many)) for one, many in levels])}
+    return fields
 
 
 class Ratings:
@@ -64,6 +96,14 @@ class Ratings:
         levels = sum(many for _, many in classes or classes_of(fields))
         healthy = (int(fields.get("Con", 10)) + int(self.cell("racialtypes", int(fields.get("Race", 6)), "ConAdjust")) - 10) // 2
         return max(levels, hit + (healthy + any(int(one["Feat"]) == TOUGH for one in fields.get("FeatList") or ())) * levels)
+
+    def too_few(self, fields):
+        """What to say if somebody has a level and not its hit points, or "": a number that is typed into the box for the level brings none"""
+        classes = classes_of(fields)
+        usual, many = self.average(classes), sum(many for _, many in classes)
+        has = int(fields.get("HitPoints", usual))
+        return (f"{has} hit points without Constitution are those of level {max(1, round(has / usual * many))}, and level {many} brings about {usual:.0f}. {{\"Classes\": \"{many}\"}} brings them"
+                if many > 2 and has < 0.75 * usual else "")
 
     # ---- how hard ---------------------------------------------------------------------------------
     def walks(self, fields):

@@ -4,9 +4,11 @@ import math
 import re
 from collections import Counter
 
+import company
 import dialogs
 import doing
 import footprint
+import furniture
 import living
 import reacting
 import roomsense
@@ -19,7 +21,15 @@ from shelf import Wish
 
 EVERYBODY, KEEPER, NOBODY = "everybody", "whoever keeps the shop", "nobody"  # titles of wishes that are about several, about a trader, or about somebody who wasn't named
 CALLS = "Follow me, please.", "Come along, it isn't far.", "Here we are."
+CHESTS = "chest", "coffer", "strongbox", "crate", "box"  # what a treasure or a safe lies in, if nothing is called so
+SEES = 20  # meters: so far somebody of the game sees and hears, if nobody has given them other senses
 SPOKEN = {n: word for word, n in reversed(reacting.NUMBERS.items()) if n < 13}
+
+
+def open_from(hours):
+    """The variables of whoever keeps a shop that is open in these hours only: "8-18" """
+    first = int(hours.split("-")[0])
+    return {"AU_OPEN": hours, "AU_CLOSED": f"We are closed. Come back at {SPOKEN.get(first % 12 or 12, first)}{' in the evening' * (first > 12)}."}
 
 
 # ---- what the engine calls ------------------------------------------------------------------------------
@@ -87,6 +97,8 @@ class Answers:
                 reacts = reacts._replace(times=(*reacts.times, *self.shop(numbers, reacts.shop)))
             if numbers and reacts.does:
                 self.leads(wish, numbers, reacts.does) if reacts.does[0] == "lead" else self.follows(numbers, reacts.does[2])
+            if numbers and reacts.watch:
+                self.watches(numbers, reacts.watch)
             self.times += [(numbers, *one) for one in reacts.times if numbers]
             if reacts.lost:
                 self.told.append(f"Not used: {', '.join(repr(one) for one in reacts.lost)}. How people can react: guide('life').")
@@ -94,6 +106,7 @@ class Answers:
         for number, values in self.held.items():
             wiring.on(self.those[number], values)
             self.writer.needs |= wiring.scripts(self.those[number])
+        self.unwatched()
         self.writer.done()
         for title, numbers in {self.title(wish, numbers): numbers for wish, _, numbers in targets if numbers}.items():
             now = [(number, one) for number in numbers for one in wiring.tells(self.those[number])]
@@ -192,15 +205,40 @@ class Answers:
         first, last = hours.split("-")
         for number in numbers:
             entry, stores = self.those[number], sorted(self.root.get("StoreList", ()), key=lambda one: math.dist(spot_of(one), spot_of(self.those[number])))
-            self.held[number] |= {"AU_OPEN": hours, "AU_CLOSED": f"We are closed. Come back at {SPOKEN.get(int(first) % 12 or 12, first)}{' in the evening' * (int(first) > 12)}."}
+            self.held[number] |= open_from(hours)
             talk = f"{str(entry.get('Conversation') or '').lower()}.dlg"
             lines = dialogs.lines_in(self.plan.drv.check.kept[talk]) if talk in self.plan.drv.check.kept else []
             if stores and (talk == ".dlg" or len(lines) == 1 and not lines[0]["replies"]):  # a whole conversation opens the store by itself
                 self.held[number]["AU_SHOP"] = str(stores[0].get("Tag", ""))
             elif not stores:
-                self.notes.append(f"no store stands there, so {self.name(number)} has nothing to sell yet. A store beside them opens with a click then, see guide('items')")
+                self.notes.append(f"no store stands there, so {self.name(number)} has nothing to sell yet. Say what they sell, \"{self.name(number).title()} sells ale and wine\", or place a store beside them")
         homes = [n for n in numbers if self.home(n) and "AU_DO_N" not in variables_of(self.those[n])]
         return ((f"{last}-{first}", "stand", "in", "home"),) if homes and homes == list(numbers) else ()
+
+    # ---- a chest that nobody may open -----------------------------------------------------------------------
+    def watches(self, numbers, what):
+        """The chest beside them tells these, by their tags, who opens it"""
+        opens = [one for one in self.root.get("Placeable List", ()) if int(one.get("HasInventory", 0))]
+        called = lambda word: [one for one in opens if any(whereto.fits(word, name) or word in name.lower().split() for name in (*names_of(one), str(one.get("Tag", ""))))]
+        word = furniture.one_of(re.sub(r"^(?:one|any) of (?:the|his|her|its|their)\s+", "", what))
+        near = sorted(called(word) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
+        if not near:
+            return self.notes.append(f"no {word} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
+        for one in near if re.match(r"(?:one|any) of", what) or word != what else near[:1]:
+            values = variables_of(one)
+            tags = dict.fromkeys([str(values[name]) for name in sorted(values) if re.fullmatch(r"AU_WATCH_\d+", name)] + [str(self.those[number].get("Tag", "")) for number in numbers])
+            wiring.watched(one, list(tags))
+            self.told.append(f"{self.name(numbers[0]).title()}{' and the others' * (len(tags) > 1)} watch{'es' * (len(tags) == 1)} the {next(iter(names_of(one)), word).title()} at ({spot_of(one)[0]:.0f}, {spot_of(one)[1]:.0f}): whoever opens it unseen gets away with it")
+            if (far := min(math.dist(spot_of(one), spot_of(self.those[number])) for number in numbers)) > SEES:
+                self.notes.append(f"the {word} is {far:.0f} m away from {self.name(numbers[0])}, and nobody sees farther than {SEES} m. Place one nearer, or whoever watches it")
+
+    def unwatched(self):
+        """A chest is let go by those who don't react to it any more"""
+        care = {str(one.get("Tag", "")) for one in self.those if any("opened" in row.split(" | ")[0].split() for row in wiring.rows_of(variables_of(one)))}
+        for one in self.root.get("Placeable List", ()):
+            tags = [str(value) for name, value in sorted(variables_of(one).items()) if re.fullmatch(r"AU_WATCH_\d+", name)]
+            if set(tags) - care:
+                wiring.watched(one, [tag for tag in tags if tag in care])
 
     # ---- where ----------------------------------------------------------------------------------------------
     def known(self, what):
@@ -248,6 +286,9 @@ class Answers:
         groups = {}
         for numbers, hours, do, how, what in times:
             act, each = doing.Act(do, how, what), {}
+            if what == reacting.SWAP:
+                self.changes(numbers, hours)
+                continue
             for number in numbers:
                 if what == "inside":
                     area = self.area if self.plan.land(self.area).set.interior else self.inside(numbers)
@@ -282,7 +323,18 @@ class Answers:
                 if place:
                     self.goes(number, hours, area, act._replace(do="stand") if act.do == "sit" and not place.seat else act, place, wiring.where(said.how, f"{said.what}" if area == self.area or said.what in ("inside", "home") else said.what))
 
-    def goes(self, number, hours, area, act, place, where):
+    def changes(self, numbers, hours):
+        """In these hours each stands where the next one stands by day. Two change places, and of more everybody moves on by one"""
+        if len(numbers) < 2:
+            return self.notes.append(f"{self.name(numbers[0])} is alone there, so there is nobody to change places with")
+        for number, other in zip(numbers, [*numbers[1:], numbers[0]]):
+            entry, had = self.those[other], variables_of(self.those[other])
+            place = company.Place(*spot_of(entry), math.degrees(math.atan2(-float(entry.get("XOrientation", 0)), float(entry.get("YOrientation", 1)))))
+            sits = had.get("AU_DO") == "sit" and had.get("AU_AT")
+            self.goes(number, hours, self.area, doing.Act("sit" if sits else "stand"), place, f"in {reacting.SWAP}", str(had["AU_AT"]) if sits else "")
+
+    def goes(self, number, hours, area, act, place, where, at=""):
+        """at: the tag of what is there already"""
         held = self.held[number]
         if hours == "rain":
             end = "R"
@@ -291,7 +343,7 @@ class Answers:
             end = f"H{n}"
             held[f"AU_HOURS_{n}"] = hours
         self.unmark(held.get(f"AU_AT_{end}"))
-        tag = self.writer.goal(area, place, self.those[number], act, False)[0]
+        tag = at or self.writer.goal(area, place, self.those[number], act, False)[0]
         shown = f" ({self.plan.shown(area)})" if area != self.area else ""
         held |= {f"AU_DO_{end}": act.do, f"AU_AT_{end}": tag, f"AU_WHERE_{end}": f"{where}{shown}"}
 
@@ -319,6 +371,6 @@ class Answers:
                         self.notes.append(f"nobody there is called {whom!r}, so nobody comes when {self.title(wish, numbers)} calls{': then it runs to the door' if '-> runs away' in does else ''}")
                 for group in re.findall(r"member:(\S+)", head):
                     self.told.append(f"Who is of the {group.replace('_', ' ')}: whoever has the local variable {group} = 1, which a quest or a conversation sets, or wears or carries something with that in its name")
-                if "robbed" in head.split() or "thief" in head.split():
-                    self.told.append("Stealing is what a player takes out of their own pockets. A chest doesn't tell anybody")
+                if {"robbed", "thief"} & set(head.split()) and not any("opened" in one.split(" | ")[0].split() for number in numbers for one in wiring.rows_of(self.held[number])):
+                    self.told.append("Stealing is what a player takes out of their own pockets. A chest is watched if you say so: \"when somebody opens her chest, she calls the guards\"")
         self.told = list(dict.fromkeys(self.told))

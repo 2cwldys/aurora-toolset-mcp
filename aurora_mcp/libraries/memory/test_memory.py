@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -98,8 +99,22 @@ class File(Fresh):
                 ("link_areas", {"area": "pier", "to_area": "tavern"}, {}, "pier, linked with tavern"),
                 ("run_skill", {"name": "guard_post", "where": "the well"}, {}, "guard_post, a script of steps: the well"),
                 ("write_conversation", {"speaker": "Old Bess", "lines": ["Ahoy!", "The sea calls."]}, {"code": "bess"}, "Old Bess, what they say: Ahoy!, The sea calls."),
-                ("make_rule", {"what": "Ice Burst: a ball of blue fire"}, {}, "make rule: Ice Burst: a ball of blue fire")):
+                ("make_person", {"area": "pier", "who": "Hilda: a smith who sells weapons"}, {"name": "Hilda", "area": "pier"}, "Hilda, in pier: a smith who sells weapons"),
+                ("make_rule", {"what": "Ice Burst: a ball of blue fire"}, {}, "Ice Burst, a rule: a ball of blue fire")):
             self.assertEqual(chronicle.line_of(shelf.Made(tool, given, what)), line)
+
+    def test_what_a_library_makes_is_called_by_its_word_for_it(self):
+        """The story said "grade, in Old Mine: one more trap in the last chamber", and "Chest, in Old Mine" when there was new loot in it: nobody asks for a grade, or for the chest that stood there before"""
+        measures = SimpleNamespace(name="levels", parts=[["loot", r"\bloot\b", "measure(area, the user's words about it)"], ["traps", r"\btraps\b", "measure(area, the user's words about them)"]], tools=[SimpleNamespace(do=mock.Mock(__name__="measure"))])
+        sells = SimpleNamespace(name="shops", parts=[["a shop", r"\bsells\b", "sell(area, the user's words)"]], tools=[SimpleNamespace(do=mock.Mock(__name__="sell"))])
+        with mock.patch.dict(shelf.SHELF, {"levels": measures, "shops": sells}):
+            for tool, words, line in (("measure", "one more trap in the last chamber", "traps, in pier: one more trap in the last chamber"), ("measure", "make the loot fit for level 5", "loot, in pier: make the loot fit for level 5"),
+                                      ("measure", "better loot, and two traps", "loot and traps, in pier: better loot, and two traps"), ("measure", "fit for four players of level 5", "levels, in pier: fit for four players of level 5"),
+                                      ("sell", "Bess has ten potions", "a shop, in pier: Bess has ten potions")):
+                with self.subTest(words):
+                    self.assertEqual(chronicle.line_of(shelf.Made(tool, {"area": "pier", "what": words}, {"name": "Chest", "area": "pier"})), line)
+            chronicle.made(shelf.Made("measure", {"area": "pier", "what": "two traps before the door"}, {"name": "Chest", "area": "pier"}, wishes=("a pier with two traps",)))
+        self.assertIn('"a pier with two traps": traps', chronicle.opened())  # and whoever opens it next hears of traps
 
     def test_nothing_is_missing(self):
         self.assertEqual(shelving.check("memory"), [])

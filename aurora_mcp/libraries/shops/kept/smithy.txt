@@ -1,0 +1,265 @@
+# a smithy whose blacksmith keeps a shop for the level of the area: made in one sentence with them, changed twice, opened by a line of their conversation, and closed at night
+world: test_shops.world
+call: new_area(name="Smithy", tileset="tkeep", width=6, height=6, rooms="a smithy with an anvil and a blacksmith who sells weapons and armor")
+call: make_person(who="a blacksmith with a red beard who sells weapons and armor", area="Smithy")
+call: write_conversation(name="smith_talk", speaker="Blacksmith", lines=[{"text": "Mind the sparks.", "replies": [{"text": "Who taught you?", "replies": ["My mother."]}, "Goodbye."]}])
+call: make_shop(area="Smithy", what="he also sells ten healing potions, for level 8, 20 percent cheaper, and buys only weapons")
+call: make_shop(area="Smithy", what="a merchant who sells bread and ale from 8 to 18, but no scrolls")
+call: make_shop(area="Smithy", what="what is sold here?")
+call: review_area(area="Smithy")
+call: preview(area="Smithy")
+also: shown first, and made after a yes
+shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.POSERS, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, shops jobs.TALKS, shops make_shop, shops scenes.TELLS
+accepted: after update 321, 2026-12-26, f007a530: the first one
+accepted: after update 348, 2026-12-26, b54aae32: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+---
+said 1
+  - Made and saved: smithy (Smithy), Keep, 6 x 6 tiles
+  - 2 rooms. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 55, y 5, to 2
+  - 2: Floor, about 4 x 2 tiles, middle at x 20, y 10, to 1, 3
+  - 3: Floor, about 3 x 3 tiles, middle at x 15, y 45, to 2
+  - Nobody is in it yet: a blacksmith who sells weapons and armor. People come with make_person, creatures with place
+  - Exit 1 at tile (5, 0), turned 1x
+  - Doors: in 1 doorways
+  - Room 2 is furnished as an entrance, plain: 5 runners, 4 statues, 2 benches, 1 plant, 4 banners, 4 paintings, 6 torches. Spots: open floor 30 x 8 m around 20, 9.5
+  - Room 3 is furnished as a smithy, plain: 1 forge, 1 anvil, 1 trough, 1 firewood, 2 weapon racks, 1 side table, 1 shield rack, 1 crate, 1 sacks, 1 sawhorse, 1 barrel, 4 torches. Spots: forge 15, 54.5; anvil 15, 52.7; open floor 15 x 16 m around 13.1, 44
+  - Every room can be reached on foot.
+  - Players begin in Smithy at 55.0, 5.0, looking west
+  - 1 door in Smithy leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (59.0, 5.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made 'Blacksmith', blueprint blacksmith: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin tan; hair red; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Leather Apron and Gray Shirt.
+  - In smithy and saved, nothing more to do:
+  - Blacksmith: work at the anvil, (15.0, 51.8)
+  - new item leather_apron (Leather Apron and Gray Shirt), put together from pieces of the game
+  - Library shops took 'who sells weapons and armor', with make_shop:
+  - Blacksmith sells 10 different things, for level 1 (nobody said one, and no area of this module is for a level yet):
+  - - weapons: 6, from Arrow for 1 gold to Dagger +1 for 143
+  - - armor: Large Shield for 75, Large Shield +1 for 147, Chainmail for 225, Full Plate for 2,250
+  - 7 of these things never run out, of the others there is one each.
+  - Prices are 150 % of what a thing is worth. For what players bring it pays 35 %.
+  - A click on Blacksmith opens the shop.
+said 3
+  - OK: the conversation smith_talk is saved, with all 4 lines as wanted.
+  - It belongs to Blacksmith now
+  - 1 placed copy of blacksmith changed, too
+  - In the conversation with Blacksmith players can say "Show me what you have.", and the shop opens.
+said 4
+  - Blacksmith sells 13 different things now, for level 8 (as you said):
+  - - weapons: 7, from Arrow for 1 gold to Longsword +2 for 540
+  - - armor: Large Shield for 60, Large Shield +1 for 118, Chainmail for 180, Full Plate for 1,800
+  - - ten healing potions: 5 x Potion of Cure Light Wounds for 12, 5 x Potion of Cure Moderate Wounds for 72
+  - 7 of these things never run out, of the others there is only so much.
+  - Prices are 120 % of what a thing is worth. For what players bring it pays 35 %; it buys only weapons.
+  - In the conversation with Blacksmith players can say "Show me what you have.", and the shop opens.
+said 5
+  - Made 'Merchant', blueprint merchant: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin fair; hair brown; faction Merchant; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Green Doublet and Brown Trousers.
+  - In smithy and saved, nothing more to do:
+  - Merchant: stand in the open, (14.9, 45.9)
+  - new item dark_green (Dark Green Doublet and Brown Trousers), put together from pieces of the game
+  - Merchant sells one thing, for level 8 (as the other shop here is):
+  - - ale: Ale for 6
+  - Nothing of it ever runs out.
+  - Prices are 150 % of what a thing is worth. For what players bring it pays 35 %.
+  - The game has no bread, so nobody can buy that yet. What you make with make_item can be sold: "Merchant also sells ..."
+  - A click on Merchant opens the shop. It is open from 8:00 to 18:00, and at other times they say: We are closed. Come back at eight.
+said 6
+  - Blacksmith sells 13 different things (weapons, armor, ten healing potions, for level 8): Arrow, Battleaxe, Chainmail, Dagger, Dagger +1, Full Plate, Large Shield, Large Shield +1, Longsword, Longsword +1, Longsword +2, Potion of Cure Light Wounds and 1 more.
+  - Prices are 120 % of what a thing is worth. For what players bring it pays 35 %; it buys only weapons.
+  - Merchant sells one thing (bread, ale, for level 8): Ale.
+  - Prices are 150 % of what a thing is worth. For what players bring it pays 35 %.
+said 7
+  - Maybe: The same tile lies beside itself 4 times (walls up to 3 m). Another look in between: do "look" with "varied".
+  - Tiles with buildings and features 3%, roads, streams and walls 17%, bare ground 47%, trees 0%, water 0%, rocks 0%.
+  picture: 1100 x 804
+    | #968470 #645b54 #20242f #20242f
+    | #807061 #524c49 #20242f #20242f
+    | #38373c #242832 #212530 #20242f
+    | #917f6c #978470 #605954 #434144
+said 8
+module
+  au_barred.nss and its like: 3 files, as in libraries/life/scripts
+    each: barred, life, react
+  au_shop.nss: as in libraries/shops/scripts
+  blacksmith.utc
+    fields: Appearance_Head 18, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation smith_talk, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Blacksmith", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 5, Skin 2, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: leather_apron
+    FeatList: 0
+    SkillList
+  dark_green.uti
+    fields: BaseItem 2, Cloth1Color 3, Cloth2Color 107, Identified 1, Leather1Color 107, Leather2Color 3, LocalizedName "Dark Green Doublet and Brown Trousers", Metal1Color 9, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 8, LFArm 8, LFoot 6, LHand 2, LShin 3, LThigh 8, Neck 1, Pelvis 26, RBicep 8, RFArm 8, RFoot 6, RHand 2, RShin 3, RThigh 8, Torso 50
+  leather_apron.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 21, Identified 1, Leather1Color 3, Leather2Color 3, LocalizedName "Leather Apron and Gray Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 1, LFArm 1, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 26, RBicep 1, RFArm 1, RFoot 6, RHand 2, RShin 16, RThigh 4, Robe 38, Torso 50
+  merchant.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, CurrentHitPoints 1, Dex 10, FactionID 3, FirstName "Merchant", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 3, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_green
+    FeatList: 0
+    SkillList
+  module.ifo: Mod_Entry_Area smithy, Mod_Entry_Dir_X -1.00, Mod_Entry_Dir_Y none, Mod_Entry_X 55.00, Mod_Entry_Y 5.00
+  shop_blacksmith.utm: BM_MarkDown 25, ID 5, IdentifyPrice 100, LocName "Blacksmith's Shop", MarkDown 35, MarkUp 120, MaxBuyPrice -1, StoreGold -1
+    StoreList 0
+      ItemList 0: Infinite 1, InventoryRes x_plate
+      ItemList 1: Infinite 1, InventoryRes x_mail, Repos_PosX 2
+      ItemList 2: Infinite 1, InventoryRes x_shield, Repos_PosX 4
+      ItemList 3: InventoryRes x_shield1, Repos_PosX 6
+    StoreList 4
+      ItemList 0: Infinite 1, InventoryRes x_arrow
+      ItemList 1: Infinite 1, InventoryRes x_axe, Repos_PosX 1
+      ItemList 2: Infinite 1, InventoryRes x_dagger, Repos_PosX 2
+      ItemList 3: InventoryRes x_dagger1, Repos_PosX 3
+      ItemList 4: Infinite 1, InventoryRes x_sword, Repos_PosX 4
+      ItemList 5: InventoryRes x_sword1, Repos_PosX 5
+      ItemList 6: InventoryRes x_sword2, Repos_PosX 6
+    StoreList 2
+      ItemList 0: InventoryRes x_cure1
+      ItemList 1: InventoryRes x_cure1, Repos_PosX 1
+      ItemList 2: InventoryRes x_cure1, Repos_PosX 2
+      ItemList 3: InventoryRes x_cure1, Repos_PosX 3
+      ItemList 4: InventoryRes x_cure1, Repos_PosX 4
+      ItemList 5: InventoryRes x_cure2, Repos_PosX 5
+      ItemList 6: InventoryRes x_cure2, Repos_PosX 6
+      ItemList 7: InventoryRes x_cure2, Repos_PosX 7
+      ItemList 8: InventoryRes x_cure2, Repos_PosX 8
+      ItemList 9: InventoryRes x_cure2, Repos_PosX 9
+    StoreList 3
+    StoreList 1
+    WillOnlyBuy: 0, 1, 5, 20
+  shop_merchant.utm: BM_MarkDown 25, ID 5, IdentifyPrice 100, LocName "Merchant's Shop", MarkDown 35, MarkUp 150, MaxBuyPrice -1, StoreGold -1
+    StoreList 0
+    StoreList 4
+    StoreList 2
+      ItemList 1: Infinite 1, InventoryRes x_ale
+    StoreList 3
+    StoreList 1
+  smith_talk.dlg
+    | Mind the sparks.
+    |   you: Who taught you?
+    |     My mother.
+    |   you: Show me what you have. (do au_shop)
+    |   you: Goodbye.
+  smithy.are: "Smithy", tileset tkeep, 6 x 6 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 5 0, turned 1
+    tiles, north on top: number/turns^height
+      | 6/1 14/0 6/0 0/3 0/2 0/0
+      | 14/1 33/3 14/3 0/3 0/0 0/1
+      | 7/2 14/2 6/3 0/0 0/3 0/2
+      | 3/0 0/3 0/1 0/0 0/3 0/2
+      | 8/1 14/0 14/0 6/0 0/3 0/0
+      | 6/2 14/2 14/2 7/3 3/1 39/1
+    lights: a is 4 14 3 3
+  smithy.git
+    creature blacksmith: at 15.0 51.8, 0°, ScriptHeartbeat au_life
+      VarTable: AU_DO work, AU_LAID "x_arrow x_axe x_cure1:5 x_cure2:5 x_dagger x_dagger1:1 x_mail x_plate x_shield x_shield1:1 x_sword x_sword1:1 x_sword2:1", AU_SELLS "level 8 | weapons | armor | ten healing potions", AU_SOUND as_cv_smithhamr, AU_SOUNDS 3, AU_STORE SHOP_BLACKSMITH
+    creature merchant: at 14.9 45.9, 265°, ScriptDialogue au_react, ScriptHeartbeat au_life
+      VarTable: AU_CLOSED "We are closed. Come back at eight.", AU_DO stand, AU_EVERY 30, AU_LAID x_ale, AU_OPEN 8-18, AU_SAYS 4, AU_SAY_1 "Fresh wares, fair prices!", AU_SAY_2 "*counts coins*", AU_SAY_3 "For you? A special price.", AU_SAY_4 "Look, touch, buy! In that order, please.", AU_SELLS "level 8 | bread | ale | no scrolls", AU_SHOP SHOP_MERCHANT
+    door nw_door_normal: at 59.0 5.0, 90°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable dd_pl_paint1: at 4.3 17.2, 90°
+    placeable plc_anvil: at 15.0 52.7, 0°
+    placeable plc_bench: at 18.8 14.6, 0°
+    placeable plc_bench: at 22.5 14.6, 0°
+    placeable plc_box1: at 24.5 43.2, 270°
+    placeable plc_forge: at 15.0 54.5, 0°
+    placeable plc_sacks: at 23.8 43.3, 268°
+    placeable plc_sawhorse: at 21.0 43.0, 30°
+    placeable plc_statue1: at 11.8 14.4, 0°
+    placeable plc_statue1: at 20.5 14.4, 0°
+    placeable plc_table: at 24.3 45.0, 270°
+    placeable plc_watertrough: at 16.7 53.6, 0°
+    placeable plc_weaponrack: at 4.4 33.5, 90°
+    placeable plc_weaponrack: at 15.5 35.5, 180°
+    placeable plc_woodpile: at 17.8 54.5, 0°
+    placeable tm_pl_rugrectred: at 9.4 10.0, 90°
+    placeable tm_pl_rugrectred: at 15.0 10.0, 90°
+    placeable tm_pl_rugrectred: at 20.6 10.0, 90°
+    placeable tm_pl_rugrectred: at 26.2 10.0, 90°
+    placeable tm_pl_rugrectred: at 31.8 10.0, 90°
+    placeable tm_pl_vasefrngrn: at 34.6 14.7, 0°, 0.55 times as large
+    placeable x0_painting: at 5.3 9.5, 90°
+    placeable x0_painting2: at 18.2 5.3, 180°
+    placeable x0_painting2: at 34.3 4.5, 90°
+    placeable x3_plc_barrel2: at 5.4 44.5, 90°
+    placeable x3_plc_flgrav06: at 4.5 14.4, 180°
+    placeable x3_plc_flgrav06: at 19.2 14.6, 0°
+    placeable x3_plc_flgrav06: at 20.0 5.4, 180°
+    placeable x3_plc_flgrav06: at 37.5 5.6, 0°
+    placeable x3_plc_srack001: at 5.4 46.2, 90°
+    placeable x3_plc_statuec: at 16.2 14.4, 0°
+    placeable x3_plc_statuec: at 24.8 14.4, 0°
+    placeable x3_plc_torch003: at 4.5 35.6, 0°
+    placeable x3_plc_torch003: at 5.4 11.2, 90°
+    placeable x3_plc_torch003: at 5.6 16.8, 270°
+    placeable x3_plc_torch003: at 14.5 54.6, 0°
+    placeable x3_plc_torch003: at 15.8 35.4, 180°
+    placeable x3_plc_torch003: at 21.2 5.4, 180°
+    placeable x3_plc_torch003: at 22.2 14.6, 0°
+    placeable x3_plc_torch003: at 24.6 45.0, 270°
+    placeable x3_plc_torch003: at 34.6 10.8, 270°
+    placeable x3_plc_torch003: at 37.2 4.4, 180°
+    store shop_blacksmith: at 15.0 51.8, 0°
+      StoreList 0
+        ItemList 0: BaseItem 2, Cost 1500, Identified 1, Infinite 1, LocalizedName "Full Plate", ModelPart1 1, StackSize 1, Tag "Full Plate", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 1
+          fields: BaseItem 2, Cost 150, Identified 1, Infinite 1, LocalizedName "Chainmail", ModelPart1 1, Repos_PosX 2, StackSize 1, Tag Chainmail, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 2
+          fields: BaseItem 3, Cost 50, Identified 1, Infinite 1, LocalizedName "Large Shield", ModelPart1 1, Repos_PosX 4, StackSize 1, Tag "Large Shield", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 3: BaseItem 3, Cost 98, Identified 1, LocalizedName "Large Shield +1", ModelPart1 1, Repos_PosX 6, StackSize 1, Tag "Large Shield +1", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+      StoreList 4
+        ItemList 0: BaseItem 20, Identified 1, Infinite 1, LocalizedName "Arrow", ModelPart1 1, StackSize 1, Tag Arrow, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 1: Cost 10, Identified 1, Infinite 1, LocalizedName "Battleaxe", ModelPart1 1, Repos_PosX 1, StackSize 1, Tag Battleaxe, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 2
+          fields: BaseItem 5, Cost 2, Identified 1, Infinite 1, LocalizedName "Dagger", ModelPart1 1, Repos_PosX 2, StackSize 1, Tag Dagger, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 3: BaseItem 5, Cost 95, Identified 1, LocalizedName "Dagger +1", ModelPart1 1, Repos_PosX 3, StackSize 1, Tag "Dagger +1", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 4
+          fields: BaseItem 1, Cost 15, Identified 1, Infinite 1, LocalizedName "Longsword", ModelPart1 1, Repos_PosX 4, StackSize 1, Tag Longsword, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+        ItemList 5: BaseItem 1, Cost 90, Identified 1, LocalizedName "Longsword +1", ModelPart1 1, Repos_PosX 5, StackSize 1, Tag "Longsword +1", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 6: BaseItem 1, Cost 450, Identified 1, LocalizedName "Longsword +2", ModelPart1 1, Repos_PosX 6, StackSize 1, Tag "Longsword +2", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+      StoreList 2
+        ItemList 0: BaseItem 9, Cost 10, Identified 1, LocalizedName "Potion of Cure Light Wounds", ModelPart1 1, StackSize 1, Tag "Potion of Cure Light Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 1: BaseItem 9, Cost 10, Identified 1, LocalizedName "Potion of Cure Light Wounds", ModelPart1 1, Repos_PosX 1, StackSize 1, Tag "Potion of Cure Light Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 2: BaseItem 9, Cost 10, Identified 1, LocalizedName "Potion of Cure Light Wounds", ModelPart1 1, Repos_PosX 2, StackSize 1, Tag "Potion of Cure Light Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 3: BaseItem 9, Cost 10, Identified 1, LocalizedName "Potion of Cure Light Wounds", ModelPart1 1, Repos_PosX 3, StackSize 1, Tag "Potion of Cure Light Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 4: BaseItem 9, Cost 10, Identified 1, LocalizedName "Potion of Cure Light Wounds", ModelPart1 1, Repos_PosX 4, StackSize 1, Tag "Potion of Cure Light Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 5: BaseItem 9, Cost 60, Identified 1, LocalizedName "Potion of Cure Moderate Wounds", ModelPart1 1, Repos_PosX 5, StackSize 1, Tag "Potion of Cure Moderate Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 6: BaseItem 9, Cost 60, Identified 1, LocalizedName "Potion of Cure Moderate Wounds", ModelPart1 1, Repos_PosX 6, StackSize 1, Tag "Potion of Cure Moderate Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 7: BaseItem 9, Cost 60, Identified 1, LocalizedName "Potion of Cure Moderate Wounds", ModelPart1 1, Repos_PosX 7, StackSize 1, Tag "Potion of Cure Moderate Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 8: BaseItem 9, Cost 60, Identified 1, LocalizedName "Potion of Cure Moderate Wounds", ModelPart1 1, Repos_PosX 8, StackSize 1, Tag "Potion of Cure Moderate Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+        ItemList 9: BaseItem 9, Cost 60, Identified 1, LocalizedName "Potion of Cure Moderate Wounds", ModelPart1 1, Repos_PosX 9, StackSize 1, Tag "Potion of Cure Moderate Wounds", XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+          PropertiesList: 6
+      StoreList 3
+      StoreList 1
+    store shop_merchant: at 14.9 45.9, 0°
+      StoreList 0
+      StoreList 4
+      StoreList 2
+        ItemList 1: BaseItem 9, Cost 4, Identified 1, Infinite 1, LocalizedName "Ale", ModelPart1 1, StackSize 1, Tag Ale, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
+      StoreList 3
+      StoreList 1
+page
+  Smithy: 2 creatures, 1 door, 42 placeables
+    Blacksmith: getmid at 15.0 51.8, looks to 0°
+    Merchant: pause1 at 14.9 45.9, looks to 265°
+    told of Blacksmith: Sells: weapons, armor, ten healing potions, for level 8
+    told of Merchant: Shop open: from 8:00 to 18:00; Sells: bread, ale, for level 8

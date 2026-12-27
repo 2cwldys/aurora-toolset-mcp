@@ -112,13 +112,13 @@ class Choices(base.WithToolset):
                      mock.patch.object(aurora_mcp.page, "show", self.show), mock.patch.object(type(aurora_mcp.page), "is_open", True), mock.patch.object(held, "WAITS", 0.3), mock.patch.dict(os.environ)):
             self.enterContext(what)
         os.environ.pop("AURORA_PREVIEW", None)  # the whole check sets it, so that no browser opens
-        self.presses = None
+        self.presses, self.writes = None, ""
         self.rows = [(Image.new("RGB", (64, 64), color), words) for color, words in (("red", "Round"), ("blue", "Square"))]
 
     def show(self, scene, how="browser", picture=True):
         self.shown.append((scene, how, picture))
         if self.presses:
-            threading.Timer(0.05, aurora_mcp.pressed_there, (next(reversed(aurora_mcp.choices)), self.presses, "")).start()
+            threading.Timer(0.05, aurora_mcp.pressed_there, (next(reversed(aurora_mcp.choices)), self.presses, self.writes)).start()
         return None, ""
 
     def choose(self, **more):
@@ -141,6 +141,42 @@ class Choices(base.WithToolset):
         aurora_mcp.pressed_there(ask, "more", "")
         self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user takes number 2 of 'A lamp': make_lamp(take=2)", "On the preview page the user wants others of 'A lamp': make the same call once more."])
         self.assertEqual(aurora_mcp.clicks, {})
+
+    def test_the_one_they_pick_can_be_changed_by_their_words(self):
+        """What they write goes along with the button, whether the tool still waits or not"""
+        with mock.patch.object(held, "WAITS", 60):
+            for self.presses, self.writes, comes in (("2", " a bigger head ", "2: a bigger head"), ("more", "a curved blade", "more: a curved blade"), ("2", "", "2")):
+                self.assertEqual(self.choose(more="Others", changes="different"), (comes, ""))
+        parts = json.loads((aurora_mcp.DATA / "stage" / "scenes" / f"{self.shown[-1][0]}.json").read_text("utf-8"))["read"]
+        self.assertEqual([part.get("change") for part in parts], ["Change this one", "Change this one", None])
+        self.presses = None
+        self.assertEqual(self.choose(changes="different"), ("", ""))
+        ask = next(reversed(aurora_mcp.choices))
+        self.assertEqual(aurora_mcp.to_choose(), {"title": "A lamp", "then": "make_lamp(take={})", "of": 2, "changes": "different"})
+        for answer, words in (("2", 'the "eye" in red'), ("more", "rounder ones"), ("1", "")):
+            aurora_mcp.pressed_there(ask, answer, words)
+        self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user wants number 2 of 'A lamp' changed: make_lamp(take=2, different=\"the \\\"eye\\\" in red\")",
+                                                  "On the preview page the user wants others of 'A lamp': make the same call once more, with different=\"rounder ones\".", "On the preview page the user takes number 1 of 'A lamp': make_lamp(take=1)"])
+
+    def test_their_program_knows_what_they_may_choose_from(self):
+        """So the local agent's program takes "the second picture" by itself: its model looked for a painting, and built a room to hang it up in"""
+        lamps = {"title": "A lamp", "then": "make_lamp(take={})", "of": 2}
+        self.assertEqual(aurora_mcp.to_choose(), {})
+        self.choose()
+        self.assertEqual(aurora_mcp.to_choose(), lamps)
+        self.presses = "2"
+        with mock.patch.object(held, "WAITS", 60):
+            self.choose()
+        self.assertEqual(aurora_mcp.to_choose(), {})  # they pressed a button
+        self.presses = ""
+        settings.put("preview", "off")
+        self.choose()
+        self.assertEqual(aurora_mcp.to_choose(), lamps)  # nothing opens, and the pictures are in the chat
+        for name, stays in (("guide", True), ("look_up", True), ("make_lamp", False), ("furnish", False)):  # it went on without: "the second one" is a door then
+            with self.subTest(name):
+                self.choose()
+                aurora_mcp.went_on(name)
+                self.assertEqual(aurora_mcp.to_choose(), lamps if stays else {})
 
     def test_nobody_waits_where_nobody_can_see_it(self):
         settings.put("preview", "off")

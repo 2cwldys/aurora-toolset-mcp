@@ -104,6 +104,9 @@ class Camera:
     def kill(self):
         self.dead = 1
 
+    def wait(self, seconds):
+        return self.dead
+
 
 class Away(pages.Follows):
     """Mobile mode from the first save to the page"""
@@ -120,7 +123,6 @@ class Away(pages.Follows):
         self.enterContext(mock.patch.object(browser, "hidden", lambda url, folder, gently: Camera(self, url, folder, gently)))
         self.enterContext(mock.patch.object(browser, "in_the_way", lambda: ""))
         self.enterContext(mock.patch.object(browser, "server", lambda folder: [sys.executable, str(pages.HERE.parent / "aurora_mcp" / "pageserver.py"), str(folder)]))
-        self.enterContext(mock.patch.object(phone, "tied", lambda process: None))
         self.page = browser.Browser(self.folder, opens=lambda url: self.fail("it opened a window"))
         self.follower = following.Follower(self.page)
         self.phone = phone.Phone(self.page, self.follower)

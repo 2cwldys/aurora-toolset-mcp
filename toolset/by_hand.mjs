@@ -43,13 +43,13 @@ drive(async ({ call, run, shot }) => {
   };
   await write('Name', 'The iron chest');
   await press('Enter', { windowsVirtualKeyCode: 13 });
-  await calm();
   await until("$('undo').title.includes('iron')");
+  await calm();
   out.named = { chosen: await chosen(), steps: await steps(), held: await run("return document.activeElement?.dataset.label ?? ''") };
   await write('Name', 'The oak chest'); // and while that is written, they are at the next field already
   await write('Tag', 'OAK');
-  await calm();
   await until("$('undo').title.includes('oak')");
+  await calm();
   out.typing = { chosen: await chosen(), held: await run("return `${document.activeElement?.dataset.label}: ${document.activeElement?.value}`") };
   await press('Enter', { windowsVirtualKeyCode: 13 });
   await until("$('undo').title.includes('OAK')");

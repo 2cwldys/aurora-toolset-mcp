@@ -35,6 +35,21 @@ class Ratings(unittest.TestCase):
             self.assertEqual(self.rate.hit_points(somebody(classes, **more)), hit, (classes, more))
         self.assertEqual(self.rate.hit_points(somebody(), [(0, 2)]), (15, 13))  # with other levels than they have
 
+    def test_what_levels_bring(self):
+        """On a preview an ogre of level 10 had the hit points and the challenge of level 4, for only the toolset counted them"""
+        beast = gff.Struct(4, **somebody([(1, 4)], HitPoints=26, CurrentHitPoints=26, MaxHitPoints=26, ChallengeRating=2.0, Con=14))
+        self.assertIs(ratings.risen(beast, [(1, 10)], self.rate), beast)
+        self.assertEqual([(int(one["Class"]), int(one["ClassLevel"])) for one in beast["ClassList"]], [(1, 10)])
+        self.assertEqual([beast[name] for name in ratings.COUNTED], [65, 65, 75, 6])
+        ratings.risen(beast, [(1, 10)], self.rate, (ratings.TOUGH,))  # a feat that they will get counts, and the toolset gives it
+        self.assertEqual((beast["MaxHitPoints"], beast["FeatList"]), (85, []))
+
+    def test_a_level_without_its_hit_points_is_seen(self):
+        """An ogre whose level was only typed into the box passed as one of level 10"""
+        self.assertIn("18 hit points without Constitution are those of level 3, and level 10 brings about 65", self.rate.too_few(somebody([(1, 10)], HitPoints=18)))
+        for classes, points in (([(1, 10)], 60), ([(1, 10)], 50), ([(1, 2)], 2), ([], 1), ([(99, 5)], 24)):
+            self.assertEqual(self.rate.too_few(somebody(classes, HitPoints=points)), "", (classes, points))
+
     def test_how_hard_somebody_is(self):
         """By BioWare's own sum, worked out by hand: (0.15 + 0.2 x 65 / 65 + 0.1 x 60 / 60 + 0.15) x 10 = 6. Of a feat with half a point nothing counts, and what somebody can do like a spell counts twice"""
         ten = somebody([(1, 10)], HitPoints=65)

@@ -2,10 +2,11 @@
 import re
 
 import palette
+import ratings
 import wardrobe
 import whereto
 import whole
-from module_check import load_gff
+from module_check import keeps_in, load_gff, scripts_of
 
 SLOTS = {1: "head", 2: "chest", 4: "boots", 8: "arms", 16: "right hand", 32: "left hand", 64: "cloak",
          128: "left ring", 256: "right ring", 512: "neck", 1024: "belt", 2048: "arrows", 4096: "bullets", 8192: "bolts",
@@ -98,7 +99,7 @@ def looted(files, area):
             problems.append((n, tag, "can't be opened: it is static or not usable"))
         if locked and need_key and not key:
             problems.append((n, tag, "needs a key but names no key tag"))
-        if not items and not scripts:
+        if not items and not any(not keeps_in(one, event) for event in scripts for one in scripts_of(obj, event)):  # who only watches it fills nothing
             problems.append((n, tag, "is empty, and no script fills it"))
         opening = scripts.get("OnOpen", "").lower()
         if opening.startswith("x0_o2_") and scripts.get("OnDeath", "").lower() != opening:
@@ -182,11 +183,13 @@ def monsters(files, area):
     return {"creatures": [creature(c) for c in git.get("Creature List", [])], "encounters": encounters}
 
 
-def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None):
+def verify_creature(files, area, match, level=None, low=None, high=None, equipped=None, haks=()):
     hits = [c for c in monsters(files, area)["creatures"] if match.lower() in (c["tag"].lower(), c["resref"].lower())]
     if not hits:
         return False, f"No creature with tag or resref {match!r} in {area}."
-    problems = []
+    problems, rate = [], ratings.of(haks)
+    if level is not None:  # who asks for a level wants what comes with it
+        problems += [line for one in git_of(files, area).get("Creature List", []) if match.lower() in (str(one.get("Tag", "")).lower(), str(one.get("TemplateResRef", "")).lower()) and (line := rate.too_few(one))]
     for c in hits:
         if level is not None and c["level"] != level:
             problems.append(f"level is {c['level']}, not {level}")
