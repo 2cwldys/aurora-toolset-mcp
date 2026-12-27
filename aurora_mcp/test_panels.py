@@ -27,6 +27,7 @@ import paper  # noqa: E402
 import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
+import ways  # noqa: E402
 import whatswrong  # noqa: E402
 import whole  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
@@ -408,6 +409,18 @@ class Chosen(unittest.TestCase):
         self.assertEqual(self.now("Properties", "blueprint:blade.uti")["now"], [["Haste", "Haste"]])
         with self.assertRaisesRegex(ValueError, "has no power Flying"):
             self.rows(f"powers of {its['base']} > Flying")
+
+
+class Walked(Window):
+    def test_where_one_can_walk_is_told_with_what_no_way_leads_to(self):
+        """The made-up hall has a floor that is reached from its door, and all of it lies inside of the area"""
+        its = reads(aurora_mcp.its_choices, "ways of hall")
+        self.assertGreater(len(its["there"]), 300)
+        for name in ("there", "cut"):
+            self.assertEqual(len(its[name]) % 3, 0)
+            self.assertTrue(all(0 < one < 60 for n, one in enumerate(its[name]) if n % 3 < 2), name)
+        few = ways.Ways(aurora_mcp.jobs().ground("hall"), [(25.0, 25.0)]).map(most=100)
+        self.assertLessEqual((len(few["there"]) + len(few["cut"])) // 3, 144)
 
 
 class Everywhere(Window):

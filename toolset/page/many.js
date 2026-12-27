@@ -124,6 +124,30 @@ export class Many {
     return (await read('settings', key)).tabs.flatMap(({ fields }) => fields).find(({ name, label }) => (name ?? label) === 'Facing')?.now ?? 0;
   }
 
+  /** In a row, evenly apart, all looking one way or as in a mirror. What was chosen last stays where it is, and the longer side says which way the row runs */
+  async arrange(how) {
+    const parts = this.parts();
+    if (parts.length < 2) return;
+    const [x, z] = ['x', 'z'].map((side) => { const all = parts.map(({ was }) => was[side]); return { low: Math.min(...all), high: Math.max(...all) }; });
+    const [along, across] = x.high - x.low >= z.high - z.low ? ['x', 'z'] : ['z', 'x'], long = { x, z }[along];
+    const first = parts.find(({ key }) => key === this.middle.picked) ?? parts[0];
+    const turns = how === 'face' || how === 'mirror' ? await Promise.all(parts.map(({ key }) => (FLAT.includes(kindOf(key)) ? null : this.facing(key)))) : parts.map(() => null);
+    const wanted = turns[parts.indexOf(first)] ?? turns.find((one) => one !== null);
+    const sorted = [...parts].sort((one, other) => one.was[along] - other.was[along]);
+    const steps = parts.map((one, n) => {
+      const at = one.was.clone();
+      if (how === 'line') at[across] = first.was[across];
+      if (how === 'even') at[along] = long.low + ((long.high - long.low) * sorted.indexOf(one)) / (parts.length - 1);
+      if (how === 'mirror') at[along] = long.low + long.high - at[along];
+      at.y = this.hands.floor(at, one.was.y) + one.was.y - this.hands.floor(one.was, one.was.y);
+      this.place(one, at);
+      const facing = turns[n] === null ? {} : { Facing: full(how === 'face' ? wanted : (along === 'x' ? 0 : 180) - turns[n]) };
+      return [this.middle.said(one.key), how === 'face' ? facing : { X: round(at.x), Y: round(-at.z), ...facing }];
+    }).filter(([, values]) => Object.keys(values).length);
+    const words = { line: 'in one row', even: 'evenly apart', face: 'looking one way', mirror: 'as in a mirror' }[how];
+    if (!steps.length || !await this.write(steps, `${counted(parts.map(({ key }) => key))} ${words}`)) this.back(parts);
+  }
+
   /** The highest number first: the others keep theirs */
   away() {
     const keys = [...this.middle.many].sort((one, other) => other.split('/')[2] - one.split('/')[2]);
@@ -154,8 +178,21 @@ export class Many {
   }
 }
 
+const WAYS = [['line', 'In one row', 'All stand in one line with the one that was chosen last'], ['even', 'Evenly apart', 'The first and the last stay, and the others stand between them with the same gaps'],
+  ['face', 'Face one way', 'All look where the one looks that was chosen last'], ['mirror', 'Mirror', 'Left becomes right, as in a mirror']];
+
+function arranging(arrange) {
+  const box = element('div', undefined, { className: 'arrange' });
+  for (const [how, words, title] of WAYS) {
+    const button = element('button', words, { type: 'button', title });
+    button.addEventListener('click', () => arrange(how));
+    box.append(button);
+  }
+  return box;
+}
+
 /** The right side for several: who they are, each with a button that leaves it out. rows: [{key, title, tag, where}] */
-export function about(rows, leave, go) {
+export function about(rows, leave, go, arrange) {
   const head = element('header'), list = element('div', undefined, { className: 'many' });
   head.append(element('h2', `${rows.length} chosen`), element('p', [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')));
   for (const one of rows) {
@@ -167,5 +204,5 @@ export function about(rows, leave, go) {
     row.append(name, out);
     list.append(row);
   }
-  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), list];
+  return [head, element('p', 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.', { className: 'word' }), arranging(arrange), list];
 }

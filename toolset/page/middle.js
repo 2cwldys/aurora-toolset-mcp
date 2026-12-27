@@ -69,6 +69,7 @@ export class Middle {
     $('said').textContent = (this.about.facts ?? []).slice(0, 2).map(([name, words]) => `${name}: ${words}`).join(' \u00b7 ');
     this.draw();
     this.choose(this.picked, Boolean(flew));
+    this.drawn?.();
     document.documentElement.dataset.shown = key;
   }
 

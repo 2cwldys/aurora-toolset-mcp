@@ -130,6 +130,29 @@ You placed a fire, five tents and seven people, and the camp should stand on the
 
 However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
 
+## Set tables in a row
+
+Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and four buttons at the right put them in order.
+
+<div align="center">
+<img src="../../docs/images/toolset_rows.webp" alt="Three things in a hall stand in one row. At the right stands 3 chosen, 1 creature and 2 placeables, with the buttons In one row, Evenly apart, Face one way and Mirror, and below them the names of all three." width="85%">
+</div>
+
+- **In one row:** all of them stand in one line with the one you chose last. That one stays where it is.
+- **Evenly apart:** the first and the last stay, and the gaps between the others become the same.
+- **Face one way:** all look where the last one looks, such as the guards at a gate.
+- **Mirror:** left becomes right, for the other side of a throne room. Copy them first with **Ctrl+D**.
+
+Each is one step with one **Undo**. Whatever stands on a slope stays on the ground.
+
+## Where can people walk?
+
+<div align="center">
+<img src="../../docs/images/toolset_walk.webp" alt="A hall seen from above. Its floor is green up to the walls, and so is the corridor to where players begin. A small room at the left is red." width="60%">
+</div>
+
+Tick **Where one can walk** under **Show**. The ground turns green where people get to from where they come in. **Red** is ground on which somebody could stand, but no way leads there: a door is missing, or a room was forgotten, as here at the left. Furniture isn't counted, so look yourself whether a table blocks a door.
+
 ## Hide what is in the way
 
 Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.
@@ -143,6 +166,7 @@ Forty barrels stand in front of the trigger you are looking for. **Show**, at th
 - **Turn in steps of** 90°, and `,` and `.` make a quarter turn each time.
 - **Where players begin** takes you to the spot where somebody enters your world first.
 - **Full screen** gives the area all of your monitor. Esc ends it.
+- The lists at both sides can be **wider or narrower**: drag the line between them and the area. A double click on it makes it as it was.
 
 What you have chosen stays in sight, even if its kind is hidden, so you always see what you move.
 

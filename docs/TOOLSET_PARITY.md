@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 65 %.** 158 of 266 things, 35 partly, 73 not yet. Of what the Aurora toolset has it is 72 %, and of what Moonglow has 67 %.
+**By hand: 66 %.** 160 of 266 things, 36 partly, 70 not yet. Of what the Aurora toolset has it is 73 %, and of what Moonglow has 68 %.
 
 **By an agent: 88 %.** 191 of 233 things, 30 partly, 12 not yet.
 
@@ -24,8 +24,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 83 % | 87 % |
-| Looking at an area | 18 | 58 % | 85 % |
-| What stands in an area | 35 | 71 % | 91 % |
+| Looking at an area | 18 | 63 % | 85 % |
+| What stands in an area | 35 | 72 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -34,7 +34,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Journal, factions and plots | 9 | 66 % | 83 % |
 | Haks, tables and other content | 12 | 8 % | 83 % |
 | Check, build and play | 13 | 38 % | 68 % |
-| The window itself | 8 | 43 % | 100 % |
+| The window itself | 8 | 56 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -75,7 +75,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
-| See where one can walk | Environment > Render AABB Nodes | Walkmesh | not yet | yes | `area_map`, `review_area` |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | not yet | partly | `make_sound` lets the user hear it on the preview page |
 | A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
 | Measure a way | - | Ruler | not yet | yes | `area_map` |
@@ -83,6 +82,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |
 | Go to where players begin | - | View > Go to Start Location | yes | - | `layers.js: draw` |
 | Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | yes | - | `layers.js: hide` |
 | Full screen | View > Full Screen, F11 | View > Full Screen | yes | - | `layers.js: full` |
@@ -99,10 +99,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|---|---|
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
-| Line up, space out, mirror, lock | - | right click | not yet | not yet | |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
 | Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
+| Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | partly | partly | not a trigger and not an encounter: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
@@ -362,10 +362,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
-| Make panels wider | drag | drag | not yet | - | |
 | A list of all commands | - | Command Palette | not yet | - | |
 | Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Make panels wider | drag | drag | yes | - | `sides.js: sides` |
 | Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |
 | Larger letters | - | Interface Size | yes | - | Ctrl and + of the browser |

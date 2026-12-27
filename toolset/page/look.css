@@ -71,7 +71,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #desk:not([hidden]) ~ #shown { left: 296px; top: 104px; width: calc(100% - 296px); height: calc(100% - 104px); }
 
 /* ---- the desk: tree, picture, settings ---- */
-#desk { display: grid; grid-template-columns: 296px minmax(0, 1fr) 348px; grid-template-rows: 58px minmax(0, 1fr); min-height: 0; }
+#desk { display: grid; position: relative; grid-template-columns: var(--left, 296px) minmax(0, 1fr) var(--right, 348px); grid-template-rows: 58px minmax(0, 1fr); min-height: 0; }
 #left { display: flex; flex-direction: column; min-height: 0; background: var(--ground); border-right: 1px solid var(--line); }
 #sides { padding: 10px 10px 0; border: 0; }
 #search { width: auto; margin: 8px 10px; }
@@ -408,7 +408,7 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 .field.mixed :is(select, .choose) { color: var(--faint); font-style: italic; }
 .field.mixed ::placeholder { font-style: italic; }
 #layered.some { color: var(--light); }
-#layers { position: absolute; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 10px 12px 12px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); }
+#layers { position: absolute; z-index: 4; max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: thin; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 10px 12px 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); }
 #layers[hidden] { display: none; }
 #layers h3 { margin: 10px 0 5px; font: 500 12.5px/1.2 inherit; color: var(--soft); }
 #layers h3:first-child { margin-top: 0; }
@@ -426,3 +426,12 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #tree .found { flex-wrap: wrap; row-gap: 0; padding-block: 4px; }
 #tree .found > span { flex: 1; min-width: 0; }
 #tree .found > i { flex-basis: 100%; margin: 0; padding-left: 23px; overflow: hidden; text-overflow: ellipsis; }
+.wide { position: absolute; z-index: 3; top: 58px; bottom: 0; width: 9px; cursor: col-resize; touch-action: none; }
+#wide-left { left: calc(var(--left, 296px) - 5px); }
+#wide-right { right: calc(var(--right, 348px) - 5px); }
+.wide:is(:hover, :focus-visible) { outline: none; background: linear-gradient(90deg, transparent 3px, var(--gold) 3px 6px, transparent 6px); }
+.arrange { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 16px 10px; }
+.arrange button { border-color: var(--line); }
+#layers label.walk { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 13.5px; cursor: pointer; }
+#layers .key { white-space: normal; margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--faint); }
+#tools { z-index: 2; }

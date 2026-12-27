@@ -563,6 +563,27 @@ class ByHand(unittest.TestCase):
         self.assertEqual([said.replace("Welcome", "Hello") for said, _ in saw["now"]], [said for said, _ in saw["found"]])
         self.assertEqual(saw["back"], saw["found"])
 
+    def test_several_things_stand_in_a_row_and_look_one_way(self):
+        saw, _ = self.seen("with_rows.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        along = lambda spots, side: [spot[side] for spot in spots]
+        last = saw["begins"][2]
+        self.assertGreater(len(set(along(saw["begins"], 1))), 1)
+        with self.subTest("in one row with the one that was chosen last"):
+            self.assertEqual(along(saw["line"], 1), [last[1]] * 3)
+            self.assertEqual(along(saw["line"], 0), along(saw["begins"], 0))
+        with self.subTest("the first and the last stay, with the same gaps between"):
+            row = sorted(along(saw["even"], 0))
+            self.assertEqual((row[0], row[-1]), (min(along(saw["line"], 0)), max(along(saw["line"], 0))))
+            self.assertAlmostEqual(row[1] - row[0], row[2] - row[1], delta=0.02)
+        with self.subTest("all look where the last one looks"):
+            self.assertEqual(along(saw["face"], 2), [last[2]] * 3)
+        with self.subTest("left becomes right"):
+            self.assertEqual([round(row[0] + row[-1] - x, 1) for x in along(saw["face"], 0)], [round(x, 1) for x in along(saw["mirror"], 0)])
+            self.assertEqual(along(saw["mirror"], 2), [-last[2] % 360] * 3)
+        self.assertEqual(saw["undo"], "Undo: 1 creature and 2 placeables as in a mirror (Ctrl+Z)")
+        self.assertEqual(saw["wide"], [[296, 348], [396, 348], [396, 368], [296, 368]])
+
     def test_several_things_get_the_same_setting(self):
         """What all of them have stands below their names, and a change of it is one step"""
         saw, _ = self.seen("with_shared.mjs")

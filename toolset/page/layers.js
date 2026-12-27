@@ -1,5 +1,6 @@
 // What the picture shows of an area, and how the mouse works in it: kinds that are hidden for a while, a grid, the angle of a turn, full screen. Nothing of it is written into the module
-import { $, KINDS, element, notice, sign } from './small.js';
+import * as THREE from 'three';
+import { $, KINDS, element, notice, read, sign } from './small.js';
 
 const ORDER = ['creature', 'placeable', 'door', 'item', 'store', 'waypoint', 'sound', 'trigger', 'encounter', 'start'];
 const GRIDS = [[0, 'Free'], [0.5, '0.5 m'], [1, '1 m'], [2.5, '2.5 m'], [5, '5 m']];
@@ -8,7 +9,10 @@ const ANGLES = [5, 15, 45, 90];
 export class Layers {
   /** start(): goes to where players begin */
   constructor(middle, hands, start) {
-    Object.assign(this, { middle, hands, start });
+    Object.assign(this, { middle, hands, start, walks: false });
+    this.ground = new THREE.Group();
+    middle.world.scene.add(this.ground);
+    middle.drawn = () => this.walk();
     this.box = element('div', undefined, { id: 'layers', hidden: true });
     this.box.setAttribute('role', 'group');
     this.box.setAttribute('aria-label', 'What the picture shows');
@@ -40,7 +44,11 @@ export class Layers {
     if (!kinds.length) list.append(element('p', 'Nothing stands here yet.'));
     const both = element('div', undefined, { className: 'both' });
     for (const [words, those] of [['Show all', []], ['Hide all', kinds]]) both.append(this.button(words, () => { this.hide(those); this.draw(); }));
-    this.box.replaceChildren(element('h3', 'Show'), list, both,
+    const walk = element('label', undefined, { className: 'walk' }), box = element('input', undefined, { type: 'checkbox', checked: this.walks });
+    box.dataset.kind = 'walk';
+    box.addEventListener('change', () => { this.walks = box.checked; this.walk(); this.draw(); });
+    walk.append(box, element('span', 'Where one can walk'));
+    this.box.replaceChildren(element('h3', 'Show'), list, both, walk, ...(this.walks ? [element('p', 'Green: people get there from where they come in. Red: they could stand there, but no way leads to it. Furniture isn\'t counted.', { className: 'key' })] : []),
       ...this.choice('Move in steps of', GRIDS, hands.grid, (value) => { hands.grid = value; }), ...this.choice('Turn in steps of', ANGLES.map((one) => [one, `${one}\u00b0`]), hands.step, (value) => { hands.step = value; }),
       this.button('Where players begin', () => { this.open(false); this.start(); }), this.button('Full screen', () => { this.open(false); this.full(); }));
   }
@@ -70,6 +78,29 @@ export class Layers {
     this.middle.laid();
     $('layered').textContent = kinds.length ? `Show (${kinds.length} hidden)` : 'Show';
     $('layered').classList.toggle('some', kinds.length > 0);
+  }
+
+  /** Green and red spots on the ground, as long as somebody wants them. After each change in the area they are asked for anew */
+  async walk() {
+    const { area } = this.middle, mine = this.asked = {};
+    for (const one of this.ground.children) { one.geometry.dispose(); one.material.dispose(); }
+    this.ground.clear();
+    if (!this.walks || !area) return;
+    const { step, there, cut } = await read('choices', `ways of ${area}`).catch(() => ({}));
+    if (!there || mine !== this.asked || area !== this.middle.area) return;
+    for (const [spots, color] of [[there, '#6fd08c'], [cut, '#f0705a']]) {
+      const many = spots.length / 3, half = step / 2, at = new Float32Array(many * 12), corners = new Uint32Array(many * 6);
+      for (let n = 0; n < many; n += 1) { // a flat square for each, so that they lie side by side like tiles
+        const [x, y, z] = [spots[n * 3], spots[n * 3 + 2] + 0.06, -spots[n * 3 + 1]];
+        at.set([x - half, y, z - half, x + half, y, z - half, x + half, y, z + half, x - half, y, z + half], n * 12);
+        corners.set([0, 2, 1, 0, 3, 2].map((one) => n * 4 + one), n * 6);
+      }
+      const floor = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)).setIndex(new THREE.BufferAttribute(corners, 1)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false }));
+      floor.frustumCulled = false;
+      floor.raycast = () => {}; // a click means what stands there
+      this.ground.add(floor);
+    }
+    this.ground.name = `${there.length / 3} ${cut.length / 3}`;
   }
 
   full() {
