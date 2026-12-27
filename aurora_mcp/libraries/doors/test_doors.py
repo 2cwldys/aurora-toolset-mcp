@@ -17,6 +17,7 @@ import doorbox  # noqa: E402
 import doorheard  # noqa: E402
 import doorways  # noqa: E402
 import doorwords  # noqa: E402
+import gamepictures  # noqa: E402
 import glb  # noqa: E402
 import hakbox  # noqa: E402
 import leaves  # noqa: E402
@@ -35,6 +36,17 @@ from module_check import load_gff, variables_of  # noqa: E402
 from PIL import Image  # noqa: E402
 
 LARGE = doorbox.Fit(3.0, 3.6, 2.2, 0.3, 0.1)  # an arch that doesn't stand in the middle
+
+
+def one_color(name):
+    """In place of a picture of the game, which GitHub hasn't got: its mean color, as our list of all pictures has it"""
+    return Image.new("RGB", (64, 64), tuple(map(round, gamepictures.swatches()[name].color))) if name in gamepictures.swatches() else paintbox.gamepictures.read_picture(name.read_bytes(), name.name)
+
+
+def setUpModule():
+    unittest.enterModuleContext(mock.patch.object(paintbox, "opened", one_color))
+    paintbox.made_of.cache_clear()
+    unittest.addModuleCleanup(paintbox.made_of.cache_clear)
 
 
 def by_mark(builder, name, *_, **__):
@@ -118,9 +130,10 @@ class Words(unittest.TestCase):
         self.assertTrue(read("the front door stands open").open)
 
     def test_the_wall_around_a_round_door_is_a_look_and_no_place(self):
-        for text, which, around in (("a round green door in a wall of white plaster, locked", (), "white plaster"), ("a rolling stone in a plaster wall", (), "plaster"), ("an oak door with a stone frame", (), "stone"),
-                                    ("the door in the north wall is a round door with a stone frame", (("in", "the north wall"),), "stone")):
-            self.assertEqual((read(text).which, read(text).plan.around), (which, around), text)
+        for text, which, around, wall in (("a round green door in a wall of white plaster, locked", (), "", "white plaster"), ("a rolling stone in a plaster wall", (), "", "plaster"), ("an oak door with a stone frame", (), "stone", ""),
+                                          ("the door in the north wall is a round door with a stone frame", (("in", "the north wall"),), "stone", ""), ("an iron door in a brick wall", (), "brick", ""),
+                                          ("a round door with an oak frame in a brick wall", (), "oak", "brick")):
+            self.assertEqual((read(text).which, *read(text).plan[-3::2]), (which, around, wall), text)
         self.assertEqual(read("the door in a corner is locked").which, (("in", "a corner"),))
 
     def test_what_is_behind_it(self):
@@ -180,6 +193,39 @@ class Leaves(unittest.TestCase):
         look = shapebox.Look(paintbox.stuff("oak"))
         for words, laid in (("stone", ("blocks",)), ("old red bricks", ("bricks",)), ("dark oak", ("planks",)), ("white plaster", ()), ("rough rock", ())):
             self.assertEqual(leaves.masonry(shapebox.Builder(look, look, 1), words).patterns, laid, words)
+
+    def test_a_sign_hangs_over_a_round_door_if_there_is_room(self):
+        plan = leaves.Plan("round", "turn", 1, "green wood", "brass", says="Greenhill Inn")
+        for size, over in ((doorbox.Fit(), True), (doorbox.Fit(2.0, 2.05, 2.05), False)):
+            with mock.patch.object(leaves, "sign", side_effect=lambda b, *a: names.append((b.name, a[3]))):
+                names = []
+                leaves.shaped.__wrapped__(plan, size, "zz_sign", 1)
+            (name, low), = names
+            self.assertEqual((name, low > min(size.wide, size.high) - 0.2), ("wall" if over else "leaf", over), size)
+
+    def test_the_wall_goes_on_around_a_door(self):
+        """A round door stood in a white sheet, on a house of dark stone"""
+        for name, color, words in (("tcn01_stone05", None, "game:tcn01_stone05 at 0.10 over 4.00"), ("tcn01_stone05", (20, 30, 40), "plaster #141e28"), ("tcn01_wood05", (20, 30, 40), "wood #141e28"), ("my_own_wall", (20, 30, 40), "plaster #141e28")):
+            page = Image.new("RGB", (8, 8), color or tuple(map(round, gamepictures.swatches()[name].color)))
+            work = mock.Mock(**{"drv.check.files.return_value": {"keep.are": b""}, "tileset.return_value": mock.Mock(models={7: "keep_7"})})
+            with (mock.patch.object(doorways.tilesense, "tiles_of", return_value=([(0, 0, 7, 1, 0.0)], 1, 1)), mock.patch.object(gamepictures, "opened", return_value=page),
+                  mock.patch.object(doorways, "beside", return_value=[("black", (0, 0), 1, 0)] * 9 + [("a_door01", (0, 0), 1, 0)] * 9 + [(name, (0.2, 0.1 + high / 4), high, 0.25) for high in (0.6, 0.9, 1.2, 1.5, 1.8)]) as beside):
+                self.assertEqual(doorways.wall_beside(work, "keep", doorways.Spot(5, 0, 0, 0, 0, None), 2), words)
+            self.assertEqual(beside.call_args[0][:6], ("keep_7", -5, 0, 0, 270, 2))  # the tile is turned, and its doorway with it
+        for more, words in ((6, "game:tdc01_wallstn"), (0, "plaster #5e4738")):  # the front of a temple: no second one around the door, but what else there is
+            with (mock.patch.object(doorways.tilesense, "tiles_of", return_value=([(0, 0, 7, 0, 0.0)], 1, 1)), mock.patch.object(gamepictures, "opened", return_value=Image.new("RGB", (8, 8), "#5e4738")),
+                  mock.patch.object(doorways, "beside", return_value=[("tdc01_statue02", (0, 0), 1, 0)] * 20 + [("tdc01_wallstn", (0, 0), 1, 0)] * more)):
+                self.assertEqual(doorways.wall_beside(work, "keep", doorways.Spot(5, 0, 0, 0, 0, None), 2), words)
+        self.assertEqual(doorways.laid_there([((0, 0.5), 1, 0.25), ((0, 0.5), 2, -0.3), ((0, 0.1), 2, 0.7)], 1), "")  # laid in all ways
+
+    def test_the_foot_of_a_wall_stays_at_its_foot(self):
+        """The dark foot of a plaster wall hung over the door like a beam"""
+        page = Image.new("RGB", (8, 8), "white")
+        page.paste("black", (0, 6, 8, 8))
+        with mock.patch.object(leaves.paintbox, "opened", return_value=page):
+            for words, dark in (("game:my_wall at 0.00 over 2.0", (175, 375)), ("game:my_wall at 0.50 over 2.0", (75, 275))):
+                look = leaves.paintbox.laid(leaves.paintbox.made_of(words), (200, 400), 100, "v", 3).convert("L")  # 2 x 4 m: twice the picture
+                self.assertEqual([y for y in (75, 175, 275, 375) if look.getpixel((50, y)) < 90], list(dark))
 
     def test_a_door_is_shaped_once_for_all_that_shows_it(self):
         plan = leaves.Plan("planks", "turn", 1, "oak", "iron")

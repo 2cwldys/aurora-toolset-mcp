@@ -57,13 +57,16 @@ def titled(plan):
     return " ".join(word.capitalize() for word in (f"round {bare} door" if plan.kind == "round" else f"{bare} {KIND[plan.kind]}").split())
 
 
+BESIDE = re.compile(r"^game:|#[0-9a-f]{6}")  # a wall that nobody named in words, see doorways.wall_beside
+
+
 def in_words(plan):
     """The same for the answer: "of green oak with brass, round" """
     kind = leaves.KINDS[plan.kind]
     main, trim = plan.main or kind.main or "wood", plan.trim or kind.trim
     leaf = {"planks": "a door of planks", "panels": "a door with panels", "bars": "a door of bars", "iron": "a door of plates with rivets", "slab": "a slab", "round": "a round door in a wall", "rolling": "a round stone in a wall",
             "curtain": "a curtain", "roots": "a thicket", "veil": "a veil of light", "web": "a spider web", "portcullis": "a portcullis", "hidden": f"a {plan.thing} with a passage behind it"}[plan.kind]
-    leaf += "" if not plan.around else f" of {plan.around}" if leaf.endswith("in a wall") else f" in a frame of {plan.around}"
+    leaf += ("" if not leaf.endswith("in a wall") else " like the one beside it" if BESIDE.search(plan.wall) else f" of {plan.wall}" if plan.wall else "") + (f" in a frame of {plan.around}" if plan.around else "")
     more = [one for one in (*(p for p in plan.patterns if p not in ("bands", "planks", "panels")), *plan.more) if one != "studs" or plan.kind != "iron"]
     return (f"{leaf}{f', {main}' if plan.kind not in ('web', 'hidden', 'veil') or plan.main else ''}{f' and {trim}' if trim and trim not in main.split() and plan.kind not in ('hidden', 'veil', 'web') else ''}{f', with {', '.join(dict.fromkeys(more))}' if more else ''}"
             f"{f', with a sign: {plan.says!r}' if plan.says else ''}{', two leaves' if plan.leaves == 2 else ''}{', arched' if plan.arch else ''}. It {OPENS[plan.way]}")
@@ -78,15 +81,20 @@ def those_in(hak, own):
     return out
 
 
-def built(plan, size, title, sentence, hak, haks, tables, there, names, own):
-    """-> ({file: bytes}, Made)"""
-    kind = leaves.KINDS[plan.kind]
+def bare(plan):
+    """Whether a part of the doorway is left free, and nobody said what fills it: then the wall beside it goes on there"""
+    return not plan.wall and (plan.kind in leaves.WALLED or plan.arch and not plan.around)
+
+
+def built(plan, size, wall, title, sentence, hak, haks, tables, there, names, own):
+    """wall: what is beside the doorway, see doorways.wall_beside -> ({file: bytes}, Made)"""
+    kind, plan = leaves.KINDS[plan.kind], plan._replace(wall=wall) if wall else plan
     if not plan.leaves:
         plan = plan._replace(leaves=2 if size.wide > 2.6 and not kind.whole else 1)
     if not (plan.main or plan.trim or plan.light) and (world := worlds.now()):  # nobody said what it is of
         main, trim = world.made_of(*(paintbox.stuff(one).kind if one else "" for one in (kind.main, kind.trim)))
         plan = plan._replace(main=main or "", trim=trim or "") if plan.kind not in ("veil", "web", "hidden") else plan
-    wish = f"{sentence} [{size.wide:g} x {size.high:g}{f' x {size.side:g}' if size.side < size.high else ''}{f' at {size.x:g}, {size.y:g}' if size.x or size.y else ''}]"  # the same words for another doorway are another model
+    wish = f"{sentence} [{size.wide:g} x {size.high:g}{f' x {size.side:g}' if size.side < size.high else ''}{f' at {size.x:g}, {size.y:g}' if size.x or size.y else ''}{f', {wall}' if wall else ''}]"  # the same words for another doorway are another model
     called, suffix = title or titled(plan), wish[len(sentence):]
     if title and (same := next((code for code, (old, before) in there.items() if re.fullmatch(rf"{re.escape(title)}(?: \d+)?", old, re.I) and before.endswith(suffix)), None)):  # the same name again changes that door
         code, shown = same, there[same][0]
@@ -108,7 +116,8 @@ class Order(NamedTuple):
     sentence: str
     wish: doorwords.Wish
     spots: list      # [doorways.Spot]
-    made: dict       # {doorbox.Fit: Made}
+    fits: list       # of each spot (doorbox.Fit, the wall beside it if that has to go on around the door)
+    made: dict       # {one of fits: Made}
 
 
 def planned(what, area, hak):
@@ -126,14 +135,15 @@ def planned(what, area, hak):
             raise ValueError(f"In which area? {sentence!r} is about a door that hangs somewhere: say it in area. Nothing was changed.")
         spots, more = doorways.which(work, code, wish) if code else ([], [])
         said += more
-        sizes = dict.fromkeys(doorbox.fits(one.kind, haks) for one in spots) if spots else {doorbox.Fit(): None}
+        fits = [(size := doorbox.fits(one.kind, haks), doorways.wall_beside(work, code, one, size.wide, haks) if wish.plan and bare(wish.plan) else "") for one in spots] or [(doorbox.Fit(), "")]
+        made = dict.fromkeys(fits)
         if wish.plan:
-            if len(sizes) > MOST:
-                raise ValueError(f"These doorways have {len(sizes)} sizes, and {MOST} in one call are the most: name fewer of them. Nothing was changed.")
-            for size in sizes:
-                new, sizes[size] = built(wish.plan, size, title, sentence, hak, haks, tables, there, names, own)
+            if len(made) > MOST:
+                raise ValueError(f"These doorways have {len(made)} sizes or walls, and {MOST} in one call are the most: name fewer of them. Nothing was changed.")
+            for size, wall in made:
+                new, made[size, wall] = built(wish.plan, size, wall, title, sentence, hak, haks, tables, there, names, own)
                 files |= new
-        out.append(Order(title, sentence, wish, spots, sizes if wish.plan else {}))
+        out.append(Order(title, sentence, wish, spots, fits, made if wish.plan else {}))
         if wish.unused:
             said.append(f"Not used: {wish.unused}.")
     return out, code, files, said
@@ -155,8 +165,8 @@ def hung(plan, area, orders, haks):
                 data = io.BytesIO()
                 gff.write(data, key[3], b"UTI ")
                 kept[f"{key[1]}.uti"] = data.getvalue()
-        for one in order.spots:
-            made = order.made.get(doorbox.fits(one.kind, haks))
+        for one, fit in zip(order.spots, order.fits):
+            made = order.made.get(fit)
             if not one.door:
                 fields = load_gff(kept[f"{made.code}.utd"])[0]
                 plan.add(area, "door", fields, (one.x, one.y, one.z), one.facing)

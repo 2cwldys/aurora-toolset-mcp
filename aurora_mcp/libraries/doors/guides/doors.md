@@ -7,7 +7,7 @@ The user sees it on the page first, closed and open. One sentence is about one d
   Without any of that it is the one by which players come in. If nothing fits, the answer lists the doors with their places: take one of these.
 - **How it looks:** planks, panels, bars, a portcullis, iron plates (a vault door has a wheel), a slab of stone, a round door in a wall, a rolling stone, a curtain, a thicket of roots, a spider web, a veil of light,
   a bookcase, a cabinet or a mirror that hides a passage. Of what ("dark oak", "black iron", "marble"), with what ("gold trim", "iron bands", "runes that glow blue", "a barred window", "stained glass", a knocker, a ring,
-  a knob, a wheel, a sign that says '..'), "double" for two leaves, "arched", "with a stone frame", and for a round door "in a wall of white plaster".
+  a knob, a wheel, a sign that says '..'), "double" for two leaves, "arched", "with a stone frame", and for a round door "in a wall of white plaster" (without it the wall beside the doorway goes on by itself: say nothing about it unless the user does).
 - **How it opens:** to both sides on its hinges; or it slides aside, sinks into the ground, rises, falls open like a drawbridge. A curtain is drawn aside, a stone rolls, a web and a veil fade away.
 - **Lock:** "locked", "locked, DC 25", "a very hard lock", "only its key opens it", "unlocked". **Key:** "the innkeeper has the brass key", "its key lies in the desk": it makes the key and gives it to them. They have to be there, in this area or another one.
 - **Trap:** "trapped", "trapped with fire", "a deadly gas trap", "for level 7"; "no trap". **Words:** "it says 'Go away!' when it is locked" is read by whoever can't open it.
