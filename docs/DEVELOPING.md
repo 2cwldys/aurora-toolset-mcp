@@ -139,6 +139,11 @@ job does ever reads them, so a new page of the wiki doesn't start the long tests
 **After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
 game: tests that say so (`self.skipTest("A game runs, ...")`) turn nothing red. They are noted as owed, and are done first as soon as no game runs.
 
+**A new workflow needs no word to the harness.** It reads every file in `.github\workflows`, and what a new one runs is tried here from then on, if three things are true: the step calls a program of this project
+(`python3 tools/x.py`, `node x.js`, `bash -n x.sh`), its job says `permissions: contents: read` and nothing else, and it runs with a push or a pull request. What only GitHub can do, such as an action of
+somebody else, stands at the end of the answer with the reason, and turns nothing red. The secret scan of all that was ever published takes minutes, so it only runs here again when its rules have changed. What is new is
+looked at each time.
+
 You only have a fork? `check` is all you need: your pull request runs the rest. Met an error that it doesn't know? Once you have found out why, add a line to `workflow_harness\causes.py`.
 GitHub answers 60 questions an hour without a key. The harness spreads them, and waits when they are used up. If `GITHUB_TOKEN` is set, it uses that.
 

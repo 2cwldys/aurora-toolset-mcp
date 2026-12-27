@@ -2143,6 +2143,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The virus scanner gets no signatures on GitHub, three times within a second** (`clamav.yml`): on Ubuntu a guard (AppArmor) lets `freshclam` read and write only its own folders, /etc/clamav and
   /var/lib/clamav. A config file and a folder elsewhere are refused at once, whatever their rights are. It works in its own folders now, and what is kept is copied there and back. If none come, the
   job says why in freshclam's own words.
+- **A new workflow was passed over without a word** (`every_workflow.py`): the harness only knew `checks.yml`, so of the new security scan nobody would have heard before GitHub turned red. Now it reads
+  every file there: what a step can do here is done here, and what only GitHub can do is named with the reason. Test: `test_a_new_one_is_tried_without_a_word_to_the_harness`.
 - **One of three computers was cut off again, and no test had failed** (`all_tests.py`): the list of times was older than the tests, so one got 1845 seconds of work and the others 1034 and 1360. A
   list that somebody has to think of gets old: `harness.py check` compares it with what it measures, says when one share is a quarter above the others, and prints the new list. Test:
   `test_it_is_said_when_one_of_these_computers_gets_much_more_to_do`.
