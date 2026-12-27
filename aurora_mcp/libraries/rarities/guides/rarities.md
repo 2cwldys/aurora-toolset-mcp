@@ -19,6 +19,7 @@ Tell the user the names, what each can do and what it is worth. Read them a stor
 ## Where players come upon them
 - **Chests:** "the chests in the Old Crypt hand out three rare finds". In 25 of 100 cases one lies in a chest, besides what it holds anyway, and a rarer one less often. "One in ten", "every chest", "again after 30 minutes". Each find comes only once, and where chests fill again once more after all were found. Up to ten containers do it, the best hiding places. "All containers" takes every one.
 - **A shop:** "Hilda sells an epic ring". **One spot:** `place(area, [{"what": "Winterbrand", "x": 10, "y": 15}])`. **Somebody carries it:** `make_person(who="a knight with Winterbrand", ...)`.
+- **A text on the screen**, if the user wants one: `screen_text(area="Old Crypt", what="when they open the chest: 'Something glitters.'")`, guide `messages`. It comes whenever that chest is opened, also if no find lies in it. Both stay on the chest.
 - "No more rare finds in the chests of the Old Crypt" ends it. The finds stay in the palette.
 
 ## The rarities of a server
