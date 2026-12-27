@@ -21,6 +21,7 @@ Here you say nothing, you click. This is what is there today:
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
 | Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
+| Shape the ground | *Ground* in the palette: choose water, trees, a hill, a road or a mill, and paint with the mouse |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
