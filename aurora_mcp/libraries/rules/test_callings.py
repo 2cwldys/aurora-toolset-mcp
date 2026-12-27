@@ -192,6 +192,25 @@ class Feats(Lives):
         self.assertEqual(self.row(made, "feat", 1116)["ALLCLASSESCANUSE"], "0")
         self.assertIn("1116", [row[1] for row in hakbox.Table(made.files["cls_feat_all.2da"]).rows])
 
+    def needs(self, said, *columns):
+        """({column: cell} of a feat that needs this, what the answer says of it)"""
+        made = self.one(f"Iron Hide: a feat, +2 armor, {said}")
+        cells = self.row(made, "feat", 1116)
+        return [cells.get(c) for c in columns], made.made[0].told
+
+    def test_what_the_table_has_no_room_for_is_said(self):
+        """A third needed feat or skill was left out without a word: who asked for it thought that it counts"""
+        for said, columns, cells, words in (
+                ("needs Toughness, Iron Will and Darkvision", ("PREREQFEAT1", "PREREQFEAT2"), ["0", "2"], "two feats at most, so Toughness and Iron Will are needed, and Darkvision is NOT"),
+                ("needs 3 ranks in Lore, 4 ranks in Hide and 5 ranks in Concentration", ("REQSKILL", "REQSKILL2"), ["0", "1"], "so Lore 3 and Hide 4 are needed, and Concentration 5 is NOT"),
+                ("needs fighter 4 or wizard 4", ("MinLevel",), [None], "the level of one class only")):
+            with self.subTest(said):
+                self.assertEqual(self.needs(said, *columns)[0], cells)
+                self.assertIn(words, self.needs(said)[1])
+        for said in ("needs Toughness and Iron Will", "needs fighter 4", "needs fighter or wizard", "needs strength 15 and 3 ranks in Lore"):
+            self.assertNotRegex(self.needs(said)[1], "NOT|at most|together|one class only", said)
+        self.assertIn("A class can't ask for a level", self.one("Shadow Priest: a prestige class like a cleric, needs fighter 4, d8").made[0].told)
+
     def test_steps(self):
         made = self.one("Iron Hide: a feat, +1/+2/+4 natural armor, needs Toughness")
         rows = hakbox.Table(made.files["feat.2da"])

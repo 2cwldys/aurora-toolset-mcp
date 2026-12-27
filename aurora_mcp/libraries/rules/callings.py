@@ -238,6 +238,18 @@ def feat_cells(needs):
     return out
 
 
+def no_room(needs, haks=()):
+    """What of the needs of a feat the table of the game has no column for -> [words]. It isn't written, so who asked for it has to know"""
+    rules, out = Rules(haks), []
+    for what, those in (("two feats", [name for _, name in needs["feats"]]), ("two skills", [f"{rules.skill(n)} {ranks}" for n, ranks in needs["skills"]])):
+        if len(those) > 2:
+            out.append(f"The game can ask for {what} at most, so {' and '.join(those[:2])} are needed, and {' and '.join(those[2:])} {'are' if len(those) > 3 else 'is'} NOT"
+                       + (": let one of the first two need it, if that is a feat of yours" if what == "two feats" else ""))
+    if needs["level"] and len(needs["classes"]) > 1:
+        out.append(f"The game can ask for the level of one class only, so {' and '.join(name for _, name in needs['classes'])} can choose it from their first level on")
+    return out
+
+
 def asked_words(cells, haks=()):
     if not cells:
         return ""
@@ -550,6 +562,8 @@ def the_class(bench, text, title=""):
             one.notes.append("Nobody said what it needs first, so it is a base attack bonus of 5")
         if wanted["ability"]:
             one.notes.append("A class can't ask for abilities, so those were left out")
+        if wanted["level"] or wanted["from"]:
+            one.notes.append("A class can't ask for a level, so that was left out. \"An attack bonus of 5\" or \"8 ranks in Lore\" is what the game's own ask for")
         asks = f"CLS_PRES_{code}".upper()
         written(asks.lower(), ["LABEL", "ReqType", "ReqParam1", "ReqParam2"], [[label(str(r[0])), *r[1:]] for r in rows])
     cells, goes_on = dict(base), ""
@@ -695,6 +709,7 @@ def the_feat(bench, text, title=""):
         notes.append(f"The game can't ask for a race before one chooses a feat. Say \"every {needs['races'][0][1].lower()} has it\" instead, and they have it from the start")
     if 0 < needs["from"] <= 20:
         notes.append(f"The game can't ask for level {needs['from']} of a character, only for the level of one class, an attack bonus or ranks of a skill: \"needs fighter {needs['from']}\"")
+    notes += no_room(needs, bench.haks)
     # a choice, and steps
     options = options_in(words)
     count, sentence = len(bench.tables("feat").rows), re.sub(r"\s+,", ",", words.text).strip(" ,")

@@ -743,6 +743,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A feat that needs three feats asked for two, and nobody said so** (`libraries/rules/callings.py`, `no_room`): feat.2da has two columns for needed feats and two for skills, and the rest was cut off
+  with `[:2]`. The level of a second class went the same way. All of it is named now while the feat is only shown. Whoever cuts a list to what a table can hold says what fell off. Test:
+  test_what_the_table_has_no_room_for_is_said
 - **"The door to the treasure chamber" was the one at its far end** (`libraries/doors/doorways.py`, `front`): of several the nearest one in a straight line was taken, through two walls. Now it is the
   first on foot. An area that is only shown and isn't the first of its module knows no beginning yet, and then `ways.Ways` guesses the lowest open corner: ask `guessed`, and count from its stairs or
   its way out. Test: test_of_several_doors_the_first_one_on_foot_is_meant
