@@ -122,6 +122,7 @@ class Away(pages.Follows):
         self.enterContext(mock.patch.object(allowed, "WORKSPACE", self.dir / "workspace"))
         self.enterContext(mock.patch.object(browser, "hidden", lambda url, folder, gently: Camera(self, url, folder, gently)))
         self.enterContext(mock.patch.object(browser, "in_the_way", lambda: ""))
+        self.enterContext(mock.patch.object(phone, "WAIT", 60))  # as soon as the picture is there it goes on, and beside a long check that takes more than two seconds
         self.enterContext(mock.patch.object(browser, "server", lambda folder: [sys.executable, str(pages.HERE.parent / "aurora_mcp" / "pageserver.py"), str(folder)]))
         self.page = browser.Browser(self.folder, opens=lambda url: self.fail("it opened a window"))
         self.follower = following.Follower(self.page)
