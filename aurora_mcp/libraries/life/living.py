@@ -383,7 +383,7 @@ def settle(plan, area, wishes, placed=None):
     here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
     parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here)
     old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name.startswith("AU_AT")}
-    taken = [spot_of(thing) for thing in root.get("Placeable List", ()) if str(thing.get("Tag", "")) in seated - old]
+    taken = [spot_of(thing) for name in ("Placeable List", "WaypointList") for thing in root.get(name, ()) if str(thing.get("Tag", "")) in seated - old]  # a chair, and the mark on a bed
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
     nights, away = [None] * len(parts), {}
     for n, part in enumerate(parts):  # the night may be in another area

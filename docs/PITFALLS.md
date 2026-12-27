@@ -1563,6 +1563,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two people sleep in one bed** (`Company` in `libraries/life/company.py`, `settle` in `libraries/life/living.py`): a chair that is taken was known by its tag, but whoever sleeps goes to a mark on the bed, and
+  marks were not looked at. So each new call of `make_person` began with the first bed again. Within one call the sleepers knew of each other, but the place where they stand before they lie down was not kept
+  free, and those who found no bed stood in it. Now each has a bed of their own, and for whom none is left the answer says so. Test: `test_each_sleeper_has_a_bed_of_their_own`.
 - **"A sick man lies in the bed" stands in the middle of the room** (`LIES` in `libraries/life/doing.py`): the list of what people do had "sleeps" and not "lies", so neither the deed nor the bed was heard, and "two
   dogs lie at the fire" lay nowhere near it. It counts as sleeping where a place comes behind it. Not everybody who lies is asleep: the dead, who lies to somebody, who lies in wait, and the key that lies on the
   table. Test: `test_who_lies_somewhere_is_asleep_there`.

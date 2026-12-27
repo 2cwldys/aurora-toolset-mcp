@@ -820,6 +820,20 @@ class Places(World):
         there.things = [(0, SimpleNamespace(role="bar", x=15, y=5, turn=0, piece=SimpleNamespace(wide=3, deep=1)))]
         self.assertEqual(tables(), [(5, 5)])
 
+    def test_each_sleeper_has_a_bed_of_their_own(self):
+        """Who came with the next call lay down in the first bed again, inside of somebody. And those for whom no bed was left stood where the first ones had stood"""
+        plan, area, layout, _ = self.hall("a bedroom")
+        beds = [thing for thing in layout.things if thing.role in ("large bed", "bed", "bunk")]
+        self.assertTrue(beds)
+        said = [self.settle(plan, area, ("a commoner who sleeps in the bed", "commoner", 1, f"Sleeper {n}")) for n in range(len(beds) + 1)]
+        people = self.people()
+        spots = [(round(entry["XPosition"], 1), round(entry["YPosition"], 1)) for entry, _ in people]
+        self.assertEqual(len({*spots}), len(beds) + 1, spots)
+        marks = [str(values["AU_AT"]) for _, values in people if "AU_AT" in values]
+        self.assertEqual((len(marks), len({*marks})), (len(beds), len(beds)))
+        self.assertFalse([one for one in said[:-1] if "no free bed" in str(one)])
+        self.assertIn("no free bed for", str(said[-1]))
+
     def test_people_are_a_crowd_and_no_block(self):
         """"Twelve people live there" stood in three straight rows, like soldiers: nobody knew what people do"""
         for words in ("twelve people", "some folk", "six townspeople", "old people", "four neighbors", "onlookers"):
