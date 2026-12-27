@@ -85,7 +85,7 @@ async function once(work, turn, seconds) {
     const open = async (name, there = 'true') => {
       await call('Page.navigate', { url: pathToFileURL(join(folder, name)).href });
       await sleep(200);
-      await until(`document.documentElement.dataset.ready && ${there}`);
+      await until(`document.documentElement?.dataset.ready && ${there}`);
     };
     close = () => call('Browser.close');
     for (const domain of ['Inspector', 'Runtime', 'Page']) await call(`${domain}.enable`);

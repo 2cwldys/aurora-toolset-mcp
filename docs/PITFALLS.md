@@ -1781,6 +1781,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A browser test is green here ten times, and red on GitHub: `never: $('work').classList.contains('busy')`** (`toolset/with_words.mjs`, `toolset/with_agent.mjs`): it looked every 50 ms for the sign
+  that the page works, and on a slow computer that was over before anybody looked, or still there from the step before. Let the page rest, do it, and then ask for something that stays: how often it
+  began, or the name that it shows in the end. Never for something that comes and goes. `Emulation.setCPUThrottlingRate` with 6 makes the browser here as slow, and shows such places in a minute. Test:
+  `test_somebody_is_made_from_words_without_an_agent`, `test_what_an_agent_shows_and_makes_appears_there`
 - **Two clicks on the preview page arrive in the other order** (`previewer/page/page.js`): each was a request of its own, and on a busy computer the second one overtook the first. What the user says
   and clicks goes out one after the other. Test: test_one_of_the_pictures_is_changed_by_words
 - **A test of a page writes into the fields of what was chosen before** (`toolset/by_hand.mjs`): it clicked the chest and wrote its name at once. On a busy computer the fields of the hall were still
