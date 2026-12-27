@@ -1,0 +1,2 @@
+# au_ghost.ncs was compiled from a source with this hash. After a change of the source compile it again, and put both here, see libraries/life/scripts/compiled.txt
+au_ghost 4ec75739d8c10e177a3599f1940ee148f74b08b6fff54c6ccecb1952746ac814

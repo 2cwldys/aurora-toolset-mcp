@@ -457,7 +457,7 @@ class Reader:
         """Who it is and how it looks"""
         self.text = f" {piece} "
         who = who_ends(self.text)
-        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for k in KINDS.values()] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
+        if not any((self.kind, self.race, self.beast)) and not re.search(rf"\b(?:{'|'.join([k.words for name, k in KINDS.items() if name != 'Ghost'] + list(RACES.values()))})\b", self.text[:who]) and (hit := self.monster()) and hit[0].start() < who:
             self.beast = self.armed_so(hit[1])  # first of all, for a black bear has no black skin and an orc shaman is no druid
             who = min(who, does_what(self.text, hit[0]) or who)  # "a troll guards the bridge" is no guard
             self.blank(*hit[0].span())
@@ -901,6 +901,8 @@ class Sentence:
         values |= classes
         if side := read.side or (read.job.side or "Commoner" if fresh and not read.beast and read.job else "Commoner" if fresh and not read.beast else ""):
             values["Faction"] = side
+        if values.get("Subrace") == "Ghost":  # ghosts.py
+            self.told.append("in the game one sees through " + ("them" if self.many > 1 or not self.sexed else "her" if self.female else "him"))
         if fresh and not read.beast:
             values |= self.picture_and_voice(kind)
         elif people:
@@ -920,7 +922,7 @@ class Sentence:
         if inner:
             read.unused = [" ".join(word for word in one.split() if word not in inner) for one in read.unused]
             self.told.append(f"{', '.join(map(repr, dict.fromkeys(inner)))} can show only in what {'they say' if self.many > 1 else 'is said'}")
-        own = {*str(title).lower().split()}  # "Berta: a baker. Berta bows"
+        own = {*str(title).lower().split(), *(("dead",) if read.kind == "Ghost" else ())}  # "Berta: a baker. Berta bows"
         unused = [" ".join(word for word in one.split() if word.lower() not in own) for one in read.unused]
         return Person(code if fresh else self.code, title, base, values, wears, self.many, self.told, [one for one in unused if one])
 
@@ -953,6 +955,7 @@ class Sentence:
         does = read.called or next((name for name, _ in read.classes), "").lower() or (singular(kin[0].lower()) if kin else "woman" if self.female else "man" if self.sexed else "")
         if read.beast:
             what, does = "child" if self.many > 1 and not self.sexed and read.beast["resref"].lower() in crowds.KIDS else read.kin or read.beast["path"][-1].lower(), read.called
+            what = f"ghost {what}" if read.kind == "Ghost" else what
         elif re.search(rf"(?<!\w)(?i:{TITLES}) (?:{'|'.join(re.escape(titled(one)) for one in read.unused) or '(?!)'})(?!\w)", self.sentence):
             pass  # "Captain Elsbeth in full plate": that is a name, and understood() finds it
         elif does in ("", "man", "woman") and (word := next((one for one in read.unused if (one in self.heads or one in self.heads.replace("old ", "")) and (not what or self.heads.endswith(f"{what} {one}"))), "")):  # "a mermaid", "a lazy usher", "a wise old advisor": nobody knew the word, but that is who it is
@@ -1059,9 +1062,11 @@ class Sentence:
         wanted = {role: max(1.0, 3.0 - 0.8 * n) for n, role in enumerate(roles)}
         hair = self.shade_of(read.hair or (kind.values.get("Hair", "") if kind else ""))
         wanted |= {word: 1.3 for word in read.tags & (faces.BEARDS | {"bald", "hood", "long", "short", "curly", "ponytail", "braids", "dreadlocks"})} | ({hair: 1.4} if hair else {})
-        wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") else {})
+        wanted |= ({"old": 2.0} if "old" in read.tags else {}) | ({"horns": 4.0, "evil": 1.0} if kind and "horns" in kind.head else {}) | ({read.kind.lower(): 9.0} if read.kind in ("Drow", "Duergar") or read.kind == "Ghost" and self.seen_at_once() <= {"white", "gray"} else {})
         wanted |= {"dark": 3.0} if re.search(r"\b(?:dark|ebony|brown)\b", read.skin) else {}
         number, picture = faces.portrait(self.race.lower(), self.female, wanted, self.seed, self.haks, self.seen_at_once())
+        if read.kind == "Ghost" and picture and picture != faces.NAMED["ghost m"]:
+            self.told.append("the portrait is of somebody alive: the game has one of a ghost, a man with white hair")
         _, voice = faces.voice(self.race.lower(), self.female, roles, self.seed, self.haks)
         return ({"Portrait": picture} if picture else {}) | ({"Sound Set": voice} if voice else {})
 

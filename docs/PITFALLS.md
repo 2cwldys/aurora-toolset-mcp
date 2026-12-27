@@ -1302,6 +1302,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A ghost is a blue man, as solid as the innkeeper** (`libraries/people/ghosts.py`, `faces.py`): it got a pale blue skin and white hair, and the portrait of a living sailor with a bottle. No field
+  of a creature lets one see through it: only an effect does, so a script stands in the OnSpawn of whoever has `Ghost` as subrace, in front of the one that was there. The portrait `Ghost_` has a row
+  in the game's table and no picture in the game: `drowghost_` is the one that is there, a man with white hair. For others the answer says that somebody alive is shown. Not tried in the running game
+  yet. Test: `test_ghosts.py`.
 - **The blueprint has what a library gives, and the one who stands in the area has not** (`persons` in `aurora_mcp.py`): the placed copies were brought up to date before the libraries had their turn,
   so a feat of their own or a script came only to those who were placed later. The copies come last now. And a script in an event needs its file: `shelf.Giver.needs` names it. Test:
   `test_what_a_library_writes_into_somebody_brings_its_files_and_reaches_who_stands_there`.
