@@ -34,3 +34,5 @@ You say it once, in your own words, and get what you said. Where something can't
 - A changed thing says how it looks now, a leather armor keeps the name you give it, and a file called Ranger Boots.glb makes no ranger
 - Each thing goes into the room it was named for, a room that isn't there is refused, and nothing blocks a chest
 - The market hall leaves the floor before its chests free
+
+<!-- together: one rule for all of them, that each word somebody types is heard or named as not heard -->
