@@ -219,6 +219,10 @@ class Pages(unittest.TestCase):
             self.assertIn("(Find-it)" if name == "_Sidebar" else 'href="Find-it"', pages[name])
             self.assertRegex(pages[name], r'<img src="images/search_(wide|side)_light\.svg"')
         self.assertLess(pages["_Sidebar"].index("search_side"), pages["_Sidebar"].index("(Home)"), "at the top")
+        look = make_wiki.look
+        self.assertEqual([look.tavern.live(url) for url in ("https://github.com/a/b-c", "")], ["https://a.github.io/b-c/", "Find-it"])  # where GitHub Pages puts a project's page
+        self.assertIn('href="https://a.github.io/b-c/"', look.home({}, {}, [], [], "https://github.com/a/b-c"))
+        self.assertIn("(https://a.github.io/b-c/)", look.sidebar({}, [], [], {}, "https://github.com/a/b-c"))
         self.assertTrue({f"search_{kind}_{shade}.svg" for kind in ("wide", "side") for shade in ("light", "dark")} <= set(make_wiki.DRAWN))
         for page in study.pages().values():
             self.assertIn(f"]({page.address})", pages["Find-it"], page.name)

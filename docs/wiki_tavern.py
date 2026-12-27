@@ -137,6 +137,12 @@ def bars():
     return {f"{kind}_{shade}.svg": search(kind, shade) for kind in BARS for shade in SHADES}
 
 
+def live(url):
+    """The page that answers while one types: GitHub runs no program in a wiki, so it lies beside it (workflow wiki.yml puts it out). url: of the repository, or "" """
+    owner, _, name = url.removeprefix("https://github.com/").partition("/")
+    return f"https://{owner}.github.io/{name}/" if name else "Find-it"
+
+
 def bar(url, kind):
     """The bar as a link, in the colours of who looks. url: of the repository, or "": then it leads to the page with all topics"""
     there = f"{url}/search?type=wikis" if url else "Find-it"
