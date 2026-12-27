@@ -317,6 +317,18 @@ class Here(unittest.TestCase):
                 self.assertEqual(green.read_text("utf-8").split(), after)
         self.assertIn("Skipped, for nothing of it changed since it was green here, at older: 1 of 4 checks. check --all looks at them, too", said)
 
+    def test_a_fresh_copy_gets_the_patterns_of_the_check_before(self):
+        first, second = self.dir / "first", self.dir / "second"
+        with mock.patch.object(harness, "greens", lambda: self.dir / "green"):
+            with harness.with_patterns(first):  # nobody has kept any yet
+                (first / "aurora_mcp/agent_data/patterns.bin").write_bytes(b"translated")
+            with harness.with_patterns(second):
+                self.assertEqual((second / "aurora_mcp/agent_data/patterns.bin").read_bytes(), b"translated")
+                (second / "aurora_mcp/agent_data/patterns.bin").write_bytes(b"translated, and more")
+            with self.assertRaises(ZeroDivisionError), harness.with_patterns(first):
+                raise ZeroDivisionError
+        self.assertEqual({path.name: path.read_bytes() for path in self.dir.iterdir() if path.is_file()}, {"workflow_harness_patterns.bin": b"translated, and more"})
+
     def test_after_a_mend_only_what_was_red_runs_again_and_what_the_mend_touches(self):
         """One test of 139 was red, and all of them ran again for 35 minutes"""
         self.write(".github/workflows/checks.yml", "# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n  notes:\n    # covers: everything\n")

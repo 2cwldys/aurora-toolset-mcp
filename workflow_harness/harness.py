@@ -28,7 +28,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import NamedTuple
 
@@ -86,6 +86,22 @@ def as_committed(commit="HEAD"):
 def test_files(folder):
     """All files with tests, as FOLDER/test_x.py"""
     return sorted(path.relative_to(folder).as_posix() for part in {one.parent for one in folder.glob("*/test_*.py")} for path in part.rglob("test_*.py") if "agent_data" not in path.parts)
+
+
+@contextmanager
+def with_patterns(folder):
+    """The search patterns that aurora_mcp/patterns.py has translated, from one check to the next. A fresh copy has none, and what starts first in it would translate all of them again"""
+    kept, there = greens().with_name("workflow_harness_patterns.bin"), folder / "aurora_mcp/agent_data/patterns.bin"
+    with suppress(OSError):
+        there.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(kept, there)
+    try:
+        yield
+    finally:
+        with suppress(OSError):
+            if not kept.is_file() or there.stat().st_size != kept.stat().st_size:
+                shutil.copyfile(there, part := kept.with_suffix(f".{os.getpid()}"))
+                os.replace(part, kept)
 
 
 def tests_in(folder, file):
@@ -386,7 +402,7 @@ def check_now(here, most, base, say, commit, all_of_it, only_owed=False):
     if here:
         good = go(ROOT)
     else:
-        with as_committed(commit) as folder:
+        with as_committed(commit) as folder, with_patterns(folder):
             good = go(folder)
     if not here:
         keep(ended, commit, base)
