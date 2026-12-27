@@ -431,7 +431,7 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #layers .kinds i { all: unset; margin-left: auto; color: var(--faint); font-size: 12.5px; }
 #layers .kinds p { margin: 0; color: var(--faint); font-size: 13px; }
 #layers .both { display: flex; gap: 6px; margin-top: 6px; }
-#layers .both button { flex: 1; border-color: var(--line); }
+#layers .both button { flex: 1 1 auto; padding: 5px 8px; border-color: var(--line); white-space: nowrap; }
 #layers .choice { display: flex; gap: 2px; padding: 3px; background: var(--well); border-radius: 8px; }
 #layers .choice button { flex: 1; padding: 4px 2px; font-size: 12.5px; white-space: nowrap; }
 #layers .choice button[aria-checked=true] { background: var(--press); color: var(--light); }
@@ -513,3 +513,5 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .word + [type=search] { margin-top: 4px; }
 #ask .haks.pick.long button span { flex: 0 1 60%; text-align: right; }
 #ask .haks.pick.long button:disabled { opacity: 1; cursor: default; }
+#own { width: 100%; margin-bottom: 10px; color: var(--gold); }
+dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px auto; border-radius: 8px; background: #000; }

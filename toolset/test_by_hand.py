@@ -5,6 +5,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,7 @@ import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
+import paper  # noqa: E402
 import pieces  # noqa: E402
 import test_haklist  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -666,11 +668,13 @@ class ByHand(unittest.TestCase):
 
     def test_the_file_window_goes_back_and_gives_away_and_saves_under_another_name(self):
         """All with clicks: what has changed since an earlier state, that state again, an area as an .erf, and a second module"""
-        saw, _ = self.seen("with_files.mjs")
+        saw, _ = self.seen("with_files.mjs", before=lambda files: {**files, "old_idea.nss": b"void main()\n{\n}\n"})
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
         self.assertRegex(saw["compiled"], r"^All \d+ are in order\.$")
+        self.assertIn(["script:old_idea.nss", "Script: nothing runs it or takes it in"], saw["idle"])
+        self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
         self.assertIn("1 area: Hall", saw["holds"])
@@ -724,6 +728,20 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["turned"][2] - saw["put"][2]) % 360, 45)
         self.assertEqual((saw["shut"], saw["full"]), (True, True))
         self.assertTrue(saw["begins"].startswith("Players begin"), saw["begins"])
+        with self.subTest("a way is measured from corner to corner, and nothing of it is written"):
+            first, second, third = saw["way"]
+            start, end = ([float(one) for one in re.findall(r"-?\d+\.\d", words)] for words in (first, second))
+            self.assertRegex(first, r"^Begins here: ")
+            self.assertRegex(second, r"^\d+\.\d m\. Running: ")
+            self.assertAlmostEqual(end[0] / 4, end[1], delta=0.1)  # a player runs four meters in a second
+            self.assertEqual([one % 5 for one in start], [0, 0], first)  # it keeps to the grid of five meters
+            self.assertRegex(third, r"^\d+\.\d m, all of it \d+\.\d m\. Running: ")
+            self.assertGreater(float(third.split("all of it ")[1].split(" m")[0]), end[0])
+            self.assertEqual((saw["after"], len(start)), (["", True, True], 2))  # nothing is held, written or chosen by it
+        with self.subTest("the hall from above is a picture"):
+            wide, high, lit, title = saw["map"]
+            self.assertEqual((wide, high, title), (576, 576, "Hall from above"))
+            self.assertGreater(lit, 0.3)
 
     def test_a_text_is_found_and_said_in_other_words_everywhere(self):
         """In the search at the left, below what is called so: a click opens the very line"""
@@ -817,6 +835,31 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["hung"], saw["entered"]), (["OnEnter steps_in"], ["Over the player floats: The floor creaks."]))
         self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
         self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
+
+    def test_things_of_ones_own_come_from_a_few_questions(self):
+        """The wizards of Aurora: a button in the palette asks, what is made hangs at the mouse, a trigger is drawn, and somebody who stands there opens a shop"""
+        ask = {"door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},
+               "sound": {"name": "The brook", "what": "a bell"}}
+        prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"})
+        own = {name.replace("palstd", "palcus"): data for name, data in prints.items()}  # as blueprints of this module
+        saw, _ = self.seen("with_wizards.mjs", json.dumps(ask), before=lambda files: {**files, **own})
+        self.assertEqual(saw["errors"], [])
+        for kind, title in (("door", "A new door"), ("waypoint", "A new waypoint"), ("merchant", "A new shop"), ("sound", "A new sound"), ("trigger", "A new trigger"), ("encounter", "A new encounter")):
+            self.assertEqual(saw["asks"][kind][:2], [f"{title} of your own", title])
+        for kind, given in ask.items():
+            with self.subTest(kind):
+                self.assertIn(given["name"], saw["made"][kind])
+                self.assertEqual(saw["lies"][kind], "put:door/the_iron_door" if kind == "door" else f"Undo: {given['name']} put there (Ctrl+Z)")  # the only doorway of the hall has its door already
+        count = lambda kind: saw["last"].get(kind, 0) - saw["first"].get(kind, 0)
+        self.assertEqual([count(kind) for kind in ("door", "waypoint", "store", "sound", "trigger", "encounter")], [0, 1, 1, 1, 1, 0])
+        self.assertEqual(saw["trap"][:2], ["Undo: At the altar drawn (Ctrl+Z)", "At the altar"])
+        self.assertIn("AT_THE_ALTAR", saw["trap"][2][-1])
+        self.assertEqual(saw["trapped"], 2)  # the script that runs, and how hard it is to find
+        self.assertEqual((saw["asks"]["door"][3], saw["asks"]["trigger"][3]), (["hard", "key"], ["find", "apart"]))  # nobody is asked for the key of an open door
+        self.assertIn('called "krakens"', saw["nobody"][0])
+        self.assertNotRegex(saw["nobody"][0], "make_monster|find_blueprints|All about this tool")  # those are tools of an agent
+        self.assertEqual(saw["nobody"][1], saw["trap"][0])
+        self.assertEqual(saw["shop"][0], ["make_shop", {"area": "hall", "what": "Ada sells weapons and armor, for level 5, 20 percent cheaper, buys stolen goods"}])
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""

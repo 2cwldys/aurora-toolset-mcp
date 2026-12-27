@@ -16,24 +16,24 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 72 %.** 174 of 266 things, 37 partly, 55 not yet. Of what the Aurora toolset has it is 78 %, and of what Moonglow has 73 %.
+**By hand: 75 %.** 182 of 266 things, 39 partly, 45 not yet. Of what the Aurora toolset has it is 80 %, and of what Moonglow has 77 %.
 
-**By an agent: 89 %.** 195 of 233 things, 27 partly, 11 not yet.
+**By an agent: 90 %.** 196 of 233 things, 28 partly, 9 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 78 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
-| Looking at an area | 18 | 66 % | 85 % |
+| Looking at an area | 18 | 77 % | 85 % |
 | What stands in an area | 35 | 78 % | 92 % |
 | The ground | 17 | 67 % | 73 % |
-| Settings windows | 76 | 91 % | 96 % |
-| Palettes, blueprints and wizards | 21 | 45 % | 88 % |
+| Settings windows | 76 | 92 % | 96 % |
+| Palettes, blueprints and wizards | 21 | 69 % | 90 % |
 | Conversations | 18 | 75 % | 92 % |
 | Scripts | 16 | 62 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
-| Check, build and play | 13 | 38 % | 68 % |
+| Check, build and play | 13 | 46 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
@@ -75,13 +75,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
-| A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
-| Measure a way | - | Ruler | not yet | yes | `area_map` |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
+| Measure a way | - | Ruler | yes | yes | `ruler.js: words`, `area_map` |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | yes | yes | `layers.js: walk`, `area_map`, `review_area` |
 | Go to where players begin | - | View > Go to Start Location | yes | - | `layers.js: draw` |
 | Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | yes | - | `layers.js: hide` |
@@ -162,13 +162,13 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
-| Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | not yet | yes | `write_conversation`, `make_script` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
 | Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
 | Check the spelling | String Edit > Spelling | - | not yet | - | |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | yes | yes | `wizards.js: opensShop`, `make_shop` |
 | Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | partly | `hear.js: hearing`, `find_sounds` lets the user hear it on the preview page |
 | Creature: what they wear and carry | Creature Editor > Inventory | Creatures | yes | yes | place by place, and the backpack below: `fields.js: worn`, `set_properties` |
 | Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | yes | yes | `fields.js: powers`, `edit_blueprint` |
@@ -243,13 +243,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
-| Door wizard | Wizards > Door Wizard | Wizards > Door | not yet | yes | `edit_blueprint` |
-| Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | not yet | yes | `make_encounter` |
-| Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | not yet | yes | `edit_blueprint` |
-| Sound wizard | Wizards > Sound Wizard | Wizards > Sound | not yet | yes | `make_sound` |
-| Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | not yet | not yet | |
-| Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | not yet | yes | `edit_blueprint` |
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
+| Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | partly | yes | it comes into the area, and not into the palette: `wizards.js: wizard`, `make_encounter` |
+| Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | partly | partly | it comes into the area, and not into the palette: `wizards.js: wizard`, `place`, `set_properties` |
 | Change a copy of one | Palette > Edit Copy | Edit Copy | partly | yes | not a trigger's and not an encounter's: `acts.js: copy`, `edit_blueprint` |
 | Take one away | Palette > Delete | Delete | partly | partly | not a trigger's and not an encounter's: `acts.js: away`, `edit_blueprint` |
 | Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
@@ -257,6 +253,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Change one | Palette > Edit | Edit | partly | yes | not a trigger's and not an encounter's: `desk.js: change`, `edit_blueprint` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Door wizard | Wizards > Door Wizard | Wizards > Door | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
+| Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
+| Sound wizard | Wizards > Sound Wizard | Wizards > Sound | yes | yes | `wizards.js: wizard`, `make_sound` |
+| Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
 | Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | yes | yes | in words: `desk.js: say`, `make_person`, `make_monster` |
 | Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | yes | yes | in words: `desk.js: say`, `make_thing`, `make_placeable` |
 | Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | yes | yes | `palette.js: nodes`, `find_blueprints` |
@@ -344,7 +344,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Write the list down, or show only some of it | Export To File, Advanced | filters | not yet | - | |
-| What nobody uses any more | - | Unused | not yet | not yet | |
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
@@ -353,6 +352,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
 | Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |
 | Go from a mistake to the thing | double click | click | yes | - | `check.js: line` |

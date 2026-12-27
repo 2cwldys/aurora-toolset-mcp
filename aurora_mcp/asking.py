@@ -32,11 +32,13 @@ import modelbox
 import ownsets
 import palette
 import plans
+import reading
 import reckoning
 import tablebook
 import talkbook
 import terrain
 import tilebook
+import unused
 import walk
 import wardrobe
 import ways
@@ -512,6 +514,8 @@ def choices(name, session, haks):
         return {"rows": filelist.earlier(session.module, session.data / "backups")}
     if name.startswith("since ") and session:
         return {"lines": filelist.since(name.removeprefix("since "), session.module, session.data / "backups", files)}
+    if name == "unused" and session:  # what nothing else in the module names
+        return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
     if name == "packs":  # the .erf files, and what is in one
         return filelist.packs()
     if name.startswith("inside "):

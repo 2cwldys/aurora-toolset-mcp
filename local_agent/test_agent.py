@@ -54,6 +54,7 @@ class Ollama:
     def __init__(self, replies):
         outer = self
         self.asked, self.replies, self.last = [], list(replies), None
+        self.cuts = 0  # so many times the connection breaks when somebody asks what the model can do
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args): pass
@@ -62,6 +63,10 @@ class Ollama:
 
             def do_POST(self):
                 asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if self.path == "/api/show" and outer.cuts:
+                    outer.cuts -= 1
+                    self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+                    return self.connection.close()
                 if self.path == "/api/show":
                     return self.send({"capabilities": ["tools", "vision"]})
                 if outer.last and outer.last[0] == asked and asked.get("stream") is not False:  # a small question of its own, such as which button, is asked twice on purpose
@@ -1041,6 +1046,21 @@ class Tests(unittest.TestCase):
         it = self.make([broke] * 4)
         with self.assertRaisesRegex(agent.Problem, "forcibly closed"):
             asyncio.run(it.work("a pond"))
+
+    def test_a_small_question_is_asked_again_after_the_connection_broke(self):
+        """In a check before a push the connection was cut once, and "Run install_agent first" stood there although Ollama was running (2026-12-27)"""
+        self.make([])
+        model = agent.Model("m:1", self.ollama.host)
+        with mock.patch.object(agent.time, "sleep") as waits:
+            self.ollama.cuts = 2
+            model.check()
+            self.assertEqual((self.ollama.cuts, model.sees, waits.call_count), (0, True, 2))
+            self.ollama.cuts = 3  # then something is really wrong
+            self.assertRaisesRegex(agent.NotThere, "doesn't answer", model.check)
+            waits.reset_mock()
+            self.ollama.close()  # nobody is there: that is said at once
+            self.assertRaisesRegex(agent.NotThere, "install_agent", model.check)
+            self.assertEqual(waits.call_count, 0)
 
     def test_tools_come_when_they_are_needed(self):
         def offered(at):
