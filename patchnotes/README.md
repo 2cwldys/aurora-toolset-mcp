@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 467 | 2026-12-27 | [Hear a voice, a sound or music before you take it](0467-hear-a-voice-a-sound-or-music-before-you-take-it.md) |
 | 466 | 2026-12-27 | [A File menu: another name, an earlier state, and .erf files in and out](0466-a-file-menu-another-name-an-earlier-state-and-erf.md) |
 | 465 | 2026-12-27 | [Tables in a row, and a floor that shows where people can walk](0465-tables-in-a-row-and-a-floor-that-shows-where-peopl.md) |
 | 464 | 2026-12-27 | [What you type is heard, word by word](0464-what-you-type-is-heard-word-by-word.md) |
