@@ -21,7 +21,7 @@ def shows(built):
 here = Library(__file__, "1.0", "texts that appear on the screen for a moment, from a sentence",
                words=r"\b(?:pop-?\s?ups?|(?:text|message|words?|notice|line)s?\s+(?:that\s+)?(?:appears?|pops?|shows?|floats?|flash(?:es)?|on\s+(?:the|their)\s+screen)|on\s+(?:the|their)\s+screen|floating\s+text|screen\s+text|title\s+card|black\s+screen|server\s+message)\b",
                parts=[["a text on the screen", r"\b(?:on\s+(?:the|their)\s+screen|pop-?\s?up|floating\s+text|over\s+(?:their|the\s+player's)\s+head|title\s+card|black\s+screen)\b", "screen_text(area, the user's words about it)"]],
-               needs=("encounters",),
+               needs=("levels", "encounters"),
                tries=[("a small crypt with a chest. When somebody comes in, \"You feel a cold breath.\" stands on the screen in pale blue for five seconds, once", {
                    "one text": lambda old, new: len(shows(new)) == 1,
                    "on entering": lambda old, new: any(one.when == "enter" and holder.kind == "area" for holder, one in shows(new)),
