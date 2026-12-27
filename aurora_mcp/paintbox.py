@@ -59,6 +59,7 @@ PAINT = {"metal": 0.95, "wood": 0.8, "stone": 0.95, "polished": 1.0, "cloth": 0.
 FINER = {"plc_fabric": 0.8, "ttr01_material01": 1.3, "ttu01_crstllight": 0.8, "plc_wood256": 1.0, "tdr01_e_bed01": 1.6, "ttu01_fabric2": 0.7, "tin01_hey2": 1.2, "trm02_thatch01": 1.8,
          "tts01_brick01": 2.4, "tcn01_cobb03": 3.0, "ttd01_adobe01": 2.2, "tno02_planks01": 1.3, "tno02_planks02": 1.5}  # m for one, on things that one sees from near
 BUSY = {"tts01_brick01", "tcn01_cobb03", "trm02_thatch01", "tno01_bark01", "pdag_wickbskt", "tin01_hey2", "tdr01_e_bed01", "tno01_shpflr1", "tde01_lava01", "ttf02_grass01"}
+DARK, LIGHT, PALE = (30, 23, 18), (232, 217, 182), 105  # what words are painted in: light on what is darker than that
 TRIMS = {"metal": "", "wood": "iron", "stone": "", "polished": "gold", "cloth": "gold", "leather": "brass", "straw": "", "earth": "", "light": ""}  # what bands and frames are made of, if nobody says it
 NEW, OLD = r"\b(new|clean|polished|shiny|fine)\b", r"\b(old|ancient|weathered|worn|battered|aged|decayed|rotten)\b"
 OVER = {"mossy": (r"\b(mossy|with moss|overgrown)\b", (62, 82, 34)), "rusty": (r"\b(rusty|rusted|with rust|corroded)\b", (112, 62, 32)),
@@ -106,9 +107,10 @@ def adjectives(named):
 
 
 class Stuff:
-    """A material. picture: laid side by side, one is so many meters; grain: "h", "v" or ""; busy: it has a pattern of its own, as bricks have"""
-    def __init__(self, name, picture, meters, kind, grain="", glows=False, wear=1.0, over=(), busy=False):
-        self.name, self.picture, self.meters, self.kind, self.grain, self.glows, self.wear, self.over, self.busy = name, picture, meters, kind, grain, glows, wear, over, busy
+    """A material. picture: laid side by side, one is so many meters; grain: "h", "v" or ""; busy: it has a pattern of its own, as bricks have; foot: which part of the picture, from its lower edge,
+    is at the lower edge of what it is laid on (None: any)"""
+    def __init__(self, name, picture, meters, kind, grain="", glows=False, wear=1.0, over=(), busy=False, foot=None):
+        self.name, self.picture, self.meters, self.kind, self.grain, self.glows, self.wear, self.over, self.busy, self.foot = name, picture, meters, kind, grain, glows, wear, over, busy, foot
         self.mean = tuple(ImageStat.Stat(picture.convert("RGB")).mean)
 
 
@@ -158,14 +160,14 @@ def stuff(words):
 
 @functools.lru_cache(128)
 def made_of(words):
-    text = re.sub(r"[-_]+", " ", str(words).lower()).strip()
+    text = re.sub(r"(\bgame:\s*\w+)|[-_]+", lambda m: m[1] or " ", str(words).lower()).strip()  # the names of the game's pictures have such lines in them
     glows = bool(re.search(r"\b(glowing|shining|burning|magic(al)?)\b", text))
     wear = 0.25 if re.search(NEW, text) else 1.7 if re.search(OLD, text) else 1.0
     over = tuple(name for name, (pattern, _) in known().over.items() if re.search(pattern, text))
-    if found := re.search(r"\bgame:\s*(\w+)", text):
+    if found := re.search(r"\bgame:\s*(\w+)(?: at ([\d.]+) over ([\d.]+))?", text):
         swatch = gamepictures.swatches().get(found[1])
         kind = swatch.kind if swatch and swatch.kind in KINDS else "stone"
-        return Stuff(words, opened(found[1]).convert("RGB"), swatch.meters if swatch else 2.0, kind, "", glows, wear, over)
+        return Stuff(words, opened(found[1]).convert("RGB"), float(found[3] or (swatch.meters if swatch else 2.0)), kind, "", glows, wear, over, foot=float(found[2]) if found[2] else None)
     rows = [(end := end_of(m, text, row[1]), end - m.start(), row) for pattern, *row in known().stuff for m in pattern.finditer(text) if (m.start() == 0 or not text[m.start() - 1].isalpha())
             and (m.end() == len(text) or not text[m.end()].isalpha())]
     color, rest = color_in(text)
@@ -332,7 +334,7 @@ def laid(material, size, scale, grain="", seed=0, around=0):
     high = max(8, round(material.meters * scale * picture.height / picture.width))
     tile = picture.resize((wide, high), Image.Resampling.LANCZOS if wide < picture.width else Image.Resampling.BICUBIC)
     chance = random.Random(seed)
-    page = spread(tile, size, (chance.randrange(wide), chance.randrange(high)))
+    page = spread(tile, size, (chance.randrange(wide), chance.randrange(high) if material.foot is None else round((1 - material.foot) * high - size[1]) % high))
     if wide > picture.width * 1.3:  # fine grain where the picture has none
         dust = Image.frombytes("L", (256, 256), random.Random(seed + 1).randbytes(65536)).filter(ImageFilter.GaussianBlur(0.7))
         page = ImageChops.overlay(page, Image.merge("RGB", [spread(dust.point(lambda v: 128 + (v - 128) // 3), size)] * 3))
@@ -744,11 +746,11 @@ def painted(wide, high, scale, material, patterns=(), trim=None, around=False, g
     relief = Relief(wide, high, scale)
     if material.glows and "yellow" not in material.name:
         relief.shade = material.mean
-    if text:  # painted on, unless it is cut into stone, or of a metal one sees well
-        bright = lambda color: sum(a * b for a, b in zip((0.3, 0.59, 0.11), color))
+    bright = lambda color: sum(a * b for a, b in zip((0.3, 0.59, 0.11), color))
+    if text:  # painted on, also where it is cut into stone, unless it is of a metal one sees well
         stone, seen = material.kind == "stone", trim is not None and abs(bright(trim.mean) - bright(material.mean)) > 40
-        relief.text, relief.ink = text, trim if seen else None if stone or "text" in lit else (30, 23, 18) if bright(material.mean) > 122 else (232, 217, 182)
-        relief.deep = (-0.2 if relief.ink else -0.9) if stone else 0.4 if seen and trim.kind == "metal" else 0.12
+        relief.text, relief.ink = text, trim if seen else None if "text" in lit else DARK if bright(material.mean) > PALE - 17 * stone else LIGHT
+        relief.deep = (-0.9 if relief.ink in (None, DARK) else -0.2) if stone else 0.4 if seen and trim.kind == "metal" else 0.12
     shining = Image.new("L", relief.size)
     for name, _, draw in PATTERNS:
         if name in patterns:
@@ -780,9 +782,9 @@ def painted(wide, high, scale, material, patterns=(), trim=None, around=False, g
         ink = relief.letters.resize(grown, Image.Resampling.BOX)
         ink = round_(ink.crop((pad, 0, pad + size[0], grown[1])), pad) if around else ink
         flat = isinstance(relief.ink, tuple)
-        if not flat or sum(relief.ink) > 380:  # light letters get a dark rim, so that one can read them on rough stone
-            wider = ink.filter(ImageFilter.GaussianBlur(max(1.0, scale * 0.006))).point(lambda v: min(200, v * 3))
-            page = Image.composite(page.point(lambda v: v // 3), page, wider)
+        pale = bright(relief.ink if flat else relief.ink.mean) > bright(material.mean)  # light letters get a dark rim and dark ones a pale one, so that one reads them from afar, on rough stone and in the shade
+        wider = ink.filter(ImageFilter.GaussianBlur(max(1.0, scale * 0.008))).point(lambda v: min(215, v * 3))
+        page = Image.composite(page.point(lambda v: v // 3 if pale else min(255, round(v * 1.25 + 50))), page, wider)
         page = Image.composite(Image.new("RGB", grown, relief.ink) if flat else laid(relief.ink, grown, scale, "", seed + 9, both).point(lambda v: min(255, round(v * 1.25))), page, ink)
     if shining:
         page = Image.composite(laid(light, grown, scale, "", seed + 5, both), page, shining)

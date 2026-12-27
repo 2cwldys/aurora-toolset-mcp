@@ -547,6 +547,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A sling was not in its picture** (`stage.py`): the skin of a sling has the same name as the sling, and the preview took the place of the one for that of the other. Alone one saw an empty picture,
   and beside other things it stood a meter away from its name. 15 of the 16 slings of the game are like that. The place of a skin is counted from what it hangs on now, not looked up by its name. Test:
   `test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model`.
+- **"game:tcn01_wood05" was looked for as "tcn01"** (`paintbox.py`, `made_of`): lines between words are taken for spaces, also those in the names of the game's own pictures. The name behind "game:" is
+  kept whole now. Test: test_a_picture_of_the_game_is_found_by_its_whole_name
+- **A round door stood in a white sheet** (`libraries/doors/doorways.py`, `wall_beside`): if nobody named the wall around it, it became plain plaster, nearly white in the dark wall of a tavern, with a
+  hard rim where wall and frame had the same radius. Now the faces of the tile next to the doorway are read: their picture goes on around the door, or their mean color if the picture holds beams and
+  windows. The hole in the wall is wider than the ring in it. Test: test_the_wall_goes_on_around_a_door
+- **The sign of an inn was dark brown on dark brown** (`paintbox.py`, `painted`): the color of the letters was chosen by a fixed brightness, and letters in stone were only cut in, with no color at
+  all. In the shade of a porch nobody could read them. Now the brightness of the board decides: light letters on a dark one, dark letters on a light one, each with a rim of the other kind. Letters cut
+  deep turn dark by their own shadow, so light ones in stone are cut shallow. Test: test_words_are_read_on_any_board_and_in_the_shade
 - **A secret door was a bookcase only from behind** (`libraries/doors/leaves.py`, `hidden`): which side of a doorway is its front is the tileset's choice, and players came from the other one and saw
   boards. The thing stands on both sides now. Test: test_a_secret_door_is_one_from_wherever_somebody_comes
 - **A round door had a gap at its side in the doorway of an inn** (`libraries/doors/leaves.py`, `surround`): the size in doortypes.2da is that of the game's leaf, and some doorways are a little wider

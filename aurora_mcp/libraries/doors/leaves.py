@@ -22,7 +22,7 @@ BOTH = "", "y"  # what is on the front and on the back
 
 class Plan(NamedTuple):
     """What somebody wants. kind: one of KINDS; way: one of its ways; leaves: 1 or 2; main, trim: words of a material; light: what patterns glow in; more: what doorwords.MORE has; says: what is written on it;
-    thing: a shape of the library things that hides it; around: what its frame is made of; arch: it is lower at its sides"""
+    thing: a shape of the library things that hides it; around: what its frame is made of; arch: it is lower at its sides; wall: what fills the rest of the doorway, "" for one that nobody named"""
     kind: str
     way: str
     leaves: int = 1
@@ -37,6 +37,7 @@ class Plan(NamedTuple):
     thing: str = ""
     around: str = ""
     arch: bool = False
+    wall: str = ""
 
 
 class Kind(NamedTuple):
@@ -140,13 +141,13 @@ def knocker(b, w, thick, z=1.58):
     b.ring(0.085, 0.02, b.trim, (0, -thick / 2 - 0.062, z - 0.095), (78, 0, 0), many=14)
 
 
-def sign(b, w, thick, text, z=1.72):
-    """A board with writing on it, on the front"""
-    wide = min(w * 0.72, max(0.5, 0.075 * len(text)))
-    look = b.look("pine", "text", trim=None, text=text)
-    b.block(wide, 0.03, min(0.34, wide * 0.42), b.look("pine"), (0, -thick / 2 - 0.02, z), looks={"front": look})
+def sign(b, w, thick, text, z=1.66, most=0.4):
+    """A dark board with light writing on it, on the front, z: its lower edge. It is read from ten meters away, and in the shade of a house"""
+    wide = min(w * 0.76, max(0.6, 0.1 * len(text)))
+    high = min(most, wide * 0.42)
+    b.block(wide, 0.03, high, b.look("dark oak"), (0, -thick / 2 - 0.02, z), looks={"front": b.look("dark oak", "text", trim=None, text=text)})
     for s in (-1, 1):
-        nail(b, s * (wide / 2 - 0.035), -thick / 2 - 0.035, z + min(0.34, wide * 0.42) / 2)
+        nail(b, s * (wide / 2 - 0.03), -thick / 2 - 0.035, z + high / 2)
 
 
 # ---- leaves of wood and iron ---------------------------------------------------------------------------------------------------------
@@ -375,9 +376,14 @@ def slab(b, w, h, top, plan):
     return []
 
 
+WALLED = "round", "rolling"  # they leave a part of the doorway free, and a wall fills it
+
+
 def masonry(b, words):
     """How a wall of that looks: bricks, blocks or planks, and plaster and rock without any joints"""
     kind = paintbox.stuff(words).kind
+    if words.startswith("game:"):  # a picture of a wall has its stones and beams in it
+        return b.look(words, unit=0.6)
     laid = "bricks" if re.search(r"\bbricks?\b", words) else "planks" if kind == "wood" else "blocks" if kind in ("stone", "polished") and not re.search(r"\b(?:plaster(?:ed)?|stucco|clay|loam|adobe|rock|rough|natural|ice)\b", words) else ""
     return b.look(words, *filter(None, [laid]), unit=0.6)
 
@@ -397,10 +403,10 @@ def round_door(b, w, h, top, plan):
     """A round leaf in a wall that fills the rest of the doorway"""
     r, sill = min(w / 2, h / 2) - 0.13, 0.06
     z, name, t = r + sill, b.name, THICK * 1.2
-    wall = masonry(b, plan.around or "stone")
     with b.put(name="wall"):
-        surround(b, w, h, top, r, z, 0.2, wall)
-        b.ring(r + 0.045, 0.11, b.look("dark oak") if not plan.around else b.look(plan.around), (0, 0, z), (90, 0, 0), many=32, sides=8)
+        surround(b, w, h, top, r + 0.05, z, 0.2, masonry(b, plan.wall or "stone"))
+        ring = b.look(plan.around or "dark oak")  # as deep as the wall, or one sees its bright edge around the leaf
+        b.turned([(r + 0.005, 0), (r + 0.1, 0), (r + 0.1, 0.25), (r + 0.005, 0.25), (r + 0.005, 0)], ring, (0, 0.125, z), (90, 0, 0), sides=32, smooth=False)
     chance, many = random.Random(b.seed), max(4, round(2 * r / 0.24))
     for n in range(many):
         x0, x1 = -r + 2 * r * n / many + 0.003, -r + 2 * r * (n + 1) / many - 0.003
@@ -421,7 +427,7 @@ def rolling(b, w, h, top, plan):
     r = min(w / 2, h / 2) - 0.1
     z = r + 0.02
     with b.put(name="wall"):
-        surround(b, w, h, top, r, z, 0.42, masonry(b, plan.around or plan.main or "stone"))
+        surround(b, w, h, top, r, z, 0.42, masonry(b, plan.wall or plan.main or "stone"))
     b.turned([(r - 0.05, 0), (r, 0.05), (r, 0.19), (r - 0.05, 0.24)], b.plain, (0, 0.12, z), (90, 0, 0), sides=26, low=b.main, high=b.main, smooth=False)
     for y, turn in ((-0.12, 90), (0.12, -90)):
         b.turned([(r * 0.62, 0), (r * 0.58, 0.03), (r * 0.4, 0.03), (r * 0.36, 0)], b.trim, (0, y, z), (turn, 0, 0), sides=22, smooth=False)
@@ -620,15 +626,21 @@ def shaped(plan, size, code, seed):
             x, y, z = wing.spot
             moving.append(wing._replace(spot=((middle - x) if n else (middle + x), y, z), turn=(wing.turn[0], -wing.turn[1], wing.turn[2]) if n else wing.turn))
     if plan.says and plan.kind not in NO_SIGN:
-        with b.put((0.0 if leaves == 1 else -w / 4, 0, 0), name="leaf"):
-            sign(b, wide, {"slab": 0.24, "hidden": 0.9}.get(plan.kind, THICK * 1.4), plan.says, *([1.46] if plan.kind == "round" else []))
+        above = min(h, side) - 2 * r - 0.16 if r else 0  # over a round door the wall has room for it
+        with b.put((0.0 if leaves == 1 else -w / 4, 0, 0), name="wall" if above > 0.3 else "leaf"):
+            if above > 0.3:
+                sign(b, w, 0.25, plan.says, 2 * r + 0.2, min(0.4, above - 0.08))
+            elif r:
+                sign(b, 1.6 * r, THICK * 1.4, plan.says, 0.06 + 1.3 * r, 0.4 * r)
+            else:
+                sign(b, wide, {"slab": 0.24, "hidden": 0.9}.get(plan.kind, THICK * 1.4), plan.says)
     if plan.kind == "curtain":
         with b.put(name="bar"):
             high = side if side < h else h
             b.rod([(-w / 2 - 0.02, 0, high - 0.045), (w / 2 + 0.02, 0, high - 0.045)], 0.035, b.trim, sides=8)
     if full:  # what an arch leaves free above it stands still
         with b.put(name="corners"):
-            look, top = b.look(plan.around or "stone"), arched(w, h, side)
+            look, top = masonry(b, plan.around or plan.wall or "stone"), arched(w, h, side)
             for s in (-1, 1):
                 spots = [(s * w / 2 * (1 - k / 8), top(s * w / 2 * (1 - k / 8))) for k in range(9)] + [(0.0, full + 0.004), (s * w / 2, full + 0.004)]
                 b.plate(spots if s < 0 else spots[::-1], 0.26, look)
