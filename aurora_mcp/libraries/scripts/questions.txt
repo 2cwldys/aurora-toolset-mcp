@@ -1,0 +1,206 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide script_help ~ look_up(text, where="functions"): which function does that; list of functions; what does this function do; is there a function for it; nwscript reference; find a function
+guide script_help ~ look_up(text, where="functions"): parameters of a function; signature
+guide script_help ~ "html": page with all functions; reference to print
+guide script_help ~ NWN Lexicon: nwn lexicon; manual of nwscript; learn to script; tutorial for scripts; documentation on the internet
+guide web ~ Pages for building modules: websites about nwn; tutorials on the internet; links; wiki of the game; forum
+guide web ~ Limits: limits of the engine; how many resources may a module have
+guide web ~ First custom content: tutorial for custom content
+guide web ~ Path nodes: pathfinding of tiles; creatures walk strangely over a tile
+guide web ~ Item properties: list of all item properties
+
+note animations: play an animation; dance; wave; kneel; lie down; npc sleeps on the floor; gesture; laugh; sit on the ground
+note AssignCommand: let somebody else do something; order an npc; make the npc act; command for another object
+note conversation-actions: give something in a dialog; reward after the talk; take the item from the player in a conversation; who is speaking with me; actions taken; he takes the money
+note conversation-actions: gives the sword after the talk; door opens after the talk; he attacks when I insult him; he leaves after the conversation
+note conversation-start: npc starts the talk; speak to the player when he comes; start a conversation by script; dialog begins by itself; force a conversation
+note custom-tokens: text with a changing word; number in a dialog; custom token; name in a conversation; show the price in the talk
+note damage-and-healing: hurt the player; heal; kill somebody by script; take hit points away; poison; damage every round; cure
+note day-and-night: is it night; what time is it; only at night; script by the time of day; change the time; hour; shop closed at night by script; vampire only at night; lamps on in the evening
+note day-and-night: what hour is it; is it dark now; is the sun up
+note DelayCommand: wait some seconds; do it later; timer; delay; after ten seconds; pause; countdown
+note doors: open a door by script; lock a door by script; close the gate; unlock it; secret door; door opens by itself; knock; door behind the bookshelf opens; door that closes behind the player
+note doors: all enemies dead opens the door; open only with a password; gate goes up
+note effects: apply an effect; make somebody invisible; slow him; stun; paralyze; remove an effect; temporary bonus; haste; turn him to stone; freeze him so that he cannot move; blind
+note effects: put him to sleep; invisible; knock him down; make her fly; change the player into a wolf; polymorph; protect him
+note events: which event; who caused it; who opened it; who entered; event functions
+note factions: make him an enemy; become hostile; attack the player; make peace; change faction by script; reputation; friend; stop fighting; the guards become angry; make peace with the orcs
+note factions: the whole village hates me; friend becomes an enemy; he attacks after the talk; stop the fight
+note finding-objects: find an object by its tag; nearest creature; get the chest; object is not found; look for all guards
+note gold-and-xp: give gold; take money; pay; give experience; reward the player; level up by script; how much money has he; price
+note heartbeat: every few seconds; do it again and again; repeat all the time; check regularly; loop forever
+note item-scripts: item does something when it is used; script of an item; unique power; tag based script; use item
+note items: give the player an item; whoever comes in gets a weapon; a script gives something to the one who enters; take an item away; does he have the key; create an item; remove an item from the inventory; put on an armor by script; equip
+note items: every player gets a sword at the start; take the letter away; does he carry the ring; swap an item; remove all items; count how many apples he has; steal everything from the player
+note journal: quest entry by script; update the quest log; quest finished; journal; quest stage
+note json: json; list of values; array; store many values
+note language: basics of the language; no arrays; bool; string; types; if and else; true and false; compare text
+note local-variables: remember that he was here; flag; only once; save a number; count; first time; script runs only one time; variable on an object; already done
+note local-variables: the second time he says something else; script should run only once; count the kills; how many levers are pulled; remember the choice of the player; is the quest already done
+note loops: for every player; all players on the server; go through all objects; every creature in the area; for each; whole party; loop
+note moving: walk to a point; run away; npc does not move; move by script; follow the player; go home; flee; stands still
+note music-and-sound: play a sound by script; change the music by script; stop the music; battle music; switch a sound on
+note OnDeath: when the monster dies; who killed him; boss is dead; after the death; kill quest; drop a key when he dies; count the kills; the door opens when the boss is dead; drops the key
+note OnDeath: boss says something when he dies; quest is done when the dragon is dead
+note OnEnter: when the player comes into the area; walks over a trigger; first time he enters; welcome text; message at the entrance; script for an area
+note OnUsed: pull a lever; use the altar; click on an object; push a button; lever opens the gate; something happens when I click it; levers; lever for a secret door
+note OnUsed: click on the bookshelf and a door opens; statue that gives a blessing; drink from the fountain; ring the bell; sit on the throne and something happens; pray at the altar
+note placeables: switch a lamp on and off; put out the fire; torches go out; light a torch by script; open a chest by script; destroy an object; animation of an object; make it vanish
+note random: random number; roll the dice; chance of 50 percent; random monster; random text; one of three; probability
+note running-scripts: start another script; call a script from a script; run a script; include; call a function of another script
+note saving: save for ever; keep after a restart; database; between two sessions; bank; persistent; save the position of a player; permanent
+note sitting: sit down on a chair; chair to sit on; stand up; sit by script; click a chair to sit
+note spawning: create a monster by script; spawn; make an object appear; let a boss appear; respawn a creature; summon; create at a waypoint; a boss appears; let monsters appear by script
+note spawning: the chest is a monster; create a guard when the alarm rings; ghost appears at midnight; monster out of the chest
+note speaking: say something; text over the head; message to a player; shout; talk by script; tell all players; floating text; system message; write something on the screen; narrator text
+note speaking: sign shows a text; whisper to one player; all players see a message; he shouts for help; text when one enters
+note StartingConditional: show a line only if; condition in a dialog; has he the item; check in a conversation; line depends on; text appears when; only for wizards; is the quest done
+note StartingConditional: only when he has enough gold; greets only once; only if he is a wizard; only if the wolf is dead; only the first time; only for women; clever players get another answer
+note stores: open a shop by script; store does not open; shop with other prices; merchant script
+note teleport: jump to another place; teleport the player; move him into another area; send the party; portal; port; take him to a waypoint; go to another map by script; step through the mirror; ferry; a boat takes us across the lake
+note teleport: magic portal; send the player to jail; the ship sails to the island; wake up somewhere else; all players at once to another place; trap door that drops you
+note visual-effects: explosion; light beam; magic effect; sparkle; lightning by script; flames; glow; special effect; fireworks; summoning circle; beam; turn on a magic light; blood; smoke
+note visual-effects: snow from the sky; lightning strikes; holy light; portal effect; earthquake; screen shakes
+note waypoints: walking route; patrol; walk from point to point; guard walks; route of a creature
+
+function ActionAttack: attack somebody; start a fight
+function ActionCastSpellAtObject: cast a spell on somebody
+function ActionCloseDoor: close a door
+function ActionEquipItem: put on a weapon; wear an armor
+function ActionForceFollowObject: follow somebody; walk behind the player
+function ActionGiveItem: hand over an item
+function ActionJumpToLocation: teleport to a place
+function ActionJumpToObject: teleport to an object; jump
+function ActionMoveAwayFromObject: run away; flee
+function ActionMoveToLocation: walk to a place
+function ActionMoveToObject: walk to somebody; go to a point
+function ActionOpenDoor: open a door
+function ActionPickUpItem: pick up an item
+function ActionPlayAnimation: play an animation; dance; bow
+function ActionRandomWalk: wander around; stroll
+function ActionRest: let him rest
+function ActionSit: sit down on a chair
+function ActionSpeakString: say something later
+function ActionStartConversation: start a talk; speak to the player
+function ActionTakeItem: take an item from somebody
+function AddHenchman: companion; follower; join the party
+function AddJournalQuestEntry: update the quest log; quest entry
+function AdjustReputation: make an enemy; reputation
+function ApplyEffectAtLocation: effect at a place
+function ApplyEffectToObject: apply an effect to somebody
+function AssignCommand: let somebody else act
+function BeginConversation: start the conversation
+function BootPC: kick a player
+function ChangeToStandardFaction: change the faction; make him hostile
+function CopyItem: copy an item
+function CopyObject: copy an object
+function CreateItemOnObject: give an item; put an item into the backpack
+function CreateObject: spawn; create a creature; make an object appear
+function d100: percent chance
+function d20: roll a twenty sided die
+function d6: roll a die; roll dice
+function DelayCommand: wait; later; after some seconds
+function DestroyObject: delete an object; make it vanish; remove a creature
+function EffectAbilityIncrease: stronger for a while; bonus to strength
+function EffectBeam: beam of light; ray
+function EffectDamage: hurt somebody; damage
+function EffectDeath: kill somebody
+function EffectHaste: faster
+function EffectHeal: heal somebody; potion that heals
+function EffectInvisibility: invisible
+function EffectKnockdown: knock down; fall over
+function EffectParalyze: paralyze; freeze somebody
+function EffectPolymorph: turn into an animal; transform; shape change
+function EffectResurrection: bring back to life; revive
+function EffectSleep: fall asleep
+function EffectSlow: slower
+function EffectSummonCreature: summon a creature
+function EffectVisualEffect: explosion; light; magic look; special effect
+function EndGame: end of the game; credits
+function ExecuteScript: run another script
+function ExportSingleCharacter: save the character
+function FadeToBlack: screen gets dark; black screen
+function FloatingTextStringOnCreature: text over the head; floating text
+function ForceRest: rest at once
+function GetAbilityScore: strength of somebody
+function GetCampaignInt: read a saved value
+function GetDistanceBetween: how far away; distance
+function GetEnteringObject: who came in; who entered
+function GetExitingObject: who left
+function GetFirstPC: first player; all players
+function GetGender: is it a woman
+function GetGold: how much money has he; enough gold
+function GetHasFeat: does he have the feat
+function GetHitDice: which level is he; level of the player
+function GetIsDead: is he dead
+function GetIsDM: is it a dungeon master
+function GetIsEnemy: is he an enemy
+function GetIsInCombat: is he fighting
+function GetIsNight: is it night
+function GetIsPC: is it a player; player or monster
+function GetIsSkillSuccessful: skill check; roll against a skill
+function GetItemPossessedBy: has he the item; does the player have the key; check the inventory
+function GetLastKiller: who killed him
+function GetLastOpenedBy: who opened the chest
+function GetLastUsedBy: who used it; who pulled the lever
+function GetLevelByClass: is he a wizard; class of a player
+function GetLocalInt: read a number; was he here before
+function GetLocked: is it locked
+function GetNearestCreature: nearest enemy; nearest player
+function GetNearestObjectByTag: nearest object
+function GetNextPC: next player
+function GetObjectByTag: find an object by its tag
+function GetPCChatMessage: what did the player write
+function GetPCSpeaker: who talks with the npc; player in the conversation
+function GetRacialType: is he an elf; race of somebody
+function GetSkillRank: how good is he at a skill
+function GetTimeHour: what time is it
+function GetWaypointByTag: find a waypoint
+function GiveGoldToCreature: give gold; pay the player; money as a reward
+function GiveXPToCreature: give experience; xp as a reward
+function JsonParse: read json
+function JumpToLocation: teleport at once
+function MusicBackgroundChangeDay: change the music of an area
+function MusicBackgroundPlay: start the music
+function MusicBackgroundStop: stop the music
+function NuiCreate: own window; menu for the player
+function OpenStore: open a shop
+function PlayAnimation: play an animation; open a chest by script
+function PlaySound: play a sound
+function PlayVoiceChat: voice of a creature; shout
+function PopUpGUIPanel: death window; open a window
+function Random: random number; chance
+function RemoveEffect: end an effect; take away a spell
+function RemoveHenchman: companion leaves
+function SendMessageToPC: message to a player; text in the chat window
+function SetAreaTransitionBMP: loading picture
+function SetCameraFacing: turn the camera of the player
+function SetCampaignInt: save for ever; keep after a restart
+function SetCreatureAppearanceType: change the look of a creature
+function SetCreatureTailType: give a tail
+function SetCreatureWingType: give wings
+function SetCustomToken: changing word in a dialog
+function SetCutsceneMode: cutscene; film scene; player cannot move
+function SetDescription: change the description
+function SetEventScript: change the script of an event
+function SetFogAmount: more fog; thick fog
+function SetFogColor: color of the fog
+function SetImmortal: cannot die
+function SetIsTemporaryEnemy: attack for a while
+function SetLocalInt: save a number on an object; remember; set a flag
+function SetLocalString: save a text
+function SetLocked: lock or unlock a door; lock a chest
+function SetName: rename by script
+function SetObjectVisualTransform: bigger or smaller by script; scale; float in the air
+function SetPlotFlag: cannot be destroyed; indestructible
+function SetPortraitResRef: change the portrait
+function SetSkyBox: change the sky
+function SetTime: change the time of day
+function SetWeather: let it rain; snow; weather by script
+function SetXP: set experience; change the level
+function SpeakString: say something; text over the head
+function SqlPrepareQueryCampaign: sql query; database
+function StartNewModule: go to another module; next chapter
+function StoreCampaignObject: save an item or a creature in the database
+function TakeGoldFromCreature: take gold; pay a price; remove money

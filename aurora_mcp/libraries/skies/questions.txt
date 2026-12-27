@@ -1,0 +1,15 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide skies ~ paints a sky: own sky; two moons; red evening sky; northern lights; stars; sky looks boring; clouds; blood moon; sunset; purple sky; change the sky; skybox
+guide skies ~ What stands on the horizon: mountains in the distance; sea on the horizon; what one sees far away
+guide skies ~ When: sky for every hour; night sky; sunrise
+guide skies ~ Changes: bigger moon; fewer clouds; other sky
+guide skies ~ only the sky: keep my light
+guide skies ~ the game's own, a storm: normal sky again; remove the sky; storm sky; winter sky
+guide skies ~ Players see no sky: sky is not visible in the game
+guide skies ~ rains under a clear sky: it rains but there are no clouds
+
+lesson skies: own sky; moons; stars; sunset
+
+about make_sky: two moons; red sky; night sky with stars; northern lights; storm clouds; other sky; full moon; stormy sky; pink sky; stars at night; the sky is boring; sun goes down
+about make_sky: green northern lights; black sky without stars; clouds like in a storm; planet in the sky

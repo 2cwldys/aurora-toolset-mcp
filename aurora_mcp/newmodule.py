@@ -9,6 +9,7 @@ from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
 import footprint
+import gfftree
 import modfile
 
 NOBODY = 0xFFFFFFFF
@@ -26,7 +27,7 @@ KEPT = re.compile(r"[^\w' -]+")  # what may stay in a file name
 
 def written(root, magic):
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(magic))
+    gfftree.write(out, root, FileMagic(magic))
     return out.getvalue()
 
 

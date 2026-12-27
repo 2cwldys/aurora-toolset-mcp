@@ -4,7 +4,9 @@ import re
 
 from nwn import gff
 
+import colortext
 import dialogs
+import gfftree
 from creatures import text
 from module_check import load_gff
 
@@ -17,7 +19,7 @@ def tag_of(quest):
 
 
 def named(one):
-    return str(next(iter(one["Name"].entries.values()), "")).strip().lower()
+    return colortext.title(one["Name"]).strip().lower()
 
 
 def entered(data, lines):
@@ -43,7 +45,7 @@ def entered(data, lines):
                     quests.append(quest)
                     new = True
                 have = {int(one["ID"]): one for one in quest.get("EntryList", ())}
-                same = next((number for number, one in have.items() if words and str(next(iter(one["Text"].entries.values()), "")) == words), None)
+                same = next((number for number, one in have.items() if words and colortext.title(one["Text"]) == colortext.plain(words)), None)
                 number = int(step["number"]) if step else same or max(have, default=0) + 1
                 if number not in have and not words:
                     raise ValueError(f"The quest {asked!r} has the entries {', '.join(map(str, sorted(have))) or 'none'}, not {number}. Say what it tells the player: \"{number}: ...\". Nothing was written.")
@@ -58,5 +60,5 @@ def entered(data, lines):
     if not new:
         return None, lines, said
     root["Categories"], out = gff.List(quests), io.BytesIO()
-    gff.write(out, root, kind)
+    gfftree.write(out, root, kind)
     return out.getvalue(), lines, said

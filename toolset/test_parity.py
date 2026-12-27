@@ -1,0 +1,112 @@
+"""docs/TOOLSET_PARITY.md says how much of the Aurora toolset and of Moonglow our own toolset has. These tests hold it to the code: nobody has to believe the page"""
+import os
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "aurora_mcp"), str(Path(__file__).resolve().parent)]
+import find_game  # noqa: E402,F401  must come before nwn.environ is used
+
+import aurora_mcp  # noqa: E402
+import parity  # noqa: E402
+import test_panels  # noqa: E402
+
+FORMS = ("tfrmframe", "tfrmviewerarea", "tframainpalette", "tframaininventory", "tdlgconversationeditor", "tfraconversationtree", "tdlgscripteditor", "tdlgjournaleditor", "tdlgfactioneditor", "tdlgverifymodule")
+INSIDE = re.compile(r"(?:[a-z]+|ToolButton)[A-Z\d]\w*$|--")  # what a button is called in the program that shows a picture and no words, and what its makers left behind
+MENUS = ("TMainMenu", "TPopupMenu", "TTBXPopupMenu", "TTBXToolbar", "TTBToolbar", "TToolBar")
+TEXT = parity.PAGE.read_text("utf-8")
+ROWS = parity.rows(TEXT)
+
+
+def every(part):
+    yield part
+    for one in part["kids"]:
+        yield from every(one)
+
+
+def captions(form):
+    """What stands in the menus of a window of the Aurora toolset, in its bars and behind a right click, without the headings"""
+    behind = {one["name"]: one["props"] for one in every(form) if one["class"].endswith("Action")}
+    for menu in (one for one in every(form) if one["class"] in MENUS):
+        for one in every(menu):
+            action = behind.get(str(one["props"].get("Action", "")).rpartition(".")[2], {})
+            words = (one["props"].get("Caption") or action.get("Caption") or "").replace("&", "").rstrip(". ")
+            if one is not menu and words and not INSIDE.match(words) and not any("Item" in kid["class"] for kid in one["kids"]) and one["props"].get("Visible", True) and action.get("Visible", True):
+                yield words
+
+
+def named(row):
+    return re.findall(r"`([^`]+)`", row.by)
+
+
+class Page(unittest.TestCase):
+    def test_its_numbers_are_those_of_today(self):
+        self.assertEqual(TEXT, parity.written(TEXT), "runtime/python.exe toolset/parity.py write")
+
+    def test_each_name_in_the_last_column_exists(self):
+        tools = {one.name for one in aurora_mcp.mcp._tool_manager.list_tools()}
+        given = {str(one).partition("{")[0] for one in (*aurora_mcp.mcp._resource_manager._resources, *aurora_mcp.mcp._resource_manager._templates)}
+        code = {path.name: path.read_text("utf-8") for path in (*(ROOT / "toolset" / "page").glob("*.*"), *(ROOT / "toolset").glob("*.mjs"))}
+        for row in ROWS:
+            for name in named(row):
+                with self.subTest(row.what, name=name):
+                    if name.startswith("settings: "):
+                        continue  # the next test
+                    if name.startswith("aurora://"):
+                        self.assertIn(name, given)
+                    elif ": " in name:
+                        file, _, what = name.partition(": ")
+                        self.assertRegex(code[file], rf"\b{re.escape(what)}\b")
+                    else:
+                        self.assertIn(name, tools)
+
+    def test_who_says_yes_names_what_does_it(self):
+        for row in ROWS:
+            by_hand = [name for name in named(row) if ": " in name]
+            with self.subTest(row.what):
+                self.assertEqual(row.hand in ("yes", "partly"), bool(by_hand) or "of the browser" in row.by, "a page of the window or a function of it")
+                if row.agent in ("yes", "partly"):
+                    self.assertTrue(set(named(row)) - set(by_hand), "a tool or a resource")
+
+
+class Settings(test_panels.Window):
+    """The windows of the Aurora toolset have a line for each of their pages"""
+    def tabs(self):
+        """{"creature/Basic": whether all of its fields can be changed} of the made-up module with a bit of everything"""
+        out = {}
+        test_panels.called("set_properties", test_panels.by_hand("a faction of one's own"), what="faction > Smugglers", values={"Parent": "Hostile"})
+        module = test_panels.reads(aurora_mcp.its_tree)
+        areas = {f"area:{area['code']}": [f"thing:{area['code']}/{kind}/{n}" for kind, n, *_ in area["things"]] for area in module["areas"]}
+        prints = [f"blueprint:{file}" for those in module["blueprints"].values() for file, *_ in those]
+        keys = ["module", *areas, *(key for those in areas.values() for key in those), *prints, *(f"quest:{code}" for code, *_ in module["quests"]), *(f"faction:{n}" for n in range(len(module["factions"])))]
+        for key in keys:
+            about = test_panels.reads(aurora_mcp.its_settings, key)
+            for tab in about.get("tabs", ()):
+                out[f"{about['kind']}/{tab['name']}"] = all(field["kind"] != "said" for field in tab["fields"])
+        return out
+
+    def test_a_page_of_settings_is_there_and_yes_means_all_of_it(self):
+        there = self.tabs()
+        for row in ROWS:
+            for name in named(row):
+                if name.startswith("settings: "):
+                    with self.subTest(row.what):
+                        self.assertIn(name.removeprefix("settings: "), there)
+                        if row.hand == "yes":
+                            self.assertTrue(there[name.removeprefix("settings: ")], "some of it is only shown")
+
+
+class Menus(unittest.TestCase):
+    """What the Aurora toolset has in its menus and right clicks stands in its own program"""
+    @unittest.skipUnless(sys.platform == "win32" and Path(os.environ.get("NWN_ROOT", ""), "bin/win32/nwtoolset.exe").is_file(), "needs the Aurora toolset's program")
+    def test_no_menu_of_the_aurora_toolset_is_missing(self):
+        import labels
+        told, forms = " ".join(row.aurora for row in ROWS).lower(), labels.Labels(Path(os.environ["NWN_ROOT"], "bin/win32/nwtoolset.exe")).forms
+        missing = sorted({f"{form}: {words}" for form in FORMS for words in captions(forms[form]) if words.lower() not in told})
+        self.assertEqual(missing, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -9,6 +9,7 @@ from nwn import gff
 import armorforms as forms
 import armory
 import capes
+import colortext
 import footprint
 import glb
 import modelbox
@@ -179,7 +180,7 @@ def those_of(own, opened):
     for file, data in (own or {}).items():
         if file.endswith(".uti") and MARK.encode() in data:
             fields = opened(data)
-            out.append(armory.Known(file[:-4], next(iter(fields["LocalizedName"].entries.values()), file[:-4]), "cloak", "", tuple(footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")), fields))
+            out.append(armory.Known(file[:-4], colortext.title(fields["LocalizedName"], file[:-4]), "cloak", "", tuple(footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")), fields))
     return out
 
 

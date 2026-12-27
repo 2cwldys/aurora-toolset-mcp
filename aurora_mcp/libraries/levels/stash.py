@@ -10,6 +10,7 @@ from nwn import gff
 
 import creatures
 import demands
+import gfftree
 import hoard
 import palette
 import yardstick
@@ -34,7 +35,7 @@ GEMS = 3
 
 def written(fields, kind=b"UTI "):
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 

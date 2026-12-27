@@ -24,3 +24,4 @@ The hammer that you saw as a picture looks like a heavy piece of metal in somebo
 ## Commits in it
 
 - The metal of a painted weapon mirrors a little, and its far side is no longer black
+- The kept painted sword shows its mirroring metal

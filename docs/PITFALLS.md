@@ -7,6 +7,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
+  test_a_hall_and_its_smith_are_found_by_their_names_without_color
+- **A tag with a color** (`colortext.py`): it is made from the name, and scripts and doors look for it letter by letter. A tag never has any color. Test:
+  test_a_name_is_read_without_its_color_and_written_with_it
+- **One letter made a whole module unreadable** (`gfftree.py`): five of the 256 letters of Windows are none for Python, 129, 141, 143, 144 and 157, and in the colors of others they do occur.
+  `gfftree.letters()` knows all of them. Test: test_a_module_with_letters_that_python_does_not_know_is_read
+- **A search in the scripts of the game opened four thousand small files** (`reference.py`): each search took a second, and eight in those of the campaigns, most of it for opening. They are one text
+  now with the place where each begins, made once and renewed when a script changes. Tests: `test_one_text_says_the_same_as_the_files`, `test_it_is_read_once_and_anew_when_a_script_changes`.
+- **"Nothing is broken", and the things of the last update are gone** (`beside_the_game` in `rulebook.py`): an old hak had the table as it was before that update, and the game takes the whole table of
+  the highest hak. `check_haks` holds each table against the game's own now, and `merge_2da` puts the two together, also if only one hak has it. Test:
+  `test_what_an_older_table_lost_and_where_new_rows_stand`.
+- **One sentence about goblins took three seconds** (`owntables.py`): `appearance.2da` has 15,000 rows, and was taken apart fifteen times for one answer. `owntables.read` keeps a table as long as its
+  bytes are the same, and whoever changes something takes `to_change`. Test: `test_a_table_is_read_once_and_changed_alone`.
+- **A longsword for 10 gold cost 20** (`recipebook/price.md`): the price of a plain piece is `BaseCost` times `ItemMultiplier`, and a weapon has a 2 there. A recipe says how the number that people
+  mean comes out of the cells (`set: BaseCost = n / ItemMultiplier`), and what can't be hit exactly is told. Test: `test_what_many_people_say`.
 - **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
   whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
   ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
@@ -145,6 +160,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A talk without anybody who says it** (`aurora_mcp.py`): Marta was taken out of the wish, and her talk stayed in it. It goes with her now, and the answer says so. Test:
+  test_a_talk_goes_with_the_one_who_says_it
+- **"What have I changed so far?" says nothing, while the page shows a change** (`first_in_any_case` in `aurora_mcp.py`): a tool that makes something was asked only for what lies in the hak already.
+  With `looks` it can say that this one call only asks, and then finds what is just shown; `None` leaves all its other calls as they were. Test:
+  `test_a_tool_that_makes_something_can_answer_questions_too`.
 - **With no module open a new sword is in the user's hak before anybody has seen it** (`only_for_hak`): what is made was only shown first while a module was open. For the makers from Blender it should
   have been shown, but the page asked a toolset that wasn't there: "'NoneType' object has no attribute 'desktop'". Whatever goes into a hak only is shown on a stage without a module now, says after
   the yes that no module has it yet, and goes on in the module that is opened meanwhile (`goes_on_here`). `test_before_any_module_is_open_it_is_shown_first_too`.
@@ -339,6 +359,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test looked at the page while the browser went to another one** (`phone_browser.mjs`): for a moment there is no document at all, and "Cannot read properties of null" ended the test. While it
+  waits for something, a question that can't be answered yet is "not yet". Test: test_who_was_asked_can_look_first
 - **A module that was open in the toolset was refused where the toolset's program isn't found** (`aurora_mcp.py`): which editor is taken was asked first, and only then whether the module is open
   already. So on GitHub, where there is neither game nor toolset, the test of a module that stays open was red. An editor that nobody asked for never takes away what is open in another one (`instead`
   in `open_module`). Whatever asks what is installed is tried with nothing installed, too: `workflow_harness/as_github.py`. Test: `test_harness.Tests.test_open_module_stays_open`.
@@ -674,11 +696,60 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What has a name in color was not found by that name** (`colortext.py`): "No area is called 'The Gilded Oak'", for the one there was `The <c...>Gilded</c> Oak`. Names are read from a file with
+  `colortext.title(field)`, never with `entries.values()`. Test: test_names_are_read_from_a_file_without_their_color
+- **A color in a wish was taken for clothes** (`colortext.py`): `<gold>Hilda</gold>, a smith` became a smith in golden clothes, and Hilda was no name any more, for no name begins with `<`. On their
+  way through the tools colors are two letters from Unicode's private room, which no word reader sees, and names go without any. They come back when the file is written. Test:
+  test_on_its_way_through_the_tools_a_color_is_no_word
+- **"nobody is there who could ask"** (`demands.py`) was said in the village of Marta, who stands silent in the tavern. What is wrong with her there is said instead. Test:
+  test_what_is_wrong_next_door_is_said_as_it_is_there
+- **"furnish(what="stands, gold")"** (`wanted.py`): somebody stands behind the bar and pays 100 gold, and the palette has a weapon stand and a heap of gold. Test: test_what_a_wish_names
+- **Pim paid the 100 gold for finding himself** (`cast.py`): in "Marta begs the player to find her son Pim and pays 100 gold for it" the call for him had all that came after his name. After who is
+  looked for, the sentence goes on with who looks. Test: test_who_is_looked_for_does_not_do_what_the_other_one_does
+- **One cave was counted twice** (`demands.py`): as the area, and as a building in it. Test: test_one_place_is_heard_once
+- **"at the end" was for people only** (`depths.py`): of "a treasure chamber at the end with a chest" a bare "end" was left that nobody could check. How deep the chest stands says it. Test:
+  test_what_stands_at_the_end
+- **A village with one house was told to become another village** (`homes.py`, `demands.py`): its name was looked for first, and whoever counts the houses was not asked any more. The last word on a
+  village has who counts its houses, and says what brings more. Test: test_a_village_with_one_house_needs_houses
+- **Red hair was brown** (`proof.py`): the red of the game's chart is a reddish brown, and nobody's hair is redder. A color of hair or skin is right if it is the one that these words get. Test:
+  test_hair_has_the_color_that_these_words_get
+- **What stands behind a door was missing** (`demands.py`): a village, its tavern and the cellar below were one wish, and asked about the tavern the answer was 11 of 34, with the advice to put Marta
+  into the village as well. What is missing in one area is looked for where its ways lead to, and the answer says in which one it is. Test: test_what_stands_behind_a_door_is_not_missing
 - **Python reads the same search pattern again and again** (`shelf.py`): it keeps the last 512, and all libraries together ask for some three thousand with one sentence. So nearly every one was read
   anew, and half of the time for a person went into it. It keeps 20,000 now. Test: test_a_search_pattern_is_read_once
 - **Two shops at one stall** (`libraries/wishes/wares.py`): "a potter sells pots at a stall" was read by the library of wishes and by that of shops, and each of them had a call for it. Both were right
   alone, and together the second shop opened or the first, whichever stood nearer. Where `make_shop` fills one, the older way is silent now. When two branches that both hear the same words come
   together, look at all calls of one such sentence. Test: test_who_sells_has_one_shop_and_stands_behind_the_stall
+- **A page full of examples was the answer to everything** (`lookup.py`): the page of the wiki about asking holds dozens of questions, so each question found it first. Such a page is no longer among
+  the passages. The same with the lines that say where a guide has its knowledge from: they name many things and answer none. Tests: `test_the_page_about_asking_is_no_answer`,
+  `test_where_a_guide_has_it_from_answers_nothing`.
+- **A name out of a note could have gone to the web** (`aurora_mcp.py`): before a search there, words that only the module has are left out, but those of the notes were not among them, because a note
+  is a guide like any other and so its words counted as known. Now they count as unknown, and they are never in the file that other programs read. Test:
+  `test_a_name_from_the_users_own_notes_stays_here`.
+- **People do not ask in the words of the guides** (`lookup.py`): "portal", "skybox", two letters in the wrong order and "nobody can open the chest" found nothing, and of 374 real questions 164 had
+  the right place first. The search compared words letter by letter. Now it knows forms, slips and other names (`plainwords.py`, `synonyms.txt`), and for each passage what people ask when they need it
+  (`questions.txt`). A slip must never be quoted in a text that is searched, such as this one: it would be a known word then. Test: `test_each_question_finds_its_place_among_the_first_three`.
+- **"Never" was read as if it stood nowhere** (`gamesearch.py`): "this npc must never die" was answered with the script by which he attacks. Words that say nothing alone are left out, and these were
+  among them. A sentence that denies something now fits a fifth less to one that doesn't. Test: `test_what_is_denied_is_not_what_is_wanted`.
+- **Whoever understands whole sentences answers too many of them** (`gameanswers.py`, `lookup.py`): "the toolset crashed, is my work lost" got a script that leaves loot behind, before every guide. The
+  library was sure as soon as something happens in a sentence. Now each of its answers stands before the first passage of the guides that answers less of the question, and each doubt makes it count
+  less. Test: `test_what_a_library_understands_of_the_whole_question_stands_where_it_answers_best`.
+- **"Arrows back to how they were" found nothing to take back** (`restored` in `gamechanges.py`): recipes that go by the name of a rule alone (`say: *`) fit every sentence, so only their column was
+  looked for. Who asks which recipes fit leaves those out (`card.bare`). Test: `test_what_was_changed_so_far_and_back_again`.
+- **"Everything back to how it was" took back one table of fourteen** (`restored` in `gamechanges.py`): "everything" is also the word for all items, as in "make everything cheaper", so only their table
+  went back, and nothing was said of the others. A sentence with nothing but filling words means all tables. Each changed row knows whom it is about, so "fighters back" finds the lists of the fighter, too,
+  "the charisma of elves" leaves their strength alone, and a class or feat that somebody made keeps its lines. Tests: `test_everything_goes_back_in_all_tables`,
+  `test_a_class_goes_back_with_its_lists_and_nothing_else`, `test_only_what_was_named_goes_back`, `test_new_things_stay_when_everything_goes_back`.
+- **A dagger had done 1d4, and the list of changes said 1d100** (`changedrows.py`): the words of a recipe can come from several cells of a row, and only one of them was put back to say how it was. A row
+  is told as a whole now, once for each recipe. The list also took four seconds, because each of 15,000 rows looked for its columns by name again. Tests:
+  `test_what_stands_in_several_cells_is_told_as_it_was`, `test_tables_are_compared_without_looking_for_each_column_again`.
+- **"Players can't rest" let them rest in no time** (`recipebook/answers.md`): the words fit a recipe that takes a number, and "can't" was read as 0. What a table can't do has an entry of its own that
+  says what does it instead, and is asked before the numbers. Test: `test_what_no_table_can_do_is_said_with_what_can`.
+- **A line about a new class would have changed all classes** (`NEW` and `SOMEBODY` in `gamechanges.py`): "Class, d10 for hit points, 4 skill points" describes one that isn't there yet, and each part
+  of it is also a sentence about those that are. Words that describe something new, or somebody, are looked for first, and nothing of the game's own is touched then. Test:
+  `test_a_new_thing_or_somebody_is_no_number`.
+- **"A new icon for the longsword" became the spell Arcane Bolt** (`made` in `rules/rules.py`), with a script and a scroll: whatever was no feat, class or race counted as a spell. If no word speaks of one, none is
+  made now (`spellbook.says_nothing`). A library that knows such a line better says so in `rules.ASKED`. Test: `test_what_speaks_of_no_spell_becomes_none`.
 - **A blue robe with two ruby gems is a red robe** (`wardrobe.py`): gems have names of colors. The clothes of the game have no gems, so they are left out of the colors and told as not used.
   `test_gems_on_clothes_are_told_as_missing`.
 - **"A sunny morning" lies in the red light of a sunset** (`moods.py`): "morning" stood before "sunny" in the table, and the first word that fits counts. `test_a_sunny_morning_is_no_sunrise`.
@@ -1305,6 +1376,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## A place, and who and what is in it
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
+- **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
+  by the same way. Test: `test_pieces.Pieces.test_the_creatures_of_an_encounter_come_along`
+- **One large library decided which words are rare** (`catalog.py`): a word counts the more, the fewer passages have it. Ten thousand entries of one library made common words of what is rare in the
+  guides, and their passages were no longer found. Now a source with more than 1,500 passages weighs as much as one with so many. Test: `test_ten_thousand_entries_of_a_library_push_no_guide_aside`.
 - **"Two fishermen next to the stream": nothing is called stream, or they stand in it up to the shins** (`jobs.shore`, `walk.wet`): a lake is land of its own kind, but a stream lies across the land from tile to tile,
   and nobody looked there. One can wade through it, so its ground was like any other. And the walk map can't tell where the water ends: at the edge it says "dirt", a hand under the water that one sees. What one
   sees of the water in the tile's model decides now, and dry ground nearby goes first.
@@ -1484,12 +1559,24 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One question was looked up three times** (`aurora_mcp.py`): once to see whether anything is known here, once for the question to the user whether the web may be asked, and once for the answer.
+  Whatever was found stays for all three. Test: `test_nobody_looks_twice_for_the_same`.
+- **Each server read everything for itself** (`catalog.py`): with Claude and two local agents three programs read all guides, tools and tables after each start, and the first question took more than
+  two seconds. Now the first one writes what it read into `known.db`, and the others take it from there, passage by passage. A change is seen by what stands in a file, not by its time. Test:
+  `test_what_one_program_read_the_next_one_needs_not_read`.
 - **"The user has taken the second picture. Now I need to .."** stands in the window of the local agent (`closing.spoken`): a small model writes down what it thinks, for nobody, and names tools. These
   sentences are left out, and only shown if it says nothing else. The talk keeps them, or the model loses its thread. `test_what_it_says_to_itself_is_not_said_to_the_user`.
 - **"I don't see the setup script", and it lies right there** (`local_agent/setup_stable_diffusion.cmd`): as `install_pictures.cmd` it said what it is good for and not what it is. People look for the
   name that they know, beside its like: `setup_ollama.cmd`, `setup_stable_diffusion.cmd`.
 - **The short text of a tool breaks off within brackets** (`toolroom.py`): "a difficult place of a tileset (cliff, castle wall." It was cut at the last space that fits. If that lies within brackets or
   quotation marks, the cut goes in front of them now: rather no example than half of one.
+- **"Potions weigh nothing", and the preview asks for potions in a room** (`numbers_asked.py`): for a client that tells the user's words along, such as the local agent, the program hears what is asked for,
+  and it heard a thing that is missing: "First: furnish(...)". For "wizards have a d6" it was a call that makes a wizard. A sentence that is surely about a number of the game belongs to nobody else now
+  (`demands.WHOLE`), and whether it is changed stands in the tables, also in those that are only shown. "The wizard walks slowly" stays with those who make him:
+  `test_nobody_is_sent_to_make_wizards_and_potions`, `test_only_what_is_surely_a_number_is_heard`.
+- **A local model did all of it right, and its trial counts as failed** (`tries` in `recipes/library.py`): the check asked `new.haks` for files, and in there are only the names of the haks. It broke
+  off with an error, and that counts as missing for ever. `hakbox.read_table(name, new.haks)` reads a table as the game would take it. `shelf.py check` doesn't ask these checks,
+  `local_agent/test_agent.py` does: `test_the_checks_of_all_libraries_can_be_asked`.
 - **Two models share one graphics card, and both crawl** (`local_agent/agent.py`): the model that talks and the one that paints need most of its memory each. Before something is painted the talking
   one leaves the card, and it asks for nothing while somebody holds a place in the line `turns.CARD`, for at most four minutes.
 - **"Pack it for my players" also opened the tools for working together, and "a pack of wolves that waits for travelers" was told as a pack for somebody that is still missing**
@@ -1552,6 +1639,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
+  button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
+  second chest stood 1.2 m beside the click
+- **What was copied is another thing by now** (`hands.js: asked`): a thing was known by its number in its list, and as soon as one before it is taken away, that number is somebody else's. What waits
+  for Ctrl+V is named by its tag and its spot, and whoever takes something away has the area chosen afterwards. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
+- **Ctrl+Z pressed three times quickly takes back one step** (`desk.js: step`): the button was gray while the first one worked, and whatever came then was thrown away. Each press waits for the one
+  before it now. Test: `toolset/test_by_hand.py`, three without a pause
+- **The Aurora toolset would write over what the user did in ours** (`driver.py`): it keeps the module in its memory and asks nobody. `Driver.save` looks for words of our own window first, and refuses
+  with the way out. Test: `test_nextdoor.Window.test_the_aurora_toolset_never_writes_over_what_the_user_did_in_ours`
+- **An old word excuses a foreign change** (`nextdoor.left`): "an agent has written it" was once true for the file, and then the Aurora toolset saved. Each word names the state of the file before and
+  after its save (time and size), and counts only as a link of an unbroken chain to the file as it is now. Test: `test_nextdoor.Window.test_what_nobody_of_us_has_written_is_never_taken_for_ours`
+- **Two servers save one module, and one save is gone** (`nextdoor.py`, `byfiles.py`): each compared the file with what it had read and then wrote, and between the two the other one wrote, too.
+  Reading and saving happen under one lock beside the module now, and the comparison stands right before the new file takes its place. Test:
+  `test_nextdoor.Together.test_forty_changes_at_the_same_time_are_all_there`
 - **A chest was renamed, and for a moment the tree still calls it as before; a second Ctrl+Z right after the first does nothing** (`desk.js`): "at work" ended as soon as the change was written, while
   the tree, the picture and the settings were still being drawn anew. So neither a person nor a test knew when to go on. It stands above now until all three show what is new, and the test waits for
   that after it has seen the button. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over
@@ -1569,6 +1670,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **Two clicks on the preview page arrive in the other order** (`previewer/page/page.js`): each was a request of its own, and on a busy computer the second one overtook the first. What the user says
+  and clicks goes out one after the other. Test: test_one_of_the_pictures_is_changed_by_words
+- **A test of a page writes into the fields of what was chosen before** (`toolset/by_hand.mjs`): it clicked the chest and wrote its name at once. On a busy computer the fields of the hall were still
+  there, and the hall got the name. Wait for what the next step needs, here the old name in the field, and not for a time or for "nothing is busy". Test: the same,
+  test_a_chest_gets_a_name_and_the_module_is_handed_over
+- **A click put nothing there, though the thing was to be seen** (`hands.js: over`): where the mouse leaves the ground it had no spot, and what hangs at it stayed behind at the last one. Now it is
+  gone there, and "There is no ground" stands beside the mouse. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
   Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their
@@ -1605,6 +1713,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A fault that was read, but whose cause nobody knows yet, ended in an error of our own** (`aurora_mcp.py`): `look_up` was given the words of the toolset, found their kind and no known cause, and
+  went on as if there was one. Now it says what kind of fault it is and what helps against that kind. Test: `test_a_fault_whose_cause_nobody_knows_yet_is_told_all_the_same`.
 - **A box is grey until something else is ticked** (`jobs.py`): the tag of a key was refused if it was named before "Key required". Grey boxes are filled in last now, and a refusal names the others on
   that tab. Test: `test_a_grey_box_waits_for_what_opens_it`.
 - **A setting is refused though its box is there** (`forms.py`, `jobs.py`): beside the list for the perception range stands "Challenge Rating", and beside the boxes for fortitude, for what a shop pays
@@ -1660,8 +1770,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The tests grow into the time limit of their job** (`all_tests.py`): one file after the other took 13 of 15 minutes. They run side by side now, as many as the computer has room for. A test may
   therefore lean on nothing that another file does at the same time: no fixed port, no file in this folder, no fixed wait.
 - **A job is cut off after 15 minutes, and no test waits for anything** (`checks.yml`): it had needed 14 the day before, and GitHub's computers are now and then a fifth slower. `harness.py look` says
-  that a job took longer than it may, which sounds like a test that hangs: compare with how long it took before. Two computers share the tests now, `all_tests.py --part 1/2`. Whoever adds a third
-  adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
+  that a job took longer than it may, which sounds like a test that hangs: compare with how long it took before. Several computers share the tests now, `all_tests.py --part 1/3`. Whoever adds one
+  more adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
+- **One of two computers had 6 minutes to do and the other 14** (`all_tests.py`): the files were given out by their size, and a large file isn't a slow one. On a slow day the second was cut off, with
+  no test that failed. They are given out by the seconds that `harness.py check` measured, in `SECONDS`. A new file that takes more than half a minute gets its line there. Test: the same.
 - **A job waits for ever for somebody else's server** (`checks.yml`): the packages of Wine never came, and the whole job stood still for its 25 minutes. A step that loads something has a limit of its
   own and a second and third try, and `harness.py look` names the step at which a job was stopped.
 - **A tool began to read a page of docs, and no job knew** (`checks.yml`): `look_up` opens docs/PITFALLS.md, but the jobs that test it named only docs/ENGINE.md. GitHub would have skipped them when

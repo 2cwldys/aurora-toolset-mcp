@@ -1,0 +1,445 @@
+# What people say, and which script of the game is meant: any of the names counts. The test reads this file. When an answer was wrong, the sentence comes in here
+
+## wishes
+she sits on the chair | nw_c2_sitting x2_plc_used_sit x0_o2_use_chair x2_am_sit
+i want to sit down on the bench when i click on it | x2_plc_used_sit x0_o2_use_chair x2_am_sit
+the old woman already sits in her chair when the players come in | nw_c2_sitting
+a candle that i can light and blow out | pus_tm_candle nw_02_onoff
+a lamp the player can switch on and off | nw_02_onoff x2_plc_used_act pus_tm_candle
+the torches burn at night and are out by day | nw_o2_torchonoff x2_am_lampuse
+a lever that just moves up and down when somebody pulls it | x2_plc_used_act
+clicking on the statue starts a conversation | nw_g0_convplac x2_use_placeable x0_startconv nw_recall_portal
+the sign says its text when you use it | x0_speakoneliner x1_tracks_used
+a trapdoor that brings me down into the cellar | nw_o2_trapdoor x0_o2_use_tdoor
+a portal that takes the player and his companions to another place | x0_o2_use_portal nw_o2_trapdoor
+teleport to the waypoint | x0_o2_use_portal nw_o2_trapdoor
+a hidden door that you only see when your search is good enough | nw_o2_detectdoor nw_o2_dtwalldoor x2_hb_secretdoor x0_o2_sec_door1 x0_o2_sec_door2 x0_o2_sec_door3 x0_o2_sec_wdoor
+secret trap door under the carpet | nw_o2_dttrapdoor x0_o2_sec_tdoor x0_o2_sec_tdoor1 x0_o2_sec_tdoor2
+kneel down and pray at the altar | x2_plc_used_pray
+treasure in the barrel fits the level | nw_o2_generallow nw_o2_generalmed nw_o2_generalmid nw_o2_generalhig x2_02_low x2_02_medium x2_02_high
+rich treasure in the last chest | nw_o2_generalhig nw_o2_classhig x2_02_high x0_o2_anyhigh x0_o2_anyuniq
+the bookcase is full of scrolls and books | nw_o2_bookshelf x0_o2_booklow x0_o2_bookmed x0_o2_bookhigh
+a weapon in the chest that fits the class of whoever opens it | nw_o2_classweap nw_o2_feat
+the guards become hostile when i steal | nw_o2_itemstolen
+bones turn into a skeleton when somebody comes near | nw_o2_skeleton x0_o2_tf_skele
+wake the skeletons when somebody steps here | x0_o2_tf_skele x0_o2_tf_skwar x0_o2_tf_skchf
+a mummy climbs out of the sarcophagus as soon as a hero walks up to it | x0_o2_tf_mummy x0_o2_tf_mumcl x0_o2_tf_mumft x0_o2_tf_mumbs
+the stone gargoyle comes alive | nw_o2_gargoyle nw_c2_gargoyle
+only potions in this box | x0_o2_potnlow x0_o2_potnmed x0_o2_potnhigh
+a weapon rack with swords | x0_o2_mleelow x0_o2_mleemed x0_o2_mleehigh x0_o2_weaplow x0_o2_weapmed x0_o2_weaphigh
+bows and arrows lie in the box | x0_o2_ranglow x0_o2_rangmed x0_o2_ranghigh
+a purse with some gold | x0_o2_goldlow x0_o2_goldmed x0_o2_goldhigh
+the locked door speaks with me when i try to open it | nw_g0_convdoor
+monsters shall not follow me through the door into the next area | nw_g0_tranpconly x3_g0_tranpconly
+when the crate is smashed it drops parts for crafting | x2_o2_dead x2_door_death
+the guard walks along his waypoints | nw_walk_wp nw_c2_default9 x2_def_spawn nw_t0_walk nw_d2_walkways
+two archers shoot at a target in the yard | nw_c2_amb_target
+peasants run away when a fight starts and come back later | nw_c2_commonerd nw_c2_commoner1 nw_c2_commoner2 nw_c2_commoner4 nw_c2_commoner5 nw_c2_commoner8 nw_c2_commoner9
+the vampire turns to mist when it dies and goes back to its coffin | nw_c2_vampire7 nw_c2_vampireg9 nw_c2_vampiregd
+a man who turns into a werewolf when he is attacked | nw_c2_lycan_9 nw_c2_lywolf_d
+the wizard teleports around during the fight | nw_c2_dimdoors nw_c2_dimdoor
+everybody goes home at night | x2_am_daynight
+a dead body lies there from the start | x2_spn_dead x0_c2_spwn_corp
+a corpse that can be searched for loot | x0_c2_spwn_loot x0_c2_dth_loot x0_c2_spwn_llow x0_c2_spwn_lmed x0_c2_spwn_lhig
+the corpse explodes a moment after he dies | x0_c2_dth_explod
+when he is dead his body stays and can be raised | x0_c2_dth_craise
+a statue that comes to life when an enemy gets close | x0_spawn_caryatd x0_percp_caryatd nw_o2_gargoyle nw_c2_gargoyle
+the bandit gives up when he is badly hurt | x0_spawn_surr x0_ud_surr_3_4 x0_ud_surr_half x0_ud_surr_9_10 x0_spawn_surr2
+the animals wander about without a goal | x2_spn_rndwalk
+spiders drop from the ceiling | x2_spn_dropin nw_c2_dropin9 x2_spn_drop_rw
+the villagers chat and gesture with each other | x2_spn_ambanim x2_am_townhub
+the boss monster carries special treasure | nw_c2_bossspawn nw_o2_boss nw_c2_bossdie
+the beetle stinks when it dies | nw_c2_stnkbtdie
+a waitress who serves drinks in the tavern | x2_am_sp_barmaid
+a smith who hammers on his anvil | x2_am_sp_blacksm x2_am_anviluse
+a stray dog that chases rats through the town | x2_am_sp_dogstra
+children play tag | x2_am_sp_it x2_am_sp_notit x2_am_user_play
+rats come out of the garbage | x2_am_makerat
+he comes along with me from now on | x2_d1_addfollow nw_ch_join x0_d1_hen_hired
+the merchant opens his shop in the talk | x0_d1_stor_open x1_openstore x2_am_store
+my friends get better prices in the store | x1_openstorefav x0_d1_stor_open2
+the priest heals the whole group | nw_d1_templeheal x0_d1_heal_pc
+restore the party's health | nw_d1_templeheal x0_d1_heal_pc
+he gives me 100 gold | nw_d1_gv100gp nw_d1_j_story03 nw_d1_j_complex3 nw_d1_j_fetch07
+give me 100 experience once | nw_d1_j_story05 nw_d1_j_genoxp nw_d1_j_rescxp
+i pay him 25 gold | nw_d1_j_take25gp
+i pay for a room and wake up rested | nw_d1_j_innkeep1
+he joins my party as a henchman | nw_ch_join x0_d1_hen_hired x2_d1_addfollow
+send the henchman away | nw_ch_remove x0_d1_hen_fired nw_ch_action_13
+he attacks me when the conversation is over | nw_d1_attonend x0_d1_attack_one nw_d1_attonend02 nw_d1_attonendpl x0_d1_go_hostile nw_g0_plotcnvend
+the whole gang attacks after the talk | x0_d1_attack_all nw_d1_mobonend
+that was wicked, make the player a bit more evil | x0_d1_dideviltny nw_d1_small_evil x0_d1_didevilsml
+a very good deed shifts the alignment strongly towards good | x0_d1_didgoodhge nw_d1_high_good x0_d1_didgoodlrg
+show me what my companion carries | x0_d1_hen_inven
+tell my henchman to sneak | x0_d1_hen_stlth nw_ch_stlth_on x2_d1_stealth1 x2_d1_stealth2
+my companion looks at all my unknown items and tells me what they are | x1_hen_identify
+he runs out of the area after talking | nw_d2_leaverun nw_d1_j_rescuego
+take the quest item and give the reward of 500 gold | nw_d1_j_fetch05 nw_d1_j_arti500 nw_d1_j_thef500g nw_d1_j_complex5
+the hero shouts with joy | x0_d1_g1_cheer x0_d1_g1_cheer2 x0_d1_g1_cheer3
+allow this player to become an assassin | x0_d1_makeassa
+he turns hostile although he was a plot character until now | nw_d1_attonendpl x0_d1_go_hostile x0_c2_go_hostile
+he only says this to wizards and sorcerers | nw_d2_arcane
+only a cleric gets this answer | xp1_pciscleric
+only for elves | xp1_pciself xp1_pciselven
+this line is only for women | nw_d2_female
+a line for men only | nw_d2_male
+stupid characters get another text | nw_d2_intl
+only very clever players can choose this | nw_d2_inth
+a hard persuade check | nw_d2_pershigh x0_d2_skpershard
+an easy bluff roll | x2_bluff_easy
+intimidate him, medium difficulty | x2_intimdt_med x1_intimdt_med x2_intdtstr_med
+only when the player is evil | x0_d2_isevil nw_d2_evil
+he only talks like that to lawful people | x0_d2_islawf
+he introduces himself only the first time we meet | x0_d2_notmet x0_d2_oneshot x0_d2_greeting1
+this line shows only once | x0_d2_oneshot x0_d2_seennode01
+only my own henchman says this to me | x0_d2_hen_master nw_ch_ac_st_02
+another line when he is badly wounded | xp1_less25hp xp1_less50hp
+when the player wears no clothes | nw_d2_naked nw_d2_gnaked nw_d2_gnaked02 nw_d2_gnaked03
+only to people of his own race | nw_d2_racesame
+is the player a dwarf | xp1_pcisdwarf
+does he have 5 gold for the room | nw_d2_j_innkeep1
+run the script with the name of the item's tag when the item is used | x2_mod_def_act x0_onitemactv
+monsters may surprise the party while it rests | x2_mod_def_rest x2_onrest x2_restsys_ambus
+after dying the player wakes up in the temple and loses some experience | nw_o0_respawn x0_o0_respawn
+my henchman gets a level when i do | nw_o0_levelup
+give the players the horse menu | x3_mod_def_enter x3_mod_alt_enter
+arrows shoot out of the wall when somebody steps on the plate | x0_trapwk_arrow x0_trapavg_arrow x0_trapstr_arrow x0_trapdly_arrow x0_trapftl_arrow
+a campfire that burns whoever stands in it | nw_t1_fireminoc nw_t1_fireavgc nw_t1_firestrc nw_t1_firedeadc
+poison gas fills the corridor | nw_t1_gasminoc nw_t1_gasavgc nw_t1_gasstrc nw_t1_gasdeadc
+spikes come out of the floor | nw_t1_spikeminoc nw_t1_spikeavgc nw_t1_spikestrc nw_t1_spikedeadc
+beer makes drunk | nw_s3_alcohol
+riders must get off their horses here | x3_tr_dismount x3_tr_dismounth
+i'd like players to be able to use the stools in my tavern | x2_plc_used_sit x0_o2_use_chair x2_am_sit
+make the npc sit down on a chair when the area loads | nw_c2_sitting
+Can the grandfather be seated by the fire from the beginning? | nw_c2_sitting
+the player should light the candelabra himself | nw_02_onoff pus_tm_candle
+street lanterns: on in the evening, off at sunrise | nw_o2_torchonoff x2_am_lampuse
+i want a switch that flips when used but does nothing else | x2_plc_used_act
+when you click the magic mirror you get a dialog | nw_g0_convplac x2_use_placeable x0_startconv
+readable tombstone, just floating text no window | x0_speakoneliner
+use the ladder object to get to tag WP_CELLAR with my whole group | nw_o2_trapdoor x0_o2_use_portal
+teleporter for the party, waypoint is already placed | x0_o2_use_portal nw_o2_trapdoor
+a secrt door that rogues can find | nw_o2_detectdoor nw_o2_dtwalldoor x2_hb_secretdoor x0_o2_sec_door1 x0_o2_sec_wdoor
+hidden chest which appears only if you search | x0_o2_sec_chest x0_o2_sec_trlow
+the altar should make the character kneel | x2_plc_used_pray
+random loot for a crate, scaled to character level please | nw_o2_generallow nw_o2_generalmed nw_o2_generalmid nw_o2_generalhig x0_o2_anylow x0_o2_anymed x2_02_low x2_02_medium
+the dragon's hoard: lots of good stuff | nw_o2_generalhig x0_o2_anyhigh x2_02_high nw_o2_boss x0_o2_anyuniq
+wizard's shelf with a few scrolls | nw_o2_bookshelf x0_o2_booklow x0_o2_bookmed
+armor stand with random armour | x0_o2_armlow x0_o2_armmed x0_o2_armhigh
+quiver box: only arrows and bolts | x0_o2_ranglow x0_o2_rangmed
+coin pouch | x0_o2_goldlow x0_o2_goldmed
+if anyone opens this strongbox the watch should attack him | nw_o2_itemstolen
+bone pile becomes an undead warrior if player is close | nw_o2_skeleton x0_o2_tf_skwar x0_o2_tf_skele
+zombies crawl out of their graves when we walk by | nw_o2_zombie x0_o2_tf_zomb1 x0_o2_tf_zomb2 x0_o2_tf_zwar1
+vampire in the coffin wakes up as soon as the heroes enter the crypt | x0_o2_tf_vamp x0_o2_tf_vwar
+guard patrols from A to B and back | nw_c2_default9 x2_def_spawn nw_walk_wp
+let the sheep walk around randomly in the meadow | x2_spn_rndwalk
+citizens should panic if there's combat nearby | nw_c2_commoner1 nw_c2_commonerd
+NPCs look so stiff, make them move a bit and talk | x2_spn_ambanim nw_c2_default9
+a fallen soldier, already dead, with some loot in his pockets | x0_c2_spwn_loot x0_c2_spwn_llow
+i need a corpse as decoration | x2_spn_dead x0_c2_spwn_corp
+the bodies of the bandits should stay lootable after the fight | x0_c2_dth_loot x0_c2_dth_lootdc
+creature detonates on death | x0_c2_dth_explod
+the thug yields at half health and then we can talk to him | x0_spawn_surr
+kids playing tag in the village | x2_am_sp_it
+a tavern wench who takes orders and brings ale | x2_am_sp_barmaid
+villagers disappear into their homes when night falls | x2_am_daynight
+smith working at the forge | x2_am_sp_blacksm x2_am_anviluse
+soldiers practise shooting on the range | nw_c2_amb_target
+the merchant should sell me stuff when i choose that line | x0_d1_stor_open x1_openstore x2_am_store
+"Let me see what you have." opens the shop | x0_d1_stor_open x1_openstore x2_am_store
+cleric in the temple heals everybody in my party | nw_d1_templeheal x0_d1_heal_pc
+reward: 500 gold pieces for the group | nw_d1_j_story06
+charge 100 gold | nw_d1_henchmen02
+he wants 250 gp from me | nw_d1_henchmen06
+the innkeeper gives me a room for the night | nw_d1_j_innkeep1
+hire the mercenary | nw_ch_join x0_d1_hen_hired x2_d1_addfollow
+dismiss follower | nw_ch_remove x0_d1_hen_fired
+i want to change what my hireling wears | x0_d1_hen_inven
+at the end of the dialogue he draws his sword and fights me | x0_d1_attack_one nw_d1_attonend nw_d1_attonend02
+all his buddies attack us too | x0_d1_attack_all nw_d1_mobonend
+give the player some evil points | x0_d1_dideviltny x0_d1_didevilsml x0_d1_didevilmed nw_d1_small_evil
+small step towards lawful | x0_d1_didlawtny x0_d1_didlawsml
+the prisoner thanks us and runs to the exit | nw_d2_leaverun
+let my pc laugh out loud | x0_d1_g1_laugh
+only rogues should see this option | nw_d2_shady xp1_pcisrogue
+a reply just for paladins | xp1_pcispaladin nw_d2_holy
+line for half-orcs | xp1_pcishalforc
+dialogue option if INT is below 9 | nw_d2_intl
+skill check persuade DC easy | nw_d2_perseasy x0_d2_skperseasy
+bluff check hard | x2_bluff_hard
+he checks if i can afford 100 gold | nw_d2_henchmen03
+first-time greeting | x0_d2_notmet x0_d2_oneshot
+show this text a single time | x0_d2_oneshot x1_tracks_trig
+special line when the companion is hurt | xp1_less50hp xp1_less25hp
+is the pc naked | nw_d2_naked nw_d2_gnaked
+when we rest in the woods wolves may come | x2_mod_def_rest
+tag based item scripts | x2_mod_def_act
+respawn in temple with xp penalty | nw_o0_respawn x0_o0_respawn
+no horses inside the inn | x3_tr_dismount x3_tr_dismounth
+floor spikes | nw_t1_spikeminoc nw_t1_spikeavgc nw_t1_spikestrc
+fireball trap | x0_trapavg_fball x0_trapstr_fball
+a corridor with poison darts | x0_trapwk_dart x0_trapavg_dart
+electric trap when you step on the tile | nw_t1_elecminoc nw_t1_elecavgc
+door that says something when locked | nw_g0_convdoor
+monsters shouldn't be able to chase us into the next map | nw_g0_tranpconly x3_g0_tranpconly
+book that opens when clicked | x2_plc_used_opn
+werewolf: normal man first, changes in combat | nw_c2_lycan_9 nw_c2_lywolf_d
+bats and vampire mist: goes back to the coffin after it dies | nw_c2_vampire7
+drunken effect for my homemade beer | nw_s3_alcohol
+level my henchman | x0_d1_hen_levlup
+a stool you can sit on | x2_plc_used_sit x0_o2_use_chair x2_am_sit
+switch the fire in the fireplace on and off | nw_02_onoff x2_plc_used_act pus_tm_candle
+street lamps light up when it gets dark | nw_o2_torchonoff x2_am_lampuse
+using the painting opens a dialogue | nw_g0_convplac x2_use_placeable x0_startconv nw_recall_portal
+hidden passage in the wall, found with search | nw_o2_dtwalldoor x0_o2_sec_wdoor nw_o2_detectdoor x2_hb_secretdoor
+give the chest some loot that suits a low level party | nw_o2_generallow nw_o2_classlow x2_02_low x0_o2_anylow
+he is angry when someone opens his chest | nw_o2_itemstolen nw_o2_j_guard
+zombies rise from the graves when the players walk into the graveyard | x0_o2_tf_zomb1 x0_o2_tf_zomb2 x0_o2_tf_zombs nw_o2_zombie
+guardsman on patrol between posts | nw_walk_wp nw_c2_default9 x2_def_spawn nw_t0_walk nw_d2_walkways nw_c2_patrol9
+villagers flee from danger | nw_c2_commonerd nw_c2_commoner1 nw_c2_commoner2 nw_c2_commoner4 nw_c2_commoner5 nw_c2_commoner8 nw_c2_commoner9
+a ghoul comes out of the coffin | x0_o2_tf_ghoul x0_o2_tf_ghbos x0_o2_tf_ghlrd
+the thief sneaks from the moment he appears | nw_c2_default9 x2_def_spawn
+show me your goods, says the player to the shopkeeper | x0_d1_stor_open x1_openstore x2_am_store
+cure the player in the temple for free | nw_d1_templeheal x0_d1_heal_pc
+as a reward i get 100 gp | nw_d1_gv100gp nw_d1_j_story03 nw_d1_j_complex3 nw_d1_j_fetch07
+let him come with us | x2_d1_addfollow nw_ch_join x0_d1_hen_hired
+you are fired | nw_ch_remove x0_d1_hen_fired nw_ch_action_13
+at the end of the dialogue he draws his sword on me | nw_d1_attonend x0_d1_attack_one nw_d1_attonend02 nw_d1_attonendpl x0_d1_go_hostile nw_g0_plotcnvend
+slightly more lawful | x0_d1_didlawtny x0_d1_didlawsml
+shift a lot towards chaos | x0_d1_didchaohge x0_d1_didchaolrg
+druids see another line | xp1_pcisdruid nw_d2_nature
+if he is a half-orc | xp1_pcishalforc
+is the pc good | x0_d2_isgood
+fighters only | nw_d2_warrior xp1_pcisfighter xp1_pciswarrior
+a persuasion test that is easy | nw_d2_perseasy x0_d2_skperseasy
+hard lore check | x0_d2_sklorehard
+medium open lock check | x0_d2_skopenmed
+the player is neutral | x0_d2_isneut x0_d2_isneu2
+the speaker has lost half of his health | xp1_less50hp
+acid splashes on whoever walks there | nw_t1_acidminoc nw_t1_acidavgc nw_t1_acidstrc nw_t1_aciddeadc nw_t1_splshminc nw_t1_splshavgc nw_t1_splshstrc nw_t1_splshdeadc x0_trapwk_acspl
+lightning strikes the intruder | x0_trapavg_litng x0_trapstr_litng nw_t1_elecminoc nw_t1_elecavgc nw_t1_elecstrc nw_t1_elecdeadc x0_trapdly_cltng x0_trapftl_cltng
+poisoned darts fly out of the wall | x0_trapwk_dart x0_trapavg_dart x0_trapstr_dart x0_trapdly_dart x0_trapftl_dart
+holy trap against the undead | nw_t1_holyminoc nw_t1_holyavgc nw_t1_holystrc nw_t1_holydeadc
+the monster falls down from above | x2_spn_dropin nw_c2_dropin9 x2_spn_drop_rw
+cows walking around at random | x2_spn_rndwalk
+the secret door disappears again after a while | x0_o2_sec_reset
+wandering monsters when we camp | x2_mod_def_rest x2_onrest x2_restsys_ambus
+drinking wine makes you dizzy | nw_s3_alcohol
+nobody may ride in here | x3_tr_dismount x3_tr_dismounth
+raise the dead npc | x0_o2_raise_dead
+chest wiht random loot | nw_o2_generallow nw_o2_generalmed nw_o2_generalmid nw_o2_generalhig x2_02_low x2_02_medium x2_02_high x0_o2_anylow x0_o2_anymed x0_o2_anyhigh
+Can the merchant only sell to me if I am charming? | x0_d1_stor_open x1_openstore nw_d2_chrh nw_d2_chrn
+zombies crawl out of the graves when the party walks over the cemetary | x0_o2_tf_zomb1 x0_o2_tf_zomb2 x0_o2_tf_zombs x0_o2_tf_ztyra
+i need a guard who patrols | nw_walk_wp nw_c2_default9 x2_def_spawn nw_t0_walk nw_d2_walkways
+persuasion check medium | x0_d2_skpersmed nw_d2_persmed x2_persuade_med
+The priest heals the player, for free. | nw_d1_templeheal x0_d1_heal_pc
+when you die you come back at the temple but you lose xp | nw_o0_respawn x0_o0_respawn
+door that nobody can see unless they search | nw_o2_detectdoor nw_o2_dtwalldoor x2_hb_secretdoor x0_o2_sec_door1 x0_o2_sec_door2 x0_o2_sec_door3
+the bard line only shows for bards | xp1_pcisbard
+the player gets 25 gold | nw_d1_gv100gp nw_d1_j_adv100gp
+make him join my party | nw_ch_join x0_d1_hen_hired x2_d1_addfollow
+and make him leave agian | nw_ch_remove x0_d1_hen_fired x0_d1_hen_quits nw_d2_leaverun
+the thief sneaks behind the players | nw_c2_default9 x2_def_spawn
+an ambush: they hide and attack when we are close | nw_c2_default9 x2_def_spawn
+fire trap that hurts a lot | nw_t1_firestrc nw_t1_firedeadc
+use a statue to be teleported to the crypt | x0_o2_use_portal nw_o2_trapdoor
+i want that the shopkeeper opens his store but with better prices for people he likes | x1_openstorefav x0_d1_stor_open
+a bookshelf where you find scrolls sometimes | nw_o2_bookshelf x0_o2_booklow x0_o2_bookmed x0_o2_bookhigh
+only stupid characters see this option | nw_d2_intl
+and a smarter one for the normal ones | nw_d2_intn nw_d2_inth
+chickens or deer that run from the players | nw_c2_herbivore
+attack the player after the conversation, him and his friends | x0_d1_attack_all nw_d1_mobonend
+a candle on the table which can be switched on | nw_02_onoff pus_tm_candle x2_plc_used_act
+people in the tavern who chat and drink | x2_am_sp_patron x2_am_townhub x2_am_converser nw_c2_default9
+how do I make an npc sit down in his chair? | nw_c2_sitting
+the boss should have a lot of treasure when he dies | nw_c2_bossdie nw_o2_boss
+a trap with spikes, not to strong | nw_t1_spikeminoc nw_t1_spikeavgc
+level up my henchman when the player levels | x0_d1_hen_levlup nw_o0_levelup
+
+# the game has no script for it: none may be promised
+## nothing
+the lever in the wall is hidden until someone finds it
+the healer sees that i am poisoned
+if the player is sick
+hey so i got this old wizard in my tower and when the players talk to him i want him to teleport them to the roof
+please let the drunkard stumble around in the tavern
+skeleton archers that shoot from far away
+the ghost can only be seen at night
+the golem gets up when you take the gem
+gambler cheats
+wen i click the altar i want to get blessed
+a chest that blows up
+a lever that opens the nearest door
+this chest is locked again after an hour
+the door closes by itself
+he only says this if i have the key
+take the letter away from the player
+make it rain
+play other music when the boss appears
+the screen fades to black
+change the time to midnight
+show the whole map of the area to the player
+open the gate with a password
+a lift that moves up and down
+the bridge collapses behind us
+everybody who enters gets a magic sword
+kick a player who cheats
+save all characters every ten minutes
+the quest is still remembered after a server restart
+the cook puts a meal on the table
+the tree falls over when it is chopped
+a ship sails to the next island
+catch fish in the river with a rod
+count how many goblins were killed
+the ground shakes
+a bank where players can store their gold
+the sphinx asks a riddle and checks the answer
+arrested players are put into a cell
+the clock strikes every hour
+the chest is filled again every day
+unlock the chest when the statue is turned
+snow falls in winter
+the players vote about the next leader
+the torch in my hand goes out after ten minutes
+the npc sells his house to me
+lever opens portcullis
+open the secret door with three levers in the right order
+auto close all doors after 30 seconds
+relock the chest
+has the player the golden key?
+remove quest item from inventory
+the king gives me his sword as a reward
+rain starts when the players enter
+change the area music at night
+fade out and jump to the next chapter
+set the clock to 6 am
+reveal the area map
+riddle door
+elevator in the dwarven mine
+the bridge breaks when we cross it
+persistent chest storage
+ban list for my server
+kill counter for rats
+respawning loot
+fishing
+mining ore with a pickaxe
+jail for thieves
+ferry across the river
+gambling with dice
+rent a house
+dye armor
+the smith repairs my sword
+journal entry when the quest is done
+npc says hello when i walk by
+spawn five goblins when the chest is opened
+no resting in this area
+climb the wall with a rope
+crafting system for potions
+capture the flag
+a pet that i can feed
+weather changes every day
+the statue rotates when i push it
+only players of level 10 may enter
+xp when you discover the ruins
+a horse race
+a talking sword
+turn off the lights in the whole area
+the wall opens if all four statues look to the north
+portal that only works with the blue crystal in the inventory
+a random quest every day from a notice board
+my pet dog brings back the stick
+make the merchant close his shop at night
+let the player write his name on the wall
+trains that drive between the cities
+the players can build their own house
+an arrow that brings me to its target
+the candle burns down after an hour
+i want pvp to be forbidden in the town
+the king knights the player
+the players age
+a mirror that shows another room
+
+# about building, or wants to know something: what the guides say comes first
+## building
+door between two areas
+merge two haks with the same 2da
+a cave with water and a bridge
+how do i make a merchant
+how do i make an area darker
+add a new head model
+how large should a tavern be
+the toolset crashed when i opened the area
+the module does not load
+make a conversation with three choices
+give a creature more hit points
+which tilesets are there for a city
+place trees in a forest
+a waterfall
+put a chest in the corner of the room
+light a dungeon with torches
+an innkeeper with a talk
+where is the start location
+a longsword +3 with fire damage
+make a key for a door
+music for a tavern
+a guard with plate armor
+what is a waypoint for
+how do encounters work
+how do i test my module
+upload the module to the vault
+portrait for a creature
+a dragon that flies
+make a smaller table
+a house with two floors
+connect the stairs of two areas
+copy an area
+undo my last change
+colors of a cloak
+a store with potions
+a ship at the harbor
+set the faction of a guard
+a creature that does not attack
+find a sound of water
+the area is too large
+why is the picture black
+how do i write a description for an item
+a room with a fireplace
+make the walls of stone
+change the name of the module
+how many people fit into the inn
+save the module
+which appearance is a goblin
+
+# scripts without a note: found by what their code says. Only where the game is installed
+## read
+a trap that casts acid fog | x0_trapdly_acfog
+blind the player with a trap | x0_trapavg_blndf x0_trapstr_blndf x0_trapwk_blndf x0_trapdly_blndf x0_trapftl_blndf
+a trap that dispels all magic | x0_trapavg_dmagc x0_trapstr_dmagc x0_trapftl_gdisp x0_trapdly_gdisp x0_trapwk_ldisp
+only if the speaker can cast mage armor | x0_d2_hasmagearm
+true when he still has the spell haste ready | x0_d2_hashaste x2_d2_hashaste
+the line shows only if the speaker has the spell stoneskin | x0_d2_hasstoneskn x0_d2_hasstskin x2_d2_s_stoneski
+does the player have the spell fireball | x2_d2_s_fireball
+only for a player who can cast isaacs lesser missile storm | x2_d2_s_isaacs_l
+is the animal companion a bear | xp2_ac_bear
+only if my familiar is a panther | xp2_fam_pan
+only a familiar says this | x2_asc_con_famil
+only when he sneaks | x2_d1_instealth
+the line appears when the player has 15 charisma and is my master | nw_ch_chrhm
+the big ooze splits into two small ones when it is hit | nw_ochrejlly_opa nw_ochrejlly_osc
+the player calls out hello and waves | x0_d1_g1_hello x0_d1_g2_hello
+he cheers and shouts hurray | x0_d1_g2_cheer x0_d1_g1_cheer x0_d1_g2_cheer2 x0_d1_g2_cheer3
+the henchman laughs | x0_d1_g2_laugh x0_d1_g1_laugh
+the creature hurts everybody near it each round | x2_c2_gcube_hbt
+the commoner runs away when he sees an enemy | nw_c2_commoner1 nw_c2_commoner2
+the werecat changes its shape in the fight | nw_c2_lycat_d nw_c2_lycat_9 nw_c2_lyrat_d
+shift the alignment towards chaotic and evil at once | x0_d1_didcehge x0_d1_didcelrg x0_d1_didcemed
+only a cleric or paladin who is stupid | nw_d2_holy_intl
+the player has at least 25 gold and is stupid | nw_d2_j_intng25 nw_d2_j_intlg25
+opens the store with the tag NW_STORETMPLE001 | nw_d1_shoptmpl1
+only if player and speaker are of the same race | nw_d2_racesame nw_d2_racesmi_l nw_d2_racesmi_n nw_d2_races
+the coffin turns into a vampire | x0_o2_tf_vamp x0_o2_tf_vgasf
+turn the statue into a lich | x0_o2_tf_lich x0_o2_tf_baeln
+only with wisdom above 13 | nw_d2_wis_intn nw_d2_wishigh
+the colour of the fog changes | nw_dynlight nw_dynlight_ae nw_dynlight_recu nw_dynlight_end
+the player who died sees the window of death | x0_o0_death nw_o0_death

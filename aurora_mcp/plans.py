@@ -12,6 +12,7 @@ from nwn.types import FileMagic
 import creatures
 import editors
 import gameplay
+import gfftree
 import jobs
 import levels
 import meant
@@ -49,6 +50,7 @@ class Kept(ModuleCheck):
 class Still(editors.Session):
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
+    windows = False  # of the toolset: there are none, so what they would do is written into files as far as that goes
     last_save = safe_point = 0
 
     def __init__(self, files):
@@ -81,7 +83,7 @@ class Plan(Jobs):
 
     def kept(self, name, root, kind):
         out = io.BytesIO()
-        gff.write(out, root, kind)
+        gfftree.write(out, root, kind)
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------

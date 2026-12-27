@@ -1,0 +1,332 @@
+# What a line of a conversation does ("do"). Our own words about the game's scripts, never their text
+
+= x0_d1_stor_open x1_openstore x2_am_store
+does: opens the nearest shop, with prices that depend on the player's Appraise skill
+hang: talk do
+needs: a merchant's store, placed near the speaker
+but: better prices: x1_openstorefav
+code: GetNearestObject gplotAppraise
+say: open the shop from the conversation
+say: "show me your wares" opens the store
+say: the player wants to buy something in the talk
+say: a merchant sells his goods
+say: the innkeeper opens the shop
+say: a smith opens his store
+say: let me see what you have for sale
+say: trade with the smith
+say: the shopkeeper shows his goods
+say: buy and sell in the dialog
+
+= x1_openstorefav x0_d1_stor_open2
+does: opens the nearest shop with better prices, for friends
+hang: talk do
+needs: a merchant's store, placed near the speaker
+code: gplotAppraiseFav|gplotAppraise
+say: a discount for friends of the merchant
+say: open the store with cheaper prices
+say: better prices for heroes
+say: the smith gives me a better price because he likes me
+
+= nw_d1_shop{what}
+what: arcane=magic bar=tavern temple=temple smith=smith evil=thieves' nature=nature chap1=general spec1=special
+does: opens the {what} shop, by its fixed tag
+hang: talk do
+needs: a store with the tag that the script names, see read_script
+but: any shop near the speaker opens with x0_d1_stor_open
+code: gplotAppraiseOpenStore|OpenStore
+own: wizard
+
+= nw_d1_templeheal x0_d1_heal_pc
+does: heals the player and his companions and cures curses, poison and disease
+hang: talk do
+code: EffectHeal
+say: the priest heals us
+say: a healer who takes care of all wounds and illnesses
+say: heal the whole party in the temple
+say: heal me please
+say: the cleric cures the group
+say: restore all hit points
+say: the healer removes my poison and disease
+
+= nw_d1_gv100gp nw_d1_j_adv100gp
+does: gives the player 100 gold
+hang: talk do
+but: only this one player. The whole party: nw_d1_j_story03. Another amount: write_script with GiveGoldToCreature
+code: RewardGP 100
+say: the player gets 100 gold
+say: a reward of 100 gold
+say: he pays me 100 gold
+
+= nw_d1_j_story03 nw_d1_j_complex3 nw_d1_j_fetch07
+does: gives everyone in the party 100 gold
+hang: talk do
+code: RewardGP 100
+say: 100 gold for everybody in the party
+
+= nw_d1_j_story{n}
+n: 06=500 07=400 08=300
+does: gives everyone in the party {n} gold and the experience of a journal entry
+hang: talk do
+needs: a journal category NW_STORY_PLOT + the tag of the speaker with the experience it shall give; without it there is only the gold
+code: RewardGP
+own: wizard
+say: {n} gold as a reward for the whole party
+
+= nw_d1_j_story05 nw_d1_j_genoxp
+does: gives everyone in the party the experience of a journal entry, each time the line is said
+hang: talk do
+needs: a journal category NW_STORY_PLOT + the tag of the speaker, with the experience it shall give, such as 100
+but: a fixed amount, or only once: the game has no script for it: write_script with GiveXPToCreature and a variable at the player
+code: RewardXP
+say: the party gets 100 experience for the quest
+say: reward the players with xp
+say: gain some experience from the talk
+say: everybody gets experience when the talk is over
+say: give xp for solving the quest
+
+= nw_d1_j_take25gp
+does: takes 25 gold from the player
+hang: talk do
+code: TakeGold 25
+say: pay 25 gold
+say: he wants 25 gold from me
+
+= nw_d1_henchmen{n}
+n: 02=100 03=125 01=150 05=175 04=200 07=225 06=250
+does: takes {n} gold from the player
+hang: talk do
+needs: before it a condition that he has so much: nw_d2_henchmen03 (100), 05 (125), 01 (150), 07 (175), 06 (200), 10 (225), 09 (250)
+but: another amount: write_script with TakeGoldFromCreature
+code: TakeGold
+say: pay {n} gold
+say: he costs {n} gold
+
+= nw_d1_j_fetch{n}
+n: 12=400 10=1000
+does: takes {n} gold from the player
+hang: talk do
+but: another amount: write_script with TakeGoldFromCreature
+code: TakeGold
+say: pay {n} gold
+say: hand in the quest item and get {n} gold
+
+= nw_d1_j_innkeep1
+does: takes 5 gold, brings the player to his room and he sleeps there
+hang: talk do
+needs: a waypoint in the room with the tag NW_INNROOM01; as condition nw_d2_j_innkeep1: has he 5 gold
+code: NW_INNROOM01
+say: rent a room for the night at the inn
+say: pay for a bed and sleep until the morning
+say: the innkeeper gives him a room for the night
+say: he pays for the room and wakes up rested
+
+= nw_ch_join x0_d1_hen_hired x2_d1_addfollow
+does: the speaker joins the player as his henchman
+hang: talk do
+but: x2_d1_addfollow: he comes along without counting as one of the henchmen. He needs the scripts nw_ch_ac1 to nw_ch_acd to fight well
+code: AddHenchman|HireHenchman
+say: he comes along with me
+say: recruit the fighter as my companion
+say: he follows me from now on
+say: join my party
+say: he becomes my henchman
+say: hire the mercenary
+say: the elf travels with us
+
+= nw_ch_action_13
+does: the speaker takes the place of the henchman the player has now
+hang: talk do
+code: RemoveHenchman
+say: swap my henchman for this one
+say: exchange my companion for another
+
+= nw_ch_remove x0_d1_hen_fired
+does: the henchman leaves the player and stays where he is
+hang: talk do
+code: RemoveHenchman|FireHenchman
+say: tell my companion to leave
+say: get rid of the henchman
+say: we part ways
+say: leave my party
+say: dismiss the companion
+say: he does not travel with me any more
+say: send my henchman away
+
+= x0_d1_hen_inven
+does: opens the inventory of the henchman, to see and to change it
+hang: talk do
+code: OpenInventory
+say: look into my companion's backpack
+say: give my henchman other weapons and armor
+say: change the equipment of my henchman
+say: what does my companion carry
+
+= x0_d1_hen_stlth nw_ch_stlth_on
+does: the henchman sneaks from now on
+hang: talk do
+but: x0_d1_hen_nomode ends it, x0_d1_hen_detct lets him search
+code: ACTION_MODE_STEALTH|X2_HENCH_STEALTH_MODE|NW_HENCH_STEALTH
+say: my companion shall move stealthily
+say: tell my henchman to be stealthy
+
+= x0_d1_hen_detct
+does: the henchman searches for traps and secrets as he walks
+hang: talk do
+code: ACTION_MODE_DETECT
+say: my companion looks for traps
+
+= x0_d1_hen_levlup
+does: the henchman gains levels until he fits the player
+hang: talk do
+code: LevelUp
+say: level up my henchman
+say: my companion trains and becomes stronger
+say: the henchman gets up to my level
+
+= x1_hen_identify
+does: the henchman looks at all unknown items of the player and identifies what he can by his Lore
+hang: talk do
+code: SetIdentified
+say: identify my items
+say: what are these unknown things in my bag, asks my companion
+say: he tells me what this magic item is
+say: the sage identifies my loot
+
+= x0_d1_attack_one nw_d1_attonend nw_d1_attonend02
+does: the speaker becomes the player's enemy when the talk ends and attacks him
+hang: talk do
+but: nw_d1_attonend makes his whole faction an enemy, too. One who can't be killed by his plot flag: x0_d1_go_hostile
+code: SetIsTemporaryEnemy DetermineCombatRound
+say: he turns hostile after the conversation
+say: he draws his weapon and the fight begins
+say: the npc attacks the player at the end of the talk
+say: he attacks when i insult him
+say: the talk ends in a fight
+say: now you die
+say: he draws his sword after the last line
+
+= x0_d1_go_hostile
+does: the speaker loses his plot flag and becomes an enemy of everybody
+hang: talk do
+but: nw_d1_attonendpl attacks and stays a plot creature that can't be killed
+code: SetPlotFlag STANDARD_FACTION_HOSTILE
+say: a plot npc becomes an enemy and can be killed
+say: an immortal character turns against the player
+
+= nw_d1_attonendpl
+does: attacks the player when the talk ends, although he is a plot creature, and can't be killed
+hang: talk do
+code: SetPlotFlag AdjustReputation
+say: he attacks but nobody can kill him
+
+= x0_d1_attack_all nw_d1_mobonend
+does: the speaker and everybody of his faction nearby attack the player when the talk ends
+hang: talk do
+but: nw_d1_mobonend calls those further away, too
+code: AdjustReputation NW_ATTACK_MY_TARGET
+say: all bandits attack at once after the talk
+say: he calls his friends and they fight
+say: his whole gang attacks after the conversation
+say: the guards arrest me by force, all at once
+
+= nw_d2_leaverun
+does: the speaker runs to the exit and is gone
+hang: talk do
+needs: a waypoint with the tag NW_EXIT in the area
+code: EscapeArea|NW_EXIT
+say: he leaves the area after the talk and vanishes
+say: the messenger runs off when he has told his news
+say: the freed prisoner runs to the exit
+say: he says goodbye and walks away for good
+say: the npc disappears through the door after the talk
+say: go away and never come back
+say: he runs away
+
+= x0_d1_did{what}{how}
+what: good=good evil=evil law=lawful chao=chaotic neut=neutral
+how: tny=1~point,~very~little sml=3~points,~a~little med=7~points lrg=13~points,~much hge=25~points,~very~much
+does: shifts the alignment of the player towards {what}, by {how}
+hang: talk do
+code: AdjustAlignment
+say: a deed that makes the player more {what}, {how}
+say: the alignment moves to {what}
+say: become more {what} by a choice in the talk
+say: {what} points, {how}
+
+= nw_d1_{how}_{what}
+what: good=good evil=evil
+how: small mid high
+does: shifts the alignment of the player towards {what} by 10 points, whatever its name says
+hang: talk do
+but: x0_d1_did{what}tny (1), sml (3), med (7), lrg (13) and hge (25) do what they are called
+code: AdjustAlignment 10
+
+= x0_d1_make{class}
+class: assa=assassin archer=arcane~archer black=blackguard harper=harper~scout shadow=shadowdancer
+does: allows every player of the party to take levels as {class}
+hang: talk do
+needs: a module that forbids the class until then
+code: X1_Allow
+say: the player may become an {class} from now on
+say: unlock the class {class}
+say: allow the prestige class {class}
+
+= x0_d1_g1_{what}
+what: cheer=cheers cheer2=cheers cheer3=cheers laugh=laughs taunt=taunts bored=is~bored hello=says~hello goodby=says~goodbye thanks=says~thank~you yes=says~yes no=says~no cuss=curses
+does: the player {what}, with voice and gesture
+hang: talk do
+code: PlayVoiceChat
+say: the hero {what} aloud
+say: my character {what}
+
+= x0_d1_g1_{what}
+what: threat=threatens help=calls~for~help healme=asks~to~be~healed stop=calls~stop attack=shouts~attack poison=says~he~is~poisoned
+does: the player {what}, with voice and gesture
+hang: talk do
+code: PlayVoiceChat
+
+= x0_d1_oneshot
+does: remembers that this speaker has said it, for the condition x0_d2_oneshot
+hang: talk do
+needs: x0_d2_oneshot as the condition of the line that shall come only once
+code: X0_ONE_SHOT_EVENT|OneShot
+
+= x0_d1_seennode0{n}
+n: 1 2 3
+does: remembers that this player has heard line {n} of this speaker, for the condition x0_d2_seennode0{n}
+hang: talk do
+needs: x0_d2_seennode0{n} as the condition of the same line
+code: SeenNodeVarName
+
+= x0_d1_meet
+does: remembers that the player knows the speaker now, for the condition x0_d2_notmet
+hang: talk do
+needs: x0_d2_notmet as the condition of the first greeting
+code: HasMet|MET
+
+= nw_d1_j_fetch{n}
+n: 04=650 05=500 06=400
+does: takes the item of the quest and gives everyone in the party {n} gold and the experience of the journal entry
+hang: talk do
+needs: the plot wizard's variables at the speaker, NW_J_FETCH_ITEM with the item's tag
+but: without the plot wizard write it: write_script with GetItemPossessedBy, DestroyObject and GiveGoldToCreature
+code: RewardGP
+own: wizard
+say: bring the item back and get {n} gold for it
+say: he takes the quest item and pays {n} gold
+
+= nw_d1_j_arti{n}
+n: 500 750 1000
+does: takes the artifact of the quest and gives the player {n} gold and the party the experience of the journal entry
+hang: talk do
+needs: the plot wizard's variables at the speaker
+code: RewardGP
+own: wizard
+say: {n} gold for the artifact that we brought
+
+= nw_g0_plotcnvend
+does: when the talk ends, the speaker becomes an enemy of everybody and attacks, if his variable GoHostile is 1
+hang: talk end
+needs: a line whose script sets GoHostile to 1 at him
+code: GoHostile
+say: he attacks at the end of the talk if i insulted him

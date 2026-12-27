@@ -1,0 +1,155 @@
+# Life in a town: people with a trade. All of them need x2_am_heart at OnHeartbeat and x2_am_conv at OnConversation. Our own words, never the game's text
+
+= x2_am_daynight
+does: everybody who stands in it goes home when night falls and comes back in the morning
+hang: trigger OnHeartbeat
+needs: the people stand in the trigger from the start; an area with the tag NIGHTTIME where they are at night, linked to this one
+code: NIGHTTIME|SendAwayAtNight
+say: the villagers go home at night and come back by day
+say: people sleep in their houses at night
+say: the market is empty after dark
+say: npcs sleep at night
+say: shops close and people go home in the evening
+say: the square is only crowded by day
+
+= x2_am_sp_barmaid
+does: a barmaid who goes from guest to guest, asks what they want to drink and serves it
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat, x2_am_conv at OnConversation; guests nearby; something with the tag TOWN_BAR as her bar
+code: JOB_BARMAID
+say: a barmaid who serves the guests in the tavern
+say: the innkeeper's daughter brings drinks to the tables
+say: a waitress who takes orders
+
+= x2_am_sp_patron
+does: a tavern guest who strolls about, lets others draw him into a talk, and leaves now and then
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat, x2_am_conv at OnConversation
+code: JOB_PATRON
+say: guests of the tavern who drink and talk
+say: a tavern full of life
+say: people sit, drink and chat in the inn
+say: lively guests at the bar
+
+= x2_am_sp_blacksm
+does: a smith who walks around his smithy and works at the anvil
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat, x2_am_conv at OnConversation; an anvil with x2_am_anviluse at its OnHeartbeat within 10 meters
+code: JOB_BLACKSMITH
+say: the smith hammers at his anvil
+say: a blacksmith at work
+say: the blacksmith works with his hammer
+
+= x2_am_anviluse
+does: the anvil calls the smith nearby to work at it from time to time
+hang: thing OnHeartbeat
+needs: a smith with x2_am_sp_blacksm within 10 meters
+code: TASK_WORK_ANVIL
+say: an anvil that is used by the blacksmith
+
+= x2_am_lampuse
+does: the lamp is lit at night by one of the townsfolk and put out in the morning
+hang: thing OnHeartbeat
+needs: people with a job of x2_am_sp_* nearby
+code: TASK_WORK_LAMPPOST
+say: somebody lights the street lamps in the evening
+say: a lamplighter goes from lamp to lamp
+say: a man goes around and lights the lanterns
+
+= x2_am_tablewipe
+does: the table calls the barmaid nearby to wipe it from time to time
+hang: thing OnHeartbeat
+needs: a barmaid with x2_am_sp_barmaid within 10 meters
+code: TASK_WORK_CLEANING
+say: the maid cleans the tables
+
+= x2_am_bookread
+does: townsfolk nearby come to it and read for a while
+hang: thing OnHeartbeat
+needs: people with a job of x2_am_sp_* within 10 meters
+code: TASK_LEISURE_READBOOK
+say: villagers read books at the shelf
+
+= x2_am_sitme
+does: townsfolk nearby sit down on it for a while and get up again
+hang: thing OnHeartbeat
+needs: people with a job of x2_am_sp_* within 10 meters
+code: TASK_LEISURE_SIT
+say: people sit down on the bench now and then and get up again
+say: a bench that passersby use
+
+= x2_am_townhub x2_am_converser
+does: gathers up to four townsfolk around it who talk with each other and gesture
+hang: thing OnHeartbeat
+needs: a small or invisible thing in the middle; people with a job of x2_am_sp_* nearby
+code: CreateAnimation|Request|Sketch|TownHub|GetNearestCreature
+say: a group of villagers stands together and gossips
+say: people meet at the well and talk to each other
+say: people stand in a circle and chat
+say: gossiping women at the well
+
+= x2_am_sp_dogstra
+does: a stray dog that wanders about, chases rats and leaves when somebody tells it to
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat, x2_am_user_stray at OnUserDefined
+code: JOB_HUNTER|JOB_WANDER
+say: a stray dog hunts the rats in the alley
+say: a dog that runs around in the streets
+
+= x2_am_sp_dogchik
+does: a dog that chases chickens, it brings them along itself
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat
+code: CreateObject|chicken|CHICKEN|JOB_
+say: a dog runs after the chickens
+
+= x2_am_makerat
+does: a rat comes out of it, wanders around and hides in it again when a dog or an enemy is near
+hang: thing OnHeartbeat
+needs: a pile of garbage or a barrel
+code: CreateObject
+say: rats crawl out of the rubbish heap
+say: a rat hole with rats
+say: vermin comes out of the garbage
+
+= x2_am_sp_guard1
+does: a guard who walks his round and asks people in the street what they are doing
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat, waypoints WP_ + his tag + _01, _02
+code: JOB_GUARD1
+say: guards on patrol who question passersby
+say: a city watch that stops people
+say: the guard asks what i am doing here
+
+= x2_am_sp_guard2
+does: a guard who stands at his post and does nothing else
+hang: creature OnSpawn
+code: JOB_GUARD2
+say: a sentry who stands still at the gate
+say: a guard who doesn't move from the door
+
+= x2_am_sp_it x2_am_sp_notit
+does: children play tag: one of them is it, the others run away
+hang: creature OnSpawn
+needs: x2_am_sp_it for one child, x2_am_sp_notit for the others; x2_am_user_play at OnUserDefined and x2_am_heart at OnHeartbeat of all; a trigger around them with x2_am_exit_fixit at OnExit
+code: JOB_TAG
+say: children who play catch in the yard
+say: kids run after each other
+say: children playing in the street
+
+= x2_am_sp_friend
+does: follows whoever is nearest to it like a good friend
+hang: creature OnSpawn
+needs: x2_am_heart at OnHeartbeat
+code: JOB_FRIEND
+say: a child that follows its mother everywhere
+
+= x2_am_act_payale x2_am_act_paywin
+does: the player pays for a drink and gets it: an ale for 1 gold, wine with x2_am_act_paywin for 10
+hang: talk do
+needs: as conditions x2_am_con_gpale and x2_am_con_gpwine: has he so much gold
+code: BarmaidMakeDrink
+say: buy a beer from the barmaid in the talk
+say: order an ale and pay for it
+say: buy wine at the bar
+say: the barkeeper sells me a drink

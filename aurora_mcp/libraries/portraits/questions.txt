@@ -1,0 +1,9 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide portraits ~ Players see a portrait: portrait of an npc; picture of the king; face picture; own portrait; the picture does not fit to the person; everybody has the same picture
+guide portraits ~ From a picture of the user's: my own picture as a portrait; use a photo as a portrait
+guide portraits ~ `how` says it otherwise: portrait without a helmet; closer; whole body
+guide portraits ~ Of a crowd: portraits for all villagers
+
+about portrait: portrait for the king; picture of his face; own picture for an npc; portrait from a photo; his picture does not look like him; painting of my hero; use this photo for the king
+about portrait: the villagers have ugly pictures; portrait with a frame

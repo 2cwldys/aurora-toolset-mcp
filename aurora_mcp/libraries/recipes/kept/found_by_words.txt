@@ -1,0 +1,12 @@
+# Somebody asks how it is done, and gets the sentence for it
+world: test_tweaks.small
+call: look_up(question="how many arrows fit in one stack?")
+shows: recipes lookup.FINDS
+accepted: after update 329, 2026-12-26, 69462f41: the first one
+accepted: after update 359, 2026-12-26, e8f085f2: look_up weighs the words anew since it understands questions in one's own words: the recipe is still the first answer, with more of its text, and so other passages have room behind it
+---
+said 1
+  - - recipe How many lie in one stack [make_rule("arrows stack to 500")]: ... "a quiver of bolts holds 250". What lies in the module keeps its number, and a shop sells as many as the blueprint says. Arrows, bolts and bullets that somebody has already are put together to the new size when the player lays one stack on the other.
+  - - guide items, Item blueprints [guide("items")]: General: Name, Tag, Blueprint Name (resref, 16), Category, Charges (0-250), Stack Size, Additional Cost, Plot Item, Stolen. Read-only: Total Cost, damage, AC, Required Level, Required Lore; LocalizedName, Tag, TemplateResRef, Charges, StackSize, AddCost, Plot, Stolen, Cost
+  - - guide items, Cost and level restriction [guide("items")]: Additional Cost changes the price (and so the required level) without changing power.
+  - Not enough? web=true asks the user for the web.

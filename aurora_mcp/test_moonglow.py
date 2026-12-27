@@ -79,7 +79,7 @@ class Findings(unittest.TestCase):
         self.assertEqual(found.call, 'look_up("Lanterns", where="moonglow")')
         self.assertTrue(aurora_mcp.look_up("Lanterns", where="moonglow").startswith("## Lanterns\n"))
         self.assertIn("wrote nothing down about 'dragons'", aurora_mcp.look_up("dragons", where="moonglow"))
-        self.assertIn(moonglow.finds, [*lookup.FINDS])  # and so it is asked for each question
+        self.assertIn(moonglow.finds, [one.__wrapped__ for one in lookup.FINDS if isinstance(one, lookup.Steady)])  # and so it is asked for each question
 
     def test_who_has_not_fetched_it_hears_how(self):
         self.assertEqual(moonglow.finds(None, None), [])

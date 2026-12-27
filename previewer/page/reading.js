@@ -1,11 +1,13 @@
 // What is read and not looked at: a conversation, a script, a quest. Python sends parts and says what stands where (reading.py); here they only get their looks.
+import { put } from './colored.js';
+
 const FOLD = 14; // lines of a script that need no tap on a small screen
 const SIDES = ['', 'npc', 'you'];
 export const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="halt" d="M8 6v12M16 6v12"/></svg>';
 
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
-  if (text !== undefined) made.textContent = text;
+  if (text !== undefined) put(made, text);
   return made;
 }
 

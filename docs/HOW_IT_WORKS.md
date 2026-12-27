@@ -34,6 +34,8 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
+| `catalog.py` | All that is known here, ready to be searched, and which passage answers a question best. What it read lies in one file for all servers, `agent_data\known.db`: it goes by what a guide says and not by its age, and can be thrown away |
+| `plainwords.py` | What people say, and what it is called here: forms of a word, slips of the finger, names in their parts, and words that mean the same (`synonyms.txt`) |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |
 | `modfile.py` | The file of a module or a hak as a whole: a description in several languages and files of unknown kinds are read, and stay when it is written anew |
@@ -62,6 +64,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
+| `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
@@ -97,6 +100,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `moves.py` | Movements of a model: read, changed, checked and written |
 | `gamesounds.py` | The game's sounds by name, the files that list those of a creature, and what a creature or a thing of the module sounds like |
 | `online.py` | The only way to the internet, after the user's yes, and only to the places which that yes is for |
+| `colortext.py` | Text in color: `<red>Beware!</red>` becomes the game's own signs when a file is written, and is told in words again |
 | `naming.py` | What something is called: its title in a sentence, a short name for its files, and whether it is there already |
 | `wavebox.py` | Reads, describes, cuts and writes sound files |
 | `tracks.py` | Music as the game wants it: an .mp3 with a steady 128 kbit a second behind the mark of a .bmu file |
@@ -122,11 +126,13 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `libraries/nwnx` | NWNX for a server on Linux: which plugin does what, its include files, the folder with everything a server needs, and what its log means |
 | `libraries/bodies` | Tails, wings and horns from words, in the colors of who has them. `bodyforms.py` holds the forms, a new one is one more entry; `growths.py` the words; `limbs.py` builds them with bones, and with movements worked out from those of the body. `races.py` gives whole peoples a body of their own, such as lizardfolk: one is one entry in `KINDS`, its heads are entries in `beastheads.py` |
 | `libraries/rules` | Own spells, feats, classes and races from a sentence. `spellparts.py` and `ruleparts.py` hold only lists of what they can do: something new is one more entry. `spellbook.py`, `callings.py` and `ancestry.py` make them from those, `spellfx.py` their light, icon and sound in any color, `rulebench.py` rows, texts and the script for what works all the time |
+| `libraries/recipes` | The game's own numbers in plain words, answered through `make_rule`. `recipebook/` holds a small text file for each kind of change, which anybody who knows a table can write; `recipecards.py` reads them. `thingnames.py` knows the names of things, `amounts.py` the numbers, `tweaks.py` turns a sentence into wishes, `rowwork.py` and `spellbooks.py` into cells, `owntables.py` keeps the user's own hak apart from the others, `gamechanges.py` shows, takes back and checks, `changedrows.py` tells what is another number by now, `changepage.py` draws the page. `numbers_asked.py` hears them in a wish, so that nobody makes a wizard because wizards have a d6 |
 | `libraries/levels` | Areas fit for a level. `grading.py` reads what is wanted, `yardstick.py` measures it with the game's own tables, `hoard.py` fills chests, `snares.py` sets traps, `fights.py` looks after encounters. `spoils.py` hears traps, loot and levels in a wish and says whether they are there, `depths.py` who waits at the end, whether it gets harder on the way there and where one may rest |
 | `libraries/scaling` | How large a place should be, what belongs in it for which level, and how far a module leads. `scope.py` compares an area with those of the game's own campaigns, whose numbers are in `measures.json`. `climb.py` reckons what each fight is worth with the game's own tables, and goes through all areas with a party. It has no tool: questions of that kind come to it through `grade` |
 | `libraries/waypoints` | Who walks where, and notes on the map. `patrols.py` finds the stations of everybody as the game's own script does, says what they do and what is wrong with them, down to a script that begins no walk. `mapnotes.py` makes the notes that players read on the map, and `noted.py` finds them in the words for something else |
 | `libraries/encounters` | Ambushes, nests and waves of enemies from a sentence. `ambushes.py` reads who comes, from where and when, `foes.py` chooses them and measures the fight, `lairs.py` finds the spot where all have to pass and places out of sight. `waves.py` writes encounters of the game, or triggers and waypoints with the script in `scripts/`, and changes them later. `arrivals.py` tells the preview who would come. `expected.py` hears an ambush in a wish and says whether it is there |
 | `libraries/shops` | Shops from a sentence: who sells what, for which level and how dear. `trading.py` reads the words, `goods.py` knows which things of the game, the haks and the module belong to them, `counter.py` writes the store and lays the wares on its pages. `keeping.py` remembers in the keeper's variables what was said and what somebody changed by hand. `forsale.py` hears a shop in a wish and says whether it is there, `shops.py` makes and changes it and lets it open |
+| `libraries/gamescripts` | The game's own scripts by what they do and where they hang. `gamebook/` has our notes about those that builders use most, `nssreader.py` reads NWScript, and `gamerules.py` says from the code what the others do. `gameindex.py` keeps all of it, made once from the installed game. `gamesearch.py` finds the one that a sentence means with the words in `gamewords.py`, `gameanswers.py` says it with the call that hangs it up: in `look_up` and in `read_script` |
 | `libraries/helper` | The local model as a helper for Claude. `errands.py` holds the jobs and says what came of them, `hand.py` is the local agent at work on one, `thinktank.py` asks it for ideas, `lending.py` loads the model and gives it back |
 | `libraries/sculpting` | Models made in Blender by plain steps. `steps.py` understands a sentence, `chisel.py` does it inside Blender (a shape or a verb more is one more entry in both), `wish.py` turns the user's own words into such sentences and names what has no place, `begun.py` takes the nearest thing of the game as the body, `studio.py` keeps the steps, paints what comes out, says what is wrong with it, and hands it to `make_thing` |
 | `libraries/memory` | The story of a module: `chronicle.py` writes down what was wished, made and decided, in a text file for each module, tells the newest of it to whoever opens the module next, and finds the rest by words |
@@ -158,7 +164,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `original.py` | Puts the copy into the user's module, after they tested it or with `dont_ask.txt` |
 | `file_window.py` | Open and Save windows: says the folder, uses the one the person asked for, reports the full path |
 | `popups.py` | What the toolset's questions mean |
-| `reference.py` | Searches the original game's scripts and tables, if that submodule is there |
+| `reference.py` | Searches the original game's scripts and tables, if that submodule is there. The scripts are kept in one piece, so four thousand of them take a hundredth of a second |
 | `moonglow.py` | What the makers of the Moonglow toolset found out about the game and the Aurora toolset, for `look_up`, if that submodule is there |
 | `compiler.py` | Reads the script compiler's answer and explains it |
 | `shield.py` | Keeps the toolset away from the user's pointer and focus, and lets it answer faster in fast mode |
@@ -180,6 +186,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
 | `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
 | `test_meant.py`, `test_ontop.py` | Tests of names as people write them, and of small things that stand on others |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
 | `test_held.py` | Tests of the stop and the yes that hold: what counts as an answer, what goes back, and that nobody answers in the user's place |
@@ -194,6 +201,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_pieces.py` | What was put into an area is taken away and copied, by each program and without one |
 | `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
 | `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
@@ -364,6 +372,22 @@ Small pictures are taken by a hidden page, one after the other, and kept by the 
 
 **In a window.** Another program on this computer may show the page in a frame: `PREVIEW_FRAME` names its address for both servers, and without it nobody may. `AURORA_OPENS` names a file that gets the page's address
 instead of the browser. In a frame the page leaves out its title and its line to write in, because the window has its own.
+
+**In our own toolset.** `toolset/main.mjs` writes its address into `agent_data/toolset_open.json` while it runs. `nextdoor.Window` asks there before a browser opens. If somebody sits before it, the server allows that address
+to frame its page (`{"frame": ...}`, the same rule as for `PREVIEW_FRAME`), and the window loads it with `#whole`: nothing is left out. So there is one page and no copy of it, and a yes, a tag or a word goes to the agent's
+own server as before.
+
+## Two servers in one module
+The window of our own toolset has a server, and each agent has one. Both work on `NAME_agent.mod` by files, and save after each step. Three rules in `nextdoor.py` and `byfiles.py` keep every save:
+
+1. **A lock beside the module,** held only while the file is read or written. Windows removes it with the program that holds it, also if that falls. Under the lock the file is compared with what was read. If it is still
+that, the new one is written beside it and takes its place in one go.
+2. **A word beside each save,** in `agent_data/written`: the state of the file before, the state after (time and size), and what was done. Whoever finds the file changed follows these states from the one that they
+have read to the one that is there. If the chain is whole, only servers of ours wrote, and the words say what they did. If a link is missing, it was the Aurora toolset, Moonglow or somebody else, and the user is asked as before.
+3. **Anew before the next step.** `read_anew` takes the other one's work in as one step of the same row, so Undo knows it. If somebody writes in the middle of a step, `in_whole` throws away what the step has made and does it again
+on the new state. A step that has saved a part already is never done twice: the answer says NOT DONE and what is in the file.
+
+The Aurora toolset knows no lock. If it has the module open for an agent and the user changes something in ours, `Driver.save` sees the words and refuses to write over them.
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,

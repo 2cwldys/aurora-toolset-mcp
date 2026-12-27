@@ -1,0 +1,18 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide nwnx ~ NWNX:EE gives the dedicated server: what is nwnx; persistent world server; more functions for a server
+guide nwnx ~ run my module for 20 players: put my module on a server; host the module; online with other players; multiplayer server; linux; docker; port; start the server; dedicated server
+guide nwnx ~ run my module for 20 players: play over the internet
+guide nwnx ~ which function renames players: rename a player; function of a plugin
+guide nwnx ~ get the includes: nwnx include files; nwnx_core not found
+guide nwnx ~ check my scripts: script needs nwnx; does my script run without nwnx
+guide nwnx ~ what went wrong: server log; server does not start; server crashed
+guide nwnx ~ Without NWNX a script: script stops because nwnx is missing
+guide nwnx ~ Subscribe once: nwnx events; react before something happens; stop an event; skip event
+guide nwnx ~ Passwords: password of the server; dm password; dungeon master
+guide nwnx ~ same build: versions of server and nwnx
+
+lesson nwnx: server with nwnx; multiplayer; linux; host
+
+about nwnx_server: put my module online; server for my friends; linux server; docker; rename a player by script; nwnx; host a persistent world; play with my friends over the internet; always online
+about nwnx_server: my own server; twenty players at once; how do I host this; run it on a raspberry; linux machine in the cellar; the server is down; dungeon master online

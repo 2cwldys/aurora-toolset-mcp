@@ -15,6 +15,7 @@ import footprint
 import gamemodels
 import dyelayers
 import gamesounds
+import gfftree
 import glb
 import guests
 import hakbox
@@ -1217,7 +1218,7 @@ def blueprint(ending, code, title, values, like, name_field, about=None, was=Non
     fields = gff.Struct(fields.struct_id, **{**(was or fields), **values})
     fields |= {f"x{field}": type(fields[f"x{field}"])(value) for field, value in values.items() if f"x{field}" in fields and f"x{field}" not in values}  # once the toolset has saved it, a look stands there twice
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 

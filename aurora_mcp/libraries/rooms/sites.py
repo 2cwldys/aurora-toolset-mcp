@@ -5,6 +5,7 @@ import math
 import re
 from typing import NamedTuple
 
+import colortext
 import demands
 import insides
 import naming
@@ -284,13 +285,13 @@ def checks(demand, files, areas):
         for area in areas:
             root = demands.opened(files[f"{area}.git"]) if f"{area}.git" in files else {}
             doors = [(float(one["X"]), float(one["Y"])) for one in root.get("Door List") or () if re.search("secret|hidden", str(one.get("Tag", "")), re.I)]
-            things = [(float(one["X"]), float(one["Y"])) for one in root.get("Placeable List") or () if re.search(hides[1][:5], f"{next(iter(one['LocName'].entries.values()), '')} {one.get('TemplateResRef', '')}", re.I)]
+            things = [(float(one["X"]), float(one["Y"])) for one in root.get("Placeable List") or () if re.search(hides[1][:5], f"{colortext.title(one['LocName'])} {one.get('TemplateResRef', '')}", re.I)]
             if any(math.dist(door, thing) <= 5 for door in doors for thing in things):
                 return demands.THERE, ""
         return demands.MISSING, "nothing stands before that door"
     if demand.kind != "area" or not demand.place or titled(demand.words) not in demand.place:
         return None
-    names = [str(next(iter(demands.opened(files[f"{area}.are"])["Name"].entries.values()), "")).lower() for area in areas if f"{area}.are" in files]
+    names = [colortext.title(demands.opened(files[f"{area}.are"])["Name"]).lower() for area in areas if f"{area}.are" in files]
     return (demands.THERE, "") if any(demand.place.lower() in name for name in names) else (demands.MISSING, "no area has this name")
 
 

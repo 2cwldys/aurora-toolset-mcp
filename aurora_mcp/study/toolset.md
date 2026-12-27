@@ -19,6 +19,11 @@ Here you say nothing, you click. This is what is there today:
 | Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
+| Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Move it | Click it, and drag it with the mouse |
+| Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
+| Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9 |
@@ -47,12 +52,37 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- put something new into an area, move it with the mouse, or take it away. By numbers it moves: *Location* has X, Y and the direction,
 - paint the ground, or make a second area,
+- draw a trigger or an encounter. Those that are there can be moved, copied and changed,
+- make a new blueprint. Those of the game and of your module are in the palette,
 - write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
 
-Your agent can do all of that in the same module meanwhile.
+## Furnish a room
+
+Here is a storeroom for the tavern, with nothing but the mouse.
+
+1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
+2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
+3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
+4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
+5. **Ctrl+D**, and one more click: a fourth one like it, with the same name, the same lock and the same things in it.
+6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
+
+Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Together with your agent
+
+Leave this window open, and tell your agent what you wish for, in Claude or in the local agent. [What it shows you](previewer.md) doesn't open in your browser then. It appears here, over the area: the same page with the same buttons, "Make it", tags, choices, and the line in which you write what should be different.
+
+Press **Make it**, and the thing stands in the area before you, with light around it. The tree has it, too, and **Undo** takes it back like a step of your own. There is one row of steps for both of you.
+
+- **Preview** above switches between the page and the area. While you write in a field, the page doesn't jump in front of it. The button gets a golden dot instead.
+- You can go on by hand while the agent works. Nobody writes over the other: each reads anew what the other one has saved, before the next step.
+- Your agent hears what you did by hand, so you can say "ten more like the one I just changed".
+- Without this window everything is as it was: the page opens in the browser.
+
+Your agent can do more in the module than this window yet. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
 
 ## When it goes wrong
 
@@ -71,7 +101,7 @@ Areas, people and sounds come out of your own Neverwinter Nights: Enhanced Editi
 <details>
 <summary><b>"Another program has written this module since it was opened here"</b></summary>
 
-An agent or another toolset saved the same file. Nothing is written over it. Click **Read it anew**, and go on with what is in it now. None of your steps is lost, because each was saved at once.
+The Aurora toolset, Moonglow or another editor saved the same file. Nothing is written over it. Click **Read it anew**, and go on with what is in it now. None of your steps is lost, because each was saved at once. What your agent saves never asks that: it simply appears.
 </details>
 
 <details>
@@ -83,9 +113,11 @@ An agent or another toolset saved the same file. Nothing is written over it. Cli
 ## For agents
 
 1. The window is a client of this server, like you. A change by hand is `set_properties` or `edit_blueprint` with the names that you use, and `open_module(NAME, back_to="undo")` and `back_to="redo"` are its two arrows. You can call those, too: they take back the last step of the editor for files, whoever made it.
-2. It runs a server of its own. Is the user in that window, and you in the same module? Then say so before you change something. Their window notices what you wrote and offers to read it anew, and yours refuses to write over what they saved: close the module without its changes, open it again, and do the last step once more.
-3. What a person changes there is made at once and not shown first. That holds only for the server that the window has started. In yours, preview comes first as always.
-4. What the page shows, you can read as resources. Nothing is written by them:
+2. It runs a server of its own, and both can be in the same module. `open_module` says so. You then work on its files, like that window, even if the Aurora toolset is installed. Before each step your server reads anew what they did, and tells it to you: "In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest". Theirs does the same with what you did. An answer that begins with NOT DONE means that both saved at the same moment too often in a row: do that step once more.
+3. Your previews appear in that window instead of the browser, with no call of your own. A yes, a tag or a word comes back to you as always.
+4. Do you have the module open in the Aurora toolset, and they open it in theirs later? Then `save_module` refuses as soon as they have changed something. Close without the changes, open it again, and do once more what wasn't saved.
+5. What a person changes there is made at once and not shown first. That holds only for the server that the window has started. In yours, preview comes first as always.
+6. What the page shows, you can read as resources. Nothing is written by them:
 
 ```text
 aurora://modules              which modules there are, and which one is open
@@ -95,4 +127,5 @@ aurora://check/own            what is wrong, each line with the key of the thing
 aurora://handover             where the module lies, and what opens it
 ```
 
-5. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.
+7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
+8. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.

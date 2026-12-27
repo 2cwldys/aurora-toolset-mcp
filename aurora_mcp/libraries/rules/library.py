@@ -36,19 +36,29 @@ def planned(what, name, hak):
     return rules.made(what, name, hak, functools.partial(bench.table_for, hak), own, haks, bench.module_tlk(), load_gff(own["module.ifo"])[0] if "module.ifo" in own else None)
 
 
+def meant(line, haks=()):
+    """Which kind of rule a line is, "" for none. "other": another library knows it, and surely"""
+    return rules.kind_of(line, haks) or "other" * bool(rules.asked(line, haks))
+
+
 def seen(what, name="", hak="my_things"):
     """For preview: the light of a spell, who has it, and the text that players read"""
-    one = planned(what, name, hak)
+    own, others = rules.parted(what, name, bench.module_haks())
+    theirs = [one.sees(its, hak) for one, its in others]
+    if theirs and not own:
+        return *theirs[0][:2], [line for *_, told in theirs for line in told]
+    one = planned(own or what, name, hak)
     on, title = bench.stage_for(one.files), ", ".join(made.title for made in one.made)
     pieces = [on.effect(model, moment) for made in one.made for moment, model in made.looks if on.pictures.find(f"{model}.mdl")]
     for made, person in zip(one.made, one.people):
         if person and (made.kind == "race" or not pieces):  # who has it looks like this
             pieces += [piece._replace(thing=piece.thing | {"name": made.title}) for piece in bench.seen_people(person, "", hak)[0]]
-    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=bench.next_preview(), magic=True, facts=one.made[0].facts, notes=[made.story for made in one.made])
-    return scene, title, [made.told.replace("Made ", "Shown: ", 1) for made in one.made]
+    also = [line for *_, told in theirs for line in told]
+    scene = on.together(title, title, pieces, "; ".join(rules.lines_of(what)), number=bench.next_preview(), magic=True, facts=one.made[0].facts, notes=[*(made.story for made in one.made), *also])
+    return scene, title, [*(made.told.replace("Made ", "Shown: ", 1) for made in one.made), *also]
 
 
-@here.tool(sees=seen, means=rules.kind_of)
+@here.tool(sees=seen, means=meant, looks=lambda given: rules.only_asks(given, bench.module_haks()))
 def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
     """QUICKEST way to a spell, feat, class or race of your own, from the user's words, complete with scripts: "Ice Burst: a ball of blue fire,
     wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers", "a race of frost dwarves, +2 constitution". Several: one in
@@ -56,6 +66,20 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
 
     name: a spell made here, to change it: "8d6 and green". A feat, class or race is said again as a whole, under the same name.
     Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
+    own, others = rules.parted(what, name, bench.module_haks())
+    text = [ruled(own or what, name, hak)] if own or not others else []
+    for one, its in others:
+        try:
+            text.append(one.made(its, hak))
+        except ValueError as err:
+            if not text or bench.trying() is not None:
+                raise
+            text.append(f"NOT DONE: {err}")  # the rest is made already
+    return "\n".join(text)
+
+
+def ruled(what, name, hak):
+    """The spells, feats, classes and races of a call -> what to say"""
     trying = bench.trying()
     if trying is None and not (bench.open_now() and bench.open_now().module.exists()):
         raise ValueError("Scripts go into a module: open_module first. preview needs none.")

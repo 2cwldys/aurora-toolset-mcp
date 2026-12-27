@@ -1,0 +1,1 @@
+All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.

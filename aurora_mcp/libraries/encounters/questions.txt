@@ -1,0 +1,22 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide ambushes ~ One call: ambush; surprise attack; enemies hide and attack; bandits on the road; trap with enemies; spiders fall from the ceiling
+guide ambushes ~ Who: undead come out of the graves; goblins and their chief
+guide ambushes ~ Where they wait: at the bridge; in the last room; ambush in the forest
+guide ambushes ~ Where they come from: out of the bushes; behind the rocks; from the coffins; from both sides; out of the dark; climb out of the water
+guide ambushes ~ When: when the chest is opened; when the player comes back; after a while; when somebody pulls the lever; as soon as they walk in
+guide ambushes ~ Waves: several waves; wave after wave; horde; siege; defend the gate; endless enemies; boss at the end; endless zombies; until the altar is broken; survive for ten minutes
+guide ambushes ~ Waves: again and again more enemies
+guide ambushes ~ How often: only at night; again every ten minutes; every time; once; daily; bandits after midnight; only in the dark; vampires at night only
+guide ambushes ~ What they call: enemies shout something; your money or your life
+guide ambushes ~ Say it the same way: change the ambush; more wolves; make the ambush easier; remove the ambush
+guide ambushes ~ in plain view: hiding place; one can see them from far away
+guide ambushes ~ It never begins: ambush does not start; nobody comes
+
+lesson ambushes: ambush; waves; enemies out of hiding; respawn
+
+about make_encounter: ambush; monsters appear when somebody comes; bandits attack at the bridge; waves of undead; respawn; spawn; wolves only at night; surprise; enemies come out of the coffins; horde
+about make_encounter: zombies rise from the graves; bandits only after midnight; endless skeletons until the altar is destroyed; spiders drop from the ceiling; wolves attack at night
+about make_encounter: defend the village; the dead come back; more enemies when the alarm rings; goblins sneak up from behind; monsters in every room; something should attack us here
+about make_encounter: it is too quiet, there should be danger; patrol that attacks; hunters in the forest; robbers want my money; three waves and then a boss; monster appears when the chest is opened
+about make_encounter: guards of the treasure

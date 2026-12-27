@@ -35,6 +35,8 @@ The answer is *"Added and saved"*. `verify_custom_content` then says whether the
 ### 3. Find the trouble
 `check_haks()` names what is missing or broken and what fights. Two tables of the same name read like this: *"my_lamps wins over your_lamps: placeables.2da. Tables don't add up, so rows are lost."*
 
+It also holds each table against the game's own. A pack from before an update of the game hides every row that came with it: *"placeables.2da ends at row 480, and the game's own at 16499"*, and `merge_2da(["placeables"], "my_merged")` puts both together. Two new rows with one name are told, and so is a row that stands where the game's next update may put something of its own.
+
 ### 4. Join them
 
 <div align="center">

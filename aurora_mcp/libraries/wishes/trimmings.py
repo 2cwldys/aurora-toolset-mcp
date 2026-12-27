@@ -4,6 +4,7 @@ import json
 import math
 import re
 
+import colortext
 import demands
 import furniture
 import telling
@@ -69,7 +70,7 @@ def named(files, areas, words):
 
 
 def label(one):
-    return f"{next(iter(one['LocName'].entries.values()), '') if 'LocName' in one else ''} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".replace("_", " ")
+    return f"{colortext.title(one['LocName']) if 'LocName' in one else ''} {one.get('Tag', '')} {one.get('TemplateResRef', '')}".replace("_", " ")
 
 
 def checks(demand, files, areas):

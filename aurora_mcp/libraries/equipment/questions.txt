@@ -1,0 +1,16 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide armor ~ Kind (armor class): which armors are there; leather armor; chain mail; breastplate; full plate; robe for a mage
+guide armor ~ Shoulders: big shoulders; spiked shoulders; lion heads on the shoulders; fur; feather mantle
+guide armor ~ Sign, "on the chest": coat of arms; emblem; lion on the chest; symbol; skull on the armor; logo; crest; painted shield
+guide armor ~ Helmet, always closed: helmet with horns; mask; helmet with feathers; plume; visor
+guide armor ~ Only some pieces: just new gloves; only other shoulders
+guide armor ~ Every part takes one of the six: colors of an armor part; two colors; which color field; red cloth and gold edges
+guide armor ~ Another color later: change the color of my armor; make it black instead
+guide armor ~ Robes and long coats: coat; wizard robe; long dress; monk robe; ragged robe; open coat
+guide armor ~ A cloak of its own cut: cape; cloak with fur; torn cloak; dragon on the cape; half cape; flag on the back; cloak does not show in the toolset
+guide armor ~ A set: whole set of armor; matching armor, helmet and boots; paladin set
+guide armor ~ A whole outfit: gloves; boots; belt; ring; amulet; dress from head to toe; complete equipment; jewelry
+guide armor ~ What does somebody wear: what is he wearing; gear of a person; equipment list of an npc
+
+lesson armor: armor with my own look; coat; cloak; helmet with horns

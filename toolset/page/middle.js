@@ -51,6 +51,7 @@ export class Middle {
     const flew = this.key === key && this.news.flight; // something was changed while the camera was still on its way to it
     $('read').hidden = true;
     $('tools').hidden = false;
+    const had = this.key === key && this.scene ? new Set(this.world.models.map(({ about }) => JSON.stringify(about))) : null;
     if (this.scene !== look.scene) {
       const scene = await fetch(`scenes/${look.scene}.json`, { cache: 'no-store' }).then((got) => got.json());
       await this.world.show(scene);
@@ -60,6 +61,7 @@ export class Middle {
     }
     const area = key.startsWith('area:') ? key.slice(5) : '';
     Object.assign(this, { key, scene: look.scene, area, marks: look.marks ?? [], things: (look.things ?? []).map(([at, kind, n]) => ({ at, key: `thing:${area}/${kind}/${n}` })) });
+    this.fresh = had ? this.things.filter(({ at }) => !had.has(JSON.stringify(this.world.models[at].about))).map((one) => one.key) : []; // new, or not as it was
     $('title').textContent = this.about.title;
     $('said').textContent = (this.about.facts ?? []).slice(0, 2).map(([name, words]) => `${name}: ${words}`).join(' \u00b7 ');
     this.draw();
@@ -122,6 +124,8 @@ export class Middle {
     this.frame.visible = Boolean(thing) && !somebody;
     this.ring.visible = Boolean(thing) && somebody;
     this.goal = null;
+    $('does').hidden = !thing && !mark;
+    $('does').dataset.kind = key.split('/')[1] ?? '';
     if (thing) {
       const { root, about } = this.world.models[thing.at];
       const box = new THREE.Box3().setFromObject(root);
@@ -134,6 +138,18 @@ export class Middle {
       this.goal = { middle, size: somebody ? Math.max(y / 2, wide) : box.getSize(new THREE.Vector3()).length() / 2, high: y / 2, looks: about.looks, root };
     } else if (mark) this.goal = { middle: mark.at.clone(), size: 1.6, high: 0.2 };
     if (go) this.near();
+  }
+
+  /** Light around what an agent has just made, and the camera goes there -> whether something of it is in this picture */
+  glow(keys) {
+    if (!$('read').hidden) return false;
+    const mine = new Set(keys);
+    const middle = (round) => [0, 1, 2].map((n) => round.reduce((all, one) => all + one[n], 0) / round.length);
+    const marks = [...this.things.filter(({ key }) => mine.has(key)).map(({ at }) => [at, 0, 0, 0]),
+      ...this.marks.filter(({ kind, n }) => mine.has(`thing:${this.area}/${kind}/${n}`)).map(({ at, round }) => [-1, ...(round ? middle(round) : at)])];
+    this.news.show({ marks });
+    this.news.go();
+    return marks.length > 0;
   }
 
   near() {
@@ -215,19 +231,27 @@ export class Middle {
     for (const button of document.querySelectorAll('#tools [data-light]')) button.setAttribute('aria-pressed', button.dataset.light === name);
   }
 
+  /** What an engine's tool calls the thing with this key: "hall > placeable/3" */
+  said(key) {
+    const [area, kind, n] = key.slice(key.indexOf(':') + 1).split('/');
+    return `${area} > ${kind}/${n}`;
+  }
+
+  /** The thing under the mouse, or nothing */
+  thingAt(event) {
+    const view = $('view');
+    const hit = this.world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2);
+    return hit && this.things.find(({ at }) => at === hit.thing);
+  }
+
   hands() {
     const view = $('view');
-    const where = (event) => [(event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2];
-    const under = (event) => {
-      const hit = this.world.under(...where(event));
-      return hit && this.things.find(({ at }) => at === hit.thing);
-    };
     let down = null;
     view.addEventListener('pointerdown', (event) => { down = [event.clientX, event.clientY]; this.news.flight = null; });
     view.addEventListener('wheel', () => { this.news.flight = null; }, { passive: true });
     view.addEventListener('pointerup', (event) => {
-      if (!down || event.button || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
-      const thing = under(event);
+      if (!down || event.button || document.documentElement.dataset.held || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
+      const thing = this.thingAt(event);
       if (thing) this.chosen(thing.key);
       else if (this.area) this.chosen(`area:${this.area}`);
     });
@@ -236,7 +260,8 @@ export class Middle {
       cancelAnimationFrame(asked);
       if (event.buttons) { $('name').hidden = true; return; }
       asked = requestAnimationFrame(() => {
-        const thing = under(event);
+        if (document.documentElement.dataset.held) return;
+        const thing = this.thingAt(event);
         const name = thing && this.world.models[thing.at].about.name;
         $('name').hidden = !name;
         view.style.cursor = name ? 'pointer' : '';

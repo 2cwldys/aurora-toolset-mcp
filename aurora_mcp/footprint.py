@@ -7,6 +7,7 @@ import re
 import time
 from pathlib import Path
 
+import colortext
 import settings
 
 NOTES = Path(__file__).resolve().parents[1] / "patchnotes"
@@ -181,7 +182,7 @@ def noted(data, now, new=""):
 
 def on_script(code):
     """The text of a script with the line of now instead of the one it had"""
-    now, code = line(), re.sub(rf"(?m)\s*^//{LINE.pattern}[ \t]*$", "", code)
+    now, code = line(), re.sub(rf"(?m)\s*^//{LINE.pattern}[ \t]*$", "", colortext.in_script(code))
     return f"{code.rstrip()}\n\n// {now}\n" if now else code
 
 

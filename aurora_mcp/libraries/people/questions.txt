@@ -1,0 +1,3 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+lesson people: people from a sentence; innkeeper; guard; crowd; change somebody
