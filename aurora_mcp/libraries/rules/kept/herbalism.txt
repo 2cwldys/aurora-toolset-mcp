@@ -1,0 +1,172 @@
+# A skill that druids can learn and that costs wizards two points, and a feat that needs it and raises it
+world: test_ownskills.world
+call: make_rule(what="a skill called Herbalism that druids can learn, based on wisdom, two points for wizards\nHerb Lore: a feat, +3 to Herbalism, needs 4 ranks in Herbalism")
+also: shown first, and made after a yes
+shows: rules make_rule, scripts compiler.HINTS
+accepted: after update 383, 2026-12-27, a3012ca0: the first one
+---
+said 1
+  - Written into my_things.hak.
+  - Made the skill Herbalism: row 28 of skills.2da.
+  - Ability: Wisdom.
+  - Requires Training: No.
+  - Classes: Wizard and Druid. Two points a rank: Wizard.
+  - Herbalism shows how well a character does in herbalism.
+  - Check: 20-sided die + ranks + the wisdom modifier, against the difficulty of what is tried.
+  - Use it: "8 ranks in Herbalism" for a person or a feat that needs it; "Skill Bonus > Herbalism" on an item; the scripts skill_check for a line of a talk and skill_use for a thing that is tried, guide("rules") under A skill; 28 is its number in scripts.
+  - Made the feat Herb Lore: row 1116 of feat.2da, for all classes, chosen when one gains a level.
+  - Type of Feat: General
+  - Prerequisite: Herbalism 4
+  - Specifics: Gains +3 on herbalism, all the time.
+  - Use: Always at work.
+  - - Herb Lore: a feat, and the script rule_passive gives what it does
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - The script skill_check doesn't compile yet, change_script can mend it: NOT COMPILED: 1 Errors. Script 'skill_check' isn't compiled
+  - skill_check.nss(9): ERROR: PARSING VARIABLE LIST
+  - Likely cause: a function in this line that doesn't exist, or is spelled otherwise: int n = GetHitDic(o); missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect)
+  - 7: int nRow = GetLocalInt(GetModule(), sKey) - 1;
+  - 8: if (nRow >= 0) return nRow;
+  - > 9: int nRows = Get2DARowCount("skills");
+  - 10: for (nRow = 0; nRow < nRows; nRow++)
+  - Get2DARowCount is neither an engine function nor in this script. look_up(plain words, where='functions') finds one.
+  - The script skill_use doesn't compile yet, change_script can mend it: NOT COMPILED: 1 Errors. Script 'skill_use' isn't compiled
+  - skill_use.nss(10): ERROR: PARSING VARIABLE LIST
+  - Likely cause: a function in this line that doesn't exist, or is spelled otherwise: int n = GetHitDic(o); missing ; on the line ABOVE the one reported; array syntax a[3]; a keyword used as a name (action, object, effect)
+  - 8: int nRow = GetLocalInt(GetModule(), sKey) - 1;
+  - 9: if (nRow >= 0) return nRow;
+  - > 10: int nRows = Get2DARowCount("skills");
+  - 11: for (nRow = 0; nRow < nRows; nRow++)
+  - Get2DARowCount is neither an engine function nor in this script. look_up(plain words, where='functions') finds one.
+  - The script rule_passive doesn't compile yet, change_script can mend it: NOT COMPILED: 1 Errors. Script 'rule_passive' isn't compiled
+  - rule_passive.nss(27): ERROR: UNDEFINED IDENTIFIER (EffectSkillIncrease)
+  - Likely cause: typo, wrong case, function used before declared, missing #include
+  - 25: void main()
+  - 26: {
+  - > 27: Give(1116, EffectSkillIncrease(28, 3)); // Herb Lore
+  - 28: }
+  - There is no engine function EffectSkillIncrease. Nearest: effect EffectACIncrease(int x0, int x1=AC_DODGE_BONUS, int x2=AC_VS_DAMAGE_TYPE_ALL); effect EffectAbilityIncrease(int x0, int x1)
+module
+  module.ifo: Mod_CustomTlk my_things, Mod_OnClientEntr rule_on_enter, Mod_OnPlrLvlUp rule_on_level, Mod_OnPlrRest rule_on_rest, Mod_OnSpawnBtnDn rule_on_respawn
+    Mod_HakList: my_things
+  rule_on_enter.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x3_mod_def_enter", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetEnteringObject()));
+    | }
+  rule_on_level.nss: 4 lines
+    | void main()
+    | {
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetPCLevellingUp()));
+    | }
+  rule_on_respawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_o0_respawn", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", GetLastRespawnButtonPresser()));
+    | }
+  rule_on_rest.nss: 6 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_rest", OBJECT_SELF);
+    |     if (GetLastRestEventType() == REST_EVENTTYPE_REST_FINISHED)
+    |         DelayCommand(1.0, ExecuteScript("rule_passive", GetLastPCRested()));
+    | }
+  rule_on_spawn.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("nw_c2_default9", OBJECT_SELF);
+    |     DelayCommand(1.0, ExecuteScript("rule_passive", OBJECT_SELF));
+    | }
+  rule_passive.nss: 22 lines
+    | void Give(int nFeat, effect eWhat, int nBetter = -1)
+    | {
+    |     string sTag = "RULE_" + IntToString(nFeat);
+    |     effect eOld = GetFirstEffect(OBJECT_SELF);
+    |     while (GetIsEffectValid(eOld))
+    |     {
+    |         if (GetEffectTag(eOld) == sTag)
+    |             RemoveEffect(OBJECT_SELF, eOld);
+    |         eOld = GetNextEffect(OBJECT_SELF);
+    |     }
+    |     if (GetHasFeat(nFeat) && (nBetter < 0 || !GetHasFeat(nBetter)))
+    |         ApplyEffectToObject(DURATION_TYPE_PERMANENT, TagEffect(SupernaturalEffect(eWhat), sTag), OBJECT_SELF);
+    | }
+    | void Scale(int nFeat, float fSize)
+    | {
+    |     if (GetHasFeat(nFeat))
+    |         SetObjectVisualTransform(OBJECT_SELF, OBJECT_VISUAL_TRANSFORM_SCALE, fSize);
+    | }
+    | void main()
+    | {
+    |     Give(1116, EffectSkillIncrease(28, 3));
+    | }
+  skill_check.nss: 21 lines
+    | int SkillNumber(string sSkill)
+    | {
+    |     if (sSkill == "0" || StringToInt(sSkill) > 0) return StringToInt(sSkill);
+    |     string sKey = "SKILL_NO_" + GetStringLowerCase(sSkill);
+    |     int nRow = GetLocalInt(GetModule(), sKey) - 1;
+    |     if (nRow >= 0) return nRow;
+    |     int nRows = Get2DARowCount("skills");
+    |     for (nRow = 0; nRow < nRows; nRow++)
+    |         if (GetStringLowerCase(GetStringByStrRef(StringToInt(Get2DAString("skills", "Name", nRow)))) == GetStringLowerCase(sSkill))
+    |         {
+    |             SetLocalInt(GetModule(), sKey, nRow + 1);
+    |             return nRow;
+    |         }
+    |     WriteTimestampedLogEntry("No skill is called " + sSkill);
+    |     return -1;
+    | }
+    | int StartingConditional()
+    | {
+    |     int nSkill = SkillNumber(GetScriptParam("skill"));
+    |     return nSkill >= 0 && GetIsSkillSuccessful(GetPCSpeaker(), nSkill, StringToInt(GetScriptParam("dc")));
+    | }
+  skill_use.nss: 34 lines, like skill_check.nss, without 3 of its 21 lines, and with
+    | void main()
+    |     object oPC = GetLastUsedBy();
+    |     if (GetLocalInt(OBJECT_SELF, "SKILL_TRIED"))
+    |     {
+    |         FloatingTextStringOnCreature("There is nothing to be had here for now.", oPC, FALSE);
+    |         return;
+    |     }
+    |     int nSkill = SkillNumber(GetLocalString(OBJECT_SELF, "SKILL"));
+    |     if (nSkill < 0) return;
+    |     int nMinutes = GetLocalInt(OBJECT_SELF, "AGAIN");
+    |     SetLocalInt(OBJECT_SELF, "SKILL_TRIED", TRUE);
+    |     DelayCommand(60.0 * (nMinutes > 0 ? nMinutes : 10), DeleteLocalInt(OBJECT_SELF, "SKILL_TRIED"));
+    |     int bGood = GetIsSkillSuccessful(oPC, nSkill, GetLocalInt(OBJECT_SELF, "DC"));
+    |     string sGives = GetLocalString(OBJECT_SELF, "GIVES"), sSays = GetLocalString(OBJECT_SELF, bGood ? "SAYS" : "FAILS");
+    |     if (bGood && sGives != "") CreateItemOnObject(sGives, oPC);
+    |     if (sSays != "") FloatingTextStringOnCreature(sSays, oPC, FALSE);
+hak my_things
+  classes.2da: 43 rows
+    row 5, changed: SkillsTable CLS_SKILL_WIZARD
+    row 7, changed: SkillsTable CLS_SKILL_DRUID
+  cls_skill_druid.2da: 3 rows, a new table, 2 of them as in cls_skill_all.2da
+    row 2: SkillLabel Herbalism, SkillIndex 28, ClassSkill 1
+  cls_skill_wizard.2da: 3 rows, a new table, 2 of them as in cls_skill_all.2da
+    row 2: SkillLabel Herbalism, SkillIndex 28, ClassSkill 0
+  feat.2da: 1117 rows
+    row 1116, new
+      fields: LABEL Herb_Lore, FEAT "Herb Lore", DESCRIPTION "Type of Feat: General\nPrerequisite: Herb ...", ICON ife_herblore, GAINMULTIPLE 0, EFFECTSSTACK 0, ALLCLASSESCANUSE 1, CRValue 1, Constant FEAT_HERB_LORE, TOOLSCATEGORIES 1, REQSKILL 28, ReqSkillMinRanks 4, PreReqEpic 0, ReqAction 1
+  ife_herblore.tga: 32 x 32
+    | #000000 #100a1d #100a1e #000000
+    | #020105 #5b3e99 #5c3f9b #020106
+    | #020005 #48278e #492790 #020005
+    | #010003 #1a0b3a #1a0b3a #010003
+  isk_o_herbalism.tga: 32 x 32
+    | #000000 #060c02 #284219 #0c1506
+    | #030701 #7db65c #acfa7e #1f3611
+    | #0a1703 #a1f072 #75ac55 #040901
+    | #020300 #0c1a04 #030601 #000000
+  skills.2da: 29 rows
+    row 28, new: Label Herbalism, Name "Herbalism", Description "Ability: Wisdom.\nRequires Training: No.\n ...", Icon isk_o_herbalism, Untrained 1, KeyAbility WIS, ArmorCheckPenalty 0, AllClassesCanUse 0, Constant SKILL_HERBALISM, HostileSkill 0, HideFromLevelUp 0
+texts my_things.tlk
+  my_things.tlk: 5 texts
+    1: "Herbalism"
+    2: "Ability: Wisdom.\nRequires Training: No.\nClasses: Wizard and Druid. Two points a rank: Wizard.\n\nHerbalism shows how well a character does in herbalism.\n\nCheck: 20-sided die + ranks + the wisdom modifier, against the difficulty of what is tried."
+    3: "Herb Lore"
+    4: "Type of Feat: General\nPrerequisite: Herbalism 4\nSpecifics: Gains +3 on herbalism, all the time.\nUse: Always at work."

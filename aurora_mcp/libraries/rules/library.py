@@ -8,6 +8,7 @@ import callings
 import content
 import creatures
 import hakbox
+import ownskills
 import owntext
 import rulebench
 import rulebook
@@ -22,8 +23,8 @@ from module_check import load_gff
 from shelf import Giver, Library, bench
 
 here = Library(
-    __file__, "1.0", "spells, feats, classes and races of the user's own, from a sentence", needs=("sounds",),
-    words=r"\b(?:(?:own|new|custom|make|add|invent) (?:an? |the |my |some )?(?:\w+ )?(?:rules|spells?|feats?|class(?:es)?|races?|subraces?)|a (?:spell|feat|race|(?:prestige )?class) (?:of|that|which|like|for|called))\b",
+    __file__, "1.0", "spells, feats, skills, classes and races of the user's own, from a sentence", needs=("sounds",),
+    words=r"\b(?:(?:own|new|custom|make|add|invent) (?:an? |the |my |some )?(?:\w+ )?(?:rules|spells?|feats?|skills?|class(?:es)?|races?|subraces?)|a (?:spell|feat|skill|race|(?:prestige )?class) (?:of|that|which|like|for|called))\b",
     tries=[("a tower room with a wizard, and a new spell called Frost Ring that hurts everybody around the caster with cold", {
             "the wizard": lambda old, new: bool(new.who(".*(?:wizard|mage)")),
             "a hak with the spell": lambda old, new: bool(new.haks)})])
@@ -60,11 +61,11 @@ def seen(what, name="", hak="my_things"):
 
 @here.tool(sees=seen, means=meant, looks=lambda given: rules.only_asks(given, bench.module_haks()))
 def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
-    """QUICKEST way to a spell, feat, class or race of your own, from the user's words, complete with scripts: "Ice Burst: a ball of blue fire,
+    """QUICKEST way to a spell, feat, skill, class or race of your own, from the user's words, with its scripts: "Ice Burst: a ball of blue fire,
     wizard 3, 5d6 cold damage, reflex half", "a storm knight: a class like a fighter with lightning powers", "a race of frost dwarves, +2 constitution". Several: one in
     each line. preview shows it first.
 
-    name: a spell made here, to change it: "8d6 and green". A feat, class or race is said again as a whole, under the same name.
+    name: a spell made here, to change it: "8d6 and green". A feat, skill, class or race is said again as a whole, under the same name.
     Then people can have it: make_person("a frost dwarf storm knight, level 8, who knows Ice Burst")."""
     own, others = rules.parted(what, name, bench.module_haks())
     text = [ruled(own or what, name, hak)] if own or not others else []
@@ -79,7 +80,7 @@ def make_rule(what: str, name: str = "", hak: str = "my_things") -> str:
 
 
 def ruled(what, name, hak):
-    """The spells, feats, classes and races of a call -> what to say"""
+    """The spells, feats, skills, classes and races of a call -> what to say"""
     trying = bench.trying()
     if trying is None and not (bench.open_now() and bench.open_now().module.exists()):
         raise ValueError("Scripts go into a module: open_module first. preview needs none.")
@@ -130,3 +131,4 @@ def give(fields, gift, files, haks, title):
 
 switcher.SHOWS.extend([spelllist.KIND, *rulelist.KINDS])
 shelf.GIVERS.append(Giver(heard, give, lambda gift: f"will know {', '.join(name for _, name in gift[1])}" if gift and gift[1] else ""))
+shelf.GIVERS.append(Giver(ownskills.heard, ownskills.give, ownskills.told))

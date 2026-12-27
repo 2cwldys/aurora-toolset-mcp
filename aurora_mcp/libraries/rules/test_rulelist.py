@@ -1,4 +1,4 @@
-"""Tests of the races, classes, feats and tables in the list of the preview page. The tables are made up: GitHub has no game."""
+"""Tests of the races, classes, feats, skills and tables in the list of the preview page. The tables are made up: GitHub has no game."""
 import json
 import sys
 import unittest
@@ -15,6 +15,7 @@ import rulelist
 import scenes
 import switcher
 import test_callings
+import test_ownskills
 import tilebook
 
 
@@ -57,6 +58,20 @@ class Listed(test_callings.Lives):
         [(title, row)] = self.rows("class").items()
         self.assertEqual((title, row.said), ("Storm Knight", "Class, d10 for hit points, 4 skill points"))
         self.assertIn("Level 3", [one.get("text") for one in self.page("class", title)])
+
+    def test_a_skill_says_who_can_learn_it(self):
+        self.game = test_ownskills.game()  # with as many skills as there are
+        self.files.update(self.game)
+        self.assertEqual(self.rows("skill"), {})
+        self.kept(self.one("a skill called Sailing, for fighters, based on wisdom, two points for all others, armor hinders it"))
+        [(title, row)] = self.rows("skill").items()
+        self.assertEqual((title, row.code, row.said), ("Sailing", "28", "Skill, by wisdom, hindered by armor"))
+        page = {one.get("text"): [mark["name"] if isinstance(mark, dict) else mark[0] for mark in one.get("marks") or ()] for one in self.page("skill", title)}
+        self.assertEqual(page["One point a rank"], ["Fighter"])
+        self.assertIn("Wizard", page["Two points a rank"])
+        before = row.look
+        self.kept(self.one("a skill called Sailing, for wizards, based on wisdom, two points for all others, armor hinders it"))
+        self.assertNotEqual(self.rows("skill")[title].look, before)  # its row is the same: who learns it stands in the tables of the classes
 
     def test_only_tables_that_were_made_here(self):
         self.kept(self.one("a race of frost dwarves, +2 constitution"))

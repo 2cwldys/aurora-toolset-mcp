@@ -11,6 +11,10 @@ guide rules ~ Prestige class: prestige class; class with requirements
 guide rules ~ Fire Breath: a feat: new feat; own ability; passive bonus; talent; perk
 guide rules ~ A choice: feat with a choice
 guide rules ~ every elf has it: feat for all elves; give a feat to a class
+guide rules ~ a skill called Herbalism: new skill; own skill; skill for my class; crafting skill; who can learn a skill; cross-class skill; skill based on an ability
+guide rules ~ A talk asks for it: skill check in a conversation; difficulty of a skill; persuade with my own skill
+guide rules ~ A thing asks for it: use a skill on a thing; pick herbs with a skill; search with a skill check
+guide rules ~ A person has it: ranks in a skill; give somebody a skill
 guide rules ~ Say the whole sentence again: change my class later; balance my class
 guide rules ~ Try it in the game: class does not show at character creation; new class cannot be chosen
 guide spells ~ Ice Burst: new spell; own magic; ice storm; fire spell; make a spell; healing spell; summon a creature; curse; spell with a new name
@@ -22,8 +26,8 @@ guide spells ~ Save and length: saving throw; how long does the spell last; spel
 guide spells ~ Look and sound: color of a spell; effect of a spell
 guide spells ~ Wizards, sorcerers: how do players learn the spell; scroll; spell book; who can use it
 
-lesson rules: own spell; own class; own race; feat
+lesson rules: own spell; own class; own race; feat; own skill
 
-about make_rule: new spell; own class; new race; new feat; change my spell; prestige class; playable lizard people; magic of my own; spell that turns people into frogs; ice magic
+about make_rule: new spell; own class; new race; new feat; new skill; own skill; change my spell; prestige class; playable lizard people; magic of my own; spell that turns people into frogs; ice magic
 about make_rule: class that fights with two swords; vampires as a race; ability to jump far; blood magic; warlock; players should be able to fly; new god; summon a bear; healing song; martial arts
 about make_rule: death touch; poison spell; bigger fireball; make wizards stronger

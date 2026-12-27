@@ -75,7 +75,7 @@ Some wishes sound like a number and are none. Then you hear why, and what does i
 ## For agents
 
 - `guide('tweaks')`. Give `make_rule` the user's own sentence, whole. Don't cut it into calls: several wishes in it are one change with one yes.
-- A new spell, feat, class or race begins with its name and a colon. Then it is not a number of the game: `guide('rules')`.
+- A new spell, feat, skill, class or race begins with its name and a colon. Then it is not a number of the game: `guide('rules')`.
 - Say before and after in the user's words. Read them the line *Not understood* if there is one.
 - No recipe fits? `study_2da` explains a table, `change_2da` changes any cell. A new recipe is a few lines of text: `aurora_mcp/libraries/recipes/recipebook/README.md`.
 - Never claim that it plays well: only the game shows that.
