@@ -127,10 +127,15 @@ def covered(text):
     return re.sub(rf"{QUOTE}|\*[^*]+\*", lambda hit: "\0" * len(hit[0]), text)
 
 
+ARMS = (r"(?:(?:cross|long|short)?bows?|(?:short|long|great|broad)?swords?|(?:battle|hand|great)?axes?|spears?|clubs?|daggers?|knives|knife|maces?|(?:war)?hammers?|halberds?|scythes?|pikes?|tridents?|scimitars?|rapiers?|flails?|whips?|sickles?|staffs?|staves|shields?|slings?|torch(?:es)?|lances?|cudgels?|pitchforks?)")
+
+HELD = re.compile(rf"(?P<does>\s+(?:who\s+|that\s+)?(?:stands?|sits?|waits?|(?:guards?|watch(?:es)?)(?=\s+(?:the|an?|his|her|its|their)\b)|walks?|patrols?|leans?|kneels?|sleeps?|rests?|lies?|wanders?|works?|hides?)\b(?:(?!\bwith\b)[^,.;:])*?)(?P<arms>\s+with\s+(?:(?!(?:and|the|his|her)\b)[\w-]+\s+){{0,3}}?{ARMS}(?:\s+and\s+(?:an?\s+)?(?:[\w-]+\s+)?{ARMS})?)(?=\s*(?:$|[,.;]))", re.I)
+
+
 def understood(sentence, names=(), speech=True, here=()):
     """-> (the sentence without all that, Doing). names: of what stands in the area, which can be meant as well. speech: also take what it says, in quotes or between stars. here: words for buildings
     that do stand there: "a beggar at the inn" may mean no more than whose beggar it is"""
-    text, says, huddle = str(sentence), [], False
+    text, says, huddle = HELD.sub(r"\g<arms>\g<does>", str(sentence)), [], False  # "he stands at the fire with a crossbow": it is in his hands, and nobody he stands with
     if speech:
         says += [hit.strip() for hit in re.findall(r"\*[^*]+\*", text) if hit.strip("* ")]
         text = re.sub(rf"{LINK}\*[^*]+\*", " ", text)
@@ -221,10 +226,11 @@ def shore(words, named):
     return bool(words and re.fullmatch(WATER, words) and (words.startswith("water") or not any(whereto.fits(words, name) for name, *_ in named)))
 
 
-def shorter(words):
+def shorter(words, small=True):
     if re.fullmatch(r"\s*(?:each ?other|one another)\s*", str(words or ""), re.I):
         return "each other"
-    return re.sub(rf"^\s*{SMALL}", "", str(words or ""), flags=re.I).strip().lower()
+    short = re.sub(rf"^\s*{SMALL}", "", str(words or ""), flags=re.I).strip()
+    return short.lower() if small else short
 
 
 def settled(acts, says=(), huddle=False):

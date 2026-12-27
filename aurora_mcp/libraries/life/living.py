@@ -294,7 +294,7 @@ def sittable(words):
 
 def those_called(root, name, files=()):
     """The numbers in the Creature List of those who are called so: "the king", "the guards". files: of the module, and then "the baker" is also Berta, who was made as "Berta, a baker" """
-    said, those = doing.shorter(name), root.get("Creature List", ())
+    said, those = doing.shorter(name, False), root.get("Creature List", ())  # with its capitals: "the groom Tomas" is Tomas
     found = whereto.meant_by(said, [{str(entry.get("Tag", "")).lower(), str(entry.get("TemplateResRef", "")).lower(), *names_of(entry)} for entry in those])
     return found or (whereto.meant_by(said, [jobs.made_as(files, entry) for entry in those]) if files else [])
 
@@ -320,9 +320,11 @@ def there_already(files, area, sentences, home=True):
     for sentence in sentences:
         rest, does, reacts = reacting.read(sentence, names)
         who = rest.strip(" .:")
+        room = re.search(r"[\s,]*\b(?:of|in|into)\s+(rooms?\s+\d[\d+, and]*)$", who, re.I)  # "the king stands in the middle of room 2": without this a second king stood there
+        who = who[:room.start()] if room else who
         if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
             return None
-        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries)))
+        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries), tuple(roomsense.numbers(room[1])) if room else ()))
     return out or None
 
 

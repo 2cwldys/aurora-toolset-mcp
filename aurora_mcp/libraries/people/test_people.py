@@ -170,6 +170,20 @@ class People(base.WithToolset):
         self.assertEqual((who(plain).wears[0], who("a cook").wears[0]), ("red Conjurer's Robe", who("a cook").wears[0]))
         worlds.told()
 
+    def test_what_somebody_eats_or_hunts_is_not_what_they_are(self):
+        """Five hunters who eat roast boar were five boars"""
+        who = self.society()
+        for sentence, title in (("five hunters in brown furs eat roast boar", "Hunter"), ("a priest hunts a wolf", "Priest"), ("a tall dark-skinned woman in a red dress", "Tall Woman")):
+            one = who(sentence)
+            self.assertEqual(one.title, title, sentence)
+            self.assertNotIn("boar", one.base)
+
+    def test_what_somebody_wears_ends_before_what_they_do(self):
+        """"A queen in a golden gown plays the same scene" had no gown, and nobody was told what got lost"""
+        one = self.society()("a queen in a golden gown plays the same scene")
+        self.assertIn("golden", one.wears[0])
+        self.assertIn("plays the same scene", one.unused)
+
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
@@ -640,6 +654,12 @@ class Together(unittest.TestCase):
                 pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
                 self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
 
+    def test_with_whom_somebody_is_does_nothing_for_them(self):
+        """"A farmer with a dog stands at the door" was a farmer who did nothing, and a dog at the door"""
+        for line, those in (("A smith with a dog waits in front of the inn", ["A smith waits in front of the inn", "a dog beside them"]), ("A smith with a child stands at the door", ["A smith stands at the door", "a child beside them"]), ("A smith with a child kneels before the altar", ["A smith kneels before the altar", "a child beside them"]),
+                            ("A king with two guards at the door", ["A king with two guards at the door"])):  # make_person tells them apart
+            self.assertEqual(people.lines_of(line), those, line)
+
     def test_what_a_name_and_others_do_together(self):
         """"Berta, a baker, and two guards sweep the floor" was Berta alone, with two guards among her clothes"""
         for line, each in (("Berta, a baker, and two guards sweep the floor", ["Berta: a baker sweeps the floor", "two guards sweep the floor"]),
@@ -737,6 +757,17 @@ class Together(unittest.TestCase):
             with self.subTest(line):
                 who = people.understood(line, items, beings, own)
                 self.assertEqual((who.title, who.many, int(who.values.get("Gender") == "Female")), (title, many, female))
+
+    def test_a_trade_before_a_name_is_nobody_new(self):
+        """"The groom Tomas stands at the door" made a Groom Tomas, though Tomas stood there: he was told once as "Tomas: a groom", and once with his trade"""
+        self.opened()
+        self.crowd("Tomas: a smith in a black coat")
+        self.crowd("Hilda Stone: a stout baker")
+        for said in ("the smith Tomas stands in the middle of the room", "the smith Tomas in a red coat", "the fat baker Hilda has gray hair"):
+            told, there = self.crowd(said)
+            self.assertEqual(sorted(creatures.called(one) for one in there), ["Hilda Stone", "Tomas"], f"{said}: {told}")
+        self.assertEqual(len(self.crowd("the smith Rolf")[1]), 3)  # nobody has that name
+        self.assertEqual(whereto.meant_by("smith Tomas", [{"tomas grey"}, {"tomas white"}]), [])  # which of them, nobody can tell
 
     def test_the_king_is_the_one_who_stands_there(self):
         """"The guards in red cloaks" made two more guards, and "the king in a blue robe" a second king"""

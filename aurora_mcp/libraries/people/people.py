@@ -363,6 +363,8 @@ class Reader:
         if re.match(r"(?:no|without)\b", text):
             return None
         text = re.sub(r"\b(?:gold(?:en)? )?(?:crown|diadem|tiara|coronet)$", "golden circlet", text)  # the only crown for a king that the game has
+        for said, named in ((r"\b(?:(?:death|skull|bone)(?:'s)?[ -](?:head )?mask)$", "mask of the skull"), (r"(?<!moonstone )\b(?:(?:face|leather|cloth|beaked|long|plague|bird) )*mask$", "mask of persuasion"), (r"\bgoggles$", "goggles of night")):
+            text = re.sub(said, named, text)
         text = wardrobe.spaced(text, self.items)
         for words in dict.fromkeys((text, text.partition(" of ")[0])):
             tail, split = text[len(words):].removeprefix(" of ").strip(), words.split()
@@ -636,6 +638,7 @@ PICTURED = tuple(re.compile(rf"(?:(?<![\w-])(?=\w)|(?=,)){pattern}(?![\w-])", re
     rf"(?:,|and|with|bearing|showing|has|having|carrying)\s+(?P<out>(?:an?|the|two|three|his|her|its)?\s*{BEAST}(?: (?:{DRAWN}))?(?: \w+ly)? (?:on|across|over|into|onto)) (?P<keep>(?:his|her|its|their|the|an?|each|both) (?:[\w-]+ ){{0,3}}?(?:{WORN_THERE}))",
     rf"(?P<out>(?:{DRAWN}|decorated|adorned|marked|covered) with (?:an?|the|two|three|many)?\s*{BEAST})",
     rf"(?:{PICTURE}|heads?|skulls?|masks?) (?P<out>(?:of|like|showing|in the (?:shape|form) of) (?:an?|the|two|three)?\s*{BEAST})",
+    rf"(?:eat|hunt|roast|skin|grill|carv|butcher|kill|slay|fear)(?:e?s|e|ing|ed)? (?P<out>(?:an?|the|some|two|three|four)?\s*(?:(?:roast(?:ed)?|grilled|fried|smoked|cold) )?{BEAST})",
     rf"(?P<out>{BEAST}) (?P<keep>(?:emblems?|crests?|sigils?|symbols?|motifs?|patterns?|badges?|tattoos?))"))
 
 
@@ -774,6 +777,8 @@ class Sentence:
             last = read.things[-1] if read.things else None
             if not piece:
                 continue
+            if joint and (does := re.search(rf"\s+(?:{groups.DEEDS})(?:e?s)?{groups.END}.*$", piece)) and not read.thing_in(piece) and read.thing_in(piece[:does.start()].strip()):  # "a queen in a golden gown plays the same scene"
+                self.beyond, read.unused, piece = [*self.beyond, does[0].strip()], [*read.unused, does[0].strip()], piece[:does.start()].strip()
             if thing := read.thing_in(piece):
                 if joint.startswith("and") and last and last.what == "clothes" and last.look and not last.extras and thing.kind in WORN and color_of(thing.look):  # "in red and black armor"
                     thing.look, thing.extras = last.look, [f"{thing.look} trim"]
@@ -948,7 +953,7 @@ class Sentence:
             read.unused.remove(word)
             self.told.append(f"{word!r} is only its name. What it looks like and wears, say in other words")
             named = " " in word and re.search(rf"(?<!\w){re.escape(titled(word))}(?!\w)", self.sentence)  # Usher Thomas is no Thoma
-            what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:old |young )?(?:wo)?man\b", self.heads) else ""
+            what, does = f"{what} {word if named else singular(word)}".strip(), does if re.search(r"(?:ly|y|ed|ful|ous|ish|ing|less)$", word) or re.search(rf"\b{re.escape(word)} (?:[\w-]+ )*?(?:wo)?man\b", self.heads) else ""  # "a tall dark-skinned woman" is a Tall Woman
         elif not what and (not does and not read.ranked or does in ("man", "woman") and re.search(BOTH, self.text)):
             what, does = "commoner" if does or re.search(r"\b(?:people|persons|living)\b", self.text) else "stranger", ""
         return titled(" ".join(filter(None, ("old" if "old" in read.tags and not read.called else "", read.tint if read.called else "", what, does, read.ranked if read.ranked not in f"{what} {does}" else ""))))

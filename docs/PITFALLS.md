@@ -1255,6 +1255,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Five hunters who eat roast boar were five boars** (`people.PICTURED`): the last animal of a sentence said what somebody is. What is eaten, hunted or feared is not. And a gown ends before what its
+  queen does, or no word of it is known. Test: `test_what_somebody_eats_or_hunts_is_not_what_they_are`, `test_what_somebody_wears_ends_before_what_they_do`.
+- **The one who came along got the deed** (`groups.with_somebody`): "a farmer with a dog stands at the door" was a farmer who did nothing, and a dog at the door. If the verb is for one, it is for the
+  first of them. Test: `test_with_whom_somebody_is_does_nothing_for_them`.
+- **A weapon named behind the place got lost** (`doing.HELD`, `cast.plainer`): "he stands at the fire with a crossbow" was taken for somebody he stands with, and "behind the king with clubs" gave the
+  clubs to the king. A weapon goes before the deed when the sentence is read. But the guards of "two guards with bows" are no verb. Test: `test_a_weapon_named_behind_the_place_is_in_their_hands`.
+- **"The king stands in the middle of the room" made a second king** (`living.there_already`): "the room" was already replaced by "room 2", which stayed behind his name, and nobody is called "the
+  king, of room 2". The room is taken off the name and kept as the place. Test: `test_who_goes_to_the_middle_of_the_room_is_nobody_new`.
+- **"The groom Tomas" was a second Tomas** (`whereto.meant_by`): he was made as "Tomas: a groom", and the next call with his trade before the name made a Groom Tomas beside him. A name with a capital
+  behind small words is looked for by itself, also only its first word, as long as one person has it. Test: `test_a_trade_before_a_name_is_nobody_new`.
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.

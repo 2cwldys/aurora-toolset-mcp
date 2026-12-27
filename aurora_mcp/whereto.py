@@ -172,21 +172,27 @@ def in_short(said, name):
     return said in ("smith", "keeper") and name.endswith(said)
 
 
+OWN_NAME = re.compile(r"(?:[a-z][\w'’-]*\s+){1,4}([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,3})$")  # what somebody is, and then their name
+
+
 def meant_by(said, named):
     """The numbers of those whom these words mean: "king" is King Aldric, too, and "guards" are all of them. named: [the names of each]. Who is called exactly so comes before the others. Of several with
     different names one can't be told"""
+    own = OWN_NAME.match(str(said).strip())
     said = str(said).lower()
     one = re.sub(r"(?<=[^s])s$", "", said)
     if exact := [n for n, names in enumerate(named) if said in names]:
         return exact
     found = [n for n, names in enumerate(named) if any(fits(said, called) or one in plain(called).split() for called in names)]
+    if not found and own:  # "the groom Tomas" is Tomas, and "the brewer Hilda" is Hilda Copperkettle: a second one of the name is never meant
+        found = [n for n, names in enumerate(named) if any(f"{called} ".startswith(f"{own[1].lower()} ") for called in names)]
+        return found if len(found) == 1 else []
     return found if len(found) < 2 or one != said or len({min(named[n]) for n in found}) == 1 else []
 
 
 HOW = "old|young|fat|thin|tall|small|poor|rich|wounded|bald|ugly|handsome|beautiful|pretty|drunk|loyal|brave|angry|sad|happy|wise|proud"  # what somebody may be called besides
 GOES_ON = ((r"wears?|dressed(?=\s+in\b)", "in"), (r"has|have|had|gets?|needs?|carr(?:y|ies)|holds?", "with"), (r"is|are|was|were|should|shall|must|becomes?|looks?|now|also|both|all|in(?=\s+in\b)", ""), (r"says?|dressed|armed", None))  # what is said about them next, and in which words it is a part of a description
 THESE = re.compile(rf"\s*(?:(?:now|also)\s+)?(?:(?:all\s+(?:of\s+)?|(?P<both>both)\s+(?:of\s+)?)?(?:the|his|her|its|their)|(?P<two>both))\s+(?:(?P<many>{COUNTS})\s+)?(?P<how>(?:(?:{HOW})\s+)*)(?P<rest>\S.*)$", re.I)
-
 
 def those_said(line, named):
     """"The old guards in red cloaks", where guards are already -> (the numbers of those who are meant, "old, in red cloaks", or None for the words if it is about one of several and nobody knows

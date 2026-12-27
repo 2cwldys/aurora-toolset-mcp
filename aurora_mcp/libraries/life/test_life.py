@@ -127,6 +127,13 @@ class Words(unittest.TestCase):
             rest, _, does = self.understood(said)
             self.assertEqual((rest, does.day.do, does.day.stations), ("a harbor master", "patrol", ("quay", "inn")), said)
 
+    def test_a_weapon_named_behind_the_place_is_in_their_hands(self):
+        """"He stands at the fire with a crossbow" was taken for somebody he stands with, and there was no crossbow"""
+        for said, rest, act in (("the master of the hunt stands at the fire with a crossbow", "the master of the hunt with a crossbow", ("stand", "at", "fire")), ("two trolls stand behind the king with clubs", "two trolls with clubs", ("stand", "behind", "king")),
+                                ("a hunter sits at the fire with a spear and a shield", "a hunter with a spear and a shield", ("sit", "at", "fire")), ("a man stands at the bar with a friend", "a man", ("stand", "at", "bar"))):
+            self.assertEqual(self.understood(said, "king")[:2], (rest, act), said)
+        self.assertEqual(self.understood("two guards with bows")[0], "two guards with bows")
+
     def test_talk_laughter_and_lines(self):
         rest, act, does = self.understood("four noble guests who sit at the table, talk with each other and laugh")
         self.assertEqual((rest, act, does.day.to, does.also), ("four noble guests", ("sit", "at", "table"), "each other", ("talk", "laugh")))
@@ -1093,6 +1100,13 @@ class Calls(World):
             self.assertEqual(str(self.call(**more)["king"]["AU_DO"]), "sit", more)
             self.assertEqual((len(self.root["Creature List"]), len(self.lived), self.placed), (1, 1, []), more)
             self.call("the king dances")
+
+    def test_who_goes_to_the_middle_of_the_room_is_nobody_new(self):
+        """"The king stands in the middle of the room" made a second king: the words for the room were taken for his name"""
+        self.call("a king who dances\ntwo guards at the door")
+        self.assertEqual(str(self.call("the king stands in the middle of the room")["king"]["AU_DO"]), "stand")
+        self.call("the guards stand in the middle of the room")
+        self.assertEqual((len(self.root["Creature List"]), self.placed), (3, []))
 
     def test_the_king_in_other_clothes_is_that_king(self):
         """"The king in a blue robe sits on the throne" made a second king beside the first one"""

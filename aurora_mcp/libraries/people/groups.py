@@ -45,6 +45,7 @@ SERVED = r"kings?|queens?|emperors?|empress|princes?|princess|lords?|lad(?:y|ies
 DEEDS = (r"sit|stand|dance|talk|speak|chat|argue|quarrel|fight|sleep|rest|wait|sing|play|drink|eat|dine|feast|walk|run|kneel|pray|work|guard|watch|patrol|serve|cook|read|lean|lie|laugh|cry|weep|greet|bow|cheer|clap|train|spar|"
          r"meditate|beg|smoke|gamble|bring|give|buy|sell|bark|howl|growl|paint|write|count|carve|bless|brew|polish|smile|frown|nod|wave|yawn|snore|cough|scream|moan|grin|applaud|toast|juggle|perform|preach|chant|hammer|sew|knit|chop|shovel|dig|fish|hunt|ride|lead|help|whisper|shout|celebrate|mourn|listen|stare|look|wear|hold|carry|live|gather|meet|kiss|hug|embrace|face|follow|sweep|clean|trade|haggle|warm|enjoy|share|have|are|were|"
          r"pour|offer|feed|fetch|push|pull|protect|defend|attack|hide|sneak|steal|rob|search|gaze|yell|complain|mend|repair|wash|scrub|bake|stir|roast|sharpen|forge|tend|study|teach|march|salute|linger|wander|stroll|roam|lounge|doze|practi[cs]e|rehearse|worship|bring|"
+         r"roll|peel|pluck|taste|haul|drag|stack|mop|grind|knead|churn|spin|weave|gossip|boast|crawl|swim|climb|hammer|cower|"
          r"unload|load|lift|harvest|milk|build|beat|chase|play|throw|sort|tell|recite|inspect|question|prepare|decorate|light|open|close|clear|collect|deliver")
 SINGLE = r"robes|cloaks|capes|hats|hoods|masks|helmets|helms|crowns|dresses|gowns|tunics|coats|aprons|vests|shirts|uniforms|clothes|clothing|garments|attire|garb|rags|finery|costumes|outfits|regalia|liver(?:y|ies)|chains|tabards|scarves|scarfs|veils"
 OF_ALL = re.compile(rf"\s+(?:(?:both|all|each)\s+)?(?:(?:who|that)\s+)?(?:(?:{DEEDS}){END}|[a-z]{{2,}}ing{END}(?!\s+(?:of|room|hall)\b)|(?:on|in|at|with|beside|behind|near|by|around)\s+their\s|(?:in|with|wearing)\s+(?:(?!an?\b|his\b|her\b|one\b)[\w'’-]+,?\s+){{0,4}}?(?:{SINGLE}){END})", re.I)
@@ -529,11 +530,22 @@ def with_article(words, article):
     return f"{('an' if words[:1].lower() in 'aeiou' else 'a') if article.lower() in ('a', 'an', 'one') else article} {words}"
 
 
+def with_somebody(line, anybody):
+    """"A farmer with a dog stands at the door": the verb is the farmer's, and it was the dog's -> [the farmer with what they do, who is with them]. "A king with two guards at the door" stays as it is"""
+    hit = re.match(rf"(?P<one>(?:(?!\b(?:with|and|who|that|which|{DEEDS})\b)[^,.;:])*?{HERE}(?:{anybody}))\s+with\s+(?P<other>(?:an?|the|his|her|their|{NUMBER})\s+(?:(?!(?:in|on|at|of)\b)[\w'’-]+\s+){{0,2}}?(?:{anybody})){END}"
+                   rf"(?P<at>(?:\s+(?:in\s+front\s+of|at|by|near|beside|before|behind)\s+(?:the|an?|his|her|their)\s+[\w'’-]+)?)(?P<does>\s+(?P<verb>{DEEDS})(?P<s>e?s)?{END}.*)$", line, re.I | re.S)
+    if not hit or bool(hit["s"]) != is_single(hit["one"]) or not hit["s"] and not is_single(hit["other"]):
+        return None
+    return [f"{hit['one']}{hit['at']}{hit['does']}", f"{re.sub(r'^(?:his|her|their)[ ]', lambda own: own[0] if is_plural(hit['other'].split()[-1]) else 'the ', hit['other'], flags=re.I)} beside them"]
+
+
 def told_apart(line, beings, women, men, plain):
     """-> [the sentences], with each of a group for itself. What somebody says and a line that begins with a name and a colon stay as they are"""
     if re.match(r"[^:,]{1,40}:\s", line) or not re.search(rf"\s(?:and|&|with|by|while|of)\s|{HERE}(?:{'|'.join(words for words, *_ in GATHERED)}|couples?|family|both|many|half|dozens|lots|plenty|loads|numerous|various|multiple){END}|,\s+one\s", line, re.I):
         return [line]
     told = Told(beings, women, men, plain)
+    if two := with_somebody(line, told.anybody):
+        return [each for one in two for each in told_apart(one, beings, women, men, plain)]
     line = re.sub(r"\s*,?\s+while\s+(?=(\S.*))", lambda hit: " and " if told.begins(re.sub(rf"^(?:an?|the|one|his|her|its|their|{NUMBER})\s+", "", hit[1], flags=re.I)) else hit[0], line, flags=re.I)
     if (hit := BESIDE.search(line)) and told.somebody(line[hit.end():]) and re.search(rf"{HERE}(?:{told.anybody}|{'|'.join(words for words, *_ in GATHERED)}){END}", line[:hit.start()], re.I):
         line = f"{line[:hit.start()]} and {line[hit.end():]}"
