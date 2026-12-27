@@ -377,9 +377,8 @@ def forget(entry, tag):
         return
     left = [row for row in rows if row[0] != tag]
     with_variables(entry, {f"AU_QUEST_{n}{end}": value for n, row in enumerate(left, 1) for end, value in zip(ends, row)}, lambda name: re.fullmatch(r"AU_QUEST_\d+(?:_(?:FROM|TO|MANY|WITH))?", name))
-    if not left and str(entry.get("ScriptDeath", "")).lower() == "au_quest":
-        entry["ScriptDeath"] = gff.ResRef(str(had.get("AU_NEXT_QUEST") or ""))
-        with_variables(entry, {"AU_NEXT_QUEST": None})
+    if not left:
+        module_check.taken_out(entry, "ScriptDeath", "au_quest")
 
 
 # ---- what is still missing -------------------------------------------------------------------------------------------------------
@@ -612,10 +611,7 @@ def arrives(module, area, course, beside):
     name, root = f"{area}.are", module.git(area, changes=True)
     fields = module.root(name)
     waits_for(root, course, 1, beside)
-    before = str(fields.get("OnEnter") or "").lower()
-    if before != "au_quest":
-        fields["OnEnter"] = gff.ResRef("au_quest")
-        with_variables(root, {"AU_NEXT_QUEST": before or None})
+    if module_check.in_front(fields, "OnEnter", "au_quest", root):
         module.changed.add(name)
 
 
