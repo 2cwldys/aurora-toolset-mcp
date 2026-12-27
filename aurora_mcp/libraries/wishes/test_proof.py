@@ -113,6 +113,11 @@ class Proof(unittest.TestCase):
         self.assertIn("a head without beard", self.why("a guard with a white beard", somebody("Guard", head=1, hair=2)))
         self.assertIn("hair is red", self.why("a guard with a white beard", somebody("Guard", head=5, hair=0)))
 
+    def test_hair_has_the_color_that_these_words_get(self):
+        """Marta got the red of the game's chart, a reddish brown, and then "hair is brown" was said to be wrong"""
+        with mock.patch.object(proof.colors, "seen", lambda layer, haks=(): [(120, 80, 40)] * 176):  # all of it looks brown
+            self.assertEqual([self.states("a guard with red hair", somebody("Guard", hair=row))[1][1] for row in (proof.colors.HAIR["red"], 3)], ["there", "wrong"])
+
     def test_what_belongs_to_nobody_is_missing_too(self):
         self.assertEqual(self.states("a guard in red"), [("a guard", "missing"), ("red", "missing")])
 

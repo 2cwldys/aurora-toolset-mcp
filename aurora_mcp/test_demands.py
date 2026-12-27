@@ -119,6 +119,33 @@ class Demands(unittest.TestCase):
             with mock.patch.object(demands, "CHECKS", (lambda *_: last, sees)):
                 self.assertEqual(demands.checked(some, {}, ())[0].state, state)
 
+    def test_what_is_wrong_next_door_is_said_as_it_is_there(self):
+        """"nobody is there who could ask" was said in the village of somebody who stands in the tavern and is silent"""
+        check = lambda one, files, areas: (demands.WRONG, "is silent") if areas == ("inn",) else (demands.MISSING, "nobody is there who could say it")
+        with mock.patch.object(demands, "CHECKS", [check]):
+            some, _ = demands.next_door(demands.checked([Demand("asks for help", "talk", about="Marta")], {}, ("village",)), {}, [{"from_area": "village", "to_area": "inn"}], "village")
+        self.assertEqual([(one.state, one.why, one.area) for one in some], [(demands.WRONG, "is silent", "inn")])
+
+    def test_what_stands_behind_a_door_is_not_missing(self):
+        """A harbor village, its tavern and the cellar below were one wish. Asked about the tavern the answer was 11 of 34, for all that stood in the other two"""
+        some = [Demand("a bar", "thing"), Demand("gulls", "mood"), Demand("four barrels", "thing", 4), Demand("rainy", "mood"), Demand("a lion", "person"), Demand("no dogs", "person", 0), Demand("scary")]
+        stand = {"tavern": {"a bar"}, "village": {"gulls", "rainy"}, "cellar": {"four barrels"}, "far_away": {"a lion"}}
+        def sees(one, files, areas):
+            if one.words == "scary":
+                return None
+            if one.words == "no dogs":
+                return demands.WRONG, "a dog"
+            return (demands.THERE, "") if any(one.words in stand[area] for area in areas) else (demands.WRONG, "no weather inside") if one.words == "rainy" else (demands.MISSING, "")
+        links = [{"from_area": a, "to_area": b} for a, b in (("tavern", "village"), ("village", "tavern"), ("tavern", "cellar"), ("cellar", "tavern"), ("village", None))]
+        with mock.patch.object(demands, "CHECKS", (sees,)):
+            seen, beside = demands.next_door(demands.checked(some, {}, ("tavern",)), {}, links, "tavern")
+        self.assertEqual(beside, {"village": ["gulls", "rainy"], "cellar": ["four barrels"]})
+        self.assertEqual([(one.state, one.area) for one in seen], [(demands.THERE, "tavern"), (demands.THERE, "village"), (demands.THERE, "cellar"), (demands.THERE, "village"), (demands.MISSING, "tavern"),
+                                                                  (demands.WRONG, "tavern"), (demands.OPEN, "tavern")])
+        self.assertIn("Of these in The Cellar, where a way leads from here: four barrels.", demands.told(seen, beside={"The Cellar": beside["cellar"]}))
+        with mock.patch.object(demands, "CHECKS", (sees,)):  # without any way it is as before
+            self.assertEqual(demands.next_door(demands.checked(some, {}, ("tavern",)), {}, [], "tavern")[1], {})
+
     def test_a_file_is_read_once_for_all_checks(self):
         """Counting a hall took seven seconds after each call, for thirty checks read its file again"""
         demands.opened.cache_clear()

@@ -100,7 +100,7 @@ def checks(demand, files, areas):
         if not outside:
             return MISSING, "there is no area outside yet"
         most = max(sum(one["name"].lower() not in ("well", "boat") for one in plan.standing(area)) for area in outside)
-        return (THERE, "") if most > 2 or any(name == "building" for area in outside for name, _ in plan.land(area).corner.values()) else (WRONG, f"only {most} buildings stand there")
+        return (THERE, "") if most > 2 or any(name == "building" for area in outside for name, _ in plan.land(area).corner.values()) else (WRONG, f"only {most} buildings stand there", True, 'place(area="AREA", things=[{"kind": "building", "what": "house"}])')
     if demand.kind == "area" and (hit := LAND.search(low)):
         every = [area for area in areas if f"{area}.are" in files]
         if not every:

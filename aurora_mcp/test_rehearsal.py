@@ -1024,5 +1024,18 @@ class OwnLooks(unittest.TestCase):
         self.assertEqual(asks, ["rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])  # they only read: tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
 
 
+class WithoutSomebody(unittest.TestCase):
+    def test_a_talk_goes_with_the_one_who_says_it(self):
+        """Marta was taken out of the wish, and her talk stayed: it would have been made, and nobody would ever have said it"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            module.call("make_person", who="Marta, a cook", area="Hall")
+            self.assertIn("step 3", str(module.call("write_conversation", name="marta_talk", speaker="Marta", lines=[{"text": "Find my son!"}])))
+            told = module.call("preview", number=1, drop="2")[0]
+            self.assertRegex(told, r"LEFT OUT, it doesn't work any more: write conversation marta_talk \(Marta\)\. .obody is called 'Marta'")
+            module.yes()
+            self.assertEqual([name for name in module.files() if name.endswith((".dlg", ".utc"))], [])
+
+
 if __name__ == "__main__":
     unittest.main()

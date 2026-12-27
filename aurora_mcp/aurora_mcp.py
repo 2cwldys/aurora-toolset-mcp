@@ -2846,9 +2846,13 @@ def review_area(area: str, wish: str = ""):
     if wish and not (answers and demands.only_asks(wish)):  # "why doesn't the guard walk?" has its answer, and no list of what is still to be made
         global told_once
         told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
-        asked, (apart, rest) = demands.checked(demands.heard(wish), files, (name[:-4],)), demands.apart(wish)
+        asked, beside = demands.next_door(demands.checked(demands.heard(wish), files, (name[:-4],)), files, gameplay.transitions(files)[0], name[:-4])
+        apart, rest = demands.apart(wish)
+        for one in asked:  # nobody has to come here who is behind the next door, and no ship of which somebody only tells
+            if one.start >= 0 and (one.kind in ("talk", "quest") or one.state == demands.THERE and one.area not in ("", name[:-4])):
+                rest = rest[:one.start] + " " * len(one.words) + rest[one.end:]
         calls = [f"IMPORTANT: {one.words!r}: {one.why}. {demands.way(one).replace('AREA', name[:-4])}" for one in asked if one.how and one.state in (demands.MISSING, demands.WRONG) and any(one.start == other.start for other in apart)]
-        said = "\n".join((*filter(None, [demands.told(asked, 6)]), *calls, *lacking(rest, name[:-4], jobs()), *filter(None, [said])))
+        said = "\n".join((*filter(None, [demands.told(asked, 6, {jobs().shown(other): words for other, words in beside.items()})]), *calls, *lacking(rest, name[:-4], jobs()), *filter(None, [said])))
     return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
@@ -4818,9 +4822,10 @@ def joined(one, name, given, sure=False, changes=False):
         for_hak = {file for file, data in stage.files.items() if had.get(file) != data}
         new = rehearsal.with_models(new, for_hak, stage.belong, {file: after[file] for file in one.changes if file in after})
         about = bool(one.steps) and (one.about(given, before, after) or (unseen or stage.alone) and one.makes(given.get("name")))  # magic has no look, but it is for the sword of this wish
-        if not (sure or about) and (name in ALONG or not new and not for_hak):
-            if name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has
-                raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")
+        alone = not (sure or about) and (name in ALONG or not new and not for_hak)
+        if (sure or alone) and name == "write_conversation" and (who := given.get("speaker")) and not any(jobs().speaks(who)):  # somebody of this wish is meant, under a name that nobody has or whose step is gone
+            raise ValueError(f"Nobody is called {who!r}, neither in the module nor in what is only shown so far. {jobs().who_is_there()}. Nothing was made.")
+        if alone:
             return None
         lines = [line for part in said for line in part.split("\n") if line.strip()]
         shown = [line for part in said for line in rehearsal.as_shown(part).split("\n") if line.strip()]

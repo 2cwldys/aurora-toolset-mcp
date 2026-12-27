@@ -20,7 +20,7 @@ from module_check import packed
 shelf.load()
 import wanted  # noqa: E402  the shelf knows where it stands
 
-PALETTE = {"placeable": ("Barrel", "Campfire", "Chair - Wood"), "creature": ("Crow - Walking", "House Guard", "Old Marta")}
+PALETTE = {"placeable": ("Barrel", "Campfire", "Chair - Wood", "Gold", "Stand - Weapons"), "creature": ("Crow - Walking", "House Guard", "Old Marta")}
 
 
 def rows(kind):
@@ -36,7 +36,8 @@ class Wanted(unittest.TestCase):
         for wish, names in (("a hall with the king and three servants", [("king", 1), ("servants", 3)]), ("two dwarves in a dwarven smithy with an anvil", [("dwarves", 2), ("anvil", 1)]),
                             ("a tavern called The Rusty Anvil, without guards", []), ("put a guard with a spear next to the barrel", [("guard", 1), ("barrel", 1)]),
                             ("the king's throne", [("throne", 1)]), ("a witch's hut", [("witch", 1)]), ("the tomb of a king, guarded by four crows", [("crows", 4)]),
-                            ("I want to hear crows", []), ("make it dark and foggy", []), ("a black campfire-like glow", [])):
+                            ("I want to hear crows", []), ("make it dark and foggy", []), ("a black campfire-like glow", []),
+                            ("the king stands behind the barrel and pays 100 gold", [("king", 1), ("barrel", 1)])):
             self.assertEqual(self.names(wish), names, wish)
         self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
                          "guard wolf thief fisherman priestess lady witch boss dwarf".split())

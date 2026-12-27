@@ -51,6 +51,12 @@ class Homes(unittest.TestCase):
         self.assertEqual(self.states("a well"), [(MISSING, "0 of 1 stand there")])
         self.assertEqual(self.states("an inn"), [(MISSING, "0 of 1 stand there")])
 
+    def test_a_village_with_one_house_needs_houses(self):
+        """And not another village: its name was looked for first, and new_area was the advice"""
+        said = demands.checked([one for one in demands.heard("a small village with a well") if one.kind == "area"], self.plan.drv.check.files(), (self.area,))[0]
+        self.assertEqual((said.state, said.why), (demands.WRONG, "only 0 buildings stand there"))
+        self.assertIn('place(area="AREA"', said.how)
+
     def test_others_can_ask_for_a_building(self):
         self.plan.place(self.area, [{"kind": "building", "what": "Temple", "x": 3, "y": 4}])
         self.assertEqual([demands.spot(one)[:2] for _, one in homes.meant_by("the church", self.plan.drv.check.files(), (self.area,))], [(35, 45)])

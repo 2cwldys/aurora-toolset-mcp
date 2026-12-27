@@ -14,7 +14,7 @@ from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
 
 TRAPS = re.compile(r"\b(?:(?!and\b|with\b)[\w-]+\s+)?traps?\b(?! ?doors?)", re.I)
-LEVEL = re.compile(r"\b(?:for\s+)?(?:(?:an?|the)\s+)?(?:(?:party|group|team|heroes|players?|characters?|adventurers?)\s+(?:of|at|on)\s+)?(?:levels?|lvl)\s*(?P<low>\d+)(?:\s*(?:to|-|or|and)\s*(?P<high>\d+))?", re.I)
+LEVEL = re.compile(r"\b(?:for\s+)?(?:(?:an?|the)\s+)?(?:(?:party|group|team|heroes|players?|characters?|adventurers?)\s+(?:of|at|on)\s+)?(?:levels?|lvl)\s*(?P<low>\d+)(?:\s*(?:to|-|or|and)\s*(?P<high>\d+))?(?:\s+(?:party|group|team)(?:\s+of\s+(?:\d|two|three|four|five|six|seven|eight)\b)?)?", re.I)
 BEST = re.compile(r"\bthe best(?:\s+(?:one|loot|chest|things?|treasures?|of (?:it|them|all)))?\b", re.I)
 LOOT = re.compile(r"\b(?:loot|treasures?|riches)\b(?:\s+that\s+(?:fits|suits)(?:\s+(?:them|it|the level))?)?", re.I)
 NOUN = r"(?:(?:war|great|battle|long|short|throwing |light )?(?:hammer|sword|axe|bow)|dagger|mace|spear|staff|flail|scimitar|rapier|crossbow|halberd|shield|helmet|helm|crown|ring|amulet|necklace|cloak|boots|gloves|gauntlets|belt|armou?r|robe|wand|rod|book|tome|scroll|potion|gem)"
