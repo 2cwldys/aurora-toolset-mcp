@@ -2173,6 +2173,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A trigger could be moved, but not copied** (`hands.js`): the window sent the way it looks along with its new place, and what is only a piece of ground has no front, so the engine refused all of
+  it. Nobody saw it, for no test copied one. What has no front is one list now (FLAT). Test: `test_by_hand.ByHand.test_triggers_and_encounters_are_drawn_corner_by_corner`
 - **A line of a talk has no name that stays** (`talkbook.py`, `talk.js`): in the file it is a number, and its number is another one after each change. The page calls it by its way from the top, and
   each step answers with the way where the line stands now, so that the same line is chosen afterwards. Test: `test_talkbook.Lines.test_a_line_moves_and_is_copied_with_all_below_it`,
   `test_by_hand.ByHand.test_a_conversation_is_written_line_by_line_and_played_through`

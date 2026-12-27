@@ -3,7 +3,7 @@ import { $, KINDS, during, lookOf, looks, read } from './small.js';
 import { Pictures } from './pictures.js';
 import { Tree } from './tree.js';
 
-const PUTS = ['creature', 'placeable', 'door', 'item', 'waypoint', 'merchant', 'sound']; // what one click can put somewhere
+const PUTS = ['creature', 'placeable', 'door', 'item', 'waypoint', 'merchant', 'sound', 'trigger', 'encounter']; // what one click can put somewhere, and what is drawn there
 
 /** [[its file, its name, its folders, what else is known of it]] of one kind as folders in folders */
 function nodes(kind, rows) {

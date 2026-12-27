@@ -118,7 +118,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #tools button[aria-pressed=true] { background: var(--press); color: var(--light); }
 #tools i { width: 1px; height: 18px; margin: 0 5px; background: var(--line); }
 #does { bottom: 58px; }
-#does:is([data-kind=door], [data-kind=sound], [data-kind=trigger], [data-kind=encounter]) :is([data-does=left], [data-does=right]), #does[data-kind=door] [data-does=copy] { display: none; }
+#does:is([data-kind=door], [data-kind=sound], [data-kind=trigger], [data-kind=encounter]) :is([data-does=left], [data-does=right]), #does[data-kind=door] [data-does=copy], #does:not([data-kind=trigger], [data-kind=encounter]) [data-does=anew] { display: none; }
 #hint { text-wrap: pretty; position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
 #hint kbd { display: inline-block; min-width: 1.5em; margin: 0 2px; border: 1px solid; border-radius: 5px; font: inherit; font-weight: 700; text-align: center; }
 [data-held] #does { display: none; }

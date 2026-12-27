@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
+import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
-import { $, element, lookOf, notice, read } from './small.js';
+import { $, element, lookOf, notice, quieten, read } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
 const LATER = 700; // milliseconds after the last of them, until all together are one step
+const FLAT = ['sound', 'trigger', 'encounter']; // they have no front
 const UP = new THREE.Vector3(0, 1, 0);
 const { degToRad } = THREE.MathUtils;
 const round = (value) => Math.round(value * 100) / 100;
@@ -20,6 +22,7 @@ export class Hands {
     middle.world.scene.add(this.ghost);
     this.ground = new Ground(middle.world);
     this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
+    this.corners = new Corners(middle.world);
     this.ray = new THREE.Raycaster();
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
@@ -62,9 +65,9 @@ export class Hands {
     Object.assign($('name').style, { left: `${beside ? Math.max(0, x - wide - 24) : x}px`, top: `${above ? y - high - 28 : y}px` });
   }
 
-  /** One line about what the mouse does now. "[,]" in it is drawn as a key */
+  /** One line about what the mouse does now. "[,]" in it is drawn as a key, "[Enter]" too */
   hints(words) {
-    $('hint').replaceChildren(...words.split(/\[(.)\]/).map((part, n) => (n % 2 ? element('kbd', part) : part)));
+    $('hint').replaceChildren(...words.split(/\[([^\]]+)\]/).map((part, n) => (n % 2 ? element('kbd', part) : part)));
     $('hint').hidden = false;
   }
 
@@ -75,7 +78,8 @@ export class Hands {
     if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
     this.held = one;
     if (one.kind === 'ground') { await this.brush(one); return; }
-    this.hints(one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : one.kind === 'sound' ? '' : ' The keys [,] and [.] turn it.'} Esc ends it.`);
+    if (one.kind in EDGE && !one.key.startsWith('thing:') || one.anew) { this.outline(one); return; }
+    this.hints(one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ' The keys [,] and [.] turn it.'} Esc ends it.`);
     document.documentElement.dataset.held = one.key;
     const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
     if (this.held !== one) return;
@@ -126,6 +130,28 @@ export class Hands {
     document.documentElement.dataset.inhand = one.key;
   }
 
+  /** A trigger or an encounter is no thing that stands somewhere: one draws where it lies */
+  outline(one) {
+    this.corners.take(one);
+    this.click = null; // the one that ended the outline before is no half of a double click
+    this.hints(this.corners.hint());
+    document.documentElement.dataset.held = document.documentElement.dataset.inhand = one.key;
+  }
+
+  /** What the last click or Enter gave: why it can't be, true if all is told, or '' */
+  async drawn(got) {
+    if (typeof got === 'string') { if (got) notice(got, { bad: true }); else quieten(); this.hints(this.corners.hint()); return; }
+    if (!got) return;
+    const { held, corners } = this, step = corners.end(this.middle.area);
+    if (await this.does(...step, !held.anew) && this.held === held) { if (held.anew) this.free(); else this.outline(held); } // what was refused can be mended: its corners are still there
+  }
+
+  /** The chosen one gets another outline */
+  anew() {
+    const one = this.chosen();
+    if (one) this.take({ ...this.asked(one), what: this.middle.said(one.key), anew: true }).catch((err) => notice(err.message, { bad: true }));
+  }
+
   like(key) {
     const thing = this.middle.things.find((one) => one.key === key);
     return thing ? [{ ...this.middle.world.models[thing.at].about, at: [0, 0, 0] }] : [];
@@ -141,6 +167,7 @@ export class Hands {
     this.ghost.visible = false;
     this.ghost.clear();
     this.ground.clear();
+    this.corners.take(null);
     this.middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
     this.middle.world.controls.enabled = true;
     $('hint').hidden = $('name').hidden = true;
@@ -153,7 +180,7 @@ export class Hands {
     const [x, y] = [round(at.x), round(-at.z)];
     if (kind === 'wish') { const wish = this.held; this.free(); await this.wished(wish, x, y); return; }
     const facing = ['sound', 'door', 'item'].includes(kind) ? {} : { facing: this.facing };
-    if (key.startsWith('thing:')) await this.does('set_properties', { what, values: { 'Copy To': `${this.middle.area} at ${x}, ${y}`, ...(kind === 'sound' ? {} : { Facing: this.facing }) } }, `Another ${title}`, true);
+    if (key.startsWith('thing:')) await this.does('set_properties', { what, values: { 'Copy To': `${this.middle.area} at ${x}, ${y}`, ...(FLAT.includes(kind) ? {} : { Facing: this.facing }) } }, `Another ${title}`, true);
     else await this.does('place', { area: this.middle.area, things: [{ kind, what: code, x, y, ...facing }] }, `${title} put there`, true);
   }
 
@@ -206,6 +233,11 @@ export class Hands {
       const spot = this.spot(event);
       event.stopPropagation();
       this.at = spot;
+      if (this.corners.one) {
+        this.corners.draw(spot);
+        if (spot) this.says(event, this.corners.words(spot)); else if (event.target.closest('#view, #signs')) this.says(event, 'There is no ground');
+        return;
+      }
       this.ghost.visible = Boolean(spot);
       if (!spot) { if (event.target.closest('#view, #signs')) this.says(event, 'There is no ground'); return; } // it doesn't stay behind, as if a click put it there
       this.ghost.position.copy(spot);
@@ -232,6 +264,12 @@ export class Hands {
     const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
     if (this.held) {
       const spot = still && !event.target.closest('#tools, #does') && this.spot(event);
+      if (spot && this.corners.one) {
+        const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && Math.hypot(event.clientX - this.click.x, event.clientY - this.click.y) < 5; // that a pointer was quick only a mouse event would say
+        this.click = twice ? null : { at: event.timeStamp, x: event.clientX, y: event.clientY };
+        await this.drawn(this.corners.add(spot, twice));
+        return;
+      }
       if (spot) await this.put(spot); // the camera hears of it, too: one that never does takes every later move for a turn
       return;
     }
@@ -298,12 +336,14 @@ export class Hands {
   /** Whether the key was for what is in the hand or chosen */
   key(event) {
     if (event.key === 'Escape') {
-      if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.held) this.free();
+      if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
       else if (this.drag) { this.back(this.drag); this.stop(); } else return false;
       return true;
     }
+    if (this.corners.one && event.key === 'Enter') { this.drawn(this.corners.enter()); return true; }
+    if (this.corners.one && event.key === 'Backspace') { this.corners.back(); this.click = null; this.hints(this.corners.hint()); return true; }
     const by = { ',': STEP, '.': -STEP }[event.key];
-    if (by && (this.held || this.chosen())) { this.turn(by); return true; }
+    if (by && !this.corners.one && (this.held || this.chosen())) { this.turn(by); return true; }
     if (event.ctrlKey && event.key.toLowerCase() === 'v' && this.kept) { this.copy(this.kept); return true; }
     const one = this.chosen();
     if (!one) return false;
@@ -335,7 +375,7 @@ export class Hands {
   /** The row of buttons for what is chosen */
   buttons() {
     const row = $('does');
-    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(STEP)], ['right', 'Turn right', '.', () => this.turn(-STEP)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['away', 'Take away', 'Delete', () => this.away()]]) {
+    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(STEP)], ['right', 'Turn right', '.', () => this.turn(-STEP)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['away', 'Take away', 'Delete', () => this.away()]]) {
       const button = document.createElement('button');
       Object.assign(button, { type: 'button', textContent: words, title: `${words} (${title})` });
       button.dataset.does = name;
