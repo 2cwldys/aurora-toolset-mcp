@@ -27,7 +27,7 @@ import shelf
 import tilebook
 import whereto
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, made_as, middle_of, names_of, spot_of  # noqa: F401
+from jobs import CAME, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
 from land import edge, shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
@@ -76,6 +76,7 @@ class Still(editors.Session):
 class Plan(Jobs):
     """files: those of the module, haks: its haks, driver: a Still that has the files already. What is made on the way is in self.drv.check.files() afterwards"""
     def __init__(self, files=None, haks=(), tileset=None, driver=None):
+        self.looks = []  # blueprints that the plan needs for a look of a hak, see barelooks.py: no palette lists them yet
         self.its_haks, self.set = tuple(haks), tileset or (lambda name: tilebook.load(name, self.its_haks))
         super().__init__(driver or Still(files or {}), lambda area: self.set(self.drv.check.fields(f"{area}.are", "Tileset")), None)
         self.shaped, self.layouts = None, {}  # the last ground that was planned, {(area, number of a room): how it was furnished}
@@ -427,15 +428,21 @@ class Plan(Jobs):
         taken = {str(one.get("Tag", "")).lower().removeprefix(first.lower()) for area in self.drv.areas() for rows in ("Door List", "WaypointList", "TriggerList", "Encounter List") for one in self.drv.check.fields(f"{area}.git").get(rows, ())}
         return first + meant.file_name(said, taken, 26).upper()
 
+    def blueprints(self, kind):
+        return super().blueprints(kind) + [row for ending, row in self.looks if ending == ENDINGS[kind]]
+
     def place(self, area, things):
         """-> ([what is said about each], [those that can stand there]). What can't is told in self.notes, and the others are placed all the same"""
-        area, out, good = self.area(area), [], []
+        area, out, good, asked_for = self.area(area), [], [], things
+        things, new = self.blueprints_for(things)
+        self.drv.check.kept |= new
+        self.looks += [(name[-3:], {"path": ["New", next(iter(full_names(load_gff(data)[0])), name[:-4])], "resref": name[:-4], "tab": "Custom"}) for name, data in new.items()]
         todo, lost, somebody = meant.Sorting(self, area).sort(things)
         for asked, thing in todo:
             try:
                 text, _ = self.place_one(area, thing)
                 out.append(text)
-                good.append(asked)
+                good.append(next((one for one, now in zip(asked_for, things) if now is asked), asked))  # as it was said: who makes it later makes its blueprint, too
             except (ValueError, RuntimeError) as err:
                 lost.append((asked, str(err)))
         lost += [(asked, f"The palette has nobody of this name. make_person({asked['what']!r}, area=..., x=..., y=...) makes one, and preview shows them first") for asked in somebody]

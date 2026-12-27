@@ -47,6 +47,7 @@ import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
 import asking
+import barelooks
 import brief
 import browser
 import catalog
@@ -1729,8 +1730,8 @@ def jobs():
 @tool
 def place(area: str, things: list[Thing]):
     """Puts things into an area and checks them. kind "building" (the default) is any feature or group of the
-    tileset: x and y are TILES from the southwest, turns: quarters counterclockwise. All others, from the palette: METERS (a tile is 10 m), or next_to names
-    something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway.
+    tileset: x and y are TILES from the southwest, turns: quarters counterclockwise. Others, of the palette: METERS (a tile is 10 m), or next_to names
+    something there: {"kind": "placeable", "what": "Barrel", "next_to": "Well"}. A door goes to the nearest free doorway. "look:12": a hak's look.
 
     A trigger is a piece of ground: whoever walks in sets off its script (set_properties, OnEnter) or comes to another area (link_areas). what: any name for it. size: meters from west to east and from
     south to north, around x and y or next_to. Another shape: corners [[x, y], ...] instead. {"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}
@@ -1740,7 +1741,8 @@ def place(area: str, things: list[Thing]):
     things, wheres, said = where_said(work, area, things)
     if not things:
         raise ToolError(" ".join(said).replace("NOT PLACED", "Nothing was placed", 1))
-    text = work.place(area, things) + said
+    things, looks = work.with_looks(area, things)
+    text = work.place(area, things) + said + looks
     wishes = [(thing, wheres.get(id(thing)) or whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
     if not wishes:
         return shown("\n".join(text))
@@ -1823,8 +1825,9 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
     their strength). For place: what = the name, or the blueprint name if several have the same name."""
     rows = jobs().blueprints(kind)
     found = [r for r in rows if contains.lower() in " > ".join(r["path"]).lower() or contains.lower() in r["resref"].lower()]
+    looks = [r for r in barelooks.rows(kind, own_files(), module_haks()) if contains.lower() in " > ".join(r["path"][1:]).lower()] if its_module() else []
     other = guests.whose(module_haks(), own_files(), contains, [ENDINGS[kind]], part=True).strip() if its_module() else ""
-    return "\n".join(filter(None, [listed(found, 80), other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
+    return "\n".join(filter(None, [listed(found, 80), listed(looks, 80) and f"Without a blueprint, place makes it. what = \"look:NUMBER\":\n{listed(looks, 80)}", other])) or f"No {kind} contains {contains!r}. Features and buildings of the tileset are not blueprints: call place " \
         "with kind building and the name. Folders: " + ", ".join(sorted({' > '.join(r['path'][:-1]) for r in rows}))
 
 

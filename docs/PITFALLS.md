@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A hak is added, and no palette shows anything of it** (`barelooks.py`): it has models with rows in placeables.2da, appearance.2da or the tables of doors, and no blueprints. Palettes list only
+  blueprints. `find_blueprints` and our own palette name such rows as "look:1234", and `place` makes a plain blueprint from one. Tables are padded with thousands of empty rows and rows without a
+  model, so a row alone is no sign that there is something to see.
 - **A sword with magic could not be made where the game has no `skills.2da`** (`ownskills.py`, `rows_of`): the reader of magic had learned that skills of one's own can stand in a sentence, and asked
   for a table that a small game or a hak alone doesn't have. Now there are no skills then, and the rest of the sentence is read. Whatever a library asks a table for in the middle of a sentence needs
   an answer for "there is none"; `as_github.py` shows it.

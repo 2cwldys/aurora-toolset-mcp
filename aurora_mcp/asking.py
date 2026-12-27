@@ -16,6 +16,7 @@ import re
 
 from nwn.gff import Byte, Dword, Int, Word
 
+import barelooks
 import books
 import colors
 import colortext
@@ -401,7 +402,7 @@ def choices(name, session, haks):
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
-        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks)]}
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
     if name == "text colors":  # for what players read
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "tilesets":  # for a new area

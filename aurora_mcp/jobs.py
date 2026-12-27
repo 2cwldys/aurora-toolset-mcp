@@ -14,6 +14,7 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
+import barelooks
 import books
 import colors
 import colortext
@@ -1094,6 +1095,33 @@ class Jobs:
         return [n for n, _ in self.desk.branch_rows(has, [])]
 
     # ---- placing -------------------------------------------------------------
+    def blueprints_for(self, things):
+        """The same things, with a blueprint for whoever is only a look of a hak, "look:1234" -> (the things, {file: bytes} of those that the module lacks)"""
+        files, haks, out, new = self.drv.check.files(), tuple(self.haks()), [], {}
+        for thing in things:
+            if barelooks.CALLED.fullmatch(str(thing.get("what") or "")):
+                if (kind := thing.get("kind")) not in barelooks.KINDS:
+                    raise ValueError(f"{thing['what']} needs its kind: {', '.join(barelooks.KINDS)}. Nothing was placed.")
+                try:
+                    code, data = barelooks.blueprint(kind, thing["what"], {**files, **new}, haks)
+                except ValueError as err:
+                    raise ValueError(f"{err} Nothing was placed.") from None
+                new |= {f"{code}.{ENDINGS[kind]}": data} if data else {}
+                thing = {**thing, "what": code}
+            out.append(thing)
+        return out, new
+
+    def with_looks(self, area, things):
+        """The same things, and what the module lacks for them comes into it first -> (the things, what is told about it)"""
+        out, new = self.blueprints_for(things)
+        if not new:
+            return out, []
+        self.area(area)  # or a wrong name would leave blueprints that nobody asked for
+        plan = self.plan()
+        plan.drv.check.kept |= new
+        told = f"The module has {'this blueprint' if len(new) == 1 else 'these blueprints'} for it now, and place takes {'it' if len(new) == 1 else 'them'} from there: {', '.join(new)}"
+        return out, [told, *plan.notes, *self.brought(plan)]
+
     def place(self, area, things):
         """Places what can be placed, and says what can't and why -> [what the answer says]. Whom the palette doesn't have stands in self.somebody"""
         area, done, self.new_ones, self.claimed = self.area(area), [], [], []

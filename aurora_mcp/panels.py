@@ -16,6 +16,7 @@ import json
 import math
 from pathlib import Path
 
+import barelooks
 import creatures
 import following
 import palette
@@ -150,9 +151,9 @@ class Looks:
             name, do, what = code.split("/", 2)
             its = tilebook.load(name, list(haks))
             return self.kept(key, on, on.lying(what, its, tilesense.sample(its, do, what)))
-        if kind == "blueprint" and code[-3:] in switcher.LOOKED_AT and (fields := on.fields(code)):
+        if kind == "blueprint" and code[-3:] in switcher.LOOKED_AT and (fields := on.fields(code) or barelooks.fields(code, haks)):
             title = scenes.palette_name(fields)
-            return self.kept(key, on, on.together(code[:-4], title, tryout.pieces(on, code[-3:], fields, title, both=True), state="saved"))
+            return self.kept(key, on, on.together(code[:-4].replace(":", "_"), title, tryout.pieces(on, code[-3:], fields, title, both=True), state="saved"))
         raise ValueError(f"There is nothing to see of {key}")
 
     def area(self, on, code, where):

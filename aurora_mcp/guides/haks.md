@@ -18,6 +18,8 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 - `list_custom_content`: installed haks, and which the module uses, in which order.
 - `look_in_hak(hak)`: its tilesets, which rows its tables change or add, which files of the game it replaces, and what it fights over with the
   module's other haks. `contains` finds single files.
+- A hak with models and no blueprint: no palette lists them, and `find_blueprints` does, as `look:1234` (`look:t12` for a door of doortypes.2da). `place` with `{"kind": "placeable", "what": "look:1234", ...}` makes a plain
+  blueprint of it in the module, once, and places it.
 - `check_haks()`: what is missing or broken in the module's haks and what they fight over; `check_haks("my_things")` looks at one. A table that is shorter than the game's is from before an update and
   hides what came with it: `merge_2da([table], "my_merged")` puts both together, also if only one hak has it.
 - `study_2da("spells")`: what a table is for, what each column means and points to, usual values, and which tables use its rows. `study_2da("spells", "Fireball")`
