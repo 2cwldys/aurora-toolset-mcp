@@ -2172,6 +2172,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One broken connection isn't a missing program.** Our local agent said "Run install_agent first" although Ollama was running, because the connection had been cut once while it asked a small
+  question. What only asks is asked again after a cut, at most twice, and somebody who isn't there at all is named at once (`agent.py: Model.ask`).
 - **The same script failed to compile the same way again, and the answer brought nothing new** (`slips.py`, `aurora_mcp.py`, `about_compiler`): only refusals counted as going wrong, and an answer that begins with
   NOT COMPILED is none. Its first line is alike for every script, too, so two faults could not be told apart. Now the message of the compiler is what went wrong, and the second time brings a note, a pitfall
   or a line of the guide `nwscript` that fits it. Test: `test_wikipages.Scripts`.
