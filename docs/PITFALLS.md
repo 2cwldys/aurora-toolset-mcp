@@ -1541,6 +1541,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Rain made day out of an endless night** (`moods.mood`): the light scheme of the toolset for rain, snow or fog also says that day and night come and go, and set_properties {"Mood": "rain"} wrote
+  that over "always night". Only words that name a time of day change it, "sunset" and "a rainy day" too. Test: `test_weather_leaves_the_time_of_day_alone`.
 - **Shields "on the walls" were said to be missing for ever** (`fittings.py`): no thing is called a wall, so the list asked again and again, and twelve racks hung there. Walls, the floor, the ground
   and the ceiling are where such a thing is anyway. Test: `test_what_hangs_on_a_wall_is_where_it_was_wished`.
 - **Food was refused, and flowers in a garden were pots** (`housing.into_room`): "bread and wine" for a room without a table came to nothing, for neither lies on a floor. They go to the room that has

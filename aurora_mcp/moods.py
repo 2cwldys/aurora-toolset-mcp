@@ -24,6 +24,7 @@ LIGHTS = (("pitch ?black|lightless|no lights?", 22, 22), (r"hell\w*|infern\w*", 
           (r"dry|hot|desert|arid|scorch\w*", 6, None), (r"overcast|cloud\w*|gr[ae]y|dull|dreary|bleak|autumn\w*", 1, 13), (GLOOM, 2, 14),
           (r"sunny|clear|blue sky|bright\w*|sunlit|cheerful|friendly|summer|lovely|beautiful|(?:nice|fine|fair|good|pleasant|perfect|spring) (?:day|weather|(?:after|fore)?noon)", 0, 12), ("co[sz]y|homely|warm|normal|usual", 0, 13),
           (f"{DAY}|morning|dawn|sunrise", None, 12), (f"{NIGHT}|evening|dusk|sunset", None, 14))  # inside it is always night for the game: what one sees of a day there is how light it is
+SUN = 0, 3  # the lights of these name a time of day themselves
 WEATHER = ((r"storm\w*|thunder\w*|lightning", 10), (r"rain\w*|downpour|drizzl\w*|wet", 8), (r"snow\w*|blizzard", 9), (r"wind\w*|breez\w*|gust\w*", 11))
 FOG = r"(?:fog\w*|mist\w*|haz[ey]\w*|smok\w*|fumes?|vapou?rs?|steam\w*|spores?)"
 GLOW = r"(?:lights?|lit|glow\w*|shin\w*|shimmer\w*|crystals?|mushrooms?|fungus|fungi|lamps?|torch\w*|candle\w*|flames?|fires?|moon\w*|sun\w*)"
@@ -202,6 +203,8 @@ def mood(words, outside, now=None, haks=(), place=""):
         out.told.append(f"light as in {table('environment', haks)[base]['LABEL']}")
         if outside:
             plan |= {"ChanceSnow": 0, "ChanceRain": 0, "ChanceLightning": 0, "WindPower": 0}
+            if base not in SUN and not re.search(r"\bday\b", text):  # "rain" on an area where it is always night made day and night again
+                plan |= {name: now[name] for name in ("DayNightCycle", "IsNight") if name in (now or {})}
     if outside:
         little, much = hit(r"light(?= (?:rain|snow|wind|storm))|little|some|gentle|soft|drizzl\w*"), hit(r"heavy|strong|hard|wild|fierce|raging|terrible")
         for pattern, n in weather:
@@ -215,8 +218,8 @@ def mood(words, outside, now=None, haks=(), place=""):
         if night or day:
             plan |= {"DayNightCycle": int(night and day), "IsNight": int(night and not day)}
             out.told.append("day and night" if night and day else "always night" if night else "always day")
-            if night and not packed_sum(plan.get("MoonDiffuseColor", 0)) > 60:
-                plan |= {"MoonAmbientColor": packed((24, 28, 48)), "MoonDiffuseColor": packed((90, 95, 170))}
+        if (night or base is not None and plan.get("IsNight") and not plan.get("DayNightCycle")) and not packed_sum(plan.get("MoonDiffuseColor", 0)) > 60:
+            plan |= {"MoonAmbientColor": packed((24, 28, 48)), "MoonDiffuseColor": packed((90, 95, 170))}
     skies = [sky for sky in ("Sun", "Moon") if sky == "Moon" or outside]  # indoors it is always night
     hue = color_in(text, FOG) if fog else None
     if hue:
