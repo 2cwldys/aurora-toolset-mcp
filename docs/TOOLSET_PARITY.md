@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 79 %.** 193 of 266 things, 35 partly, 38 not yet. Of what the Aurora toolset has it is 84 %, and of what Moonglow has 80 %.
+**By hand: 80 %.** 196 of 266 things, 35 partly, 35 not yet. Of what the Aurora toolset has it is 85 %, and of what Moonglow has 81 %.
 
 **By an agent: 91 %.** 200 of 233 things, 25 partly, 8 not yet.
 
@@ -30,10 +30,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
-| Scripts | 16 | 62 % | 91 % |
+| Scripts | 16 | 75 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 29 % | 83 % |
-| Check, build and play | 13 | 46 % | 77 % |
+| Check, build and play | 13 | 53 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
 
@@ -292,12 +292,12 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
-| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
-| Print it | Print | - | not yet | - | |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark, leap` |
+| Print it | Print | - | yes | - | `script.js: paper` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
 | Find and replace | Find, Search Again, F3, Replace | Find, Replace | yes | yes | `script.js: replaceAll`, `read_script`, `change_script` |
 | Give something another name everywhere | - | Ctrl+Shift+R | yes | yes | `everywhere.js: replace`, `set_properties` |
@@ -343,7 +343,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Write the list down, or show only some of it | Export To File, Advanced | filters | not yet | - | |
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
@@ -352,6 +351,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift, text` |
 | What nobody uses any more | - | Unused | yes | yes | `files.js: idle`, `inspect_module` |
 | Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
 | Mend what it finds | - | - | yes | yes | `check.js: groups`, `triage` |

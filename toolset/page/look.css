@@ -184,6 +184,8 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .code { display: grid; grid-template-columns: auto 1fr; overflow: auto; background: rgb(0 0 0 / 28%); border: 1px solid var(--line); border-radius: 9px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #read .code pre, #read .code textarea { margin: 0; padding: 10px 12px; border: 0; border-radius: 0; background: none; overflow: hidden; font: 14px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; white-space: pre; }
 #read .code .numbers { position: sticky; left: 0; z-index: 1; padding-right: 10px; text-align: right; color: var(--faint); background: #11141b; user-select: none; }
+#read .code .numbers span { cursor: pointer; }
+#read .code .numbers .kept { color: var(--dark); background: var(--gold); border-radius: 3px; }
 #read .code .numbers .wrong { color: #ffb3a1; background: rgb(255 120 90 / 25%); }
 #read .code .both { position: relative; min-width: 0; }
 #read .code .both > pre { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -235,6 +237,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #found h2 { font-size: 18px; }
 #stale { flex: 1; color: var(--light); font-size: 13px; }
 #found > header button { padding: 3px 10px; font-size: 13px; border-color: var(--line); }
+#only { width: 190px; padding: 3px 10px; font-size: 13px; }
 #faults { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 14px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #faults h3 { padding: 7px 6px 5px; font: 600 14px/1.4 "Segoe UI", system-ui, sans-serif; }
 #faults h3 span { font-weight: 400; color: var(--soft); }
@@ -516,3 +519,12 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .haks.pick.long button:disabled { opacity: 1; cursor: default; }
 #own { width: 100%; margin-bottom: 10px; color: var(--gold); }
 dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px auto; border-radius: 8px; background: #000; }
+#paper { display: none; }
+@media print { /* a script on paper: script.js, paper() */
+  html:has(#paper), html:has(#paper) body { display: block; height: auto; overflow: visible; background: #fff; color: #000; }
+  body:has(#paper) > :not(#paper) { display: none !important; }
+  #paper { display: block; }
+  #paper h1 { margin-bottom: 12px; font-size: 18px; }
+  #paper ol { margin: 0; padding-left: 46px; font: 11px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; }
+  #paper li { white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+}

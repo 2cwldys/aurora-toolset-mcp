@@ -486,7 +486,7 @@ function every() {
   const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
   commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
     ...Object.entries(WIZARDS).map(([kind, { title }]) => [`${title} of your own`, 'From a few questions', () => own(kind).catch(wrong)]),
-    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ['Search', '/', () => $('search').focus()]], filing());
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ['Search', '/', () => $('search').focus()]], filing());
 }
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;

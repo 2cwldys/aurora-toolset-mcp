@@ -115,6 +115,30 @@ drive(async ({ call, run, shot }) => {
   out.remark = [await run(`return ${box}.value.trim()`)];
   await keys('/', 2);
   out.remark.push(await run(`return ${box}.value.trim()`));
+  // marked lines keep to their words, and F2 goes from one to the next and around
+  const marks = () => run("return [...document.querySelectorAll('#read .numbers .kept')].map((one) => one.innerText.trim())");
+  const caret = () => run(`return ${box}.value.slice(0, ${box}.selectionStart).split('\\n').length`);
+  await whole('one();\ntwo();\nthree();\nfour();');
+  await run("document.querySelector('#read .numbers span:nth-child(2)').click()");
+  await run(`${box}.focus(); ${box}.setSelectionRange(${box}.value.length, ${box}.value.length)`);
+  await keys('F2', 2);
+  out.marks = [await marks()];
+  await keys('F2');
+  out.leaps = [await caret()];
+  await keys('F2');
+  out.leaps.push(await caret());
+  await run(`${box}.setSelectionRange(0, 0); document.execCommand('insertText', false, 'zero();\\n')`);
+  out.marks.push(await marks());
+  await shot('with_scripts_marks');
+  await run("dispatchEvent(new Event('beforeprint'))");
+  await call('Emulation.setEmulatedMedia', { media: 'print' });
+  out.paper = await run("return [document.querySelector('#paper').innerText.trim(), $('desk').checkVisibility(), getComputedStyle(document.body).backgroundColor]");
+  await shot('with_scripts_paper');
+  await call('Emulation.setEmulatedMedia', { media: '' });
+  await run("dispatchEvent(new Event('afterprint'))");
+  out.paper.push(await run("return document.querySelector('#paper') === null"));
+  await run("document.querySelector('#read .numbers span:nth-child(3)').click()");
+  out.marks.push(await marks());
   await whole(was);
 
   await run("document.querySelector('#right .leaf button')?.click()");

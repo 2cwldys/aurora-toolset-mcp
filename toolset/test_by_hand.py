@@ -345,6 +345,13 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["together"][0], saw["together"][1])
             said = [words for tag, look, words in saw["found"] if "a step aside" in words]
             self.assertEqual(said, ["Mend: one of them takes a step aside. | Mend it"])
+        with self.subTest("only a part of the list, and that as a text"):
+            self.assertEqual((saw["again"], saw["none"]), (saw["all"], []))
+            self.assertEqual([one.split()[0] for one in saw["only"]], ["H4", "hint", "mend"])
+            name, text = saw["text"]
+            self.assertEqual(name, "On Paper, check.txt")
+            self.assertRegex(text, r"^On Paper, .+\r\n\r\nThis toolset .+\r\n\r\n[^\r]+:\r\n- Two stand on one and the same spot[^\r]*\r\n    Mend: one of them takes a step aside\.\r\n")
+            self.assertNotIn("Mend it", text)
         with self.subTest("a click mends it, and the check looks again"):
             self.assertNotEqual(*saw["mended"]["spot"])
             self.assertNotIn("a step aside", str(saw["mended"]["found"]))
@@ -481,6 +488,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["finds"], saw["nexts"], saw["one"]), ("2", "2 of 2", 'Greet("dong"); Say("dong");'))
             self.assertEqual((saw["all"], saw["back"]), ('Hail("dong"); Say("dong");'.replace("dong", "ding"), 'Greet("dong"); Say("dong");'))
             self.assertEqual(saw["remark"], ["// a();\n    // b();", "a();\n    b();"])
+        with self.subTest("a marked line keeps its mark when lines come in above it, and paper gets only the script"):
+            self.assertEqual((saw["marks"], saw["leaps"]), ([["2", "4"], ["3", "5"], ["5"]], [2, 4]))
+            self.assertEqual(saw["paper"], ["may_leave\nzero();\none();\ntwo();\nthree();\nfour();", False, "rgb(255, 255, 255)", True])
         with self.subTest("one goes, and all of it is undone"):
             self.assertTrue(saw["gone"] and saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
