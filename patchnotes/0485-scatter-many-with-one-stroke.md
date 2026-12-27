@@ -21,3 +21,4 @@ A wood, a graveyard or a messy cellar takes seconds, and one Undo takes a stroke
 ## Commits in it
 
 - Many of a thing are scattered with one stroke, each turned another way
+- The wiki tells how a wood grows with one stroke
