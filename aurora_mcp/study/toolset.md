@@ -28,6 +28,7 @@ Here you say nothing, you click. This is what is there today:
 | Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
+| Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9 |
 | Play it | **Hand over**, which says where it lies and what opens it |
@@ -94,6 +95,16 @@ A meadow is flat and empty at first. With seven strokes of the mouse it gets a p
 It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
 
 Not every tileset can show everything: there can be no water under a house, for example. Then nothing is changed, you read why, and the tiles that are in the way are red for some seconds.
+
+## Words in color
+
+Above each text that players read is a row of small colors: names, descriptions, map notes and the entries of the journal.
+
+1. **Mark a word** in the box, and click a color. If nothing is marked, all of it gets the color.
+2. **Read it below the box**, on a dark ground as in the game.
+3. **More** is behind the arrow: twelve other colors, and styles that say what a text is, such as *warning*, *place* or *emote*. The last button takes the color away.
+
+In the box you see it in words, such as `The <gold>iron</gold> chest`. The game's own signs for it are made when the module is saved. [Words in color](colors.md) has all of them side by side.
 
 ## In your own words
 

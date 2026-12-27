@@ -1819,6 +1819,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **After a mend nothing of before could be undone** (`triage()` in `aurora_mcp.py`): it opened the module anew and gave no word of the steps before, so the row of Undo began with the mend. It hands
   them over now, and a mend is one step among them. Whatever opens a module anew that is open already has to say what was open: `open_again(file, had)`. Test:
   `test_panels.Checked.test_it_says_what_triage_says_and_a_click_mends_it`
+- **A color that was clicked wasn't saved in the journal** (`fields.js`): a box tells of a `change` only if somebody typed into it, not if the page itself wrote into it. So what a button writes into a
+  box is saved when the box is left, whether or not the browser calls it a change. Test: `test_by_hand.ByHand.test_a_name_gets_its_color_with_a_click`
 - **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
   as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
 - **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go

@@ -14,6 +14,7 @@ ENGINE = HERE.parent / "aurora_mcp"
 sys.path.insert(0, str(ENGINE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 import browser  # noqa: E402
+import colortext  # noqa: E402
 import creatures  # noqa: E402
 from module_check import load_gff, read_module  # noqa: E402
 
@@ -243,6 +244,30 @@ class ByHand(unittest.TestCase):
         with self.subTest("and whoever they had not wanted isn't made with it"):
             self.assertEqual((saw["table"]["front"], saw["table"]["people"]), (False, people))
             self.assertIn("long table", saw["table"]["undo"])
+
+    def test_a_name_gets_its_color_with_a_click(self):
+        """Nobody has to type a sign for a color. What is marked gets it, all of it if nothing is marked, and below the box stands what players will see"""
+        texts = ["<emote>*nods <red>hard</red>*</emote> <FirstName>, <#f80>ember</#f80>s 3 < 4", "<Gold>Hilda</gold>, <grey>old</grey>", "<gold>open to the end", "an end </gold> of nothing", "plain", "<quest>two\nlines</quest>"]
+        saw, folder = self.seen("with_colors.mjs", json.dumps(texts))
+        with self.subTest("the page reads colors as the engine does"):
+            self.assertEqual(saw["shown"], [colortext.shown(text) for text in texts])
+        with self.subTest("only what players read has colors, in one line beside its name"):
+            self.assertEqual((saw["plain"]["seen"], saw["buttons"]["lines"], saw["buttons"]["tag"]), (None, 1, False))
+            self.assertEqual(saw["buttons"]["names"], ["red", "orange", "gold", "green", "blue", "purple", "pink", "gray", "More colors and styles", "No color"])
+        with self.subTest("a marked word gets a color, and then another one"):
+            self.assertEqual(saw["word"], {"box": "The <blue>iron</blue> chest", "marked": "iron", "there": True, "seen": [["The ", ""], ["iron", "rgb(112, 164, 254)"], [" chest", ""]]})
+            self.assertEqual((saw["again"]["box"], saw["again"]["marked"]), ("The <gold>iron</gold> chest", "iron"))
+            self.assertEqual(saw["named"], {"undo": "Undo: Chest, Name: The iron chest (Ctrl+Z)", "tree": "The iron chest", "now": "The <gold>iron</gold> chest"})
+        with self.subTest("a style from the list, in a description"):
+            self.assertEqual((saw["warning"]["box"], saw["warning"]["seen"][-1]), ("It hums. <warning>Do not open it!</warning>", ["Do not open it!", "rgb(254, 96, 80)"]))
+            self.assertEqual((saw["described"]["undo"], saw["described"]["now"]), ("Undo: The iron chest, Description: It hums. Do not open it! (Ctrl+Z)", "It hums. <warning>Do not open it!</warning>"))
+        with self.subTest("without a color again"):
+            self.assertEqual((saw["off"]["box"], saw["off"]["seen"], saw["bare"]), ("The iron chest", None, "The iron chest"))
+        with self.subTest("the journal"):
+            self.assertEqual(saw["entry"][0], [10, "Kill the <green>rats</green>.", False])
+        with self.subTest("the module has the game's own signs"):
+            chest = load_gff(read_module(next(Path((folder / "data" / "where.txt").read_text("utf-8")).glob("yard_agent.mod")))["hall.git"])[0]["Placeable List"][0]
+            self.assertIn(colortext.sign(colortext.STYLES["warning"]) + "Do not open it!</c>", str(next(iter(chest["Description"].entries.values()))))
 
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""

@@ -87,7 +87,7 @@ const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : Str
 
 /** A person has set something. It is written at once, and what the engine says besides is shown */
 function change({ title, tool, given }, field, values) {
-  const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(value)}`).join(', ')}`;
+  const hand = `${title}, ${Object.entries(values).map(([name, value]) => `${field.title ?? name}: ${spoken(field.colors ? value.replace(/<\/?#?\w*>/g, '') : value)}`).join(', ')}`;
   return does(tool, { ...given, values }, hand);
 }
 
