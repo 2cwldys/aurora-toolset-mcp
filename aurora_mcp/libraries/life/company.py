@@ -361,8 +361,8 @@ class Company:
             goal = throne.x + 5 * front[0], throne.y + 5 * front[1]
         else:
             goal = self.frame.at(self.frame.long * 0.55)
-        clear = [cell for cell in free if not cells(*self.room.spot(cell), 2.2, 2.2) & self.layout.taken]
-        return min(map(self.room.spot, clear or free), key=lambda spot: round(math.dist(spot, goal), 3))  # of two that are equally near the first: a turn of 270 and one of -90 differ in the last digits
+        near = sorted(map(self.room.spot, free), key=lambda spot: round(math.dist(spot, goal), 3))  # of two that are equally near the first: a turn of 270 and one of -90 differ in the last digits
+        return next((spot for spot in near if not cells(*spot, 2.2, 2.2) & self.layout.taken), near[0])  # a village has ten thousand cells, and mostly the first is free
 
     def focus(self):
         """What matters in the room: where one looks who has nothing else to look at"""
