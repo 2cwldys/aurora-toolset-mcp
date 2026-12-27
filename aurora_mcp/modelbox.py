@@ -25,7 +25,7 @@ from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
 from gamemodels import meshes
-from gamepictures import dds, glow, is_light, read_picture, see_through
+from gamepictures import dds, glow, is_light, read_picture, see_through, shiny
 
 MOST = 20000  # triangles
 EASY = 5000  # what a model with more than that is made of after the repair
@@ -177,14 +177,19 @@ def together(parts):
 
 def pictures(parts, name, held=False):
     """[the picture's name for each part], {file: bytes}. held: of something that is worn or held, where a light with clear spots needs another form"""
+    from PIL import Image
     names, files = [], {}
     for n, part in enumerate(parts):
         names.append(part.material.of_game or (name if n == 0 else f"{name}_{n}"))
         if part.material.of_game:
             continue
         picture = part.material.image()
-        light = held and part.material.shines and picture.getchannel("A").getextrema()[0] < 250
-        files |= {f"{names[-1]}.{ending}": data for ending, data in (glow(picture) if light else {"dds": dds(picture)}).items()}
+        clear, mirror = picture.getchannel("A").getextrema()[0] < 250, part.material.mirror if held else None
+        if mirror and not clear:
+            picture = picture.copy()
+            picture.putalpha(mirror.resize(picture.size, Image.Resampling.BICUBIC))
+        look = glow(picture) if held and part.material.shines and clear else shiny(picture) if mirror and not clear else {"dds": dds(picture)}
+        files |= {f"{names[-1]}.{ending}": data for ending, data in look.items()}
     return names, files
 
 

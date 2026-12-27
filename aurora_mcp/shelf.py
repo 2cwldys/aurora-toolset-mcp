@@ -35,6 +35,9 @@ import footprint
 import ownscripts
 import settings
 
+# Python keeps the last 512 search patterns and reads each older one anew. All libraries together ask for more than that with every sentence, and so half of the time for a person went into it
+re._MAXCACHE, re._MAXCACHE2 = max(20000, getattr(re, "_MAXCACHE", 0)), max(10000, getattr(re, "_MAXCACHE2", 0))
+
 FOLDER = Path(__file__).resolve().parent / "libraries"
 # What the server lends to the tools of libraries. aurora_mcp.py fills it, and says there what each of them does. All of it in docs/ENGINE.md
 bench = SimpleNamespace(data=FOLDER.parent / "agent_data", hurried=lambda: False)

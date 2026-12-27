@@ -248,6 +248,15 @@ class Shelf(unittest.TestCase):
         hook[1]()
         self.assertEqual([one.split()[0] for one in footprint.worked], ["a_lamps"])  # += signs as append does. What wishes hung up like that left no trace
 
+    def test_a_search_pattern_is_read_once(self):
+        """Python forgets all but the last 512, and all libraries together ask for more than that with each sentence"""
+        many = [rf"a{number}b+" for number in range(3000)]
+        for pattern in many:
+            re.search(pattern, "x")
+        with mock.patch.object(re._compiler, "compile", side_effect=AssertionError("read anew")):
+            for pattern in many:
+                re.search(pattern, "x")
+
     def test_a_library_adds_materials_and_fine_words(self):
         """Its own words count before those of the engine, and all is as before without it"""
         bone, before = paintbox.Material("dragon ?bone|oak", "tdt01_bone01", "polished", (10, 200, 30)), paintbox.materials_in("an old oak box of dragon bone")

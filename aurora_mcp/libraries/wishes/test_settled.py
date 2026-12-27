@@ -106,6 +106,14 @@ class Settled(unittest.TestCase):
         self.assertEqual(self.lines("A potter called Ulla sells pots at a stall")[0], "A potter called Ulla stands behind the stall")
         self.assertIn(("make_thing", {"what": "a market stall", "name": "Pottery Stall", "area": "AREA"}), self.calls("A potter called Ulla sells pots at a stall", "thing"))
 
+    def test_who_sells_has_one_shop_and_stands_behind_the_stall(self):
+        """Two libraries read "sells pots", and so there were two shops at one stall"""
+        for wish, who in (("A potter called Ulla sells pots at a stall", "A potter called Ulla stands behind the stall"), ("A cook sells bread at a stall", "A cook stands behind the stall"),
+                          ("A woman cooks at a stall", "A woman cooks at the stall"), ("A merchant sits at a stall and sells swords", "A merchant sits at the stall")):
+            self.assertTrue(self.lines(wish)[0].startswith(who), (wish, self.lines(wish)))
+            shops = [one for one in self.of(wish) if "make_shop" in one.how or '"kind": "merchant"' in one.how]
+            self.assertEqual(len(shops), "sells" in wish, (wish, shops))
+
     def test_so_many_stalls_and_no_stable(self):
         stalls = next(one for one in self.of("Six stalls with cheese, books and pottery stand around a well", "thing") if one.words == "Six stalls")
         self.assertEqual([given["name"] for _, given in ready.calls(stalls.how)], ["Book Stall", "Pottery Stall", "Market Stall"])

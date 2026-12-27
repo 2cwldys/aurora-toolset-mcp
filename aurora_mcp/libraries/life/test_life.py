@@ -14,6 +14,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import gff
 from nwn.types import FileMagic
 
+import arrange
 import aurora_mcp
 import company
 import dialogs
@@ -384,6 +385,22 @@ class Places(World):
         for bearing in (4.71238899230957, -1.5707963705062866, -1.5707963267948966, 1.5 * math.pi):
             hall = SimpleNamespace(things=[(0, SimpleNamespace(role="throne", x=53.0, y=15.0, turn=math.degrees(bearing)))], room=room, layout=SimpleNamespace(taken=set()), doorways=set())
             self.assertEqual(company.Company.open_spot(hall), (47.875, 14.875), bearing)
+
+    def test_the_free_spot_is_looked_for_from_its_goal_outward(self):
+        """In a village each of ten thousand cells was tried before one was taken, for every person anew"""
+        floor = {(a, b): 0.0 for a in range(100) for b in range(100)}
+        room = SimpleNamespace(high=floor, away=dict.fromkeys(floor, 9.0), spot=lambda cell: ((cell[0] + 0.5) / 4, (cell[1] + 0.5) / 4))
+        tried = []
+        for taken in (set(), {(a, b) for a in range(40, 60) for b in range(40, 60)}, set(floor)):
+            hall = SimpleNamespace(things=[], room=room, layout=SimpleNamespace(taken=taken), doorways=set(), frame=SimpleNamespace(long=20, at=lambda far: (12.5, 12.5)))
+            free = [cell for cell in floor if cell not in taken] or list(floor)
+            clear = [cell for cell in free if not arrange.cells(*room.spot(cell), 2.2, 2.2) & taken]
+            best = min(map(room.spot, clear or free), key=lambda spot: round(math.dist(spot, (12.5, 12.5)), 3))
+            tried.clear()
+            with mock.patch.object(company, "cells", lambda *given: tried.append(1) or arrange.cells(*given)):
+                self.assertEqual(company.Company.open_spot(hall), best)
+            if not taken:
+                self.assertEqual(len(tried), 1)
 
     def test_who_sits_goes_where_seats_are_at_the_table(self):
         """The first table was a small one at the wall of a store, and two players stood beside it"""
