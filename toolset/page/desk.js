@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { Ahead } from './ahead.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
@@ -20,6 +21,7 @@ let module = null;
 let chosen = '';
 let middle = null;
 let hands = null;
+let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key) => { if (!key.startsWith('area:')) hands?.free(); choose(key, true).catch(wrong); }); // into another area one takes along what hangs at the mouse
@@ -67,6 +69,7 @@ async function choose(key, go = false) {
       await during('Drawing. The first time a place takes a moment', middle.show(what));
       if (!$('palette').hidden) await palette.ground(middle.area);
     }
+    if (what.startsWith('area:')) ahead.want(what);
     if (chosen === key) middle.choose(key, go);
   }
 }
@@ -198,6 +201,7 @@ async function answered({ yes, number, words }) {
 async function hold(one) {
   if (!middle.area || !middle.key.startsWith('area:')) await choose(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
   await hands.take(one);
+  if (one.kind === 'encounter' && one.code) ahead.want(`encounter:${one.code}`); // it takes a while to draw its corners
 }
 
 /** A new area, and it is shown as soon as it is there. If a door or a placeable is chosen, it can lie behind that */
@@ -316,6 +320,8 @@ async function enter(at = '') {
   $('desk').hidden = $('steps').hidden = $('doors').hidden = false;
   $('first').hidden = true;
   middle ??= new Middle((key) => choose(key).catch(wrong));
+  ahead ??= new Ahead(middle.world, () => $('work').classList.contains('busy'));
+  ahead.clear();
   if (!hands) {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });

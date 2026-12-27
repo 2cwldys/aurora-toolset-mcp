@@ -1,6 +1,6 @@
 // Somebody draws a trigger and an encounter on the ground of a hall, corner by corner, in a real browser without a window. What can't be is said at once, the encounter gets another outline and other spots, the
 // trigger is copied, and all of it is undone. It tells what they saw, see test_by_hand.py
-import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 const url = process.argv[5];
@@ -16,6 +16,9 @@ drive(async ({ call, run, shot }) => {
 
   await begin(url);
   out.first = await state();
+  const asked = (key) => run(`return performance.getEntriesByType('resource').filter((one) => one.name.includes('/read/ready/${encodeURIComponent(key)}')).length`);
+  await until("document.documentElement.dataset.ahead === 'area:hall'"); // nobody does anything, so what the first change needs is got ready
+  out.ahead = { hall: await asked('area:hall') };
   await press('p');
   await until("document.querySelector('#palette .row')");
   await calm();
@@ -50,7 +53,13 @@ drive(async ({ call, run, shot }) => {
   await worked(() => click(a));
   out.trigger = await state();
 
+  await run("performance.clearResourceTimings(); dispatchEvent(new PointerEvent('pointerdown'))"); // somebody holds a button down and turns the picture
   await take('wolves', 'put:encounter/nw_wolves');
+  await sleep(1500);
+  out.ahead.held = await asked('encounter:nw_wolves');
+  await run("dispatchEvent(new PointerEvent('pointerup'))");
+  await until("document.documentElement.dataset.ahead === 'area:hall encounter:nw_wolves'");
+  Object.assign(out.ahead, { wolves: await asked('encounter:nw_wolves'), again: await asked('area:hall') });
   await slowly([a, c, b]);
   await mouse('mouseMoved', d);
   out.crosses = await says();

@@ -240,8 +240,11 @@ class ByHand(unittest.TestCase):
         saw, folder = self.seen("with_corners.mjs")
         mine = lambda name, kind: [one for one in saw[name]["lies"] if one["kind"] == kind][len([one for one in saw["first"]["lies"] if one["kind"] == kind]):]
         near = lambda some, those: self.assertTrue(len(some) == len(those) and all(min(abs(a - x) + abs(b - y) for a, b, *_ in some) < 0.2 for x, y in those), (some, those))
-        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
+        with self.subTest("what comes next is got ready while nobody does anything, once, and never while they hold a button down"):
             self.assertEqual(saw["errors"], [])
+            self.assertGreater(saw["ahead"]["hall"], 0)
+            self.assertEqual(saw["ahead"], {"hall": saw["ahead"]["hall"], "held": 0, "wolves": 1, "again": 0})
+        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
             self.assertIn("Click each corner of New Generic", saw["hint"])
             self.assertRegex(saw["back"], "^Corner 4: ")
             self.assertEqual(saw["close"], "Click: the outline is done")
