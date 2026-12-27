@@ -18,6 +18,7 @@ export class Middle {
   /** chosen(key, more): something in the picture was clicked. more: with Shift or Ctrl, so it comes to what is chosen already */
   constructor(chosen) {
     this.chosen = chosen;
+    this.hidden = new Set(); // kinds that nobody wants to see for a while
     this.world = new World($('view'));
     const lit = this.world.lit.bind(this.world);
     this.world.lit = (name) => this.bright(name, lit);
@@ -98,9 +99,10 @@ export class Middle {
       if (mark.round) {
         const corners = mark.round.map(([x, y, z]) => spot(x, y, z + 0.06));
         const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners), new THREE.LineBasicMaterial({ color: EDGE[mark.kind] ?? '#ffffff', transparent: true, opacity: 0.85, depthTest: false })); // also where a tree stands before it
+        line.name = key;
         this.lines.add(line);
       }
-      if (mark.spots?.length) this.lines.add(dots(mark.spots, EDGE[mark.kind])); // where its creatures appear
+      if (mark.spots?.length) { const those = dots(mark.spots, EDGE[mark.kind]); those.name = key; this.lines.add(those); } // where its creatures appear
       const button = element('button', undefined, { type: 'button', title: `${KINDS[mark.kind][0]}: ${mark.name}` });
       button.setAttribute('aria-label', button.title);
       button.append(sign(mark.kind));
@@ -111,6 +113,16 @@ export class Middle {
     $('signs').replaceChildren(...this.signs.map(({ button }) => button));
   }
 
+  /** Whether one sees it now: what is chosen always, or nobody would know what they move */
+  shows(key) {
+    return !this.hidden.has(key.split('/')[1]) || key === this.picked || this.many.includes(key);
+  }
+
+  laid() {
+    for (const { at, key } of this.things) this.world.models[at].root.visible = this.shows(key);
+    for (const line of this.lines.children) line.visible = this.shows(line.name);
+  }
+
   /** The signs go along with the camera */
   follow() {
     if (!this.signs.length || !$('read').hidden) return;
@@ -118,7 +130,7 @@ export class Middle {
     const at = new THREE.Vector3();
     for (const one of this.signs) {
       at.copy(one.at).project(this.world.camera);
-      const seen = at.z < 1 && Math.abs(at.x) < 1.05 && Math.abs(at.y) < 1.05;
+      const seen = this.shows(one.key) && at.z < 1 && Math.abs(at.x) < 1.05 && Math.abs(at.y) < 1.05;
       one.button.style.display = seen ? '' : 'none';
       if (seen) one.button.style.transform = `translate(${((at.x + 1) / 2) * wide}px, ${((1 - at.y) / 2) * high}px)`;
     }
@@ -128,6 +140,7 @@ export class Middle {
   choose(key, go = false) {
     this.picked = key;
     if (!this.many.includes(key)) this.many = [];
+    this.laid();
     for (const one of this.signs) one.button.setAttribute('aria-pressed', one.key === key || this.many.includes(one.key));
     this.around(this.many.filter((one) => one !== key));
     const thing = this.things.find((one) => one.key === key);

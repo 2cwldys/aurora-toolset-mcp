@@ -75,7 +75,8 @@ export class Many {
       const [across, down] = [left + ((x + 1) / 2) * width, top + ((1 - y) / 2) * height];
       return z < 1 && across >= at.left && across <= at.right && down >= at.top && down <= at.bottom;
     };
-    return [...middle.things.filter((one) => inside(new THREE.Box3().setFromObject(middle.world.models[one.at].root).getCenter(new THREE.Vector3()))), ...middle.signs.filter((one) => inside(one.at))].map(({ key }) => key).filter((key) => kindOf(key) !== 'start');
+    const seen = ({ key }) => middle.shows(key);
+    return [...middle.things.filter(seen).filter((one) => inside(new THREE.Box3().setFromObject(middle.world.models[one.at].root).getCenter(new THREE.Vector3()))), ...middle.signs.filter(seen).filter((one) => inside(one.at))].map(({ key }) => key).filter((key) => kindOf(key) !== 'start');
   }
 
   // ---- together ----------------------------------------------------------------------------

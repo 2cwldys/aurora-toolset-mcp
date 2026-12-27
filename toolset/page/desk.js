@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
 import { first } from './first.js';
@@ -364,6 +365,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
+    new Layers(middle, hands, () => { if (module.start?.[0]) alone(`thing:${module.start[0]}/start/0`, true).catch(wrong); else notice('Players begin nowhere yet. Press Start in the bar and click where.'); });
   }
   middle.clear();
   middle.start(module.start);

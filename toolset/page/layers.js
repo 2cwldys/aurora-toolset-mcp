@@ -1,0 +1,78 @@
+// What the picture shows of an area, and how the mouse works in it: kinds that are hidden for a while, a grid, the angle of a turn, full screen. Nothing of it is written into the module
+import { $, KINDS, element, notice, sign } from './small.js';
+
+const ORDER = ['creature', 'placeable', 'door', 'item', 'store', 'waypoint', 'sound', 'trigger', 'encounter', 'start'];
+const GRIDS = [[0, 'Free'], [0.5, '0.5 m'], [1, '1 m'], [2.5, '2.5 m'], [5, '5 m']];
+const ANGLES = [5, 15, 45, 90];
+
+export class Layers {
+  /** start(): goes to where players begin */
+  constructor(middle, hands, start) {
+    Object.assign(this, { middle, hands, start });
+    this.box = element('div', undefined, { id: 'layers', hidden: true });
+    this.box.setAttribute('role', 'group');
+    this.box.setAttribute('aria-label', 'What the picture shows');
+    $('tools').append(this.box);
+    $('layered').addEventListener('click', () => this.open(this.box.hidden));
+    addEventListener('pointerdown', (event) => { if (!event.target.closest('#layers, #layered')) this.open(false); }, true);
+    this.box.addEventListener('keydown', (event) => { if (event.key === 'Escape') { this.open(false); $('layered').focus(); event.stopPropagation(); } });
+  }
+
+  open(on) {
+    if (this.box.hidden !== on) return;
+    this.box.hidden = !on;
+    $('layered').setAttribute('aria-expanded', on);
+    if (on) { this.draw(); this.box.querySelector('input, button')?.focus(); }
+  }
+
+  draw() {
+    const { middle, hands } = this, there = new Map();
+    for (const { key } of [...middle.things, ...middle.signs]) { const kind = key.split('/')[1]; there.set(kind, (there.get(kind) ?? 0) + 1); }
+    const kinds = ORDER.filter((kind) => there.has(kind) || middle.hidden.has(kind));
+    const list = element('div', undefined, { className: 'kinds' });
+    for (const kind of kinds) {
+      const row = element('label'), box = element('input', undefined, { type: 'checkbox', checked: !middle.hidden.has(kind) });
+      box.dataset.kind = kind;
+      box.addEventListener('change', () => this.hide(box.checked ? [...middle.hidden].filter((one) => one !== kind) : [...middle.hidden, kind]));
+      row.append(box, sign(kind), element('span', KINDS[kind][1]), element('i', String(there.get(kind) ?? 0)));
+      list.append(row);
+    }
+    if (!kinds.length) list.append(element('p', 'Nothing stands here yet.'));
+    const both = element('div', undefined, { className: 'both' });
+    for (const [words, those] of [['Show all', []], ['Hide all', kinds]]) both.append(this.button(words, () => { this.hide(those); this.draw(); }));
+    this.box.replaceChildren(element('h3', 'Show'), list, both,
+      ...this.choice('Move in steps of', GRIDS, hands.grid, (value) => { hands.grid = value; }), ...this.choice('Turn in steps of', ANGLES.map((one) => [one, `${one}\u00b0`]), hands.step, (value) => { hands.step = value; }),
+      this.button('Where players begin', () => { this.open(false); this.start(); }), this.button('Full screen', () => { this.open(false); this.full(); }));
+  }
+
+  button(words, does) {
+    const made = element('button', words, { type: 'button' });
+    made.addEventListener('click', does);
+    return made;
+  }
+
+  choice(title, rows, now, chosen) {
+    const row = element('div', undefined, { className: 'choice' });
+    row.setAttribute('role', 'radiogroup');
+    row.setAttribute('aria-label', title);
+    for (const [value, words] of rows) {
+      const one = this.button(words, () => { chosen(value); for (const other of row.children) other.setAttribute('aria-checked', other === one); });
+      one.setAttribute('role', 'radio');
+      one.setAttribute('aria-checked', value === now);
+      row.append(one);
+    }
+    return [element('h3', title), row];
+  }
+
+  /** Somebody who hides something and forgets it looks for it later, so the button says it as long as it is so */
+  hide(kinds) {
+    this.middle.hidden = new Set(kinds);
+    this.middle.laid();
+    $('layered').textContent = kinds.length ? `Show (${kinds.length} hidden)` : 'Show';
+    $('layered').classList.toggle('some', kinds.length > 0);
+  }
+
+  full() {
+    return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => notice('The browser keeps its window as it is. F11 may do it.'));
+  }
+}

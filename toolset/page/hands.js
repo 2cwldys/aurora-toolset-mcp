@@ -17,7 +17,7 @@ const round = (value) => Math.round(value * 100) / 100;
 export class Hands {
   /** does(tool, given, words): a step in the module -> whether it was done */
   constructor(middle, does) {
-    Object.assign(this, { middle, does, held: null, drag: null, turned: 0, facing: 180 });
+    Object.assign(this, { middle, does, held: null, drag: null, turned: 0, facing: 180, grid: 0, step: STEP });
     this.ghost = new THREE.Group();
     this.ghost.visible = false;
     middle.world.scene.add(this.ghost);
@@ -46,6 +46,13 @@ export class Hands {
     this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
     const hits = this.ray.intersectObject(world.ground, true).filter(({ face }) => face);
     return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;
+  }
+
+  /** The next spot of the grid, if there is one, on the ground that is there */
+  snapped(at) {
+    if (!at || !this.grid) return at;
+    const [x, z] = [at.x, at.z].map((value) => Math.round(value / this.grid) * this.grid), there = new THREE.Vector3(x, at.y, z);
+    return there.setY(this.floor(there, at.y));
   }
 
   /** The same for somebody who paints: the solid rock of a cave isn't drawn, and there most new rooms begin */
@@ -264,7 +271,7 @@ export class Hands {
       this.says(event, this.ground.over(spot));
     } else if (this.held) {
       if (event.buttons) return;
-      const spot = this.spot(event);
+      const spot = this.snapped(this.spot(event));
       event.stopPropagation();
       this.at = spot;
       if (this.corners.one) {
@@ -281,7 +288,7 @@ export class Hands {
       const spot = this.spot(event);
       if (!spot) return;
       this.drag.moved = true;
-      const at = spot.clone().add(this.drag.by);
+      const at = this.snapped(spot.clone().add(this.drag.by));
       at.y = this.floor(at, spot.y) + this.drag.high;
       if (this.drag.all) this.many.shift(this.drag.all, at.clone().sub(this.drag.was).setY(0));
       else if (this.drag.mark) this.drag.mark.at.copy(at); else this.drag.root.position.copy(at);
@@ -302,7 +309,7 @@ export class Hands {
     }
     const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
     if (this.held) {
-      const spot = still && !event.target.closest('#tools, #does') && this.spot(event);
+      const spot = still && !event.target.closest('#tools, #does') && this.snapped(this.spot(event));
       if (spot && this.corners.one) {
         const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && Math.hypot(event.clientX - this.click.x, event.clientY - this.click.y) < 5; // that a pointer was quick only a mouse event would say
         this.click = twice ? null : { at: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -392,10 +399,10 @@ export class Hands {
     }
     if (this.corners.one && event.key === 'Enter') { this.drawn(this.corners.enter()); return true; }
     if (this.corners.one && event.key === 'Backspace') { this.corners.back(); this.click = null; this.hints(this.corners.hint()); return true; }
-    const by = { ',': STEP, '.': -STEP }[event.key];
+    const by = { ',': this.step, '.': -this.step }[event.key];
     if (by && !this.corners.one && (this.held || this.chosen())) { this.turn(by); return true; }
     if (event.ctrlKey && event.key.toLowerCase() === 'v' && this.kept) { this.copy(this.kept); return true; }
-    if (event.ctrlKey && event.key.toLowerCase() === 'a' && this.middle.area && $('read').hidden) { this.gathered([...this.middle.things, ...this.middle.signs].map(({ key }) => key).filter((key) => key.split('/')[1] !== 'start')); return true; }
+    if (event.ctrlKey && event.key.toLowerCase() === 'a' && this.middle.area && $('read').hidden) { this.gathered([...this.middle.things, ...this.middle.signs].map(({ key }) => key).filter((key) => this.middle.shows(key)).filter((key) => key.split('/')[1] !== 'start')); return true; }
     const one = this.chosen();
     if (!one || one.key.split('/')[1] === 'start') return false; // nobody takes it away or has it twice
     if (event.key === 'Delete') { this.away(); return true; }
@@ -429,7 +436,7 @@ export class Hands {
   /** The row of buttons for what is chosen */
   buttons() {
     const row = $('does');
-    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(STEP)], ['right', 'Turn right', '.', () => this.turn(-STEP)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['away', 'Take away', 'Delete', () => this.away()]]) {
+    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(this.step)], ['right', 'Turn right', '.', () => this.turn(-this.step)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['away', 'Take away', 'Delete', () => this.away()]]) {
       const button = document.createElement('button');
       Object.assign(button, { type: 'button', textContent: words, title: `${words} (${title})` });
       button.dataset.does = name;

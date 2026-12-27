@@ -130,6 +130,22 @@ You placed a fire, five tents and seven people, and the camp should stand on the
 
 However many they are, it is one step: a single **Undo** brings everything back. Doors stay in their doorways.
 
+## Hide what is in the way
+
+Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.
+
+<div align="center">
+<img src="../../docs/images/toolset_show.webp" alt="A hall, and over it the panel Show: creatures, placeables, doors, merchants, waypoints, sounds, triggers, encounters and where players begin, each with a tick and how many there are. Placeables and sounds have no tick. Below: move in steps of free to 5 m, turn in steps of 5 to 90 degrees, Where players begin, Full screen. The button says Show (2 hidden)." width="75%">
+</div>
+
+- **Take the tick away**, and that kind can neither be seen nor clicked, and no frame catches it. Nothing changes in your module. As long as something is hidden, the button says so.
+- **Move in steps of** 1 m or 5 m, and rows of tables and fences stand straight. *Free* lets go of the grid.
+- **Turn in steps of** 90°, and `,` and `.` make a quarter turn each time.
+- **Where players begin** takes you to the spot where somebody enters your world first.
+- **Full screen** gives the area all of your monitor. Esc ends it.
+
+What you have chosen stays in sight, even if its kind is hidden, so you always see what you move.
+
 ## Lock ten chests with one click
 
 <div align="center">

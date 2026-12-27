@@ -345,7 +345,7 @@ class Plan(Jobs):
         return fields
 
     def put_down(self, area, kind, what, spots, wishes, exact, at):
-        row, (x, y, z) = self.choice(kind, what), spots[0]
+        row, z = self.choice(kind, what), spots[0][2]  # its place is at: the spots beside it are for a mouse that finds no ground there, and a file has none
         file = f"{row['resref'].lower()}.{ENDINGS[kind]}"
         fields = load_gff(self.drv.check.kept.get(file) or found_file(file, self.haks())[0])[0]
         fields["TemplateResRef"] = gff.ResRef(row["resref"].lower())
@@ -359,7 +359,7 @@ class Plan(Jobs):
             turn = 0
         if exact.keys() & LOOKS.keys():
             fields["VisTransformList"] = sized(*(tuple(float(exact.get(f"{word} {axis}", 0)) for axis in "xyz") for word in ("rotation", "translation")), float(exact.get("scale", 1)))
-        self.add(area, kind, fields, (*(at if kind == "door" else (x, y)), z + float(exact.get("z", 0))), turn)
+        self.add(area, kind, fields, (*at, z + float(exact.get("z", 0))), turn)
         return row["path"][-1]
 
     def add(self, area, kind, fields, at, turn):

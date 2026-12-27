@@ -407,3 +407,18 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 .field.worn .bare { color: var(--faint); }
 .field.mixed :is(select, .choose) { color: var(--faint); font-style: italic; }
 .field.mixed ::placeholder { font-style: italic; }
+#layered.some { color: var(--light); }
+#layers { position: absolute; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 10px 12px 12px; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); }
+#layers[hidden] { display: none; }
+#layers h3 { margin: 10px 0 5px; font: 500 12.5px/1.2 inherit; color: var(--soft); }
+#layers h3:first-child { margin-top: 0; }
+#layers .kinds label { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13.5px; cursor: pointer; }
+#layers .kinds .sign { width: 16px; height: 16px; color: var(--soft); }
+#layers .kinds i { all: unset; margin-left: auto; color: var(--faint); font-size: 12.5px; }
+#layers .kinds p { margin: 0; color: var(--faint); font-size: 13px; }
+#layers .both { display: flex; gap: 6px; margin-top: 6px; }
+#layers .both button { flex: 1; border-color: var(--line); }
+#layers .choice { display: flex; gap: 2px; padding: 3px; background: var(--well); border-radius: 8px; }
+#layers .choice button { flex: 1; padding: 4px 2px; font-size: 12.5px; white-space: nowrap; }
+#layers .choice button[aria-checked=true] { background: var(--press); color: var(--light); }
+#layers > button { display: block; width: 100%; margin-top: 8px; border-color: var(--line); }

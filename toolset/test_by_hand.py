@@ -535,6 +535,21 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
+    def test_kinds_are_hidden_and_the_mouse_goes_by_steps(self):
+        saw, _ = self.seen("with_layers.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        with self.subTest("what is hidden is neither seen nor chosen, and the button says so"):
+            self.assertIn("Placeables 2", saw["kinds"])
+            self.assertEqual((saw["hidden"], saw["shown"]), ("Show (2 hidden)", "Show"))
+            self.assertEqual(saw["less"][0], [one for one in saw["signs"] if one != "Sound"])
+            self.assertIn("2 placeables", saw["all"])
+            self.assertNotRegex(saw["less"][1], "placeable|sound")
+        with self.subTest("a chest stands on the grid, and turns by as much as was chosen"):
+            self.assertEqual([round(value % 5, 2) for value in saw["put"][:2]], [0, 0], saw["put"])
+            self.assertEqual((saw["turned"][2] - saw["put"][2]) % 360, 45)
+        self.assertEqual((saw["shut"], saw["full"]), (True, True))
+        self.assertTrue(saw["begins"].startswith("Players begin"), saw["begins"])
+
     def test_several_things_get_the_same_setting(self):
         """What all of them have stands below their names, and a change of it is one step"""
         saw, _ = self.seen("with_shared.mjs")

@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 62 %.** 149 of 266 things, 35 partly, 82 not yet. Of what the Aurora toolset has it is 70 %, and of what Moonglow has 63 %.
+**By hand: 64 %.** 153 of 266 things, 35 partly, 78 not yet. Of what the Aurora toolset has it is 71 %, and of what Moonglow has 65 %.
 
 **By an agent: 86 %.** 186 of 233 things, 33 partly, 14 not yet.
 
@@ -24,8 +24,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 50 % | 79 % |
 | What is in it | 9 | 50 % | 56 % |
-| Looking at an area | 18 | 41 % | 85 % |
-| What stands in an area | 35 | 68 % | 91 % |
+| Looking at an area | 18 | 58 % | 85 % |
+| What stands in an area | 35 | 71 % | 91 % |
 | The ground | 17 | 67 % | 73 % |
 | Settings windows | 76 | 90 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 45 % | 88 % |
@@ -74,18 +74,18 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Go to where players begin | - | View > Go to Start Location | not yet | - | |
-| Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | not yet | - | |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
 | See where one can walk | Environment > Render AABB Nodes | Walkmesh | not yet | yes | `area_map`, `review_area` |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | not yet | partly | `make_sound` lets the user hear it on the preview page |
-| Full screen | View > Full Screen, F11 | View > Full Screen | not yet | - | |
 | A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
 | Measure a way | - | Ruler | not yet | yes | `area_map` |
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| Go to where players begin | - | View > Go to Start Location | yes | - | `layers.js: draw` |
+| Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | yes | - | `layers.js: hide` |
+| Full screen | View > Full Screen, F11 | View > Full Screen | yes | - | `layers.js: full` |
 | See it in 3D | its window | its tab | yes | yes | `middle.js: show`, `preview` |
 | Turn, move and come closer with the mouse | mouse | mouse | yes | - | `middle.js: hands` |
 | Look straight down, and at all of it | View > Toolbars > Preview | the compass | yes | - | `middle.js: home` |
@@ -98,7 +98,6 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
-| Snap to a grid or an angle | - | Placing | not yet | - | |
 | Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
 | Line up, space out, mirror, lock | - | right click | not yet | not yet | |
 | Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
@@ -112,6 +111,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
 | Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Snap to a grid or an angle | - | Placing | yes | - | `hands.js: snapped` |
 | Several things in one window | the window for several | Several blueprints together | yes | yes | what all of them have: `fields.js: many`, `do_steps` |
 | Choose several at once | Shift, frame | Ctrl, frame | yes | yes | `many.js: end`, `do_steps` |
 | Draw a trigger | palette, corners | palette, corners | yes | yes | `corners.js: Corners`, `place` with a size or with corners |
