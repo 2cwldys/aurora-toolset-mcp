@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 394 | 2026-12-27 | [A people keeps its horns, wings and tails](0394-a-people-keeps-its-horns-wings-and-tails.md) |
+| 393 | 2026-12-27 | [Every hand closes around a weapon that was painted](0393-every-hand-closes-around-a-weapon-that-was-painted.md) |
 | 392 | 2026-12-27 | [A name in two languages is shown in English](0392-a-name-in-two-languages-is-shown-in-english.md) |
 | 391 | 2026-12-27 | [Natural voices with accents, and everybody keeps theirs](0391-natural-voices-with-accents-and-everybody-keeps-th.md) |
 | 390 | 2026-12-27 | [DeltaPatcher, a second way to your players](0390-deltapatcher-a-second-way-to-your-players.md) |
