@@ -16,12 +16,14 @@ from nwn.types import FileMagic
 
 import books
 import colors
+import colortext
 import content
 import creatures
 import dialogs
 import footprint
 import furniture
 import gameplay
+import gfftree
 import guests
 import hakbox
 import handover
@@ -183,6 +185,11 @@ class Jobs:
             raise
 
     def shown(self, area):
+        """The name of an area as people see it"""
+        return colortext.plain(self.listed(area))
+
+    def listed(self, area):
+        """The same as it stands in the toolset's list, which knows no colors and shows the signs for them"""
         return str(self.drv.check.fields(f"{area}.are", "Name"))
 
     def view(self, area):
@@ -250,7 +257,7 @@ class Jobs:
 
     def relocate(self, area, called, old, new):
         """Move the creature at one spot to another. The list shows only names, so its position tells which one it is."""
-        path = ["Areas", self.shown(area), "Creatures"]
+        path = ["Areas", self.listed(area), "Creatures"]
         rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
         for n, name in enumerate(rows):
             if name.lower() not in called:
@@ -1265,7 +1272,7 @@ class Jobs:
     def put_down(self, area, kind, what, spots, wishes, exact, at):
         """Clicks an object into an area, at the first of these spots that takes it -> its name. wishes: {setting: value}, exact: see locate"""
         self.view(area)
-        rows = ["Areas", self.shown(area), KINDS[kind][1]]
+        rows = ["Areas", self.listed(area), KINDS[kind][1]]
         before = self.desk.branch_rows(self.tree(True), rows)
         for spot in spots:
             name = self.click(area, lambda: self.choose_blueprint(kind, what), [dict(zip("xyz", spot))], mode="meters")
@@ -2367,7 +2374,7 @@ class Jobs:
         kind, listed_in, entry = self.one_of(area, tag)
         tag = str(entry.get("Tag", ""))
         called = {tag.lower(), *names_of(entry)}
-        path = ["Areas", self.shown(area), {"store": "Merchants"}.get(kind, f"{kind.capitalize()}s")]
+        path = ["Areas", self.listed(area), {"store": "Merchants"}.get(kind, f"{kind.capitalize()}s")]
         rows = [name for name, _ in self.desk.branch_rows(self.tree(True), path)]
         hits = [(name, rows[:n].count(name) + 1 if rows.count(name) > 1 else None) for n, name in enumerate(rows) if name.lower() in called]
         same = [e for e in root[listed_in] if names_of(e) & names_of(entry)]
@@ -3053,7 +3060,7 @@ class Jobs:
             fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
             before = load_gff(files[f"{code}.{ENDINGS[kind]}"])[0]
             fields["Conversation"], out = gff.ResRef(name), io.BytesIO()
-            gff.write(out, fields, form)
+            gfftree.write(out, fields, form)
             more[f"{code}.{ENDINGS[kind]}"] = out.getvalue()
         if f"{name}.dlg" not in files and f"{name}.dlg" not in more:
             self.in_the_editor(name, lines)
@@ -3256,7 +3263,7 @@ class Jobs:
         if not spot:
             return False
         self.drv.show_area(area)
-        self.do("choose", path=["Areas", self.shown(area), "Waypoints", f"WP_{tag}"], then="Adjust Location")
+        self.do("choose", path=["Areas", self.listed(area), "Waypoints", f"WP_{tag}"], then="Adjust Location")
         self.do("field", id="ePositionX", value=f"{spot[0]:.2f}")
         self.do("field", id="ePositionY", value=f"{spot[1]:.2f}")
         self.do("button", text="OK")
@@ -3358,7 +3365,7 @@ def full_names(entry):
     parts = []
     for field in ("FirstName", "LastName", "LocName", "LocalizedName"):
         value = entry.get(field)
-        own = next(iter(getattr(value, "entries", {}).values()), "")
+        own = colortext.title(value) if hasattr(value, "entries") else ""
         parts.append(str(own or palette.text_of(int(getattr(value, "strref", -1)))).strip())
     first, last, *others = parts
     return [name for name in dict.fromkeys((f"{first} {last}".strip(), first, *others)) if name]

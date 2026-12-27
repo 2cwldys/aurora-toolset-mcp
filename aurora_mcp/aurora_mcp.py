@@ -49,6 +49,7 @@ import asking
 import brief
 import browser
 import colors
+import colortext
 import compiler
 import changes
 import content
@@ -135,7 +136,7 @@ PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module", "world",
-                 "conversations", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
+                 "conversations", "colors", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
@@ -708,6 +709,16 @@ def beside_all(own, given, permission, call):
     return [*answer, said] if said and isinstance(answer, list) else f"{answer}{said}" if said else answer
 
 
+CODE = {"code", "changes", "scripts"}  # what is written into a script as it is: colors in its texts are found there, see colortext.in_script
+
+
+def color_in_words(answer):
+    """An answer with every color in it as words: nobody can read the game's own signs for it, or write them again"""
+    if isinstance(answer, str):
+        return colortext.read(answer)
+    return type(answer)(map(color_in_words, answer)) if type(answer) in (list, tuple) else answer
+
+
 in_steps = contextvars.ContextVar("in_steps", default=False)  # whether do_steps calls, which has the lock already
 
 
@@ -721,7 +732,8 @@ def tool(fn, library=None):
     @functools.wraps(fn)
     def run(*args, permission=None, word=None, call=None, **kwargs):
         global fast_until, calling, vouched, doing, at_work
-        given, at_work = {**dict(zip(names, args)), **kwargs}, time.monotonic()
+        given, in_color = colortext.named({name: value if name in CODE else colortext.within(value) for name, value in {**dict(zip(names, args)), **kwargs}.items()})
+        at_work = time.monotonic()
         went_on(fn.__name__)
         if own and own.beside:
             return beside_all(own, given, permission, call)
@@ -810,7 +822,7 @@ def tool(fn, library=None):
                 fast_until = time.time() + FAST_IDLE
                 if own and own.looks is not True and isinstance(answer, (list, tuple)):  # nobody looks at what a maker shows then
                     answer = "\n".join(one for one in answer if isinstance(one, str))
-            said = meant_so + known.went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
+            said = meant_so + (f"\nIn color: {', '.join(colortext.read(colortext.colored(name)) for name in in_color)}." if in_color else "") + known.went(fn.__name__, given, answer) + late + ("" if helper else heard() + saved_by_itself())
             said += in_the_world(given, fn.__name__ in JOBS or fn.__name__ == "preview" or bool(own and own.whole))
             if not only_shown and not helper:
                 said += caught_up(fn.__name__, given)
@@ -826,7 +838,7 @@ def tool(fn, library=None):
                 said += f"\n{hold.refusal()}" if hold.on else ""  # they pressed it while this was done, and it came to its end
             if said:
                 answer = [*answer, said] if isinstance(answer, list) else f"{answer}{said}"
-            return answer
+            return color_in_words(answer)
     along = {"call": Context}  # what the server itself gives along, never the model
     if names:
         along["permission"] = asks_first(fn)
@@ -1027,7 +1039,7 @@ def area_file(name):
     try:
         areas = now().areas()
         if name and str(name).lower().removesuffix(".are").strip() not in areas:
-            return whereto.area_called(name, {a: str(session.check.fields(f"{a}.are", "Name")) for a in areas}) or name
+            return whereto.area_called(name, {a: colortext.plain(str(session.check.fields(f"{a}.are", "Name"))) for a in areas}) or name
     except Exception:
         pass  # no module is open, or it can't be read right now
     return name
@@ -1131,6 +1143,8 @@ def guide(topic: Topic | str) -> str:
             return known.description
         raise ToolError(f"There is no guide {topic!r}. There are: {', '.join(GUIDES)}, and one for each of {', '.join(sorted(MORE))}.")
     text = shelf.without_notes(shelf.guides().get(topic, HERE / "guides" / f"{topic}.md").read_text("utf-8")).replace("{libraries}", shelf.listed()).replace("{strongest}", shelf.strongest()).replace("{workspace}", str(allowed.WORKSPACE))
+    if topic == "colors":
+        return text.replace("{color_names}", ", ".join(colortext.NAMED)).replace("{color_styles}", ", ".join(colortext.STYLES))
     if topic == "pitfalls":
         often = sorted([(entry["times"], book.line(sign, entry)) for book in (logbook(),) for sign, entry in book.seen.items()] + [(row["times"], line) for row, line in mishaps().told_of()], key=lambda one: -one[0])[:5]
         title, _, text = text.partition("\n")
@@ -1283,6 +1297,7 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         pictures_of.tidy(PREVIEWS)
     progress.say(f"{editor.title[0].upper()}{editor.title[1:]} opens {target.name}")
     try:
+        colortext.called.clear()  # those are the names of another module
         session = editor.opened(target, DATA, attach=attach, mouse=use_real_mouse)
     except editors.NotThere as err:
         raise ToolError(str(err)) from None
@@ -1770,11 +1785,11 @@ def new_area(name: str, tileset: str = "", width: int = 0, height: int = 0, room
 
 @tool
 def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: str = ""):
-    """QUICKEST: a whole conversation, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
+    """QUICKEST: a whole talk, saved and given to its speaker, by name or tag. lines: what they may say first, the first whose condition is true,
     so one without comes last. Each line is {"text": .., "replies": [..]}: after an NPC's line the player's choices, after a player's line what
-    the NPC says next. Optional: "if", "do": scripts that make_script made, no invented names, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
-    "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav".
-    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No."}]}]"""
+    the NPC says next. Optional: "if", "do": scripts from make_script, none invented, "if_values", "do_values": their parameters {"name": "value"}, "animation": "Greeting", "quest": its name,
+    "quest_entry": "1: what the journal says", "2 end: ..", "sound": "a_wav". In color as below: guide('colors').
+    Example: [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "<emote>*nods*</emote> Sleep well."}]}, {"text": "No."}]}]"""
     return shown("\n".join(jobs().conversation(name, lines, speaker)))
 
 
@@ -1930,8 +1945,8 @@ def tools_done(calls):
 
 @tool
 def write_script(name: str, code: str):
-    """Replace ALL text in the script tab that is in front. Open the script editor first. name is what the script is or
-    will be saved as. After saving, verify_script compares the saved script with this text."""
+    """Replace ALL text in the script tab that is in front. Open the script editor first. name: as it is or will be
+    saved. verify_script then compares both."""
     drv = now()
     drv.seen[name.lower().removesuffix(".nss")] = saved_script(name)
     drv.check.fresh.discard(name.lower().removesuffix(".nss"))
@@ -1946,7 +1961,7 @@ def saved_script(name):
     if not session:
         return None
     data = now().check.files().get(name.lower().removesuffix(".nss") + ".nss")
-    return None if data is None else data.decode("cp1252", "replace").replace("\r\n", "\n")
+    return None if data is None else data.decode(colortext.WHOLE).replace("\r\n", "\n")
 
 
 def script_text(name):
@@ -1966,7 +1981,7 @@ def script_text(name):
         except ValueError as several:
             raise ToolError(str(several)) from err
         raise ToolError(f"There is no script {name} in the module, its haks or the base game.") from err
-    return data.decode("cp1252", "replace").replace("\r\n", "\n"), origin
+    return data.decode(colortext.WHOLE).replace("\r\n", "\n"), origin
 
 
 @tool
@@ -2144,6 +2159,7 @@ def change_script(name: str, changes: list[dict[str, str]], save_as: str | None 
     """Change parts of a script and leave the rest exactly as it is. Each change is {"old": text that is in the script exactly once, "new": its replacement}, copied
     without line numbers. Also for one of the game's own scripts: save_as gives the changed copy another name. Then compile_script."""
     text, origin = script_text(name)
+    text = colortext.read(text)  # as read_script has told it
     for number, change in enumerate(changes, 1):
         old, new = (str(change.get(part, "")).replace("\r\n", "\n") for part in ("old", "new"))
         count = text.count(old) if old.strip() else 0
@@ -2219,7 +2235,7 @@ def make_script(name: str, code: str):
 def scripts_made(scripts, at_once=8):
     """The same for several scripts {name: code}, without closing the editor each time -> [what went wrong]"""
     if isinstance(session, rehearsal.OnStage):  # only the toolset compiles, so an error in one is told after the yes
-        session.check.kept |= {f"{name}.nss": code.replace("\r\n", "\n").replace("\n", "\r\n").encode("cp1252", "replace") for name, code in scripts.items()}
+        session.check.kept |= {f"{name}.nss": colortext.script_file(code.replace("\r\n", "\n").replace("\n", "\r\n")) for name, code in scripts.items()}
         return []
     failed, names, desk = [], list(scripts), background()
     for k in range(0, len(names), at_once):
@@ -2241,7 +2257,7 @@ def went_in(script):
     """Whether the script lies in the toolset's folder letter by letter as it was entered. Compiling puts it there"""
     drv = now()
     file = handover.there(folder).get(f"{script}.nss") if (folder := handover.folder_of(drv.module, drv.check.files())) else None
-    return not file or normal_code(file.read_bytes().decode("cp1252", "replace")) == normal_code(drv.codes.get(script, ""))
+    return not file or normal_code(file.read_bytes().decode(colortext.WHOLE)) == normal_code(drv.codes.get(script, ""))
 
 
 @tool
@@ -3238,7 +3254,7 @@ def brought_whole(new):
     It can only be done by itself, not in the middle of a wish"""
     texts = {f"{new.talk.name}.tlk": new.talk.data()} if new.talk and new.talk.changed else {}
     into = {file: data for its in new.haks.values() for file, data in its.items()} | texts
-    codes = {f"{name}.nss": code.replace("\r\n", "\n").replace("\n", "\r\n").encode("cp1252", "replace") for name, code in new.loose.items()}
+    codes = {f"{name}.nss": colortext.script_file(code.replace("\r\n", "\n").replace("\n", "\r\n")) for name, code in new.loose.items()}
     if isinstance(session, rehearsal.OnStage):
         for name in new.gone:
             session.check.kept.pop(name, None)
@@ -4883,7 +4899,7 @@ def joins(one, name, given, sure=False, changes=False):
 
 def area_names():
     """{file name: the name people see} of all areas"""
-    return {area: str(session.check.fields(f"{area}.are", "Name")) for area in session.areas()}
+    return {area: colortext.plain(str(session.check.fields(f"{area}.are", "Name"))) for area in session.areas()}
 
 
 def place_first(tool_, given, one=None):

@@ -19,6 +19,7 @@ import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 from nwn.types import FileMagic
 
+import colortext
 import content
 import copies
 import editors
@@ -186,11 +187,11 @@ class Open(plans.Still):
     def edits(self, script):
         """Opens it in the script editor, as it is in the module"""
         self.desktop.script, self.desktop.said = script, None
-        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode("cp1252", "replace")
+        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode(colortext.WHOLE)
 
     def compiled(self, script, code):
         """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
-        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        self.check.kept[f"{script}.nss"] = colortext.script_file(code.replace("\r\n", "\n"))
         try:
             from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
             lacks = "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"

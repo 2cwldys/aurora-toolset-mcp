@@ -5,6 +5,7 @@ import functools
 import re
 from typing import NamedTuple
 
+import colortext
 import furniture
 import naming
 from module_check import load_gff
@@ -181,7 +182,7 @@ def homes(some, files, areas):
     names = {}
     for area in areas if any(one.place for one in some) else ():
         try:
-            names[area] = str(next(iter(opened(files[f"{area}.are"])["Name"].entries.values()), "")).lower()
+            names[area] = colortext.title(opened(files[f"{area}.are"])["Name"]).lower()
         except Exception:  # an area without a name, or one that nobody can read: then it is looked for everywhere, as before
             continue
     return {place: next((area for area, name in names.items() if place.lower() in (name, area)), "") for place in {one.place for one in some if one.place}}

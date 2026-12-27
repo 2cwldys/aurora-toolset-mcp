@@ -7,6 +7,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
+  test_a_hall_and_its_smith_are_found_by_their_names_without_color
+- **A tag with a color** (`colortext.py`): it is made from the name, and scripts and doors look for it letter by letter. A tag never has any color. Test:
+  test_a_name_is_read_without_its_color_and_written_with_it
+- **One letter made a whole module unreadable** (`gfftree.py`): five of the 256 letters of Windows are none for Python, 129, 141, 143, 144 and 157, and in the colors of others they do occur.
+  `gfftree.letters()` knows all of them. Test: test_a_module_with_letters_that_python_does_not_know_is_read
 - **A chest with a script of one library was empty for another, or two scripts called each other for ever** (`module_check.py`, `levels/hoard.py`, `encounters/waves.py`): an ambush, the loot and
   whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
   ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
@@ -674,6 +680,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What has a name in color was not found by that name** (`colortext.py`): "No area is called 'The Gilded Oak'", for the one there was `The <c...>Gilded</c> Oak`. Names are read from a file with
+  `colortext.title(field)`, never with `entries.values()`. Test: test_names_are_read_from_a_file_without_their_color
+- **A color in a wish was taken for clothes** (`colortext.py`): `<gold>Hilda</gold>, a smith` became a smith in golden clothes, and Hilda was no name any more, for no name begins with `<`. On their
+  way through the tools colors are two letters from Unicode's private room, which no word reader sees, and names go without any. They come back when the file is written. Test:
+  test_on_its_way_through_the_tools_a_color_is_no_word
 - **Two shops at one stall** (`libraries/wishes/wares.py`): "a potter sells pots at a stall" was read by the library of wishes and by that of shops, and each of them had a call for it. Both were right
   alone, and together the second shop opened or the first, whichever stood nearer. Where `make_shop` fills one, the older way is silent now. When two branches that both hear the same words come
   together, look at all calls of one such sentence. Test: test_who_sells_has_one_shop_and_stands_behind_the_stall

@@ -12,6 +12,7 @@ from nwn.types import FileMagic
 import creatures
 import editors
 import gameplay
+import gfftree
 import jobs
 import levels
 import meant
@@ -81,7 +82,7 @@ class Plan(Jobs):
 
     def kept(self, name, root, kind):
         out = io.BytesIO()
-        gff.write(out, root, kind)
+        gfftree.write(out, root, kind)
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------

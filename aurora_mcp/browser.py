@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import colortext
 import flags
 import outside
 import stage
@@ -260,7 +261,7 @@ class Browser:
                 self.pictured(what.get("scene", ""), Path(what["picture"]))
 
     def tell(self, **what):
-        self.server.stdin.write(json.dumps(what).encode() + b"\n")
+        self.server.stdin.write(json.dumps(colortext.shown(what)).encode() + b"\n")
         self.server.stdin.flush()
 
     def show(self, scene, seconds=25, how="browser", picture=True):

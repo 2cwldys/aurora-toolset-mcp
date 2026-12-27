@@ -6,6 +6,7 @@ import re
 from nwn import gff
 
 import armory
+import colortext
 import doll
 import footprint
 import hakbox
@@ -149,7 +150,7 @@ def put_on(person, gift, old, tools):
     for code in [*codes]:
         if full(code):  # "gloves and bracers", or three rings
             codes.remove(code)
-            told.append(f"{next(iter(tools.opened(own[f'{code}.uti'])['LocalizedName'].entries.values()), code)} ({code}) is only in the palette: the place for it is taken")
+            told.append(f"{colortext.title(tools.opened(own[f'{code}.uti'])['LocalizedName'], code)} ({code}) is only in the palette: the place for it is taken")
         taken += places(code, rows, own, tools.haks)
     usual = [phrase for phrase in person.wears if phrase not in said and not full(phrase)]
     return person._replace(wears=[*codes, *said, *usual], ready=False, named=False), files, prints, told
@@ -270,7 +271,7 @@ def outfitted(person, text, plain, ammo, old, tools):
 
 
 def title_of(code, work):
-    return next(iter(work.tools.opened((work.tools.own | work.blueprints)[f"{code}.uti"])["LocalizedName"].entries.values()), code)
+    return colortext.title(work.tools.opened((work.tools.own | work.blueprints)[f"{code}.uti"])["LocalizedName"], code)
 
 
 def named_for(title, said, pieces, known, worn, order):

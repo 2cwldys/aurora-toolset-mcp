@@ -10,6 +10,7 @@ from typing import NamedTuple
 import allowed
 import carved
 import colors
+import colortext
 import footprint
 import glb
 import modelbox
@@ -128,7 +129,7 @@ def those_of(own):
             file, *history = footprint.wish_in(fields.get("Comment", ""), MARK).split(" | ")
             row, cls = item_in(history[0] if history else "", {}, haks)
             if row:
-                out.append(Known(name[:-4], next(iter(fields["LocalizedName"].entries.values()), name[:-4]), painting.home() / file if "/" not in file and "\\" not in file else Path(file), row, cls, tuple(history)))
+                out.append(Known(name[:-4], colortext.title(fields["LocalizedName"], name[:-4]), painting.home() / file if "/" not in file and "\\" not in file else Path(file), row, cls, tuple(history)))
     return out
 
 
@@ -272,7 +273,7 @@ def made(rows, tools):
         parts, said = carve(wish, tools.haks)
         noun = wish.row["path"][-1]
         old = tools.opened((tools.own | blueprints)[f"{wish.code}.uti"]) if wish.code else None
-        title = next(iter(old["LocalizedName"].entries.values()), wish.code) if old else name or wardrobe.titled(re.sub(r"^(?:an?|the)\s+", "", wording.head_of(wish.said.lower())))
+        title = colortext.title(old["LocalizedName"], wish.code) if old else name or wardrobe.titled(re.sub(r"^(?:an?|the)\s+", "", wording.head_of(wish.said.lower())))
         code = wish.code or tools.code(wardrobe.unmistakable(title), {*blueprints, *files})
         about = None if old else f"{title}."
         label = wardrobe.base_items(tools.haks)[int(wardrobe.blueprint(wish.row["resref"], {}, tools.haks)["BaseItem"])]["label"]

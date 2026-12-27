@@ -8,6 +8,7 @@ from typing import NamedTuple
 from PIL import Image
 
 import colors
+import gfftree
 import glb
 import hakbox
 import modelbox
@@ -138,7 +139,7 @@ def item(cloak, code, haks=()):
     if "xModelPart1" in fields:
         fields["xModelPart1"] = gff.Word(cloak.look)
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 
