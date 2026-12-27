@@ -95,7 +95,7 @@ def wrong(module, game=True):
                 read[name] = module_check.load_gff(part)[0]
             except Exception as err:  # whatever a reader stumbles over
                 out.append(f"{name} can't be read: {type(err).__name__}: {err}")
-    if out:
+    if any("no file can be called so" not in line for line in out):  # a name alone keeps nobody from reading the rest
         return out
     parcel = release.Parcel(module)
     haks = tuple(parcel.haks)

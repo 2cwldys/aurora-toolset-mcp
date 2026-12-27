@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **One odd name hid every other fault** (`checkup.py`): the look at a saved module stopped at the first file whose name has a space, though the game's own modules have dozens of those and everybody
+  has played them. A door to nowhere in the same module was never told. Only a file that can't be read ends the look now. Test: test_an_odd_name_hides_nothing
 - **Each line in color was "NOT AS WANTED"** (`dialogs.py`): what was asked for says it in words, what stands in the file in the game's signs. Compare texts with `colortext.same(wanted, there)`. Test:
   test_a_hall_and_its_smith_are_found_by_their_names_without_color
 - **A tag with a color** (`colortext.py`): it is made from the name, and scripts and doors look for it letter by letter. A tag never has any color. Test:
