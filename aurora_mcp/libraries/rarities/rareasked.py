@@ -28,11 +28,12 @@ AHEAD = re.compile(rf"^\s*(?P<n>{_Q}|[A-Z][\w'’-]*(?:\s+(?:(?:of|the|and|in|at
 _OWN = r"(?P<what>before(?: it is| they are)? identified|unidentified|at first(?: sight)?|hint|looks?|story|description|tale|history)\s*:\s*"
 WORDS = re.compile(rf"[,;.]?\s*\b{_OWN}(?:(?P<q>{_Q})|(?P<all>\S.*?)(?=\s*[,;]?\s*\b{_OWN.replace('?P<what>', '?:')}|$))", re.I)  # without quotes all that comes is told, with commas and full stops
 BOX = r"(?:treasure\s+)?(?:chests?|coffers?|containers?|box(?:es)?|barrels?|crates?|sarcophag(?:i|us)|strongbox(?:es)?)"
-IN_PLACE = r"(?:\s+(?:in|of|inside)\s+(?!level\b)(?P<{0}>(?:the\s+)?[\w'’-]+(?:\s+[\w'’-]+){{0,4}}?))?(?:\s+and\s+(?:(?:in|of)\s+)?(?:the\s+)?Area\d+)*"
+IN_PLACE = r"(?:\s+(?:in|of|inside)\s+(?!level\b)(?P<{0}>(?:the\s+)?[\w'’-]+(?:\s+[\w'’-]+){{0,4}}?))?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:(?:in|of)\s+)?(?:the\s+)?Area\d+)*"
 HANDS = r"(?:hands?\s+out|holds?|gives?(?:\s+out)?|contains?|gets?|drops?|hides?|ha(?:s|ve)|shall\s+(?:hold|have|hand\s+out|give|contain)|should\s+(?:hold|have|hand\s+out|give|contain)|can\s+(?:hold|have|contain))"
+OFTEN = r"(?:(?:now\s+and\s+then|now|sometimes|also|always|usually|often)\s+)?"
 EACH = r"(?P<{0}>(?:in(?:to)?\s+)?(?:only\s+)?(?:every|each|all|(?:one|1)\s+(?:in|out\s+of)\s+(?:every\s+)?\w+|one\s+of\s+(?:every\s+)?(?!the\b)\w+|half\s+of|the|some|most|an?|one|two|three|four|five|\d)?(?:\s+of)?(?:\s+(?:the|my|our))?)\s*"
-BOXES = re.compile(rf"\b{EACH.format('each')}\b{BOX}{IN_PLACE.format('place')}\s+(?:now\s+and\s+then\s+|sometimes\s+|also\s+|always\s+)?{HANDS}\s+(?:out\s+)?", re.I)
-INTO = re.compile(rf",?\s*\b(?:put\s+(?:them|it)\s+|(?:and\s+)?(?:it|they)\s+(?:lies?|is|are|goes|go)\s+)?(?:in(?:to)?|from|for)\s+{EACH.format('each')}{BOX}\b(?:\s+(?:in|of|inside)\s+(?P<place>(?:the\s+)?[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]*)*))?(?:\s+and\s+(?:in\s+)?(?:the\s+)?Area\d+)*", re.I)
+BOXES = re.compile(rf"\b{EACH.format('each')}\b{BOX}{IN_PLACE.format('place')}\s+{OFTEN}{HANDS}\s+(?:out\s+)?", re.I)
+INTO = re.compile(rf",?\s*\b(?:put\s+(?:them|it)\s+|(?:and\s+)?(?:it|they)\s+(?:lies?|is|are|goes|go)\s+)?(?:in(?:to)?|from|for)\s+{EACH.format('each')}{BOX}\b(?:\s+(?:in|of|inside)\s+(?P<place>(?:the\s+)?[\w'’-]+(?:\s+(?-i:[A-Z])[\w'’-]*)*))?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:(?:in|of)\s+)?(?:the\s+)?Area\d+)*", re.I)
 NONE = re.compile(rf"\b(?:no|no more|without|remove(?: the)?|take(?: the)?|stop(?: the)?)\s+(?:more\s+)?(?:{SPECIAL}\s+)?{FINDS}\b.*\b{BOX}|\b{BOX}\b.*\b(?:no|not any)\b(?:\s+more)?(?:\s+{SPECIAL})?\s+{FINDS}\b"
                   rf"|^\W*no\s+more\s+(?:{SPECIAL}\s+)?{FINDS}\W*$|^\W*no\s+(?:more\s+)?(?:{SPECIAL}\s+)?{FINDS}\s+(?:in|of)\s+(?:the\s+)?Area\d+|\bstop\s+(?:the\s+|all\s+)?{BOX}\b|\b{BOX}\b.*\b(?:nothing\b.*\b(?:any\s*more|any\s+longer)|no\s+longer|(?:don't|do\s+not|doesn't|does\s+not|shall\s+not|stop)\s+(?:hand|hold|give|contain|have|drop|hid)\w*)\b", re.I)
 SHOP = re.compile(r"\b(?P<who>(?:the\s+)?(?:[a-z]+\s+)?(?:shop(?:keeper)?|store|merchant|trader|smith|blacksmith|jeweler|jeweller|vendor|wizard)(?:\s+(?:of|in)\s+(?:the\s+)?[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)*)?|(?-i:[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?)(?:'s\s+shop)?)\s+(?:also\s+)?(?:sells?|offers?)\s+", re.I)
@@ -169,6 +170,8 @@ def read(what, there, wares=(), own=(), titles=()):
         return f"Area{len(places) - 1}"
     if some := "|".join(re.escape(title.removeprefix("The ").removeprefix("the ")) for title in sorted(titles, key=len, reverse=True) if title):
         text = re.sub(rf"\b(?P<title>(?:the\s+)?(?:{some}))\b", placed, text, flags=re.I)
+    text = every_place(text, places, {ware.name.lower() for ware in own})
+    text = re.sub(rf"\b(?:the\s+)?({BOX}(?:\s+(?:in|of|inside)\s+[^,]+)?)\s*,\s*((?:one|1)\s+(?:in|out\s+of)\s+\w+)\s*,\s*{OFTEN}(?={HANDS}\b)", r"\2 \1 ", text, flags=re.I)  # "the chests in the crypt, one in ten, hold a ring"
     text = in_digits(re.sub(r"[()]", " , ", text))
     text = re.sub(rf"\bnot\s+(?:an?\s+)?(?:{'|'.join(re.escape(tier.name) for tier in there)}|{SPECIAL})\b\s*,?\s*(?:but\b)?", " ", text, flags=re.I)  # "not legendary, but rare"
     text = re.sub(r"\btwo[- ]hand(?:ed|er)\s+((?:\w+\s+){0,2}?)(sword|axe)(s?)\b", r"\1great\2\3", text, flags=re.I)
@@ -181,6 +184,29 @@ def read(what, there, wares=(), own=(), titles=()):
         boxes = next((one.boxes for one in orders if one.boxes), "") if order.place and not order.boxes and not order.shop else order.boxes  # "... in the chests of the crypt and one sword in the mine"
         orders[n] = order._replace(boxes=boxes, level=order.level or next((one.level for one in (*reversed(orders[:n]), *orders[n + 1:]) if one.level), 0))
     return orders
+
+
+_NAME = r"(?:the\s+)?(?!(?:\d|one|two|three|four|five|each|all|every|both|now|then)\b)[\w'-]+(?:\s+(?!(?:and|now|then)\b)[\w'-]+){0,3}?"
+_TITLE = r"(?:the\s+)?(?-i:Area\d+|[A-Z][\w'-]*(?:\s+(?:(?:of|the)\s+)*[A-Z][\w'-]*)*)|the\s+\w+"
+_NEXT = r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:(?:in|of)\s+)?"
+SEVERAL = re.compile(rf"(?P<into>\b(?:in(?:to)?|from|for)\s+(?:\w+\s+){{0,4}}?)?\b{BOX}\s+(?:in|of|inside)\s+(?:(?P<all>{_NAME}(?:{_NEXT}{_NAME})+)(?=\s+{OFTEN}{HANDS}\b)|(?P<end>(?:{_TITLE})(?:{_NEXT}(?:{_TITLE}))+)(?=\s*(?:$|[,.;]|for\s+level|again\b|with\b)))", re.I)
+
+
+def every_place(text, places, own):
+    """"The chests in the crypt and the Deep Mine hand out two rings": each of them becomes a place, also one that no area is called, so that the answer can say so. Else a find lies in fewer of them than somebody wanted"""
+    def place(said):
+        if re.fullmatch(r"(?:the\s+)?Area\d+", said):
+            return said
+        places.append(said)
+        return f"Area{len(places) - 1}"
+
+    def those(hit):
+        which = "all" if hit["all"] else "end"
+        parts = re.split(rf"({_NEXT})", hit[which], flags=re.I)
+        if hit["into"] and which == "all" or any(part.lower().removeprefix("the ") in own for part in parts[::2]):
+            return hit[0]  # "a ring in the chests of the crypt and Hilda has a sword"
+        return hit[0][:hit.start(which) - hit.start()] + "".join(part if n % 2 else place(part) for n, part in enumerate(parts))
+    return SEVERAL.sub(those, text)
 
 
 SOME_AREA = re.compile(r"\s*\b(?:in|of|at)\s+(?:the\s+)?Area\d+\b", re.I)

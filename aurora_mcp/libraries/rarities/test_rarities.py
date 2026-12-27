@@ -210,9 +210,10 @@ class Words(unittest.TestCase):
         self.assertEqual(want.exact, ((0, 0, 2), (52, 5, 5)))
 
     def test_where_finds_shall_lie(self):
-        for words, more in (("the chests hand out a rare ring, 10%", {"chance": 10}), ("the chests hand out a rare ring with a chance of 10 %", {"chance": 10}), ("the chests hand out a rare ring, chance 1 in 20", {"chance": 5}), ("the chests always hold a rare ring", {"chance": 100}),
+        for words, more in (("the chests hand out a rare ring, 10%", {"chance": 10}), ("the chests hand out a rare ring with a chance of 10 %", {"chance": 10}), ("the chests hand out a rare ring, chance 1 in 20", {"chance": 5}), ("the chests always hold a rare ring", {"chance": 100}), ("the chests in the Old Crypt, one in ten, now hold a rare ring", {"place": "Old Crypt", "chance": 10}),
                             ("the chests hold a rare ring and refill every hour", {"again": 3600}), ("the chests hold a rare ring, never again", {"again": 0}), ("put a rare ring in a chest", {"boxes": "chest", "chance": 100, "single": 1}), ("put a rare ring into one of the chests", {"chance": 100, "single": 1}),
-                            ("the chests in the Old Crypt and the Deep Mine hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine")}), ("all chests everywhere hold a rare ring", {"chance": 100, "places": (rareasked.EVERY_AREA,)})):
+                            ("the chests in the Old Crypt and the Deep Mine hand out a rare ring", {"place": "Old Crypt", "places": ("Old Crypt", "Deep Mine")}), ("the chests in the crypt, the Deep Mine and the Lost Hall hand out a rare ring", {"place": "the crypt", "places": ("the crypt", "Deep Mine", "the Lost Hall")}), ("a rare ring in the chests of the Lost Hall and the Old Crypt", {"place": "the Lost Hall", "places": ("the Lost Hall", "Old Crypt")}),
+                            ("all chests everywhere hold a rare ring", {"chance": 100, "places": (rareasked.EVERY_AREA,)})):
             self.assertEqual(said(words), (["1 Rare ring"], {"boxes": "chests", **more}), words)
         for words in ("no more rare finds in the chests", "no more finds", "the chests hold nothing special any more", "stop the chests", "the chests no longer hand out finds", "remove the finds from the chests"):
             self.assertEqual(said(words), ([], {"boxes": "chests", "ends": True}), words)
@@ -444,6 +445,9 @@ class Made(unittest.TestCase):
         self.make("the chests in the Old Crypt and the Deep Mine hand out two rare daggers for level 8")
         self.assertEqual((len(waits(areas[0]) & waits(areas[1])), len(self.finds())), (2, 3))
         self.assertIn("Say in which area", str(self.raised("the chests hand out a rare ring")))
+        self.assertIn("No area is called 'the Lost Hall'", str(self.raised("the chests in the Old Crypt and the Lost Hall hand out two rare daggers")))
+        self.make("a common ring called Pin for level 8 in the chests of the mine and the crypt")
+        self.assertTrue(all("pin" in waits(area) for area in areas))
         self.make("a rare ring called Hat for level 8 in the chests of the Deep Mine and a rare ring called Cap for level 8 in the old crypt")
         self.assertEqual([[code for code in ("hat", "cap") if code in waits(area)] for area in sorted(areas, key=lambda area: area != self.area)], [["cap"], ["hat"]])
 

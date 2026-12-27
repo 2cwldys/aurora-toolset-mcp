@@ -742,6 +742,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Of two areas in a sentence one was unknown, and one ring was made instead of two** (`libraries/rarities/rareasked.py`): "the chests in the Old Crypt and the Deep Mine hand out two rings" lost its
+  first half where the module has no such mine, and with it the number. A list is read as a list first, whether its names are known or not, and then each unknown one is refused by its name. Tests:
+  `test_where_finds_shall_lie`, `test_finds_for_several_areas`.
 - **"An epic ring and a legendary spoon" made the ring legendary** (`libraries/rarities/rareasked.py`): what nobody could read was still searched for a rarity, a number and a theme, and that went to
   the thing before it. A piece that is a thing of its own, known or not, says nothing about another one, and its name doesn't either. In the same way "without fire" burned, "5000 gold" was a number of
   things and "a chance of 10 %" made items of luck: what denies, costs or gives odds is taken out before the rest is read. Tests: `test_a_price_a_number_and_a_name`, `test_what_it_shall_not_be`,
