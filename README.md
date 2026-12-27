@@ -263,7 +263,7 @@ Pictures from the real toolset, one after each step.
 
 ## 🖌️ Get started
 
-**You need:** Windows, the Enhanced Edition with its toolset, and Claude Code or [Claude Desktop](docs/SETUP.md).<br>
+**You need:** Windows, the Enhanced Edition, and Claude Code or [Claude Desktop](docs/SETUP.md). The game's toolset is used where it is there, and [without it](docs/SETUP.md#without-the-aurora-toolset) modules are built from their files.<br>
 **On Linux:** there are [experimental scripts](docs/LINUX.md).
 
 1. Download this repository and run **`setup.cmd`**. It needs no internet and no administrator rights.
@@ -826,7 +826,7 @@ Millbrook 1.0
 
 > *Show it in my game.*
 
-- **No closing, no waiting:** a new color or model is there when you enter the area again.
+- **No closing:** as the game's makers describe it, a new color or model is there when you enter the area again. Nobody here has looked at that in a running game yet.
 - **It cleans up:** say *I'm done*, and only what was put there is taken away.
 
 <img src="docs/images/divider.svg" alt="" width="100%">
@@ -936,7 +936,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for three things only,** and after your yes: free sounds, known faults of the toolset, and a question about building that nothing here answers.
+- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).
