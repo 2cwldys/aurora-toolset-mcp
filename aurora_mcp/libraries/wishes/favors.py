@@ -13,7 +13,17 @@ FAVORS = (
     re.compile(rf"\breward\s+for\s+(?P<ing>[a-z]+ing)\s+(?P<it>{TELLS}+?)\s+(?:is|will be|are)\s+(?P<gets>{TELLS}+?){END}", re.I),
     re.compile(rf"\b(?P<gives>(?:gives?|pays?|frees?|lets?|tells?|opens?|shows?)\s+{TELLS}{{3,70}}?)\s+(?:when|if|once|as soon as|after)\s+{PLAYER}\s+(?P<finds>[a-z]+s)\s+(?P<it>{TELLS}+?){END}", re.I),
     re.compile(rf"\b(?:needs|is looking for|looks for|searches for|misses|wants)\s+(?P<thing>(?:an?|the|his|her|some|two|three|four|five|six|seven|eight|ten|\d+)\s+(?!player){TELLS}+?)(?P<and>\s+and\s+(?:gives?|pays?|offers?|promises)\s+(?P<gets>{TELLS}+?)(?:\s+for\s+(?:it|them|that|him|her))?)?{END}", re.I))
+MORE = (  # further ways to say it, each with the words for the task
+    (re.compile(rf"\bwants?\s+(?P<what>(?:the|an?|his|her|their|all|these|those)\s+(?:[\w'’-]+\s+){{1,3}}?)(?:gone|dead|killed|driven (?:out|away)|out of (?:the|his|her)\s+[\w-]+)\b(?:\s+and\s+(?:gives?|pays?|offers?|promises)\s+(?:with\s+)?(?P<gets>{TELLS}+?))?{END}", re.I), "kill {what}"),
+    (re.compile(rf"\b(?:asks?|begs?|sends?)\s+{PLAYER}\s+for\s+(?!help\b|advice\b)(?P<what>(?:an?|the|his|her|their|some|two|three|four|five)\s+{TELLS}+?){END}", re.I), "bring me {what}"),
+    (re.compile(rf"\b(?:pays?|offers?|promises|gives?)\s+(?P<gets>\d+\s+(?:gold|gp|coins?)(?:\s+(?:pieces|coins))?)\s+for\s+(?P<what>(?:an?|the|his|her|their|each|every)\s+{TELLS}+?){END}", re.I), "bring me {what}"),
+    (re.compile(rf"\b(?:pays?|offers?|promises|gives?)\s+(?P<gets>{TELLS}{{3,60}}?)\s+(?:if|when|once|as soon as)\s+(?P<what>(?:the|his|her|their|nobody|everybody|all)\s+{TELLS}+?\s+(?:is|are)\s+{TELLS}+?){END}", re.I), "see to it that {what}"))
+LOST = re.compile(r"\b(?:lost|loses|hidden|hides|hid|stole|stolen|steals|took|taken|dropped|buried|misplaced|missing|miss(?:es)?)\s+(?P<what>(?:the|his|her|their|an?)\s+[\w'’-]+(?:\s+(?!(?:and|but|in|at|on|from|for|to|of|who|that|which|is|are|was)\b)[\w'’-]+)?(?:\s+of\s+(?:the|his|her|their|an?)\s+[\w'’-]+)?)", re.I)
 WHAT = r"(?:an?|the|his|her|their|some|\d+|one|two|three|five|ten|twenty)\s+[^.;,!?\n]+"
+
+
+NO_GOODS = re.compile(r"\b(?:kiss(?:es)?|hand|thanks|blessings?|smile|love|life|heart|friendship|help|advice|word|promise|freedom|song|dance|beer for life)\b", re.I)  # nobody can put these into a pack
+TOLL = re.compile(r"^(?:\d+|an?|some)\s+(?:gold|gp|coins?)\b[^.;]*\bfrom\s+(?:every|any)(?:body|one)\b", re.I)
 
 
 class Favor(NamedTuple):
@@ -36,20 +46,34 @@ def plain(verb):
 def favor(wish, start=0, stop=None):
     """[Favor] of this part of the wish, each once"""
     out = []
-    for n, said in enumerate(FAVORS):
+    for n, said in [*((-1, one) for one in MORE), *enumerate(FAVORS)]:
+        said, words = said if n < 0 else (said, "")
         for hit in said.finditer(wish, start, len(wish) if stop is None else stop):
             has = hit.groupdict()
-            task = has.get("do") or (f"{plain(has['finds'])} {has['it']}" if has.get("finds") else f"{plain(has['ing'])} {has['it']}" if has.get("ing") else f"bring me {has['thing']}")
+            task = words.format(what=has["what"].strip()) if words else has.get("do") or (f"{plain(has['finds'])} {has['it']}" if has.get("finds") else f"{plain(has['ing'])} {has['it']}" if has.get("ing") else f"bring me {has['thing']}")
             if n == 4 and not re.search(r"\s(?:from|out of|back|that|which)\b|\bstolen|lost\b", has["thing"], re.I) and not has.get("gets"):
                 continue  # "he needs a rest" is no errand
+            if n == 4 and TOLL.match(has["thing"]):
+                continue  # "wants 5 gold from everybody who wants to cross" is his toll
             if not has.get("gets"):  # it may stand in one of the next sentences
                 more = re.search(rf"\b(?:reward\s+(?:is|of)|(?:pays?|gives?|give|offers?|promises)(?:\s+(?:him|her|them|the player))?)\s+(?P<gets>\d+\s+gold|{WHAT})", wish[hit.end():hit.end() + 200], re.I)
                 has["gets"] = more["gets"] if more else ""
+            end = hit.end()
+            if not has["gets"]:  # "asks the player to find it before the bells ring, for 200 gold"
+                pays = r",?\s*(?:and\s+)?for\s+(?P<gets>\d{1,6}\s+(?:gold|gp|coins?)\b(?:\s+(?:pieces|coins))?)"
+                if pay := re.search(rf"{pays}$", task, re.I):
+                    task = task[:pay.start()]
+                elif pay := re.compile(rf"\s*{pays}", re.I).match(wish, end):
+                    end = pay.end()
+                has["gets"] = pay["gets"] if pay else ""
             gold = re.search(r"\b(\d{1,6})\s+(?:gold|gp|coins?)\b", has["gets"] or has.get("gives") or "", re.I)
-            gift = re.match(WHAT, (has["gets"] or "").strip(), re.I) if has["gets"] and not gold else None
+            goods = re.sub(r"^(?:and|or)\s+|\s+(?:and|or)$", "", re.sub(r"(?:\band\s+|\bor\s+)?\b\d{1,6}\s+(?:gold|gp|coins?)\b(?:\s+(?:pieces|coins))?", "", has["gets"] or "", flags=re.I).strip(), flags=re.I)  # "a healing potion and 80 gold" are both
+            gift = re.match(WHAT, goods, re.I) if goods and not NO_GOODS.search(goods) else None
             if any(hit.start() < one.end and one.start < hit.end() for one in out):
                 continue
-            out.append(Favor(hit.start(), hit.end(), " ".join(task.split()), int(gold[1]) if gold else 0, re.split(r"\s+(?:that|which|for|when|if)\b", gift[0])[0].strip() if gift else ""))
+            if (it := re.match(r"([a-z]+(?:\s+(?:back|up|out))?)\s+(?:it|them)\b", task, re.I)) and (lost := [*LOST.finditer(wish, 0, hit.start())]):  # "Osgar lost the lens of his lamp and begs the player to fetch it"
+                task = f"{it[1]} {re.sub(r'^an?[ ]', 'the ', lost[-1]['what'], flags=re.I)}{task[it.end():]}"
+            out.append(Favor(hit.start(), end, " ".join(task.split()), int(gold[1]) if gold else 0, re.split(r"\s+(?:that|which|for|when|if)\b", gift[0])[0].strip() if gift else ""))
     return sorted(out)
 
 

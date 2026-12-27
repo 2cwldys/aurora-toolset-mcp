@@ -251,9 +251,13 @@ class Settled(unittest.TestCase):
     # ---- favors.py: a quest without the word
     def test_a_favor_is_a_quest(self):
         for wish, task, gold, gift in (("A miller begs the player to drive the rats out of his mill. He pays 80 gold.", "drive the rats out of his mill", 80, ""), ("A nun needs five candles from the harbor and gives a silver ring for them.", "bring me five candles from the harbor", 0, "a silver ring"),
-                                       ("A baron pays 300 gold to whoever finds his horse.", "find his horse", 300, "")):
+                                       ("A baron pays 300 gold to whoever finds his horse.", "find his horse", 300, ""), ("A bride asks the player to find her ring before noon, for 200 gold.", "find her ring before noon", 200, ""),
+                                       ("A man asks the player to find his dog for 40 gold.", "find his dog", 40, ""), ("Hilda wants the spider gone and pays with free beer for life and 120 gold", "kill the spider", 120, ""),
+                                       ("Aldo gives a healing potion and 80 gold if the way is free", "see to it that the way is free", 80, "a healing potion"), ("Osgar lost the lens of his lamp and begs the player to fetch it from the wreck.", "fetch the lens of his lamp from the wreck", 0, ""),
+                                       ("A queen asks the player for the last page of the play.", "bring me the last page of the play", 0, "")):
             self.assertEqual([one[2:] for one in favors.favor(wish)], [(task, gold, gift)], wish)
         self.assertEqual(favors.favor("A sailor needs a rest. He asks for beer."), [])
+        self.assertEqual(favors.favor("A troll wants 5 gold from everybody who wants to cross."), [])  # his toll
 
     def test_who_asks_a_favor_gives_the_quest_and_the_reward(self):
         with mock.patch.object(telling.palette, "rows", lambda *_: [{"path": ["Jewelry", "Ring"], "resref": "nw_it_mring021", "tab": "Standard"}]):
@@ -288,8 +292,26 @@ class Settled(unittest.TestCase):
         self.assertIn("a wife in a gray dress dances", self.lines("An innkeeper stands behind the bar. His wife in a gray dress dances"))
 
     def test_what_somebody_knows_confesses_or_wants_for_it_is_said(self):
-        for wish, said in (("A page confesses that he stole the seal", "I stole the seal"), ("A monk knows of a hidden door", "a hidden door"), ("A trader wants ninety gold for his furs", "Ninety gold for my furs")):
+        for wish, said in (("A page confesses that he stole the seal", "I stole the seal"), ("A monk knows of a hidden door", "a hidden door"), ("A trader wants ninety gold for his furs", "Ninety gold for my furs"),
+                           ("A maid knows who stole the ring", "I know who stole the ring"), ("A maid knows who the murderer was", "I know who the murderer was"), ("A hermit knows what bears fear", "I know what bears fear"), ("A troll demands 50 gold from everybody who wants to cross", "50 gold from everybody who wants to cross! Pay, or turn back")):
             self.assertTrue([one for one in self.of(wish, "talk") if said in one.how], wish)
+        self.assertEqual(self.lines("A maid knows who the troll was"), ["A maid"])  # who is only spoken of
+
+    def test_what_is_told_sentences_later_is_still_theirs(self):
+        """What "the smith" or "Borin" tells in the third sentence was in no talk, since only the words "the old smith Borin" were looked for"""
+        for words in ("The smith", "Borin"):
+            wish = f"The old smith Borin, a dwarf, works at the anvil. A priest prays. {words} tells of a lost hammer."
+            self.assertEqual([one.about for one in self.of(wish, "talk")], ["The old smith Borin"], words)
+
+    # ---- props.py: what one stands at, though nobody listed it
+    def test_what_somebody_stands_at_is_there(self):
+        """"Under an arch of roses", "around the fountain" and "in the hall a big fire burns" were no things of a list, so nobody missed them"""
+        things = lambda wish: [(one.words, one.many) for one in self.of(wish, "thing")]
+        self.assertEqual(things("Two priests stand under an arch of roses"), [("an arch of roses", 1)])
+        self.assertEqual(things("Two priests dance around the fountain"), [("the fountain", 1)])
+        self.assertEqual(things("A priest digs next to seven fresh graves"), [("seven fresh graves", 7)])
+        self.assertEqual([one.how for one in self.of("In the hall a big fire burns", "thing")], ['furnish(area="AREA", what="a fireplace")'])
+        self.assertIn("make_thing(", next(one.how for one in self.of("On the beach a big fire burns", "thing")))
 
 
 if __name__ == "__main__":

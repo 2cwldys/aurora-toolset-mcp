@@ -114,6 +114,12 @@ def answer(topic, wish, some, who):
     if hit := re.match(r"(?:the way|how)\s+(?:he|she|they|it)\s+(?:was|were|got)?\s*(?P<what>\w+)?", words, re.I):
         done = (hit["what"] or "attacked").lower()
         return f"I was {done} on the road. {capital(enemies or 'they')} came at me out of nowhere, and I could not get away.", f"How were you {done}?"
+    if hit := re.match(r"who\s+(?P<who>.+?)\s+(?:was|were)$", words, re.I):
+        return f"I know who {hit['who']} was. I saw it with my own eyes, and in all this time nobody has asked me.", f"Who was {hit['who']}?"
+    if hit := re.match(r"what\s+(?P<who>[\w' -]+?)\s+(?P<does>fears?|hates?|loves?|wants?|needs?|hides?)$", words, re.I):
+        return f"I know {words}. Come closer, such things are not said aloud.", f"Do you know {words}?"
+    if hit := re.match(r"(?P<gold>\d+\s+(?:gold|coins))\s+from\s+(?:every|any)(?:body|one)\s+who\s+wants?\s+to\s+(?P<do>.+)$", words, re.I):
+        return f"{hit['gold']} from everybody who wants to {hit['do']}! Pay, or turn back.", f"What if I want to {hit['do']}?"
     if hit := re.match(r"who\s+(?P<who>.+?)\s+(?:is|are)$", words, re.I):
         place = next((one.words for one in some if one.kind == "area"), "")
         behind = re.search(r"castle|gate|fort\w*|city|town|keep|wall", place, re.I)
@@ -121,7 +127,9 @@ def answer(topic, wish, some, who):
     if hit := re.match(r"where\s+(?P<what>.+?)\s+(?:is|are|lies?)$", words, re.I):
         leader = next((called(one) for one in some if one.kind == "person" and re.search(r"leader|chief|boss|captain", called(one), re.I) and one is not who), "")
         return f"{capital(hit['what'])}? " + (f"The {leader.lower()} carries it. Take it, and get me out of here." if leader else "Look where nobody looks: it isn't far from here."), f"Where is {hit['what']}?"
-    if re.match(r"(?:that|how|what|why|when|where|who|which)\b", words, re.I):
+    if hit := re.match(r"(?P<how>how|what|why|when|where|who|which)\s+(?P<rest>.+)$", words, re.I):  # what it was, the wish doesn't say
+        return f"Yes, I know {hit['how'].lower()} {hit['rest']}. But not here, where everybody hears us.", f"Do you know {hit['how'].lower()} {hit['rest']}?"
+    if re.match(r"that\b", words, re.I):
         return f"Listen: {re.sub(r'^that ', '', words, flags=re.I)}.", "What do you know?"
     if demand_warns(some, words):
         return f"Beware of {with_the(words)}! I have seen what comes of it, and I would not wish it on anybody.", "What do you warn me of?"
@@ -227,7 +235,7 @@ def who_asks(wish, start, folk):
     begin = max((hit.end() for hit in re.finditer(r"[.;!?\n]", wish[:start])), default=0)
     before = wish[begin:start]
     those = [one for one in folk if one.start < start and not BEAST.search(one.words) and not FOES.search(one.words)]
-    noun = lambda one: rf"\b{re.escape(furniture.one_of(one.words.lower().split()[-1]))}"
+    noun = lambda one: rf"\b(?:{'|'.join(re.escape(furniture.one_of(word.lower())) for word in demands.known_by(one.words))})"  # "Osgar begs", "the bride asks"
     named = [(max(hit.start() for hit in hits), one) for one in those if (hits := [*re.finditer(noun(one), before, re.I)]) and not CHILD.search(one.words)] or [(hits[-1].start(), one) for one in those if (hits := [*re.finditer(noun(one), before, re.I)])]
     if named:
         return min(named, key=lambda one: one[0])[1] if len(re.findall(r",|\band\b", before)) == 0 else max(named, key=lambda one: one[0])[1]
@@ -322,6 +330,8 @@ def settles(wish, some):
     for n, one in enumerate(some):
         if one.kind == "doing" and one.about in lines and not ((new := re.search(r'who="the ([^"]+)"', one.how)) and not any(" ".join(said.lower().split()[-3:]) in lines[one.about].lower() for said in (new[1], cast.plainer(new[1])))):  # "the baker runs away when ..." is said of who is there. the whole sentence about them again: a part of it, such as "the old woman sits near the inn", would be somebody new
             some[n] = one._replace(how=lines[one.about] + ("\n" + demands.way(one, 1) if demands.way(one, 1).startswith("furnish(") else ""))
+        elif one.kind == "doing" and "\\n" in lines.get(one.about, "") and not re.search(r"\b(?:when|if|while|until|night|day)\b", one.words, re.I):  # "four carry gold, four guard the entrance": said of all of them it would take the others from their places
+            some[n] = one._replace(how=lines[one.about])
         elif one.kind == "looks" and one.about in lines and "the name of" in one.how:
             some[n] = one._replace(how=one.how.replace(f"the name of {one.about} who is there", called(who(one.about))))
         if n in mine_:
@@ -334,6 +344,6 @@ def settles(wish, some):
     some = [one._replace(how=whole) if n in mine_ and "quest_at" in talks[mine_[n].start].scripts else one for n, one in enumerate(some)]  # whoever is looked for has to know of it as well
     done = {speaker.start for speaker in mine_.values()}
     for start, talk in talks.items():  # what no library heard as a talk, such as "greets the player" and "begs for water"
-        if start not in done and (hit := GREETS.search(wish, talk.who.end) if talk.greets else BEGS.search(wish, talk.who.end)):
+        if start not in done and (hit := GREETS.search(wish, talk.who.end) if talk.greets else BEGS.search(wish, talk.who.end, cast.sentence(wish, talk.who.end)[1])):
             some.append(Demand(hit[0], "talk", about=talk.who.words, start=hit.start(), place=talk.who.place, how=talk.call()))
     return some

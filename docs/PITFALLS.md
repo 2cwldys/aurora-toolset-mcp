@@ -732,6 +732,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What some of them do was said of all of them** (`deeds.PART`): of twelve kobolds "four guard the entrance", and the call sent all twelve there; the next one, "the others serve the dragon", took
+  them away again. The number before the verb belongs to the deed, for the call and for the check. Test: `test_a_deed_of_some_of_them_is_not_everybodys`,
+  `test_somebody_beside_somebody_is_said_with_him`.
+- **What somebody knows or pays was in no talk and no quest** (`deeds.TELLS`, `favors.py`, `telling.py`): "knows what trolls fear", "wants the spider gone and pays with ..", "gives 80 gold if the way
+  is free" and "asks the player to find it before noon, for 200 gold" were no words for a quest, and of a potion and gold only one was given. "It" is what was said to be lost. 5 gold "from everybody
+  who wants to cross" is a toll. Test: `test_a_favor_is_a_quest`, `test_what_somebody_knows_confesses_or_wants_for_it_is_said`.
 - **What stands before the name was done by nobody** (`cast.TURNED`, `cast.BOTH_DO`): "in the corner sits an old man", "at the gate stand two guards" and "there sits Vivienne" made people who did
   nothing, for a deed was only looked for behind the name. And of "the bride Elena, .., and the groom Tomas, .., stand in front of a priest" only he stood there. Test:
   `test_what_stands_before_the_name_is_done_too`, `test_one_verb_for_two`.
