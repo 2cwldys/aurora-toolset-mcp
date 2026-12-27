@@ -137,7 +137,7 @@ drive(async ({ call, run, shot }) => {
   for (const closed = '#tree [data-key^="prints"][aria-expanded=false]'; await run(`return Boolean(document.querySelector('${closed}'))`);) await tap(closed);
   const prints = await run("return [...document.querySelectorAll('#tree [data-key^=\"blueprint:\"]')].map((one) => one.dataset.key)");
   for (const key of prints.slice(0, 2)) { await tap(`#tree [data-key="${key}"]`); await calm(); }
-  out.prints = { part: await part(), head: await run("return document.querySelector('#right h2').innerText"), how: await run("return document.querySelector('#right p.word').innerText") };
+  out.prints = { part: await part(), head: await run("return document.querySelector('#right h2').textContent"), how: await run("return document.querySelector('#right p.word').textContent") };
   await to('right');
   await measured('bunch');
   await to('left');
