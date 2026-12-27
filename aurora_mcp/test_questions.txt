@@ -427,7 +427,7 @@ which level are the players when they reach the last area | guide scaling
 is there enough to do in my town | guide scaling
 open a shop for weapons | about make_shop | guide shops | guide items ~ make_shop
 the blacksmith sells swords up to level 6 | about make_shop | guide shops | guide items ~ make_shop
-the innkeeper buys nothing | about make_shop | guide shops ~ What it buys | lesson shops
+the innkeeper buys nothing | about make_shop | guide shops ~ One call | guide shops ~ What it buys | lesson shops
 wares in the shop are too expensive | guide shops ~ Prices | guide shops ~ too dear | guide items ~ Mark Up
 can i build a module without the aurora toolset | guide module ~ the editor for files | lesson without_the_toolset
 i don't have the toolset installed | guide module ~ the editor for files | lesson without_the_toolset
