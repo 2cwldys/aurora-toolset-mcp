@@ -4,6 +4,7 @@ import math
 from collections import Counter
 from typing import NamedTuple
 
+import outlines
 from module_check import LISTS, load_gff, plain
 from scenes import adjusted, palette_name
 
@@ -26,6 +27,7 @@ class Thing(NamedTuple):
     at: tuple  # x, y, z in meters
     turn: float
     look: str
+    outline: tuple = ()  # the corners of what is ground and no thing, each x, y, z in meters
 
 
 class News(NamedTuple):
@@ -53,14 +55,15 @@ class News(NamedTuple):
         return ". ".join(parts)
 
     def for_page(self, things, step):
-        """What the page marks: {"words", "marks": [[the number of the thing in the picture or -1, x, y, z]], "tiles": [[x, y, meters up]]}. step: meters of one step up"""
+        """What the page marks: {"words", "marks": [[the number of the thing in the picture or -1, x, y, z, and the corners of what is only an outline on the ground]], "tiles": [[x, y, meters up]]}.
+        step: meters of one step up"""
         numbers, marks = {}, []
         for n, thing in enumerate(things):
             if thing.get("is"):
                 numbers.setdefault(tuple(thing["is"]), []).append((n, thing["at"]))
         for one in () if self.fresh else (*self.new, *self.moved, *self.changed):
             far, n = min(((math.dist(at, one.at), n) for n, at in numbers.get((one.kind, one.code, one.tag), ())), default=(SITS, -1))
-            marks.append([n if far < (SITS if one.kind == "creature" else SAME) else -1, *one.at])
+            marks.append([n if far < (SITS if one.kind == "creature" else SAME) else -1, *one.at, *([one.outline] if one.outline else [])])
         return {"words": self.words, "marks": marks, "tiles": [[x, y, round(up * step, 2)] for x, y, up in self.tiles]}
 
 
@@ -89,7 +92,7 @@ def things_in(git):
         for entry in git.get(field, ()):
             at = tuple(round(float(entry.get(f"{axis}Position", entry.get(axis, 0)) or 0), 2) for axis in "XYZ")
             turn = math.degrees(math.atan2(float(entry.get("YOrientation", 1)), float(entry.get("XOrientation", 0)))) if kind == "creature" else math.degrees(float(entry.get("Bearing", 0) or 0))
-            out.append(Thing(kind, str(entry.get("TemplateResRef", entry.get("ResRef")) or "").lower(), str(entry.get("Tag") or ""), palette_name(entry), at, round(turn) % 360, look_of(entry)))
+            out.append(Thing(kind, str(entry.get("TemplateResRef", entry.get("ResRef")) or "").lower(), str(entry.get("Tag") or ""), palette_name(entry), at, round(turn) % 360, look_of(entry), tuple(outlines.of(entry, "XYZ"))))
     return out
 
 

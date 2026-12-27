@@ -4,6 +4,8 @@ An MCP server in Python. It starts `nwtoolset.exe`, operates it by sending messa
 to prove what changed. The toolset saves the module. Only while no program has it open does the server write into the file itself, such as the
 first area of a new one, and it reads the new file back before that takes the old one's place.
 
+Without the toolset, the server holds the module's files itself (`byfiles.py`), and saving writes them: [Without a toolset](WITHOUT_TOOLSET.md). Most of this page tells of the way with the toolset.
+
 <picture>
   <source media="(max-width: 600px)" srcset="images/flow_work_tall.svg">
   <img src="images/flow_work.svg" alt="You tell Claude or the local agent in plain words what you want. The agent uses the tools of this MCP. The MCP draws a preview first, and you look and say yes. Then it works in the real Aurora toolset with its own clicks and keys, and reads the toolset's text and pictures. The toolset saves NAME_agent.mod, a copy of your module, which the MCP reads to check the result" width="100%">
@@ -30,6 +32,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `reckoning.py` | What the toolset works out while a window is open: what each level brings, from abilities and skills to spells, and what an item costs |
 | `itemeffects.py`, `templates.py` | What an item can do, by the names that the toolset shows, and which of it its kind can have. How somebody becomes a vampire, by the game's own table |
 | `books.py` | The journal and the factions of a module, made in one call |
+| `journal.py` | What a conversation says shall stand in the journal gets its quest and its number there |
+| `hanging.py` | What hangs on something in an area: the scripts at its events, its variables, and whether it can be used |
+| `outlines.py` | Triggers: an outline on the ground, written into the file of its area |
 | `driver.py` | The session: numbered actions, saving, and what happens after a fault |
 | `pitfalls.py` | Faults of the toolset: their types, known causes, the logbook of this computer, and the search in what others wrote about them |
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
@@ -54,6 +59,9 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `worlds.py` | The palette of the user's world: what they said about all of it, sorted, kept as a text file, and asked by the libraries for what a wish leaves open |
 | `meant.py` | What a call most likely means, when things, people and places are mixed up in it |
 | `demands.py` | What a wish asks for, one demand after another in the user's own words: libraries say what they hear in it, and what none hears is kept as well |
+| `ready.py` | The calls that are written out in those demands, done by a program one after another, without a model in between |
+| `oldnames.py` | What tools were called before: an old name still gets the answer of the new one |
+| `study.py` | The study pages in `study\`: longer pages with pictures, for people and agents alike, given to agents in pieces |
 | `dialogs.py` | Conversations written as a file in one go, compared with what was asked for, and the sound of each line |
 | `wardrobe.py` | Clothes in words: which item is meant, where it goes, and its dyes |
 | `levels.py` | Classes in words: what a class asks for, and the levels before it |
@@ -68,6 +76,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
+| `viewpoint.py` | From where a finished area is best looked at: what a player sees who comes in, and the heart of the scene |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
 | `arrange.py` | Puts each piece where there is room for it: at walls, in rows, at tables, away from doorways |
 | `scripts/` | The scripts for it, as source and compiled |
@@ -77,6 +86,10 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
+| `hakfile.py` | A large hak looked into: its list of files is read once, and it is open only while something is taken out |
+| `store.py` | An index of what other modules, haks, .erf, .2da and .tlk hold, by words, and followed from a door to its script and its variable. It only reads them |
+| `gfftree.py` | What the files of a module say, read once and kept by their contents |
+| `filenames.py` | The names that files of a module speak of, and other names where one is taken |
 | `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them. A second module with that hak is told what lives in the first, and gets it with one call |
 | `release.py` | A module made ready for others: what it points to, what is missing, folder, text and .zip |
 | `ingame.py` | Haks for the user's own game: the folder `development` and `userpatch.ini`, with a list of what was put there |
@@ -218,6 +231,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_progress.py`, `test_drafts.py` | Tests of how far a long step is, and of helpers: they only draft, and reach neither the module nor a window |
 | `test_fetching.py` | Tests of what is fetched beside the talk, with a pretend lamp |
 | `test_whole.py` | Tests of finished areas: what people wear, chests hold and shops sell arrives whole, from the wish to the module |
+| every other `test_NAME.py` | Tests of `NAME.py`. `test_smallgame.py` makes up the small game that many tests play their wishes in, `test_bending.py` tries meshes that bend with bones |
 | `test_harness.py`, `test_preview.py`, `test_switcher.py`, `test_phone.py`, `test_phonetags.py`, `test_release.py` | Tests with a pretend toolset, of the preview and its list of all there is, of mobile mode with a pretend browser, of the page for the phone in a real one without a window (`phone_taps.mjs`, `phone_list.mjs`, both by `phone_browser.mjs`), and of releases with a pretend game folder |
 | `test_page.py` | The page of the previews in a real browser without a window: it draws a room of a made-up game, the question after a stop can be made small, moved out of the way and answered (`page_card.mjs`), and what a library offers besides lies over nothing, has its switch, and lets the user take one of several pictures (`page_offers.mjs`), and a click on a place of a plan shows what lies there alone (`page_plan.mjs`) |
 

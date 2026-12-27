@@ -423,11 +423,11 @@ class Staged(Jobs):
     def put_down(self, *given):
         return self.by_plan("put_down", *given)
 
+    def outlined(self, *given):
+        return self.by_plan("outlined", *given)
+
     def link(self, area, tag, to_area, to_tag, door=None):
-        area, to_area = self.area(area), self.area(to_area)
-        if {self.passage(area, tag), self.passage(to_area, to_tag)} != {"door"}:
-            raise Later("a trigger")
-        self.its.link(area, tag, to_area, to_tag)
+        self.by_plan("link", area, tag, to_area, to_tag)
 
     def start_at(self, area, x, y, facing=0.0):
         raise Later("where players begin")  # which stands in the file of the module, and is painted in the toolset

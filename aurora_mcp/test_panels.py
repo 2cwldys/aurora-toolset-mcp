@@ -362,7 +362,8 @@ class Checked(Window):
         self.assertIn(doubt, self.finds())
         self.change("thing:hall/placeable/0", {"Has Inventory": False})
         self.assertNotIn(doubt, self.finds())
-        self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})  # into the wall
+        with mock.patch.object(byfiles.Open, "freed", lambda self: []):  # who is put into a wall is moved out of it when it is saved, so here it is as another program would leave them
+            self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
         self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
 
     def test_a_sentence_leads_to_what_it_names(self):
@@ -380,6 +381,9 @@ class Checked(Window):
         there = SimpleNamespace(installed=lambda: True, verify=lambda module: said if module == self.file else None)
         with mock.patch.object(whatswrong.second, "extra", there):
             self.assertEqual(self.finds("moonglow"), {("It has no tag", "thing:hall/placeable/1", True), ("Other.2da: row 12 has no model", "", False), ("Nw_c2_default9.ncs is missing", "blueprint:ada.utc", False)})
+        there.verify = mock.Mock(side_effect=type("Problem", (Exception,), {})("its answer has no end"))
+        with mock.patch.object(whatswrong.second, "extra", there):
+            self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"trouble": "Moonglow couldn't look at it: its answer has no end"})
         gone = SimpleNamespace(installed=lambda: False, unfit=lambda: "", costs=lambda: "63 MB from github.com")
         with mock.patch.object(whatswrong.second, "extra", gone):
             self.assertEqual(reads(aurora_mcp.its_faults, "moonglow"), {"who": "moonglow", "title": "Moonglow", "there": False, "costs": "63 MB from github.com", "many": 0, "found": []})

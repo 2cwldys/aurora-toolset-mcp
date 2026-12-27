@@ -632,7 +632,7 @@ and puts them into a hak of your own. Colors, seams and dyes stay. Run `upscaler
 ## See changes in the running game
 You have the game open, and the agent works on your hak. Normally you would close the game, or at least the module, to see a change. Instead say:
 
-- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs.
+- `Show it in my game.` The files of your haks also go into the folder `development` of your Neverwinter Nights folder. The game looks there by itself while it runs. That is how its makers describe it: nobody here has looked at it in a running game yet.
 - An area shows them when you enter it again. Tables (.2da) count when you load the module again. Areas, blueprints and scripts are in the module itself, so save it and load it again.
 - `I'm done.` or `Take it away again.` Do say it: what lies there counts in every module, on every server, and in the toolset. Only what the agent put there goes away.
 - `Always show changes in my game.` Then every change goes there at once. It is the line `development: on` in `settings.txt`.

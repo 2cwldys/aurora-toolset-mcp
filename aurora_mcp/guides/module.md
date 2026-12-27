@@ -13,7 +13,7 @@ toolset is there ("without the toolset", "don't open Aurora"): `prefer("editor",
 - All that works in one call works there, too: areas, terrain, things, people, conversations, scripts, haks, tilesets. Each step is saved at once, with a new file beside the old one.
 - All settings have the names that they have in its windows: `set_properties`, `edit_blueprint`. What takes the mouse there is one more setting here: `{"Inventory": "Torch x2, Tide Blade"}` for a chest, a
   person or a shop (`Torch (infinite)` never runs out in a shop, `Dagger (drops)` is left behind by who dies), `"Add Items"`, `"Remove Items"`, and `{"Variables": "nDoor = 1, sName = 'Bob'"}`.
-- Not there yet: a trigger of your own, such as a way to another area without a door. Ambushes, nests and waves are there (`make_encounter`), and so are traps (`grade`).
+- What lies on the ground is made there, too: triggers (`place`, kind "trigger"), ways to another area without a door (`link_areas`), ambushes, nests and waves (`make_encounter`), traps (`grade`).
 - Tools for its windows (`click`, `read_form`, `choose_menu`, `set_field` ...) are refused there, and the answer names the call that does the same. So don't read guide windows.
 - The user has the copy open in the toolset by themselves: only one of the two may write into it. Ask them to close it there.
 
@@ -85,7 +85,8 @@ In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for te
 - `show_in_game()` tells what is there now. The user always wants it: `prefer("development", "on")`.
 
 ## Ready for others
-1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing.
+1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing. `triage()` looks
+   for all else that is wrong, and asks the Moonglow toolset as well if the user has it.
 2. `save_module`, then `make_release(about="...")`: a folder and a .zip in `{workspace}/releases`, with everything in the folders where players put it, and a text for them: how to install it, what is
    in it, who made the free sounds. Files that lie only in this user's folders (music, movies, portraits) go along. What the game has anyway doesn't.
 3. Read the answer to the end:

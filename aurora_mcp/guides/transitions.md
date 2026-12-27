@@ -5,9 +5,10 @@ A transition is a door or a trigger that names the TAG of a door or waypoint som
 1. Plan it first as a list: from area, door or trigger tag, to area, target tag. Show the user if there are several.
 2. Build and save both areas before linking them. Give every target a unique tag, such as `D_TOWN_INN` and `D_INN_TOWN`.
    With two objects of the same tag, players can end up at the wrong one.
-3. Door to door (buildings, caves): `list_door_slots` gives the exact spots. Place a door in each area (areas guide). Open edges (a road leaving the map): draw an Area Transition
-   trigger across the path in each area (objects guide). Give each its own tag and OK, then save.
-4. Link them in one go. On one of the two: Properties, tab Area Transition, `press_button` "Setup Area Transition". Set the
+3. Door to door (buildings, caves): `list_door_slots` gives the exact spots. Place a door in each area (areas guide). Open edges (a road leaving the map): lay a
+   trigger across the path in each area, `place(AREA, [{"kind": "trigger", "what": "Way to the forest", "x": 78, "y": 45, "size": [4, 10], "tag": "TO_FOREST"}])`.
+4. `link_areas("Village", "TO_FOREST", "Forest", "TO_VILLAGE")` joins doors and triggers both ways, and players arrive beside a trigger, not in it.
+   By hand: on one of the two: Properties, tab Area Transition, `press_button` "Setup Area Transition". Set the
    Target Area, Target Type (Door, or `set_field` "rbTargetTrigger" true for a trigger) and Both Ways, `choose_item` the target's tag in the list, OK, Yes to saving the area, and OK again in the door's own window.
    For triggers the toolset makes the arrival waypoints itself (WP_ plus the trigger's tag) and sets both sides. They may
    land inside the trigger, which can send players straight back: `verify_transitions` reports it. Move them out with Adjust Location

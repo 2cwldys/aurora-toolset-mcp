@@ -108,7 +108,7 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(NOT PLACED|FAILED|LEFT OUT)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = tool === 'new_area' ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(more, { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) { wrong(err); worked = false; }
   if (worked && given.values?.Remove) chosen = `area:${given.what.split(' > ')[0]}`; // the next one has its number now
   await renew().catch(wrong);

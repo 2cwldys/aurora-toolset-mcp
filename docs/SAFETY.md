@@ -46,6 +46,7 @@
 The agent goes online for five things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, how something is
 built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices and the recorded instruments, once each.
 
+- **That is the agent.** `toolset.cmd`, the window of our own, asks before it fetches Node.js, if there is none, and the scripts in [tools](../tools) fetch what their names say when you run them.
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
   A yes to one of the five is none to the others.
 - **Only these words go out.** No name, no account, nothing about your module or your computer. As with every page you visit, the other side sees your internet address.

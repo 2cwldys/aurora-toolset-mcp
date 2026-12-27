@@ -1796,6 +1796,25 @@ class Tests(WithToolset):
             self.assertEqual(work.find_object("a", "Barrel at 2.1, 0")[1], 1)
             self.assertEqual(work.find_object("a", "T - hree")[0][-1], "Keg")  # a window of the toolset makes "Three" of such a tag
 
+    def test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list(self):
+        """The list shows the signs of the color. The chest was placed, and nothing of it could be changed any more"""
+        import background, colortext
+        gold = colortext.written("<gold>Chest of Embers</gold>")
+        self.drv.check = mock.Mock(files=lambda: {"a.git": as_gff(struct(**{"Placeable List": gff.List([gff.Struct(9, Tag=gff.CExoString("RUNE_CHEST"), LocName=gff.CExoLocString(
+            0xFFFFFFFF, {GenderedLanguage.from_id(0): gold}), X=gff.Float(1.0))])}), b"GIT ")}, fields=lambda *_: "A")
+        work, self.desk.branch_rows = jobs.Jobs(self.drv, None, None), lambda hwnd, path: [("Chest", 11), (gold, 12)]
+        self.assertIn("<c", gold)
+        with mock.patch.multiple(work, tree=lambda module: 1):
+            for said in ("RUNE_CHEST", "Chest of Embers"):
+                self.assertEqual(work.find_object("a", said), (["Areas", "A", "Placeables", gold], None))
+        desk, tree = background.BackgroundWindow.__new__(background.BackgroundWindow), {0: [("Placeables", 1)], 1: [("Chest", 2), (gold, 3), ("Chest of embers", 4)]}
+        desk.pid, desk.children_of = 1, lambda hwnd, item, memory: tree.get(item, [])
+        found = lambda name: [row for _, row in desk.follow(9, ["placeables", name])]
+        with mock.patch.object(background, "Scratch"):
+            self.assertEqual((found(gold), found("chest"), found("Chest of Embers")), ([3], [2], [4]))  # as it stands there comes first
+            tree[1].pop()
+            self.assertEqual((found("Chest of Embers"), found("Embers")), ([3], []))
+
     def test_a_job_that_failed_leaves_no_window_behind(self):
         """Behind the open Creature Properties nothing else could be done, and a small model tried for fifteen minutes"""
         server, there, pressed = aurora_mcp, [{"hwnd": 1, "class": "TfrmFrame"}, {"hwnd": 2, "class": "TdlgOptions"}], []
