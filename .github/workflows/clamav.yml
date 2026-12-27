@@ -36,13 +36,18 @@ jobs:
           restore-keys: clamav-
       - name: The signatures of today
         run: |
+          # freshclam may only read and write its own folders on Ubuntu (AppArmor), so the kept signatures go there and back.
+          set -o pipefail
           mkdir -p ~/signatures
-          printf 'DatabaseMirror database.clamav.net\nDatabaseOwner %s\n' "$(id -un)" > "$RUNNER_TEMP/freshclam.conf"
+          sudo cp -r ~/signatures/. /var/lib/clamav/
+          sudo chown -R clamav:clamav /var/lib/clamav
           for wait in 20 60 0; do
-            freshclam --config-file="$RUNNER_TEMP/freshclam.conf" --datadir="$HOME/signatures" --stdout && break
+            sudo freshclam --stdout 2>&1 | tee "$RUNNER_TEMP/freshclam.txt" && break
             sleep "$wait"
           done
-          ls ~/signatures/main.c?d ~/signatures/daily.c?d
+          ls /var/lib/clamav/main.c?d /var/lib/clamav/daily.c?d || { echo "::error::No signatures: $(tail -n 3 "$RUNNER_TEMP/freshclam.txt" | tr '\n' ' ')"; exit 1; }
+          sudo cp /var/lib/clamav/*.c?d ~/signatures/
+          sudo chown -R "$(id -un)" ~/signatures
       - name: It finds the test file
         run: |
           mkdir "$RUNNER_TEMP/trial"

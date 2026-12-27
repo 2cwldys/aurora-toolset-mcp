@@ -38,6 +38,8 @@ CAUSES = [
           'runtime\\python.exe workflow_harness\\harness.py speed measures it here. Is there a good reason? Say it on a line of its own in the message of a commit: "Slower: the lamps cast shadows now".', "Yes. A hall: planned, furnished and made: 1.50 s, was 1.00 s (+50 %)"),
     Cause(r"Something doesn't work any more\.", "A wish that the version before could make ends with an error now.", "Call the same tool in a module on paper: workflow_harness/speed.py has its values, and aurora_mcp/paper.py says how.",
           "Something doesn't work any more. A winding cave with a lake: ValueError: no lake"),
+    Cause(r"No signatures: ", "The virus scanner got no signatures, so it looked at nothing.", "The words behind it are freshclam's own. On Ubuntu it may only use /etc/clamav and /var/lib/clamav (AppArmor). If its server "
+          "refuses, run the job again later.", "No signatures: ERROR: Can't open/parse the config file"),
     Cause(r"no kept result shows its", "A library has something new, and nobody would notice when it breaks.",
           "Keep the result of a wish that needs it: the message has the command. Then read the file that it made: is all of it right?", "no kept result shows its jobs.MORE (add), so nobody would notice when it breaks."),
     Cause(r"test_the_tools_cost_little|\d+ not less than 56000", "The texts of all tools together got too long, and every talk pays for them before anything is done.",
