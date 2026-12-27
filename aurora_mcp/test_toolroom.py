@@ -44,6 +44,17 @@ class Room(unittest.TestCase):
         self.assertLessEqual(sum(each.values()), toolroom.LIBRARIES, f"Too long: {sorted(each.items(), key=lambda one: -one[1])}")
         self.assertLessEqual(toolroom.ENGINE + toolroom.LIBRARIES, 56_000)
 
+    def test_the_last_step_leaves_out_what_the_arguments_say_anyway(self):
+        """With campaigns, texts on the screen and rare finds there was no room left, though each of their texts was as short as can be"""
+        lamp = tool("make_lamp", "Hang up a lamp.", "what", "area")
+        self.assertEqual(toolroom.brief(lamp, toolroom.BARE), "Hang up a lamp. Rest: guide.")
+        lamp.parameters["properties"] = {"what": {"type": "string"}, "hak": {"default": "my_things", "type": "string"}}
+        spent = toolroom.cost(lamp)
+        self.assertEqual((toolroom.fitted([lamp], room=spent), lamp.parameters["properties"]["hak"]), ({}, {"default": "my_things", "type": "string"}))  # not before it is needed
+        toolroom.fitted([lamp], room=spent - 10)
+        self.assertEqual((lamp.parameters["properties"]["hak"], lamp.parameters["required"]), ({"type": "string"}, ["what", "area"]))
+        self.assertLess(toolroom.cost(lamp), spent - 10)
+
     def test_a_short_text_says_what_for_and_what_it_needs(self):
         lamp = tool("make_lamp", 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. More of it, and more.', "what", "area")
         self.assertEqual(toolroom.brief(lamp), 'Hang up a lamp (oil, gas. or none): "a red one. Over the door", as you like. Needs what, area. Rest: guide(\'make_lamp\').')
@@ -105,7 +116,7 @@ class Server(unittest.TestCase):
         self.assertGreater(len(aurora_mcp.untold), 8)
         for name in aurora_mcp.untold:
             self.assertLess(len(self.known[name].description), len(self.whole[name]))
-            for need in needs if len(needs := self.known[name].parameters.get("required", ())) > 1 else ():  # a single one stands in the form of the tool
+            for need in needs if len(needs := self.known[name].parameters.get("required", ())) > 1 and "guide('" in self.known[name].description else ():  # else it stands in the form of the tool alone
                 self.assertIn(need, self.known[name].description)
             self.assertIn(self.words[name], aurora_mcp.guide(name))
 
