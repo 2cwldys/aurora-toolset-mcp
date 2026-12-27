@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 488 | 2026-12-27 | [The bar in the wiki searches while you type](0488-the-bar-in-the-wiki-searches-while-you-type.md) |
 | 487 | 2026-12-27 | [Pictures of the toolset with real people](0487-pictures-of-the-toolset-with-real-people.md) |
 | 486 | 2026-12-27 | [A newer hak is read again](0486-a-newer-hak-is-read-again.md) |
 | 485 | 2026-12-27 | [Scatter many with one stroke](0485-scatter-many-with-one-stroke.md) |
