@@ -17,11 +17,11 @@ this page says what needs a window. It doesn't say how good the work of those pr
 After a change `runtime\python.exe aurora_mcp\without_toolset.py` says in some minutes what is different now, and `without_toolset.py write` writes it down here.
 
 <!-- made by without_toolset.py -->
-**139 tools.** On a computer without any toolset, with a module that is open in the editor for files:
+**140 tools.** On a computer without any toolset, with a module that is open in the editor for files:
 
 |  | Tools |  |
 |---|---|---|
-| On files alone | 105 | all that they do |
+| On files alone | 106 | all that they do |
 | In part | 1 | do_steps |
 | Needs a toolset | 27 | they are hands and eyes for its windows, and nothing else. Each of them is refused, and says what does its work instead |
 | Needs something else | 6 | helper, make_music, make_tileset, sculpt, sharpen_textures, think_tank |
@@ -160,6 +160,7 @@ The names in the fourth column stand in the next table.
 | open_module | engine | it opens one |  |  |
 | original_areas | engine | no |  |  |
 | place | engine | yes | `Work.handed`, `Work.put_down`, `Work.slipped_in` |  |
+| play_with_friends | sharing | no |  |  |
 | portrait | portraits | yes | `Work.by_import`, `Work.handed` |  |
 | prefer | engine | no |  |  |
 | preview | engine | for a part of it |  |  |

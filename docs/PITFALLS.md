@@ -2078,6 +2078,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One tool more, and the room of all libraries is full** (`together` in `toolroom.py`): the shortest text and a single argument take 150 characters of 8,000, and nothing was left to cut but meaning. An argument
+  that may be of several kinds stood there as `anyOf` with a form for each. As one list of kinds, `"type": ["string", "number"]`, it says the same in a third fewer characters. Not where a kind has choices of its
+  own (`enum`), or two are lists: there it would say something else. The next tool finds the room full again: first ask whether a tool that is there can take the sentence. Test:
+  `test_toolroom.Room.test_each_budget_holds`.
 - **There was no room for one more tool** (`toolroom.py`, `free`): each text was as short as can be, and still ten arguments of one tool took as much as five whole tools. What an object with free
   names may hold is told by the whole text of the tool, so the form of the last step leaves it out. Names that are fixed stay. Test:
   test_what_free_names_hold_is_left_out_last_and_names_that_are_fixed_stay.
@@ -2133,6 +2137,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **The first friend gets in, and the second is turned away** (`friends.py`): a server that is told on its command line where the files of NWSync are loads its module anew when the last player has left, by
+  default, and from then on tells nobody about them. Whoever comes alone downloads, leaves for that, comes back and lacks the haks. Found by the makers of Moonglow in the real game (their findings, "A module
+  reloaded when empty is advertised without NWSync"). The line for the server has `-reloadwhenempty 0`, and the answer says why. Test: `test_friends.Friends.test_what_is_left_for_the_user`.
+- **Two lists of the same files with different numbers** (`listed` in `nwsync.py`): the number of a list of NWSync is the SHA-1 of its bytes, so the order counts. The usual tools sort by SHA-1, name and type. The
+  library `nwn` leaves out the type, and cuts a name at its first dot, so `wall.tga` and `wall.dds` with the same bytes stand in the order in which they came. Whoever writes such a list takes ours. Test:
+  `test_nwsync.List.test_byte_for_byte`.
+- **A folder on the web is read while it is written** (`publish` in `nwsync.py`): `latest` names a list, and the list names files. So the files come first, then the list, then `latest`, each at once under its
+  name or not at all, and whoever sends the folder on keeps that order. Test: `test_nwsync.Folder.test_a_file_that_the_game_does_not_take`: a stop in the middle leaves the old list as it was.
 - **With Moonglow's manual there, look_up knew how to tie a tie** (`catalog.py`): its findings are long and about much, so by chance they had a word of any question, stood in front of a tool of ours
   ("make 5 copies of it" was told what a graphics card copies), and made an answer where nobody has one. In most folders the submodule is empty, so nobody saw it. What others wrote is a guest now
   (`Steady(..., guest=True)`): it is weighed by itself, needs its heading to be about the question, and stands behind all that is ours unless the question names it. So nothing of ours is found less
