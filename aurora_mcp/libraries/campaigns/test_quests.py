@@ -520,6 +520,13 @@ class Heard(unittest.TestCase):
             module.call("make_quest", what="Marta has lost her ring in the Old Crypt, for 200 gold")
             self.assertRegex("\n".join(map(str, module.call("make_quest", what="which quests are there?"))), r"it lies in: plc_chest1 in Old Crypt; for 200 gold")
 
+    def test_the_end_of_an_area_s_name_is_the_area_if_only_one_ends_so(self):
+        said = as_said("Marta asks you to find her daughter in the crypt and bring her home")
+        self.assertEqual((said["goal"], said["where"], said["what"]), ("home", "Old Crypt", "daughter"))
+        self.assertEqual(as_said("Marta has lost her ring in the forest, for 5 gold")["where"], "Wolf Forest")
+        self.assertEqual(questwords.placed("a ring in the crypt", ("Old Crypt", "New Crypt")), ("a ring", "crypt"))  # which one? nothing is guessed
+        self.assertEqual(as_said("Marta has lost her ring at the ruins, for 5 gold")["spot"].removeprefix("the "), "ruins")  # "at" is a thing beside which it lies
+
 
 class Chapters(unittest.TestCase):
     """A story in two modules: what was done in the first one is known in the second"""

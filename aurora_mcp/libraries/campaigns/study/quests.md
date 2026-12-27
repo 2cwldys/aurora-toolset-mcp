@@ -41,7 +41,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 
 </details>
 
-**Call a place by its whole name.** An area called *Old Crypt* is *"the Old Crypt"*, not just *"the crypt"*.
+**The end of a name is enough.** *"In the crypt"* means your area *Old Crypt*, if no other area ends in *crypt*. With two crypts, say which one.
 
 A job that can be done again and again is no quest: that is a [writ](../../writs/study/writs.md).
 
@@ -113,7 +113,7 @@ You can play it as often as you like. Who plays alone and begins a module once m
 |---|---|---|
 | "Nobody is called Berta" | A name alone says nothing about how she looks | *"Berta, a stout innkeeper in blue"* first, then the quest |
 | "It isn't clear who asks for it" | The sentence has nobody who wants something | Who, what, where: *"the hunter wants ten wolf pelts"* |
-| "No area is called 'Blue Tower'" | A place in the sentence has to be the whole name of an area | Make the area, call it by its whole name, or leave the place out |
+| "No area is called 'Blue Tower'" | A place in the sentence has to be an area: its name, or the end of it that no other area has | Make the area, say the whole name, or leave the place out |
 | "No module is called 'Dragon Keep'" | The module that came before has to lie in the game's folder `modules` | Put it there, or say the whole path |
 | "No way leads into Old Crypt yet" | The ring lies somewhere, but not for sure at the far end | Link the areas, then say the same quest again |
 | The list says "LIES NOWHERE" | Somebody took the chest away, with the ring in it | Say the quest again |
