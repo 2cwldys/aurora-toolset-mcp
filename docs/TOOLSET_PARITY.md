@@ -1,0 +1,369 @@
+# How much of Aurora and Moonglow our own toolset has
+
+[The toolset of our own](../aurora_mcp/study/toolset.md) shall let a person do by hand whatever the Aurora toolset or Moonglow lets them do, and let an agent do the same in the same module. This page lists all of that, a line for
+each thing, and says honestly what is there.
+
+- **In Aurora** and **In Moonglow** say where it is there. What Aurora has was read out of the toolset's own program: its menus, its right clicks, its windows and their pages. What Moonglow has is from the manual that comes with it.
+  A dash: it isn't there.
+- **By hand** is what a person can do in our own window. **By an agent** is what one can do in a module that is open there, that is, without the Aurora toolset. A dash: nobody needs an agent for it.
+- **With** names what does it, for whoever wants to look: a function of the page such as `desk.js: step`, a tool of the agent such as `place`, or a page of settings.
+
+In each table what is missing comes first. `toolset/parity.py` puts it in this order and counts the lines, and "partly" counts for half. A test holds the page to the code: each name in the last column has to exist, a window whose
+settings can't all be changed isn't called "yes", and where the game is installed no menu of the Aurora toolset may be missing here.
+
+What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
+
+**What comes next, in this order:** new areas and the ground, new blueprints, and after that conversations and scripts.
+
+<!-- counted by toolset/parity.py -->
+**By hand: 49 %.** 114 of 264 things, 33 partly, 117 not yet. Of what the Aurora toolset has it is 56 %, and of what Moonglow has 50 %.
+
+**By an agent: 84 %.** 178 of 232 things, 34 partly, 20 not yet.
+
+| | Things | By hand | By an agent |
+|---|---|---|---|
+| The module and its file | 14 | 50 % | 79 % |
+| What is in it | 9 | 50 % | 56 % |
+| Looking at an area | 18 | 38 % | 85 % |
+| What stands in an area | 35 | 52 % | 85 % |
+| The ground | 17 | 17 % | 64 % |
+| Settings windows | 75 | 87 % | 95 % |
+| Palettes, blueprints and wizards | 21 | 40 % | 85 % |
+| Conversations | 18 | 8 % | 80 % |
+| Scripts | 16 | 9 % | 79 % |
+| Journal, factions and plots | 9 | 55 % | 83 % |
+| Haks, tables and other content | 12 | 8 % | 83 % |
+| Check, build and play | 12 | 33 % | 60 % |
+| The window itself | 8 | 43 % | 100 % |
+<!-- /counted -->
+
+## The module and its file
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Save it under another name | File > Save As | File > Save As | not yet | not yet | |
+| Go back to how it was earlier | - | recovery copies, .bak | not yet | yes | `open_module` |
+| Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | not yet | yes | `install_custom_content`, `store` |
+| Write an .erf | File > Export, right click > Export Area | File > Export, Export Changed Resources | not yet | partly | `share_work` packs an area with all it needs |
+| Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
+| Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
+| Say what the program shall do by itself | Tools > Options | Tools > Options | not yet | yes | `prefer` |
+| Begin a new module | File > New, Ctrl+N, Module wizard | File > New Module | yes | yes | `first.js: first`, `open_module` |
+| Open one | File > Open, Ctrl+O | File > Open Module | yes | yes | `first.js: first`, `open_module` |
+| The modules that were open last | - | File > Recent Modules | yes | - | `first.js: when` |
+| Save it | File > Save, Ctrl+S | File > Save | yes | yes | each change is saved at once: `desk.js: change`, `save_module` |
+| Close it | File > Close | File > Close | yes | yes | `desk.js: modules`, `close_toolset` |
+| End the program | File > Exit, Alt+X | File > Exit | yes | - | the window is closed, and `main.mjs: leave` ends the rest |
+| Take back what was done, and do it again | Edit > Undo, Ctrl+Z, Edit > Redo, Ctrl+Shift+Z | Edit > Undo, Edit > Redo | yes | yes | `desk.js: step`, `open_module` |
+
+## What is in it
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Rename something everywhere | - | Rename | not yet | not yet | |
+| Find and replace a text in all of it | - | Edit > Find and Replace Text | not yet | not yet | |
+| Search by what is in the fields | - | Edit > Advanced Search | not yet | partly | `read_fields` |
+| Read and change raw fields | - | Raw fields | not yet | partly | `read_fields` only reads |
+| Where something is used | - | Find References | partly | partly | `middle.js: page` says it for scripts and quests, `look_up` |
+| All of the module as a tree | View > Interface Panels > Module Contents | Left Dock > Module | yes | yes | `tree.js: nodes`, `inspect_module` |
+| What stands in an area, by kinds | the tree below an area | Outliner | yes | yes | `tree.js: nodes`, `inspect_module` |
+| Find something by its name or tag | Edit > Find Instance | Edit > Find Instance, Quick Open | yes | yes | `tree.js: search`, `inspect_module` |
+| Go to it in the picture | right click > Focus on Object, View Area | double click | yes | - | `middle.js: near` |
+
+## Looking at an area
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Go to where players begin | - | View > Go to Start Location | not yet | - | |
+| A grid on the ground | Environment > Display Grid | Overlays > Grid | not yet | - | |
+| Show and hide kinds of things | View > Object Filters: Show All, Show None, Creatures, Doors, Encounters, Items, Merchants, Placeables, Sounds, Triggers, Waypoints, Start Location | Show | not yet | - | |
+| Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | not yet | - | |
+| See where one can walk | Environment > Render AABB Nodes | Walkmesh | not yet | yes | `area_map`, `review_area` |
+| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | not yet | partly | `make_sound` lets the user hear it on the preview page |
+| Full screen | View > Full Screen, F11 | View > Full Screen | not yet | - | |
+| A map of it as a picture | - | Export Minimap | not yet | partly | `area_map` draws it in letters |
+| Measure a way | - | Ruler | not yet | yes | `area_map` |
+| Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
+| The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
+| Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| See it in 3D | its window | its tab | yes | yes | `middle.js: show`, `preview` |
+| Turn, move and come closer with the mouse | mouse | mouse | yes | - | `middle.js: hands` |
+| Look straight down, and at all of it | View > Toolbars > Preview | the compass | yes | - | `middle.js: home` |
+| The light of day and night | Environment > Use Area Lighting | Day and Night, Lighting | yes | yes | `middle.js: lit`, `preview` |
+| Look at one thing alone | View > Object Preview | Right Dock > Preview, model viewer | yes | yes | `middle.js: show`, `preview` |
+| Draw it anew | Environment > Refresh, F5 | - | yes | - | it follows each change: `desk.js: renew` |
+
+## What stands in an area
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Choose several at once | Shift, frame | Ctrl, frame | not yet | yes | `do_steps` |
+| Draw a trigger | palette, corners | palette, corners | not yet | not yet | |
+| Draw an encounter | palette, corners | palette, corners | not yet | yes | `make_encounter` |
+| Change the outline of one | right click > Redraw Polygon | Reshaping | not yet | not yet | |
+| Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | not yet | yes | `set_properties` |
+| Snap to a grid or an angle | - | Placing | not yet | - | |
+| Several as one set, to place them again | right click > Create Set | Edit > Prefabs | not yet | partly | `save_skill` |
+| Line up, space out, mirror, lock | - | right click | not yet | not yet | |
+| Paint many placeables | - | Painting placeables | not yet | yes | `furnish` |
+| Many static placeables at once | - | Static placeables | not yet | partly | `do_steps` |
+| Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | not yet | partly | `edit_blueprint` copies the blueprint it was made from |
+| Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
+| Several things in one window | the window for several | Several blueprints together | not yet | yes | `do_steps` |
+| Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | partly | yes | Ctrl+C, Ctrl+V, Ctrl+D, no cut: `hands.js: copy`, `set_properties` |
+| Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
+| Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
+| Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
+| A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
+| Turn a door around | right click > Reverse Door | Reverse Door | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Place a creature | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `make_person` |
+| Place a placeable | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `furnish` |
+| Place a door | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place an item | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place a merchant | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Place a sound | palette, click | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place`, `make_sound` |
+| Place a waypoint | palette, click, right click > Add Waypoint | palette, click | yes | yes | `palette.js: Palette`, `hands.js: put`, `place` |
+| Take it away | right click > Delete, Del | Delete | yes | yes | `hands.js: away`, `set_properties` |
+| Move it | drag | drag | yes | yes | `hands.js: over`, `settings: placeable/Location`, `set_properties` |
+| Turn it | Shift and drag | Q, E, drag | yes | yes | `hands.js: turn`, `settings: placeable/Location`, `set_properties` |
+| Choose something with a click | View > Select Mode > Select Objects | Select Objects | yes | yes | `middle.js: choose`, `set_properties` |
+| Position, direction and size as numbers | right click > Adjust Location | Adjust Location | yes | yes | `settings: placeable/Location`, `set_properties` |
+| Set all copies to their blueprint | Update Instances | Update Instances | yes | yes | a changed blueprint takes its copies along: `desk.js: change`, `edit_blueprint` |
+| Its variables | right click > Variables | Variables | yes | yes | `fields.js: variables`, `set_properties` |
+| Levels for somebody | right click > Levelup Wizard | Level Up | yes | yes | `settings: creature/Classes`, `set_properties` |
+
+## The ground
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Paint terrain | View > Select Mode > Select Terrain, palette | Terrain | not yet | yes | `shape_terrain` |
+| Raise and lower it | palette | Terrain | not yet | yes | `shape_terrain` |
+| Roads, streams and walls | palette | Terrain | not yet | yes | `shape_terrain` |
+| Features and buildings | palette | Terrain | not yet | yes | `place` |
+| Rub it out | palette, Eraser | Terrain | not yet | yes | `shape_terrain` |
+| Another tile that fits there, too | click again | Shift and right click | not yet | not yet | |
+| Fill many tiles at once | - | Edit > Fill Selected Tiles | not yet | partly | `shape_terrain` |
+| Copy an area | right click > Create Copy | right click | not yet | partly | `store` |
+| Take an area away | right click > Delete | right click | not yet | not yet | |
+| Turn all of it | Edit > Rotate Area | Edit > Rotate Area | not yet | not yet | |
+| Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
+| Heights of tiles in a table | - | Edit > Tile Heights | not yet | partly | `area_map` shows them, `shape_terrain` changes them |
+| Settings of several areas together | - | Edit > Edit Areas Together | not yet | yes | `do_steps` |
+| Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Where players begin | palette > Paint Start Location | Start Location | partly | yes | in words: `settings: module/Basic`, `set_properties` |
+| A new area | Wizards > Area Wizard, Ctrl+Alt+A | Wizards > Area | yes | yes | `newarea.js: newArea`, `desk.js: another`, `new_area` |
+| Make it larger or smaller | Edit > Resize Area | Edit > Resize Area | yes | yes | `settings: area/Basic`, `set_properties` |
+
+## Settings windows
+
+A line for each page of each window, by the names in Aurora. What only is shown and can't be changed yet makes it "partly".
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | not yet | yes | `add_haks` |
+| Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
+| Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | not yet | yes | `write_conversation`, `make_script` |
+| A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | not yet | partly | `save_skill` |
+| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | not yet | partly | `find_sounds` lets the user hear it on the preview page |
+| Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
+| Check the spelling | String Edit > Spelling | - | not yet | - | |
+| Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | only shown: `settings: creature/Feats and Spells`, `edit_blueprint` gives them by class |
+| Creature: what they wear and carry | Creature Editor > Inventory | Creatures | partly | yes | only shown: `settings: creature/Inventory`, `set_properties` |
+| Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | partly | yes | only shown: `settings: item/Properties`, `edit_blueprint` |
+| Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
+| A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Module: Basic | Edit > Module Properties | Module Properties | yes | yes | `settings: module/Basic`, `set_properties` |
+| Module: Events | Module Properties > Events | Module Properties | yes | yes | `settings: module/Events`, `set_properties` |
+| Module: Advanced | Module Properties > Advanced | Module Properties | yes | yes | `settings: module/Advanced`, `set_properties` |
+| Module: Description | Module Properties > Description | Module Properties | yes | yes | `settings: module/Description`, `set_properties` |
+| Module: Custom Content, the talk table | Module Properties > Custom Content | Module Properties | yes | yes | `settings: module/Custom Content`, `set_properties` |
+| Area: Basic | Edit > Area Properties | Area Properties | yes | yes | `settings: area/Basic`, `set_properties` |
+| Area: Visual, light, fog, weather and sky | Area Properties > Visual | Area Properties | yes | yes | `settings: area/Visual`, `set_properties` |
+| Area: Audio | Area Properties > Audio | Area Properties | yes | yes | `settings: area/Audio`, `set_properties` |
+| Area: Scripts | Area Properties > Scripts | Area Properties | yes | yes | `settings: area/Events`, `set_properties` |
+| Area: Advanced | Area Properties > Advanced | Area Properties | yes | yes | `settings: area/Advanced`, `set_properties` |
+| Area: Comments | Area Properties > Comments | Area Properties | yes | yes | `settings: area/Comments`, `set_properties` |
+| Creature: Basic | Creature Editor | Creatures | yes | yes | `settings: creature/Basic`, `set_properties` |
+| Creature: Statistics | Creature Editor > Statistics | Creatures | yes | yes | `settings: creature/Statistics`, `set_properties` |
+| Creature: Appearance and its colors | Creature Editor > Appearance, Color | Creatures | yes | yes | `settings: creature/Appearance`, `set_properties` |
+| Creature: Classes | Creature Editor > Classes | Creatures | yes | yes | `settings: creature/Classes`, `set_properties` |
+| Creature: Skills | Creature Editor > Skills | Creatures | yes | yes | `settings: creature/Skills`, `set_properties` |
+| Creature: Scripts | Creature Editor > Scripts | Creatures | yes | yes | `settings: creature/Scripts`, `set_properties` |
+| Creature: Advanced | Creature Editor > Advanced | Creatures | yes | yes | `settings: creature/Advanced`, `set_properties` |
+| Creature: Comments | Creature Editor > Comments | Creatures | yes | yes | `settings: creature/Comments`, `set_properties` |
+| Item: General | Item Editor | Items | yes | yes | `settings: item/General`, `edit_blueprint` |
+| Item: Appearance and its colors | Item Editor > Appearance | Items | yes | yes | `settings: item/Appearance`, `edit_blueprint` |
+| Item: Description | Item Editor > Description | Items | yes | yes | `settings: item/Description`, `edit_blueprint` |
+| Item: Comments | Item Editor > Comments | Items | yes | yes | `settings: item/Comments`, `edit_blueprint` |
+| Placeable: Basic | Edit Placeables | Placeables | yes | yes | `settings: placeable/Basic`, `set_properties` |
+| Placeable: Lock | Edit Placeables > Lock | Placeables | yes | yes | `settings: placeable/Lock`, `set_properties` |
+| Placeable: Trap | Edit Placeables > Trap | Placeables | yes | yes | `settings: placeable/Trap`, `set_properties` |
+| Placeable: Events | Edit Placeables > Events | Placeables | yes | yes | `settings: placeable/Scripts`, `set_properties` |
+| Placeable: Advanced | Edit Placeables > Advanced | Placeables | yes | yes | `settings: placeable/Advanced`, `set_properties` |
+| Placeable: Description | Edit Placeables > Description | Placeables | yes | yes | `settings: placeable/Description`, `set_properties` |
+| Placeable: Comments | Edit Placeables > Comments | Placeables | yes | yes | `settings: placeable/Comments`, `set_properties` |
+| Door: Basic | its window | Doors | yes | yes | `settings: door/Basic`, `set_properties` |
+| Door: Lock | its window > Lock | Doors | yes | yes | `settings: door/Lock`, `set_properties` |
+| Door: Trap | its window > Trap | Doors | yes | yes | `settings: door/Trap`, `set_properties` |
+| Door: Area Transition | its window > Area Transition | Doors | yes | yes | `settings: door/Area Transition`, `set_properties` |
+| Door: Events | its window > Events | Doors | yes | yes | `settings: door/Scripts`, `set_properties` |
+| Door: Advanced | its window > Advanced | Doors | yes | yes | `settings: door/Advanced`, `set_properties` |
+| Door: Description | its window > Description | Doors | yes | yes | `settings: door/Description`, `set_properties` |
+| Door: Comments | its window > Comments | Doors | yes | yes | `settings: door/Comments`, `set_properties` |
+| Trigger: Properties | Trigger Properties | Triggers | yes | yes | `settings: trigger/Basic`, `set_properties` |
+| Trigger: Area Transition | Trigger Properties > Area Transition | Triggers | yes | yes | `settings: trigger/Area Transition`, `set_properties` |
+| Trigger: Trap | Trigger Properties > Trap | Triggers | yes | yes | `settings: trigger/Trap`, `set_properties` |
+| Trigger: Events | Trigger Properties > Events | Triggers | yes | yes | `settings: trigger/Scripts`, `set_properties` |
+| Trigger: Advanced | Trigger Properties > Advanced | Triggers | yes | yes | `settings: trigger/Advanced`, `set_properties` |
+| Trigger: Comments | Trigger Properties > Comments | Triggers | yes | yes | `settings: trigger/Comments`, `set_properties` |
+| Encounter: Basic | its window | Encounters | yes | yes | `settings: encounter/Basic`, `set_properties` |
+| Encounter: Creature List | its window > Creature List | Encounters | yes | yes | `settings: encounter/Creature List`, `set_properties` |
+| Encounter: Events | its window > Events | Encounters | yes | yes | `settings: encounter/Scripts`, `set_properties` |
+| Encounter: Advanced | its window > Advanced | Encounters | yes | yes | `settings: encounter/Advanced`, `set_properties` |
+| Encounter: Comments | its window > Comments | Encounters | yes | yes | `settings: encounter/Comments`, `set_properties` |
+| Waypoint: Basic | Waypoint Properties | Waypoints | yes | yes | `settings: waypoint/Basic`, `set_properties` |
+| Waypoint: Advanced, its note on the map | Waypoint Properties > Advanced | Waypoints | yes | yes | `settings: waypoint/Advanced`, `set_properties` |
+| Waypoint: Description | Waypoint Properties > Description | Waypoints | yes | yes | `settings: waypoint/Description`, `set_properties` |
+| Waypoint: Comments | Waypoint Properties > Comments | Waypoints | yes | yes | `settings: waypoint/Comments`, `set_properties` |
+| Sound: Basic | Sound Properties | Sounds | yes | yes | `settings: sound/Basic`, `set_properties` |
+| Sound: Positioning | Sound Properties > Positioning | Sounds | yes | yes | `settings: sound/Positioning`, `set_properties` |
+| Sound: Advanced | Sound Properties > Advanced | Sounds | yes | yes | `settings: sound/Advanced`, `set_properties` |
+| Sound: Comments | Sound Properties > Comments | Sounds | yes | yes | `settings: sound/Comments`, `set_properties` |
+| Store: Basic, with its prices | Store | Stores | yes | yes | `settings: merchant/Basic`, `set_properties` |
+| Store: what it sells | Store > Inventory | Stores | yes | yes | `fields.js: things`, `set_properties` |
+| Store: Advanced | Store > Advanced | Stores | yes | yes | `settings: merchant/Advanced`, `set_properties` |
+| Store: Restrictions | Store > Restrictions | Stores | yes | yes | `settings: merchant/Restrictions`, `set_properties` |
+| Store: Comments | Store > Comments | Stores | yes | yes | `settings: merchant/Comments`, `set_properties` |
+| A color from a chart | Character Colors, Select A Color | Color | yes | yes | `fields.js: dye`, `color_chart` |
+
+## Palettes, blueprints and wizards
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Change a copy of one | Palette > Edit Copy | Edit Copy | not yet | yes | `edit_blueprint` |
+| Take one away | Palette > Delete | Delete | not yet | not yet | |
+| Several blueprints together | - | Several blueprints together | not yet | yes | `do_steps` |
+| Door wizard | Wizards > Door Wizard | Wizards > Door | not yet | yes | `edit_blueprint` |
+| Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | not yet | yes | `make_encounter` |
+| Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | not yet | yes | `edit_blueprint` |
+| Sound wizard | Wizards > Sound Wizard | Wizards > Sound | not yet | yes | `make_sound` |
+| Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | not yet | not yet | |
+| Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | not yet | yes | `edit_blueprint` |
+| Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
+| Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
+| Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
+| See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
+| Change one | Palette > Edit | Edit | partly | yes | not a trigger's and not an encounter's: `desk.js: change`, `edit_blueprint` |
+| Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | yes | yes | in words: `desk.js: say`, `make_person`, `make_monster` |
+| Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | yes | yes | in words: `desk.js: say`, `make_thing`, `make_placeable` |
+| Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | yes | yes | `palette.js: nodes`, `find_blueprints` |
+| Find one | Palette > Find Text, Ctrl+F, Find Next, F3 | Palette, search | yes | yes | `tree.js: search`, `find_blueprints` |
+| Blueprints of the module | View > Interface Panels > Palette, custom | Palette, custom | yes | yes | `tree.js: nodes`, `find_blueprints` |
+| Read the palette anew | Palette > Refresh Palette | Reload Resources | yes | yes | it always is: `desk.js: renew`, `find_blueprints` |
+
+## Conversations
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Begin a new one | New, Save File | New Conversation | not yet | yes | `write_conversation` |
+| Add, change and take away lines | Add, Delete, Text | the tree | not yet | yes | `write_conversation` |
+| Copy, cut and paste lines | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `write_conversation` |
+| A line that leads to another one | Paste As Link | Paste as Link | not yet | yes | `write_conversation` |
+| When a line is said | Text Appears When, Unique Script | Text Appears When | not yet | yes | `write_conversation` |
+| What happens with it | Action Taken | Actions Taken | not yet | yes | `write_conversation` |
+| Values for its script | + | Parameters | not yet | yes | `write_conversation` |
+| Movement, sound, delay and speaker of a line | Other Actions, Animation, Data | Data | not yet | yes | `write_conversation`, `give_voice` |
+| A line writes into the journal | Other Actions > Quest | Quest | not yet | yes | `write_conversation` |
+| Names and other tokens | Insert Token | Tokens | not yet | yes | `write_conversation` |
+| Scripts at its end, camera, comments | File, Comments | File | not yet | partly | `write_conversation` |
+| Play it through | Test | Test | not yet | not yet | |
+| Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
+| Bookmarks | Bookmark | Bookmarks | not yet | - | |
+| Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | not yet | - | |
+| Check the spelling | Spelling, Check Spelling | - | not yet | - | |
+| Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Read one as a tree | Tools > Conversation Editor, Ctrl+Alt+V | Conversation | yes | yes | `middle.js: page`, `preview` |
+
+## Scripts
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Begin a new one, change it, save it | New, Save, Save As, Save All, Select All | New Script | not yet | yes | `make_script`, `change_script` |
+| Compile it | Compile, F7 | Compile | not yet | yes | `make_script` |
+| Compile all of them | Build > Build Module | Build > Compile All Scripts | not yet | partly | `do_steps` |
+| Errors with their line | the list below | Compiler | not yet | yes | `make_script` |
+| Functions and constants with their help | the lists at the right, Filter, Rescan | F2, hover | not yet | yes | `look_up`, `guide` |
+| Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | not yet | - | |
+| Give something another name everywhere | - | Ctrl+Shift+R | not yet | partly | `change_script` |
+| Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
+| Find and replace | Find, Search Again, F3, Replace | Find, Replace | not yet | yes | `read_script`, `change_script` |
+| Find in all scripts | Find in Files | Find In Files | not yet | partly | `look_up` |
+| Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | not yet | - | |
+| Print it | Print | - | not yet | - | |
+| Use another editor for it | Options > External Editor | External Editor | not yet | - | |
+| Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
+| A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Read one | Tools > Script Editor, Ctrl+Alt+S | Script Editor | yes | yes | `middle.js: page`, `read_script` |
+
+## Journal, factions and plots
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| A new quest, and one that goes | Add, Delete | Journal Editor | not yet | yes | `set_properties` |
+| Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `set_properties` |
+| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | not yet | partly | `set_properties` makes one |
+| A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
+| All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
+| Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |
+| Its entries: text, new, gone, the one that ends it | Entry, Add, Delete | Journal Editor | yes | yes | `fields.js: entries`, `set_properties` |
+| All factions, and what they think of each other | Tools > Faction Editor, Ctrl+Alt+F | Tools > Faction Editor | yes | yes | `settings: faction/Thinks of others`, `set_properties` |
+| The name of one, and its global effect | Change Name | Faction Editor | yes | yes | `settings: faction/Basic`, `set_properties` |
+
+## Haks, tables and other content
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | not yet | yes | `look_in_hak`, `make_hak` |
+| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | not yet | yes | `check_haks`, `look_in_hak` |
+| All files, and where each is from | - | Tools > Resource Browser | not yet | partly | `look_in_hak`, `find_textures` |
+| Read and change a table (.2da) | - | Tools > 2DA File | not yet | yes | `read_2da`, `change_2da` |
+| Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
+| Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
+| Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
+| Changed haks count without opening the module anew | - | Reload Resources | not yet | yes | `show_in_game` |
+| Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
+| Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
+| Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
+| Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+
+## Check, build and play
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Write the list down, or show only some of it | Export To File, Advanced | filters | not yet | - | |
+| What nobody uses any more | - | Unused | not yet | not yet | |
+| Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
+| A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
+| Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
+| Content for players over NWSync | - | Build > Publish to NWSync | not yet | not yet | |
+| In one area | Build > Verify Area | Build > Verify Module | partly | yes | the check looks at all of them: `check.js: look`, `review_area` |
+| Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
+| Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
+| Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| Look for mistakes in all of it | Build > Build Module, Verify Module | Build > Verify Module | yes | yes | `check.js: look`, `inspect_module`, `review_area` |
+| Go from a mistake to the thing | double click | click | yes | - | `check.js: line` |
+
+## The window itself
+
+| What | In Aurora | In Moonglow | By hand | By an agent | With |
+|---|---|---|---|---|---|
+| Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
+| Make panels wider | drag | drag | not yet | - | |
+| A list of all commands | - | Command Palette | not yet | - | |
+| Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
+| All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
+| Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |
+| Larger letters | - | Interface Size | yes | - | Ctrl and + of the browser |

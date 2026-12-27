@@ -9,7 +9,8 @@ shows: people hakbox.after, people shelf.FOLK, rooms shelf.PLANNERS, rules make_
 accepted: after update 253, 2026-12-25, d46cbd03: the first one
 accepted: after update 279, 2026-12-26, 3e65491c: people wear plain and royal clothes now that are put together from the game's own pieces: a smith has a leather apron
 accepted: after update 288, 2026-12-26, 50e04ec1: a hall without rooms says that it has no floor yet
-accepted: after update 321, 2026-12-26, 91b441aa: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, 7e860543: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 91b441aa: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles

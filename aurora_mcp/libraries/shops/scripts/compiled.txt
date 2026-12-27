@@ -1,0 +1,2 @@
+# The .ncs was compiled from the source with this hash, see test_shops.py. After a change of the source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_shops.py checks that wherever the game is installed
+au_shop a0bb56596f47cee24228424cbba9195a62950633719ebd12ddc025dccc18c394

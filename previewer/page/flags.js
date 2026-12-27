@@ -29,7 +29,8 @@ export class Flags {
       nothing lies over the picture */
   constructor(world, holder, note, told, free) {
     Object.assign(this, { world, holder, note, told, free, all: [], chosen: null });
-    world.ondraw = (pen, wide, high) => this.draw(pen, wide, high);
+    const under = world.ondraw; // others draw into a picture, too
+    world.ondraw = (pen, wide, high) => { under(pen, wide, high); this.draw(pen, wide, high); };
     note.addEventListener('submit', (event) => { event.preventDefault(); this.choose(null); });
     note.addEventListener('keydown', (event) => { if (event.key === 'Escape') this.choose(null); });
     note.elements.about.addEventListener('change', () => this.write());

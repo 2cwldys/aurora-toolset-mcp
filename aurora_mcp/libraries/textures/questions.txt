@@ -1,0 +1,8 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+lesson textures: find a texture; sharper textures; blurry
+
+about find_textures: wood picture; find a texture; stone texture of the game; picture for my model; roof tiles; picture of old wood; stone wall texture; I need a picture for my roof
+about find_textures: which texture is that; brick; marble
+about sharpen_textures: blurry pictures; sharper textures; higher resolution; upscale; hd textures; everything looks pixelated; the old graphics look bad; make it look modern; ugly textures
+about sharpen_textures: the trees are blurry; better graphics; high definition

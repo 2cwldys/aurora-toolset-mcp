@@ -15,6 +15,7 @@ import footprint
 import gamemodels
 import dyelayers
 import gamesounds
+import gfftree
 import glb
 import guests
 import hakbox
@@ -25,7 +26,7 @@ from module_check import load_gff
 from terrain import found_file
 from tilebook import base as game
 from gamemodels import meshes
-from gamepictures import dds, read_picture
+from gamepictures import dds, glow, is_light, read_picture, see_through, shiny
 
 MOST = 20000  # triangles
 EASY = 5000  # what a model with more than that is made of after the repair
@@ -175,14 +176,21 @@ def together(parts):
     return list(out.values())
 
 
-def pictures(parts, name):
-    """[the picture's name for each part], {file: bytes}"""
+def pictures(parts, name, held=False):
+    """[the picture's name for each part], {file: bytes}. held: of something that is worn or held, where a light with clear spots needs another form"""
+    from PIL import Image
     names, files = [], {}
     for n, part in enumerate(parts):
         names.append(part.material.of_game or (name if n == 0 else f"{name}_{n}"))
         if part.material.of_game:
             continue
-        files[f"{names[-1]}.dds"] = dds(part.material.image())
+        picture = part.material.image()
+        clear, mirror = picture.getchannel("A").getextrema()[0] < 250, part.material.mirror if held else None
+        if mirror and not clear:
+            picture = picture.copy()
+            picture.putalpha(mirror.resize(picture.size, Image.Resampling.BICUBIC))
+        look = glow(picture) if held and part.material.shines and clear else shiny(picture) if mirror and not clear else {"dds": dds(picture)}
+        files |= {f"{names[-1]}.{ending}": data for ending, data in look.items()}
     return names, files
 
 
@@ -762,7 +770,7 @@ def item(code, title, path, base, hak, haks=(), height=None, view=None, about=No
         whole, files, numbers = worn(parts, f"{kind}_{number:03}")
         parts, pics = [whole], [f"{kind}_{number:03}"]
     else:
-        pics, files = pictures(parts, code)
+        pics, files = pictures(parts, code, held)
     turned = [p.moved(change, change) for p in parts] if (change := UPRIGHT if held else FACING if on_body else None) else parts
     low, high = glb.box(parts)
     if held and not low[2] <= 0.05 <= high[2]:
@@ -1081,6 +1089,8 @@ def of_game(name, more=None):
             material.picture, material.numbers = painted(picture, paint)
         elif paint := next((e for e in ("dds", "tga") if there(f"{picture}.{e}")), None):
             material.picture = read_picture(there(f"{picture}.{paint}"), f".{paint}")
+            if is_light(there(f"{picture}.txi")):
+                material.picture = see_through(material.picture)
         turned = (lambda p: p) if name.startswith("plc") else FACING  # placeables look to -y, all others to +y
         spots = [turned(p) for face in faces for p, _ in face]
         faces_now = [(n, n + 1, n + 2) for n in range(0, len(spots), 3)]
@@ -1208,7 +1218,7 @@ def blueprint(ending, code, title, values, like, name_field, about=None, was=Non
     fields = gff.Struct(fields.struct_id, **{**(was or fields), **values})
     fields |= {f"x{field}": type(fields[f"x{field}"])(value) for field, value in values.items() if f"x{field}" in fields and f"x{field}" not in values}  # once the toolset has saved it, a look stands there twice
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 

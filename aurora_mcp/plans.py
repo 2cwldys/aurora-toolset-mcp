@@ -13,25 +13,28 @@ import creatures
 import editors
 import fieldbook
 import gameplay
+import gfftree
 import jobs
+import levels
 import meant
 import moods
 import outlines
 import palette
 import placed
+import ratings
 import shelf
 import tilebook
 import whereto
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, middle_of, names_of, spot_of  # noqa: F401
+from jobs import CAME, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, made_as, middle_of, names_of, spot_of  # noqa: F401
 from land import edge, shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
 from terrain import TILE, door_slots, found_file
 
-# What the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted. said: {setting: value} of what levels change and somebody asked for by its number, hit: the
-# hit points before, for what is only shown has at least one for each level already
-Undone = collections.namedtuple("Undone", "classes left climb puts dyes said hit", defaults=({}, None))
+# What the toolset's windows still have to do for somebody: the classes before, and the rest as in Jobs.drafted. said: {setting: value} of what levels change and somebody asked for by its number, was:
+# what was there of ratings.COUNTED, for the toolset begins from that, or each level would count twice
+Undone = collections.namedtuple("Undone", "classes left climb puts dyes said was", defaults=({}, {}))
 LISTS = {"creature": "Creature List", "placeable": "Placeable List", "door": "Door List", "item": "List", "waypoint": "WaypointList", "sound": "SoundList", "merchant": "StoreList"}
 LIGHTS = (4, 14, 3, 3)  # rows of lightcolor.2da for the two main and the two source lights of a new tile inside
 NOBODY = 0xFFFFFFFF
@@ -50,6 +53,7 @@ class Kept(ModuleCheck):
 class Still(editors.Session):
     """Stands where the driver of the toolset would, and does nothing"""
     desktop = view = None
+    windows = False  # of the toolset: there are none, so what they would do is written into files as far as that goes
     last_save = safe_point = 0
 
     def __init__(self, files):
@@ -82,26 +86,30 @@ class Plan(Jobs):
 
     def kept(self, name, root, kind):
         out = io.BytesIO()
-        gff.write(out, root, kind)
+        gfftree.write(out, root, kind)
         self.drv.check.kept[name] = out.getvalue()
 
     # ---- people ----------------------------------------------------------------------------
     def people(self, wanted, look=False, more=None, exactly=False):
-        """Their files with the classes they will have. Hit points, spells and templates come from the toolset later, and nobody sees them: they stand in self.undone. more: other files that
-        come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
+        """Their files with the classes they will have, and the hit points and the challenge of these. Spells and templates come from the toolset later, and nobody sees them: they stand in self.undone.
+        more: other files that come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
         (ready, later), asked = self.drafted(wanted), {code: values for code, values, *_ in wanted}
         self.bring_in(ready | (more or {}))
-        self.undone |= {code: Undone(now.get("ClassList"), left, climb, puts, dyes, creatures.raised(asked[code], self.haks()) if exactly or not climb else {}, int(now.get("HitPoints", 0)))
-                        for code, left, climb, puts, dyes in later if left is not None for now in (load_gff(ready[f"{code}.utc"])[0],)}
+        for code, left, climb, puts, dyes in later:
+            if left is not None:
+                now = load_gff(ready[f"{code}.utc"])[0]
+                self.undone[code] = Undone(now.get("ClassList"), left, climb, puts, dyes, creatures.raised(asked[code], self.haks()) if exactly or not climb else {},
+                                           {name: now[name] for name in ratings.COUNTED if name in now} if climb else {})
         return self.trained(later, ready, {})
 
     def trained(self, later, ready, files, look=False, go_on=False):
-        """What the toolset's windows do for them afterwards, as far as files can tell: which classes they have"""
-        for code, left, climb, *_ in later:
-            if left is not None and climb:
-                fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
-                fields["ClassList"] = gff.List([gff.Struct(2, Class=gff.Int(number), ClassLevel=gff.Short(level)) for _, number, level in climb.levels])
-                self.kept(f"{code}.utc", fields, kind)
+        """What the toolset's windows do for them afterwards, as far as files can tell: their classes, and the hit points and the challenge of these"""
+        climbs = [(code, climb) for code, left, climb, *_ in later if left is not None and climb]
+        settle, rate = (levels.Feats(self.haks()), ratings.of(self.haks(), self.files())) if climbs else (None, None)
+        for code, climb in climbs:
+            fields, kind = load_gff(self.drv.check.kept[f"{code}.utc"])
+            feats = settle.settled(fields, fields, climb)
+            self.kept(f"{code}.utc", ratings.risen(fields, [(number, level) for _, number, level in climb.levels], rate, feats), kind)
         return [(None if left is None else [], None) for _, left, *_ in later]
 
     def bring_in(self, more=None):
@@ -110,6 +118,9 @@ class Plan(Jobs):
 
     def any_area(self):
         pass
+
+    def keep_journal(self, data):
+        self.bring_in({"module.jrl": data})
 
     # ---- areas -------------------------------------------------------------------------------
     def new_area(self, name, tileset, width, height):
@@ -150,6 +161,8 @@ class Plan(Jobs):
             told = [line if (lost := line.removeprefix("Not understood: ")) == line else "Not understood: " + "; ".join(left) if (
                 left := [part for part in lost.split("; ") if not any(alike(self.land(area), part) for alike in jobs.ALIKE)]) else "" for line in told]
             built = "\n".join(added)
+            told = ["Not understood: " + "; ".join(left) if line.startswith("Not understood: ") and (left := [part for part in line.removeprefix("Not understood: ").split("; ") if not any(
+                len(word) > 3 and word in built.lower() for word in part.lower().split()[-1:])]) else "" if line.startswith("Not understood: ") else line for line in told]
             told = ["" if line.startswith("No room for: ") and all(part in built for part in line.removeprefix("No room for: ").split(", ")) else line for line in told]  # the others found room for it
         bare = [] if rooms or piece or not (ground := self.ground(area)).bare() else [self.no_room(area, ground)]  # and its picture is only black
         return area, ["Made and saved: " + self.made_as, *chosen, *filter(None, told), *added, *bare]
@@ -168,6 +181,12 @@ class Plan(Jobs):
         if rooms_in.startswith("= ") and not whole:
             wide, deep, rooms_in = 5, 4, ""
         usual = "" if light.startswith("like ") else light  # like the level where the stairs begin
+        if plan and not width and not height:  # the usual size is for the usual rooms: six chambers of the next level don't fit into the three tiles of the first one
+            try:
+                self.tried(name, file, wide, deep, [{"do": "rooms", "what": plan}])
+            except ValueError:
+                side = self.roomy(name, file, plan)
+                wide, deep = max(wide, side), max(deep, side)
         wide, deep, rooms_in, light = max(2, width or wide), max(2, height or deep), plan or rooms_in, mood or usual and worlds.now(name).light(True) or light
         if not plan and not whole and len(ways) >= len(those) > 0:
             rooms_in += f", plan {len(ways) // len(those) + 1}"
@@ -250,8 +269,9 @@ class Plan(Jobs):
 
     def shape_as(self, area, goal, notes, plan_only=False):
         said = super().shape_as(area, goal, notes, plan_only=True)
-        if not plan_only:
-            self.lay(area, *self.planned)
+        if plan_only:
+            return said
+        self.lay(area, *self.planned)
         return ["OK, as planned.", *said[1:-1]]
 
     def furnish(self, area, things):
@@ -494,8 +514,10 @@ def radians(turn):
     return math.radians((turn + 180) % 360 - 180)
 
 
-def moved(entry, x, y, high, turn, looks):
-    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}"""
+def moved(entry, x, y, high, turn, looks, notes):
+    """What stands in an area on another spot, turned so many degrees, or larger. high, turn: None leaves it, looks: {one of jobs.LOOKS: number}, notes: a list that gets what has to be said of it"""
+    for point in entry.get("SpawnPointList", ()):  # these are counted from the corner of the area, and the outline of an encounter from itself
+        point |= {side: gff.Float(float(point[side]) + new - old) for side, new, old in zip("XY", (x, y), spot_of(entry))}
     for side, value in zip("XYZ", (x, y, high)):
         if value is not None:
             entry[side if side in entry else f"{side}Position"] = gff.Float(value)
@@ -504,6 +526,9 @@ def moved(entry, x, y, high, turn, looks):
     elif turn is not None:
         entry["XOrientation"], entry["YOrientation"] = gff.Float(-math.sin(math.radians(turn))), gff.Float(math.cos(math.radians(turn)))
     if looks.keys() & LOOKS.keys():
+        if int(entry.get("Static", 0)):
+            entry["Static"] = gff.Byte(0)
+            notes.append(NOT_STILL.format(creatures.called(entry) or entry.get("Tag", "")))
         now = adjusted(entry)
         ways = [[float(looks.get(f"{word} {axis}", old)) for axis, old in zip("xyz", now.get(key, (0, 0, 0)))] for word, key in (("rotation", "tilt"), ("translation", "off"))]
         entry["VisTransformList"] = sized(*ways, float(looks.get("scale", now.get("scale", [1])[0])))

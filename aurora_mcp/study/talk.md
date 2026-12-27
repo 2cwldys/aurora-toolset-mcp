@@ -38,7 +38,7 @@ Read the last line of the second branch. The small mark under it says `does pay_
 <img src="../../docs/images/voices_page.webp" alt="The voices page: for Ysolde and for Pip each line with its own play button, the way it is spoken written beside the name, and buttons to hear two other voices" width="80%">
 </div>
 
-Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, cheerful*. Nobody said so twice. Words in square brackets, such as `[whispers]`, `[shouts]`, `[laughs]`, `[sad]` or `[tired]`, stand in the text as the game's own conversations have them. The brackets are not read out, and they tell how the line is meant.
+Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, cheerful*. Nobody said so twice. Words in square brackets, such as `[whispers]`, `[shouts]`, `[laughs]`, `[sad]` or `[tired]`, stand in the text as the game's own conversations have them. The brackets are not read out, and they tell how the line is meant. That stays so when you change the whole voice: *"Ysolde: older, deep, slow"* gives her another voice and pace, and the whisper is still a whisper.
 
 **4. Say yes.** The voices go into your hak `my_things`; players need it to hear them.
 
@@ -69,6 +69,8 @@ At first the plain voice of your computer speaks. Everybody has that one, and it
 > Call the voices again after a conversation has changed. Only the new lines are spoken, and each person keeps their voice.
 
 ## Small tricks
+
+A gesture, a whisper or a name that matters can have its own color. How, and in which colors: [Words in color](colors.md).
 
 - **Gestures.** `*laughs*` or `*bows*` between stars are shown and done, and are not read aloud.
 - **One line only:** *"the guard whispers 'Halt!'"*.

@@ -23,7 +23,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --model NAME` | Another model from ollama.com that can use tools; it should also be able to see pictures |
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
-| `install_pictures.cmd` | Gets the painter for [image help](#image-help-pictures-before-models): Stable Diffusion on your computer. The local agent and Claude share it |
+| `setup_stable_diffusion.cmd` | Gets Stable Diffusion onto your computer, the painter for [image help](#image-help-pictures-before-models). The local agent and Claude share it |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -81,6 +81,9 @@ Type what you want, as you would to Claude. It shows each step while it works.
 not begun, and plans anew with what you said. When it thinks it is finished, the program compares your wishes with the steps that
 really ran, and sends it back for what is missing.
 
+**Of a long wish the program does the most itself.** The libraries know many calls from your words alone: which place, who comes and what they do, what lies where. For a wish of 30 words or more the program makes these, one after
+another, all in one preview and for one yes. The model gets only what is left.
+
 **If the model makes a slip, you won't notice.** Small models sometimes write a step with a word missing, and Ollama then refuses the whole answer. The agent reads from the model's own
 words what it meant, and goes on. If nobody can read it, the model writes it again. What you asked for is never dropped.
 
@@ -131,10 +134,11 @@ After a stop, just type how to go on.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
 
 ## Image help: pictures before models
-A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, and it builds after that. Claude and the local agent share it.
+A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, or say what shall be different about it, as often as you want. Then it
+builds after that picture. Claude and the local agent share it.
 
 <div align="center">
-<img src="images/imagine_choice.webp" alt="The preview page asks: which one comes closest? Three painted watchtowers of the elves stand side by side, with snow on their roofs, horns and ivy, and below each a button: Take this one" width="85%">
+<img src="images/imagine_change.webp" alt="The preview page with three painted hammers side by side. The first is called: as it was. On the other two the head is bigger and the handle longer. Below each two buttons: Take this one, and Change this one" width="85%">
 </div>
 
 **It is off until you turn it on.** The preview page asks once in a talk, in a small card: *Yes, paint some*, *Not now* or *Don't ask again*. Changed your mind?
@@ -144,8 +148,8 @@ A name says little about a look. With image help on, your agent paints a few pic
 - Or write `image help: on` into `settings.txt`, beside `setup.cmd`.
 
 **The painter runs on your computer, too.** It is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) with the model FLUX.2 klein 4B, both free to use. Your words and the pictures never leave your computer.
-The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `install_pictures.cmd`, here in `local_agent` or in `tools`. It is the
-same script and the same painter. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
+The first time your agent says how large the download is and asks. It goes into `tools\pictures`, and nothing is installed into Windows. You can also get it yourself: double-click `setup_stable_diffusion.cmd` here in `local_agent`. `install_pictures.cmd` in
+`tools` does the same. What else it can do, such as trying it once or deleting all of it, stands in [tools](../tools).
 
 | Graphics memory | Download |
 |---|---|
@@ -158,11 +162,13 @@ it, and ends it again when the pictures are there. An agent that can't see pictu
 | | What you do | What the agent does |
 |---|---|---|
 | 1 | Say *"paint me first how it could look: a dwarven war hammer with glowing blue runes"* | `imagine("a dwarven war hammer with glowing blue runes")` |
-| 2 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
-| 3 | Look at the model beside the picture, say what shall be different, say yes | It builds after the picture, shows it, and makes it after your yes |
+| 2 | Not quite right? Write *"the runes in red"* and press **Change this one**, or say *"number 2, but the runes in red"* | `imagine(take=2, different="the runes in red")`: exactly that picture is changed |
+| 3 | Take one on the page, or say *"the second one"* | `imagine(take=2)`, and it reads what is on it |
+| 4 | Look at the model beside the picture, say what shall be different, say yes | `make_thing`: a weapon or a shield is built after that very picture. It shows it, and makes it after your yes |
 
-The first step was tried with the small local model (qwen3.5:9b): it had three hammers painted, looked at them, and asked which one it shall be. The second step is not reliable with it yet if you only type *"I take the
-second picture"*: it may start on something else. Then stop it and say *"build the hammer after picture 2"*. Claude does all three.
+**Your own picture works, too, also without the painter:** put it into the folder `workspace` and say *"a war hammer like hammer.png"*.
+
+Steps 2 and 3 are done by the agent's program itself, before its model begins to think: *"the second one"* and *"number 2, but with red runes"* need no large model. What isn't plain, such as *"the second or the third?"*, the model asks about.
 
 With more pictures, from the first card on the page to the finished tower: [Pictures before models](../aurora_mcp/libraries/pictures/study/pictures.md).
 
@@ -179,6 +185,10 @@ Claude and the local agent share them, and they speak English.
 `tools\voices`, by your agent or with `tools\install_voices.cmd`.
 
 **They leave your model alone.** They speak on the processor and not on the graphics card, one time in the line for heavy work, and only while there is something to say. With a quarter of the processor of our computer 41 seconds of speech took 14 seconds.
+
+## Real instruments
+Music from your words ([how](USING.md#music-of-your-own)) is computed at first. With the switch **Real instruments** on the preview page, or with "turn real instruments on", recorded ones play it: [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)
+by [S. Christian Collins](http://www.schristiancollins.com), free for any music. They are fetched once, 32 MB, into `tools\instruments`, by your agent or with `tools\install_instruments.cmd`. Claude and the local agent share them, and they use no graphics card.
 
 ## As a helper for Claude
 The same model can do small jobs for Claude, without credits: guests for a tavern, furniture, names, ideas, searches. It is off until you say so. More in [Using it](USING.md#claude-and-your-local-model-together).

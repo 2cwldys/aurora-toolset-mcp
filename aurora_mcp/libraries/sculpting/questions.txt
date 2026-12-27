@@ -1,0 +1,14 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide sculpting ~ sculpt(name="a black: model something in blender; sculpt a statue; throne with skulls; special object; catapult; ship; machine; carousel; detailed thing
+guide sculpting ~ Only if the user wants a change: change the model; make the skull larger
+guide sculpting ~ LEFT OUT: something is missing on the model
+guide sculpting ~ From the ground up: build it from scratch; the game has nothing like it
+guide sculpting ~ cracked, broken: broken; destroyed; ruined; crooked version of a thing
+guide sculpting ~ add: box, plate: which shapes can a step make; list of steps
+guide sculpting ~ cut: `cut a hole: hole in a wall; window; doorway in a model
+guide sculpting ~ LOOK names it: part of my model hangs in the air
+guide sculpting ~ No Blender here: does it work without blender
+
+about sculpt: model it in blender; make a statue; throne with skulls; build a complicated object; crooked signpost; catapult; machine; something complicated with many parts
+about sculpt: statue of a knight on a horse; windmill; crane; ship figurehead; clockwork; music box; gate shaped like a skull; bent sword in a stone; real model instead of boxes

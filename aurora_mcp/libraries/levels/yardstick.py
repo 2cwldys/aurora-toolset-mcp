@@ -14,7 +14,7 @@ import ratings
 import roomsense
 import store
 import takeover
-from module_check import load_gff, variables_of
+from module_check import keeps_in, load_gff, scripts_of, variables_of
 from terrain import TILE, found_file
 
 HIGHEST = 40
@@ -373,7 +373,7 @@ def holds(entry, root, files, yard, level):
     for told in FILLED:
         if found := told(entry, root, files, yard, level):
             return found
-    script = str(entry.get("OnOpen") or entry.get("OnDeath") or "")
+    script = next((one for event in ("OnOpen", "OnDeath") for one in scripts_of(entry, event) if not keeps_in(one, event)), "")  # who only watches it fills nothing
     items = [(str(one.get("InventoryRes") or one.get("TemplateResRef") or "?"), one) for one in entry.get("ItemList") or ()]
     if not items:
         return ("the game's own treasure, by the class and level of who opens it" if TREASURE.fullmatch(script) else f"filled by the script {script}" if script else "empty"), []

@@ -21,7 +21,7 @@ DEEP = 0.6  # of the way to the farthest corner
 
 
 def hears(wish, so_far=()):
-    out, folk = [], sorted((one for one in so_far if one.kind == "person" and one.many), key=lambda one: one.start)
+    out, (folk, things) = [], (sorted((one for one in so_far if one.kind == kind and one.many), key=lambda one: one.start) for kind in ("person", "thing"))
     taken = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk") and not (END.fullmatch(one.words) or LAST.match(f"{one.words} with"))]  # what was heard here the first time doesn't count
     free = lambda start, end: all(end <= a or start >= b for a, b in taken)
 
@@ -36,11 +36,18 @@ def hears(wish, so_far=()):
         after = next((one for one in folk if end <= one.start < till and re.fullmatch(r"[\s,]*(?:(?:with|has|is led by|there is|is|are|waits?|sits?|stands?|lives?)\s+)*", wish[end:one.start], re.I)), None)
         return after or next((one for one in reversed(folk) if begin <= one.start and one.end <= start), None)
 
+    def lies(start, end):
+        """The same of a thing, only right beside these words: "an altar at the end", "a treasure chamber at the end with a chest" """
+        return next((one for one in things if re.fullmatch(r"\s+(?:(?:with|has|there is|is|are|stands?|lies?|hangs?)\s+)*", wish[end:one.start], re.I)
+                     or re.fullmatch(r"\s+(?:(?:that|which|is|are|stands?|lies?|hangs?)\s+)*", wish[one.end:start], re.I)), None)
+
     for said in (END, LAST):
         for hit in said.finditer(wish):
             if free(*hit.span()) and (one := about(*hit.span())):
                 who = re.sub(rf"^{demands.FIRST}\s+", "the ", one.words, flags=re.I)
                 out.append(Demand(hit[0], "doing", 1, one.words, hit.start(), how=f'make_person(area="AREA", who="{who} stands in the last chamber")'))
+            elif said is END and free(*hit.span()) and (one := lies(*hit.span())):
+                out.append(Demand(hit[0], "way", 1, one.words, hit.start()))
     for hit in ENTRANCE.finditer(wish):
         if free(*hit.span()) and not AT_PLACE.search(wish[:hit.start()]):
             out.append(Demand(hit[0], "way", start=hit.start()))
@@ -110,9 +117,9 @@ def traps_checked(demand, depth):
 
 
 def person_checked(demand, depth):
-    those = [(area, one) for area, one in demands.meant(demand.about, depth.files, depth.areas) if "FirstName" in one]
+    those = [(area, one) for area, one in demands.meant(demand.about, depth.files, depth.areas) if "FirstName" in one or demand.kind == "way"]
     if not those:
-        return MISSING, "nobody is there who could wait there"
+        return MISSING, "nobody is there who could wait there" if demand.kind == "doing" else f"there is not {demand.about} yet"
     deepest = max(depth.of(area, one) for area, one in those)
     if LAST.fullmatch(demand.words):  # of all who fight there
         others = [at for at, _, one in depth.all("Creature List") if not any(one is mine for _, mine in those)]
@@ -127,7 +134,7 @@ def person_checked(demand, depth):
 
 def checks(demand, files, areas):
     mine = {"trap": lambda: HARDER.fullmatch(demand.words) or snares.WAY_IN.fullmatch(demand.words), "doing": lambda: demand.about and (END.fullmatch(demand.words) or LAST.match(f"{demand.words} with")),
-            "way": lambda: ENTRANCE.fullmatch(demand.words), "area": lambda: REST.fullmatch(demand.words)}.get(demand.kind)
+            "way": lambda: ENTRANCE.fullmatch(demand.words) or demand.about and END.fullmatch(demand.words), "area": lambda: REST.fullmatch(demand.words)}.get(demand.kind)
     if not mine or not mine():
         return None
     depth = Depth(files, areas)
@@ -135,7 +142,7 @@ def checks(demand, files, areas):
         return MISSING, "there is no area yet"
     if demand.kind == "trap":
         return traps_checked(demand, depth)
-    if demand.kind == "doing":
+    if demand.about:
         return person_checked(demand, depth)
     if demand.kind == "area":
         may = any(not int(demands.opened(files[f"{area}.are"]).get("NoRest") or 0) for area in depth.areas)

@@ -6,7 +6,8 @@ shows: people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 253, 2026-12-25, 7d40a1dd: the first one
 accepted: after update 253, 2026-12-25, 2e3dadec: in the small game chain mail protects like chain mail now, so whoever wears it gets the feat for medium armor, no longer the one for light armor
 accepted: after update 288, 2026-12-26, 22f47c7c: a hall without rooms says that it has no floor yet
-accepted: after update 321, 2026-12-26, 04d25326: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, a37b0be6: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 04d25326: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 2 x 2 tiles

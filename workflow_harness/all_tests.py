@@ -3,7 +3,7 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
-    all_tests.py --part 1/2 every second file: on GitHub two computers share them, and each needs half the time"""
+    all_tests.py --part 1/3 a third of them: on GitHub several computers share them, and each needs about as long as the others"""
 import os
 import re
 import subprocess
@@ -16,7 +16,13 @@ import turns  # noqa: E402  harness.py knows where it lies
 
 APART = "workflow_harness/test_docs.py"  # GitHub has a job of its own for the docs
 MOST = 900  # seconds for one file: under Wine they take a while
-SLOW = ("aurora_mcp/test_rehearsal.py", "aurora_mcp/libraries/life/test_life.py")  # these begin right after those in parts, so that nobody waits for one of them in the end
+USUAL = 6    # seconds that a file takes that isn't named here
+SECONDS = {"aurora_mcp/test_kept.py": 110, "aurora_mcp/test_trips.py": 116, "aurora_mcp/test_layers.py": 113, "aurora_mcp/test_rehearsal.py": 94, "aurora_mcp/test_guests.py": 88,
+           "aurora_mcp/libraries/equipment/test_armory.py": 79, "aurora_mcp/libraries/sculpting/test_sculpting.py": 67, "aurora_mcp/libraries/life/test_life.py": 60,
+           "workflow_harness/test_wiki.py": 53, "aurora_mcp/test_page.py": 49, "aurora_mcp/libraries/levels/test_newcomers.py": 39, "aurora_mcp/libraries/rooms/test_furnishing.py": 37,
+           "aurora_mcp/libraries/life/test_responding.py": 35, "aurora_mcp/libraries/rooms/test_insides.py": 31, "aurora_mcp/test_harness.py": 30, "workflow_harness/test_workflow_harness.py": 29,
+           "aurora_mcp/libraries/skies/test_skies.py": 29, "aurora_mcp/libraries/pictures/test_carved.py": 28, "aurora_mcp/libraries/pictures/test_modeled.py": 28,
+           "aurora_mcp/libraries/equipment/test_robes.py": 28}  # as harness.py check has measured them. Roughly is enough: they begin first, and each computer gets about as many seconds
 
 
 def parts(folder, github):
@@ -24,15 +30,27 @@ def parts(folder, github):
     python = [sys.executable, "-W", "ignore"]  # not in the mode that reads each file as UTF-8, for a user has none either
     files = [file for file in harness.test_files(folder) if file not in harness.PARTS and not (github and file == APART)]
     return [*(harness.Check(name, [*python, file, *some], folder) for file in harness.PARTS for name, some in harness.in_parts(folder, file)),
-            *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (file not in SLOW, -(folder / file).stat().st_size)))]
+            *(harness.Check(file, [*python, file], folder) for file in sorted(files, key=lambda file: (-SECONDS.get(file, 0), -(folder / file).stat().st_size)))]
 
 
 def portion(every, words):
-    """What one of several computers does of them: "1/2" is every second one. The longest stand first, so each of them gets as many of those"""
+    """What one of several computers does of them: "1/3" is the first of three. The longest are given out first, each to the one who has the least to do so far. All of them reckon the same, so
+    each test has its computer"""
     said = re.fullmatch(r"(\d+)/(\d+)", words)
     if not said or not 1 <= int(said[1]) <= int(said[2]):
         raise SystemExit(f"--part takes a share such as 1/2, not {words!r}")
-    return every[int(said[1]) - 1::int(said[2])]
+    shares = [[] for _ in range(int(said[2]))]
+    long = [sum(map(seconds, some)) for some in shares]
+    for one in sorted(every, key=lambda one: -seconds(one)):
+        least = long.index(min(long))
+        shares[least].append(one)
+        long[least] += seconds(one)
+    return shares[int(said[1]) - 1]
+
+
+def seconds(one):
+    """About how long this harness.Check takes. "test_kept 2/3" is a part of a file"""
+    return next((many for file, many in SECONDS.items() if one.name == file or re.fullmatch(rf"{Path(file).stem} \d+/\d+", one.name)), USUAL)
 
 
 def main(names, folder=harness.ROOT, say=print):

@@ -4,7 +4,7 @@
 // Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
 const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const PAGE = resolve(process.argv[3] ?? join(HERE, 'page'));
-const FRAME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may
+const HOME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
+let framed = HOME.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may. {frame: address} on stdin names one that was opened later
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds'),
@@ -25,7 +26,9 @@ const MOST = 6 * 1024 * 1024;
 
 const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
+const unseen = new Set(); // hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
 let shown = null;
+let drawn = null; // what a page has drawn since it was to be shown. The first picture counts: an agent reads it while another page draws the same
 let asked = null; // the question that lies over each page until the user answers it
 let switches = null; // what the user can turn on there
 
@@ -52,9 +55,9 @@ async function body(req) {
 async function front(res) {
   const nonce = randomBytes(12).toString('base64');
   const text = (await readFile(join(PAGE, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
-  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(FRAME ? {} : { 'X-Frame-Options': 'DENY' }),
+  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(framed ? {} : { 'X-Frame-Options': 'DENY' }),
     'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
-      + `base-uri 'none'; form-action 'none'; frame-ancestors ${FRAME ?? "'none'"}` });
+      + `base-uri 'none'; form-action 'none'; frame-ancestors ${framed ?? "'none'"}` });
   res.end(text);
 }
 
@@ -90,6 +93,20 @@ function listen(req, res, mine) {
   });
 }
 
+let parts = 0;
+/** A picture is there as a whole or not at all. Two pages may draw the same one, and whoever read it while the second one was written got an empty file */
+async function whole(path, data) {
+  parts += 1;
+  const part = `${path}.${parts}.part`;
+  await writeFile(part, data);
+  for (let n = 0; n < 100; n += 1) {
+    try { return await rename(part, path); } catch (err) { if (!['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err; } // Windows, while somebody reads the one that is there
+    await new Promise((go) => setTimeout(go, 20));
+  }
+  await rm(part);
+  return writeFile(path, data); // somebody has it open for good, and the newest one counts
+}
+
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -101,7 +118,7 @@ const server = createServer(async (req, res) => {
     if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here');
     if (req.method === 'GET') {
       if (place === '') return await front(res);
-      if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : pages);
+      if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : req.url.endsWith('?unseen') ? unseen : pages);
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       return answer(res, 404, 'not here');
     }
@@ -118,15 +135,19 @@ const server = createServer(async (req, res) => {
     if (place === 'picture' && scene) {
       const path = resolve(SHOTS, `${scene}.jpg`);
       if (!path.startsWith(SHOTS + sep)) return answer(res, 404, 'not here');
-      await mkdir(SHOTS, { recursive: true });
-      await writeFile(path, data);
-      say({ picture: path, scene });
+      const late = drawn === scene;
+      if (scene === shown) drawn = scene;
+      if (!late) {
+        await mkdir(SHOTS, { recursive: true });
+        await whole(path, data);
+        say({ picture: path, scene });
+      }
     } else if (place === 'album' && scene && /^\w{1,20}$/.test(rest[1] ?? '')) {
       const kind = data.subarray(0, 4).toString('latin1') === 'RIFF' ? 'webp' : data[0] === 0xff && data[1] === 0xd8 ? 'jpg' : '';
       const path = resolve(ALBUMS, `${scene}-${rest[1]}.${kind}`);
       if (!kind || !path.startsWith(ALBUMS + sep)) return answer(res, 400, 'no picture');
       await mkdir(ALBUMS, { recursive: true });
-      await writeFile(path, data);
+      await whole(path, data);
     } else if (place === 'captured' && scene) {
       const captured = JSON.parse(data.toString('utf8'));
       say({ captured, scene });
@@ -157,12 +178,13 @@ server.listen(Number(process.env.PREVIEW_PORT ?? 0), '127.0.0.1', () => say({ re
 createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
-    if (what.show) shown = what.show;
+    if ('frame' in what) { framed = HOME.exec(what.frame)?.[0] ?? framed; return; }
+    if (what.show) [shown, drawn] = [what.show, null];
     if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
     if (what.switches) switches = what.switches;
-    for (const page of [...pages, ...cameras]) tell(page, what);
+    for (const page of [...pages, ...cameras, ...unseen]) tell(page, what);
   } catch (err) {
     say({ trouble: `not understood: ${err.message}` });
   }
 }).on('close', () => process.exit(0));
-setInterval(() => { for (const page of [...pages, ...cameras]) page.write(': still here\n\n'); }, 20000).unref();
+setInterval(() => { for (const page of [...pages, ...cameras, ...unseen]) page.write(': still here\n\n'); }, 20000).unref();

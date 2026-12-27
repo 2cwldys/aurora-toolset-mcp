@@ -31,7 +31,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **Portrait:** one of the game's that fits, or "with a portrait of his own": painted from how he really looks, see `guide("portraits")`.
 - **Looks:** hair in any color, long, short, ponytail, braids, bald; beard, moustache, eyepatch, scar, horns, hood, hat. Skin, tattoos, wings and tail by color or kind.
 - **Clothes and weapons:** "in chainmail and a red cloak with gold trim, with a flaming sword and a wooden shield". More about that in the next part.
-- **Also:** "hostile", "lawful good", "a priest of Torm", "called Old Marta".
+- **Also:** "hostile" or "who attacks everybody", "lawful good", "a priest of Torm", "called Old Marta".
 - **Where:** area with x and y or next_to, or in the sentence: "next to the well", "at 30, 31", "facing the gate", "around the campfire".
 - **What they do:** "who sits on the throne", "at the door", "dances", "sweeps the hall, at night sleeps in the inn". See guide life.
 - **Several:** in one sentence, as the user says it: "the king and his four servants", "a bandit chief and five of his men", "an old couple", "a family of four", "six guards, two of them with crossbows". Or one in each

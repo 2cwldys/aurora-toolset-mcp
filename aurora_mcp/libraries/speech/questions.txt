@@ -1,0 +1,15 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide speech ~ speaks all that they say: voice for an npc; spoken dialog; voice over; voice acting; let him really speak; text to speech; tts
+guide speech ~ You can't hear: other voice; deeper; older voice; female voice; voice of a child; does not fit to him
+guide speech ~ The voice stays: text has changed but the voice says the old one
+guide speech ~ How a line is said: whisper; shout; laugh; cry; sigh; angry voice
+guide speech ~ What isn't read aloud: name of the player in the voice; brackets are read aloud
+guide speech ~ A name that sounds wrong: pronounces a name wrong; pronunciation
+guide speech ~ silent: turn off the voice; no voice for him
+guide speech ~ Natural voices: better voices; sounds like a robot; like a machine; human voice; tinny; monotone
+guide speech ~ Players hear nothing: players do not hear the voice
+guide speech ~ voice of a real person: voice of an actor; clone a voice; my own voice
+
+about give_voice: give the king a voice; speak; older voice; voice acting; silent; he should really talk; read it out loud; speak like an old man; let the king speak
+about give_voice: voice sounds strange; deeper; female; speaks too fast; with an accent; I want to hear what he says

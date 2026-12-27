@@ -3,13 +3,16 @@ import * as THREE from 'three';
 import { Album } from './album.js';
 import { ticks } from './asked.js';
 import { Flags } from './flags.js';
+import { Messages } from './messages.js';
 import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
+import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
+import { bare, put } from './colored.js';
 
 const $ = (id) => document.getElementById(id);
 const world = new World($('view'));
@@ -26,12 +29,27 @@ async function settled() {
   await pause(40);
   for (let n = 0; n < 180 && loading; n += 1) await pause(50);
 }
-const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+const waiting = []; // what the user says and clicks goes out one after the other: two at once came in the wrong order on a busy computer
+async function say() {
+  document.documentElement.dataset.saying = 'yes';
+  for (; waiting.length; waiting.shift()) await deliver(...waiting[0]);
+  delete document.documentElement.dataset.saying;
+}
+addEventListener('pagehide', () => { for (const [place, what, id] of waiting.slice(1)) navigator.sendBeacon(`${place}/${id}`, what); }); // they click and close the page: that counts, too
+function send(place, what, id = scene?.id ?? '') {
+  if (place !== 'said') deliver(place, what, id);
+  else if (waiting.push([place, what, id]) === 1) say();
+}
+const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
 /** act: [the words of a button, what it does] */
+/** In the window of our own toolset somebody can make things without any agent. Then nothing is told of one */
+const alone = new URLSearchParams(location.search).has('alone');
+const spoken = (words) => (alone ? words.replace(/\s*(?:Your agent|If (?:your agent|it) has stopped)[^.]*\./g, '').trim() || 'It goes on.' : words);
+if (alone) $('words').placeholder = spoken($('words').placeholder);
 function notice(words, long = 3200, act = null) {
-  $('notice').textContent = words;
+  put($('notice'), spoken(words));
   if (act) {
     const button = element('button', act[0], { type: 'button' });
     button.addEventListener('click', () => { $('notice').classList.remove('on'); act[1](); });
@@ -48,7 +66,7 @@ try { before = sessionStorage.getItem('seen') ?? ''; } catch { /* the same */ }
 
 function element(kind, text, more = {}) {
   const made = Object.assign(document.createElement(kind), more);
-  if (text !== undefined) made.textContent = text;
+  if (text !== undefined) put(made, text);
   return made;
 }
 
@@ -89,11 +107,13 @@ async function show(id, again = false, live = false, key = '') {
   if (last !== id) return;
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
   world.frame(0);
+  messages.show(scene.shows);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again || (key && !scene.read)) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
   if (!again) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
+    if (scene.shows && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
   }
   document.documentElement.dataset.ready = id;
 }
@@ -119,13 +139,15 @@ function under() {
 addEventListener('resize', under);
 
 function about() {
-  document.title = `${scene.title} · Aurora preview`;
-  $('title').textContent = scene.title;
-  $('said').textContent = scene.said ?? '';
+  document.title = `${bare(scene.title)} · Aurora preview`;
+  put($('title'), scene.title);
+  put($('said'), scene.said);
   const listen = Boolean(scene.sounds);
   document.body.classList.toggle('listening', listen || Boolean(scene.read));
   $('read').hidden = !scene.read;
   $('read').classList.toggle('choose', Boolean(scene.choose));
+  $('read').classList.remove('painting');
+  asksfor('');
   $('read').style.setProperty('--many', Math.max(1, (scene.read ?? []).filter(({ picture }) => picture).length));
   leaf($('read'), scene.read ?? [], (key) => hand?.has(key), (key) => hand.choose(key), false, play, scene.choose ? taken : null);
   $('sounds').hidden = !listen;
@@ -133,6 +155,16 @@ function about() {
     send('said', JSON.stringify({ words: `Take this sound: ${take} (${name})` }));
     notice('Taken. Your agent uses it with its next step. If it has stopped, tell it in the chat.', 5200);
   });
+  $('texts').hidden = !scene.shows?.length;
+  $('texts').querySelector('.list').replaceChildren(...(scene.shows ?? []).map((row) => {
+    const button = element('button', undefined, { type: 'button', title: 'See it as a player does' });
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+    const words = element('span');
+    words.append(element('b', row.text.replaceAll('\n', ' / ')), element('small', row.when));
+    button.append(words);
+    button.addEventListener('click', () => (messages.now?.row === row ? messages.stop() : messages.play(row)));
+    return button;
+  }));
   $('heard').hidden = !scene.heard?.length;
   buttons($('heard').querySelector('.list'), scene.heard ?? []);
   $('state').hidden = !scene.state;
@@ -141,7 +173,8 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture, form]) => {
+  const facts = [...(scene.lines ?? []).map(({ who, said }, n) => [who, said, shade(n)]), ...(scene.facts ?? [])];
+  $('facts').querySelector('dl').replaceChildren(...facts.flatMap(([name, value, color, picture, form]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
@@ -149,7 +182,7 @@ function about() {
     if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
     return name ? [element('dt', name), told] : [told];
   }));
-  $('facts').hidden = !scene.facts?.length;
+  $('facts').hidden = !facts.length;
   asks();
   $('notes').hidden = !scene.notes?.length;
   $('notes').querySelector('ul').replaceChildren(...(scene.notes ?? []).map((note) => element('li', note)));
@@ -166,11 +199,36 @@ function about() {
   under();
 }
 
-/** One of several pictures. The others can still be looked at, and the agent hears only of the last one */
-function taken(which, button) {
-  send('said', JSON.stringify({ ask: scene.choose, answer: which }));
+/** One of several pictures. The others can still be looked at, and the agent hears only of the last one. change: they don't take it, they want it otherwise. What they have written goes along,
+ *  whether they wrote it before or after they pressed the button */
+let askedAbout = ''; // the picture that the line at the bottom is about
+function taken(which, button, change = false) {
+  const more = which === 'more';
+  const words = change || (more && scene.read.some((part) => part.change)) ? $('words').value.trim() : '';
   for (const other of $('read').querySelectorAll('.take')) other.setAttribute('aria-pressed', String(other === button));
-  notice(`${which === 'more' ? 'Others are painted.' : `You took number ${which}.`} If your agent has stopped, tell it in the chat.`, 5200);
+  if (change && !words) {
+    askedAbout = which;
+    asksfor(which);
+    $('words').focus();
+    return;
+  }
+  send('said', JSON.stringify({ ask: scene.choose, answer: which, words }));
+  if (words) $('words').value = '';
+  asksfor('');
+  if (change || more) $('read').classList.add('painting');
+  notice(change ? `Picture ${which} is changed: ${words}. That takes up to a minute.` : more ? `Others are painted${words ? `: ${words}` : ''}. That takes up to a minute.` : `You took number ${which}. If your agent has stopped, tell it in the chat.`, change || more ? 20000 : 5200);
+}
+/** The line at the bottom says which picture it is about */
+function asksfor(which) {
+  askedAbout = which;
+  $('words').placeholder = which ? `What shall be different on picture ${which}? Such as: a bigger head, the runes in red` : scene?.read?.some((part) => part.change) ? 'What shall be different? Write it here, and press "Change this one" below a picture.' : hint;
+}
+/** They wrote first and pressed Enter: with one picture it is that one, with several they say which */
+function changed(words) {
+  const buttons = [...$('read').querySelectorAll('[data-change]')];
+  const one = askedAbout ? buttons.find((button) => button.dataset.change === askedAbout) : buttons.length === 1 ? buttons[0] : null;
+  if (one) taken(one.dataset.change, one, true);
+  else notice(`Which one? Press "Change this one" below it${scene.read.some(({ take }) => take?.[0] === 'more') ? ', or the button at the bottom for new ones like that' : ''}. Your words stay here: ${words}`, 8000);
 }
 $('read').addEventListener('click', (event) => {
   if (!scene?.choose || !event.target.matches('img')) return;
@@ -234,12 +292,24 @@ function tagged() {
     row.addEventListener('click', () => flags.look(flag));
     return row;
   }));
-  $('words').placeholder = flags.all.length ? `Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.` : hint;
+  if (flags.all.length) $('words').placeholder = spoken(`Such as: make tag ${flags.all.at(-1).n} darker. Your agent hears it with its next step.`);
+  else asksfor(askedAbout);
   $('about').hidden = [...$('about').children].every((part) => part.hidden || part.id === 'fold');
 }
 
 /** Python keeps them, and gets a picture of each new one from where the user stood */
 let untold = false; // since the last words to the agent
+/** What nothing lies over: beside the list of facts, and above the line for words */
+function open() {
+  const [side, line] = [$('about'), $('say')].map((one) => one.getBoundingClientRect());
+  const wide = side.width && side.width < innerWidth * 0.5 ? side.left : innerWidth;
+  return [0, 0, wide, line.height ? line.top : innerHeight];
+}
+const messages = new Messages(world, $('onscreen'), open);
+messages.turned = (row) => {
+  document.body.classList.toggle('reading', Boolean(row));
+  [...$('texts').querySelectorAll('button')].forEach((button, n) => button.setAttribute('aria-pressed', String(scene?.shows?.[n] === row)));
+};
 const flags = new Flags(world, $('flags'), $('note'), (what, flag) => {
   untold = flags.all.length > 0;
   tagged();
@@ -307,7 +377,7 @@ function remember(picture) {
   earlier.splice(0, Math.max(0, earlier.length - 7));
   $('earlier').replaceChildren(...(earlier.length > 1 ? earlier.map((one) => {
     const row = element('li');
-    const button = element('button', undefined, { type: 'button', title: one.title });
+    const button = element('button', undefined, { type: 'button', title: bare(one.title) });
     button.append(Object.assign(new Image(), { src: one.picture, alt: '' }), element('span', one.title));
     button.setAttribute('aria-current', one.id === scene.id);
     button.addEventListener('click', () => show(one.id, true).then(marked, trouble));
@@ -400,6 +470,7 @@ $('say').addEventListener('submit', (event) => {
   const words = $('words').value.trim() || (untold ? 'Look at my tags.' : '');
   if (!words) return;
   untold = false;
+  if (scene?.choose && $('read').querySelector('[data-change]')) { changed(words); return; }
   send('said', JSON.stringify({ words }));
   $('words').value = '';
   notice('Your agent reads this with its next step. If it has stopped, tell it in the chat.', 5200);
@@ -433,8 +504,8 @@ function ask(what) {
   form.classList.toggle('beside', Boolean(what.beside));
   form.setAttribute('role', what.beside ? 'dialog' : 'alertdialog');
   form.dataset.id = what.id;
-  $('asktitle').textContent = what.title;
-  $('asktext').textContent = what.text;
+  put($('asktitle'), what.title);
+  put($('asktext'), what.text);
   if (!same) words.value = '';
   words.hidden = !what.words;
   Object.assign(words, { placeholder: what.words });
@@ -482,7 +553,7 @@ $('view').addEventListener('pointermove', (event) => {
     asked = requestAnimationFrame(() => {
       const what = flags.under(...spot(event));
       $('name').hidden = !what;
-      $('name').textContent = what;
+      put($('name'), what);
       Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
     });
     return;
@@ -493,7 +564,7 @@ $('view').addEventListener('pointermove', (event) => {
   const name = hit?.model.about.name ?? place();
   $('name').hidden = !name;
   if (!name) return;
-  $('name').textContent = name;
+  put($('name'), name);
   Object.assign($('name').style, { left: `${event.clientX}px`, top: `${event.clientY}px` });
 });
 
@@ -525,7 +596,7 @@ if (document.documentElement.classList.contains('framed')) fold(true);
 
 light('day');
 const search = new URLSearchParams(location.search);
-const heard = new EventSource(search.has('camera') ? 'news?camera' : 'news');
+const heard = new EventSource(search.has('camera') ? 'news?camera' : search.has('unseen') ? 'news?unseen' : 'news');
 if (search.has('camera')) camera(search.has('small'));
 else heard.addEventListener('open', () => hand.hears());
 if (hand) heard.addEventListener('message', (event) => {

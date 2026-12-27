@@ -1,0 +1,160 @@
+<!-- study: feature | 🪟 | A toolset of our own | Open a module, look at it in 3D, change a chest or a guard, undo it, check it and hand it over. No Aurora, no other editor, and no agent needed | none | toolset_guard.webp -->
+# A toolset of our own
+
+Double-click `toolset.cmd`, and a window opens in which you look after your module by yourself. It needs the game and nothing else: no Aurora toolset, no second editor, and nobody to talk to. Behind its fields stand the same tools that your agent uses, so both of you do the same things in the same way.
+
+<div align="center">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the left everything in the module as a tree, with a search above it. In the middle a village in 3D, and a guard stands in a ring of light. At the right are the guard's settings: name, race, faction, conversation. Above: Undo, Redo, Check and Hand over" width="100%">
+</div>
+
+**It works in a copy.** Your module `Millbrook.mod` stays as it is. What you change goes into `Millbrook_agent.mod` beside it, until you hand it over with your own yes.
+
+## Say it like this
+
+Here you say nothing, you click. This is what is there today:
+
+| You want to | You do |
+|---|---|
+| Open a module | Click it in the list. The one that you changed last is at the top |
+| Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
+| Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
+| Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
+| Put something there | **Palette** at the top left, or P. Each thing has a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
+| Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
+| Move it | Click it, and drag it with the mouse |
+| Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
+| Have it twice | Ctrl+D, and click where the other one shall stand. Ctrl+C and Ctrl+V do it, too, also in another area |
+| Take it away | Delete |
+| Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
+| Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
+| Know what is wrong | **Check**, or F9 |
+| Play it | **Hand over**, which says where it lies and what opens it |
+
+The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
+
+## Step by step
+
+A chest that stands open, and a guard who should be harder to beat.
+
+1. **Open it.** Double-click `toolset.cmd` and click *The Drowned Bell* in the list. The place where players begin is in front of you.
+2. **Find the chest.** Type `chest` into the search and click it. The camera goes there, and a ring of light shows which one it is.
+3. **Lock it.** On the tab *Lock* tick *Locked*, and write 22 at *Open Lock DC*. Both are in the module now.
+4. **Make the guard harder.** Click him in the picture. On the tab *Classes* write `Fighter 6`. Hit points, skills and feats follow by themselves.
+5. **Changed your mind?** One click on **Undo**, and he is as he was.
+6. **Check.** Below the picture you read what is wrong, and what is worth a look although it may be on purpose. A click on a line leads to the thing.
+
+<div align="center">
+<img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. The toolset finds nothing wrong and names two things that may be on purpose: Jars is empty, and no script fills it. Moonglow finds nothing wrong either" width="100%">
+</div>
+
+7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
+
+## What it can't do yet
+
+It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
+
+- paint the ground of an area with the mouse,
+- draw a trigger or an encounter. Those that are there can be moved, copied and changed,
+- make a blueprint out of one that is there. What is new comes from your own words,
+- write conversations and scripts. You can read them here,
+- change feats, spells and the powers of an item. They are shown, and a line says so.
+
+## Furnish a room
+
+Here is a storeroom for the tavern, with nothing but the mouse.
+
+<div align="center">
+<img src="../../docs/images/toolset_palette.webp" alt="At the left the palette with the word barrel in its search: ten barrels with small pictures, upright, lying, stacked and broken. In the middle a storeroom, and three barrels stand there in a row, the last one in a frame. Below are the buttons Turn left, Turn right, Copy and Take away" width="100%">
+</div>
+
+1. **Open the palette** with P. It has all that the game brings and all that your module has made: people, placeables, doors, items, waypoints, merchants and sounds, in the folders you know from the Aurora toolset.
+2. **Type** `barrel` into the search. The game has ten of them, and the pictures tell them apart: upright, lying, stacked, broken. Click one. It hangs at your mouse, as large as it is, and beside it stands the spot in meters.
+3. **Click three times** along the wall. Three barrels stand there. Press `.` between two clicks, and the next one looks another way.
+4. **Esc.** Your hand is empty again, and the last barrel is chosen. Drag it a bit to the left.
+5. **Ctrl+D**, and one more click: a fourth one like it, with the same name, the same lock and the same things in it.
+6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
+
+Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## In your own words
+
+The palette has thousands of things, and not the one you have in mind? Then say it. You need no agent and no account for that, and nothing goes out of your computer.
+
+1. **Write it** into the field below the palette: `Borin: a bald dwarven smith with a grey beard, in a brown leather apron`. A name before the colon is his name.
+2. **Press *Somebody***, and click where he shall stand. After some seconds you see him, with all that he wears.
+3. **Not quite?** Write what shall be different below the picture, such as `a red beard`, and press **Send**. Words that weren't understood are named, so that you can say them another way.
+4. **Make it.** He stands in the area, and Undo takes him away again.
+
+*Something* makes a placeable, a weapon, armor or clothes with a look of their own. *Furniture* takes what the palette has, and puts the pieces together as people would, around the spot you click: `a small round table with two stools`. If something is in the way there, it says how far off they stand.
+
+<div align="center">
+<img src="../../docs/images/toolset_words.webp" alt="The toolset shows a wish before it is made: a round table with a candle, a mug and two stools stands in the inn, with light around it. Below the palette the words 'a small round table with two stools', and Borin the smith with his red beard stands behind it" width="100%">
+</div>
+
+Each sentence is a wish of its own. If you don't press *Make it* and say something else, the one before is left out.
+
+This understands plain descriptions, and it can't talk with you. A whole story, a quest or a village with all its people is work for your agent.
+
+## Together with your agent
+
+Leave this window open, and tell your agent what you wish for, in Claude or in the local agent. [What it shows you](previewer.md) doesn't open in your browser then. It appears here, over the area: the same page with the same buttons, "Make it", tags, choices, and the line in which you write what should be different.
+
+<div align="center">
+<img src="../../docs/images/toolset_agent.webp" alt="The preview of an agent inside the window of the toolset: Borin, a bald dwarven smith with a grey beard, in a leather apron and with a hammer. Beside him what he wears and his portrait, below a line for the user's words and the button Make it" width="100%">
+</div>
+
+Press **Make it**, and the thing stands in the area before you, with light around it. The tree has it, too, and **Undo** takes it back like a step of your own. There is one row of steps for both of you.
+
+- **Preview** above switches between the page and the area. While you write in a field, the page doesn't jump in front of it. The button gets a golden dot instead.
+- You can go on by hand while the agent works. Nobody writes over the other: each reads anew what the other one has saved, before the next step.
+- Your agent hears what you did by hand, so you can say "ten more like the one I just changed".
+- Without this window everything is as it was: the page opens in the browser.
+
+Your agent can do more in the module than this window yet. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
+
+## When it goes wrong
+
+<details>
+<summary><b>"The toolset runs with Node.js, and there is none on this computer"</b></summary>
+
+It asks whether it may fetch it: 36 MB from nodejs.org, into the folder `tools\node`, and nothing is installed into Windows. If you say no, only this window stays closed. All the rest works without it.
+</details>
+
+<details>
+<summary><b>"The game isn't there"</b></summary>
+
+Areas, people and sounds come out of your own Neverwinter Nights: Enhanced Edition. If it lies in an unusual folder, the page shows the line that belongs into `settings.txt`.
+</details>
+
+<details>
+<summary><b>"Another program has written this module since it was opened here"</b></summary>
+
+The Aurora toolset, Moonglow or another editor saved the same file. Nothing is written over it. Click **Read it anew**, and go on with what is in it now. None of your steps is lost, because each was saved at once. What your agent saves never asks that: it simply appears.
+</details>
+
+<details>
+<summary><b>The window doesn't open</b></summary>
+
+`toolset.cmd` says an address in its own window. Open that in any browser: it is the same page. The address only works on this computer, and only as long as the toolset runs.
+</details>
+
+## For agents
+
+1. The window is a client of this server, like you. A change by hand is `set_properties` or `edit_blueprint` with the names that you use, and `open_module(NAME, back_to="undo")` and `back_to="redo"` are its two arrows. You can call those, too: they take back the last step of the editor for files, whoever made it.
+2. It runs a server of its own, and both can be in the same module. `open_module` says so. You then work on its files, like that window, even if the Aurora toolset is installed. Before each step your server reads anew what they did, and tells it to you: "In their own toolset the user has meanwhile changed this module: Chest, Name: The iron chest". Theirs does the same with what you did. An answer that begins with NOT DONE means that both saved at the same moment too often in a row: do that step once more.
+3. Your previews appear in that window instead of the browser, with no call of your own. A yes, a tag or a word comes back to you as always.
+4. Do you have the module open in the Aurora toolset, and they open it in theirs later? Then `save_module` refuses as soon as they have changed something. Close without the changes, open it again, and do once more what wasn't saved.
+5. What a person changes there is made at once and not shown first. That holds only for the server that the window has started. In yours, preview comes first as always.
+6. What the page shows, you can read as resources. Nothing is written by them:
+
+```text
+aurora://modules              which modules there are, and which one is open
+aurora://module               the open one as a tree: areas and what is in them, blueprints, conversations, scripts, quests, factions
+aurora://settings/thing:thedrownedbell%2Fplaceable%2F3      all settings of one thing by tabs, with their choices. %2F stands for /
+aurora://check/own            what is wrong, each line with the key of the thing. check/moonglow asks the other toolset, if it is there
+aurora://handover             where the module lies, and what opens it
+```
+
+7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
+8. A field that the page shows as text only (feats, spells, properties of an item) is changed with `edit_blueprint` or `make_item`.

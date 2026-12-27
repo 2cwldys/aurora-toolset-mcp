@@ -64,6 +64,7 @@ GUIDE_GROUPS = {
     "Rules and magic": {},
     "Stories and scripts": {
         "conversations": Page("", "📜", "Conversations", "Talking, quests and the journal", "conversation.gif"),
+        "colors": Page("", "🌈", "Text in color", "Colors and styles for talks, names, descriptions and scripts", "colortext_talk.webp"),
         "scripts": Page("", "🧩", "Scripts", "Writing, compiling and changing scripts", "script.gif"),
         "events": Page("", "🔔", "Events", "When a script runs, and what it can ask for"),
         "recipes": Page("", "🍲", "Script recipes", "Ready-made pieces of NWScript"),

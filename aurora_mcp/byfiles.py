@@ -7,23 +7,27 @@ to be drawn.
 
 The module on paper is made from it (paper.py), for wishes that are only tried. Whoever makes one more says how a file is written (Open.written) and how a script is compiled (Open.compiled), if it does
 that its own way. See "Editors" in docs/ENGINE.md. Engine."""
+import contextlib
 import functools
 import math
 import os
 import re
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 from nwn.types import FileMagic
 
+import colortext
 import content
 import copies
 import editors
 import footprint
 import hakbox
 import modfile
+import nextdoor
 import online
 import palette
 import pitfalls
@@ -62,6 +66,19 @@ INSTEAD = {  # each tool that works in a window: what does its work in here
 for step, its_tool in {"type": "type_text", "key": "press_key", "menu": "choose_menu", "popup": "choose_popup", "choose": "choose_item", "tab": "choose_tab", "button": "press_button", "cell": "choose_cell",
                        "field": "set_field", "camera": "move_camera"}.items():
     INSTEAD[step] = INSTEAD[its_tool]  # so they are called as steps of do_steps
+
+
+STEPS = 200  # so many can be undone
+
+
+class Step(NamedTuple):
+    """What one call has changed, to be undone and done again"""
+    call: float   # which one it was, for one call may save more than once
+    words: str    # what it was about
+    before: dict  # {file: its bytes, or None where there was none}
+    after: dict
+    order: tuple  # (the names of all files before, and after), for the module becomes the same to the last byte
+    head: tuple   # what else stood in the file, before and after
 
 
 class NoWindow(AttributeError, RuntimeError):
@@ -103,17 +120,20 @@ class Open(plans.Still):
     """A module that is open in here. It answers all that tools and jobs ask of a module that is open, see editors.Session and driver.Driver"""
     opening = opening_mended = started = half = damaged = asked = guarded = None  # guarded: does recorded clicks, and there is nothing to click
     halted, save_trouble, moved = False, "", ()  # moved: who had to get out of a wall, to be told with the next answer
+    saves, coming = 0, None  # how often it was written, and the state that it is just getting
 
     def __init__(self, module, data):
-        self.module, self.desktop, self.front, self.skeletons = Path(module), Desk(self.editor.title), None, {}
-        self.head = modfile.read(self.module.read_bytes())  # and what else stood in the file, for it has to stay there
+        self.module, self.desktop, self.front, self.skeletons, self.data = Path(module), Desk(self.editor.title), None, {}, Path(data)
+        with nextdoor.alone(self.module):
+            self.head, self.state = modfile.read(self.module.read_bytes()), state_of(self.module)  # and what else stood in the file, for it has to stay there
         super().__init__(self.head.files)
         data = Path(data)
         self.memory, self.log_file, self.news, self.said, self.codes, self.seen, self.replaced = skills.Memory(data), data / "actions.jsonl", [], [], {}, {}, set()
         self.lines = {}  # {file: the line in it that says which version made it}, for whoever changes it reads it without
         self.noted = {}  # {area: (its .git, its .gic)} as they belonged together last, see notes_of
+        self.past, self.at, self.doing = [], 0, (0.0, "")  # its Steps, how many of them are done, and what is done just now: (which call, its words)
         self.pitfalls, self.rooms = pitfalls.Logbook(data / "pitfalls.json", self.library(data)), Known(data / "rooms.json", self.module.stem.removesuffix("_agent"))
-        self.backups, self.backed_up, self.on_disk, self.state = data / "backups", time.time(), dict(self.check.kept), state_of(self.module)
+        self.backups, self.backed_up, self.on_disk = data / "backups", time.time(), dict(self.check.kept)
         vars(self.check).update(path=self.module, ahead={}, stale={}, fresh=set(), baseline=digest(self.check.kept))
 
     def library(self, data):
@@ -172,11 +192,11 @@ class Open(plans.Still):
     def edits(self, script):
         """Opens it in the script editor, as it is in the module"""
         self.desktop.script, self.desktop.said = script, None
-        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode("cp1252", "replace")
+        self.codes[script] = self.check.kept.get(f"{script}.nss", b"").decode(colortext.WHOLE)
 
     def compiled(self, script, code):
         """The code goes into the module, and the game's own compiler says what it thinks of it -> as compiler.result reads it in the toolset"""
-        self.check.kept[f"{script}.nss"] = code.replace("\r\n", "\n").encode("cp1252", "replace")
+        self.check.kept[f"{script}.nss"] = colortext.script_file(code.replace("\r\n", "\n"))
         try:
             from nwn.nwscript import comp  # a part of it is made for each kind of computer, and there are some without
             lacks = "" if self.finds("nwscript.nss") else "the game's own nwscript.nss wasn't found"
@@ -247,6 +267,11 @@ class Open(plans.Still):
             kept[f"{area}.git"], kept["module.ifo"] = packed(root, kind), packed(info, head) if begins else kept["module.ifo"]
         return said
 
+    def finished(self):
+        """What is still to be done to the files before they are written"""
+        self.moved = [*self.moved, *self.freed()]
+        self.rounded_off()
+
     def rounded_off(self):
         """What the changes since the last save have left open: an area has all that the toolset writes into one, a file has the line about who made it again, and the head of the module shows its new
         description, as the toolset does it while it saves"""
@@ -281,30 +306,119 @@ class Open(plans.Still):
             self.save_trouble = "" if passed else said
         return False
 
+    def elsewhere(self):
+        """Whether another program has written the file since it was read"""
+        return (there := state_of(self.module)) != self.state and there != self.coming
+
+    def others(self):
+        """What another server of ours has done to the file since it was read: [words]. None if it was somebody else, and [] if nobody did"""
+        return nextdoor.left(self.data, self.module, self.state, state_of(self.module)) if self.elsewhere() else []
+
+    def catch_up(self, drop=False):
+        """What others of us have done is taken in, as one step that can be undone here like any other -> their words. Nothing of our own is lost by it, for each step was saved at once.
+        drop: what this call has changed and could not save, because they were quicker. Then it is done again on what is there now"""
+        if not self.elsewhere() or not (drop or self.nothing_to_save()) or not self.others():
+            return []
+        doing = self.doing
+        with nextdoor.alone(self.module):
+            if words := self.others():
+                self.check.kept, self.codes = dict(self.on_disk), {}
+                self.doing = 0.0, "; ".join(words)[:300]
+                try:
+                    self.open()
+                finally:
+                    self.doing = doing
+        return words or []
+
     def save(self):
-        """A new file is made beside the old one, looked at, and then takes its place. So whatever goes wrong on the way, the old one is whole"""
-        name, kept = self.module.name, self.check.kept
+        """All that was changed goes into the file, and can be undone"""
         if self.nothing_to_save():
-            return True, f"Nothing to save: {name} has no changes since the last save."
-        if self.state != state_of(self.module):
+            return True, f"Nothing to save: {self.module.name} has no changes since the last save."
+        was, head = self.on_disk, self.head
+        passed, said = self.put_down(self.finished)
+        if passed:
+            self.remember(was, head)
+        return passed, said
+
+    def put_down(self, first=lambda: None, words=""):
+        """A new file is made beside the old one, looked at, and then takes its place. So whatever goes wrong on the way, the old one is whole. first: what is still to be done to the files.
+        words: what was done, for others of us who have the module open. Whether it is still the file that was read is asked while none of them can write"""
+        try:
+            with nextdoor.alone(self.module):
+                return self.put_in_place(first, words or self.doing[1])
+        except RuntimeError as err:
+            return False, f"{self.module.name} couldn't be written: {err}. It is as it was at the last save"
+
+    def put_in_place(self, first, words):
+        name, kept = self.module.name, self.check.kept
+        if self.others():
+            return False, f"another agent or the user's own toolset wrote {name} at the same moment, so nothing was written over it. Do it once more: it is read anew first"
+        if self.elsewhere():
             return False, (f"another program has changed {name} since it was opened here, so nothing was written over it. close_toolset(keep_changes=false) and open_module take it as it is now. "
                            "What was made in here since the last save is lost then: do it again")
         new = half_made(self.module)
         try:
-            self.moved = [*self.moved, *self.freed()]
-            self.rounded_off()
+            first()
             said, unseen = self.written(kept, new), modfile.along(kept, self.head)
             there, *_, others = modfile.read(new.read_bytes())
             if wrong := sorted(one for one in {*kept, *there} if kept.get(one) != there.get(one)) + [f"{name} (its kind has the number {number})" for name, number, _ in {*unseen} ^ {*others}]:
                 return False, f"{len(wrong)} files didn't come out as they are in here: {', '.join(wrong[:8])}. {name} is as it was at the last save"
+            self.coming = state_of(new)
+            nextdoor.leave(self.data, self.module, self.state, self.coming, words)
             os.replace(new, self.module)
+            self.state = self.coming
         except (OSError, RuntimeError, ValueError) as err:
             return False, f"{name} couldn't be written: {err}. It is as it was at the last save"
         finally:
+            self.coming = None
             new.unlink(missing_ok=True)
-        self.check.baseline, self.on_disk, self.state, self.last_save = digest(self.on_disk), dict(kept), state_of(self.module), time.time()
+        self.check.baseline, self.on_disk, self.last_save, self.saves = digest(self.on_disk), dict(kept), time.time(), self.saves + 1
         self.backed_up = copies.keep(self.module, self.backups, self.backed_up)
         return True, f"{name} saved. {said}In it: {self.check.changes()}"
+
+    # ---- undo ----------------------------------------------------------------------------
+    def remember(self, was, head):
+        """One more step that can be undone. What was undone before it can't be done again then"""
+        now, (call, words) = self.check.kept, self.doing
+        names = {name for name in {*was, *now} if was.get(name) != now.get(name)}
+        one = Step(call, words, {name: was.get(name) for name in names}, {name: now.get(name) for name in names}, (tuple(was), tuple(now)), (head, self.head))
+        del self.past[self.at:]
+        if call and self.past and self.past[-1].call == call:
+            last = self.past.pop()
+            one = Step(call, words, one.before | last.before, last.after | one.after, (last.order[0], one.order[1]), (last.head[0], one.head[1]))
+        self.past = [*self.past, one][-STEPS:]
+        self.at = len(self.past)
+
+    def goes_on(self, had):
+        """This module was closed and opened again in the middle of a call, for a hak that only counts from then on. had: how it was open before. All of its steps can still be undone, and what was
+        done to the file meanwhile is a part of this call"""
+        self.past, self.at, self.doing, self.saves = had.past, had.at, had.doing, had.saves + 1
+        if had.on_disk != self.on_disk:
+            self.remember(had.on_disk, had.head)
+
+    def can(self, way):
+        """The words of the step that "undo" or "redo" is about, or None"""
+        at = self.at - 1 if way == "undo" else self.at
+        return self.past[at].words or "the last change" if 0 <= at < len(self.past) else None
+
+    def turned(self, way):
+        """One step back ("undo") or forth ("redo") -> its words. All files are then as they were, to the last byte. A ValueError changes nothing"""
+        if (words := self.can(way)) is None:
+            raise ValueError(f"There is nothing to {way}: each step since the module was opened here is kept, and {'none is left' if self.past else 'there was none yet'}.")
+        back = way == "undo"
+        one, kept, had, head = self.past[self.at - 1 if back else self.at], self.check.kept, dict(self.check.kept), self.head
+        files = {name: data for name, data in {**kept, **(one.before if back else one.after)}.items() if data is not None}
+        kept.clear()
+        kept.update((name, files[name]) for name in one.order[not back])
+        self.head, self.noted, self.codes = one.head[not back], {}, {}
+        passed, why = self.put_down(words=f"{'Undone' if back else 'Done again'}: {words}")
+        if not passed:
+            kept.clear()
+            kept.update(had)
+            self.head = head
+            raise ValueError(why)
+        self.at += -1 if back else 1
+        return words
 
     def close(self):
         """What is in here is in the file"""
@@ -314,9 +428,12 @@ class Open(plans.Still):
 
     def open(self):
         """What is in the file is in here"""
-        before, self.head = self.check.kept, modfile.read(self.module.read_bytes())
+        before, was, head = self.check.kept, self.on_disk, self.head
+        self.head = modfile.read(self.module.read_bytes())
         self.check.kept = self.head.files
         self.on_disk, self.state, self.noted = dict(self.check.kept), state_of(self.module), {}
+        if was != self.on_disk:  # what was put into the file while it was closed is a step like any other
+            self.remember(was, head)
         self.palettes({name for name in {*before, *self.check.kept} if before.get(name) != self.check.kept.get(name)})
         self.palettes()
 
@@ -442,6 +559,20 @@ def state_of(path):
     return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
 
 
+@contextlib.contextmanager
+def from_outside(module, had):
+    """The file is written in here while it is closed for a moment. had: how it was open. Nobody else of us writes it meanwhile, and they hear what it was: without that they took it for another program,
+    and asked the user"""
+    if not isinstance(had, Open):
+        yield
+        return
+    with nextdoor.alone(module):
+        before = state_of(module)
+        yield
+        if (now := state_of(module)) != before:
+            nextdoor.leave(had.data, module, before, now, had.doing[1])
+
+
 class Work(sheets.Sheets):
     """The jobs in such a module: a Plan puts into the files what the toolset would click together, its settings have Sheets, and all else is done as in the toolset"""
     haks, place, furnish, begin, fitted_out, furnished, resize, bring_in, start, start_in, add_haks, people = (
@@ -465,6 +596,9 @@ class Work(sheets.Sheets):
         else:
             self.drv.take(files if replace else {name: data for name, data in files.items() if name not in self.drv.check.kept})
 
+    def keep_journal(self, data):
+        self.handed({"module.jrl": data})
+
     def handed(self, files):
         self.drv.take(files)
     slipped_in = while_closed = handed
@@ -478,7 +612,8 @@ class Work(sheets.Sheets):
     def renewed(self, between=None):
         self.drv.close()
         if between:
-            between()
+            with from_outside(self.drv.module, self.drv):
+                between()
         self.drv.open()
 
     def start_at(self, area, x, y, facing=0.0):
@@ -520,7 +655,8 @@ class Files(editors.Editor):
     def opened(self, module, data, attach=False, mouse=False):
         if attach or mouse:
             raise editors.NotThere(f"There is no program of {self.title} that could run already, and it touches neither mouse nor keyboard. open_module({module.stem!r}) alone opens it. Nothing was changed.")
-        half_made(module).unlink(missing_ok=True)  # somebody pulled the plug while it was written
+        with nextdoor.alone(module):
+            half_made(module).unlink(missing_ok=True)  # somebody pulled the plug while it was written
         return self.opens(module, data)
 
     def jobs(self, session, tileset, fit):

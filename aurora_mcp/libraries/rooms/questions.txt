@@ -1,0 +1,15 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide rooms ~ Every room of a new inside: furniture; furnish a house; empty rooms; decorate the inside; make the tavern cozy; interior design; beds and tables
+guide rooms ~ Something more in a room: add a table to the room; more chairs; carpet; statue beside the throne; fireplace; put candles
+guide rooms ~ Another kind of room: turn the kitchen into a bedroom; refurnish; replace all the furniture; clear the room
+guide rooms ~ An empty room: room without furniture
+guide rooms ~ Rooms:** dining hall: kinds of rooms; library with shelves; kitchen; bedroom; throne room; classroom; prison cell; smithy; temple with an altar; shop with a counter; stable
+guide rooms ~ Style:** royal: rich or poor; noble house; ugly hut; elven style; dwarven hall
+guide rooms ~ "no rugs": leave something out; without carpets
+guide rooms ~ Spots: where is the bar; coordinates of the furniture; free place in the room
+guide rooms ~ People need 1 m: way is blocked by furniture; cannot get past the table
+guide rooms ~ One thing that it is about: room looks boring; how to arrange furniture; nice room
+guide rooms ~ No room is left: does not fit into the room; room is full
+
+lesson rooms: furnish rooms; furniture; tavern room; throne room; bedroom

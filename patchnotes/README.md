@@ -11,6 +11,34 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 359 | 2026-12-26 | [A weapon built after a picture is of real metal, from every side](0359-a-weapon-built-after-a-picture-is-of-real-metal-fr.md) |
+| 358 | 2026-12-26 | ["The baker" is the baker who stands there](0358-the-baker-is-the-baker-who-stands-there.md) |
+| 357 | 2026-12-26 | [See who walks where, find out why a guard stands still, and write on the map](0357-see-who-walks-where-find-out-why-a-guard-stands-st.md) |
+| 356 | 2026-12-26 | [The best loot lies by the chief, and only in as many places as you say](0356-the-best-loot-lies-by-the-chief-and-only-in-as-man.md) |
+| 355 | 2026-12-26 | [How large should it be, is it too empty, how far does my module lead?](0355-how-large-should-it-be-is-it-too-empty-how-far-doe.md) |
+| 354 | 2026-12-26 | [Say where it goes and how many, and nothing you say gets lost on the way](0354-say-where-it-goes-and-how-many-and-nothing-you-say.md) |
+| 353 | 2026-12-26 | [A toolset of our own: open your module with a double click, look at it in 3D, change it, check it and hand it over](0353-a-toolset-of-our-own-open-your-module-with-a-doubl.md) |
+| 352 | 2026-12-26 | [Four faults with what already stands in an area: skin and hair, a candle on a table, an ambush that moves, and sounds](0352-four-faults-with-what-already-stands-in-an-area-sk.md) |
+| 351 | 2026-12-26 | [Build without the toolset](0351-build-without-the-toolset.md) |
+| 350 | 2026-12-26 | [The story of your module speaks as you do](0350-the-story-of-your-module-speaks-as-you-do.md) |
+| 349 | 2026-12-26 | ["Whoever steals from the baker is attacked by the guards"](0349-whoever-steals-from-the-baker-is-attacked-by-the-g.md) |
+| 348 | 2026-12-26 | [A shop from one sentence, for the level of your module](0348-a-shop-from-one-sentence-for-the-level-of-your-mod.md) |
+| 347 | 2026-12-26 | ["An innkeeper who sells ale and wine" stays one person with one trade](0347-an-innkeeper-who-sells-ale-and-wine-stays-one-pers.md) |
+| 346 | 2026-12-26 | [A dark night, a slow voice, a waterfall beside the mill, and two more small things](0346-a-dark-night-a-slow-voice-a-waterfall-beside-the-m.md) |
+| 345 | 2026-12-26 | [What is only shown so far can be changed like what is made](0345-what-is-only-shown-so-far-can-be-changed-like-what.md) |
+| 344 | 2026-12-26 | [Archers have bows, and "she has gray hair" is said of Marta](0344-archers-have-bows-and-she-has-gray-hair-is-said-of.md) |
+| 343 | 2026-12-26 | [Everybody looks to where players come from, and stands where you say](0343-everybody-looks-to-where-players-come-from-and-sta.md) |
+| 342 | 2026-12-26 | [A number that you say holds: three chests are three](0342-a-number-that-you-say-holds-three-chests-are-three.md) |
+| 341 | 2026-12-26 | [A village, a road and a snowy pass come as you say them](0341-a-village-a-road-and-a-snowy-pass-come-as-you-say.md) |
+| 340 | 2026-12-26 | [You see who will come, and an ambush is understood the way you say it](0340-you-see-who-will-come-and-an-ambush-is-understood.md) |
+| 339 | 2026-12-26 | [The agent gets its picture at once, every time](0339-the-agent-gets-its-picture-at-once-every-time.md) |
+| 338 | 2026-12-26 | [The local agent takes the picture that you mean, and changes it when you say so](0338-the-local-agent-takes-the-picture-that-you-mean-an.md) |
+| 337 | 2026-12-26 | [Say what shall be different until the picture is right, and the weapon is built from it](0337-say-what-shall-be-different-until-the-picture-is-r.md) |
+| 336 | 2026-12-26 | [Runes on weapons and shields look right in the toolset: they glow, or they are cut in](0336-runes-on-weapons-and-shields-look-right-in-the-too.md) |
+| 335 | 2026-12-26 | [What you say of the runes stays with the runes](0335-what-you-say-of-the-runes-stays-with-the-runes.md) |
+| 334 | 2026-12-26 | [A sunny morning is bright, and The Drowned Bell is an inn](0334-a-sunny-morning-is-bright-and-the-drowned-bell-is.md) |
+| 333 | 2026-12-26 | [Without an open module a new thing is shown first, too](0333-without-an-open-module-a-new-thing-is-shown-first.md) |
+| 332 | 2026-12-26 | [The painter's setup is called setup_stable_diffusion](0332-the-painter-s-setup-is-called-setup-stable-diffusi.md) |
 | 331 | 2026-12-26 | [The tests on GitHub are done in half the time](0331-the-tests-on-github-are-done-in-half-the-time.md) |
 | 330 | 2026-12-26 | [The painter's setup is in the local agent's folder too, and its page shows how they work together](0330-the-painter-s-setup-is-in-the-local-agent-s-folder.md) |
 | 329 | 2026-12-26 | [The preview of a sentence comes two to three seconds sooner](0329-the-preview-of-a-sentence-comes-two-to-three-secon.md) |

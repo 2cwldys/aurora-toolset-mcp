@@ -66,7 +66,7 @@ class Fittings(unittest.TestCase):
 
     def test_what_is_no_furniture(self):
         self.assertEqual(self.heard("Two guards with halberds stand at the gate"), [])
-        self.assertEqual(self.heard("banners in blue and gold"), [("banners", "thing", 2, "")])
+        self.assertEqual(self.heard("banners in blue and gold"), [("banners in blue and gold", "thing", 2, "")])
         self.assertEqual(self.heard("a merchant with barrels around him"), [("barrels", "thing", 2, "")])
         self.assertEqual(self.heard("a king sits at the table"), [])
 

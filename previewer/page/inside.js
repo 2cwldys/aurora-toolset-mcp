@@ -13,7 +13,9 @@ export function places({ strip, things = [], size, tiles = [], inside, eye }, ro
   const own = rooms.find(([n, , some]) => (strip?.room ? n === strip.room : strip?.at && some.some((one) => String(one) === String(tile(strip)))));
   if (own) return [own];
   if (!strip?.at && (rooms.length || inside || eye)) return rooms;
-  let some = strip?.at ? [tile(strip)] : things.filter(({ is }) => is?.[0] === 'creature').map(tile);
+  const somebody = (kind) => things.filter(({ is }) => is?.[0] === kind).map(tile);
+  let some = strip?.at ? [tile(strip)] : somebody('creature');
+  if (!some.length) some = somebody('coming');
   if (!some.length && strip) some = things.filter(({ is }) => is).map(tile);
   if (!some.length && strip) some = [tile({ at: [0, 1].map((k) => (size[0][k] + size[1][k]) / 2) })];
   if (!some.length) return [];
@@ -23,17 +25,24 @@ export function places({ strip, things = [], size, tiles = [], inside, eye }, ro
   return [[0, '', [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((one) => there.has(String(one)))]];
 }
 
+/** The light of the strip: how bright it is at least, 0 to 255, and how white the light is that is lent to a dark one. By night it stays night. inside: candles there burn all day */
+export const lit = (light, inside) => (inside || light === 'day' ? { least: 66, white: 0.55 } : light === 'dusk' ? { least: 54, white: 0.4 } : { least: 30, white: 0.15 });
+
+/** How much all counts together that stands there. Where nothing stands, eyes() looks at the tiles: without them a wall before the eye would weigh next to nothing */
+export const weight = (there, tiles) => there.reduce((sum, one) => sum + one[3], 0) || tiles.length;
+
 /** What stands in a room -> [[x, y, z, how much it counts, where it looks to or null, half its width, its height]]. boxes: [half its width, its height] of each thing, tiles: [[x, y]] */
 export function standing(things, boxes, tiles) {
   const own = new Set(tiles.map(String));
   const many = {};
   const plain = (name = '') => name.replace(/[\d\s]+$/, '').toLowerCase();
-  for (const { is, name } of things) if (is?.[0] === 'creature') many[plain(name)] = (many[plain(name)] ?? 0) + 1;
+  const somebody = (is) => ['creature', 'coming'].includes(is?.[0]);
+  for (const { is, name } of things) if (somebody(is)) many[plain(name)] = (many[plain(name)] ?? 0) + 1;
   return things.flatMap(({ at, is, looks, name = '' }, n) => {
     if (!is || is[0] === 'door' || !own.has(`${Math.floor(at[0] / 10)},${Math.floor(at[1] / 10)}`)) return [];
     const [half, tall] = boxes[n] ?? [0.4, 1.8];
-    const worth = is[0] === 'creature' ? ONE / (many[plain(name)] > 1 ? 2 : 1) : HEART.test(name) ? 2 : Math.min(0.5, 0.05 + half * tall * 0.1);
-    return [[at[0], at[1], at[2], worth, is[0] === 'creature' ? looks ?? null : null, half, tall]];
+    const worth = somebody(is) ? ONE / (many[plain(name)] > 1 ? 2 : 1) / (is[0] === 'coming' ? 2 : 1) : HEART.test(name) ? 2 : Math.min(0.5, 0.05 + half * tall * 0.1);
+    return [[at[0], at[1], at[2], worth, somebody(is) ? looks ?? null : null, half, tall]];
   });
 }
 

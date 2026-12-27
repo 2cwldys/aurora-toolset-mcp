@@ -17,6 +17,7 @@ A dungeon for level 5 needs more than monsters: chests with things worth that le
 | *"Three traps in the first two chambers and one on the last chest"* | Traps across the way and on a chest |
 | *"Harder from chamber to chamber, level 3 to 8"* | Each room gets a level of its own, as one comes to them |
 | *"Better loot, the chest at the back is the best one"* | The good things lie far from the way in |
+| *"Loot for level 5, only in the ten best places"* | Ten of them have something, the most of it by the chief. The others are empty, and the answer says how many |
 | *"Remove the traps"* | They go |
 
 ## Step by step
@@ -41,7 +42,9 @@ The answer is a table of everybody who fights there, every container and every t
 <img src="../../../../docs/images/levels_mine.webp" alt="The mine from above: rooms of bare rock with a chamber full of chests at the far end" width="100%">
 </div>
 
-The containers draw from three lists of the game's own things, common, good and best, when someone opens or smashes them. Behind a lock, far from the entrance, and a chest rather than a barrel get the better ones.
+The containers draw from three lists of the game's own things, common, good and best, when someone opens or smashes them. The better ones lie beside the chief, or whoever is much stronger than the rest. If there is nobody like that: far from the entrance, behind a lock, and in a chest rather than in a barrel.
+
+Each container gets something, unless you say how many shall: *"only in the ten best places"*, *"in one in five"*, *"not in every coffin"*. A crypt easily has sixty coffins that can be opened, and players look into each one.
 
 ### 3. The monsters, too
 
@@ -82,7 +85,7 @@ It lists the containers with their items, scripts, locks and traps, and says whe
 
 ## When it goes wrong
 
-- **Far more chests than you asked for.** A treasure chamber furnishes itself with many. *"A chest in each, three in the last"* gave over twenty containers. Read the list, and say what to remove.
+- **Far more chests than you want.** A treasure chamber furnishes itself with many, as long as you say no number. A number holds: *"a chest in each, three in the last"* are one in each and three in the last. You can also say how many shall have something at all: *"only in the five best places"*.
 - **An encounter is too strong or too weak.** Whoever in an encounter is far too weak or too strong makes room for others of the same race.
 - **The goblins stay as they are.** They stood there before this wish, or you want no previews: then each step is a wish of its own, and nobody can tell who is new. *"Make this fit for level 5, also the goblins and the chief."*
 - **A trap you asked for is refused.** A kind that is too strong for the level is not set. The answer says from which level on it fits.

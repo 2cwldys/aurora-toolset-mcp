@@ -1,0 +1,481 @@
+# What people ask, as they say it, with slips and all, and every place that answers it: test_questions.py asks look_up all of it, and the right place has to be among the first three that it tells. A line is
+#     QUESTION | PLACE | PLACE ~ WORDS THAT STAND IN THE PASSAGE
+# PLACE is a guide, "about" and a tool, "note" and one of the script notes, "faults", or what not everybody has: "lesson" and a page of the wiki, "function" and one of the script language, "table" and "script" and one of the game.
+# * stands for anything, and "nothing" is right where nothing here answers it. A line that begins with ? isn't found yet, or only with the game: who mends that takes the sign away.
+# To make a question find its place, say in questions.txt how people ask for it, or in synonyms.txt which words mean the same. Never write the question itself there: a test that knows its answers tests nothing.
+
+# ---- the module ----
+how do I begin a new module | about open_module | guide pitfalls ~ No module is open | guide module ~ File > New | lesson sentence | lesson inn
+where do i set the start location | guide areas ~ Start location | about set_properties ~ Start | guide module ~ Paint Start Location | guide transitions ~ start location
+players appear at the wrong place when they join | guide areas ~ Start location | guide module ~ Start Area
+change the title of my module | guide module ~ Mod_Name | about set_properties ~ module
+which hour does the game begin at | guide module ~ Starting Month
+how can I try my module out | guide module ~ Testing Ask the user before starting the game
+I want to give my module to other people | about make_release | guide module ~ Ready for others | lesson release
+publish finished module as zip | about make_release | guide module ~ Ready for others | lesson release
+undo the last thing you did | about open_module ~ back_to | guide pitfalls ~ Backups | lesson control ~ back
+go back to how it was yesterday | about open_module ~ back_to | guide pitfalls ~ Backups | lesson control ~ back
+the toolset crashed, is my work lost | guide pitfalls ~ damaged, or gone | guide pitfalls ~ Backups | guide pitfalls ~ After a crash | faults
+put the finished work into my own module | about update_original
+can you do this quicker | about fast_mode | lesson control ~ fast
+im on my phone now | about mobile_mode | lesson previewer ~ phone
+the module lags with many creatures | guide module ~ Performance
+game stutters in the big area | guide module ~ Performance
+stop everything now | about resume | lesson control
+save | about save_module
+who dies respawns where | guide module ~ respawn | guide events ~ OnPlayerRespawn
+? experience points are too low | guide module ~ XP Scale | guide encounters ~ XP and loot
+
+# ---- areas and the land ----
+make the map bigger | guide areas ~ Larger or smaller | about set_properties ~ Size | about shape_terrain ~ Size
+my area is too small, can I extend it | guide areas ~ Larger or smaller | about set_properties ~ Size
+new forest area | about new_area | guide areas ~ New area
+? a dungeon like a maze with many rooms | guide caves ~ maze | about new_area
+put a river through the village | guide terrain ~ quick way | about shape_terrain | lesson areas
+how do I raise a hill | about shape_terrain | guide terrain ~ raise | lesson areas
+road up the mountain | about shape_terrain ~ road from low | guide terrain | lesson areas
+get rid of the bushes and stones on the ground | guide terrain ~ An empty floor | about shape_terrain ~ clear
+random rubble everywhere, I cant delete it | guide terrain ~ An empty floor | about shape_terrain ~ clear
+how big is one tile | guide terrain ~ 10 m tiles | guide areas ~ tiles of 10 m
+? maximum size of an area | guide areas ~ 32 x 32
+always night in this area | guide areas ~ Always Night | guide caves ~ Words for the mood | about set_properties ~ Mood
+fog over the swamp | guide caves ~ mood Fog | guide areas ~ Customize Environment | about set_properties ~ Mood
+let it rain in the area | guide areas ~ Customize Environment | guide caves ~ Words for the mood | about set_properties ~ Mood | guide skies ~ rain
+players should not rest here | guide areas ~ NoRest | guide events ~ OnPlayerRest | guide module ~ OnPlayerRest
+no player versus player in town | guide areas ~ PvP
+the cave is too dark to see anything | guide caves ~ light | about set_properties ~ Mood
+where can a cave entrance go | about where_fits | guide caves ~ Cave mouths | guide terrain ~ where_fits
+npc is stuck and cannot walk there | guide terrain ~ Creatures and the ground | about review_area | guide caves ~ NOBODY CAN WALK
+it wont save because of a creature in the wall | guide terrain ~ Creatures and the ground
+which tilesets are there | about list_tilesets | guide terrain ~ list_tilesets
+what can the rural tileset do | about describe_tileset | guide terrain ~ describe_tileset
+how did bioware build their towns | about original_areas | guide terrain ~ original_areas
+check my area for mistakes | about review_area | guide terrain ~ review_area
+see the room with the eyes of a player | about preview | guide caves ~ as a player | lesson previewer
+a picture of the ground from above as text | about area_map
+the level below, a deeper cave | guide caves ~ level below | lesson lair
+a forest that looks real and not random | guide terrain ~ makes sense | lesson areas
+what does this tile show | about describe_tiles | guide terrain ~ describe_tiles
+
+# ---- doors and ways ----
+door between two areas | guide transitions | about link_areas | lesson ways | guide areas ~ Doors and building pairs
+connect the inn with the town | about link_areas | guide transitions | lesson ways | guide areas ~ Doors and building pairs
+? how does one get from the village into the house | guide transitions | about link_areas | lesson ways | guide areas ~ Doors and building pairs | guide caves ~ behind a house
+the door goes nowhere | guide life ~ Doors that lead nowhere | about verify_transitions | lesson ways ~ nowhere | guide transitions ~ verify_transitions
+lock a door so that it needs a key | guide loot ~ Lock | guide transitions ~ locked door | guide recipes ~ Locked door | note doors
+player cant open the door | guide life ~ Doors that lead nowhere | guide loot ~ Lock | guide recipes ~ Locked door | note doors | guide transitions ~ locked
+where can I put a door in this building | about list_door_slots | guide areas ~ Doors and building pairs | guide transitions ~ list_door_slots
+step on a spot and be somewhere else | note teleport | guide transitions | about link_areas
+check that all doors lead somewhere | about verify_transitions | guide transitions ~ verify_transitions | lesson ways
+stairs to the cellar | guide caves ~ stairs | about new_area | lesson ways
+
+# ---- things ----
+turn the statue around | guide objects ~ To move, turn or size | about set_properties ~ Facing
+move the chest a bit to the left | guide objects ~ To move, turn or size | about set_properties
+make the statue twice as big | guide objects ~ To move, turn or size | about set_properties ~ Scale
+put the lamp on the table | guide objects ~ On something | guide things ~ stands on it | about set_properties
+twenty trees along the road | about place | guide objects ~ Quickest
+chairs around the table | about furnish | guide things ~ chairs around | guide rooms
+? what stands at this place | about inspect_module
+all my chests have the same tag | guide objects ~ Tags
+a sign with writing on it | guide things ~ Words written on it | about make_thing | lesson own_things
+a barrel nobody can click | guide models ~ static | guide module ~ Static | guide things ~ just scenery | about make_thing ~ static
+fill the room with furniture | about furnish | guide rooms | lesson rooms
+hang it higher on the wall | about set_properties ~ height | guide objects ~ height
+which benches does the game have | about find_blueprints
+light source that burns blue | guide things ~ fire | about make_thing
+
+# ---- people ----
+an old innkeeper with a beard | about make_person | guide creatures ~ People and monsters | guide faces ~ Beard | lesson people
+give the guard a better sword | guide creatures ~ wears | guide monsters ~ wears | about edit_blueprint | guide creatures ~ Clothes and weapons
+she should have red hair | guide creatures ~ Looks | guide creatures ~ Colors | guide creatures ~ To change somebody | guide faces ~ Color | lesson people | about edit_blueprint
+npc walks between two points | guide areas ~ Waypoints and patrols | note waypoints | guide life ~ Walk
+guard goes on patrol | guide life ~ patrol | guide areas ~ Waypoints and patrols | note waypoints | script nw_c2_default9
+he works at day and sleeps at night | guide life ~ Day and night | lesson life | note day-and-night
+people should sit in the tavern | guide life ~ sit | about make_person | lesson life | note sitting | script nw_c2_sitting
+greet the player when he comes near | guide life ~ How they react | note conversation-start | note OnEnter | lesson life
+shopkeeper closes at night | guide life ~ Shop | guide shops ~ only at night | lesson life
+make him an enemy | guide creatures ~ hostile | note factions | guide monsters ~ Hostile | guide creatures ~ Faction
+why do the guards attack me | note factions | guide module ~ Factions | guide monsters ~ Hostile | guide creatures ~ Faction
+wolves and goblins should fight each other | guide module ~ another monster group | note factions
+this npc must never die | guide creatures ~ Immortal | guide creatures ~ Plot
+how strong is this creature | about inspect_monsters | guide encounters ~ Challenge rating | guide monsters ~ Challenge rating | about grade | guide levels ~ how hard
+make the boss weaker | guide creatures ~ stronger or weaker | about grade | guide levels ~ Fights | guide monsters ~ Changing level
+a woman with wings | guide tails | guide creatures ~ Wings | lesson tails
+devil with horns and a tail | guide tails | lesson tails
+picture of his face in the dialog | about portrait | guide portraits | guide creatures ~ Portrait
+I changed the goblin but the ones in the area are still old | guide creatures ~ Placed copies | guide monsters ~ already placed | guide objects ~ placed object is a copy
+a king with a golden crown | guide faces ~ Crown | about make_person | lesson people
+someone who follows the player | guide life ~ Follow | note moving | function AddHenchman | function ActionForceFollowObject | script nw_ch_join
+a crowd of villagers | guide creatures ~ A crowd | about make_person | lesson people
+what does this guy wear | about inspect_module ~ wear | guide armor ~ What does somebody wear | about inspect_monsters
+steal from him and he calls the guards | guide life ~ steal | guide life ~ How they react
+barkeeper dances | guide life ~ dance | note animations | about make_person
+
+# ---- enemies ----
+monsters come back after a while | guide encounters ~ respawn | guide ambushes ~ How often | about make_encounter | guide monsters ~ Encounter
+enemies jump out of the bushes | about make_encounter | guide ambushes | lesson ambushes | guide encounters ~ Quickest
+waves of skeletons | guide ambushes ~ Waves | about make_encounter | lesson ambushes
+is the fight too hard for level 3 | about grade | guide levels | guide encounters ~ Balance | lesson levels
+how much xp do monsters give | guide encounters ~ XP and loot
+what does CR mean | guide encounters ~ Challenge rating | guide monsters ~ Challenge rating
+? creatures pop up right behind the party | guide encounters ~ behind the player | guide encounters ~ spawn point | guide ambushes
+stop monsters from dropping treasure | guide monsters ~ X2_L_NOTREASURE | guide encounters ~ random treasure
+goblins for a party of four at level two | about grade | guide levels | guide encounters ~ Balance | about make_encounter | guide ambushes ~ How hard | guide monsters | lesson lair
+a trap that shoots fire | guide levels ~ Traps | about grade | guide areas ~ Triggers and traps
+deadly traps in the corridor | guide levels ~ Traps | about grade | guide areas ~ Triggers and traps
+
+# ---- loot, items and shops ----
+treasure chest with random things | guide loot | guide levels ~ Loot | about grade | lesson levels
+the chest should fill itself again | guide recipes ~ Respawning chest | guide loot
+nobody can open my chest | guide loot ~ Has Inventory
+a shop that sells potions | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops
+the shop is too expensive | guide items ~ Mark Up | guide items ~ MarkUp
+magic sword +3 with fire damage | about edit_blueprint | guide items ~ Effects | about make_thing | lesson items | guide items ~ What it can do
+sword that glows green | about make_thing | guide items ~ Light | lesson items | guide creatures ~ Weapons and shields
+why does the item cost so much | guide items ~ Cost
+item that does something when I use it | note item-scripts | guide events ~ OnActivateItem | guide events ~ Items have no script slots | guide module ~ OnActivateItem
+players must not be able to drop or sell the quest item | guide items ~ Undroppable
+is the loot too good | about grade | guide levels ~ Loot | about verify_loot | lesson levels
+potion that heals | guide items ~ Cast Spell | note damage-and-healing | function EffectHeal | guide items ~ Effects
+black armor for the paladin | about make_thing | guide armor | guide items ~ Colors | about make_armor | about change_armor | lesson armor
+helmet with horns | guide armor ~ Helmet | about make_thing | lesson armor
+a cape with a dragon on the back | guide armor ~ cloak | guide creatures ~ Cloaks | lesson armor
+other shoulder plates for this armor | about change_armor | about armor_pieces | guide items ~ made of pieces | guide armor ~ Shoulders
+
+# ---- talk and quests ----
+npc talks and the player picks an answer | about write_conversation | guide conversations | lesson talk
+line only if the player has the amulet | note StartingConditional | guide conversations ~ Text Appears When | about write_conversation
+quest log | guide conversations ~ Journal | guide module ~ Journal | note journal
+use the players name in what he says | note custom-tokens | guide speech ~ FirstName | guide nwscript ~ SetCustomToken | lesson talk ~ FirstName
+reading the dialog aloud | about give_voice | guide speech | lesson talk
+the voice sounds like a robot | guide speech ~ natural | lesson talk ~ natural | guide speech ~ machine
+give a reward at the end of the talk | note conversation-actions | note gold-and-xp
+random rumors in the inn | about think_tank | guide life ~ Say | guide helper ~ rumors | about write_conversation | note random
+
+# ---- scripts ----
+how to give the player gold | note gold-and-xp | function GiveGoldToCreature | script nw_d1_gv100gp
+wait five seconds in a script | note DelayCommand | function DelayCommand | guide nwscript ~ DelayCommand
+remember that he was here already | note local-variables | note saving | guide nwscript ~ Storing state | note OnEnter
+keep a value after the server restarts | note saving | guide nwscript ~ Persistent
+do it for every player | note loops | function GetFirstPC | function GetNextPC
+roll a dice | note random | function d* | function Random
+list or array in nwscript | guide nwscript ~ ARRAYS | note json | note language
+PARSING VARIABLE LIST | guide nwscript ~ PARSING VARIABLE
+no semicolon after expression | guide nwscript ~ SEMICOLON
+my script doesnt run | guide scripts ~ never runs | lesson scripts ~ goes wrong | about compile_script
+script when the player enters the area | note OnEnter | guide events ~ GetEnteringObject
+pull a lever and a gate opens | note OnUsed | note doors | guide recipes | lesson lair
+who killed the monster | note OnDeath | guide events ~ GetLastKiller | function GetLastKiller
+TOO MANY INSTRUCTIONS | guide nwscript ~ Instruction limit
+explosion effect | note visual-effects | function EffectVisualEffect
+window with buttons for the player | guide nwscript ~ NUI | guide web ~ Own windows
+store things in a database | guide nwscript ~ SQL | note saving | function SetCampaign*
+heal somebody by script | note damage-and-healing | function EffectHeal | script nw_d1_templeheal
+change a script of the game | guide scripts ~ Changing the game | about change_script
+which event fires when a chest is opened | guide events ~ OnOpen | note events
+spawn a creature at a waypoint | note spawning | function CreateObject
+make somebody sit down | note sitting | function ActionSit | guide life ~ sit
+sound from a script | note music-and-sound | function PlaySound | guide sounds ~ In scripts
+player says a word in chat | guide events ~ OnPlayerChat | function GetPCChatMessage
+is it a player or a monster | function GetIsPC | guide events ~ GetIsPC
+dead player comes back to life | guide module ~ respawn | function EffectResurrection | guide events ~ OnPlayerRespawn | guide events ~ OnPlayerDeath | script nw_o0_respawn
+search the scripts of the original campaign | about look_up | guide scripts ~ Looking up
+
+# ---- haks and tables ----
+how do I merge two haks with the same 2da | about merge_2da | guide haks | guide custom_content ~ merge | lesson haks
+add a hak to my module | about add_haks | guide custom_content ~ add_haks | lesson haks
+I downloaded a pack, how do I use it | about install_custom_content | guide custom_content | lesson haks
+which hak wins | guide custom_content ~ ORDER | about add_haks ~ wins | about read_2da | guide haks
+hak larger than 2 gb | guide haks ~ 2 GB
+everything is white in the toolset | guide haks ~ White or black | about check_haks
+what does this column mean | about study_2da | guide haks ~ study_2da
+change a row in appearance.2da | about change_2da | guide haks ~ Change a table
+what is inside this hak | about look_in_hak | guide haks ~ look_in_hak
+take an area from another module | about store | lesson together | guide sharing
+export an area | guide custom_content ~ Export | about make_hak ~ erf
+import an erf | guide custom_content ~ Import | about install_custom_content ~ erf
+my own texts in a tlk | guide haks ~ strref | guide custom_content ~ tlk
+find broken things in my hak | about check_haks | guide haks ~ check_haks
+
+# ---- models, pictures and tilesets ----
+put my blender model into the game | about make_placeable | guide models | lesson own_things ~ model
+the model is grey without a picture | guide models ~ Gray parts | guide models ~ picture | about check_haks | guide haks ~ White or black
+my own sword model | about make_item | guide models ~ Weapons | guide models ~ Items
+new tileset from nothing | about make_tileset | guide tilesets ~ nothing | lesson tilesets
+a gate in a cliff | about build_into | guide tilesets ~ Difficult places | about study_places | guide caves ~ cave wall | lesson tilesets
+textures are blurry | about sharpen_textures | lesson textures | guide models ~ blurry
+a blue troll | guide new_monsters ~ repainted | about make_monster | lesson monsters | guide creatures ~ Color
+new attack movement for my monster | guide new_monsters ~ Movements | about study_movements | about make_monster | lesson monsters
+the armor is shiny like a mirror | guide pitfalls ~ chrome
+too many triangles | about repair_model | guide models ~ triangles | guide sculpting ~ Triangles
+show me a sketch before you build it | about imagine | guide pictures | lesson pictures | about preview
+picture of dark oak planks | about find_textures | guide models ~ Good textures | lesson textures
+
+# ---- sound, music, sky ----
+tavern music | about make_music | guide music | lesson music
+birds in the forest | about make_sound | guide sounds | lesson sounds
+play my own mp3 | guide music ~ file | about make_music | lesson music
+two moons | about make_sky | guide skies | lesson skies
+picture while the area loads | about loading_screen | guide loading | lesson loading
+free sounds from the internet | about find_sounds | guide sounds ~ online | lesson sounds
+it is too quiet, turn it up | guide sounds ~ How loud | about make_sound
+
+# ---- own rules ----
+a new spell | about make_rule | guide spells | lesson rules
+own character class | guide creatures ~ Own races, classes | about make_rule | guide rules ~ class | lesson rules
+playable race of cat people | about make_rule | guide rules ~ race | guide races | lesson rules
+spell that burns everybody in a circle | about make_rule | guide spells | lesson rules
+
+# ---- together, and besides ----
+build with a friend on the same module | about share_work | guide sharing | lesson together
+run it on a linux server | about nwnx_server | guide nwnx | lesson nwnx
+what did we do last time | about story | guide memory | lesson memory
+everything in my world is cold and nordic | about world | guide world | lesson world
+let the small model on my computer help | about helper | guide helper | lesson helper
+ideas for a quest | about think_tank | guide helper ~ Ideas | lesson helper
+film what you are doing | about start_recording | guide windows ~ start_recording | lesson previewer
+screenshot | about save_preview | about look | guide windows ~ save_preview
+? do the same again in the next area | about save_skill | about run_skill
+dont open the browser | about prefer | lesson previewer
+I put a flag on the picture | about look_at_tags | lesson previewer ~ Tags
+
+# ---- faults ----
+Access violation at address 004F0685 in module 'nwtoolset.exe' | faults | guide pitfalls
+List index out of bounds | faults | guide pitfalls ~ List index
+crashes when an area loads, nvidia card | guide pitfalls ~ NVIDIA | faults ~ NVIDIA
+There was no void main | guide scripts ~ void main | guide nwscript ~ MAIN
+a module must have at least one area | guide pitfalls ~ at least one area
+access is denied when saving | guide pitfalls ~ Access is denied
+the 3d window flickers or stays empty | guide pitfalls ~ draws over the toolset | guide pitfalls ~ 3D view
+
+# ---- with typing mistakes, half said, or as a small model asks ----
+hwo to make a chst with tresure | guide loot | guide levels ~ Loot | about grade | lesson levels
+tranistion betwen areas | guide transitions | about link_areas | lesson ways
+conversaton with choises | about write_conversation | guide conversations | lesson talk
+wepon shop | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops
+npc wont mvoe | note moving | note waypoints | guide life | guide areas ~ Waypoints | guide terrain ~ Creatures and the ground
+placable not usable | guide loot ~ Usable | note OnUsed | guide models ~ usable | guide things ~ usable
+journel entry | guide conversations ~ Journal | guide module ~ Journal | note journal | function AddJournalQuestEntry
+encounter respawn time | guide encounters ~ respawn | guide encounters ~ Reset
+GetEnteringObject | function GetEnteringObject | note OnEnter | guide events ~ GetEnteringObject
+OnEnter script area once | note OnEnter | guide events ~ OnEnter | note local-variables
+set_properties lock dc key tag | guide loot ~ Lock | about set_properties
+create_object nwscript waypoint | note spawning | function CreateObject
+hak order | guide custom_content ~ ORDER | about add_haks | guide haks | about verify_custom_content
+start location | guide areas ~ Start location | guide pitfalls ~ start location | guide module ~ Start | guide transitions ~ start location
+waypoint patrol | guide areas ~ Waypoints and patrols | note waypoints | guide life ~ patrol | script nw_c2_default9
+make_person guard sword shield hostile | about make_person | guide creatures ~ People and monsters | guide monsters
+area transition trigger tag | guide transitions | about link_areas | lesson ways
+VFX_IMP | note visual-effects | guide script_help ~ VFX | function EffectVisualEffect
+
+# ---- tables of the game ----
+traps.2da | table traps.2da
+which table has the weapons | table baseitems.2da
+baseitems.2da columns | table baseitems.2da
+table of all spells | table spells.2da
+
+# ---- nothing here answers that ----
+why does a zeppelin explode over the henchman | nothing
+how do I bake bread at home | nothing
+what is the weather in Berlin tomorrow | nothing
+how do I repair my bicycle | nothing
+who won the football world cup | nothing
+how to file my tax return | nothing
+best pizza in town | nothing
+write me a poem about my grandmother | nothing
+how do I install my new printer | nothing
+? how to train my dog to sit | nothing
+what is the capital of France | nothing
+change a tire of my car | nothing
+how do I cook rice | nothing
+repair the washing machine | nothing
+who painted the Mona Lisa | nothing
+learn spanish quickly | nothing
+cheap flights to London | nothing
+how do I tie a tie | nothing
+how many calories does an apple have | nothing
+how do I delete my facebook account | nothing
+convert kilometers into miles | nothing
+how tall is the Eiffel tower | nothing
+book a table in a restaurant | nothing
+get rid of ants in the kitchen | nothing
+what time is it in Tokyo | nothing
+explain quantum physics to me | nothing
+excel formula for a sum | nothing
+center a div with css | nothing
+how do I renew my passport | nothing
+what is the best medicine for a headache | nothing
+when does the next bus leave | nothing
+how do I invest money in stocks | nothing
+tell me a joke about programmers | nothing
+which laptop should I buy | nothing
+? how do I play the piano | nothing
+summary of the book Moby Dick | nothing
+why is my wifi so slow | nothing
+how old is the president of Mexico | nothing
+his health is much too high | guide creatures ~ HitPoints | guide creatures ~ stronger or weaker | guide creatures ~ Hit Points
+kitchen with a stove and pots | about furnish | guide rooms | lesson rooms | guide caves ~ kitchen
+female voice for the priestess | about give_voice | guide speech | lesson talk
+gravestone with a name | guide things ~ Words written on it | about make_thing | lesson own_things
+polymorph the player into a wolf | function EffectPolymorph | note effects | note visual-effects
+size of a human in blender | guide models ~ 1.8 m | about model_for_blender
+old lady selling flowers | about make_person | guide creatures ~ People and monsters | guide items ~ Merchants and stores | lesson people
+quest giver exclamation mark | nothing | about write_conversation | note journal | guide conversations
+what colors are there for hair | about color_chart | guide creatures ~ Colors
+my module has the wrong starting place | guide areas ~ Start location | about set_properties ~ Start | guide module ~ Start
+two soldiers standing left and right of the gate | about make_person | guide life | guide creatures ~ Where | lesson life
+what do I do first, I have never done this | about open_module | guide pitfalls ~ No module is open | guide module ~ File > New | lesson sentence | lesson inn | about guide
+spooky ambience in the graveyard | about make_sound | guide sounds | guide caves ~ mood | about make_music | lesson sounds | about set_properties ~ Mood
+extra ability for all elves | guide rules ~ every elf | about make_rule | guide rules ~ feat | lesson rules
+boots with wings | guide armor ~ boots | about make_thing | lesson armor
+scar on his cheek | guide faces ~ Scar | guide creatures ~ Looks | about make_person
+which table lists the feats | table feat.2da
+? script runs but nothing happens to the player | guide nwscript ~ AssignCommand | note AssignCommand | guide scripts ~ never runs | guide nwscript ~ Functions fail quietly | lesson scripts ~ goes wrong
+new row for a placeable | about change_2da | about make_placeable | guide haks ~ Change a table
+errand boy brings a letter, a small task for the player | about write_conversation | guide conversations | note journal | guide module ~ Journal | lesson talk | guide conversations ~ Journal
+type a name into the field | about set_field | about type_text | guide windows ~ set_field
+is there life on mars | nothing
+own houses for a tileset | about change_tileset | guide tilesets | about make_tileset | about build_into | lesson tilesets
+which way does the door look | about list_door_slots | guide areas ~ Doors and building pairs | guide objects ~ facing
+take money from him | note gold-and-xp | function TakeGoldFromCreature
+sunset | about make_sky | guide skies | lesson skies | guide caves ~ mood
+the ring should make him invisible | guide items ~ Cast Spell | about edit_blueprint | guide items ~ Effects | note effects | guide items ~ properties
+secret door behind a bookshelf | note teleport | note OnUsed | lesson lair | lesson ways | guide caves
+how do I fix my washing machine | nothing
+sell vendor npc trader | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops | script x0_d1_stor_open
+make it so that my buddy can play it too | about make_release | guide module ~ Ready for others | lesson release | about share_work
+bandits only after midnight | guide ambushes ~ night | about make_encounter | lesson ambushes
+float seconds int error DelayCommand | guide nwscript ~ DelayCommand | note DelayCommand | function DelayCommand
+where do I put the hak file | about install_custom_content | guide custom_content | lesson haks
+is the mod missing a file | about check_haks | about verify_custom_content | about make_release | guide haks ~ check_haks
+do something again every few seconds | note heartbeat | note DelayCommand | guide events ~ OnHeartbeat | function DelayCommand
+only thieves can get into this box | guide levels ~ Locks | guide loot ~ Lock | about grade
+what time is it in Tokyo | nothing
+he should run away when I draw my sword | guide life ~ How they react | lesson life | script nw_c2_commoner1
+statue looks in the wrong direction | guide objects ~ facing | guide objects ~ To move, turn or size | about set_properties
+givegoldtocreature | function GiveGoldToCreature
+endless zombies until the altar breaks | guide ambushes | about make_encounter | lesson ambushes
+half dragon with claws | guide races | guide tails | guide creatures ~ half-dragon | lesson tails
+list of the areas in my module | about inspect_module
+blacksmith buys old swords from the player | guide shops | about make_shop | guide items ~ Merchants and stores | guide recipes ~ Merchant | note stores | lesson items ~ Shops
+? oh no that was wrong, take it back | about open_module ~ back_to | guide pitfalls ~ Backups | lesson control ~ back
+keep in mind that the baron is dead | about story | guide memory | about world | lesson memory
+hwo do i lnik two doors | about link_areas | guide transitions | lesson ways
+the npc says nothing when I click on him | guide conversations ~ Attach | about write_conversation | guide creatures ~ Conversation | lesson talk ~ goes wrong | guide conversations
+freeze him so he cant move | function EffectParalyze | function EffectCutsceneParalyze | function SetCommandable | function EffectCutsceneImmobilize | note effects | function EffectEntangle | function EffectSlow
+
+# ---- asked for the first time when the search was finished: 28 of these 49 had the right place first, 39 among the first three. What they showed was mended after that ----
+UNDEFINED IDENTIFIER | guide nwscript ~ UNDEFINED IDENTIFIER
+my npc is naked | guide creatures ~ wears | guide creatures ~ Clothes and weapons | guide creatures ~ Plain clothes | about make_person | lesson people
+appearance.2da | table appearance.2da
+bow that never runs out of arrows | about edit_blueprint | guide items ~ Item properties | guide items ~ Effects | about make_thing | lesson items | guide items ~ What it can do
+two packs fight about the same table | about merge_2da | guide haks | guide custom_content ~ same 2da | about look_in_hak | lesson haks
+my model has holes | about repair_model | guide models ~ repaired
+no elves in my world | about world | guide world | lesson world
+click on this button for me | about press_button | about click | guide windows ~ press_button
+clothes for a noble lady | about make_thing | guide armor | guide creatures ~ Plain clothes | about make_armor | lesson armor | about make_person
+close the door behind them | note doors | function ActionCloseDoor
+a boss fight at the end of the crypt | about make_encounter | guide ambushes | guide encounters ~ Boss | guide monsters ~ hardest at the end | about grade | guide levels | lesson lair
+? my cat is sick | nothing
+my players are level 12, what can I throw at them | about grade | guide levels | guide encounters ~ Balance | guide monsters
+skelleton archers hidden at the brigde | about make_encounter | guide ambushes | lesson ambushes
+the bench floats in the air | about set_properties ~ height | guide objects ~ height | guide sculpting ~ Floats
+my nvidia driver breaks it | guide pitfalls ~ NVIDIA | faults ~ NVIDIA
+gold in the drawers | guide loot | guide levels ~ Loot | about grade | script x0_o2_goldlow
+open sesame, the gate should react to a word | guide events ~ OnPlayerChat | function GetPCChatMessage | function SetListenPattern | note doors
+how long do I have to wait until it saved | about save_module
+mute the music here | guide areas ~ Audio | guide music | about make_music | guide caves ~ mood | note music-and-sound | function MusicBackgroundStop
+tell me about the french revolution | nothing
+? recipe for apple pie | nothing
+who changed the harbor, me or anna | guide sharing | about share_work | lesson together
+the beggar asks everybody for a coin | guide life | about write_conversation | guide conversations | lesson life | about make_person
+the second door doesnt lead back | about verify_transitions | guide transitions ~ verify_transitions | guide transitions ~ way back | about link_areas | lesson ways
+dramatic battle theme | about make_music | guide music | lesson music
+cloak colour dragon | guide armor ~ cloak | guide creatures ~ Cloaks | lesson armor | about make_thing
+turn off the torch | note placeables | function SetPlaceableIllumination
+a statue of a griffin nobody has made yet | about sculpt | guide sculpting | about make_thing | lesson own_things | about imagine
+the name of the script is too long | guide nwscript ~ at most 16 | guide pitfalls ~ at most 16 | guide haks ~ 16
+let them fight for me against the orcs | note factions | guide module ~ Factions | function AddHenchman
+flat ground for a castle | about shape_terrain ~ flat | guide terrain | lesson areas
+nearest creature to me | note finding-objects | function GetNearestCreature | function GetNearestObject
+script that gives a sword to who enters | note items | function GetEnteringObject | function CreateItemOnObject | note OnEnter
+? is there a way everybody can walk to the treasure | about review_area | guide caves ~ on foot | guide terrain ~ review_area
+the framerate is awful | guide module ~ Performance
+villagers should chat with each other | guide life ~ talk | lesson life | about write_conversation
+steal the tavern from chapter one of the campaign | about store | about original_areas | lesson together
+lake in the middle of the woods | about shape_terrain | guide terrain | about new_area | lesson areas
+druid who turns into fire | about make_rule | guide rules | guide spells | lesson rules
+he shall say hello only the first time | script x0_d2_notmet | note StartingConditional | note local-variables | about write_conversation | guide conversations ~ Text Appears When | guide life ~ comes back
+an underground city of dark elves | guide caves ~ Underdark | about new_area
+animated windmill | guide models ~ move | about make_placeable ~ move | lesson own_things
+I want thunder and lightning outside | guide caves ~ Words for the mood | about set_properties ~ Mood | guide skies | about make_sky | guide areas ~ Customize Environment
+grow the village by some tiles in the east | guide areas ~ Larger or smaller | lesson areas ~ stays where it is | about set_properties ~ Size | about shape_terrain
+it says out of memory | faults | guide pitfalls ~ 2 GB of memory | guide pitfalls ~ memory
+is it dark outside, script | note day-and-night | function GetIsNight | function GetIsDay
+make 5 copies of it | about place | guide things ~ How many | guide objects ~ Quickest
+he can not equip the armor | guide items ~ proficien | guide items ~ Required Level
+
+# ---- shops, patrols, how large and how far, and without the toolset ----
+why does the guard just stand there and not patrol | guide waypoints ~ why doesn't the guard walk
+show me where everybody walks | guide waypoints ~ See who walks where | guide waypoints ~ a post that is never used | lesson patrols
+put a pin on the map at the smithy | guide waypoints ~ a map note | guide areas ~ WaypointList | lesson patrols
+the players shall see a note when they open their map | guide waypoints ~ a map note | guide areas ~ WaypointList | lesson patrols
+is my dungeon too big for level 5 | guide scaling
+how much xp will the party have at the end of the module | guide scaling
+which level are the players when they reach the last area | guide scaling
+is there enough to do in my town | guide scaling
+open a shop for weapons | about make_shop | guide shops | guide items ~ make_shop
+the blacksmith sells swords up to level 6 | about make_shop | guide shops | guide items ~ make_shop
+the innkeeper buys nothing | about make_shop | guide shops ~ What it buys | lesson shops
+wares in the shop are too expensive | guide shops ~ Prices | guide shops ~ too dear | guide items ~ Mark Up
+can i build a module without the aurora toolset | guide module ~ the editor for files | lesson without_the_toolset
+i don't have the toolset installed | guide module ~ the editor for files | lesson without_the_toolset
+work on the module without opening aurora | guide module ~ Without the Aurora toolset | guide module ~ the editor for files | guide module ~ only one of the two | lesson without_the_toolset
+how do i switch back to the toolset | guide module ~ the editor for files | about prefer | lesson without_the_toolset
+make a quest in the journal | guide conversations ~ makes a quest | guide module ~ makes a quest
+the quest shall be finished when the ring is given back | guide conversations ~ makes a quest | guide module ~ Journal | note journal
+add an entry to the journal | guide conversations ~ makes a quest | guide module ~ Journal | note journal
+how do I make a fetch quest | guide quests | about make_quest
+the hero shall rescue a prisoner | guide quests ~ the daughter came along | about make_quest
+the innkeeper wants somebody to kill the rats | guide quests ~ so many are dead | about make_quest
+a second quest that starts after the first one | guide quests ~ When: | about make_quest
+escort a merchant to the next town | guide quests ~ They come into Fort Elm together | about make_quest
+which quests does my module have | guide quests ~ Look before | about make_quest
+collect ten herbs for the healer | guide quests ~ they have that many | about make_quest
+the quest cannot be finished, the item is gone | guide quests ~ LIES NOWHERE
+how do players get to my next module | guide quests ~ On to the next one | about make_quest
+the second module shall know what they did in the first one | guide quests ~ In the next one, once | about make_quest
+quest progress shall survive a restart of the server | guide quests ~ Progress for good | guide quests ~ A server that runs for weeks | about make_quest
+wolves and guards are enemies | guide conversations ~ makes a faction | guide module ~ Parent | note factions
+make a new faction for the bandits | guide conversations ~ makes a faction | guide module ~ Parent
+people react when somebody steals | guide life ~ steals
+guards come when a chest is opened | guide life ~ opens the chest | guide ambushes ~ when somebody opens
+the baker goes home at night | guide life
+save a value for the whole module | guide module ~ Of the module itself | guide nwscript ~ Module and area locals
+remember across areas that the bridge is broken | guide module ~ Of the module itself | note local-variables
+
+# ---- the game's own numbers ----
+i want 500 arrows in one stack | recipe How many lie in one stack | guide tweaks ~ how many stack | about make_rule | lesson tweaks
+potions should not weigh anything | recipe* | guide tweaks | about make_rule | lesson tweaks
+give wizards more hit points per level | recipe Hit points of a class at each level | guide tweaks ~ hit die | about make_rule | lesson tweaks
+let everybody be a paladin whatever their alignment | recipe Which alignment a class needs | guide tweaks ~ alignment | about make_rule | guide rules ~ Who may be one
+how do i raise the level cap | recipe* | guide tweaks ~ level cap | lesson tweaks
+monsters give too much xp | recipe* | guide tweaks ~ experience for monsters | guide scaling | guide encounters ~ Kill XP
+i want my old numbers back | guide tweaks ~ takes back | guide tweaks ~ back to how it was | guide tweaks ~ takes back one thing | lesson tweaks
+what did i change in the tables of my game | guide tweaks ~ what have I changed so far | lesson tweaks
+do my friends need the hak with my house rules | guide tweaks ~ Everybody who plays needs the hak | guide haks ~ Everybody who plays | guide rules
+half of the placeables are gone since i added this hak | guide haks | about check_haks | about merge_2da
+
+# ---- what a script of the game does: only with the game ----
+a candle the player can light himself | script nw_02_onoff
+the smith hammers all day | script x2_am_sp_blacksm
+let her join my party | script nw_ch_join
+take 50 gold from the player when he says yes | script nw_d1_j_take25gp
+zombies rise when you come near the graves | script x0_o2_tf_zomb1
+the guards attack whoever steals from the chest | script nw_o2_itemstolen
+only elves get this answer | script xp1_pciself
+the beggar runs away when a fight breaks out | script nw_c2_commoner1
+lanterns that burn only at night | script nw_o2_torchonoff
+the boss drops good treasure | script nw_c2_bossdie
+he heals the party for free | script nw_d1_templeheal

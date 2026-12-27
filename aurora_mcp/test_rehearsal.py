@@ -14,7 +14,9 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 
 import aurora_mcp
 import browser
+import gamesounds
 import glb
+import hakbox
 import modeltext
 import module_check
 import paper
@@ -124,7 +126,7 @@ class Stage(base.WithToolset):
         self.pages = []
         self.page = mock.Mock(show=lambda scene, how="browser", picture=True: self.pages.append(scene) or (None, "It is open."), url="http://here", answered=set())
         self.recipes, found, count = browser.Recipes(self.dir / "stage" / "shown.json"), hills(), iter(range(1, 99))
-        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", person=lambda: None, fields=lambda file: {})
+        self.on = on = mock.Mock(area=mock.Mock(side_effect=lambda code, *_, **more: f"{code}-{next(count)}"), together=lambda code, *_, **more: f"{code}-{next(count)}", written=lambda name, scene: f"{name}-{next(count)}", person=lambda: None, fields=lambda file: {})
         self.enterContext(mock.patch.multiple(aurora_mcp, looks_first=ALWAYS, page=self.page, recipes=self.recipes, stage_for=lambda *_, **__: on, tileset_by=lambda name: found, fast_until=0.0, made_here=[],
                                               tileset_named=lambda name: found if name == "thill" else aurora_mcp.tilebook.load(name, ("core",)), follow_along=lambda given: None, on_the_page=[], background=lambda: True))
         self.enterContext(mock.patch.object(aurora_mcp.tryout, "pieces", lambda *_, **__: []))
@@ -162,6 +164,15 @@ class Stage(base.WithToolset):
 
 class Wishes(Stage):
     """The tools as a client calls them"""
+    def test_a_plan_is_called_as_it_was_asked_for(self):
+        """name= is what new_area takes. preview made "New Area" of it, and didn't say that it hadn't used the name"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("preview", name="Ridge Ford", tileset="tkeep", size=[4, 4])
+            module.call("make_it", number=1, user_said="yes, make it")
+            self.assertEqual([name for name in module.files() if name.endswith(".are")], ["ridgeford.are"])
+            told = module.call("preview", area="Ridge Ford", name="Old Ford", things=[{"kind": "placeable", "what": "plc_chest1", "x": 15, "y": 15}])[0]
+            self.assertIn("The area is called 'Ridge Ford', so name='Old Ford' was not used", told)
+
     def test_a_look_at_what_is_only_planned_says_so(self):
         """The page said "as it was last saved" to an area that nobody had made yet, and the question under it was gone"""
         self.camp()
@@ -193,6 +204,10 @@ class Wishes(Stage):
             text = self.fine(name, **given)
             self.assertTrue(text.startswith("(As preview 1 shows it. Nothing of that is made yet.)\n"), text)
             self.assertIn(words, text)
+        # a plan of the ground changes nothing either. It was asked of the module as it is, "No area is called Goblin Camp"
+        road = {"area": "Goblin Camp", "steps": [{"do": "path", "what": "Road", "tiles": [[0, 1], [3, 1]]}]}
+        self.assertRegex(self.fine("shape_terrain", plan_only=True, **road), r"^\(As preview 1 shows it\. Nothing of that is made yet\.\)\nThis is possible, with \d+ clicks\. Nothing was changed yet\.")
+        self.assertEqual(len(self.recipes.get()["steps"]), 3)
         self.untouched()
         aurora_mcp.wish = None
         self.assertNotIn("goblincamp", self.fine("inspect_module"))
@@ -678,6 +693,22 @@ class Wishes(Stage):
         self.assertEqual(did[1:], [([("guard", [("Fighter", 4, 5)])], {"guard.utc": [1]}, False, True),  # it comes in as it was, and climbs there. For the maid no window opens
                                    ({"guard": [5]}, True)])  # and who stands there already gets what came of it
 
+    def test_hit_points_of_a_preview_are_not_counted_twice(self):
+        """The preview counts them with the levels. The toolset begins at the level before, and adds each level's to what is there"""
+        self.camp()
+        wish, one = aurora_mcp.wish, lambda level: gff.List([gff.Struct(2, Class=gff.Int(4), ClassLevel=gff.Short(level))])
+        points = lambda many: {"HitPoints": gff.Short(many), "CurrentHitPoints": gff.Short(many), "MaxHitPoints": gff.Short(many + 5), "ChallengeRating": gff.Float(many / 10)}
+        wish.changes["guard.utc"] = blueprint("guard", "Guard", b"UTC ", ClassList=one(5), **points(30))
+        wish.undone = {"guard": plans.Undone(one(1), {}, SimpleNamespace(levels=[("Fighter", 4, 5)]), {}, {}, was=points(10))}
+        came = []
+        _, meanwhile = self.importing()
+        with meanwhile:
+            toolset = aurora_mcp.jobs()
+            toolset.brought = lambda plan, brought=toolset.brought, **more: came.append(module_check.load_gff(plan.drv.check.kept["guard.utc"])[0]) or brought(plan, **more)
+            with mock.patch.object(aurora_mcp, "jobs", lambda: toolset):
+                self.fine("make_it", user_said="yes")
+        self.assertEqual([(int(its["ClassList"][0]["ClassLevel"]), int(its["HitPoints"]), int(its["MaxHitPoints"]), round(float(its["ChallengeRating"]))) for its in came], [(1, 10, 15, 1)])
+
     def test_what_a_library_gives_comes_after_the_levels(self):
         """Somebody lost the user's own spell: the window for the levels writes each class anew, and what was put in there before is gone"""
         self.camp()
@@ -849,6 +880,14 @@ class Wishes(Stage):
                 self.fine("make_it", user_said="yes")
             self.assertIn("NOTHING WAS MADE YET", do("fit")[0])  # that yes was for the camp
 
+    def test_a_tool_that_makes_something_can_answer_questions_too(self):
+        """make_rule makes a spell, and tells what is changed so far. Only the question finds what is just shown, and all else is as if it had said nothing about looking"""
+        own = SimpleNamespace(looks=lambda given: True if given["what"].endswith("?") else None)
+        both = lambda what: (aurora_mcp.only_looks("make_rule", {"what": what}, own), aurora_mcp.first_in_any_case("make_rule", {"what": what}, own))
+        self.assertEqual((both("what have I changed?"), both("arrows stack to 500")), ((True, False), (False, False)))
+        own.looks = lambda given: given["what"].endswith("?")  # one that goes through what the user has made
+        self.assertEqual(both("make it harder"), (False, True))
+
     def test_its_own_hak_needs_no_second_call(self):
         self.camp()
         aurora_mcp.wish.files = {"x.mdl": b"1"}
@@ -882,6 +921,50 @@ def after(calls, looks_first, world=None):
             module.call(tool, **values)
         module.yes()
         return module.haks()["my_things"], module.files()
+
+
+class Levels(unittest.TestCase):
+    """What a level brings is there before the toolset has given it"""
+    def test_a_higher_level_brings_its_hit_points_and_is_harder(self):
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            says = lambda tool, **given: "\n".join(str(part) for part in module.call(tool, **given))
+            person = lambda code: module_check.load_gff(aurora_mcp.wish.changes[f"{code}.utc"])[0]
+            says("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty chamber")
+            says("make_person", who="Bron, a fighter of level 2", area="Hall", x=20, y=20)
+            low = person("bron")
+            says("edit_blueprint", name="Bron", values={"Classes": "8"})
+            high = person("bron")
+            self.assertEqual([int(its["ClassList"][0]["ClassLevel"]) for its in (low, high)], [2, 8])
+            self.assertGreater(int(high["MaxHitPoints"]), 3 * int(low["MaxHitPoints"]))
+            self.assertGreater(float(high["ChallengeRating"]), 2 * float(low["ChallengeRating"]))
+            self.assertIn("matching: ", says("verify_creature", area="Hall", match="bron", level=8))
+            # somebody who stands there, and not the blueprint
+            says("make_person", who="Tom, a fighter of level 2", area="Hall", x=15, y=15)
+            self.assertIn("after the yes", says("set_properties", what="Hall > Tom", values={"Classes": "8"}))
+            stands = next(one for one in module_check.load_gff(aurora_mcp.wish.changes["hall.git"])[0]["Creature List"] if str(one["TemplateResRef"]) == "tom")
+            self.assertEqual((int(stands["ClassList"][0]["ClassLevel"]), int(stands["MaxHitPoints"])), (8, int(high["MaxHitPoints"])))
+            self.assertEqual(aurora_mcp.wish.by_hand, {5})  # the toolset's window gives it after the yes. It counted as done, and the level was lost
+
+
+class OwnSounds(unittest.TestCase):
+    """What edit_blueprint with {"Sounds": ...} makes before anything of it is in the module"""
+    def test_a_creature_and_a_chest_get_sounds_of_their_own_before_the_yes(self):
+        """The number of its row was a plain one, which no blueprint can hold: "Field type <class 'int'> cannot be serialized to GFF". After the yes the same call went well"""
+        world = test_smallgame.with_lids()
+        heard = re.sub(r"(?m)^(\d+ [^\r\n]+)", r"\1 1", world.files["placeables.2da"].decode().replace("LightOffsetZ", "LightOffsetZ SoundAppType"))
+        with paper.opened(world.with_files({"placeables.2da": heard.encode()}), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4)
+            module.call("edit_blueprint", name="Night Wolf", copy_of="nw_wolf", values={"Sounds": "attack: growl"})
+            module.call("edit_blueprint", name="Night Wolf", values={"Sounds": "death: moan"})  # once more, and it is only shown so far
+            module.call("edit_blueprint", name="Old Chest", kind="placeable", copy_of="plc_chest1", values={"Sounds": "open: creak"})
+            module.yes()
+            hak, own = module.haks()["my_things"], {name: module_check.load_gff(data)[0] for name, data in module.files().items() if name in ("night_wolf.utc", "old_chest.utp")}
+            row = lambda table, number, column: (rows := hakbox.Table(hak[f"{table}.2da"])).rows[int(number)][rows.column(column)]
+            self.assertEqual((row("soundset", own["night_wolf.utc"]["SoundSetFile"], "RESREF"), module_check.plain(own["night_wolf.utc"]["FirstName"])), ("night_wolf", "Night Wolf"))
+            its = gamesounds.read_set(hak["night_wolf.ssf"])
+            self.assertEqual([its[number][0] for number in (11, 18)], ["night_wolf_atk1", "night_wolf_ded1"])  # the second call leaves what the first one gave
+            self.assertEqual((row("placeables", own["old_chest.utp"]["Appearance"], "ModelName"), module_check.plain(own["old_chest.utp"]["LocName"])), ("plc_chest1", "Old Chest"))
+            self.assertEqual(row("placeableobjsnds", row("placeables", own["old_chest.utp"]["Appearance"], "SoundAppType"), "Opened"), "old_chest_o")
 
 
 class OwnLooks(unittest.TestCase):
@@ -946,7 +1029,31 @@ class OwnLooks(unittest.TestCase):
         """hakbox.all_names and all_files know what the wish has made so far. Who asks the disk gives two things of one wish the same number"""
         here = Path(aurora_mcp.__file__).parent
         asks = [path.name for path in (here / "modelbox.py", *sorted((here / "libraries").rglob("*.py"))) if not path.name.startswith("test_") and re.search(r"hakbox\.(?:files_of|contents)\(", path.read_text("utf-8"))]
-        self.assertEqual(asks, ["rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])  # they only read: tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
+        # they only read: which tables the user's hak has (what is only shown so far is asked for beside it), tables and sounds for a page, the pictures of a hak that somebody named, a tileset that lies ready in one
+        self.assertEqual(asks, ["owntables.py", "rulelist.py", "soundlist.py", "sharper.py", "tilemix.py"])
+
+
+class WithoutSomebody(unittest.TestCase):
+    def test_a_talk_goes_with_the_one_who_says_it(self):
+        """Marta was taken out of the wish, and her talk stayed: it would have been made, and nobody would ever have said it"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            module.call("make_person", who="Marta, a cook", area="Hall")
+            self.assertIn("step 3", str(module.call("write_conversation", name="marta_talk", speaker="Marta", lines=[{"text": "Find my son!"}])))
+            told = module.call("preview", number=1, drop="2")[0]
+            self.assertRegex(told, r"LEFT OUT, it doesn't work any more: write conversation marta_talk \(Marta\)\. .obody is called 'Marta'")
+            module.yes()
+            self.assertEqual([name for name in module.files() if name.endswith((".dlg", ".utc"))], [])
+
+    def test_nothing_is_left_without_the_area(self):
+        """The first step was taken out, and all others stood in it: IndexError, and the wish hung there"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            module.call("make_person", who="Marta, a cook", area="Hall")
+            told = str(module.call("preview", number=1, drop="1"))
+            self.assertIn("Preview 1 is gone, for nothing of the rest can stand without what was taken out", told)
+            self.assertIn("LEFT OUT", told)
+            self.assertIn("preview 2", str(module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")).lower())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,296 @@
+# Creatures: how they stand, walk, fight and die. Our own words about the game's scripts, never their text
+
+= nw_c2_sitting
+does: the creature sits down on the nearest free chair when it appears and stays there
+hang: creature OnSpawn
+needs: a chair with the tag NW_CHAIR close by
+code: ActionSit NW_CHAIR
+say: an old man sits on a chair from the start
+say: she sits on the bench when we come in
+say: npc sitting in the tavern
+say: the king sits on his throne from the start
+say: guests who sit at the tables
+say: the npc takes a seat by himself
+say: make him sit on a chair
+
+= nw_c2_default9 x2_def_spawn nw_walk_wp
+does: walks from waypoint to waypoint by itself, there and back again. It is what every new creature has
+hang: creature OnSpawn
+needs: waypoints WP_ + its tag + _01, _02 and so on, and POST_ + its tag for one who stands. At night WN_ and NIGHT_
+but: nothing to hang: the waypoints are enough. nw_walk_wp starts it again at another moment
+code: WalkWayPoints|ExecuteScript
+say: a guard patrols between waypoints
+say: he walks his round through the town
+say: walks along a route up and down
+say: the sentry has another route at night
+say: a soldier marches up and down the wall
+say: patrol
+say: let the npc go from point to point
+say: the monk walks through the cloister, always the same way
+
+= nw_c2_default9 #ambient
+does: stands around and moves a little, talks with others and looks about, instead of standing still
+hang: creature OnSpawn {"Variable X2_L_SPAWN_USE_AMBIENT": 1}
+but: it walks about. If it shall stay where it is, the variable is X2_L_SPAWN_USE_AMBIENT_IMMOBILE
+code: CREATURE_VAR_USE_SPAWN_AMBIENT
+say: people in the tavern move, drink and talk a little
+say: npcs shall not stand there stiff
+
+= nw_c2_default9 #sneaks
+does: sneaks or searches from the beginning
+hang: creature OnSpawn {"Variable X2_L_SPAWN_USE_STEALTH": 1}
+but: one who searches has the variable X2_L_SPAWN_USE_SEARCH instead
+code: CREATURE_VAR_USE_SPAWN_STEALTH
+say: the assassin is in stealth from the start
+say: goblins who sneak
+say: an ambush: they hide until the players are near
+say: thieves lie in wait in the shadows
+
+= nw_c2_default9 #name
+does: gets a name by chance that fits its race
+hang: creature OnSpawn {"Variable X2_NAME_RANDOM": 1}
+code: CREATURE_VAR_RANDOMIZE_NAME
+say: every villager has a random name
+
+= x2_spn_ambanim
+does: moves a little where it stands and talks with others nearby
+hang: creature OnSpawn
+code: NW_FLAG_AMBIENT_ANIMATIONS
+say: villagers who chat and gesture with each other
+say: small movements while they stand around
+say: bystanders who gesture
+say: npcs that seem alive
+
+= x2_spn_rndwalk
+does: wanders about without a goal
+hang: creature OnSpawn
+code: ActionRandomWalk
+say: animals that wander around
+say: the cow strolls about the field
+say: the npc walks around randomly
+say: chickens that run around the yard
+say: a drunkard who walks here and there
+
+= x2_spn_dropin nw_c2_dropin9 x2_spn_drop_rw
+does: comes down from above when it appears, like a spider from the ceiling
+hang: creature OnSpawn
+needs: it has to be created by a script or an encounter
+but: x2_spn_drop_rw wanders about afterwards
+code: EffectAppear|EffectDisappearAppear|ACTION
+say: spiders let themselves down from the ceiling
+say: the monster jumps down from above
+say: monsters fall from the ceiling
+say: an ambush from above
+
+= x2_spn_dead x0_c2_spwn_corp
+does: lies there dead from the beginning
+hang: creature OnSpawn
+code: SetIsDestroyable
+say: a corpse lies on the ground from the start
+say: dead soldiers after a battle
+say: a corpse as decoration
+say: a murdered man in the alley
+say: bodies on the battlefield from the start
+
+= x0_c2_dth_explod
+does: its body blows up about two seconds after it died and hurts who is near
+hang: creature OnDeath
+code: DoDeathEffect|EffectDamage|ExplodeCorpse|VFX
+say: the body bursts after it was killed
+say: a monster that blows up when it dies
+say: explode on death
+say: the zombie bursts and hurts everyone around
+
+= x0_c2_dth_craise
+does: its body stays, so that it can be brought back to life
+hang: creature OnDeath
+code: SetIsDestroyable
+say: the dead companion can be resurrected
+say: his body does not vanish and a priest can raise him
+say: the body stays until somebody raises him
+say: the fallen npc can be brought back by a spell
+
+= x0_c2_dth_cdecay
+does: its body stays there for a while and then rots away
+hang: creature OnDeath
+code: KillAndReplaceDecay|SetIsDestroyable
+say: the body stays for a while and is gone later
+say: the corpse decays slowly
+say: corpses fade after a while
+
+= x0_c2_dth_cdecor x0_c2_dth_cselec
+does: its body stays there and never fades away
+hang: creature OnDeath
+but: x0_c2_dth_cselec shows its name, too, when somebody points at it
+code: KillAndReplaceDecorative|SetIsDestroyable
+say: dead bodies do not disappear
+say: the dead stay on the battlefield
+say: corpses stay forever
+say: the body of the dragon remains
+
+= x0_c2_dth_poisn
+does: a stinking cloud comes out of its body when it dies
+hang: creature OnDeath
+code: SPELL_STINKING_CLOUD
+say: poison gas comes out of the dead monster
+say: when it dies it leaves a toxic cloud
+
+= nw_c2_stnkbtdie
+does: sprays stinking gas around itself when it dies
+hang: creature OnDeath
+code: EffectAreaOfEffect|SPELL|Effect
+say: the beetle leaves a stinking cloud behind when it is killed
+
+= nw_c2_commoner1 nw_c2_commonerd
+does: a commoner who runs away from a fight and comes back when it is over
+hang: creature OnHeartbeat
+needs: the whole set nw_c2_commoner1 to 9, a, b, d: the palette's commoners have it already
+but: easier: place a commoner of the palette
+code: ActionMoveAwayFromObject|TalentFlee|Flee|COMMONER|Commoner
+say: villagers flee when a fight begins
+say: the people panic when somebody draws his sword
+say: civilians run for their lives when there is fighting
+say: the farmer is afraid of fights
+
+= nw_c2_herbivore
+does: an animal that flees from everybody who comes close
+hang: creature OnSpawn
+code: BEHAVIOR
+say: the deer runs away when the player comes close
+say: rabbits that are shy
+say: animals run away from the players
+say: the birds flee when i get near
+
+= nw_c2_vampire7
+does: the vampire turns into mist when it dies and flies back to its coffin
+hang: creature OnDeath
+needs: a creature of its own for the mist, whose resref is the vampire's tag + _SHAD
+but: easier: a vampire of the palette, they have it already
+code: CreateObject
+say: a vampire becomes mist and returns to its coffin
+say: the vampire does not really die but goes to his coffin
+
+= nw_c2_lycan_9
+does: a human who changes into a werewolf in the fight, or a wererat or werecat
+hang: creature OnSpawn
+needs: nw_c2_lywolf_d at OnUserDefined; nw_c2_lyrat_d for a rat, nw_c2_lycat_d for a cat
+code: SetSpawnInCondition
+say: he changes into a werewolf when somebody attacks him
+say: a villager who is secretly a wererat
+say: a cursed man becomes a beast during the fight
+say: the innkeeper is a werewolf
+
+= nw_c2_ly{what}_d
+does: when it is attacked, it changes into a {what} after a second, once
+what: wolf=werewolf rat=wererat cat=werecat
+hang: creature OnUserDefined
+needs: nw_c2_lycan_9 at OnSpawn
+code: NW_LYCANTHROPE
+say: he turns into a {what} when somebody hits him
+
+= nw_ochrejlly_opa
+does: whenever it is hit, it splits into two smaller ones that share its hit points
+hang: creature OnPhysicalAttacked
+needs: a creature made from the game's nw_ochrejellylrg (Ochre Jelly, large) or nw_ochrejellymed: they carry it already
+but: any other creature doesn't split. nw_ochrejlly_osc does the same for spells of lightning, at OnSpellCastAt
+code: SplitCreature
+say: a jelly that splits in two when somebody hits it
+say: the slime divides into smaller ones
+
+= nw_c2_dimdoors
+does: jumps to other places around it while it fights
+hang: creature OnSpawn
+code: SetSpawnInCondition|dimdoor
+say: the mage blinks from place to place in combat
+say: an enemy who teleports around during the battle
+
+= nw_c2_dimdoor
+does: in the fight it jumps now and then to the enemy who is hurt most, and attacks him
+hang: creature OnUserDefined
+needs: nw_c2_dimdoors at OnSpawn
+code: JumpToWeakestEnemy
+say: a monster that teleports to the weakest of us
+
+= nw_c2_bossspawn
+does: a leader who casts his protective spells at once when the fight begins
+hang: creature OnSpawn
+code: SetSpawnInCondition
+say: the chief casts protective spells quickly before he fights
+say: the lich protects himself with magic as soon as the battle starts
+
+= nw_c2_bossdie
+does: gives special treasure to everyone in the party when it dies
+hang: creature OnDeath
+code: GenerateBossTreasure|BOSS|Treasure
+say: the end boss leaves special treasure for everybody
+say: a boss who carries great treasure
+say: when the boss dies everybody gets a good item
+say: the dragon leaves a lot of treasure
+
+= nw_c2_amb_target
+does: shoots or strikes at the nearest target again and again, for practice
+hang: creature OnHeartbeat
+needs: a target with the tag NW_TARGET close by, and a bow or a sword
+code: NW_TARGET
+say: archers who practice on a target
+say: soldiers train with the dummy
+say: knights hit a straw puppet
+say: archery range with people who shoot
+
+= nw_c2_gargoyle
+does: stands still like a statue until an enemy is within 7 meters
+hang: creature OnHeartbeat
+code: GetDistance
+say: a gargoyle that sits still until somebody comes near
+say: it looks like a statue until we come close
+
+= x0_spawn_caryatd
+does: stands there as a statue of stone and comes alive when it sees an enemy
+hang: creature OnSpawn
+needs: x0_percp_caryatd at its OnPerception
+code: EffectVisualEffect|EffectPetrify|VFX|SetPlotFlag
+say: a stone statue that becomes alive when it sees an enemy
+say: the caryatid column awakes
+say: the statues in the hall come alive and fight us
+say: a golem that stands still until it sees an enemy
+
+= x0_spawn_surr x0_spawn_surr2
+does: gives up in the fight when it is badly hurt, and talks with the player then
+hang: creature OnSpawn
+needs: at OnUserDefined x0_ud_surr_half (gives up at half of his health), x0_ud_surr_3_4 or x0_ud_surr_9_10; a conversation; a waypoint X0_NPC_TEMPORARY_SPAWN_LOCATION in an area nobody enters
+but: x0_spawn_surr2 is for one who only becomes an enemy in the talk
+code: SetSpawnInCondition
+say: he surrenders when he has lost half of his health
+say: the robber begs for mercy before he dies
+say: stops fighting when he is nearly dead
+say: the bandit begs for his life when he is almost dead
+say: the enemy gives up and wants to talk
+say: he does not fight to the death
+
+= x0_c2_go_hostile x0_c2_attack_one x0_c2_attack_all
+does: makes it an enemy of the nearest player at once and it attacks, without a talk
+hang: creature OnUserDefined
+but: started from another script with ExecuteScript. x0_c2_attack_all takes its whole faction along
+code: DetermineCombatRound|AdjustReputation|ChangeToStandardFaction
+say: turn the creature hostile from another script
+say: the npc suddenly becomes an enemy
+
+= x0_spawn_lead
+does: the leader of a group: when he is attacked, his whole faction turns against the player
+hang: creature OnSpawn
+needs: x0_ud_lead_enem at his OnUserDefined; the group in a faction of its own
+but: with x0_ud_lead_neut all of them give up when he is half dead
+code: SetSpawnInCondition
+say: when the leader is attacked, all of his people become hostile
+say: the whole camp fights when somebody hits their chief
+say: attack one of the guards and all of them fight back
+say: when i hit the chief the whole tribe is my enemy
+
+= nw_c2_default{n}
+n: 1=OnHeartbeat 2=OnPerception 3=OnCombatRoundEnd 4=OnConversation 5=OnPhysicalAttacked 6=OnDamaged 7=OnDeath 8=OnDisturbed a=OnRested b=OnSpellCastAt e=OnBlocked
+does: what every creature does by itself at {n}: this is where it gets its behaviour from
+hang: creature {n}
+but: a script of your own at this place has to run it, too, with ExecuteScript, or the creature no longer behaves like one
+code: main
+say: the standard script of a creature for {n}
+say: restore the default script of a creature at {n}

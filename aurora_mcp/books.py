@@ -55,7 +55,7 @@ def quests(files):
 
 # ---- the journal ----------------------------------------------------------------------------------
 def quest(name, values, files):
-    """A quest by its tag, or by the name that players read. "10": the text of entry 10, "20 end": of one that ends it"""
+    """A quest by its tag, or by the name that players read. "10": the text of entry 10, "20 end": of one that ends it, "20 goes on": of one that doesn't any more"""
     root, kind = load_gff(files["module.jrl"]) if "module.jrl" in files else (gff.Struct(NOBODY), FileMagic(b"JRL "))
     rows, told, removes = list(root.get("Categories", ())), [], next((key for key in values if plain(key) in ("remove", "delete")), None)
     hits = [one for one in rows if str(one.get("Tag", "")).lower() == name.lower()] or [one for one in rows if palette.spoken(one.get("Name")).lower() == name.lower()]
@@ -76,7 +76,7 @@ def quest(name, values, files):
     in_order = [*entries] == sorted(entries)
     for key, value in values.items():
         short, said = plain(key), str(value).strip()
-        if number := re.fullmatch(r"\s*(?:entry\s*|id\s*)?(\d+)\s*[-,:(]?\s*(end|ends|finish|finishes|finished|last|done)?\s*\)?\s*", str(key), re.I):
+        if number := re.fullmatch(r"\s*(?:entry\s*|id\s*)?(\d+)\s*[-,:(]?\s*(end|ends|finish|finishes|finished|last|done|goes on|open)?\s*\)?\s*", str(key), re.I):
             n = whole(number[1], 0, 0x7FFFFFFF, "The number of an entry")
             if said.lower() in GONE:
                 if n not in entries:
@@ -84,7 +84,7 @@ def quest(name, values, files):
                 del entries[n]
                 told.append(f"entry {n} is gone")
                 continue
-            entries[n] = gff.Struct(0, ID=gff.Dword(n), End=gff.Word(1 if number[2] else int(entries[n]["End"]) if n in entries else 0), Text=creatures.text("\n".join(said.splitlines())))
+            entries[n] = gff.Struct(0, ID=gff.Dword(n), End=gff.Word(number[2].lower() not in ("goes on", "open") if number[2] else int(entries[n]["End"]) if n in entries else 0), Text=creatures.text("\n".join(said.splitlines())))
             told.append(f"entry {n}{', which ends it' if entries[n]['End'] else ''}")
         elif short in ("name", "title"):
             one["Name"] = creatures.text(said)

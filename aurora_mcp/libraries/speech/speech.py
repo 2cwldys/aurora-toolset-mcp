@@ -5,6 +5,7 @@ import re
 from typing import NamedTuple
 
 import casting
+import colortext
 import creatures
 import demands
 import dialogs
@@ -73,8 +74,9 @@ def understood(sentence):
     names = [name for name in names if name]
     if len(names) == 1 and re.fullmatch(EVERY, names[0], re.I) or not names and re.search(r"\w", sentence):
         names = []
-    way = saying.way_of(tail)
-    traits, number, unknown = casting.heard(tail if not way else re.sub("|".join(pattern for pattern, _ in saying.WAYS), " ", tail, flags=re.I))
+    ways = saying.WAYS if quoted else saying.OF_ALL
+    way = saying.way_of(tail, ways)
+    traits, number, unknown = casting.heard(tail if not way else re.sub("|".join(pattern for pattern, _ in ways), " ", tail, flags=re.I))
     return Order(names, traits, number, way, next(filter(None, quoted.groups()), "") if quoted else "", silent, again), unknown
 
 
@@ -128,7 +130,7 @@ class Plan:
             bench.now()  # it says that no module is open
         self.names, areas = said_so(), [name[:-4] for name in self.files if name.endswith(".are")]
         if area:
-            area = next((code for code in areas if area.lower() in (code, str(load_gff(self.files[f"{code}.are"])[0]["Name"].entries.get(0, "")).lower())), "") or self.no_area(area, areas)
+            area = next((code for code in areas if area.lower() in (code, colortext.title(load_gff(self.files[f"{code}.are"])[0]["Name"]).lower())), "") or self.no_area(area, areas)
         everybody, owners = people(self.files, area), people(self.files)
         for sentence in filter(str.strip, re.split(r"[\n;]+", who)):
             if hit := SAY.fullmatch(sentence):
@@ -159,13 +161,12 @@ class Plan:
         """What somebody says, with their voice"""
         had, about = self.kept.get(one.code) or of(one, self.files)[0], of(one, self.files)[1]
         kept = casting.merged(had, order.traits, order.number)
-        if order.way and not order.line:
-            self.told.append(f"{one.title}: each line {order.way.name}")
         voice = fitting(one, kept, about)
         if one.code and not order.silent:
             self.kept[one.code] = kept
         self.voices[one.title, one.talk] = "" if order.silent else casting.told(kept, voice)
         tag, wanted, theirs, hits = str(one.fields.get("Tag", "")).lower(), " ".join(order.line.lower().split()).strip(" .!?"), 0, 0
+        for_all, own = order.way if not order.line else None, 0  # own: lines that say themselves how they are meant, which counts more than what is said of all
         others = {str(other.fields.get("Tag", "")).lower() for other in owners} - {tag}
         for line in dialogs.said_in(self.files[f"{one.talk}.dlg"]):
             if line.speaker and line.speaker.lower() != tag and line.speaker.lower() in others or wanted and wanted not in line.text.lower():
@@ -178,7 +179,9 @@ class Plan:
             if order.silent:
                 self.sounds[spot] = ""
                 continue
-            note = order.way.name if order.way else (self.notes[spot] if spot in self.notes else (NOTE.search(line.note) or ["", ""])[1])
+            keeps = bool(for_all and saying.of_itself(line.text))
+            own += keeps
+            note = "" if keeps else order.way.name if order.way else (self.notes[spot] if spot in self.notes else (NOTE.search(line.note) or ["", ""])[1])
             spoken = saying.said(line.text, self.names, saying.way_of(note) if note else None)
             if spoken.lost:
                 self.told.append(f"{one.title}: {', '.join(spoken.lost)} in {line.text[:40]!r} can't be spoken, for only the game knows it. The text on the screen stays")
@@ -187,6 +190,8 @@ class Plan:
             name = dialogs.sound_name(one.talk, spoken.text, voice, spoken.way, speaker.now().name)
             self.sounds[spot], self.notes[spot] = name, note
             self.lines = [had for had in self.lines if (had.who.talk, had.number) != spot] + [Line(one, line.number, line.text, spoken, name, note, voice)]
+        if for_all:
+            self.told.append(f"{one.title}: each line {for_all.name}" + (f", but not the {own if own > 1 else 'one'} that {'say themselves how they are' if own > 1 else 'says itself how it is'} meant" if own else ""))
         if theirs:
             self.told.append(f"{one.title}: {theirs} line{'s have a sound' if theirs > 1 else ' has a sound'} of the user's own, which stays. \"... instead of their own\" replaces it")
         if not hits:

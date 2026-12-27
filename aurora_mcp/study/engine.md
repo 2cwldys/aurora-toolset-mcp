@@ -40,10 +40,10 @@ The engine is always first. If a library needs something that others could use a
 
 | What for | Libraries |
 |---|---|
-| Places | `rooms`, `villages`, `tilesets`, `levels`, `loading` |
+| Places | `rooms`, `villages`, `tilesets`, `levels`, `scaling`, `waypoints`, `loading` |
 | People and creatures | `people`, `equipment`, `bodies`, `life`, `speech`, `portraits`, `monsters` |
 | Things | `things`, `weapons`, `sculpting`, `textures`, `sounds` |
-| Rules and scripts | `rules`, `scripts`, `nwnx` |
+| Rules and scripts | `rules`, `recipes`, `scripts`, `nwnx` |
 | The work itself | `wishes` compares your words with what was made, `memory` keeps what was decided, `helper` gives small jobs to a local model |
 
 ## Add to it

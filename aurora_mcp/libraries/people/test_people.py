@@ -35,6 +35,12 @@ class Numbers(unittest.TestCase):
 
 
 class People(base.WithToolset):
+    def test_the_own_name_is_no_word_that_was_not_used(self):
+        """"Berta, a baker; two guards. Berta bows" said: Not used: 'berta'. What she does is no longer in it then"""
+        who = self.society()
+        self.assertEqual(who("Berta: a baker. Berta").unused, [])
+        self.assertEqual(who("Berta: a baker. Berta with a ruby").unused, ["ruby"])
+
     def test_red_eyes_are_no_beholder(self):
         read = people.Reader([], [{"path": ["Monsters", "Aberrations", name], "resref": "x"} for name in ("Gorm, the All-Seeing Eye", "Troll Chieftain")], {})
         for text, found in ((" a gaunt old man with glowing red eyes ", None), (" an eye ", None), (" a huge troll chieftain ", "Troll Chieftain")):
@@ -125,6 +131,20 @@ class People(base.WithToolset):
             self.assertNotRegex(" ".join(one.wears).lower(), "without|helm|cloak|shield")
         self.assertEqual((who("an archer without a bow").wears, who("an archer without an axe").wears), (["leather armor"], ["leather armor", "longbow", "Arrow"]))  # nor what such a one has without being told
 
+    def test_an_archer_of_any_people_has_a_bow(self):
+        """A goblin archer came with a morningstar and a gnoll archer with a battleaxe, for each kept what the creature of the game has in its hand"""
+        who = self.society()
+        for sentence, base_, wears in (("a goblin archer", "nw_goblinb", []), ("a goblin", "nw_goblina", []), ("a goblin guard", "nw_goblina", []), ("a gnoll archer", "nw_gnoll001", ["longbow", "Arrow"]), ("a gnoll", "nw_gnoll001", []),
+                                       ("a gnoll archer with a dagger", "nw_gnoll001", ["dagger"]), ("a gnoll archer without a bow", "nw_gnoll001", []), ("a goblin with a dagger", "nw_goblina", ["dagger"])):
+            one = who(sentence)
+            self.assertEqual((one.base, one.wears, one.unused), (base_, wears, []), sentence)
+        self.assertEqual((who("a halfling archer").wears[1:], who("a human archer").wears[1:]), (["shortbow", "Arrow"], ["longbow", "Arrow"]))  # a longbow is too large for the small
+        for sentence, base_, title in (("a lizardfolk archer", "nw_oldwarra", "Lizardfolk Archer"), ("a lizardfolk", "nw_oldwarra", "Lizardfolk"), ("a lizardfolk shaman", "nw_oldmaga", "Lizardfolk Shaman")):  # the game has none that is called only that: it became a man
+            one = who(sentence)
+            self.assertEqual((one.base, one.title, one.unused), (base_, title, []), sentence)
+        self.assertIn("too large", " ".join(who("a halfling with a longbow").told))
+        self.assertNotIn("too large", " ".join(who("a human with a longbow").told))
+
     def test_a_name_stays_in_one_piece(self):
         who = self.society()
         for name in ("Fire and Ice", "Blade without Mercy", "Doom, the Last One"):
@@ -185,7 +205,8 @@ class People(base.WithToolset):
     def test_a_first_name_tells_a_woman_wherever_it_stands(self):
         who = self.society()
         for sentence, sex in (("Marta the cook", "Female"), ("Cook Marta", "Female"), ("Old Marta: an innkeeper", "Female"), ("Captain Elsbeth in full plate", "Female"), ("Guard Rose", "Female"),
-                              ("John Garcia: a cook", "Male"), ("Cook Luca", "Male"), ("Guard Rolf of Luskana", "Male"), ("Guard of Luskana", "Male"), ("Brother Ezra", "Male"), ("Marta: a man in a dress", "Male")):
+                              ("John Garcia: a cook", "Male"), ("Cook Luca", "Male"), ("Guard Rolf of Luskana", "Male"), ("Guard of Luskana", "Male"), ("Brother Ezra", "Male"), ("Marta: a man in a dress", "Male"),
+                              ("Pim: her son", "Male"), ("his daughter", "Female"), ("Kim: her cook, a man with a beard", "Male")):  # whose they are tells nothing of themselves
             self.assertEqual(who(sentence).values["Gender"], sex, sentence)
 
     def test_a_name_before_a_colon_is_somebody_if_what_follows_is(self):
@@ -193,6 +214,30 @@ class People(base.WithToolset):
         for words, is_one in (("Skarr: a barbarian with a greataxe, a cloak and a crown", True), ("Tom: an old smith without a beard", True), ("Mira the Bold: a guard in full plate with a closed helmet and a torch", True),
                               ("two guards: old ones", True), ("Frostbite: a longsword that glows", False), ("Statue: a king with a crown", False), ("Old Painting: a guard", False), ("Red Cloak: a wolf cloak", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_who_does_something_with_a_thing_is_somebody(self):
+        """"A guard reads a book" was no person, for a book stands at the end as in "a guard helmet": make_person refused it as a thing"""
+        self.society()
+        for words, is_one in (("a guard polishes his greatsword", True), ("a guard reads a book", True), ("an old smith carries a battleaxe by the fire", True), ("two guards carry the battleaxe", True), ("a guard drinks some potion", True),
+                              ("a guard battleaxe", False), ("a wolf cloak", False), ("the king's greatsword", False), ("a smith statue carries a battleaxe", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_a_name_before_a_comma_is_somebody_as_well(self):
+        """preview(what="Marta, a stout cook in a green apron") knew no shape of that name, though make_person did"""
+        self.society()
+        for words, is_one in (("Marta, a stout guard in a green cloak", True), ("Old Tom, the smith with one eye", True), ("Tom the smith, fat", True), ("Make Tom, a fat smith", True),
+                              ("Frostbite, a longsword that glows", False), ("Statue, a king with a crown", False), ("Red Cloak, a wolf cloak", False), ("A chest, a smith could have made it", False)):
+            self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
+
+    def test_who_attacks_everybody_is_hostile(self):
+        """"Who" begins what somebody does, and that is cut off first: a necromancer who attacks everybody was a commoner, and players walked past him"""
+        who = self.society()
+        for words, side in (("a necromancer who attacks everybody", "Hostile"), ("a guard with a greatsword who attacks on sight", "Hostile"), ("two guards who attack everyone they see", "Hostile"), ("a farmer, attacks all players at once", "Hostile"),
+                            ("an old man who always attacks anybody who comes too close, with a red cloak", "Hostile"), ("a farmer who is hostile to players", "Hostile"), ("a farmer who kills strangers on sight", "Hostile"),
+                            ("a farmer who attacks wolves", "Commoner"), ("a farmer who attacks everybody who draws a weapon", "Commoner"), ("a farmer who is attacked by everybody", "Commoner"), ("a guard who never attacks anybody", "Defender")):
+            one = who(words)
+            self.assertEqual((one.values["Faction"], one.unused if side == "Hostile" else []), (side, []), words)
+        self.assertIn("red cloak", who("an old man who attacks everybody, with a red cloak").wears)
 
     def test_who_is_naked_wears_nothing(self):
         who = self.society()
@@ -390,6 +435,13 @@ class Crowds(unittest.TestCase):
             self.assertEqual(voices.rows[int(one["SoundSetFile"])][voices.column("GENDER")], str(int(one["Gender"])))
             self.assertIn("_mf"[1 + int(one["Gender"])], faces.rows[int(one["PortraitId"])][faces.column("BaseResRef")])
 
+    def test_a_man_has_the_voice_of_a_man(self):
+        """Row 162 of the game's own table has GENDER 0 and is called "Halfling, Female, Typical", so a halfling bard spoke like a woman"""
+        table = hakbox.Table(b"2DA V2.0\n\n LABEL RESREF STRREF GENDER TYPE\n0 a a 1 0 3\n1 b b 2 0 3\n2 c c 3 1 3\n3 d d 4 0 3\n")
+        called = {1: "Halfling, Female, Typical", 2: "Halfling, Male, Typical", 3: "Halfling, Female, Young", 4: "Halfling, Typical"}
+        with mock.patch.object(people.faces.hakbox, "read_table", lambda *_: (table, "")), mock.patch.object(people.faces, "text_of", called.get):
+            self.assertEqual([sorted(people.faces.voices.__wrapped__("halfling", female, ())[0]) for female in (False, True)], [[1, 3], [0, 2]])
+
     def test_what_was_said_of_a_crowd_holds_for_all(self):
         for who, sexes, clothes in (("six women", {1}, 4), ("six men", {0}, 4), ("six guests in red robes", {0, 1}, 1), ("six guards in chainmail", {0}, 1), ("six cooks", {0, 1}, 1)):
             with self.subTest(who):
@@ -554,6 +606,14 @@ class Together(unittest.TestCase):
     SENTENCES += (("Four loyal servants bring wine. Two guards stand beside the thrones. The guards wear red cloaks.", "Four loyal servants bring wine | Two guards stand beside the thrones, in red cloaks"),
                   ("Four men. Two guard the door, the others sleep.", "two men guard the door | two men sleep"), ("Six servants. One cook works in the kitchen.", "Six servants | One cook works in the kitchen."),
                   ("Four men. One guards the door, the others sleep.", "a man guards the door | three men sleep"))
+    # "Marta, a barkeep" is one, and "she", "he" and "they" are whoever fits: all went to those who were told of last
+    SENTENCES += (("Marta, a stout barkeep in a red apron, stands behind the bar. Two dwarves drink at a table. The barkeep smiles. She has gray hair.",
+                   "Marta: a stout barkeep in a red apron, stands behind the bar and smiles, with gray hair | Two dwarves drink at a table"),
+                  ("Old Tom, a fat miller, and an elven bard with a lute. The miller has a red beard. She sings.", "Old Tom: a fat miller with a red beard | a female elven bard with a lute. She sings."),
+                  ("Marta, a baker, and Tom, a smith. He is fat. She is thin.", "Marta: a baker, thin | Tom: a smith. He is fat"), ("Marta sits at the table. Two dwarves drink. She sings.", "Marta sits at the table. Marta sings. | Two dwarves drink"),
+                  ("Two guards stand at the door. A cook works in the kitchen. They wear red cloaks.", "Two guards stand at the door, in red cloaks | A cook works in the kitchen"),
+                  ("A king and a queen sit on their thrones. The king is old.", "A king sits on a throne, old | a queen sits on a throne"), ("A king with a white beard. A jester dances. He is thin.", "A king with a white beard | A jester dances. He is thin."),
+                  ("Captain Vesper, an elven ranger, and her wolf. She has a bow.", "Captain Vesper: a female elven ranger with a bow | the wolf beside her"))
     # who belongs to somebody stays beside them, if nobody says where they are or what they do
     BESIDE = (("her daughter", "her daughter beside her"), ("his wife Marta sells eggs", "his wife Marta beside him sells eggs"), ("his squire", "his squire beside him"), ("their two children", "their two children beside them"),
               ("two bodyguards", "two bodyguards beside them"), ("a big black dog", "a big black dog beside them"), ("her daughter in a blue dress", "her daughter beside her in a blue dress"), ("her daughter plays", "her daughter beside her plays"),
@@ -579,6 +639,54 @@ class Together(unittest.TestCase):
             with self.subTest(line):
                 pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
                 self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
+
+    def test_what_a_name_and_others_do_together(self):
+        """"Berta, a baker, and two guards sweep the floor" was Berta alone, with two guards among her clothes"""
+        for line, each in (("Berta, a baker, and two guards sweep the floor", ["Berta: a baker sweeps the floor", "two guards sweep the floor"]),
+                           ("Berta, a baker, and Otto, a smith, sweep the floor", ["Berta: a baker sweeps the floor", "Otto: a smith sweeps the floor"]),
+                           ("Berta, a baker, two guards and a dog wait at the door", ["Berta: a baker waits at the door", "two guards wait at the door", "a dog waits at the door"]),
+                           ("Berta, a baker, and a guard watch the door. They wear red cloaks", ["Berta: a baker watches the door", "a guard watches the door. They wear red cloaks"]),
+                           ("Hilda, a smith, and a guard on the bridge", ["Hilda: a smith", "a guard on the bridge"]),
+                           ("Berta, a baker who sweeps the floor, and two guards at the door", ["Berta: a baker who sweeps the floor", "two guards at the door"]),
+                           ("Berta, a baker with a red apron and two braids sweeps the floor", ["Berta: a baker with a red apron and two braids sweeps the floor"])):
+            self.assertEqual(people.lines_of(line), each)
+
+    def test_a_list_goes_on_about_who_is_in_it(self):
+        """"Berta, a baker; two guards. The baker .." made Berta, two guards and one more baker, who did what was said"""
+        self.opened()
+        same = "; "  # what stands between them there, else a line break
+        for text, those in ((f"Berta, a baker{same}two guards{same}the baker sweeps the floor", ["Berta: a baker sweeps the floor", "two guards"]), ("Berta, a baker\ntwo guards\nShe sweeps the floor", ["Berta: a baker sweeps the floor", "two guards"]),
+                            ("Berta, a baker; two guards. Whoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]), ("Berta, a baker\ntwo guards\nwhoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]),
+                            ("Marta: a fat innkeeper; Tom: a thin cook; the innkeeper pours ale; the cook has gray hair", ["Marta: a fat innkeeper pours ale", "Tom: a thin cook with gray hair"]), ("Harold, a blacksmith; a guard; the smith yells when robbed", ["Harold: a blacksmith ..", "a guard"]),
+                            ("two guards at the door\nthe guards wear red cloaks", ["two guards at the door, in red cloaks"]), ("a king\na queen\nthe king bows and the queen smiles", ["a king bows", "a queen smiles"]), ("a dwarf smith; a dwarf guard; the dwarf smith has a red apron", ["a dwarf smith with a red apron", "a dwarf guard"]),
+                            ("Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'", ["Berta: a baker ..", "two guards"]), ("a guard and a maid. When someone attacks the maid, she screams", ["a guard", "a maid .."]),
+                            ("Berta, a baker; two guards; if somebody opens Berta's chest, Berta yells 'Thief!'", ["Berta: a baker. Berta ..", "two guards"]), ("Tom Miller sweeps the floor\nAnna Miller cooks soup", ["Tom Miller sweeps the floor", "Anna Miller cooks soup"]),
+                            ("Berta, a baker, and two guards. Whoever steals from her is attacked by the guards", ["Berta: a baker ..", "two guards"]), ("a king and a queen. Whoever attacks her is killed by the knights", ["a king", "a queen .."]),
+                            ("Berta, a baker\nOdo, a merchant\nWhen somebody attacks her, she screams", ["Berta: a baker ..", "Odo: a merchant"]), ("Odo, a merchant, and a dog. When someone attacks him he yells", ["Odo: a merchant ..", "a dog"]),
+                            # and these are somebody else, or somebody who stands there already
+                            ("the king sits on the throne\nthe guard stands at the door\nthe guard stands at the throne", ["the king sits on the throne", "the guard stands at the door", "the guard stands at the throne"]), ("a guard at the gate; the guard at the tower", ["a guard at the gate", "the guard at the tower"]),
+                            ("a guard at the gate; the guard captain sits there", ["a guard at the gate", "the guard captain sits there"]), ("a viking; the king sits on the throne", ["a viking", "the king sits on the throne"]), ("two guards; she sweeps the floor", ["two guards", "she sweeps the floor"]),
+                            ("a merchant; the merchant's daughter sits there", ["a merchant", "the merchant's daughter sits there"])):
+            with self.subTest(text):
+                self.assertEqual([re.sub("(?:\\bbows? ?)?[\U000f0000-\U000fffff]+", "..", one).strip() for one in aurora_mcp.lines_about(text)[0]], those)
+
+    def test_the_baker_is_whoever_is_one(self):
+        """Whatever their name is: the words that Berta was made from say it, also after others were said of her. And who only gets something to say isn't placed twice"""
+        self.opened()
+        self.crowd("Berta, a baker")
+        for said in ("The baker has gray hair", "The baker greets everybody with 'Good morning!'", "The baker is old and greets everybody with 'Bread!'", "Berta greets everybody with 'Good evening!'"):
+            told, there = self.crowd(said)
+            self.assertEqual([str(one["Tag"]) for one in there], ["BERTA"], f"{said}: {told}")
+        self.assertIn("'Good evening!'", told)
+        self.assertEqual([str(one["Tag"]) for one in self.crowd("a baker in a red apron")[1]], ["BERTA", "BAKER"])  # but that is one more
+
+    def test_she_who_sings_is_a_woman(self):
+        """What somebody does is taken out before one looks who they are, and "she" went with it"""
+        for said, name, sexes in (("A bard with a lute. She sings.", "", [1]), ("A bard with a lute. He sings.", "", [0]), ("Two guards stand at the door. A bard plays. She sings.", "", [0, 0, 1]), ("A bard says 'Hail. She is mine'.", "", [0]),
+                                  ("Kethryl sings. She has red hair.", "", [1]), ("an elven bard. She sings.", "Vesper", [1])):
+            self.opened()
+            _, there = self.crowd(said, name=name)
+            self.assertEqual(sorted(int(one["Gender"]) for one in there), sexes, said)
 
     def test_him_her_and_them_are_somebody(self):
         """"A jester juggles before them": them was nobody, and he juggled in the middle of the room. Two guards "behind him" stood at the door"""

@@ -19,6 +19,7 @@ from typing import NamedTuple
 
 import allowed
 import parcel
+import shelf
 from naming import singular
 from shelf import LOOSE, bench
 
@@ -128,9 +129,17 @@ def title_of(area):
     return parcel.title(data) or area if data else area
 
 
+def called_there(tool, words):
+    """What its library calls that which a tool makes, by the words that it was made with: "traps" for grade(.., "one more trap before the crypt"). Its name where it has another word for it, "" for a tool that makes one thing"""
+    library = next((one for one in shelf.SHELF.values() if any(each.do.__name__ == tool for each in one.tools)), None)
+    those = [part for part in (library.parts if library else ()) if re.match(rf"{tool}\b", str(part[2]))]
+    more = f"{words} . {re.sub(r'(?<=\w)(?!\w)', 's', words)}"  # "one more trap" is about traps
+    return " and ".join(part[0] for part in those if len(those) == 1 or re.search(part[1], more, re.I)) or (library.name if those else "")
+
+
 def line_of(step):
-    """One step in one line: "King Aldric, in Royal Hall: a king in a purple robe who sits on the throne" """
-    given, kind = step.given, KINDS.get(step.tool, "")
+    """One step in one line: "King Aldric, in Royal Hall: a king in a purple robe who sits on the throne", "traps, in Old Mine: two before the crypt" """
+    given, kind, words = step.given, KINDS.get(step.tool, ""), words_of(step.given)
     area = title_of(str(step.what.get("area") or given.get("area") or ""))
     if step.tool == "place":
         head = f"In {area}"
@@ -138,10 +147,14 @@ def line_of(step):
         head, kind = area, f"linked with {title_of(str(given['to_area']))}" if given.get("to_area") else kind
     elif step.tool in ("furnish", "shape_terrain"):
         head = area
-    else:
-        head = str(step.what.get("name") or given.get("name") or given.get("speaker") or given.get("title") or step.what.get("code") or "") or step.tool.replace("_", " ")
+    else:  # what a chest got is loot, and neither "Chest" nor "grade"
+        head = called_there(step.tool, words) or str(step.what.get("name") or given.get("name") or given.get("speaker") or given.get("title") or step.what.get("code") or "")
+        if not head and (named := re.match(r"([A-Z][\w' -]{1,40}): (?=\S)", words)):  # make_rule("Ice Burst: a ball of blue fire")
+            head, kind = named[1], re.sub(r"^make |^", "a ", step.tool.replace("_", " "), count=1)
+        head = head or step.tool.replace("_", " ")
+        words = re.sub(rf"^{re.escape(head)}\s*:\s+", "", words)  # who has a name in front of the words is not named twice
         head += f", in {area}" if area and area != head and step.tool != "new_area" else ""
-    words = short(words_of(given), 200)
+    words = short(words, 200)
     return f"{head}{f', {kind}' if kind else ''}{f': {words}' if words and words != head else ''}"
 
 

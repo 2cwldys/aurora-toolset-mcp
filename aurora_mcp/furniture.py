@@ -223,10 +223,10 @@ CALLED = {
     "painting": "paintings?|pictures?|portraits?", "trophy": "troph(?:y|ies)|(?:stuffed|animal|boar|deer|stag|mounted) heads?|antlers", "torch": "torch(?:es)?", "standing light": "candelabr\\w+|candle ?(?:stands?|sticks?|holders?)|standing lights?|lamps?|chandeliers?",
     "brazier": "braziers?|fire ?bowls?", "statue": "statues?|sculptures?|suits? of armou?r", "great statue": "(?:great|large|big|huge|giant) statues?", "plant": "(?:potted )?plants?|ferns?", "flowers": "(?:flower|floral) (?:arrangements?|vases?|pots?)|(?:bouquets?|vases?|pots?) (?:of|with) (?:\\w+ )?(?:flowers|roses|lilies)|(?:(?:wild|white|red|pink|yellow|blue|fresh) ?)?(?:flowers?|roses?|lil(?:y|ies)|tulips?|daisies|bouquets?)|vases?|garlands?|wreaths?", "rug": "rugs?|carpets?",
     "round rug": "round (?:rugs?|carpets?)", "runner": "(?:long |red )?runners?|(?:red|long) carpets?", "plate": "plates?|dishes", "cup": "cups?|goblets?|mugs?|tankards?|chalices?", "food": "food|fruits?|breads?|cheese|pies?|roasts?|turkeys?|meals?",
-    "bottle": "bottles?|wine", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
+    "bottle": "bottles?|wine|potions?|elixirs?", "books": "books?|tomes?", "open book": "open books?", "stove": "stoves?|ovens?", "cauldron": "cauldrons?|kettles?", "keg": "kegs?|casks?", "meat": "meat|sausages?|hams?|carcass(?:es)?", "sacks": "sacks?|bags?",
     "firewood": "fire ?wood|wood ?piles?|piles? of wood", "pots": "pots?|jars?|jugs?", "crate": "crates?|box(?:es)?", "chest": "(?:treasure )?chests?|trunks?|strong ?box(?:es)?", "weapon rack": "(?:weapons?|swords?|axes?) ?racks?",
     "shield rack": "(?:shields?|armou?r) ?(?:racks?|stands?)", "lances": "lances?|spears?|pole ?arms?|halberds?", "dummy": "(?:training |combat )?dumm(?:y|ies)", "target": "(?:archery )?targets?", "trough": "(?:water ?)?troughs?", "sawhorse": "saw ?horses?",
-    "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus|potions?", "glass": "flasks?|vials?|test ?tubes?|beakers?",
+    "lectern": "lecterns?|pulpits?|podiums?", "pedestal": "pedestals?|plinths?", "coffin": "coffins?|caskets?", "tomb": "sarcophag\\w+", "alchemy": "alchem\\w+(?: tables?| stations?| benches)?|apparatus", "glass": "flasks?|vials?|test ?tubes?|beakers?",
     "lute": "lutes?|mandolins?", "loom": "looms?|spinning wheels?", "birdcage": "bird ?cages?", "wall map": "(?:wall |war )?maps?", "maps": "maps? on the tables?", "dartboard": "dart ?boards?", "cloth": "cloths?|fabrics?|textiles?", "hay": "hay|straw",
     "wheelbarrow": "wheel ?barrows?", "footstool": "foot ?stools?", "bar": "bars?(?: counters?)?", "torture": "torture (?:racks?|devices?|tables?|wheels?)|iron maidens?|stocks|pillor(?:y|ies)", "treasure": "treasures?|(?:piles? of )?(?:gold|coins)|riches|jewels?",
     "bedroll": "bed ?rolls?|sleeping ?bags?", "mushrooms": "mushrooms?|fung(?:us|i)", "rock": "rocks?|boulders?", "skeleton": "skeletons?|corpses?", "skull pole": "skull poles?|totems?", "bones": "bones?", "skulls": "skulls?", "web": "(?:cob|spider ?)webs?", "fish": "fish",}
@@ -263,8 +263,8 @@ def spans(text, more=None):
     for role, said in {**CALLED, **(more or {})}.items():
         found += [(hit.end() - hit.start(), hit.start(), hit.end(), role) for hit in re.finditer(rf"\b(?:{said})\b", text)]
     kept = []
-    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too
-        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
+    for _, start, end, role in sorted(found, key=lambda one: (-one[0], one[1])):  # "a long table" isn't a table, too, and "a pair of barrels" are barrels
+        if all(end <= a or start >= b for a, b, _ in kept) and not re.search(r"\b(?:before|behind|beside|near|by|at|on|under|over|around|facing|to|(?<!pair )(?<!couple )(?<!plenty )(?<!lots )(?<!lot )of) (?:the |a |an |each |every )?(?:\w+ )?$", text[:start]):
             kept.append((start, end, role))
     return sorted(kept)
 
@@ -333,3 +333,13 @@ def ready_made(sentence, placeables=()):
 ALIKE = {"rug": ("round rug", "runner"), "runner": ("rug",), "banner": ("great banner",), "chair": ("armchair", "throne", "stool"), "table": ("long table", "round table", "side table"), "bed": ("large bed", "bunk"), "statue": ("great statue",),
          "barrel": ("barrels", "keg"), "bench": ("pew",), "pew": ("bench",), "bar": ("counter",), "counter": ("bar",), "tomb": ("coffin",), "coffin": ("tomb",)}  # these count, too
 SEATS, AT_IT = ("chair", "stool", "armchair", "bench"), ("long table", "table", "round table", "desk", "bar", "counter")  # what one sits on, and at what
+BY_NAME = ("rug", "banner", "table", "bed", "barrel", "statue")  # whose others in ALIKE are called the same: a bunk is a bed, but a throne is no chair and a coffin no tomb
+
+
+class Only(int):
+    """How many of a thing there shall be, as a number that was said: "three chests" are three, whatever a treasury brings by itself. "Some" and "a chest" say none"""
+
+
+def same(role):
+    """The roles that a number for this one counts"""
+    return {role, *(ALIKE.get(role, ()) if role in BY_NAME else ())}

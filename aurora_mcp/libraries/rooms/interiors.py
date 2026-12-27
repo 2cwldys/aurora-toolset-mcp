@@ -7,6 +7,7 @@ import zlib
 
 import furniture
 import space
+import whereto
 import worlds
 from arrange import SIDES, Layout, cells
 
@@ -159,9 +160,9 @@ def study(a):
     a.rug(f.long * 0.62, 0)
     if desk := a.key("desk", f.long * 0.62, 0, a.facing("back")):
         a.seat(desk, "armchair" if a.formal else "chair", 1)
-        for v in (-0.7, 0.7):
+        for v in (-0.7, 0.7) if a.takes("chair") else ():
             piece = a.piece("chair", 0)
-            a.put(piece, *f.at(f.long * 0.62 - desk.piece.deep / 2 - 1.0, v), a.facing("ahead"), "chair")
+            a.put(piece, *f.at(f.long * 0.62 - desk.piece.deep / 2 - 1.0, v), a.facing("ahead"), "chair") if a.takes("chair") else None
         a.on(desk, "candle", 0.7, 0.2)
         a.on(desk, "open book", -0.3)
     a.at_wall("bookcase", ("head", "left", "right"), 4, before=0.8)
@@ -361,12 +362,12 @@ def tavern(a):
     a.at_wall("keg", ("head",), 3, before=0.2, near=(f.long, 0))
     a.at_wall("sideboard", ("head",), before=0.2)
     a.at_wall("fireplace", ("left", "right"), before=1.5, near=(f.long * 0.5, 0))
-    a.own_tables()
     across, along = max(1, int((f.broad - 0.8) / 4.6)), max(1, int((f.long - 7.0) / 4.4))
-    for n in range(along):
-        for k in range(across):
-            shift = a.deal.uniform(-0.35, 0.35), a.deal.uniform(-0.35, 0.35)
-            a.round(2.6 + (f.long - 7.6) * (n + 0.5) / along + shift[0], (k - (across - 1) / 2) * f.broad / across + shift[1], a.deal.choice((3, 4, 4)), chair="stool" if a.style in ("plain", "poor", "wild") else "chair")
+    most, spots = 4 + len(a.room.tiles) // 2 - a.own_tables(), [(n, k) for n in range(along) for k in range(across)]  # with those of the tileset, and there is still floor to dance and to fight on
+    for n, k in spots if most >= len(spots) else a.deal.sample(spots, len(spots)):
+        shift = a.deal.uniform(-0.35, 0.35), a.deal.uniform(-0.35, 0.35)
+        if most > 0 and a.round(2.6 + (f.long - 7.6) * (n + 0.5) / along + shift[0], (k - (across - 1) / 2) * f.broad / across + shift[1], a.deal.choice((3, 4, 4)), chair="stool" if a.style in ("plain", "poor", "wild") else "chair"):
+            most -= 1
     a.corner("barrel", 2)
     if stool := a.corner("stool", 1):
         a.stand("lute", stool[0].x, stool[0].y - 0.9, 40)
@@ -579,6 +580,17 @@ def for_all(goal, without_names=False):
     return next((kind.whole[without_names] for kind in goal.kinds.values() if kind.whole), goal.said)
 
 
+HOUSES = r"\b(?:temple|church|chapel|shrine|abbey|monastery|cathedral|castle|palace|manor|keep|inn|tavern|mill|smithy|shop|barn|cemetery|graveyard)e?s?\s*$"
+
+
+def of_all(goal):
+    """The words for all of a new place that tell the style of each room. A temple in the village makes no smithy holy, and a chapel no kitchen: what is said of one place is that one's"""
+    if goal.set.interior:
+        return for_all(goal, without_names=furniture.style_of(for_all(goal)) == "holy")
+    first, *parts = re.split(r"[,;.]|\b(?:and|with|around|beside|near|next to|behind)\b", for_all(goal))
+    return ", ".join([first, *(part.strip() for part in parts if not re.match(rf"\s*(?:an?|the|its|one|{whereto.COUNTS})\s", part) and not re.search(HOUSES, part, re.I))])
+
+
 def recipes(goal, name):
     """{number of a room: its recipe or None} for the rooms of a plan that have no furniture of their own: by the words for the room, else by those for the whole place. In the
     camp of goblins they live in the largest cave and keep their things in the next one"""
@@ -594,7 +606,7 @@ def recipes(goal, name):
     left = sorted((n for n in out if not out[n]), key=lambda n: (-len(goal.rooms[n]), n))
     if whole in (den, lair):
         plan = [whole, *([storage] if whole is den and len(left) > 2 else [])]
-        plan += [cavern if natural else prison] * len(left)
+        plan += [cavern if natural else prison] * len(left) if natural or goal.set.interior else [prison] * (len(left) > 3)  # outdoors the other clearings stay green, and one has their cages
     elif natural:
         plan = [cavern] * len(left)
     elif whole in (crypt, temple, prison):
@@ -607,10 +619,25 @@ def recipes(goal, name):
     return out | dict(zip(left, plan))
 
 
+def shared_out(goal, recipes, name):
+    """What was named for each room -> ({number of a room: its asks}, {number of a room: the kinds that it brings none of}). What was said of all the place comes into the room that it is about: "a tavern with
+    ten stools" has them at its tables, not in its entrance, and nowhere else is one"""
+    asks, place, whole = {n: [*kind.asks] for n, kind in goal.kinds.items()}, next((kind.place for kind in goal.kinds.values() if kind.place), ()), recipe_of(name) or recipe_of(for_all(goal, without_names=True))
+    about = max((n for n in recipes if whole and recipes[n] is whole), key=lambda n: (len(goal.rooms[n]), -n), default=None)
+    have = next((n for n, those in asks.items() if place and all(ask in those for ask in place)), None)
+    if place and about is not None and have not in (None, about):
+        for ask in place:
+            asks[have].remove(ask)
+        asks[about] += place
+        have = about
+    numbers = {role for role, many, _ in place if many and isinstance(many, furniture.Only)}
+    return asks, {n: numbers - {role for role, *_ in those} for n, those in asks.items() if have is not None and n != have}
+
+
 def wished(words, rows=()):
     """What shall come into a room that is there already: (its recipe or None, [(role, how many, where)], [the words that nobody understood]). rows: of the palette, whose
     names are understood, too"""
-    from rooms import number_in  # which needs furniture, too
+    from rooms import wanted  # which needs furniture, too
     recipe, asks, lost = None, [], []
     text = re.sub(r"\bwithout (?:any )?", "no ", " ".join(re.sub(r"[_-]", " ", str(words).lower()).split()))
     for part in (part.strip() for part in re.split(r"[,;.\n]|\band\b|\bwith\b|\bplus\b", text)):
@@ -630,8 +657,7 @@ def wished(words, rows=()):
             else:
                 lost.append(part)
         each = next((many for role, many, _ in reversed(asks) if role in TABLES), 1) if re.search(r"\beach\b(?! (?:side|end|corner|wall))|\bat each\b", part) else 1  # "two tables with four chairs each"
-        asks += [(ask.role, 0 if re.search(r"\bno\b", ask.before) else min((number_in(ask.before, 0) or (4 if ask.more else 1)) * (each if ask.role in furniture.SEATS else 1), 24), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before)))
-                 for ask in furniture.asked(part, more)]
+        asks += [(ask.role, wanted(ask, each if ask.role in furniture.SEATS else 1), ask.where or f"beside {ask.role}" * bool(re.search(r"\b(?:another|second)\b", ask.before))) for ask in furniture.asked(part, more)]
     return recipe, asks, lost
 
 
@@ -644,10 +670,11 @@ def sitting(asks):
     return out
 
 
-def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=()):
+def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=None, seed="", asks=(), recipe=None, there=(), busy=(), none=(), at=None):
     """-> the Layout of a furnished room, or None if there is no recipe for these words. ground: a Walk of the area, tiles: those of the room, doors: [(x, y)] of the area,
     first: a spot that people come from. name, mood: of the area, they tell the style where the words of the room don't. asks: [(role, how many, where)] that shall be in it, 0: not.
-    recipe: another one than the words ask for, False: none. there, busy: see Layout. Its .missing are those that found no place, its .kind says what it is"""
+    recipe: another one than the words ask for, False: none. there, busy: see Layout. none: the kinds that it brings none of. at: (x, y) where
+    what is asked for shall stand, for whoever names a spot means it. Its .missing are those that found no place, its .kind says what it is"""
     recipe, room = recipe_of(words) if recipe is None else recipe, space.Room(space.Space(ground), tiles, doors, first)
     if not (recipe or asks) or len(room.high) < 100:
         return None
@@ -655,17 +682,23 @@ def furnish(ground, tiles, doors, words, name="", mood="", store=None, first=Non
     asks = sorted(asks, key=lambda ask: ask[0] in furniture.SEATS)  # first the table, then who sits at it
     ahead, style = [], furniture.style_of(words, *([] if (seen := furniture.style_seen([thing.piece.code for thing in there if room.cell(thing.x, thing.y) in room.high])) else [f"{name}, {mood}"]))
     style = style if style != "plain" or seen else worlds.now(name).style(furniture.style_of) or style
+    guests = sitting(asks)
+    own = {*guests, *(seat for seat, _ in guests.values())}  # "a long table with twelve chairs" is one, and it is set as it was said, not as the room would do it
+    said = {role: (furniture.same(role) - {other for other, *_ in asks} | {role}, sum(many for other, many, _ in asks if other == role)) for role, many, _ in asks if many and (isinstance(many, furniture.Only) or role in guests)}
     for _ in range(2):
         layout = Layout(room, seen if style == "plain" and seen else style, random.Random(zlib.crc32(f"{words}|{name}|{seed}|{min(tiles)}".encode())), store or furniture.Store(ground.haks), there, busy)
         layout.ways_to(("altar", "throne"))
-        layout.guests = sitting(asks)
+        layout.guests, layout.only, layout.at = guests, [*said.values()], at and layout.frame.of(*at)
         for role, many, where in ahead:  # what found no place, or not enough of them, comes first in the second try
             extra(layout, role, many, where)
-        if recipe:
+        if recipe:  # it brings no more than was said, and leaves those that have a place of their own to the words
+            late = lambda role: sum(many for other, many, where in asks if other == role and (where or role in own)) - sum(many for other, many, where in ahead if other == role and (where or role in own))
+            layout.only = [*((those, many - late(role)) for role, (those, many) in said.items()), *((furniture.same(role), 0) for role in none)]
             recipe(layout)
+            layout.only = [*said.values()]
         layout.missing, layout.kind = [], recipe.__name__.replace("_", " ") if recipe else "room"
         for role, many, where in asks:
-            have = sum(thing.role in (role, *furniture.ALIKE.get(role, ())) for thing in layout.new)
+            have = sum(thing.role in (said[role][0] if role in said else (role, *furniture.ALIKE.get(role, ()))) for thing in layout.new) + layout.own * (role == "table")
             if many and (have < many or where and not ahead):
                 have += extra(layout, role, max(many - have, many if where else 0), where)
             if have < many:
@@ -719,6 +752,8 @@ def extra(a, role, many, where=""):
     """Furniture that was named. where: as in furniture.Ask -> how many of it found a place"""
     f, before, had = a.frame, len(a.things), sum(thing.role == role for thing in a.things)
     spots = {"head": (f.long, 0), "door": (0.3, 0) if role not in FREE and "table" not in role else (3.0, 3.2), "middle": (f.long / 2, 0)}
+    if a.at and where in ("", "middle"):
+        spots |= {"": a.at, "middle": a.at}
     relation, _, other = where.partition(" ")
     beside = next((thing for thing in a.things if other and (thing.role in (other, *furniture.ALIKE.get(other, ())) or furniture.serves(thing.piece.code, other))), None)
     if beside:
@@ -747,10 +782,9 @@ def extra(a, role, many, where=""):
     elif role in TABLES and where not in ("wall", "corner"):
         seat, guests = a.guests.get(role, ("chair", None))
         for n in range(many):
-            its = None if guests is None else (guests + many - 1 - n) // many
-            for u, v in a.around(*(spots.get(where) or (f.long / 2, 0)), 0.75):
-                if a.round(u, v, 4 if its is None else its, chair=seat) if role == "round table" else a.table(u, v, role=role, chair=seat, guests=its):
-                    break
+            its = (guests + many - 1 - n) // many if guests is not None else 0 if a.left(seat) < 1 else None
+            if not any(a.round(u, v, 4 if its is None else its, chair=seat) if role == "round table" else a.table(u, v, role=role, chair=seat, guests=its) for u, v in a.around(*(spots.get(where) or (f.long / 2, 0)), 0.75)):
+                break  # where one finds no place the next one doesn't either
     elif role in furniture.SEATS and where in ("", f"beside {other}") and (place := beside or next((thing for thing in reversed(a.things) if thing.role in furniture.AT_IT), None)) and place.role in furniture.AT_IT:
         if left := many - len(a.seats(place, role, many)):
             a.near(role, *f.of(place.x, place.y), left, beside=None)
@@ -759,12 +793,12 @@ def extra(a, role, many, where=""):
     elif where == "corner":
         a.corner(role, many)
         a.at_wall(role, many=many - (len(a.things) - before), before=0.3, near=(f.long, f.broad / 2)) if len(a.things) - before < many else None
-    elif beside or role in FREE or where == "middle":
+    elif beside or role in FREE or where == "middle" or a.at and not where and role not in LYING and a.room.away.get(a.room.cell(*f.at(*a.at)), 0) > 1.5 and many < 3:  # not at a wall, if somebody has named a spot away from it
         a.near(role, *(spots.get(where) or (f.long * 0.6, 0)), many, a.facing("back") if role != "throne" or where != "door" else None, beside)
     elif role in LYING:
         a.loose(role, many, 0.1, near=(*spots[where], 4) if where in spots else None)
     elif many > 2 and role in ("barrel", "crate", "sacks", "pots", "keg"):
-        a.heap([role], many)
+        a.heap([role], many, near=spots.get(where))
     else:
         a.at_wall(role, many=many, before=0.5, near=spots.get(where))
         if len(a.things) - before < many:
@@ -784,9 +818,14 @@ SIGNS = (("bar", 1, "tavern"), ("stove", 1, "kitchen"), ("forge", 1, "smithy"), 
          ("hay", 2, "stable"), ("crate", 2, "storage room"), ("barrel", 2, "storage room"))
 
 
+CLEAR = ("tavern", "kitchen", "smithy", "chapel", "throne room", "crypt", "barracks", "guest room", "bedroom", "laboratory")  # who sees one of their things looks no further
+PAIRS = (({"desk": 1, "bench": 4}, "classroom"), ({"runner": 1, "statue": 3}, "entrance hall"))  # what no single thing tells
+
+
 def kind_of(roles):
     """What a room is in which these things stand, or "" """
     many = collections.Counter(roles)
-    return next((kind for role, least, kind in SIGNS if many[role] >= least), "")
+    kind = next((kind for role, least, kind in SIGNS if many[role] >= least), "")
+    return kind if kind in CLEAR else next((pair for those, pair in PAIRS if all(many[role] >= least for role, least in those.items())), kind)
 
 

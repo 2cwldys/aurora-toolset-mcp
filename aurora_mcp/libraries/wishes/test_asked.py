@@ -34,7 +34,7 @@ class Asked(unittest.TestCase):
     def test_what_they_wear_and_hold(self):
         for wish, looks in (("Two guards in blue with halberds stand at the gate", ["blue", "halberds"]), ("the general in red plate and a red cloak talks to a bard", ["red plate", "a red cloak"]),
                             ("a king with a white beard and a golden crown", ["a white beard", "a golden crown"]), ("a priestess in white prays", ["white"]), ("an elf in green and gold", ["green and gold"]),
-                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("give the king a red cloak", ["a red cloak"]), ("a maid in the kitchen", [])):
+                            ("an ambassador from the desert in white", ["white"]), ("a smith with a hammer, who sings", ["a hammer"]), ("a guard with a dog", []), ("A hag gives the boy free when one brings her the staff", []), ("give the king a red cloak", ["a red cloak"]), ("a maid in the kitchen", [])):
             self.assertEqual([words for words, _, about in self.heard(wish) if about], looks, wish)
         self.assertEqual(self.heard("two maids in white")[1], ("white", 1, "two maids"))
 
@@ -55,6 +55,19 @@ class Asked(unittest.TestCase):
     def test_animals_are_known_by_the_palette(self):
         with mock.patch.object(asked, "bench", object()), mock.patch.object(asked.palette, "rows", lambda kind, files, haks: ROWS if (kind, files, haks) == ("creature", {}, ()) else 1 / 0):
             self.assertEqual([one.words for one in asked.hears("a guard with two wolves")], ["a guard", "two wolves"])
+
+
+    def test_who_has_no_trade_that_a_list_knows(self):
+        for wish, folk in (("Hedwig, a woman in gray, sits there", ["Hedwig"]), ("The ferrywoman, a tall dwarf, waits", ["The ferrywoman"]), ("a chandler, five bidders and an auctioneer", ["five bidders", "an auctioneer"]), ("Three pale students hide behind a wall", ["Three pale students"])):
+            self.assertEqual([words for words, _, about in self.heard(wish) if not about], folk, wish)
+
+    def test_a_room_or_a_place_named_after_people_is_nobody(self):
+        for wish in ("a guard room with a table", "a guard tower", "a troll hide", "a camp of refugees"):
+            self.assertEqual(self.heard(wish), [], wish)
+
+    def test_what_is_only_heard_is_nobody(self):
+        with mock.patch.object(asked, "rows", lambda: [*ROWS, {"path": ["Animals", "Owl"], "resref": "owl", "tab": "Standard"}]):
+            self.assertEqual([one.words for one in demands.heard("a yard. Dogs, an owl, and a bell that tolls.") if one.kind == "person"], [])
 
 
 if __name__ == "__main__":

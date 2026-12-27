@@ -1,12 +1,13 @@
-<!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices and a second toolset: three programs of other people, each one yes away, that keep themselves up to date | none | extras_window.webp -->
+<!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices, a band of real instruments and a second toolset: work of other people, each one yes away | none | extras_window.webp -->
 # Things to fetch besides
 
-You need none of this. The Aurora toolset MCP works as it is. But three programs of other people make it better at something, and each of them is one yes away.
+You need none of this. The Aurora toolset MCP works as it is. But four things of other people make it better at something, and each of them is one yes away.
 
 | | What it does for you | Download | Whose it is |
 |---|---|---|---|
 | 🎨 **The painter** | Paints pictures from your words before something is modeled: [Pictures before models](../libraries/pictures/study/pictures.md) | 7.2 GB, or 5.3 GB for a smaller graphics card | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 klein 4B (Apache 2.0) |
 | 🗣️ **Natural voices** | Everybody in your module speaks with a voice of their own: [Conversations and voices](talk.md#plain-or-natural) | 379 MB | [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
+| 🎻 **Real instruments** | Music from your words is played by recorded instruments, and not by computed ones: [Music of its own](../libraries/music/study/music.md) | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
 | 🌙 **Moonglow** | A second toolset looks over a module and names what is missing or can't be right. Its window stays closed | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help (GPLv3) |
 
 ## Say it like this
@@ -14,7 +15,7 @@ You need none of this. The Aurora toolset MCP works as it is. But three programs
 | You say, or press | What happens |
 |---|---|
 | **Yes, paint some**, **Yes, fetch them** on the preview page | It is fetched once, while you go on talking, and used from then on |
-| *"turn image help on"*, *"turn natural voices on"* | The same, whenever you like |
+| *"turn image help on"*, *"turn natural voices on"*, *"turn real instruments on"* | The same, whenever you like |
 | *"turn image help off"* | It isn't used any more. What was fetched stays on the disk |
 | *"no image updates"*, *"no voice updates"* | It stays as it is and looks for nothing newer |
 
@@ -34,7 +35,7 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 <img src="../../docs/images/extras_window.webp" alt="The window of install_voices.cmd. It names what it downloads, 379 MB in all, where from and into which folder, and asks: Shall it? After the yes three files are fetched, 17, 13 and 326 MB, and at the end stands: Ready. Say, give the innkeeper a voice, and you hear it before anything is made" width="90%">
 </div>
 
-**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd` or `tools\install_moonglow.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too.
+**1. Start it.** `tools\install_pictures.cmd`, `tools\install_voices.cmd`, `tools\install_instruments.cmd` or `tools\install_moonglow.cmd`. Whoever sets up the [local agent](../../docs/LOCAL_AGENT.md#image-help-pictures-before-models) finds the painter's in `local_agent`, too: `setup_stable_diffusion.cmd`.
 
 **2. Read what it says, and answer.** How large it is, where it comes from and where it goes. Without a yes nothing is downloaded.
 
@@ -42,7 +43,7 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 
 | Behind the name of each script | |
 |---|---|
-| `--try "Welcome, traveler!"` | Uses it once. The painter paints these words, the voices speak them, and Moonglow looks over the module that you name |
+| `--try "Welcome, traveler!"` | Uses it once. The painter paints these words, the voices speak them, the instruments play a tune of them, and Moonglow looks over the module that you name |
 | `--newer` | Looks for a newer one now |
 | `--remove` | Asks, and deletes all of it |
 | `--yes` | Doesn't ask |
@@ -72,7 +73,7 @@ hung on five bones, and the game has room for four. Since then no model leaves t
 
 ## What happens to your computer
 
-- **All of it stays in one folder:** `tools\pictures`, `tools\voices` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
+- **All of it stays in one folder:** `tools\pictures`, `tools\voices`, `tools\instruments` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
 - **Nothing that you say, write or build leaves your computer.** They need no account, and once they are here no internet either.
 - **You get exactly the files that were tried here.** The size and the checksum of each stand beside the script, and a file that differs is thrown away.
 - **They are heavy only when it is their turn.** All that is heavy stands in one line, so your computer stays quick. Beside a game nothing is painted.
@@ -85,6 +86,8 @@ Once a week, while they are in use, the painter and the voices look for a newer 
 2. It has to do the same work as the old one: paint a barrel, speak a sentence.
 3. Does it do that as well, and not much slower? Then it takes over, and the old one is deleted. If not, the old one stays, and that version isn't tried again.
 
+The **instruments** look for a newer file only when you say so, with `--newer`. A tune that you have stays as it is.
+
 The **models** change only with an update of this project. With another one everybody in your module would suddenly sound different.
 
 Moonglow comes twice: as this program, and as its source in `submodules/moonglow-toolset`, where your agent reads how the game really behaves. A small helper on GitHub looks every day whether its makers have changed something, and offers that as a change of its own. All checks run on it by themselves, and one press on *Merge* takes it in.
@@ -96,7 +99,7 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 | *"Windows doesn't let it start"*, *"Access is denied"* | Something on your computer holds the program back, mostly the virus scanner, because hardly anybody has this file yet. Look there for a message, and allow it if you trust its makers. Nothing here works around your virus scanner |
 | *"There is no room"* | It needs about twice its size while it is unpacked. Make room, and start it again |
 | *"... was damaged on the way"* | The file was deleted. Start it again |
-| *"This needs a graphics card with at least 4 GB"* | The painter can't work on this computer. The other two can |
+| *"This needs a graphics card with at least 4 GB"* | The painter can't work on this computer. The others can |
 | It never asks | A yes or a no was said once. The switch on the page changes it |
 
 ## For agents
@@ -105,6 +108,7 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 |---|---|---|
 | Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, `guide("pictures")` |
 | Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, `guide("speech")` |
+| Instruments | `prefer("real instruments", "on")` | `make_music("a merry dance with a fiddle")`, `guide("music")` |
 | Moonglow | The user starts `tools\install_moonglow.cmd` | No tool uses it yet. The user calls `tools\install_moonglow.cmd --try "MODULE"` and shows you what it says. A fault is one; a hint may be the game's own |
 
 - **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.

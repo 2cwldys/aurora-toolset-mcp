@@ -1,0 +1,36 @@
+# What happens in an inn, asked in plain words: the game's script for it with the call that hangs it up, what the game has none for, and the one that somebody means read by its words
+world: test_gamescripts.small
+call: look_up(question="Which script makes an innkeeper open the shop?")
+call: look_up(question="only elves see this line, and it gives me 100 gold")
+call: look_up(question="a lever opens the door at the end of the hall")
+call: look_up(question="a torch that burns only at night", where="game")
+call: read_script(name="the player can sit on the stool")
+shows: gamescripts lookup.MEETS, gamescripts reference.ALSO, gamescripts reference.MEANT
+accepted: after update 329, 2026-12-26, 1880d75d: the first one
+accepted: after update 329, 2026-12-26, def9e2c2: its own pages no longer say once more what it answered itself
+accepted: after update 359, 2026-12-27, cd92d58e: every first answer is the same. Since look_up understands questions in one's own words it also finds the notes that help with it, such as what runs when somebody uses a lever
+---
+said 1
+  - - the game's script x0_d1_stor_open [write_conversation(NAME, [{"text": "..", "do": "x0_d1_stor_open"}])]: Opens the nearest shop, with prices that depend on the player's Appraise skill. Needs: a merchant's store, placed near the speaker. But: better prices: x1_openstorefav. The same or nearly: x1_openstore, x2_am_store.
+  - - script note stores [look_up("stores", where="functions")]: OpenStore shows a placed store to a player. - The store must be placed in an area (not only in the palette). - Gold and price mark-up are the store's own fields.
+  - - guide recipes [guide("recipes")]: The store object is placed in the area with tag STORE_SMITH. // rc_open_store #include "nw_i0_plot" void main() { object oStore = GetNearestObjectByTag("STORE_SMITH"); if (GetIsObjectValid(oStore)) gplotAppraiseOpenStore(oStore, GetPCSpeaker()); } Area message, once per player: area ...
+  - - guide items, Merchants and stores [guide("items")]: By hand: place a store beside an NPC; in the NPC's dialogue give the "show me your wares" reply an Actions Taken script: `void main() { OpenStore(GetNearestObjectByTag("MY_STORE"), GetPCSpeaker()); }`
+  - Not enough? web=true asks the user for the web.
+said 2
+  - - the game's script xp1_pciself [write_conversation(NAME, [{"text": "..", "if": "xp1_pciself", "do": "nw_d1_gv100gp"}])]: True when the player is an elf. Of its kind: xp1_pcisbarbar (barbarian), xp1_pcisbard (bard), xp1_pciscleric (cleric).
+  - - the game's script nw_d1_gv100gp [the same call]: Gives the player 100 gold. But: only this one player. The whole party: nw_d1_j_story03. Another amount: write_script with GiveGoldToCreature. The same or nearly: nw_d1_j_adv100gp.
+  - - guide conversations, The tabs beside a line's text [guide("conversations")]: ... Under it a table of Name and Value gives the script parameters: `set_parameters({"sVar": "MET_MILLER", "nValue": "1"})`, after the script is chosen. The script reads them with `GetScriptParam("sVar")`. That is always text: `StringToInt(GetScriptParam("nValue"))`. ...
+  - - guide conversations, Conversation [guide("conversations")]: Select a line, then use its tabs: "Text Appears When" takes a conditional script (`int StartingConditional()`), "Actions Taken" a normal script (`void main()`). Compile them first, then `set_field` "cbCondition" or "cbActionScript". ...
+  - Not enough? web=true asks the user for the web.
+said 3
+  - - the game's own scripts [look_up("doors", where="functions")]: None of them can open, close, lock or unlock a door or a chest from somewhere else. This leads to what a script of your own needs for it.
+  - - script note OnUsed [look_up("OnUsed", where="functions")]: Runs when somebody uses a placeable. GetLastUsedBy() is who did it, OBJECT_SELF is the placeable. - The placeable must be Useable (and not Static), else it can't be clicked. - GetEnteringObject() and GetPCSpeaker() are invalid here.
+  - - about make_script [guide("make_script")]: QUICKEST way to write a script: opens the editor, puts in ALL of the code, compiles, saves the module and compares. For a new script, or to replace one completely; for a few lines use change_script. ...
+  - - about link_areas [guide("link_areas")]: Link two doors or transition triggers both ways, by their tags, save, and check all links of the module. Players arrive beside a trigger, not in it. Both must be placed, saved, and have unique tags.
+  - Not enough? web=true asks the user for the web.
+said 4
+  - - the game's script nw_o2_torchonoff [set_properties("AREA > TAG", {"OnHeartbeat": "nw_o2_torchonoff"})]: Lights it at night and puts it out by day, by itself. Needs: a torch, lamp or brazier that can burn.
+said 5
+  - - the game's script x2_plc_used_sit [set_properties("AREA > TAG", {"OnUsed": "x2_plc_used_sit", "Useable": true})]: Whoever uses it sits down on it, if nobody sits there. But: for a person who sits there by herself take nw_c2_sitting. The same or nearly: x0_o2_use_chair.
+  - x2_plc_used_sit, 1 lines, from the base game. From line 1 to the end.
+  - 1 // ActionSit GetSittingCreature

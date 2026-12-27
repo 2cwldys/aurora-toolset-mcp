@@ -26,16 +26,17 @@ Several doors of that name? The answer lists them: "millbrook > House at 55, 25"
 - What it did not understand it says. Look at the names and numbers of the rooms in the answer: `light` takes the number, `place` the meters.
 
 ## Which room? In the user's own words
-All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place` with next_to.
+All that puts something somewhere knows them: `rooms` of a new area, `make_person`, `make_thing`, `make_sound`, `furnish`, and `place`: `place("Old Crypt", [{"what": "a skeleton chieftain in the last chamber"}, {"what": "a torch in each room"}])`.
 - **By order:** "the first chamber", "the third room", "the last one but one", "the last cave". One counts as one comes to them on foot, without stairs and exits.
 - **By size, side or kind:** "the largest hall", "the smallest room", "the northern chamber", "the kitchen", "the second cell". **By number:** "room 3", "rooms 2, 3 and 5".
 - **Several:** "a prisoner in each cell", "two torches in every room": so many in each. "Four guards in the kitchen and the last chamber": two and two. "The first and last room" works, too.
+- **Some of them:** "a rat in each of the last two chambers", "in each of rooms 3 and 6", "a torch in every chamber but the first", "in all rooms except the kitchen and the chapel".
 - **Where in it:** "in the corner of the last chamber", "against the wall", "in the middle", "beside the door". Without a word a chest stands at the wall and an altar at the far end.
 - The answer says which room it was: "'the last chamber' is room 5 at 50, 10 m". If there is no ninth room, nothing is put anywhere, and it lists those there are.
 
 ## Words for the mood
 Light: dark, pitch black, torchlight, cozy, evil, poisonous, frozen, magic. Fog: "blue mist", "thick green fog". What glows: mushrooms, crystals, lava, slime, moonlight. Sounds and music:
-cave, mine, crypt, sewer, underdark, tavern, "dripping water", wind, silent. Outdoors also rain, storm, snow, night, sunset. "like NAME" copies an area of the module or of the game.
+cave, mine, crypt, sewer, underdark, tavern, "dripping water", wind, silent. Outdoors also rain, storm, snow, sunset; "day", "noon" and "night" hold the time there, while after "a sunny day" night comes as well. "like NAME" copies an area of the module or of the game.
 What `inside_of` chooses is listed in the answer. Not what the user wants? Say it in `mood`, or change one thing: `set_properties(area, {"Moon - Fog Amount": 20})`.
 
 ## What makes a cave look real

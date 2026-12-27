@@ -9,13 +9,13 @@ two guards in plate at the door
 a jester who dances
 a maid who sweeps between the table and the fireplace, at night sleeps in the bedroom""", area="royal_hall")
 ```
-Everybody gets a place that makes sense in the room as it stands: a seat of their own, both sides of the door, behind the bar, at the forge, in a free corner. Nobody stands in a doorway or in a table.
+Everybody gets a place that makes sense in the room as it stands: a seat of their own, both sides of the door, behind the bar, at the forge, in a free corner. The tables that belong to the floor of a tileset's inns count as well: they are known by the seats around them. Nobody stands in a doorway or in a table.
 They keep a natural distance, unless you say "crowded together". The answer names each place, and with "NOT as said" what didn't work: tell the user. Then `look` or `preview`.
 
 ## What can be said
 - **Do:** sit, stand guard, patrol, dance, talk, drink, work, sweep, pray, worship, read, play music, beg, cheer, laugh, sway (whoever is drunk), rest on the floor, sleep, stand.
-- **Where:** "on the throne", "at the head of the table", "at the bar", "at the door", "in the corner", "around the campfire", "next to the well", "between the table and the fireplace", or the name of anything that stands there. **In a room:** "in the last chamber", "in each cell", "in the kitchen", "in room 3".
-- **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
+- **Where:** "on the throne", "at the head of the table", "at the bar", "at the door", "in the corner", "around the campfire", "next to the well", "between the table and the fireplace", or the name of anything that stands there. **In a room:** "in the last chamber", "in each cell", "in the kitchen", "in room 3". **In a village:** "on the bridge", "at the smithy" (a place of the plan by its name, there at the tool of their trade), "on the green" (the open middle between the houses). Things go there, too: "a well on the green".
+- **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". Outside from house to house, however far: "walks from the inn to the chapel", "patrols the village" passes them all. It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
 - **Day and night:** "stands at the forge by day, at night sleeps in the inn". The inn may be another area, if its name says so. Both must be linked, for they walk there.
 - **Say:** "*laughs*", "*bows*" between stars are shown and done. People of a group talk with each other in turn, with lines that fit their trade.
 - **Answer a player:** the line "everybody has something to say" (or "do their dialogue") gives a short line to all in the area who have no conversation, by what they are, and not the same to all of a kind. Behind somebody ("two guards who talk to the player") it is for the people of this call only. A real conversation: `write_conversation`.
@@ -30,15 +30,20 @@ make_person("""The guard greets dwarves with 'Well met, cousin!', and women with
 The baker remembers the player: the second time she says 'You again!'
 If somebody draws a weapon in the hall, the guards say 'Put that away!', and after ten seconds they attack.
 The baker runs away and calls the guards when she is attacked or somebody steals.
+Whoever steals from the baker is attacked by the guards
+If somebody opens her chest, the baker yells 'Thief!'
+At ten the guards change places
 The dog follows whoever feeds it
 When it rains they go inside
 At noon they all come to the long table
 The shop is open from eight to six""", area="market_hall")
 ```
-"The guards" are those who stand there, or those of a line before; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
-- **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, casts a spell on them, feeds them; it rains; they die; at an hour.
+"The guards" are those of a line before, or those who stand there, by their name or by what they were made as: "the baker" is Berta, a baker; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
+- **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, opens the chest beside them, casts a spell on them, feeds them; it rains; they die; at an hour.
 - **Whom:** race, class, "women", "evil", "of level 10 or more", "with a red cloak on", "with a letter", "members of the thieves guild", "thieves", "the king" (somebody who is there), everybody else.
 - **What then:** say something, *bow*, salute, attack (after some seconds), call the guards, run away, follow, stop following.
+- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is a guard and hears it comes and fights, from up to 30 meters.
+- **Change places:** "at ten the guards change places", "at 8 and at 20", "every two hours". Once a day is for twelve hours, else they stay so until the next time. Of three everybody moves on by one.
 - **Remember:** until the game is closed, or "for ever" in the campaign database `au_react`. No player name and no key is kept.
 - **Follow and lead:** "the squire follows the knight", "the old man leads the player to the crypt and waits when they fall behind". An area behind a door is found by its name.
 - **Shop:** outside its hours the trader says so and opens no store. At night they go home if an area is called "The Baker's House".
@@ -50,12 +55,12 @@ The shop is open from eight to six""", area="market_hall")
 |---|---|
 | AU_REACT_1, AU_REACT_2 ..., AU_REACTS | "WHEN WHO \| what \| what", and how many: `sees dwarf \| Well met!`, `weapon \| Put that away! \| -> attacks after 10`, `attacked or robbed \| -> calls guard \| -> runs away`. The first that fits is done |
 | AU_KEEP | 1: remembers for ever |
-| AU_OPEN, AU_CLOSED, AU_SHOP | hours such as 8-18, what is said outside of them, the tag of the store |
+| AU_OPEN, AU_CLOSED, AU_SHOP | hours such as 8-18, what is said outside of them, the tag of the store that a click opens. Who has one line of their own says it with that |
 | AU_HOURS_1, AU_DO_H1, AU_AT_H1 | from 12-14, what it does then, and where. AU_DO_R, AU_AT_R: while it rains |
 | AU_FOOD | words of which one is in the name of what it eats |
 
 The script `au_react` stands only in the events that are needed. A script of the user that stood there runs first and is kept in AU_NEXT_SEES, AU_NEXT_ATTACKED and so on.
-- **Stealing** is what a player takes out of the pockets of this person. Who opens a chest beside them is not noticed.
+- **Stealing** is what a player takes out of the pockets of this person. A chest counts if it was said ("if somebody opens her chest, ..."): the nearest one that opens gets the script in its OnOpen, and in AU_WATCH_1, AU_WATCH_2 ... the tags of those who watch it. Whoever they neither see nor hear gets away with it.
 - **Feeding** is a click on the one who eats with food in the pack, or food that is dropped beside them.
 - "Members of the thieves guild" have the variable `thieves_guild` set to 1 by a script of the user, or wear or carry something with that name.
 

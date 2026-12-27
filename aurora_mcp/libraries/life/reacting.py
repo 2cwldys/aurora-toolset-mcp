@@ -1,5 +1,5 @@
 """How somebody reacts, from the words of a sentence: "greets dwarves with 'Well met, cousin!'", "runs away and calls the guards when she is attacked", "if somebody draws a weapon, they say 'Put
-that away!', and after ten seconds they attack", "follows whoever feeds it", "at noon they all come to the long table", "the shop is open from eight to six".
+that away!', and after ten seconds they attack", "follows whoever feeds it", "at noon they all come to the long table", "at ten the guards change places", "the shop is open from eight to six".
 Each reaction becomes one line of text in a variable, which people can read and change: "sees dwarf | Well met, cousin!". scripts/au_react.nss acts by it, living.py writes it into the files.
 What is read here goes on inside the sentence as signs that no other reader looks at (hidden), for who somebody is and what they do is read by others."""
 import json
@@ -14,7 +14,8 @@ import naming
 HIDES, MASK = 0xF0000, 0x100000  # where the signs begin that stand for a reaction, and for something that is said
 SIGN, SAID = "[\U000f0000-\U000fffff]+", "[\U00100000-\U0010ffff]"
 WITH_VERB = rf"(?:\bbows?)?{SIGN}"  # with the verb that stands for it, see in_place
-EVENTS = ("sees", "leaves", "weapon", "attacked", "robbed", "spell", "fed", "rain", "dies")  # what can happen, as the script calls it. And "hour12"
+EVENTS = ("sees", "leaves", "weapon", "attacked", "robbed", "opened", "spell", "fed", "rain", "dies")  # what can happen, as the script calls it. And "hour12"
+SWAP = "each other's place"  # where they are in the hours after they changed places
 
 
 class Reacts(NamedTuple):
@@ -25,12 +26,13 @@ class Reacts(NamedTuple):
     keeps: str = ""     # "visit": it remembers players, "ever": also after the game was closed
     stops: tuple = ()   # the beginnings of rows that shall be gone, or "all"
     lost: tuple = ()    # what nobody understands, in the user's words
+    watch: str = ""     # the thing that nobody may open, "chest": the one beside them
 
     def __bool__(self):
         return any(self)
 
     def __add__(self, other):
-        return Reacts(self.rows + other.rows, self.times + other.times, other.does or self.does, other.shop or self.shop, max(self.keeps, other.keeps, key=("", "visit", "ever").index), self.stops + other.stops, self.lost + other.lost)
+        return Reacts(self.rows + other.rows, self.times + other.times, other.does or self.does, other.shop or self.shop, max(self.keeps, other.keeps, key=("", "visit", "ever").index), self.stops + other.stops, self.lost + other.lost, other.watch or self.watch)
 
 
 # ---- the words -------------------------------------------------------------------------------------
@@ -46,22 +48,22 @@ ANYBODY = r"(?:any|some|every)(?: ?(?:body|one))(?: else)?|(?:the |a |all |any |
 IDLE = rf"(?:{ANYBODY}|an?|the|any|every|all|each|some|other|others|those|these|who|that|which|is|are|one|ones|else|of|race|very)"
 GESTURES = {"salute": "*salutes*", "bow": "*bows*", "nod": "*nods*", "wave": "*waves*", "smile": "*smiles*", "curtsy": "*bows*", "growl": "*growls*", "laugh": "*laughs*"}
 REACT_TO = {rf"(?:reacts?|answers?) to {said}(?:\s*(?:[:,]|by|with)(?:\s+saying)?)?": what for said, what in {r"(?:an? )?(?:drawn )?weapons?(?: being drawn)?": "a weapon is drawn", r"(?:an? )?(?:attacks?|blows?)": "attacked", r"(?:an? )?(?:thefts?|robber(?:y|ies))": "robbed", r"(?:the )?rain": "it rains"}.items()}
-WHO_DOES = re.compile(r"\b(attacks?|fights?|(?:runs?|flees?)(?: away)? from|calls? (?:the guards?|for help))(?: against| on)?\s+(?:(?:any|every|some)(?:body|one)|those|people|(?:the |a )?players?|whoever)(?: who| that)?\s+(?=(?:draws?|pulls?|attacks?|hits?|steals?|robs?|casts?|comes?|enters?|leaves?|approach)\b)", re.I)  # "attack anyone who draws a weapon"
+WHO_DOES = re.compile(r"\b(attacks?|fights?|(?:runs?|flees?)(?: away)? from|calls? (?:the guards?|for help))(?: against| on)?\s+(?:(?:any|every|some)(?:body|one)|those|people|(?:the |a )?players?|whoever)(?: who| that)?\s+(?=(?:draws?|pulls?|attacks?|hits?|steals?|robs?|casts?|comes?|enters?|leaves?|approach|opens?|touch(?:es)?|loots?|plunders?|empt(?:y|ies)|search(?:es)?|unlocks?|breaks?|takes?)\b)", re.I)  # "attack anyone who draws a weapon"
 HE, ME = r"(?:he|she|it|they)", r"(?:him|her|it|them|himself|herself)"
 VERBS_OF_HELP = {"help": "guard", "for help": "guard", "alarm": "guard"}
 NUMBERS = {**{word: n for word, n in naming.MORE.items() if n > 1 and re.fullmatch(r"[a-z]+", word) and word not in ("couple", "pair", "few", "several", "dozen", "both", "many", "some")}, "one": 1}
 NUMBER = rf"(?:\d{{1,3}}|(?:{'|'.join(sorted(map(re.escape, NUMBERS), key=len, reverse=True))})\b)"
 # How somebody is met: the verb, what the lines are if none is said, and whether "everybody" alone is meant so. "Greets visitors with 'Hello!'" is a conversation, and stays one
-MEETS = {r"greet(?:s|ing)?|hail(?:s|ing)?|welcom(?:es?|ing)": ("Greetings, traveller.", "Good day to you."), r"salut(?:es?|ing)": ("*salutes*",), r"(?:bow(?:s|ing)?|kneel(?:s|ing)?|curts(?:y|ies|ying)) (?:to|before)": ("*bows*",),
+MEETS = {r"greet(?:s|ing)?|hail(?:s|ing)?|welcom(?:es?|ing)": ("Greetings, traveller.", "Good day to you."), r"salut(?:es?|ing)": ("*salutes*",), r"(?:bow(?:s|ing)?|curts(?:y|ies|ying)) (?:to|before)|kneel(?:s|ing)? to": ("*bows*",),
          r"wav(?:es?|ing) (?:at|to)": ("*waves*",), r"bark(?:s|ing)? at": ("*barks*",), r"(?:growl|snarl)(?:s|ing)? at": ("*growls*",), r"hiss(?:es|ing)? at": ("*hisses*",), r"insult(?:s|ing)?|mock(?:s|ing)?|taunt(?:s|ing)?": ("*mocks* What are you supposed to be?",),
-         r"warn(?:s|ing)?|threaten(?:s|ing)?": ("Watch your step here.",), r"curs(?:es?|ing)": ("A curse on you!",), r"spit(?:s|ting)? at": ("*spits on the ground*",), r"(?:smil(?:es?|ing)|wink(?:s|ing)?) at": ("*smiles*",), r"laugh(?:s|ing)? at": ("*laughs*",),
+         r"warn(?:s|ing)?(?! (?:[\w-]+ ){0,3}(?:of|about|against|that)\b)|threaten(?:s|ing)?": ("Watch your step here.",), r"curs(?:es?|ing)": ("A curse on you!",), r"spit(?:s|ting)? at": ("*spits on the ground*",), r"(?:smil(?:es?|ing)|wink(?:s|ing)?) at": ("*smiles*",), r"laugh(?:s|ing)? at": ("*laughs*",),
          r"nod(?:s|ding)? (?:at|to)": ("*nods*",), r"attack(?:s|ing)?": ("-> attacks",), r"(?:flee|fled|run|runs|flees|fleeing|running|hides|hiding)(?: away)? from": ("-> runs away",), r"call(?:s|ing)?": ()}
 # "whoever comes in" is everybody. For the script it was somebody by the name of Come
 COMERS = re.compile(rf"\b((?:{'|'.join(said for said, usual in MEETS.items() if usual and usual[0][:2] != "->")})\s+)(?:whoever|(?:any|every|some) ?(?:body|one) (?:who|that)|(?:those|people|all) (?:who|that))\s+(?:comes?|walks?|steps?|pass(?:es)?|enters?|arrives?|goes|go|gets?|approach(?:es)?)"
                     r"(?:\s+(?:in|inside|by|near|nearer|past|along|close|closer|up|through|over|here|(?:to )?(?:them|him|her|it)|(?:(?:in)?to |through |at )?the (?:door|gate|hall|room|house|tavern|inn|shop|temple|castle)))*(?![\w'-])", re.I)
 SHOWN = {r"bow(?:s|ing)?|curts(?:y|ies)": "*bows*", r"salut(?:es?|ing)": "*salutes*", r"wav(?:es?|ing)": "*waves*", r"laugh(?:s|ing)?|giggl(?:es?|ing)": "*laughs*", r"bark(?:s|ing)?": "*barks*", r"(?:growl|snarl)(?:s|ing)?": "*growls*", r"hiss(?:es|ing)?": "*hisses*",
          r"cheer(?:s|ing)?|applaud(?:s|ing)?|clap(?:s|ping)?": "*cheers*", r"(?:cry|cries|weep(?:s|ing)?|sob(?:s|bing)?)": "*weeps*", r"smil(?:es?|ing)": "*smiles*", r"nod(?:s|ding)?": "*nods*", r"wag(?:s|ging)?(?: (?:its|his|her) tail)?": "*wags its tail*", r"spit(?:s|ting)?": "*spits on the ground*",
-         r"(?:scream|shriek)(?:s|ing)?": "*screams*"}
+         r"(?:scream|shriek)(?:s|ing)?": "*screams*", r"(?:yell|shout|howl)(?:s|ing)?(?!\s+(?:for|at|to|the|out)\b)": "*yells*"}
 SAY = r"(?:says?|saying|said|shouts?|shouting|yells?|yelling|calls?(?: out)?|calling(?: out)?|cries|cry|crying|screams?|screaming|mutters?|muttering|whispers?|whispering|growls?|warns?|asks?|answers?|repl(?:y|ies)|greets?|sings?|tells?|snaps?|barks?)"
 THE_ONE = rf"(?:(?:the|all(?: the)?|both)\s+(?!(?:of|time)\b)[a-z'-]+|(?!(?-i:{HE}|They|She|He|It|All|Everybody|Everyone|The|Both|We)\b)(?-i:[A-Z][\w'-]+(?: [A-Z][\w'-]+)?))"  # who goes there, by name or as "the guards"
 WHOM = rf"(?:(?:to )?(?:{ME}|{ANYBODY}|you|me))"
@@ -69,15 +71,21 @@ LINES = rf"{SAID}(?:[\s,]*(?:\b(?:and|or|then)\b)?[\s,]*{SAID})*"
 LINK = r"(?:[\s,]*\b(?:and|but|then|also|always|first|immediately|at once|just|only|either|or|so|will|shall|should|must|can|to)\b)*[\s,:]*"
 WHEN = r"\b(?:if|when|whenever|as soon as|once|every time|each time|in case)\b"
 SOME = r"(?P<who>[^,.;:!?]*?)"
+THINGS = r"(?:chests?|crates?|box(?:es)?|barrels?|coffers?|strong ?box(?:es)?|cash ?box(?:es)?|wardrobes?|cupboards?|cabinets?|desks?|drawers?|safes?|treasures?|sacks?|urns?|sarcophag(?:us|i)|coffins?|tombs?|graves?|(?:book)?shel(?:f|ves)|tills?|armoires?|trunks?|kegs?)"
+THING = rf"(?P<thing>(?:(?:one|any) of\s+)?(?:the|her|his|their|its|that|an?|any|(?-i:[A-ZÀ-Þ][\w-]*(?:\s+[A-ZÀ-Þ][\w-]*)?)['’]s?)\s+(?:(?!(?:and|or|who|that|{HE[3:-1]})\b)[a-z'-]+\s+){{0,2}}?{THINGS})(?![\w'-])"
+OPENS = r"(?:(?:tr(?:y|ies)\s+to\s+)?(?:opens?|touch(?:es)?|loots?|plunders?|empt(?:y|ies)|search(?:es)?|unlocks?|breaks?(?:\s+(?:into|open))?|robs?)|(?:steals?|takes?)(?:\s+(?:something|anything|things|gold|money))?\s+(?:from|out\s+of)|looks?\s+into)"
 PLACE_HERE = r"(?:\s+(?:in|inside|into|to|at|near|by|on|around|before|through)\s+(?:(?:the|her|his|its|their|this|that|an?)\s+)?(?:(?!and\b|or\b|then\b|the\b|he\b|she\b|it\b|they\b)[\w'-]+)|\s+(?:here|there|inside|again|nearby))?"
 CONDITIONS = (  # what happened: (pattern, the word for it, more words about whoever did it)
+    (rf"{SOME}\s+{OPENS}\s+{THING}", "opened", ""),
+    (rf"{THING.replace('P<thing>', 'P<opened>')}\s+(?:is|are|gets?)(?:\s+being)?\s+(?:opened|touched|looted|plundered|emptied|searched|unlocked|broken(?:\s+(?:into|open))?|robbed)", "opened", ""),
+    (r"(?:being )?robbed\b", "robbed", ""),  # before the next: "when robbed" is the theft itself, and nobody who comes back
+
     (rf"{SOME}\s+(?:has |had |have )?(?:already |once |ever )?(?:stole|stolen|robbed)(?:\s+(?:something|anything|{ME}|from {ME}|before))*", "sees", "thief"),
     (rf"{SOME}\s+(?:has |had |have )(?:already |once |ever )?attacked(?: (?:{ME}|before))*", "sees", "attacker"),
     (rf"(?:{HE}|one of them|somebody|someone|anybody)\s+(?:is|are|gets?)(?: being)? (?:attacked|hit|hurt|wounded|beaten|threatened)", "attacked", ""),
     (rf"{SOME}\s+(?:attacks?|hits?|hurts?|strikes?)(?:\s+{ME})?(?=\s*(?:[,.;:]|$|or\b|and\b|{SAID}|{HE}\b|the\b))", "attacked", ""),
     (rf"(?:{HE}|somebody|someone)\s+(?:is|are|gets?)(?: being)? robbed", "robbed", ""),
     (r"(?:being )?(?:attacked|hit|hurt|wounded|beaten|threatened)\b", "attacked", ""),
-    (r"(?:being )?robbed\b", "robbed", ""),
     (r"dying\b", "dies", ""),
     (rf"{SOME}\s+(?:steals?|robs?|tries to steal|picks? (?:(?:his|her|their|a) )?pockets?)(?:\s+(?:something|anything|from {ME}|{ME}))*", "robbed", ""),
     (rf"(?:a |any )?(?:weapons?|swords?|blades?|steel) (?:is|are) (?:drawn|pulled|shown)(?P<who>){PLACE_HERE}", "weapon", ""),
@@ -242,7 +250,7 @@ def in_words(row):
     words = head.split()
     events = [word for word in words if word in EVENTS or word.startswith("hour")]
     who = called([word for word in words if word not in events and word != "or"])
-    names = {"sees": f"{'Greets' if does and does[0][:1] not in '-*' else 'Sees'} {who}", "leaves": "When somebody leaves" if who == "everybody" else f"When {who} leave{'s' * who.startswith('the ')}", "weapon": "When a weapon is drawn", "attacked": "When attacked", "robbed": "When robbed",
+    names = {"sees": f"{'Greets' if does and does[0][:1] not in '-*' else 'Sees'} {who}", "leaves": "When somebody leaves" if who == "everybody" else f"When {who} leave{'s' * who.startswith('the ')}", "weapon": "When a weapon is drawn", "attacked": "When attacked", "robbed": "When robbed", "opened": "When their chest is opened",
              "spell": "When a spell is cast on it", "fed": "When fed", "rain": "When it rains", "dies": "When it dies"}
     when = " or ".join(names.get(one) or f"At {one[4:]} o'clock" for one in events)
     if who != "everybody" and not {"sees", "leaves"} & set(events):
@@ -252,8 +260,8 @@ def in_words(row):
 
 # ---- what happens, and what they do then ----------------------------------------------------------------
 def condition(text, at):
-    """What stands behind "when" -> (["attacked or robbed", ...]: the beginnings of the rows, where it ends) or None"""
-    events, who, end = [], [""], None
+    """What stands behind "when" -> (["attacked or robbed", ...]: the beginnings of the rows, where it ends, "her chest" that is opened) or None"""
+    events, who, end, thing = [], [""], None, ""
     while True:
         best = None
         for said, event, more in CONDITIONS:
@@ -265,7 +273,7 @@ def condition(text, at):
             people = who_is(words, True)
             if people is None or re.search(WHEN, words):
                 continue
-            best = event, [" ".join(filter(None, (one, more))) for one in people], hit.end()
+            best, thing = (event, [" ".join(filter(None, (one, more))) for one in people], hit.end()), hit.groupdict().get("thing") or hit.groupdict().get("opened") or thing
             break
         if best is None:
             break
@@ -279,7 +287,7 @@ def condition(text, at):
         at = joint.end()
     if end is None:
         return None
-    return [" ".join(filter(None, (" or ".join(dict.fromkeys(events)), one))) for one in who], end
+    return [" ".join(filter(None, (" or ".join(dict.fromkeys(events)), one))) for one in who], end, thing
 
 
 class Chain(NamedTuple):
@@ -404,26 +412,87 @@ def act_in(words):
     return None
 
 
+# ---- who changes places --------------------------------------------------------------------------------
+CHANGE = r"(?:changes?|swaps?|switch(?:es)?|trades?|exchanges?)\s+(?:(?:their|the)\s+)?(?:(?:places?|posts?|positions?|sides?|stations?|spots?)(?:\s+with\s+(?:each\s+other|one\s+another))?|with\s+(?:each\s+other|one\s+another))(?![\w'-])"
+AN_HOUR = rf"(?:at\s+{HOUR}|{'|'.join(SPANS)})"
+MOMENTS = rf"(?:(?:every|each)\s+(?P<every>(?:(?:{NUMBER}|other|second)\s+)?hours?)|(?P<at>{AN_HOUR}(?:\s*(?:,\s*and|,|and)\s*(?:{AN_HOUR}|{HOUR}))*)(?:\s+(?:every|each)\s+day)?)"
+
+
+# ---- what befalls somebody else ------------------------------------------------------------------------
+# "When someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards": it happens to one and may be said of another. Whom it happens to knows it, so they are the one who does something then:
+# they yell, or they call the guards, who come and fight whoever it was
+HARM, THEFT = r"(?:attacks?|hits?|hurts?|strikes?|threatens?|beats?)", r"(?:steals?(?:\s+(?:something|anything|bread|food|goods?))?\s+from|robs?)"
+WHOEVER = rf"(?:whoever|(?:{ANYBODY}|those|people|all)\s+(?:who|that))"
+VICTIM = rf"(?P<whom>(?:him|her|them)(?=\s*(?:[,.;:!?]|$|\b(?:against|from|and|is|are|gets?|will|shall)\b))|(?:he|she|they)(?=\s+(?:is|are|gets?)\b)|(?:the|his|her|their|our)\s+(?!(?:guards?|thie(?:f|ves)|player)\b|(?:[a-z'-]+\s+){{0,2}}{THINGS}\b)" r"(?:(?!(?:and|or|who|that|is|are)\b)[a-z'-]+\s+){0,2}?[a-z'-]+|(?-i:(?!(?:The|He|She|It|They|A|An)\b)[A-Z][\w'-]+(?:\s[A-Z][\w'-]+)?))"
+HELPER = r"(?P<by>(?:all\s+)?(?:the|his|her|their|both)\s+(?:(?!(?:and|or|who|that|is|are)\b)[a-z'-]+\s+)??[a-z'-]+)"
+OFFENDER = rf"(?:{ME}|the\s+(?:thie(?:f|ves)|robbers?|attackers?|offenders?|intruders?|strangers?|players?)|{WHOEVER.replace('|(?:', '(?!)|(?:', 1)})"
+FIGHT = rf"(?:attack|fight|kill|strike|seize|arrest|chase|hunt|grab)(?:e?s)?(?:\s+(?:down\s+)?{OFFENDER})?"
+HELP = rf"(?:(?:come|run|rush|hurr(?:y|ie))s?(?:\s+running)?(?:\s+(?:and|to))?(?:\s+(?:help|defend|protect)(?:\s+{ME})?|\s+{FIGHT}|\s+(?:to\s+)?(?:{ME}|(?:his|her|its|their)\s+(?:help|aid|rescue|side)))?|(?:help|defend|protect)s?(?:\s+{ME})?|{FIGHT})(?:\s+(?:at once|immediately))?(?=\s*(?:[,.;:!?]|$|\band\b))"
+IT_HAPPENS = rf"{WHEN}\s+(?:(?:{ANYBODY}|you|{HE})\s+(?:tries\s+to\s+)?(?:{HARM}|(?P<theft>{THEFT}))\s+{VICTIM}|{VICTIM.replace('whom', 'it')}\s+(?:is|are|gets?)(?:\s+being)?\s+(?:attacked|hit|hurt|wounded|beaten|threatened|(?P<robbed>robbed)))\s*,?\s*(?:then\s+)?"
+BEFALLS = tuple(re.compile(said, re.I) for said in (
+    rf"{IT_HAPPENS}(?P<own>{HE}\s+(?=[a-z])|(?=(?:runs?|flees?|calls?|yells?|screams?|says?|shouts?)\b))", rf"{IT_HAPPENS}{HELPER}\s+{HELP}",
+    rf"\b{WHOEVER}\s+(?:tries\s+to\s+)?(?:{HARM}|(?P<theft>{THEFT}))\s+{VICTIM}\s+(?:is|are|gets?|will\s+be|shall\s+be)\s+(?:attacked|killed|beaten|struck\s+down|arrested|seized|chased|hunted(?:\s+down)?|fought)\s+by\s+{HELPER}",
+    rf"(?P<whom>(?:the|an?)\s+[a-z-]+|(?-i:[A-Z][\w-]+))['’]s\s+(?P<by>(?:[a-z-]+\s+)?[a-z-]+)\s+(?:attack|fight|kill|strike|chase|hunt|arrest)(?:e?s)?\s+{WHOEVER}\s+(?:{HARM}|(?P<theft>{THEFT}))\s+(?:him|her)\b",
+    rf"{HELPER}\s+(?:attack|fight|kill|strike|chase|hunt|arrest)(?:e?s)?(?:\s+down)?\s+{WHOEVER}\s+(?:tries\s+to\s+)?(?:{HARM}|(?P<theft>{THEFT}))\s+{VICTIM}(?=\s*(?:[,.;:!?]|$|\band\b))",
+    rf"\b{WHOEVER}\s+(?P<opens>{OPENS}\s+{THING})\s+(?:is|are|gets?|will\s+be|shall\s+be)\s+(?:attacked|killed|beaten|struck\s+down|arrested|seized|chased|hunted(?:\s+down)?|fought)\s+by\s+{HELPER}",
+    rf"{WHEN}\s+(?:{ANYBODY})\s+(?P<opens>{OPENS}\s+{THING})\s*,?\s*(?:then\s+)?{HELPER}\s+{HELP}",
+    rf"{HELPER}\s+(?:protect|defend)s?\s+{VICTIM}(?:\s+(?:from|against)\s+(?:(?P<theft>(?:any\s+)?thie(?:f|ves)|robbers?|theft)|[a-z' -]+?))?(?=\s*(?:[,.;:!?]|$|\band\b))"))
+
+
+def befallen(text):
+    """The same with whom it happens to as the one who does something: "The baker calls the guards when robbed" """
+    def said(hit):
+        had = hit.groupdict()
+        if had.get("opens"):
+            return f"{had['by']} attack{'s' * (not had['by'].lower().endswith('s'))} when somebody {had['opens']}"
+        whom, what = had.get("whom") or had.get("it"), "robbed" if had.get("theft") or had.get("robbed") else "attacked"
+        whom = {"him": "he", "her": "she", "them": "they"}.get(whom.lower(), whom)
+        if had.get("by"):
+            by = had["by"].split()[-1].lower()
+            return f"{whom} calls the {by if by.endswith('s') or by in ('guard', 'watch', 'guardsmen', 'watchmen') else by + 's'} when {what}"
+        return f"when {what}, {whom} "
+    for one in BEFALLS:
+        text = one.sub(said, text)
+    return text
+
+
+def each_of(line):
+    """"Whoever attacks the king or the queen is killed by the knights" befalls two: a line for each"""
+    said = Masked(line)  # what somebody says in quotes stays as it is
+    line = said.text
+    for hit in re.finditer(rf"{VICTIM}\s+(?:or|and)\s+(?P<other>(?:the|his|her)\s+(?!{THINGS}\b)[a-z'-]+)(?=\s*(?:[,.;:!?]|$|\b(?:is|are|gets?|will|shall|against|from|and)\b))", line, re.I):
+        first, ends = max(line.rfind(mark, 0, hit.start()) for mark in ".!?;") + 1, re.search(r"[.!?;]|$", line[hit.end():]).start() + hit.end()
+        other = f"{line[first:hit.start()]}{hit['other']}{line[hit.end():ends]}".strip()
+        if befallen(other) != other and befallen(one := line[first:hit.end("whom")] + line[hit.end():ends]) != one:
+            return [said.back(line[:hit.end("whom")] + line[hit.end():]), said.back(other)]
+    return [said.back(line)]
+
+
 # ---- a whole sentence ---------------------------------------------------------------------------------
 class Reader:
     """Takes everything out of one line that is a reaction. What is left keeps its order, with signs where something was"""
     def __init__(self, line):
         self.masked, self.taken = Masked(line), []  # taken: [(the words, what they mean)]
+        self.masked.text = befallen(self.masked.text)
         self.masked.text = re.sub(rf"\b(greet[^.;!?\n]*?\s)(?:with|by) an? (?:\w+ )?({'|'.join(GESTURES)})\b", lambda hit: f"{hit[1]}with {self.masked.mask([GESTURES[hit[2].lower()]])}", self.masked.text, flags=re.I)
         self.masked.text = COMERS.sub(r"\1everybody", self.masked.text)
         self.masked.text = WHO_DOES.sub(lambda hit: f"{re.sub(' from$', ' away' * ('away' not in hit[1]), hit[1])} when somebody ", self.masked.text)
         self.masked.text = re.sub(rf"\b(?:{'|'.join(REACT_TO)})", lambda hit: next(f"when {what}, " for said, what in REACT_TO.items() if re.fullmatch(said, hit[0], re.I)), self.masked.text, flags=re.I)
-        for step in (self.stops, self.leads, self.shop, self.remembers, self.conditions, self.follows, self.meets, self.times, self.nights):
+        for step in (self.stops, self.leads, self.shop, self.changes, self.remembers, self.conditions, self.follows, self.meets, self.times, self.nights):
             step()
         self.text = self.masked.back(self.masked.text)
 
     def take(self, start, end, reacts, subject=""):
-        """These words are understood. subject: whom they are about, if that isn't said anywhere else in the line"""
+        """These words are understood. subject: whom they are about. It stays, and so does "she", unless the same sentence says it or all before it is about that one alone"""
         text = self.masked.text
         before, after = text[:start], text[end:]
         self.taken.append((self.masked.back(re.sub(SIGN, "", text[start:end])).strip(" ,"), reacts))
-        noun = furniture.one_of(subject.split()[-1].lower()) if subject else ""
-        said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", re.sub(SIGN, "", before + after), re.I) else ""
+        so_far, then = re.sub(SIGN, "", before), re.sub(SIGN, "", after)
+        here, alone = f"{re.split(r'[.!?;\n]', so_far)[-1]} {re.split(r'[.!?;\n]', then)[0]}", about_one(so_far)
+        noun = furniture.one_of(subject.split()[-1].lower()) if subject and not re.fullmatch(HE, subject, re.I) else ""
+        said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", so_far + then if alone else here, re.I) else ""
+        if not noun and not alone and not here.strip(" ,") and (she := re.findall(r"\b(?:he|she)\b", text[start:end], re.I)):  # "Berta, a baker, and two guards. She calls the guards when robbed"
+            said = she[0 if reacts.does else -1]
         ends = "." if re.search(r"[.!?]['\"”’]$", self.taken[-1][0]) and re.match(r"\s+[A-ZÀ-Þ]", after) else ""  # "greets elves with 'Welcome.' A bard .."
         self.masked.text = f"{before} {said} {hidden(reacts)}{ends} {after}"
 
@@ -443,6 +512,20 @@ class Reader:
             hours = span_of({"span": None, "at": None, "open": hit["open"], "shut": hit["shut"]})
         if hit:
             self.take(*hit.span(), Reacts(shop=hours), hit["who"] if hit["who"] and re.search(SHOPS, hit["who"], re.I) else "")
+
+    def changes(self):
+        """"At ten the guards change places", "two guards who swap posts every two hours" """
+        text = self.masked.text
+        first = re.search(rf"\b{MOMENTS}\s*,?\s*(?P<who>(?:(?:the|all|both|her|his|their|these)\s+)*(?:(?!(?:and|or|who|that)\b)[a-z'-]+\s+){{0,3}}?[a-z'-]+)\s+{CHANGE}", text, re.I)
+        if hit := first or re.search(rf"{LINK}(?:\b(?:who|that|they|both|all)\s+)*\b{CHANGE}(?:\s*,?\s*{MOMENTS})?", text, re.I):
+            hours = sorted({hour for one in re.findall(rf"\b{HOUR}", hit["at"] or "", re.I) if (hour := hour_of(one)) is not None} | {int(span.split("-")[0]) for said, span in SPANS.items() if re.search(rf"\b(?:{said})", hit["at"] or "", re.I)})
+            if hit["every"]:
+                step = 1 if re.match(r"hour", hit["every"], re.I) else 2 if re.match(r"other|second", hit["every"], re.I) else hour_of(hit["every"].split()[0]) or 24
+                hours = list(range(0, 24, step))[1:] + [24]
+            ends = hours[1::2] + [hours[0] if len(hours) > 1 else hours[0] + 12] * (len(hours) % 2) if hours else []  # they stay so until the next time. One time a day: for twelve hours
+            spans = [f"{one}-{other % 24}" for one, other in zip(hours[::2], ends)]
+            who = first["who"] if first and not re.fullmatch(rf"{HE}(?:\s+(?:all|both))?", first["who"], re.I) else ""
+            self.take(*hit.span(), Reacts(times=tuple((span, "stand", "", SWAP) for span in spans)) if spans else Reacts(lost=(f"{lost(self.masked.back(hit[0]))} (when?)",)), who)
 
     def remembers(self):
         """"She remembers the player: the second time she says 'You again!'", also after a theft"""
@@ -483,9 +566,9 @@ class Reader:
                     continue
             if found and before and not (behind and behind.does and re.match(r"\s*,", text[found[1]:])):  # "she runs away when .., and calls the guards"
                 more = behind.does if behind else []
-                self.take(before[1].start, behind.end if behind else found[1], self.rows(found[0], [*before[1].does, *more]))
+                self.take(before[1].start, behind.end if behind else found[1], self.rows(found, [*before[1].does, *more]))
             elif found and behind:
-                self.take(max(0, self.linked(hit.start())), behind.end, self.rows(found[0], behind.does), behind.subject)
+                self.take(max(0, self.linked(hit.start())), behind.end, self.rows(found, behind.does), behind.subject)
             else:  # it is said when, but nobody understands what or when
                 at = before[1].start if before else self.linked(hit.start())
                 if found and (more := re.compile(rf"\s*,?\s+(?:and|while|but)\s+(?=(?:an?|the|his|her|its|their|some|several|others|another|{NUMBER})\b)|\s*,\s*(?=(?:an?|the)\b.*?\b(?:is|are|\w+s)\b)", re.I).match(text, found[1])):
@@ -498,9 +581,10 @@ class Reader:
         return re.compile(r"(?:[\s,]*\b(?:and|but|who|that|also)\b)*[\s,]*$", re.I).search(self.masked.text[:at]).start()
 
     @staticmethod
-    def rows(heads, does):
-        does = sorted(does, key=lambda one: one == "-> runs away")
-        return Reacts(rows=tuple(" | ".join([head, *does]) for head in heads), keeps="visit" if any(re.search(r"\b(?:again|new|thief|attacker|time\d)\b", head) for head in heads) else "")
+    def rows(found, does):
+        """found: from condition()"""
+        does, heads = sorted(does, key=lambda one: one == "-> runs away"), found[0]
+        return Reacts(rows=tuple(" | ".join([head, *does]) for head in heads), keeps="visit" if any(re.search(r"\b(?:again|new|thief|attacker|time\d)\b", head) for head in heads) else "", watch=doing.shorter(found[2]) if found[2] else "")
 
     def when_it(self, hit, end, stop, hours):
         """What they do and where while it rains or at an hour, before or behind the words for that -> whether something was found"""
@@ -538,7 +622,7 @@ class Reader:
         if hit["what"]:
             found = condition(f"somebody {hit['what']}", 0)
             if found and found[1] == len(f"somebody {hit['what']}"):
-                self.take(*hit.span(), self.rows(found[0], ["-> follows"]))
+                self.take(*hit.span(), self.rows(found, ["-> follows"]))
             else:
                 self.take(*hit.span(), Reacts(lost=(lost(self.masked.back(hit[0])),)))
         elif re.fullmatch(ANYBODY, hit["whom"], re.I):
@@ -584,7 +668,7 @@ class Reader:
             while (next_ := more.match(self.masked.text, end)) and (others := who_is(next_["who"], True)) is not None and not re.search(rf"\b(?:{SAY})\s*$", next_["who"], re.I):
                 rows += [" | ".join([f"sees {one}".strip(), *(usual if plain else ()), *self.masked.lines(next_["lines"])]) for one in others]
                 end = next_.end()
-            self.take(hit.start(), end, self.rows([], []) + Reacts(rows=tuple(rows), keeps="visit" if any(re.search(r"\b(?:again|new|thief|attacker)\b", row.split(" | ")[0]) for row in rows) else ""))
+            self.take(hit.start(), end, Reacts(rows=tuple(rows), keeps="visit" if any(re.search(r"\b(?:again|new|thief|attacker)\b", row.split(" | ")[0]) for row in rows) else ""))
             start = 0
 
     def times(self):
@@ -644,6 +728,12 @@ def of_several(line):
     return bool(ONE_MORE.search(Masked(re.sub(WITH_VERB, "", line).strip(" .!?")).text))
 
 
+def about_one(line):
+    """Whether all of it is about one person, or nothing was said yet: "Berta, a baker. She sweeps the floor." """
+    said = re.sub(r"[.!?;]+\s+(?=(?:he|she)\b)", " ", re.sub(r"^(\W*(?-i:[A-ZÀ-Þ])[\w'’ -]*),\s+(?=(?:an?|the)\s)", r"\1: ", line.strip(" ,.;!?")), flags=re.I)
+    return ";" not in said and not of_several(said) and not re.match(rf"\W*(?:(?:the|both|all|some)\s+)*(?!one\b)(?:{NUMBER})\s", said, re.I)
+
+
 def in_place(text):
     """Of several people in one text each keeps what is their own: a sign stays where its words stood, behind a verb if no other is there, "and the others bow<sign>". Who tells these people
     apart later looks for a verb, and gave the bow of "two sweep the floor and the others bow to the king" to those who sweep. opened takes it away again"""
@@ -662,7 +752,7 @@ def in_place(text):
 def taken(who):
     """The words for people, line by line, with signs in place of their reactions. A line that only says what "she" or "they" do then belongs to those before it"""
     out = []
-    for line in str(who).split("\n"):
+    for line in (one for said in str(who).split("\n") for one in each_of(said)):
         text = Reader(line).text if line.strip() else line
         rest, reacts = opened(text)
         if not reacts:
@@ -675,6 +765,8 @@ def taken(who):
             out.append(in_place(text))
         elif of_these and (n := earlier(of_these[1], out)) is not None and not of_several(out[n]):  # "two guards at the door", and then "the guards say .."
             out[n] = f"{out[n]} {hidden(reacts)}"
+        elif alone and not shop and (she := re.findall(r"\b(?:he|she)\b", Masked(line).text, re.I)) and any(map(about_one, out[:-1])) and (re.match(r"\W*[A-ZÀ-Þ][\w'’ -]*[,:]\s", out[-1]) or not about_one(out[-1])):
+            out.append(f"{she[-1]} {hidden(reacts)}")  # behind "two guards" she is somebody of an earlier line, and shelf.Folk.lines_of knows who
         elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None and not of_several(out[n]):
             out[n] = f"{out[n]} {hidden(reacts)}"
         elif shop:

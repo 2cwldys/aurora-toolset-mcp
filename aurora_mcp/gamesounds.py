@@ -10,6 +10,7 @@ from collections import namedtuple
 from pathlib import Path
 
 import allowed  # finds the game before nwn.environ
+import gfftree
 from nwn import environ, gff
 
 import hakbox
@@ -229,7 +230,7 @@ def given_to(kind, name, fields, wanted, tables, haks=()):
     if kind == "creature":
         now = int(fields.get("SoundSetFile", 0xFFFF))
         files, row, told = of_creature(code, title, "", {**wanted, "like": like or str(now)} if like or now != 0xFFFF else wanted, 1.0, tables("soundset"), haks)
-        return files, {"SoundSetFile": row}, told
+        return files, {"SoundSetFile": typed(fields, "SoundSetFile", row)}, told
     table = tables("placeables")
     look = int(fields["Appearance"])
     cells = dict(zip(table.columns, table.rows[look]))
@@ -241,13 +242,18 @@ def given_to(kind, name, fields, wanted, tables, haks=()):
     row = modelbox.put_row(table, "Label", label.lower(), {**cells, "Label": label, "StrRef": None, column: sound})
     if int(fields.get("Static", 0)) or not int(fields.get("Useable", 0)) and set(wanted) - {"break"}:
         told += " It is only scenery now: nobody can open or use it, so set Static to false and Usable to true."
-    return files | {"placeables.2da": table.data()}, {"Appearance": row}, told
+    return files | {"placeables.2da": table.data()}, {"Appearance": typed(fields, "Appearance", row)}, told
+
+
+def typed(fields, key, value):
+    """A number as the file of a blueprint holds it there. A plain one can't be written into it"""
+    return type(fields[key])(value) if key in fields else gff.Word(value)
 
 
 def with_fields(data, values):
     """A blueprint with other values, as bytes"""
     (fields, kind), out = load_gff(data), io.BytesIO()
     for key, value in values.items():
-        fields[key] = type(fields[key])(value) if key in fields else gff.Word(value)
-    gff.write(out, fields, kind)
+        fields[key] = typed(fields, key, value)
+    gfftree.write(out, fields, kind)
     return out.getvalue()

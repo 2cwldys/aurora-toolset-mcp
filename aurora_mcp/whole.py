@@ -7,6 +7,7 @@ import math
 from nwn import gff
 from nwn.types import FileMagic, Gender, GenderedLanguage, Language
 
+import gfftree
 import hakbox
 from module_check import LISTS as THINGS
 from module_check import load_gff
@@ -169,10 +170,12 @@ def with_things(entry, find, blueprint=None):
             if is_empty(item):
                 item = next((one for one in has if one.struct_id == item.struct_id), item) if key == "Equip_ItemList" else has[n] if len(has) == len(entry[key]) else item
             if "BaseItem" not in item:
-                fields = find(f"{str(item.get('EquippedRes') or item.get('InventoryRes') or '').lower()}.uti")
+                code = str(item.get("EquippedRes") or item.get("InventoryRes") or "").lower()
+                fields = find(f"{code}.uti")
                 if fields is None:
                     continue
                 own = {name: value for name, value in item.items() if name not in ("EquippedRes", "InventoryRes")}  # where it lies in the bag, and whether it can be stolen
+                own["TemplateResRef"] = gff.ResRef(code)  # in the file of a hak another name may stand, and then nobody would find its blueprint again
                 item = gff.Struct(item.struct_id, **{name: gff.Float(value) for name, value in IN_NO_PLACE.items()}, **{name: value for name, value in fields.items() if name not in (*ONLY_BLUEPRINT, *IN_NO_PLACE)} | own)
             rows.append(newest(gff.Struct(item.struct_id, **item)))
         if key in entry:
@@ -185,7 +188,7 @@ def with_things(entry, find, blueprint=None):
 
 def written(root, magic):
     out = io.BytesIO()
-    gff.write(out, root, magic if isinstance(magic, FileMagic) else FileMagic(magic))
+    gfftree.write(out, root, magic if isinstance(magic, FileMagic) else FileMagic(magic))
     return out.getvalue()
 
 

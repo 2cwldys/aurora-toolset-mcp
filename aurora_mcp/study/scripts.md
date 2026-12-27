@@ -1,4 +1,4 @@
-<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, look_up, web | flow_scripts.svg -->
+<!-- study: system | 📜 | Scripts, written and checked | What a door says when the key is missing: written, compiled with the game's own compiler, set on its event and read back | make_script, write_script, change_script, compile_script, scripts, nwscript, recipes, events, script_help, web | flow_scripts.svg -->
 # Scripts, written and checked
 
 Doors that ask for a key, chests that fill again, a guard who comes back: that is NWScript. You say what should happen, the agent writes it.
@@ -14,6 +14,14 @@ A script that compiles is not yet a script that works. It only runs when it is s
 </div>
 
 ## How it works
+
+**Look first.** The game has thousands of scripts that have worked for years. Say what shall happen, and one that does it already is named, with the call that hangs it up:
+
+```python
+look_up("the merchant opens his shop in the talk")
+```
+
+Only what the game has nothing for has to be written.
 
 **Write.** `make_script` puts in all of the code, compiles, saves and compares.
 

@@ -1,5 +1,6 @@
 // Pictures for the phone. The page of the hidden browser takes them: one of what is new or shown, and sheets of many small ones, so that a finger can turn a thing that isn't on the phone.
 import * as THREE from 'three';
+import { lit } from './inside.js';
 import { called, sorted } from './names.js';
 import { Scan } from './scan.js';
 import { spot } from './world.js';
@@ -14,7 +15,7 @@ const AREA = { frames: 20, columns: 5, size: [640, 640] }; // a square is as lar
 const WALK = { columns: 6, size: [640, 640] };
 const INSIDE = { columns: 1, size: [960, 960] }; // what one sees first of an area inside
 const ROOM = { columns: 1, size: [640, 640], most: 4 }; // the other rooms, and all of them from above
-const STRIP = { open: 36, light: 66 }; // the degrees of the height of what the game shows while an area loads, and how bright that is at least
+const STRIP = 36; // the degrees of the height of what the game shows while an area loads
 const UPRIGHT = 64; // degrees that such a picture shows: a square with the 55 of the game shows too little to the sides
 const CUT = 3.6; // meters above the floor: what is higher is left out from above, as if one had opened a doll's house. Arches and the tops of walls would lie across the rooms
 const MOVE = { columns: 5, size: [432, 540], most: 6 };
@@ -133,12 +134,12 @@ export class Album {
     return many ? light / many : 255;
   }
 
-  /** Lends light from all sides to a picture that is too dark for a phone, in the tone that the light there has. draws: draws it again. least: how bright it shall be, if not as for a phone */
-  lent(pen, at, size, scan, draws, least = 0) {
+  /** Lends light from all sides to a picture that is too dark for a phone, in the tone that the light there has, made whiter. draws: draws it again. least: how bright it shall be, if not as for a phone */
+  lent(pen, at, size, scan, draws, least = 0, white = 0.55) {
     const { around, sun, light } = this.world;
     const goal = least || LIGHT[this.scene.tiles ? 'area' : 'thing'][light === 'night' ? 'night' : 'day'];
     const tone = around.color.clone().add(sun.color);
-    tone.multiplyScalar(1 / Math.max(0.01, tone.r, tone.g, tone.b)).lerp(new THREE.Color(1, 1, 1), 0.55);
+    tone.multiplyScalar(1 / Math.max(0.01, tone.r, tone.g, tone.b)).lerp(new THREE.Color(1, 1, 1), white);
     let now = this.bright(pen, at, size, scan);
     for (let n = 0; n < 5 && now < goal * 0.95; n += 1) {
       around.color.add(tone.clone().multiplyScalar(Math.min(0.5, 0.05 + (goal - now) / 170)));
@@ -197,13 +198,14 @@ export class Album {
     world.light = light;
     this.from([0, 0, 0, 0, 0, 0]);
     this.size(scene.shot);
-    world.camera.fov = STRIP.open;
+    world.camera.fov = STRIP;
     world.camera.updateProjectionMatrix();
     if (!room || !world.into(room, scene.shot[0] / scene.shot[1], at ?? null)) throw new Error('Nobody can stand in this area and see something');
     world.misty();
     const [page, pen] = this.page(...scene.shot);
     this.draw(pen, 0, 0, scene.shot);
-    this.lent(pen, [0, 0], scene.shot, null, () => this.draw(pen, 0, 0, scene.shot), STRIP.light);
+    const { least, white } = lit(light, scene.inside);
+    this.lent(pen, [0, 0], scene.shot, null, () => this.draw(pen, 0, 0, scene.shot), least, white);
     await this.keep(page, 'photo', 'image/jpeg', 0.95, Infinity);
   }
 
@@ -233,8 +235,8 @@ export class Album {
   /** What is new gets its name into the picture, for a light around it would hide it. No name lies over another */
   names(pen, [wide, high], how) {
     const { world, scene } = this;
-    const rows = how === 'news' ? (scene.news?.marks ?? []).filter(([n]) => scene.things[n]?.name).slice(0, 12).map(([n]) => [scene.things[n].name, this.top(n), -14])
-      : (scene.tags ?? []).map(([x, y, z, name]) => [name, spot(x, y, z), 30]);
+    const fresh = how === 'news' ? (scene.news?.marks ?? []).filter(([n]) => scene.things[n]?.name).slice(0, 12).map(([n]) => [scene.things[n].name, this.top(n), -14]) : [];
+    const rows = [...fresh, ...(scene.tags ?? []).map(([x, y, z, name]) => [name, spot(x, y, z), 30])];
     const taken = [];
     Object.assign(pen, { font: '600 26px "Segoe UI", sans-serif', textAlign: 'center', lineJoin: 'round', lineWidth: 7, strokeStyle: 'rgb(12 14 20 / 82%)', fillStyle: '#f6f1e4' });
     for (const [name, at, up] of rows) {
@@ -524,7 +526,7 @@ export class Album {
       const known = new Set(rows.map(({ thing }) => thing));
       const fresh = new Set((scene.news?.marks ?? []).map(([n]) => n));
       const large = (n) => new THREE.Box3().setFromObject(world.models[n].root).getSize(new THREE.Vector3()).length();
-      const worth = (n) => (fresh.has(n) ? 200 : 0) + ({ creature: 100, door: -100 }[things[n].is?.[0]] ?? 0) + Math.min(99, large(n));
+      const worth = (n) => (fresh.has(n) ? 200 : 0) + ({ creature: 100, coming: 50, door: -100 }[things[n].is?.[0]] ?? 0) + Math.min(99, large(n));
       const many = {};
       const ordered = things.map((_, n) => n).filter((n) => things[n].name).map((n) => [n, worth(n)]).sort((a, b) => (scene.tiles ? b[1] - a[1] : a[0] - b[0]));
       for (const [thing] of ordered) {

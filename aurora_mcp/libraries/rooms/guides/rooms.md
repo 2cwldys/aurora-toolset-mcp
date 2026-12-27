@@ -14,8 +14,14 @@ room is, the plan knows the rest: beds with their heads to the wall, chairs at t
 ## Words
 - **Rooms:** dining hall, throne room, kitchen, bedroom, guest room, library, study, classroom, theater, barracks, armory, smithy, temple, crypt, prison, treasury, laboratory, tavern, shop, storage,
   council room, entrance hall, music room, living room, workshop, stable, camp, lair. Whole buildings by name: school, hospital, bank, monastery, town hall, ship, brewery, tailor ...
+- **Outside,** with a tileset such as Rural or Forest: village, hamlet, clearing, square, forest path. A village has houses around a green, which is as large as the area allows: three to six if nobody says how many. "a road", "a crossroads",
+  "a stream", "a bridge over a stream" and "a lake" are drawn where the tileset has them, and the answer says where each runs. What it lacks, such as mountains, snow or a pier, stands after LEFT OVER.
+  "A snowy pass with pines and rocks, an empty clearing in the middle": a pass has two ends, "pines" or "oaks" are the wood that the tileset has, and rocks, logs and bones lie at the rim of the ground, but not in the empty clearing.
+- **What one of the rooms is:** "a prison in the last chamber" and "the last one is a prison" are the same, and no room more. "two clearings by a lake, a camp in the last clearing" works outside.
 - **Style:** royal, rich, plain, poor, holy, dark, dwarven, elven, drow, goblin. It comes from the words, the name of the area, or what stands there already, so a room keeps its style.
-- **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Numbers: "four stools". Names of the palette work, too.
+- **Pieces and places:** "at the head", "in the corner", "at the wall", "in the middle", "beside the throne", "before the altar", "on the table", "at the bar". Names of the palette work, too.
+- **Numbers hold:** "a treasury with three chests" has three, whatever a treasury brings by itself. "A chest", "some chests" and "a few" say no number, so the room brings its own, too. "a chest in each, three in the last" is one in each and
+  three in the last. What is said of the whole place, "a tavern with ten stools", comes into the room that it is about, and no other room brings any.
 - "no rugs", "without statues" leaves something out. "another throne" puts one beside the first: king and queen.
 - A better piece takes the place of a plain one: a throne that of the chair at the head of the table. The answer says "Made way for it".
 

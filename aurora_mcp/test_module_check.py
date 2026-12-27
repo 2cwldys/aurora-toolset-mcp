@@ -64,6 +64,14 @@ class ReadOnce(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "hall.mod hasn't been saved yet"):
                 self.check.files()
 
+    def test_a_list_that_an_area_was_saved_without_is_empty(self):
+        out = io.BytesIO()
+        gff.write(out, gff.Struct(0xFFFFFFFF, Tag=gff.CExoString("Hall")), b"GIT ")
+        with mock.patch.object(self.check, "files", lambda: {"hall.git": out.getvalue()}):
+            self.assertEqual(self.check.fields("hall.git", "TriggerList"), [])
+            with self.assertRaisesRegex(ValueError, "No field 'Trigger'"):
+                self.check.fields("hall.git", "Trigger")
+
     def test_two_saves_within_the_same_moment_are_told_apart(self):
         """Somebody was level 1 again: his levels and what he got were written so quickly one after the other that the file had the same size and the same time"""
         with module_check.read_once():
@@ -106,6 +114,20 @@ class ReadOnce(unittest.TestCase):
                     module.call("inspect_module")
                     self.assertGreater(len(asked), 1)
                     self.assertEqual(self.read.call_count, 1)
+
+
+class Chains(unittest.TestCase):
+    def test_a_script_in_front_runs_the_one_before_it_first(self):
+        chest = gff.Struct(9, OnOpen=gff.ResRef("au_react"), OnDeath=gff.ResRef("my_own"))
+        module_check.with_variables(chest, {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "nw_o2_generallow"})
+        both = [{"au_react": {"OnOpen": "AU_NEXT_OPENED"}}, {"au_ambush": "AU_RINGS_NEXT"}]
+        with mock.patch.object(module_check, "CHAINS", both):
+            self.assertEqual((module_check.scripts_of(chest, "OnOpen"), module_check.scripts_of(chest, "OnDeath"), module_check.scripts_of(chest, "OnUsed")), (["au_react", "au_ambush", "nw_o2_generallow"], ["my_own"], []))
+            for event in ("OnOpen", "OnDeath"):
+                module_check.set_script(chest, event, "au_loot")
+            self.assertEqual((str(chest["OnOpen"]), str(chest["OnDeath"]), module_check.variables_of(chest)), ("au_react", "au_loot", {"AU_NEXT_OPENED": "au_ambush", "AU_RINGS_NEXT": "au_loot"}))
+            module_check.with_variables(chest, {"AU_RINGS_NEXT": "au_react"})  # a circle comes to an end
+            self.assertEqual(module_check.scripts_of(chest, "OnOpen"), ["au_react", "au_ambush"])
 
 
 class Heads(unittest.TestCase):

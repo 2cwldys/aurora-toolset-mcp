@@ -80,6 +80,7 @@ Put traps at chokepoints, doors and chests; DCs near 15 + party level are beatab
 
 ## Waypoints and patrols
 `"WaypointList"`: Tag, map note (HasMapNote, MapNote, MapNoteEnabled). Tags must match exactly, including case (unconfirmed).
+Somebody stands still, or who walks where? preview(area="AREA > patrols") and review_area tell, see guide waypoints. Notes on the map: make_thing.
 The default spawn script reads these, using the CREATURE'S tag (waypoint tags max 32 characters):
 - `WP_<tag>_01`, `WP_<tag>_02`... patrol in order. Two digits, no gaps. Right-click > Create Set makes a series.
 - `POST_<tag>` single guard post (used when there is no WP_ set): returns there after combat.

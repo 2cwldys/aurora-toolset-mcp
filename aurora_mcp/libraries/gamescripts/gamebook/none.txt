@@ -1,0 +1,426 @@
+# What people often want and the game has no script for: so that nobody gets a wrong promise. "next" is the way to it: what to look up before make_script
+
+= -
+does: open, close, lock or unlock a door or a chest from somewhere else
+next: look_up("doors", where="functions")
+say: a lever that opens the door
+say: open the gate with a switch
+say: unlock the chest from another place
+say: the lever unlocks the door
+say: pull the lever and the portcullis goes up
+say: the door is locked when somebody steps here
+say: turn the statue and the wall opens
+
+= -
+does: close or lock something again after a time
+next: look_up("DelayCommand", where="functions")
+say: the door closes by itself
+say: the door shuts after ten seconds
+say: the chest is locked again after an hour
+say: lock it again later
+
+= -
+does: ask whether the player has a certain item
+next: look_up("items", where="functions")
+say: only if the player has the key
+say: he says this if i have the letter
+say: the player needs an item to get this line
+say: does he carry the ring
+say: only who has the amulet may pass
+say: the portal works only with the crystal in the inventory
+
+= -
+does: let a door or a chest open only with its key
+but: its lock does that, and needs no script: Locked, Key required, and in Key Tag the tag of the key
+next: guide("loot")
+say: the door opens only for somebody with the key
+say: a gate that opens only for whoever carries the silver key
+say: a chest that needs a key
+say: nobody gets through this door without the key
+say: the key from the captain opens the cell
+
+= -
+does: take a certain item away from the player
+next: look_up("items", where="functions")
+say: take the letter away from the player
+say: he takes the key from me
+say: remove the item from the inventory
+say: the guard takes my weapons away
+say: the player loses the ring
+say: take the quest item out of the inventory
+
+= -
+does: give the player a certain item
+next: look_up("items", where="functions")
+say: he gives me a sword
+say: the player gets the key
+say: hand over the letter to the player
+say: everybody gets a potion
+say: give an item to the player
+
+= -
+does: give a fixed amount of experience
+next: look_up("gold-and-xp", where="functions")
+say: give 50 xp
+say: the player gets 200 experience points
+say: xp for finding this place
+say: experience when the player finds the place
+
+= -
+does: change the weather
+next: look_up("day-and-night", where="functions")
+say: make it rain
+say: it begins to snow
+say: a storm comes up
+say: rain in this area
+say: fog rises in the valley
+
+= -
+does: change the music or play a sound at a moment
+next: look_up("music-and-sound", where="functions")
+say: play other music
+say: music starts when the boss comes
+say: play a sound when somebody opens the door
+say: a bell rings
+say: battle music for the fight
+
+= -
+does: darken the screen or move the camera, as in a film
+next: look_up("AssignCommand", where="functions")
+say: fade to black
+say: the screen goes dark
+say: a cutscene with a moving camera
+say: a short film at the beginning
+say: fade out and go to the next chapter
+
+= -
+does: set the time of day
+next: look_up("day-and-night", where="functions")
+say: make it night
+say: set the time to noon
+say: change the time to midnight
+say: the sun rises when the ritual is over
+say: set the clock to six in the morning
+
+= -
+does: show the map of an area
+next: look_up("ExploreAreaForPlayer", where="functions")
+say: show the whole map
+say: reveal the map to the player
+say: the player gets a map of the area
+
+= -
+does: ask for a password or the answer to a riddle
+next: look_up("OnConversation", where="functions")
+say: open the gate with a password
+say: say the magic word to enter
+say: a riddle with an answer that has to be right
+say: a door with a combination
+say: a puzzle with levers in the right order
+
+= -
+does: move a thing or a floor: a lift, a drawbridge, a sliding wall
+next: look_up("placeables", where="functions")
+say: a lift that goes up
+say: a platform moves
+say: the bridge collapses
+say: the wall slides to the side
+say: push the block away
+say: an elevator in the mine
+say: the bridge breaks when somebody walks over it
+
+= -
+does: shake the ground or the screen
+next: look_up("EffectVisualEffect", where="functions")
+say: an earthquake
+say: the ground shakes
+say: the cave trembles
+
+= -
+does: remember something for good, also after the server was started again
+next: look_up("saving", where="functions")
+say: save the quest in the database
+say: remember it after a restart of the server
+say: the chest keeps its content for ever
+say: a chest where players can store their things
+say: save all characters every few minutes
+
+= -
+does: keep gold for a player, as a bank or a vault
+next: look_up("saving", where="functions")
+say: a bank that keeps my gold
+say: a bank where players store their gold
+say: deposit money and get it back later
+say: a bank with interest
+
+= -
+does: throw a player out
+next: look_up("BootPC", where="functions")
+say: kick a cheater
+say: ban a player
+say: throw somebody out of the game
+
+= -
+does: count something, such as killed enemies
+but: for a quest make_quest counts them, "the captain wants ten rats dead"
+next: look_up("local-variables", where="functions")
+say: count how many orcs were killed
+say: kill ten rats for the quest
+say: when all goblins are dead the door opens
+say: a counter for collected items
+
+= -
+does: fill a chest again after a time
+next: guide("grade")
+but: grade(area, "loot for level 5, fill it again after 20 minutes") does it, with a script of its own
+say: the chest is filled again every day
+say: new treasure comes after an hour
+say: loot that comes back
+
+= -
+does: bring back dead monsters after a time
+next: guide("encounters")
+say: the monsters come back after ten minutes
+say: goblins respawn when all are dead
+say: spawn new enemies every hour
+
+= -
+does: put something out by a timer: a torch that burns down
+next: look_up("DelayCommand", where="functions")
+say: the torch in my hand burns down after a while
+say: the light goes out after five minutes
+
+= -
+does: strike the hour or do something at a certain hour
+next: look_up("day-and-night", where="functions")
+say: the clock strikes every hour
+say: the shop closes at eight in the evening
+say: something happens at midnight
+say: the gate is shut at night
+
+= -
+does: cook, fish, dig, fell trees or gather
+next: look_up("OnUsed", where="functions")
+say: cook a meal
+say: catch fish in the lake
+say: catch fish with a rod
+say: a crafting system for potions
+say: chop down a tree and get wood
+say: mine ore with a pickaxe
+say: pick herbs in the forest
+say: hunger and thirst for players
+
+= -
+does: put a player in prison
+next: look_up("teleport", where="functions")
+say: arrest the player and put him into a cell
+say: the thief goes to jail
+
+= -
+does: travel with a ship, a wagon or by air
+next: look_up("teleport", where="functions")
+say: a ship sails to the island
+say: take the ferry over the river
+say: a carriage takes us to the next town
+say: fly on the back of a dragon
+
+= -
+does: let players vote, gamble or play a game against each other
+next: look_up("random", where="functions")
+say: the players vote
+say: a game of dice for money
+say: bet on a race
+say: a card game in the tavern
+say: an arena where players fight each other
+
+= -
+does: sell a house or rent it
+next: look_up("saving", where="functions")
+say: buy a house
+say: he sells his house to me
+say: the player rents a room with his own key
+
+= -
+does: tell or ask how the player is, such as poisoned or ill
+next: look_up("effects", where="functions")
+but: the game's xp1_pcispoisoned, xp1_pcisdiseased and xp1_pcisblind ask about the speaker himself, not about the player
+say: the healer sees that the player is poisoned
+say: only if i am ill
+say: is the player blind
+say: a line for players who are sick
+
+= -
+does: hurt whoever stays in it again and again
+next: look_up("heartbeat", where="functions")
+but: a trigger with nw_t1_fireminoc hurts once at each step in
+say: it hurts again and again as long as somebody stands in it
+say: loses hit points every round while he is in the acid
+say: the cold kills whoever stays too long
+
+= -
+does: paint, enchant or repair the player's items
+next: look_up("item-scripts", where="functions")
+say: dye my armor
+say: enchant my sword for gold
+say: the smith repairs my armor
+
+= -
+does: make somebody bigger, smaller or another color
+next: look_up("SetObjectVisualTransform", where="functions")
+say: the potion makes me small
+say: he grows to the size of a giant
+
+= -
+does: write into the journal
+but: a sentence for make_quest makes a whole quest: its journal, what they say and the reward
+next: look_up("journal", where="functions")
+say: a new journal entry for the quest
+say: the quest is done, update the journal
+say: start a quest with a journal entry
+
+= -
+does: ask whether the player has too little gold
+next: look_up("gold-and-xp", where="functions")
+but: of the lines after each other the first that fits is said: give the one for the rich nw_d2_henchmen03 as "if", and the one for the poor stands under it without a condition
+say: only if the player is poor
+say: the player has no money
+say: a line for somebody who can't pay
+say: he has not enough gold
+
+= -
+does: ask how far a quest is
+but: the script au_quest_if does that. It comes with make_quest and can stand in other talks, too
+next: look_up("local-variables", where="functions")
+say: only when the quest is finished
+say: he says it after i have killed the dragon
+say: only if the player did the first quest
+
+= -
+does: let somebody say something at a moment, without a talk
+next: look_up("speaking", where="functions")
+say: he shouts something when somebody comes in
+say: a text appears above the player's head when he enters
+say: the guard calls halt when i come near
+say: he says hello to everybody who walks by
+say: a message for all players
+
+= -
+does: create a creature or a thing at a moment
+next: look_up("spawning", where="functions")
+say: spawn a dragon when somebody opens the chest
+say: a ghost appears at midnight
+say: monsters appear when the lever is pulled
+say: an ambush when we enter the room
+
+= -
+does: let somebody walk to a place at a moment
+next: look_up("moving", where="functions")
+say: he walks to the door when i come in
+say: the guard goes to the lever and pulls it
+say: he leads me to the king
+
+= -
+does: let a tree, a tower or a statue fall
+next: look_up("placeables", where="functions")
+say: the tree falls over
+say: the tower breaks down
+say: the statue falls when it is pushed
+
+= -
+does: swim, climb or jump
+next: look_up("teleport", where="functions")
+say: climb down the rope
+say: climb over the wall with a skill check
+say: swim across the river
+say: jump over the gap
+
+= -
+does: change how a player looks or what he wears
+next: look_up("items", where="functions")
+say: the player gets other clothes
+say: put a uniform on me
+say: change my hair
+
+= -
+does: forbid something in an area, such as magic or resting
+next: look_up("OnEnter", where="functions")
+say: no magic in this area
+say: nobody may rest here
+say: only level five and higher may enter
+say: players under level ten can't go in
+say: pvp is forbidden in the town
+
+= -
+does: switch many lamps at once or darken a whole area
+next: look_up("placeables", where="functions")
+say: turn off all lights in the whole area
+say: all lamps go out at once
+say: the whole room gets dark when he dies
+
+= -
+does: let a weapon or another item talk
+but: the game's own one, x2_iw_*, belongs to its story
+next: look_up("item-scripts", where="functions")
+say: a talking sword
+say: an item that speaks with its owner
+
+= -
+does: show a hidden lever when somebody finds it
+but: the game has it as text that is not compiled, x0_o2_sec_lvrsin
+next: read_script("x0_o2_sec_lvrsin"), then write_script under a name of your own
+say: a hidden lever that must be found
+say: the lever is hidden until somebody finds it
+say: a secret lever in the wall
+
+= -
+does: keep somebody from fighting
+but: that is a matter of his faction, Commoner or Defender, and needs no script
+next: look_up("factions", where="functions")
+say: a creature that does not attack
+say: the monsters never attack the player
+say: a peaceful dragon
+
+= -
+does: go on with the next module or chapter
+but: a sentence for make_quest does it, and how far everybody is in the quests goes with them
+next: make_quest(what="the story goes on in the module NAME, after QUEST")
+say: jump to the next chapter
+say: the next module begins
+say: go to the next chapter
+say: end this module and start another one
+
+= -
+does: bring the player somewhere else from a talk
+next: look_up("teleport", where="functions")
+say: the wizard teleports me to the tower when i talk to him
+say: teleport the players from the conversation
+say: he takes us to the other side after the talk
+say: talk to him and arrive somewhere else
+
+= -
+does: let a creature fight from afar
+but: it does so by itself when it holds a bow or a sling, and needs no script
+next: guide("creatures")
+say: archers who shoot from far away
+say: the goblin keeps his distance and shoots with his bow
+say: he shall use his bow and no sword
+
+= -
+does: let somebody be drunk without a drink
+but: the effect of a drink is nw_s3_alcohol
+next: look_up("animations", where="functions")
+say: a drunk npc who stumbles through the tavern
+say: the drunkard staggers through the street
+
+= -
+does: let somebody attack on sight
+but: a creature of the faction Hostile does so by itself, and needs no script
+next: look_up("factions", where="functions")
+say: monsters attack the player on sight
+say: the guard attacks whoever he sees
+say: the guard attacks me when he sees me
+say: the bandits attack as soon as they see us
+say: the wolf attacks when a player comes near
+say: an enemy from the start
+say: rats attack everybody who comes into the cellar
+say: the goblins attack whoever comes in

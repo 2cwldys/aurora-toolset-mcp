@@ -14,9 +14,11 @@ import time
 from nwn import erf, gff
 
 import brief
+import colortext
 import footprint
 import gfftree
 import modfile  # noqa: F401  it mends erf.Reader
+from shelf import Hook
 
 LISTS = {
     "Creature List": "creature", "Placeable List": "placeable", "Door List": "door",
@@ -81,7 +83,7 @@ def load_gff(data):
 def packed(fields, kind):
     """The bytes of such a file. The package nwn cuts the name of a field off after 16 letters without a word, and the game looks for it in vain: here that is a ValueError"""
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     data = out.getvalue()
     at, count = struct.unpack_from("<II", data, 24)  # the names of all fields, each once
     if full := {name for n in range(count) if (name := data[at + 16 * n:at + 16 * n + 16])[-1]} - FULL:
@@ -113,6 +115,33 @@ def with_variables(entry, values, gone=lambda name: False):
 def variables_of(entry):
     """{name: value} of its local variables"""
     return {str(one["Name"]): one["Value"] for one in entry.get("VarTable") or ()}
+
+
+CHAINS = Hook("module_check.CHAINS", tools=False)  # {script: the variable in which it keeps the one that stood there before it, or {event: variable}}: scripts of libraries that take a place and run the old one first
+
+
+def keeps_in(script, event):
+    """The variable in which this script keeps the one before it, or "" if it runs no other"""
+    found = next((one[script] for one in CHAINS if script in one), "")
+    return found if isinstance(found, str) else found.get(event, "")
+
+
+def scripts_of(entry, event):
+    """The scripts that run with an event of a thing or of somebody, the one that stands there first, and behind it those that it runs before its own work"""
+    out, had, name = [], variables_of(entry), str(entry.get(event) or "").lower()
+    while name and name not in out:
+        out.append(name)
+        name = str(had.get(keeps_in(name, event)) or "").lower()
+    return out
+
+
+def set_script(entry, event, script):
+    """Puts a script into an event. One of a library that runs another first stays in front, and this one takes the place of what it ran until now"""
+    front = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
+    if script not in front and front:
+        with_variables(entry, {keeps_in(front[-1], event): script})
+    elif not front:
+        entry[event] = gff.ResRef(script)
 
 
 def objects_in(git_data):
@@ -204,6 +233,8 @@ class ModuleCheck:
         if name not in files:
             raise ValueError(f"{name} is not in the saved module")
         root, _ = load_gff(files[name])
+        if path in LISTS and name.endswith(".git") and path not in root:
+            return []  # an area without a trigger may be saved without the list for them
         return plain(follow(root, path))
 
     def verify_field(self, name, path, expected):
@@ -214,7 +245,7 @@ class ModuleCheck:
             except ValueError:
                 same = False
         else:
-            same = str(actual) == str(expected)
+            same = colortext.same(str(expected), str(actual))
         return same, f"{name} {path} is {json.dumps(actual)}" + ("" if same else f", not {expected!r}")
 
     def inspect(self, name=None):
@@ -264,8 +295,8 @@ class ModuleCheck:
         source, compiled = files.get(name + ".nss"), files.get(name + ".ncs")
         if source is None:
             return False, f"{name}.nss is not in the saved module. Was the MODULE saved, not just the script?"
-        text = source.decode("cp1252", "replace")
-        if expected is not None and normal_code(text) != normal_code(expected):
+        text = source.decode(colortext.WHOLE)
+        if expected is not None and normal_code(text) != normal_code(colortext.in_script(expected)):
             return False, f"{name}.nss was saved, but its text differs from what was entered."
         if not ENTRY_POINT.search(without_comments(text)):
             return True, f"{name}.nss is saved. It has no main() or StartingConditional(), so it's an include and compiles to nothing."

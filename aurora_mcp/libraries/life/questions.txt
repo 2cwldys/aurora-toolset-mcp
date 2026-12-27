@@ -1,0 +1,23 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide life ~ One call: people with something to do; villagers are boring; everybody just stands around; make the village alive; daily life; behaviour of npcs
+guide life ~ Do: sit on a chair; dance; drink; pray; sleep; beg; work at the forge; sweep; play music; fish; laugh; cheer; train; read; lean; eat
+guide life ~ Where: at the table; at the bar; on the bench; around the campfire; on the bed
+guide life ~ Walk: walks through the village; patrol the wall; goes from the inn to the well; strolls around; walking guard; wander
+guide life ~ Day and night: sleeps at night; goes home in the evening; works at the forge during the day; daily routine; schedule; different places at different times
+guide life ~ Say: mumbles to himself; begs for money; villagers talk among themselves; talk with each other; shouts from the market stall; says something now and then; speech bubble; guards chat; barks; rumors
+guide life ~ Answer a player: everybody has something to say; short answer when clicked
+guide life ~ Players can sit, too: player wants to sit down; sit on a chair myself
+guide life ~ When:: reacts to the player; greets the player; when I come near; when I draw my sword; when somebody steals; calls the guards; notices; runs away; afraid; angry; attacks thieves
+guide life ~ When:: remembers me; hates dwarves; polite to nobles
+guide life ~ Whom: only for elves; only if he wears a red cloak; reacts to women
+guide life ~ Follow and lead: follow me; companion; dog follows its master; leads me to the crypt; escort; guide shows the way; bodyguard; pet; henchman
+guide life ~ Shop: opening hours; shop is closed at night; trader goes home
+guide life ~ Take away: stop greeting; no longer reacts
+guide life ~ Stealing: pickpocket the merchant; thief is caught
+guide life ~ Feeding: feed the dog; give food to the beggar
+guide life ~ A seat is Useable: sits beside the chair; sits in the air; does not sit
+guide life ~ Doors that lead nowhere: door cannot be opened; barred from the other side; door without a goal; fake door; door for decoration; what happens with doors that are not linked yet
+guide life ~ The toolset moves nobody: npcs do not move in the toolset
+
+lesson life: daily life; sit, walk, sleep, talk; react to the player; follow; shop hours

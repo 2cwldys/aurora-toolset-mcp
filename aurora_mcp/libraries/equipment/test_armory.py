@@ -140,6 +140,11 @@ class Words(unittest.TestCase):
                 order = armory.understood(sentence)
                 self.assertEqual((order.dyes, order.look.signs.get("chest", (0, None))[1], order.unused), (dyes, sign, unused))
 
+    def test_its_runes_shine_however_it_is_said(self):
+        for said in ("black plate covered with runes that glow red", "black plate bearing glowing red runes", "black plate with runes glowing in red"):
+            order = armory.understood(said)
+            self.assertEqual((order.look.extras, order.look.glow, order.unused), (frozenset({"runes"}), armory.understood("black plate with glowing red runes").look.glow, ()), said)
+
     def test_a_sign_that_comes_later_leaves_the_trim_alone(self):
         order = armory.order_of(("black plate with gold trim", "a silver star on the chest"))
         self.assertEqual((order.colors["Metal 2"], order.colors["Cloth 2"], order.look.signs), ("gold", "silver", {"chest": ("star", "cloth2")}))

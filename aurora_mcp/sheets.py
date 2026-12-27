@@ -20,7 +20,7 @@ import reckoning
 import templates
 import wardrobe
 import whole
-from jobs import CALLED, CHOSEN, ENDINGS, LISTS, LOOKS, NOT_STILL, SAVED, plain
+from jobs import CALLED, CHOSEN, ENDINGS, LISTS, SAVED, plain
 from levels import number_in
 from module_check import load_gff, packed
 from terrain import found_file
@@ -41,6 +41,7 @@ class Page(NamedTuple):
 
 class Sheets(plans.Plan):
     page, dyes, seen, tables = None, {}, None, None
+    unmoved = ()  # where a sound stands is in the files as with all others
 
     def book(self):
         """The game's tables, as they are with the haks that the module has now"""
@@ -131,14 +132,7 @@ class Sheets(plans.Plan):
         turn = self.bearing(area, kind, values["facing"], (x, y)) if "facing" in values else None
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
         page = self.page_of(*path)
-        if kind in ("trigger", "encounter") and (turn is not None or values.keys() & LOOKS.keys()):
-            raise ValueError(f"A {kind} is a piece of ground, which has no front and no size of its own: only X and Y move it. Nothing was changed.")
-        if values.keys() & LOOKS.keys() and int(page.fields.get("Static", 0)):
-            page.fields["Static"] = gff.Byte(0)
-            self.notes.append(NOT_STILL.format(creatures.called(page.fields) or page.fields.get("Tag", "")))
-        for point in page.fields.get("SpawnPointList", ()) if kind == "encounter" else ():  # these are counted from the corner of the area, and its outline from itself
-            point |= {side: gff.Float(float(point[side]) + new - old) for side, new, old in zip("XY", (x, y), at)}
-        page.back(plans.moved(page.fields, x, y, high, turn, values), "")
+        page.back(plans.moved(page.fields, x, y, high, turn, values, self.notes), "")
 
     def edit(self, path, values, save=False, number=None, **more):
         self.page = self.page_of(*path)

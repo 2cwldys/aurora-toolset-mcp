@@ -7,6 +7,8 @@ import re
 from nwn import gff
 
 import colors
+import colortext
+import gfftree
 import hakbox
 import levels
 import palette
@@ -44,10 +46,12 @@ def of_module(files):
 
 
 def picture_row(wish, haks=()):
-    """(number, row as {column: text}) of a portrait by its name, with or without "po_", or its number"""
+    """(number, row as {column: text}) of a portrait by its name, with or without "po_", or its number. "none" is the first row, which has no picture: a door has that"""
     table = hakbox.read_table("portraits", haks)[0]
     rows, name = [dict(zip(table.columns, (str(cell or "") for cell in row))) for row in table.rows], str(wish).strip().lower().removeprefix("po_")
     number = int(name) if name.isdigit() and int(name) < len(rows) else next((n for n, row in enumerate(rows) if name and row["BaseResRef"].lower().rstrip("_") == name.rstrip("_")), None)
+    if name in ("", "0", "none", "no portrait") and rows and not rows[0]["BaseResRef"]:
+        return 0, rows[0]
     if number is None or not rows[number]["BaseResRef"]:
         raise ValueError(f"There is no portrait {wish!r}. read_2da('portraits') lists them, such as hu_m_01_. Nothing was changed.")
     return number, rows[number]
@@ -72,7 +76,7 @@ def voice_row(wish, haks=()):
 
 def called(fields):
     """The whole name of somebody or something, from its file"""
-    names = [next(iter(name.entries.values()), "") or (palette.text_of(int(name.strref)) if int(name.strref) != 0xFFFFFFFF else "")
+    names = [colortext.title(name) or (palette.text_of(int(name.strref)) if int(name.strref) != 0xFFFFFFFF else "")
              for name in (fields.get(k) for k in ("FirstName", "LastName", "LocName", "LocalizedName")) if name is not None]
     return " ".join(filter(None, names))
 
@@ -255,7 +259,7 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
             return None
     book.finish(fields, item)  # nobody opens its window if nothing else is left to be done there, and only that would reckon out what somebody can stand and how dangerous they are
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue(), left
 
 

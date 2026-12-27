@@ -60,6 +60,7 @@ class Things(base.WithToolset):
                                      ("a black and white checkered table", ("black wood", "white wood", "")), ("a red striped market stall", ("", "red cloth", ""))):
                 wish = maker.understood(sentence)  # the colors of the stripes go where the stripes are
                 self.assertEqual((wish.main, wish.trim, wish.other), colors, sentence)
+            self.assertEqual([(wish.patterns, wish.light, wish.lit) for wish in map(maker.understood, ("a stone altar with runes that glow blue", "a stone altar with runes carved into its top with a blue glow"))], [(("runes",), "glowing blue light", ("runes",))] * 2)
             self.assertEqual(maker.understood("a rusty cage, 3 m high").size[2], 3.0)
             self.assertEqual(maker.understood("a barrel with loot").use, "container")
             self.assertEqual([maker.understood(s).shape for s in ("a pickaxe", "a rusty pick", "a shovel", "gold ore", "pick a nice chest")], ["pickaxe", "pickaxe", "shovel", "ore", "chest"])
@@ -74,8 +75,20 @@ class Things(base.WithToolset):
     def test_where_a_thing_is_does_not_make_it_another_one(self):
         self.assertEqual([maker.understood(text).shape for text in ("a crate that fell open near the dock", "a barrel next to a table", "a chest behind the altar", "a table near the entrance")],
                          ["open box", "barrel", "chest", "table"])
+        self.assertEqual([maker.understood(text).shape for text in ("a chest at the wall", "a lamp at the gate")], ["chest", "lantern"])  # they were a wall and a gate
         with self.assertRaisesRegex(ValueError, r"No shape is known in 'a fishing net'.*furnish\(area=\.\.\., what='a fishing net'\)"):  # the same step came back thirteen times
             maker.understood("a fishing net hanging from a post")
+
+    def test_a_stone_lion_is_no_stone(self):
+        """It became a boulder, and "I did not use these words: lion" stood at the end of the answer"""
+        for sentence in ("a stone lion", "a huge stone lion with golden eyes", "a stone angel at the gate"):
+            with self.assertRaisesRegex(ValueError, "No shape is known in"):
+                maker.understood(sentence)
+        for sentence, name in (("a mossy stone", "boulder"), ("a large stone with runes", "boulder"), ("a stone in the ground", "boulder"), ("a stone, 2 m high", "boulder"), ("a flat stone to sit on", "boulder"), ("a stone wall", "wall")):
+            self.assertEqual(maker.understood(sentence).shape, name, sentence)
+        for there in (True, False):  # nobody hears of a tool that isn't there
+            with mock.patch.dict(maker.shelf.SHELF, {"sculpting": None} if there else {}, clear=True):
+                self.assertEqual("sculpt('a stone lion')" in maker.unknown("a stone lion"), there)
 
     def test_what_is_written_on_a_thing(self):
         pictures, swatches, *_ = self.materials()

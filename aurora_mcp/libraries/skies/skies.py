@@ -12,6 +12,7 @@ from nwn import gff
 import brush
 import dome
 import gamepictures
+import gfftree
 import hakbox
 import heaven
 import modelbox
@@ -231,7 +232,7 @@ def hung(wish, row, files):
         for name, value in {"SkyBox": row, **air(wish, are)}.items():
             are[name] = gff.Float(value) if name == "FogClipDist" else gff.Dword(value) if name.endswith(("Color", "ShadowOpacity")) else gff.Int(value) if name in FALLS else gff.Byte(value)
         file = io.BytesIO()
-        gff.write(file, are, form)
+        gfftree.write(file, are, form)
         out[f"{code}.are"] = file.getvalue()
     return out
 

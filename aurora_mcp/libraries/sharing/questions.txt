@@ -1,0 +1,14 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide sharing ~ Each has a copy: work together; two people on one module; build with a friend; team; cooperate; collaboration; my wife builds, too
+guide sharing ~ Handing over: send my area to a friend; give him my work; pack what I made
+guide sharing ~ Taking in: get the work of a friend into my module; import what my friend made; merge two modules; combine two modules; join both versions
+guide sharing ~ both changed: we both changed the same area; conflict between two builders
+guide sharing ~ Who works where: who works on which area; do not get in each other's way; reserve an area
+guide sharing ~ It is a list and no lock: github; shared folder; cloud
+guide sharing ~ comes from another module: take an area from a different module
+
+lesson together: two builders; send and take in work; conflicts between friends
+
+about share_work: my friend builds, too; send my part to my friend; take in the work of my friend; build together; combine our work; who works on what; my friend made the forest and I made the city
+about share_work: put both parts together; send him what I did; he sent me his part; we work at the same time; who does what

@@ -8,6 +8,7 @@ call: review_area(area="Keep", wish="Three chambers in a row. Four goblins ambus
 also: shown first, and made after a yes
 shows: encounters make_encounter, life jobs.FINISHES, rooms shelf.PLANNERS
 accepted: after update 301, 2026-12-26, 74b2f949: the first one
+accepted: after update 321, 2026-12-26, 05e7ba58: Those of an encounter look to where the players walk in: the game counts the way of a spawn point from the north
 ---
 said 1
   - Made and saved: keep (Keep), Keep, 12 x 12 tiles
@@ -85,9 +86,9 @@ module
       Geometry 2: X -2.50, Y 5.75, Z 0.03
       Geometry 3: X -2.50, Y -5.75, Z 0.03
       Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 1: Orientation -2.07, X 24.64, Y 56.07
-      SpawnPointList 2: Orientation -2.01, X 24.64, Y 58.93
-      SpawnPointList 3: Orientation -2.41, X 24.64, Y 47.50
+      SpawnPointList 1: Orientation 2.64, X 24.64, Y 56.07
+      SpawnPointList 2: Orientation 2.70, X 24.64, Y 58.93
+      SpawnPointList 3: Orientation 2.30, X 24.64, Y 47.50
       VarTable: AU_MADE 1, AU_SAID "four goblins ambush the party in room 3, two wolves from both sides | make it harder | move the ambush to the chest in room 4"
     encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Goblin Elite", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 12, CR 3.00
@@ -95,7 +96,7 @@ module
       Geometry 2: X -2.50, Y 5.75, Z 0.03
       Geometry 3: X -2.50, Y -5.75, Z 0.03
       Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation -2.26, X 24.64, Y 50.36
+      SpawnPointList 2: Orientation 2.45, X 24.64, Y 50.36
       VarTable: AU_MADE 1
     encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 24, CR 1.00
@@ -103,7 +104,7 @@ module
       Geometry 2: X -2.50, Y 5.75, Z 0.03
       Geometry 3: X -2.50, Y -5.75, Z 0.03
       Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation -2.15, X 24.64, Y 53.21
+      SpawnPointList 2: Orientation 2.56, X 24.64, Y 53.21
       VarTable: AU_MADE 1
     encounter AU_AMBUSH_1: at 15.4 39.2, Active 1, Difficulty 2, DifficultyIndex 2, Faction 1, LocalizedName "Ambush 1: Wolf", MaxCreatures 1, OnEntered au_ambush, PlayerOnly 1, RecCreatures 1, ResetTime 60, SpawnOption 1, Tag AU_AMBUSH_1
       CreatureList 1: Appearance 24, CR 1.00
@@ -111,7 +112,7 @@ module
       Geometry 2: X -2.50, Y 5.75, Z 0.03
       Geometry 3: X -2.50, Y -5.75, Z 0.03
       Geometry 4: X 2.50, Y -5.75, Z 0.03
-      SpawnPointList 2: Orientation 1.27, X 11.79, Y 27.50
+      SpawnPointList 2: Orientation -0.30, X 11.79, Y 27.50
       VarTable: AU_MADE 1
     placeable dd_pl_paint1: at 14.2 44.7, 0°
     placeable dd_pl_paint1: at 20.0 5.3, 180°

@@ -73,8 +73,14 @@ Then ask: `Make a tileset of a desert town with two houses and a well, and add i
 Nothing to do. If [Node.js](https://nodejs.org) 18 or later is there, the page runs on it, otherwise on the Python of this folder. Both do the same.
 Any browser of the last years shows it.
 
-## A painter, natural voices, a second toolset
-Optional: three programs of other people, each fetched once after your yes. Your agent offers the first two by itself where they help, or you double-click their scripts in [tools](../tools): `install_pictures.cmd` (Stable Diffusion, 5.3 or 7.2 GB; it is in `local_agent`, too), `install_voices.cmd` (379 MB)
+## A toolset of our own
+Double-click `toolset.cmd` in this folder: a window opens in which you look at your module in 3D and change it yourself, with no agent and no other toolset. What it can do: [A toolset of our own](../aurora_mcp/study/toolset.md).
+
+It runs with [Node.js](https://nodejs.org) 22 or later. If there is none on your computer, it asks whether it may fetch one: 36 MB from nodejs.org, into the folder `tools\node` and for this project alone. Nothing is installed into Windows.
+`tools\install_node.cmd` does the same ahead of time.
+
+## A painter, natural voices, real instruments, a second toolset
+Optional: four things of other people, each fetched once after your yes. Your agent offers the first three by itself where they help, or you double-click their scripts in [tools](../tools): `install_pictures.cmd` (Stable Diffusion, 5.3 or 7.2 GB; in `local_agent` it is `setup_stable_diffusion.cmd`), `install_voices.cmd` (379 MB), `install_instruments.cmd` (32 MB)
 and `install_moonglow.cmd` (63 MB).
 
 ## Sharper textures

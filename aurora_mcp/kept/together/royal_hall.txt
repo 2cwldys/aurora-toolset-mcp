@@ -5,11 +5,11 @@ call: make_person(who="King Aldric: an old king with a white beard in a crimson 
 call: make_thing(what="a golden goblet with a red gem", name="Goblet of Aldric", area="Royal Hall", next_to="King Aldric")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, things shelf.MAKERS
-accepted: after update 201, 2026-12-25, 98fb23d0: the first one
 accepted: after update 217, 2026-12-25, bac0cb6c: the small game has an invisible thing to sit on now, so what is made there gets the next row of the table
 accepted: after update 233, 2026-12-25, fb7f04ab: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 287, 2026-12-26, 7be2be14: its blueprint goes into the module itself now, where the toolset can open and change it
-accepted: after update 321, 2026-12-26, 35436f7c: people have the hit points, the challenge, the abilities, skills and spells of their levels now, as the toolset's windows give them
+accepted: after update 321, 2026-12-26, 6535a7a5: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
+accepted: after update 348, 2026-12-26, 35436f7c: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 ---
 said 1
   - Made and saved: royalhall (Royal Hall), Keep, 8 x 8 tiles

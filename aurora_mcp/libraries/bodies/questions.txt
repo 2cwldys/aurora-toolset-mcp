@@ -1,0 +1,24 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide faces ~ If the game has a head: new head; other face; beautiful face; ugly head
+guide faces ~ Hair: hairstyle; long hair; ponytail; mohawk; braids; bald; curly; bangs
+guide faces ~ Beard: long beard; moustache; goatee; braided beard; stubble; shave him
+guide faces ~ Scar: scars in the face; claw marks; burned face; wound
+guide faces ~ Ears: elf ears; cat ears; pointed ears
+guide faces ~ Teeth, nose, eyes: fangs; vampire teeth; tusks; crooked nose; eye patch; one eye; pirate face
+guide faces ~ War paint: painted face; stripes on the cheeks; face paint; barbarian paint
+guide faces ~ Crown: king with a crown; queen with tiara; crowned; princess
+guide faces ~ Color: color of the hair and beard; white hair
+guide faces ~ For somebody who is there: give him a beard later; other hair for the guard
+guide faces ~ A helmet or a hood hides: hair disappears under the helmet
+guide faces ~ What words can't do: own face as a model; my own face; child's face
+guide races ~ lizard: lizard people; cat people; wolf man; werewolf; rat man; bird man; animal head; scaly body; dragonborn; minotaur; furry
+guide races ~ Somebody without a race: npc with the body of a lizard; animal legs; hooves
+guide races ~ Armor, weapons, movements: does armor fit my new race
+guide races ~ Players: players choose the new race; playable race; race at character creation
+guide tails ~ Tail: cat tail; fox tail; devil tail; long tail
+guide tails ~ Wings: angel wings; bat wings; butterfly wings; fairy; dragon wings; feathers on the back
+guide tails ~ Horns: horns on the head; ram horns; devil horns; demon woman; succubus
+guide tails ~ Size and color: bigger wings; tail in the color of the skin
+
+lesson tails: tail; wings; horns; demon; angel

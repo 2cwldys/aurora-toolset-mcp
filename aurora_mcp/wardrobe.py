@@ -9,6 +9,7 @@ from PIL import Image
 
 import colors
 import gear
+import gfftree
 import hakbox
 import modelbox
 from module_check import load_gff
@@ -84,6 +85,12 @@ class Wear(NamedTuple):
     row: dict | None  # of the palette. None with dyes: what is worn now gets them; without: the slot becomes empty
     dyes: dict[str, str]
     title: str  # of the dyed copy. Without a row {} stands for the name of what is worn
+    lost: tuple = ()  # what was said and can't be: the clothes of the game have no gems
+
+
+# "with two blue gems" says nothing about the color of the armor. "In emerald" and "sapphire trim" do
+GEMMED = re.compile(r"\s*(?:,|\b(?:and|with))\s+((?:(?:an? )?(?:[\w-]+ ){0,4}?(?:gem(?:stone)?s?|jewels?|rubies|emeralds|sapphires|amethysts|diamonds|topazes|pearls)\b"
+                    r"|an? (?:[\w-]+ ){0,3}?(?:ruby|emerald|sapphire|amethyst|diamond|topaz|pearl)(?=\s*(?:$|[,;.]|(?:and|in|on|into|around)\b)))(?: (?:in|on|into|around) (?:its|the|his|her|their) \w+)?(?! trim))")
 
 
 def fine(text):
@@ -115,12 +122,14 @@ def understood(phrase, rows):
     text, slot = fine(" ".join(str(phrase if phrase is not None else "").split())), None
     if (named := re.match(r"([A-Za-z][\w -]{1,24}?)\s*[:=]\s*(.*)$", text)) and slot_of(named[1]):
         slot, text = slot_of(named[1]), named[2]
+    lost = tuple(GEMMED.findall(text.lower()))
+    text = GEMMED.sub("", text.lower()) if lost else text
     low = re.sub(ARTICLES, "", text.lower())
     off = re.match(r"(?:no|without|take off|remove)\s+(.+)$", low)
     if low in OFF and slot or off and slot_of(off[1]):
         return Wear(slot or slot_of(off[1]), None, {}, "")
     if row := found(low, rows) or found(low := spaced(low, rows), rows):
-        return Wear(slot, row, {}, row["path"][-1])
+        return Wear(slot, row, {}, row["path"][-1], lost)
     first, *others = [p for p in CUT.split(low) if p] or [""]
     words, row, left = first.split(), None, []
     runs = [(size, start) for size in range(len(words), 0, -1) for start in range(len(words) - size, -1, -1)]
@@ -160,7 +169,7 @@ def understood(phrase, rows):
         color, whole = " ".join(left), not part_in(" ".join(left), None)[0]
         extras = " and ".join(piece for piece in [*([] if whole else [color]), *others] if piece)
         low = (f"{color} {{}}" if whole and color else "{}") + (f" with {extras}" if extras else "")
-    return Wear(slot, row, dyes, titled(low))
+    return Wear(slot, row, dyes, titled(low), lost)
 
 
 def titled(words):
@@ -394,7 +403,7 @@ def copied(resref, code, title, changes, files=None, haks=(), instead=None):
             entry |= {"PropertyName": gff.Word(new[0]), "Subtype": gff.Word(new[1]), "CostValue": gff.Word(new[2])}
     fields |= {"TemplateResRef": gff.ResRef(code), "Tag": gff.CExoString(code.upper()), "LocalizedName": gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): title})}
     out = io.BytesIO()
-    gff.write(out, fields, kind)
+    gfftree.write(out, fields, kind)
     return out.getvalue()
 
 
