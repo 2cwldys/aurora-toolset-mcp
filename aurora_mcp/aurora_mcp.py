@@ -88,6 +88,7 @@ import owntext
 import ownscripts
 import paintbox
 import palette
+import pieces
 import panels
 import panic
 import parcel
@@ -1833,7 +1834,8 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     An area: {"Size": "4 more in the west"}, with all that is in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music and sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook".
 
-    {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name."""
+    {"Remove": true} takes a placed object away. {"Copy To": "30, 41"} puts another one like it there, also "Old Mill at 5, 6" or beside a thing by its name.
+    A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
@@ -1880,12 +1882,18 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
 
     Creatures: skills and feats by name, {"Hide": 8, "Cleave": true}. Creatures and placeables: {"Sounds": "attack: 14, growl; death: 15"}, {"Sounds": "open: 14;
     close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}.
-    Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}."""
+    Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}.
+    {"Remove": true} takes the blueprint away. What was made after it stays where it stands."""
     if copy_of:
         kind = kind or jobs().called("", copy_of, copy=True)[0]
         name, values = titled_copy(kind, name, values)
     else:
         kind, name = jobs().called(kind, name)
+        if gone := pieces.gone_in(values):
+            if len(values) > 1 or str(values[gone]).lower() not in ("true", "yes", "1") or effects or remove_effects or wears:
+                raise ToolError(f'{{"{gone}": true}} takes the blueprint away, and stands alone. Nothing was changed.')
+            work = jobs()
+            return shown("\n".join(["Set and saved: " + ", ".join(pieces.blueprint_gone(work, kind, name.lower(), ENDINGS[kind])), *work.notes]))
     if kind == "creature":
         values, wears = meant.worn(values, wears)
     values, heard = sounds_of(values, kind)

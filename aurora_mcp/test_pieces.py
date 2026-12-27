@@ -1,4 +1,4 @@
-"""Tests of taking away what stands in an area, and of putting another one like it somewhere (pieces.py), by files alone. None of them needs the game"""
+"""Tests of taking away what stands in an area, a whole area or a blueprint, and of putting another one like it somewhere (pieces.py), by files alone. None of them needs the game"""
 import copy
 import sys
 import unittest
@@ -83,6 +83,51 @@ class Pieces(test_panels.Window):
     def test_what_led_there_is_told(self):
         called("set_properties", what="Hall > GATE", values={"Destination Tag": "WP_WELL"})
         self.assertIn("LOOK: GATE in Hall led to it, and leads nowhere now", self.change("thing:hall/waypoint/0", {"Remove": True}))
+
+    def test_a_whole_area_once_more_under_another_name(self):
+        self.change("thing:hall/door/1", {"Destination Tag": "WP_WELL"})
+        before, steps = read_module(self.file), len(aurora_mcp.session.past)
+        said = called("set_properties", by_hand("Hall copied"), what="hall", values={"Copy To": "North Hall"})
+        self.assertRegex(said, r"North Hall \(north_hall\) is there, as Hall is, with \d+ things in it")
+        files = read_module(self.file)
+        (ground, _), (things, _), (info, _) = (load_gff(files[name]) for name in ("north_hall.are", "north_hall.git", "module.ifo"))
+        self.assertEqual((str(next(iter(ground["Name"].entries.values()))), str(ground["Tag"]), str(ground["ResRef"])), ("North Hall", "NorthHall", "north_hall"))
+        self.assertEqual([str(one["Area_Name"]) for one in info["Mod_Area_list"]], ["hall", "north_hall"])
+        self.assertEqual({name: files[name] for name in before if name != "module.ifo"}, {name: data for name, data in before.items() if name != "module.ifo"})
+        self.assertEqual({part: len(rows) for part, rows in things.items() if isinstance(rows, list)}, {part: len(rows) for part, rows in self.area().items() if isinstance(rows, list)})
+        with self.subTest("a way inside of it stays inside of it, and one into the first area goes on leading there"):
+            self.assertEqual((str(things["WaypointList"][0]["Tag"]), str(things["Door List"][1]["LinkedTo"])), ("WP_WELL_2", "WP_WELL_2"))
+        self.assertEqual(len(aurora_mcp.session.past), steps + 1)
+        self.assertIn("a name of its own", str(self.refused(what="hall", values={"Copy To": ""})))
+        self.assertIn("stands alone", str(self.refused(what="hall", values={"Copy To": "South Hall", "Tag": "S"})))
+
+    def refused(self, **given):
+        with self.assertRaises(aurora_mcp.ToolError) as why:
+            called("set_properties", **given)
+        return why.exception
+
+    def test_a_whole_area_is_gone_but_never_the_one_where_players_begin(self):
+        self.assertIn("Hall is the only area, and a module needs one", str(self.refused(what="hall", values={"Remove": True})))
+        called("set_properties", what="hall", values={"Copy To": "North Hall"})
+        self.assertIn('Players begin in Hall. Say first where they shall begin instead: "module", {"Start": "North Hall"}', str(self.refused(what="hall", values={"Remove": True})))
+        self.change("thing:north_hall/waypoint/0", {"Tag": "WP_NORTH"})
+        self.change("thing:hall/door/1", {"Destination Tag": "WP_NORTH"})
+        before = read_module(self.file)
+        said = called("set_properties", by_hand("North Hall taken away"), what="North Hall", values={"Remove": True})
+        self.assertIn("The area North Hall is gone, with the 10 things in it", said)
+        self.assertIn("LOOK: GATE in Hall led into it, and leads nowhere now", said)
+        self.assertEqual([name for name in read_module(self.file) if name.startswith("north_hall")], [])
+        called("open_module", by_hand("undo"), module="yard", back_to="undo")
+        self.assertEqual(read_module(self.file), before)
+
+    def test_a_blueprint_is_gone_and_who_was_made_after_it_stays(self):
+        listed = lambda: b"ada" in read_module(self.file)["creaturepalcus.itp"]
+        self.assertTrue(listed())
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "stands alone. Nothing was changed"):
+            called("edit_blueprint", name="ada", values={"Remove": True, "First Name": "Eda"})
+        said = called("edit_blueprint", by_hand("Ada taken away"), name="ada", kind="creature", values={"Remove": True})
+        self.assertIn("The blueprint Ada is gone. The one made after it stays where it stands", said)
+        self.assertEqual(("ada.utc" in read_module(self.file), listed(), len(self.area()["Creature List"])), (False, False, 1))
 
     def test_the_palettes_are_there_with_their_folders(self):
         for kind in ("placeable", "creature", "door", "item", "waypoint", "merchant", "sound"):

@@ -1,9 +1,14 @@
-"""One placed thing is taken away, or another one like it is put somewhere else. Both are done in the area's own files, so they work in every toolset and without any: the window of our own toolset does it
+"""One placed thing is taken away, or another one like it is put somewhere else, and the same for a whole area. All of it is done in the area's own files, so they work in every toolset and without any: the window of our own toolset does it
 with a key or the mouse, and an agent with set_properties and the same words. Engine."""
 import copy
+import re
 
 from nwn import gff
+from nwn.types import Gender, GenderedLanguage, Language
 
+import creatures
+import meant
+import release
 import whereto
 import whole
 from module_check import load_gff, packed
@@ -56,6 +61,82 @@ def led_there(files, tag):
                     others += sum(str(one.get("Tag", "")).lower() == tag.lower() for one in rows)
                     ways += [(name[:-4], str(one.get("Tag", ""))) for one in rows if str(one.get("LinkedTo", "")).lower() == tag.lower()]
     return ways if others < 1 else []
+
+
+def rows_of(files):
+    """(area, its entry, the name of the list) of all that stands anywhere"""
+    return [(name[:-4], one, part) for name in files if name.endswith(".git") for part, rows in load_gff(files[name])[0].items() if isinstance(rows, list) for one in rows]
+
+
+def tag_of(one, field="Tag"):
+    return str(one.get(field, "")).lower()
+
+
+def area_like(work, area, name):
+    """The whole area once more, with all that is in it, under another name. What leads into the first one goes on leading there: so its doors and waypoints that something leads to have tags of their own in the
+    second one, and the ways inside of it follow them -> what to say"""
+    files, name = work.drv.check.files(), str(name).strip()
+    if not name or name.lower() in ("true", "yes"):
+        raise ValueError('The new area needs a name of its own: {"Copy To": "New Mill"}. Nothing was changed.')
+    code, every = meant.file_name(name, {file[:-4] for file in files if file.endswith(".are")}), rows_of(files)
+    goals, tags, new = {tag_of(one, "LinkedTo") for _, one, _ in every} - {""}, {tag_of(one) for _, one, _ in every}, {}
+    (ground, look), (root, kind) = load_gff(files[f"{area}.are"]), load_gff(files[f"{area}.git"])
+    ground |= {"Name": gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.ENGLISH, Gender.MALE): name}), "Tag": gff.CExoString(name[:32]), "ResRef": gff.ResRef(code)}
+    for one in [*root.get("Door List", ()), *root.get("WaypointList", ())]:
+        if tag_of(one) in goals:
+            old = str(one["Tag"])
+            new[old.lower()] = next(tag for n in range(2, 999) if (tag := f"{old[:28]}_{n}").lower() not in tags)
+    own = [one for rows in root.values() if isinstance(rows, list) for one in rows]
+    for one in own:
+        for field in ("Tag", "LinkedTo"):
+            if tag_of(one, field) in new and (field == "LinkedTo" or one in [*root.get("Door List", ()), *root.get("WaypointList", ())]):
+                one[field] = gff.CExoString(new[tag_of(one, field)])
+    notes = files.get(f"{area}.gic")
+    work.while_closed({f"{code}.are": packed(ground, look), f"{code}.git": packed(root, kind), **({f"{code}.gic": notes} if notes else {})})
+    out = [str(one.get("Tag", "")) for one in own if tag_of(one, "LinkedTo") and tag_of(one, "LinkedTo") not in {tag.lower() for tag in new.values()}]
+    if out:
+        work.notes.append(f"LOOK: {', '.join(out[:6])} in {name} lead{'s' if len(out) == 1 else ''} where the one in {work.shown(area)} leads, and nothing leads from there into {name} yet")
+    return [f"{name} ({code}) is there, as {work.shown(area)} is, with {len(own)} things in it"]
+
+
+def area_gone(work, area):
+    """The whole area with all that is in it. Not the last one, and not the one in which players begin, for nobody could play the module then -> what to say"""
+    files, title = work.drv.check.files(), work.shown(area)
+    info, kind = load_gff(files["module.ifo"])
+    if len(work.drv.areas()) < 2:
+        raise ValueError(f"{title} is the only area, and a module needs one. Nothing was changed.")
+    if tag_of(info, "Mod_Entry_Area") == area:
+        raise ValueError(f'Players begin in {title}. Say first where they shall begin instead: "module", {{"Start": "{next(work.shown(one) for one in work.drv.areas() if one != area)}"}}. Nothing was changed.')
+    info["Mod_Area_list"] = gff.List([one for one in info.get("Mod_Area_list", ()) if tag_of(one, "Area_Name") != area])
+    every = rows_of(files)
+    lost = {tag_of(one) for where, one, _ in every if where == area} - {tag_of(one) for where, one, _ in every if where != area} - {""}
+    ways = [f"{one.get('Tag', '')} in {work.shown(where)}" for where, one, _ in every if where != area and tag_of(one, "LinkedTo") in lost]
+    work.while_closed({"module.ifo": packed(info, kind)}, gone={f"{area}.{part}" for part in ("are", "git", "gic")})
+    if ways:
+        work.notes.append(f"LOOK: {', '.join(ways[:6])} led into it, and lead{'s' if len(ways) == 1 else ''} nowhere now")
+    return [f"The area {title} is gone, with the {sum(where == area for where, _, _ in every)} things in it"]
+
+
+def gone_in(values):
+    """The one of these settings that takes it all away, or None"""
+    return next((name for name in values or () if re.sub(r"[ :.]", "", str(name)).lower() in GONE), None)
+
+
+def blueprint_gone(work, kind, code, ending):
+    """A blueprint of the module. Whoever was made after it and stands in an area stays, as in every toolset -> what to say"""
+    files, file = work.drv.check.files(), f"{code}.{ending}"
+    if file not in files:
+        raise ValueError(f"{code} is no {kind} of this module, but one of the game or of a hak, and those can't be taken away. Nothing was changed.")
+    title, rest = creatures.called(load_gff(files[file])[0]) or code, {name: data for name, data in files.items() if name != file}
+    stands = sum(tag_of(one, "TemplateResRef") == code and KIND_IN.get(part) == ending for _, one, part in rows_of(files))
+    asks = sorted(release.references(rest).get((ending, code), ()))
+    work.while_closed({}, gone={file})
+    if asks:
+        work.notes.append(f"LOOK: {', '.join(asks[:6])} still ask{'s' if len(asks) == 1 else ''} for {code}, and get{'s' if len(asks) == 1 else ''} nothing now")
+    return [f"The blueprint {title} is gone{f'. The {stands} made after it stay where they stand' if stands > 1 else '. The one made after it stays where it stands' if stands else ''}"]
+
+
+KIND_IN = {"Creature List": "utc", "Placeable List": "utp", "Door List": "utd", "WaypointList": "utw", "TriggerList": "utt", "Encounter List": "ute", "SoundList": "uts", "StoreList": "utm", "List": "uti"}
 
 
 def number(files, area, listed_in, entry):

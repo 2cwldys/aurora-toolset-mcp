@@ -454,6 +454,12 @@ class Open(plans.Still):
             self.check.kept["module.ifo"] = packed(info, kind)
         self.palettes(files)
 
+    def drop(self, names):
+        """Files go out of the module, and what was a blueprint out of its palette"""
+        for name in names:
+            self.check.kept.pop(name, None)
+        self.palettes(names)
+
     def came(self, name, data):
         """A file as it is once it came in"""
         return data
@@ -607,7 +613,11 @@ class Work(sheets.Sheets):
 
     def handed(self, files):
         self.drv.take(files)
-    slipped_in = while_closed = handed
+    slipped_in = handed
+
+    def while_closed(self, files, gone=()):
+        self.drv.take(files)
+        self.drv.drop(gone)
 
     def taken_in(self, area, made, start=None):
         self.drv.take(made)
