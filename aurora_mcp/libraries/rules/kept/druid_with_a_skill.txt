@@ -4,7 +4,7 @@ call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
 call: make_rule(what="a skill called Herbalism that druids and rangers can learn, based on wisdom")
 call: make_person(who="a level 6 druid called Fenna with 8 ranks in Herbalism and 4 in Lore")
 call: edit_blueprint(kind="item", name="Ring of Moss", copy_of="nw_it_mring001", effects=[{"effect": "Skill Bonus > Herbalism", "value": "+4"}])
-shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS 2
+shows: people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS 3
 accepted: after update 383, 2026-12-27, 903b7aaf: the first one
 ---
 said 1
