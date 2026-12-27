@@ -53,7 +53,8 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
   metals, cloths and leathers. Colored ones become the module's own items. "armor: dark red" dyes what it wears, "left hand: Torch" names the place, "no helmet"
   empties it. What it had there is gone, not in its backpack.
 - **Plain clothes** from pieces of the game, without a hak: "a brown vest over a cream shirt and dark green trousers", "a long gray coat over a white shirt", "a leather apron", "a burgundy doublet
-  with gold sleeves", "rags". A woman gets a dress unless trousers, a shirt, a vest, a coat or an apron are named.
+  with gold sleeves", "rags", "a green dress with a white apron". A woman gets a dress unless trousers, a shirt, a vest, a coat or an apron are named.
+- **One person, told in two parts:** "Tilda, a human woman, a knight in silver plate" is one. With "and" before the second part they are two.
 - **Weapons and shields in any look:** "a flaming black greatsword", "a longsword with glowing blue runes", "a dark red tower shield with gold trim". What the game doesn't have
   is made on the way (guide items). For that the module is closed and opened once: put all of it into one call.
 - **Cloaks** without magic in any color: "a red hooded cloak", "a black cloak with a dragon on it", "a blue cloak with gold trim". `make_thing("dark green", name="Watch Cloak")` colors one that is there, cut and magic stay. The toolset never draws a cloak on people: a picture without one is right. In the window's preview, a drag with the right button turns the figure, the left one moves it.

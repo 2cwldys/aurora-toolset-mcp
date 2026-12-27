@@ -264,6 +264,13 @@ class OnPaper(unittest.TestCase):
             self.assertEqual(dressing.heard(line)[1][:2], ("own", suit))
         self.assertEqual(outfits.apart("a sailor with a dagger in his sash")[1], [])
 
+    def test_who_should_show_a_sash_wears_no_coat_over_it(self):
+        """The clothes that nobody named were a coat for some farmers, and the sash that somebody did name was under it"""
+        for n, color in enumerate(("red", "black", "brown", "gray", "white", "blond", "auburn", "dark brown")):
+            said = self.told("make_person", who=f"Farmer {'ABCDEFGH'[n]}do: {'a woman, ' * (n > 5)}a farmer with {color} hair and a red sash")
+            chest = next(things["chest"] for name in self.module.files() if name.endswith(".utc") and f"{'abcdefgh'[n]}do" in name for things in [worn(self.module.files(), name[:-4])])
+            self.assertEqual((int(chest["ArmorPart_Robe"]), int(chest["ArmorPart_Belt"])), (0, 4), (color, said))
+
     def test_everybody_with_white_gloves_shows_them(self):
         """The second one got the "White Gloves" of the first by their name, and nobody saw them on their hands"""
         white, black = (armory.chart({"Leather 1": color})["leather1"] for color in ("white", "black"))

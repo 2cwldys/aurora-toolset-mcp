@@ -61,7 +61,7 @@ class People(base.WithToolset):
         tom = who("Tom the miller, fat, gray beard, brown clothes")
         self.assertLessEqual({"First Name": "Tom the Miller", "Phenotype": "Large", "Hair": "gray", "Classes": "Commoner 1"}.items(), tom.values.items())
         self.assertNotIn("tom", tom.unused)
-        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown Conjurer's Robe"]))
+        self.assertEqual((marta.code, marta.base, marta.wears), ("old_marta", "nw_comfemale", ["brown dress"]))
         self.assertLessEqual({"First Name": "Old Marta", "Phenotype": "Large", "Hair": "gray", "Gender": "Female", "Classes": "Commoner 1", "Faction": "Commoner"}.items(), marta.values.items())
         guards = who("two dwarf guards with red beards, level 5, in chainmail and red cloaks with gold trim")
         self.assertEqual((guards.title, guards.many, guards.values["Classes"], guards.values["Faction"], guards.wears[:2]), ("Dwarf Guard", 2, "Fighter 5", "Defender", ["chainmail", "red cloak with gold trim"]))
@@ -125,7 +125,7 @@ class People(base.WithToolset):
     def test_without_takes_away_only_what_it_names(self):
         who = self.society()
         for sentence, wears in (("a warrior with a greatsword without a helmet", ["chainmail", "greatsword"]), ("a warrior in chainmail without a weapon", ["chainmail"]), ("a warrior with a dagger without a shield", ["chainmail", "dagger"]),
-                                ("a woman in a brown dress without a cloak, with a dagger", ["brown Conjurer's Robe", "dagger"]), ("a tiefling with a dagger without horns", ["dagger"])):
+                                ("a woman in a brown dress without a cloak, with a dagger", ["brown dress", "dagger"]), ("a tiefling with a dagger without horns", ["dagger"])):
             one = who(sentence)
             self.assertEqual((one.wears[-len(wears):], one.unused), (wears, []), sentence)
             self.assertNotRegex(" ".join(one.wears).lower(), "without|helm|cloak|shield")
@@ -300,7 +300,7 @@ class People(base.WithToolset):
         who = self.society()
         files = {"old_marta.utc": as_gff(struct(FirstName=creatures.text("Old Marta"), LastName=creatures.text(""), Appearance_Type=gff.Word(6), Race=gff.Byte(6), Gender=gff.Byte(1), Comment=gff.CExoString("make_person: an old cook"), Equip_ItemList=gff.List([])), b"UTC ")}
         more = who("long red hair and a blue dress", files, given="Old Marta")
-        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue Conjurer's Robe"], "red", "make_person: an old cook | long red hair and a blue dress"))
+        self.assertEqual((more.code, more.base, more.wears, more.values["Hair"], more.values["Comment"]), ("old_marta", "", ["blue dress"], "red", "make_person: an old cook | long red hair and a blue dress"))
         self.assertFalse(more.values.keys() & {"First Name", "Classes", "Portrait", "Faction", "Race", "Gender"})  # nobody spoke of these
         cloak = who("cloak: dark blue", files, given="old marta")
         self.assertEqual((cloak.wears, cloak.values.keys(), cloak.unused), (["dark blue cloak"], {"Comment"}, []))
@@ -345,13 +345,43 @@ class People(base.WithToolset):
         for line in ("King Aldric, a guard and two servants", "Two guards, a smith and a cook", "an old man, a farmer", "Guard, a man in chainmail", "a king, a guard and a smith", "Tom: a smith, a father and a drunk"):
             self.assertEqual(people.lines_of(line), [line])
 
+    def test_a_race_and_a_trade_are_one_person(self):
+        """"Tilda, a human woman, a knight in silver plate" was a woman without a trade, and beside her a knight, a man"""
+        for line, each in (("Tilda, a human woman, a knight in silver plate", ["Tilda: a human woman, a knight in silver plate"]), ("Tilda, a young woman with red hair, a knight", ["Tilda: a young woman with red hair, a knight"]),
+                           ("Tilda Fenn, the innkeeper, a stout woman in a green dress", ["Tilda Fenn: the innkeeper, a stout woman in a green dress"]), ("Odo, a dwarf, a smith in an apron", ["Odo: a dwarf, a smith in an apron"]),
+                           ("Tilda, a human woman, and a knight in silver plate", ["Tilda: a human woman", "a knight in silver plate"]), ("Odo, a man in black, a woman in white", ["Odo: a man in black", "a woman in white"]),
+                           ("Odo, a dwarf, two guards", ["Odo: a dwarf", "two guards"]), ("Odo, an old dwarf, a smith and a guard", ["Odo: an old dwarf", "a smith", "a guard"])):
+            self.assertEqual(people.lines_of(line), each)
+        tilda = self.society()("Tilda: a human woman, a knight in silver plate")
+        self.assertEqual((tilda.title, tilda.values["Gender"], tilda.values["Classes"].split()[0], tilda.unused), ("Tilda", "Female", "Fighter", []))
+
+    def test_a_word_before_a_trade_is_part_of_the_name(self):
+        """"A storm knight" was a Knight, and 'storm' was not used"""
+        who = self.society()
+        for sentence, title, many in (("a storm knight in silver plate", "Storm Knight", 1), ("a storm knight", "Storm Knight", 1), ("six storm knights", "Storm Knight", 6), ("an old silk merchant", "Silk Merchant", 1), ("a harbor guard with a spear", "Harbor Guard", 1),
+                                      ("a brave knight", "Knight", 1), ("a red knight", "Red Knight", 1), ("Tilda: a storm knight", "Tilda", 1)):
+            one = who(sentence)
+            self.assertEqual((one.title, one.many), (title, many), sentence)
+            if title.split()[-2:-1] in (["Storm"], ["Silk"], ["Harbor"]):
+                self.assertEqual([word for word in one.unused if word != "spear"], [], sentence)
+                self.assertIn("is only in its name", " ".join(one.told), sentence)
+
+    def test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are(self):
+        """"A brown wolf" was a gray one, with "Not used: 'brown'" and no word of the wolves in other colors"""
+        self.society()
+        self.game.update({f"nw_wolf{n}.utc": self.game["nw_goblina.utc"] for n in range(3)})
+        wolves = [{"path": ["Animals", "Canine", name], "resref": f"nw_wolf{n}", "tab": "Standard"} for n, name in enumerate(("Wolf", "Dire Wolf", "Winter Wolf"))]
+        one = people.understood("a brown wolf", self.rows, [*self.beings, *wolves], {})
+        self.assertEqual((one.title, one.unused), ("Wolf", []))
+        self.assertIn("'brown': the game has this one in a single coat, for it is one whole model. Beside it in the palette: Dire Wolf, Winter Wolf. make_monster without a model repaints one", one.told)
+
     def test_all_words_for_clothes_dress_somebody(self):
         who = self.society()
         for sentence, wears in (("a king in a crimson robe", "crimson Conjurer's Robe"), ("a cultist in crimson_robe", "crimson Cleric's Robe"), ("a judge in black regalia", "black Noble Outfit"), ("a man in a scarlet kimono", "scarlet Conjurer's Robe"), ("a cook in a white apron", "white Commoner's Tunic"),
                                 ("a man in green livery with gold trim", "green commoner's outfit with gold trim"), ("a man in brown overalls", "brown Commoner's Tunic"), ("a man in a red waistcoat", "red Commoner's Tunic"), ("a man in a kilt", "Commoner's Tunic"), ("a man in a black tuxedo", "black commoner's outfit")):
             one = who(sentence)
             self.assertEqual((one.wears[0].lower(), one.unused), (wears.lower(), []), sentence)
-        self.assertEqual(who("a woman in a blue shirt, mending a net").wears[0], "blue Conjurer's Robe")  # in the game's tunic she stood there half naked
+        self.assertEqual(who("a woman in a blue shirt, mending a net").wears[0], "blue dress")  # in the game's tunic she stood there half naked
         king = who("a king in golden plate armor with crimson robes")  # only one of them can be worn
         self.assertEqual((king.wears[0], king.unused), ("golden plate armor with crimson cloth", []))
         self.assertIn("'crimson robe': over armor nothing else can be worn, so the cloth of its armor is crimson", king.told)
@@ -548,6 +578,15 @@ class Crowds(unittest.TestCase):
         self.assertNotIn("Not used", self.crowd("a female merchant")[0])  # her tunic is a noble's where the palette has one, and nobody said that
         said, there = self.crowd("in a dark red cloak", name="Farmer")  # "in Dark Red Cloak" was its name
         self.assertIn("dark_red_cloak (Dark Red Cloak)", said)
+
+    def test_a_dress_is_no_robe(self):
+        """The game's dress is called Conjurer's Robe there, so "a baker in a brown dress" had a "Brown Conjurer's Robe" on"""
+        self.opened()
+        for who, name in (("an old baker in a brown dress", "Brown Dress"), ("a woman in a red gown", "Red Gown"), ("a woman in a dress", r"\w+( \w+)? Dress"), ("a cook in a green dress with a white apron", "White Apron and Green Dress"),
+                          ("a woman in a green dress and an apron", "Apron and Green Dress"), ("a king in a crimson robe", "Crimson Conjurer's Robe")):
+            said, there = self.crowd(who)
+            self.assertRegex(self.worn(there[-1])[0], f"^{name}$", who)
+            self.assertNotIn("Not used", said, who)
 
     def test_what_nobody_can_see_is_no_word_that_was_lost(self):
         """"Not used: 'loyal'", as if something were missing from the king's servants"""
@@ -788,7 +827,7 @@ class Together(unittest.TestCase):
         items, beings, own = aurora_mcp.item_rows(), base.palette.rows("creature", {}, ()), {}
         for line, title, many, female in (("servants pour wine for the king", "Servant", 3, 0), ("a cook for the king", "Cook", 1, 0), ("an advisor to the king", "Advisor", 1, 0), ("a farmer feeds a wolf", "Farmer", 1, 0), ("a ranger with a wolf", "Ranger", 1, 0),
                                           ("an old man at the table", "Old Man", 1, 0), ("an usher at the door", "Usher", 1, 0), ("two maids offer cake to the guests", "Maid", 2, 1), ("a merchant counts her coins", "Merchant", 1, 1),
-                                          ("a bard sings for the queen", "Bard", 1, 0), ("a noble lady waits for her knight", "Lady", 1, 1), ("the smith's daughter", "Daughter", 1, 1), ("two guards beside the king", "Guard", 2, 0),
+                                          ("a bard sings for the queen", "Bard", 1, 0), ("a noble lady waits for her knight", "Lady", 1, 1), ("the smith's daughter", "Smith's Daughter", 1, 1), ("two guards beside the king", "Guard", 2, 0),
                                           ("an orc who serves the wizard", "Orc", 1, 0), ("a man who is a wizard", "Wizard", 1, 0), ("a woman from the hills who works as a smith", "Smith", 1, 1), ("a wolf howls at the moon", "Wolf", 1, 0), ("a wolf guards the bridge", "Wolf", 1, 0), ("a dwarf bouncer at the door", "Dwarf Bouncer", 1, 0), ("an elf usher at the door", "Elf Usher", 1, 0),
                                           ("the guard captain in plate", "Guard Captain", 1, 0), ("two dwarf guards at the door", "Dwarf Guard", 2, 0), ("a dwarf guards the door", "Dwarf", 1, 0), ("a captain of the guard", "Guard Captain", 1, 0), ("the townsfolk", "Townsfolk", 3, 0), ("two children", "Child", 2, 0),
                                           ("Marta", "Marta", 1, 1), ("Old Marta sits at the table", "Old Marta", 1, 1), ("Tom sits down", "Tom", 1, 0), ("Queen Mira", "Queen Mira", 1, 1), ("Guard Tom", "Guard Tom", 1, 0)):

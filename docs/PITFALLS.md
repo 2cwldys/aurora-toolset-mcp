@@ -1502,6 +1502,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A brown wolf is gray, and the answer says only "Not used: brown"** (`people.py`: `settle`): that is true and helps nobody. It says why now, and which others stand beside it in the palette. Test:
+  `test_an_animal_has_one_coat_and_the_answer_says_which_others_there_are`.
+- **"Tilda, a human woman, a knight in silver plate" are two people** (`people.py`: `is_same`): each "a ..." behind a comma was somebody else. If one part says no more than race, sex or age and the
+  other the trade, both are about her. With "and", with two trades, or a man and a woman, they stay two. Test: `test_a_race_and_a_trade_are_one_person`.
+- **A storm knight is called "Knight"** (`people.py`: `titled`): an unknown word was taken into the name only where there was no trade. One that stands right before the trade belongs to the name, and
+  the answer says that it is no more than that. Not for a ghost: "the spirit of a drowned sailor". Test: `test_a_word_before_a_trade_is_part_of_the_name`.
+- **The sash that was asked for is under a coat that nobody asked for** (`people.py`: `belted`): the clothes were picked without a look at what another library had taken out of the sentence. The whole
+  sentence is asked, and a coat, an apron or a dress is left out then. Test: `test_who_should_show_a_sash_wears_no_coat_over_it` in `test_outfits.py`.
+- **"A green dress with a white apron" had no apron** (`people.py`: `wears`): an apron counted as a second garment, and only one is worn. What is worn OVER something (`OVER`) is put before it now, "a
+  white apron over a green dress", which `plainwear.py` makes. Test: `test_a_dress_is_no_robe`.
+- **A baker in a brown dress wears a "Brown Conjurer's Robe"** (`people.py`: `dressed`): the game has one dress, and it is called so. The name of the game went into the phrase, and a copy is named by
+  its phrase. The word that was said goes in now, and `wardrobe.COMMON` finds the row. A dress without a color gets one, for without a copy the old name shows. Test: `test_a_dress_is_no_robe`.
 - **Two agents in one module, and the slower one was told "Do it once more".** A step was tried again for 8 seconds, and beside other work the quicker one came first all that time (`aurora_mcp.py`
   `PATIENT`, `test_nextdoor.py`). A second try is cheaper than an answer that a small model has to understand.
 - **An altar could still be used after the death system was gone** (`libraries/systems/dying.py`): it was scenery before and was made usable, and nobody had written that down. What it was like stands
