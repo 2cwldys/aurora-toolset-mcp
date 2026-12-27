@@ -77,8 +77,8 @@ The answer is *"Added and saved"*. `verify_custom_content` then says whether the
 
 **Put its things into your areas.** This is how it goes in [our own toolset](toolset.md), without Aurora:
 
-1. Tell your agent *"add the hak town_props to my module"*. There is no button for it yet.
-2. Open the palette with P and choose a kind, such as *Placeables*. What the hak has a blueprint for stands in the folders like everything else.
+1. Press **Haks** at the right end of the bar, find your pack in the lower list and press *Add*. Or tell your agent: *"add the hak town_props to my module"*.
+2. Press a kind in the bar at the top, such as *Placeables*. What the hak has a blueprint for stands in the folders like everything else.
 3. Many packs bring only models, and no blueprint. No palette lists those, not even Aurora's. Here they have a folder of their own: **Only a look, from your haks**, and in it one folder for each hak. The search finds them by their name, too.
 4. Click one, then click where it shall stand. Your module gets a plain blueprint with that look and that name, and from then on it is with your own things. A second click takes the same blueprint.
 
