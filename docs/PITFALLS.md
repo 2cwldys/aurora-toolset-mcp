@@ -427,6 +427,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   trolls of one test were still in the crypt of the next. Tests that share a module take back all that they brought, and before a push each file runs once in one piece. Test: the whole file.
 - **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
   world now. Test: test_every_script_of_ours_compiles_with_its_functions.
+- **A test of the page is red on GitHub and green everywhere else: `argument of type 'bool' is not iterable`** (`page_card.mjs`): it set a clock to 300 ms and then asked for what couldn't be there
+  yet. On a busy computer the question alone took longer. Ask for what isn't there before you begin to make it, and no clock is needed: `test_who_was_asked_can_look_first`.
 - **A kept result was red on one computer only, and only since somebody had made a voice there.** The local agent looks whether anybody uses the graphics card. The folder of that line is made with its
   first use, and looking into it locks a file, which the guard of a module on paper refuses. What other programs do on this computer is nothing to a module on paper: there `turns.others` says that
   nobody waits (`aurora_mcp/paper.py`).

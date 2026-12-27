@@ -13,8 +13,8 @@ drive(async ({ call, run, now, until, shot, type }) => {
   await size(1280, 800);
   await call('Page.navigate', { url });
   await until("document.documentElement.dataset.ready && !$('ask').hidden");
+  const early = await now('window.later.there');  // before anything makes it: a busy computer took longer than the 300 ms for the next line alone
   await run('setTimeout(() => { window.later = { there: true }; }, 300)');
-  const early = await now('window.later.there');
   await until('window.later.there');
   const out = { early, writes: await run('return document.activeElement.name') };
   await type('smaller');
