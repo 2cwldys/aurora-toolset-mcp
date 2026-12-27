@@ -426,6 +426,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A picture was missing though nothing was wrong with it: "The hidden browser that takes the pictures did not start".** Beside much other work a browser needs longer than 15 seconds to start, or
+  hangs as it starts. It gets a second try now, with twice the time. Do you still read that sentence? Then the computer is very busy: wait until the big task has ended, and show it again.
 - **A test is green alone and red in the check, and says that nothing fits.** The check runs the tests of the code without the pages of the wiki (AURORA_STUDY=none), so that a new page starts none of
   them again. A test that searches those pages finds nothing there. It brings a small list of its own.
 - **"Makes the player faster for 0 seconds" was made shorter, and then it was a lie** (`enacting.py` `_ApplyEffectToObject`): an effect without a length ends at once, and that sentence was the only
