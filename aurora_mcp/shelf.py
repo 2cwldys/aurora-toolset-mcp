@@ -210,6 +210,7 @@ class Giver(NamedTuple):
     seen: Callable | None = None  # seen(their fields as they would be, that gift, the scenes.Stage): lets the preview of a sentence show what only comes after: changes the fields, adds files to
     # stage.pictures.files. Asked for everybody, also without a gift
     needs: Callable | None = None  # needs(their fields) -> {file: bytes} that the module has to have for what stands in them, such as the script of an event. Asked after give, for everybody
+    means: Callable | None = None  # means(line, haks) -> the line with what one of its words stands for, such as the horns of a people. Asked before any library hears it, for the horns may belong to another one
 
 
 class Shape(NamedTuple):

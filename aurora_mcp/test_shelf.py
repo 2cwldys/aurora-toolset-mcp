@@ -534,6 +534,13 @@ class Server(unittest.TestCase):
         self.assertEqual(seen[:2], ["a noblewoman in crimson gown and carries a fan", "a noblewoman and carries a fan"])
         self.assertEqual((dialogs.taken(left, said), given), (("a noblewoman and carries a fan", ["What a lovely feast!"]), [(True, False)]))
 
+    def test_what_a_word_stands_for_is_there_before_any_library_hears_the_line(self):
+        """The horns of a people came into the line after the library for horns had heard it"""
+        horns = shelf.Giver(lambda line, haks: (line.replace(", horns", ""), "horns" in line), None, None)
+        people = shelf.Giver(lambda line, haks: (line, None), None, None, means=lambda line, haks: line + ", horns" * ("emberkin" in line))
+        with mock.patch.object(shelf, "GIVERS", [horns, people]):
+            self.assertEqual(aurora_mcp.gifts_in(["an emberkin smith", "a smith"], ()), (["an emberkin smith", "a smith"], [(True, None), (False, None)]))
+
     def test_the_next_copies_of_somebody_can_have_a_face_of_their_own(self):
         """A library says what the next copy has of its own. Without one, all are as their blueprint"""
         folk = shelf.Folk(*[None] * 5, lambda fields, nth, haks, files: {"Appearance_Head": fields["Appearance_Head"] + nth} if nth else {})

@@ -547,7 +547,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 
 ## Models and pictures
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
-  alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
+  alone don't show that. `in_hand` measures it at the hand and makes it thinner, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
   you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
 - **A floor was painted as a room with a floor** (`wording.py`): "a floor of wet cobbles" went to the painter like any thing, so there were walls around it, light from one side, and stones that get
   smaller toward the back. What floors, walls and roads are made of is a kind of its own now: flat, seen straight on, without an end, and the painter gets its switch `--circular`. Tests:
@@ -569,6 +569,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   near the edge counts now, too, and what is fine stays as it is, dot for dot. Test: test_what_is_right_stays_as_it_is
 - **Everybody saw where a floor begins anew** (`surfaces.py`): somebody's own picture was laid as it came, and at every fifth meter stones ended in a line. Its edges are joined now along the way where
   both sides differ least, between the stones, and nothing is blurred. Test: test_no_seam_is_left
+- **It had the thickness of the game's own staffs, and still went through the hand** (`fist` in `modeled.py`): the game's staffs stick out of a small fist as well. The hand is the measure, and not another weapon. A fist of
+  the game is one solid piece without a hole: between the grip and the skin there are 6.3 cm for a man of the elves and 3.0 cm for a woman of the elves, across. So a shaft is thinner than the smallest of them. Look from close up,
+  from the front and from behind: from afar it had been called right. Test: test_the_room_in_a_fist
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
@@ -1518,6 +1521,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A portrait showed a gray beard after "a red beard"** (`faces.py`, `people.py`): only somebody new was looked at for a portrait, and what was said of hair and beard weighed less than the trade. It
   weighs most now, and a change takes another picture if the old one contradicts it. One that somebody painted or brought along stays. Test:
   `test_people.People.test_a_portrait_shows_the_hair_and_the_beard_that_were_said`
+- **Horns that belong to a people were on nobody** (`ancestry.py`, `shelf.py`): the race left them out as "Not used", and written into the line of a person they came after the library for horns had
+  heard it. What a word stands for comes from `means` of a `shelf.Giver`, before any library hears the line.
 - **"Pim: her son" came as a woman** (`libraries/people/people.py`), for "her" is a word for women. At the beginning it says whose they are, so it no longer counts there. Test:
   test_a_first_name_tells_a_woman_wherever_it_stands
 - **"Not used: 'berta'" though Berta had done as told** (`people/people.py`): "Berta: a baker. Berta bows" leaves her name behind once the bow is taken out. The own name is never told as not used.

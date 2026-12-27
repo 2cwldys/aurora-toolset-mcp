@@ -313,6 +313,20 @@ class Races(Lives):
         ancestry.born(one, 30)
         self.assertEqual((int(one["Race"]), [int(f["Feat"]) for f in one["FeatList"]]), (30, [0, 4]))
 
+    def test_what_grows_on_a_people_is_on_everybody_of_it(self):
+        """Horns, tail and beard of a race were "Not used", so nobody of it had them"""
+        made = self.one("a race of emberkin: dark red skin, black ram horns and a long forked tail, +2 charisma")
+        self.assertEqual(made.people, ["a human with dark red skin, black ram horns and a long forked tail"])
+        self.assertNotIn("Not used", made.made[0].told)
+        self.assertIn("SetCreatureTailType", made.made[0].told)
+        self.kept(made)
+        self.assertEqual(ancestry.known_in("an emberkin smith"), "an emberkin smith, black ram horns, a long forked tail")
+        self.assertEqual(ancestry.known_in("an emberkin smith with one broken horn"), "an emberkin smith with one broken horn, a long forked tail")
+        self.assertEqual(ancestry.known_in("a smith"), "a smith")
+        self.assertIn(ancestry.known_in, [giver.means for giver in shelf.GIVERS])
+        plain = self.one("a race of tailors: once a day a tail attack")  # part of something else
+        self.assertNotIn("known by", plain.made[0].told)
+
     def test_people_without_the_games_tables(self):
         """On a computer without the game, such as GitHub's, a sentence about somebody stays as it is"""
         line = "a dwarf smith who knows the woods"
@@ -348,7 +362,7 @@ class Races(Lives):
         with mock.patch.object(shelf, "SHAPES", []):
             made = self.one("a race of lizardfolk: green scales, a long tail, a snout, +2 strength")
         self.assertIn("the bodies of humans", made.made[0].told)
-        self.assertIn("Not used: a long tail", made.made[0].told)
+        self.assertIn("Not used: a snout", made.made[0].told)
         self.assertNotIn("rule_passive", made.scripts)
 
     def test_every_number_can_be_said(self):
