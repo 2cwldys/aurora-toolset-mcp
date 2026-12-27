@@ -112,7 +112,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #over { position: absolute; left: 18px; top: 14px; max-width: calc(100% - 36px); pointer-events: none; text-shadow: 0 1px 4px #0c0e14, 0 0 12px #0c0e14; }
 #over h2 { font-size: 23px; }
 #over p { color: #c9cdd8; font-size: 13px; }
-#name { position: absolute; padding: 3px 9px; transform: translate(12px, 14px); pointer-events: none; border-radius: 7px; background: var(--glass); font-size: 13px; }
+#name { position: absolute; width: max-content; padding: 3px 9px; transform: translate(12px, 14px); pointer-events: none; border-radius: 7px; background: var(--glass); font-size: 13px; }
 #tools, #does { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 11px; backdrop-filter: blur(12px); white-space: nowrap; }
 :is(#tools, #does) button { padding: 5px 11px; color: #cfd2da; font-size: 13px; }
 #tools button[aria-pressed=true] { background: var(--press); color: var(--light); }
@@ -120,6 +120,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #does { bottom: 58px; }
 #does:is([data-kind=door], [data-kind=sound], [data-kind=trigger], [data-kind=encounter]) :is([data-does=left], [data-does=right]), #does[data-kind=door] [data-does=copy] { display: none; }
 #hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
+#hint kbd { display: inline-block; min-width: 1.5em; margin: 0 2px; border: 1px solid; border-radius: 5px; font: inherit; font-weight: 700; text-align: center; }
 [data-held] #does { display: none; }
 [data-held] #view { cursor: crosshair; }
 #signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

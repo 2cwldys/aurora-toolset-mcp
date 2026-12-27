@@ -1456,6 +1456,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A turned building would have come to lie beside the marked tiles** (`toolset/page/ground.js`): `place` names the tile where the FIRST tile of a building lies, and that is its southwest corner only
+  as long as nobody turns it. `Ground.root` works it out. Seen with a windmill turned by a quarter: it stood where it was marked
+- **The name of a tile stayed at the mouse where there was none** (`toolset/page/hands.js`): beside the area one still read "tile 5, 0", and a click there did nothing and said nothing. The words go
+  away with the ground now. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
+- **One could not paint a new room into a cave** (`toolset/page/hands.js`): the solid rock of a cave isn't drawn, so the mouse found no ground there, and just there new rooms begin. Who paints finds
+  the plane at height 0 now, within the area, and thin lines show where the tiles are. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`
 - **What was said in words after a yes was made without being shown** (`aurora_mcp.py`): for an agent one yes counts for the whole wish, and its next calls join what is still shown. In the window each
   sentence is a wish of its own: a table brought somebody along whom they had looked at and not wanted. Only a change to the one that they see joins it. Test:
   `test_panels.Hand.test_what_they_say_in_words_is_shown_first_and_each_sentence_is_a_wish_of_its_own`

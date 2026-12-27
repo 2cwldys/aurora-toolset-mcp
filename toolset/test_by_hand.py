@@ -140,8 +140,8 @@ class ByHand(unittest.TestCase):
         begins, number = saw["begins"]["chests"], lambda name: [float(one) for one in saw[name]]
         with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
             self.assertEqual(saw["errors"], [])
-            self.assertEqual(saw["kinds"], ["Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
-            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. , and . turn it. Esc ends it.")
+            self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds"])
+            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it.")
             self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
             self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
         with self.subTest("a small picture shows all of it, and files tell apart what is called the same"):
@@ -172,6 +172,47 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["unmade"]["at"], saw["unmade"]["undo"]), ("area:hall", ""))
         with self.subTest("seven steps back, and the module is as it was"):
             self.assertEqual((saw["undone"]["chests"], saw["undone"]["undo"]), (begins, ""))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_the_ground_changes_with_the_mouse(self):
+        saw, folder = self.seen("with_ground.mjs")
+        with self.subTest("the ground stands first in the palette, with what this tileset has"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual(saw["first"][:4], ["Ground", "Terrain", "Corridors and doorways", "Take away"])
+            self.assertIn("With Shift it is all between.", saw["hint"])
+            self.assertEqual((saw["cut"], saw["beside"] > 0), ([], True))  # the words at the mouse: at the right edge they stand on its other side
+            self.assertTrue({"0, 0", "1, 1", "2, 2"} <= {*saw["corners"]}, saw["corners"])
+        with self.subTest("a pool from one corner to the other is one step"):
+            self.assertRegex(saw["pool"]["undo"], "^Undo: Water painted")
+            self.assertNotEqual(saw["pool"]["map"], saw["map"])
+        with self.subTest("it stays in the hand, and the next stroke is the next step"):
+            self.assertEqual(saw["pool"]["held"], "put:ground/paint/Water")
+            self.assertRegex(saw["way"]["undo"], "^Undo: Corridor drawn")
+            self.assertNotEqual(saw["way"]["map"], saw["pool"]["map"])
+        with self.subTest("Esc while they paint ends the stroke, and once more puts it away"):
+            self.assertEqual((saw["stopped"]["undo"], saw["stopped"]["held"]), (saw["way"]["undo"], saw["way"]["held"]))
+            self.assertEqual(saw["free"]["held"], "")
+        with self.subTest("what the tileset can't show is said in plain words, and nothing is changed"):
+            self.assertRegex(saw["wrong"]["told"], "^no way for corridor from .* Nothing was changed.$")
+            self.assertEqual((saw["wrong"]["undo"], saw["wrong"]["map"]), (saw["pool"]["undo"], saw["pool"]["map"]))
+        with self.subTest("a building says where it has room, also in the solid rock that isn't drawn"):
+            free, full = saw["room"]
+            self.assertIn("0, 5", full)  # an exit stands there
+            self.assertIn("4, 0", saw["tiles"])
+            self.assertTrue(free)
+            self.assertRegex(saw["stairs"]["undo"], "^Undo: Stairs Down 1 put there")
+            self.assertIn(f"Stairs Down 1 at ({free[0]})", saw["stairs"]["map"])
+            self.assertEqual((saw["twice"]["told"], saw["twice"]["undo"], saw["red"]), ("Stairs Down 1 can't stand there: Stairs Down 1 stands there.", saw["stairs"]["undo"], True))
+        with self.subTest("both are taken away again"):
+            self.assertEqual(saw["gone"]["undo"], "Undo: Buildings taken away (Ctrl+Z)")
+            self.assertNotIn("Stairs Down", saw["gone"]["map"])
+            self.assertEqual(saw["rubbed"]["undo"], "Undo: Roads and walls taken away (Ctrl+Z)")
+            self.assertEqual([("\u2576\u2574" in saw[one]["map"]) for one in ("pool", "way", "gone", "rubbed")], [False, True, True, False])  # the corridor from one tile to the next
+        with self.subTest("the answers are about what went wrong, and not about how it was done"):
+            self.assertEqual([saw[one]["told"] for one in ("pool", "way", "stairs", "gone", "rubbed")], [""] * 5)
+        with self.subTest("five steps back, and the module is as it was"):
+            self.assertEqual((saw["undone"]["undo"], saw["undone"]["map"]), ("", saw["map"]))
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 

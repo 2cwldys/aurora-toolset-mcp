@@ -54,7 +54,6 @@ A chest that stands open, and a guard who should be harder to beat.
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- paint the ground of an area with the mouse,
 - draw a trigger or an encounter. Those that are there can be moved, copied and changed,
 - make a blueprint out of one that is there. What is new comes from your own words,
 - write conversations and scripts. You can read them here,
@@ -76,6 +75,24 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+## Shape the ground
+
+A meadow is flat and empty at first. With seven strokes of the mouse it gets a pond, a stream, a road, a wood, a cliff and a windmill.
+
+<div align="center">
+<img src="../../docs/images/toolset_ground.webp" alt="A meadow of 8 by 8 tiles in the toolset: a wood in the northwest, a cliff in the northeast, a road across it, and a pond with a stream that runs to the south. A windmill with its barn is at the mouse, and the four tiles where it would stand are marked in gold. Thin lines show all tiles" width="100%">
+</div>
+
+1. **Open the palette** with P. *Ground* stands first, with what the tileset of this area has: its terrain, roads, streams and walls, heights, features and groups. Each has a small picture.
+2. **Paint.** Choose *Water*, press the left button and drag. With **Shift** it is all between where you began and where you are. As soon as you let go, it is there.
+3. **Raise a hill** with *Height*, and draw a road with *Road*. The road finds its own way between two tiles, and climbs where the tileset has a ramp.
+4. **Put up a building.** The windmill hangs at your mouse, <kbd>,</kbd> and <kbd>.</kbd> turn it by a quarter. The tiles below it are gold where it can stand, and red where it can't.
+5. **Rub it out** with *Take away*.
+
+It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
+
+Not every tileset can show everything: there can be no water under a house, for example. Then nothing is changed, you read why, and the tiles that are in the way are red for some seconds.
 
 ## In your own words
 

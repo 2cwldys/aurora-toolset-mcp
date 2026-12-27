@@ -8,7 +8,7 @@ import { element } from './small.js';
 
 const DOTS = 96; // each way, for screens that show three where others show one
 const AWAY = -1000; // no lamp of the area that is shown reaches so far
-const [SIDE, ABOVE] = [30, 17].map(THREE.MathUtils.degToRad); // from there one sees what it is, and how deep it is
+const [SIDE, ABOVE, HIGH] = [30, 17, 38].map(THREE.MathUtils.degToRad); // from there one sees what it is, and how deep it is. The ground is seen from higher up
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export class Pictures {
@@ -55,7 +55,8 @@ export class Pictures {
 
   /** -> a picture of it, or null if there is nothing to be seen of it */
   async take(key) {
-    const [thing] = await this.look(key);
+    const those = await this.look(key);
+    const [thing] = those;
     if (!thing) return null;
     const made = element('canvas', undefined, { width: DOTS, height: DOTS, className: 'small' });
     const pen = made.getContext('2d');
@@ -67,6 +68,7 @@ export class Pictures {
       return made;
     }
     this.loader ??= new GLTFLoader(); // one of its own: what was looked at in passing isn't kept in the memory, as the models of an area are
+    if (key.startsWith('put:ground/')) return this.land(those, pen, made);
     const { scene, animations } = await this.loader.loadAsync(thing.model);
     scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
     const model = new Model(scene, animations);
@@ -80,8 +82,23 @@ export class Pictures {
     return seen ? made : null;
   }
 
-  /** small: something one takes, and not somebody who wears it */
-  taken(root, { looks = 180, start }, small) {
+  /** A piece of the ground, or a building of many tiles */
+  async land(those, pen, made) {
+    const all = new THREE.Group();
+    for (const one of those) {
+      const { scene } = await this.loader.loadAsync(one.model);
+      scene.traverse((node) => { if (node.isMesh) node.material = material(node.material); });
+      placed(scene, { ...one, at: [one.at[0] + AWAY, one.at[1], one.at[2]] });
+      all.add(scene);
+    }
+    pen.drawImage(this.taken(all, {}, false, HIGH), 0, 0);
+    all.removeFromParent();
+    all.traverse(({ geometry, material: its }) => { geometry?.dispose(); its?.map?.dispose(); its?.dispose?.(); });
+    return pen.getImageData(0, 0, DOTS, DOTS).data.some((dot, n) => n % 4 !== 3 && dot > 40) ? made : null; // solid rock is nothing but black
+  }
+
+  /** small: something one takes, and not somebody who wears it. above: from how high up it is seen */
+  taken(root, { looks = 180, start }, small, above = ABOVE) {
     if (!this.camera) {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       Object.assign(this.renderer, { outputColorSpace: THREE.LinearSRGBColorSpace, toneMapping: THREE.NoToneMapping });
@@ -100,7 +117,7 @@ export class Pictures {
     if (thin && start) box.min.y += high * 0.42; // people are known by their head and what they wear
     const middle = box.getCenter(new THREE.Vector3());
     const front = THREE.MathUtils.degToRad(looks) + SIDE; // counterclockwise from north, and north is -z
-    const way = new THREE.Vector3(-Math.sin(front) * Math.cos(ABOVE), Math.sin(ABOVE), -Math.cos(front) * Math.cos(ABOVE));
+    const way = new THREE.Vector3(-Math.sin(front) * Math.cos(above), Math.sin(above), -Math.cos(front) * Math.cos(above));
     camera.position.copy(middle).add(way);
     camera.lookAt(middle);
     if (small && !start && Math.max(wide, high, deep) > 2.2 * [wide, high, deep].sort((a, b) => a - b)[1]) camera.rotateZ(Math.PI / 4); // a blade lies across the picture
