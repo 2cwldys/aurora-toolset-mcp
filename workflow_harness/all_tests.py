@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the bundled Python doesn't look there by itself
 import harness  # noqa: E402
+import run_page  # noqa: E402
 import turns  # noqa: E402  harness.py knows where it lies
 
 APART = "workflow_harness/test_docs.py"  # GitHub has a job of its own for the docs
@@ -78,13 +79,27 @@ def seconds(one):
     return next((many for file, many in SECONDS.items() if one.name == file or re.fullmatch(rf"{Path(file).stem} \d+/\d+", one.name)), USUAL)
 
 
+def told(command, folder, file, say=print):
+    """Runs one file and says all of it line by line. Each test that failed stands on the public page of the run, too -> its exit code"""
+    lines = []
+    with subprocess.Popen(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=os.environ | {"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}) as run:
+        for line in run.stdout:
+            lines.append(line.decode("utf-8", "replace").rstrip())
+            say(lines[-1])
+    if run.returncode:
+        text = "\n".join(lines)
+        for one in [part for part in re.split(r"(?m)^=+$", text) if harness.FAILED.search(part)][:8] or [text]:
+            run_page.point_out("error", one.strip()[-3000:], title=(harness.FAILED.search(one) or [file])[0].split("(")[0].strip())
+    return run.returncode
+
+
 def main(names, folder=harness.ROOT, say=print):
     mine = names[1] if names[:1] == ["--part"] and len(names) == 2 else ""
     if names[:1] == ["--part"] and len(names) == 3 and names[2] in harness.PARTS:  # one of the parts of one long file, where nothing else is to run
         here = {name.split()[-1]: some for name, some in harness.in_parts(folder, names[2])}
         if names[1] not in here:
             raise SystemExit(f"{names[2]} has the parts {', '.join(here)}, not {names[1]!r}")
-        return subprocess.run([sys.executable, "-W", "ignore", names[2], *here[names[1]]], cwd=folder).returncode
+        return told([sys.executable, "-W", "ignore", names[2], *here[names[1]]], folder, names[2], say)
     if names and not mine:
         return subprocess.run([sys.executable, harness.LONG, *names], cwd=folder).returncode
     github = bool(os.environ.get("GITHUB_ACTIONS"))
@@ -101,6 +116,7 @@ def main(names, folder=harness.ROOT, say=print):
     bad = sorted(bad, key=lambda pair: pair[0].name)  # and not by who was ready first, which is another one on each computer
     for one, text in bad:
         say(f"\n== {one.name}\n{text}")
+        run_page.point_out("error", text[-3000:], title=one.name)  # only who has an account there can read what a job has printed
     say(f"\n{len(bad)} of {len(every)} are RED: {', '.join(one.name for one, _ in bad)}" if bad else f"\nAll {len(every)} are green.")
     return int(bool(bad))
 
