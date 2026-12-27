@@ -14,6 +14,7 @@ Type *tavren* or "how do my friends play this", and the right page stands among 
 
 - GitHub runs no program inside a wiki, so the page lies on GitHub Pages. It is made anew each time something new is on main.
 - In a copy of the project it is there once its owner has switched GitHub Pages on.
+- Whoever looks after the project can publish the page at once: *Actions > Wiki > Run workflow*.
 - **Local agents** don't need it: `guide` finds the same pages and names their address.
 - **Pitfalls** none: nothing went wrong.
 - **Wiki** small: [What is there, and where it is written](../aurora_mcp/study/asking.md)
@@ -21,3 +22,4 @@ Type *tavren* or "how do my friends play this", and the right page stands among 
 ## Commits in it
 
 - The wiki leads to the search that answers while one types
+- The wiki's search page can be published with a button, without waiting for all checks
