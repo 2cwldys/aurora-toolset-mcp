@@ -1847,12 +1847,25 @@ def script_text(name):
     return data.decode("cp1252", "replace").replace("\r\n", "\n"), origin
 
 
+def script_meant(name):
+    """(its name, what to say about it first, (text, where it is from)) of a script that was asked for by its name, or by what it does"""
+    try:
+        return name, "", script_text(name)
+    except ToolError as err:
+        said = next(filter(None, (meant(name, module_haks(), DATA) for meant in reference.MEANT)), None)
+        if not said:
+            raise
+        if not said[0]:
+            raise ToolError(f"{err} {said[1]}") from err
+        return said[0], f"{said[1]}\n", script_text(said[0])
+
+
 @tool
 def read_script(name: str, contains: str | None = None, first_line: int = 1) -> str:
     """Read any script with line numbers: from the module, else its haks, else the game's own, such as 'nw_c2_default7' or
     the include 'nw_i0_generic'. contains shows only the lines with that text and a few around them, such as a function's
     name; 'nwscript' holds every engine function. Long scripts come in parts: first_line starts further down."""
-    text, origin = script_text(name)
+    name, about, (text, origin) = script_meant(name)
     lines = text.split("\n")
     if contains:
         hits = [n for n, line in enumerate(lines) if contains.lower() in line.lower()]
@@ -1867,7 +1880,7 @@ def read_script(name: str, contains: str | None = None, first_line: int = 1) -> 
             head = f"CUT after line {out[-1][0] if out else n}: go on with first_line"
             break
         out.append((n + 1, f"{n + 1:>5}  {lines[n]}"))
-    return f"{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
+    return f"{about}{name}, {len(lines)} lines, from {origin}. {head}.\n" + "\n".join(line for _, line in out)
 
 
 def looked_through():
@@ -1899,7 +1912,8 @@ def found_here(question, search):
         said = storage.look(" ".join(lookup.asked(question))).splitlines()
         if len(said) > 1 and " hit" in said[0] and "none with all" not in said[0]:
             rows.append((0.8, lookup.Find("the user's store", f'store("look", "{" ".join(lookup.asked(question))}")', said[1])))
-    return out + rows
+    met = [(shelf.of(meets), found) for meets in lookup.MEETS if (found := meets(question, module_haks(), DATA))]
+    return out + lookup.joined(rows, [one for _, found in met for one in found], {page for library, _ in met if library for page in library.pages()})
 
 
 def words_out(question, search):

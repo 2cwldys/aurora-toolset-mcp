@@ -33,6 +33,7 @@ FINDS = Hook("lookup.FINDS")  # what libraries know: finds(haks, data) -> [Find]
 OURS = {"between": "link transition", "connect": "link", "travel": "transition link", "teleport": "transition jump", "big": "size large", "small": "size", "dark": "light", "bright": "light", "crash": "fault", "undo": "backup back",
         "publish": "release", "resize": "size", "delete": "remove", "remove": "delete", "picture": "preview", "animation": "movement"}
 ALIKE = Hook("lookup.ALIKE")  # {"shop": "store"}: what people say, and what it is called here
+MEETS = Hook("lookup.MEETS")  # libraries that understand the whole question and not only its words: meets(question, haks, data) -> [(how well it answers, Find)], see joined
 
 
 class Find(NamedTuple):
@@ -252,6 +253,17 @@ def answers(rows):
     """Those that are about the question, not only about a word of it. With a very good one, what is far behind says nothing more"""
     top = max((part for part, _ in rows), default=0)
     return [(part, find) for part, find in rows if part >= max(ENOUGH, top - 0.25)]
+
+
+def joined(rows, met, pages=()):
+    """The passages, with what a library understood of the whole question: each of these stands before the first passage that answers less of it. What is above 1 was meant word for word, so it stands before all
+    of them. pages: the names of the library's own guides and study pages: it has answered itself, and they would only say it once more"""
+    out, at = [one for one in rows if not (page := re.match(r'guide\("(?:study )?(\w+)', one[1].call)) or page[1] not in pages], 0
+    for one in sorted(met, key=lambda one: -one[0]):
+        at = next((n for n in range(at, len(out)) if out[n][0] < one[0]), len(out))
+        out.insert(at, one)
+        at += 1
+    return out
 
 
 # ---- what goes out --------------------------------------------------------------------------------------------------

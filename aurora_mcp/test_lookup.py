@@ -96,6 +96,23 @@ class Offline(unittest.TestCase):
                 self.assertIn(json.loads(where) if where else "all", ("all", *aurora_mcp.reference.PLACES))
         self.assertIn("keep another area open", aurora_mcp.look_up("Access violation at address 004F0685 in module 'nwtoolset.exe'"))
 
+    def test_what_a_library_understands_of_the_whole_question_stands_where_it_answers_best(self):
+        rows = [(1.0, lookup.Find("guide lamps", 'guide("lamps")', "A lamp burns.")), (0.9, lookup.Find("guide oil", 'guide("oil")', "Oil burns."))]
+        mine = lambda fits: (fits, lookup.Find(f"book {fits}", "", ""))
+        order = lambda *given: [find.where for _, find in lookup.joined(*given)]
+        self.assertEqual(order(rows, [mine(0.3), mine(0.95), mine(1.04), mine(1.0)]), ["book 1.04", "guide lamps", "book 1.0", "book 0.95", "guide oil", "book 0.3"])
+        self.assertEqual(order(rows, [mine(0.96), mine(0.96)]), ["guide lamps", "book 0.96", "book 0.96", "guide oil"])  # two that belong together stay so
+        self.assertEqual(lookup.joined([], [mine(0.7)]), [mine(0.7)])
+        rows += [(0.8, lookup.Find("lesson Lamps, At night", 'guide("study lamps: 2")', "Lamps burn at night.")), (0.7, lookup.Find("about place", 'guide("place")', "Puts a lamp there."))]
+        self.assertEqual(order(rows, [mine(1.04)], {"lamps"}), ["book 1.04", "guide oil", "about place"])  # its own pages would say it once more
+        found = lambda question, haks, data: [(1.04, lookup.Find("the lamp book", 'guide("lamps")', "Whoever touches it lights it."))]
+        with mock.patch.object(lookup, "MEETS", [found]):
+            self.assertRegex(aurora_mcp.look_up("merge two haks with the same 2da"), r'\A- the lamp book \[guide\("lamps"\)\]: Whoever touches it lights it\.\n- ')
+            self.assertFalse(aurora_mcp.wants_web({"question": ODD}))  # it is an answer, so nobody is asked for the web
+            with mock.patch.object(shelf, "of", return_value=mock.Mock(pages=lambda: {"haks"})):
+                self.assertNotIn('guide("haks")', aurora_mcp.look_up("merge two haks with the same 2da"))
+            self.assertIn('guide("haks")', aurora_mcp.look_up("merge two haks with the same 2da"))
+
     def test_who_builds_a_module_gets_its_pitfalls_and_who_builds_the_mcp_those_of_the_code(self):
         path = Path(tempfile.mkdtemp()) / "PITFALLS.md"
         path.write_text("# Pitfalls\n\n- **The start location is lost when its area closes** (`jobs.py`): a wrong order. The test test_the_start keeps it away.\n", "utf-8")

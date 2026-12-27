@@ -21,6 +21,7 @@ PLACES = {
 
 
 ALSO = Hook("reference.ALSO")  # what libraries add to what look_up found: also(text, where, haks, said, data) -> said
+MEANT = Hook("reference.MEANT")  # who knows which script is meant when no file has the name: meant(name, haks, data) -> (its name, a line about it), ("", why there is none) or None
 
 
 def files(where):

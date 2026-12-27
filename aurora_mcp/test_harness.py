@@ -2562,6 +2562,18 @@ class Tests(WithToolset):
         with mock.patch.object(terrain.resman, "create", dict):  # so that it doesn't need the game
             self.assertIn("no script", self.call("read_script", name="nothing_here")[1])
 
+    def test_a_script_is_read_by_what_it_does_if_a_library_knows_which_one_is_meant(self):
+        import reference
+        import terrain
+        pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "nw_lamp.nss": b"void main() { int nLamp; }"})
+        known = {"a lamp that burns": ("nw_lamp", "It lights the lamp."), "a lamp that sings": ("", "No script makes a lamp sing.")}
+        with mock.patch.object(terrain.resman, "create", dict), mock.patch.object(reference, "MEANT", [lambda *_: None, lambda name, haks, data: known.get(name)]):
+            error, text, _ = self.call("read_script", name="a lamp that burns")
+            self.assertEqual((error, text), (False, "It lights the lamp.\nnw_lamp, 1 lines, from the hak core. From line 1 to the end.\n    1  void main() { int nLamp; }"))
+            error, text, _ = self.call("read_script", name="a lamp that sings")
+            self.assertTrue(error and "There is no script a lamp that sings" in text and text.endswith("No script makes a lamp sing."), text)
+            self.assertIn("There is no script a lamp that hums", self.call("read_script", name="a lamp that hums")[1])
+
     def test_changed_name_of_a_copied_item_is_plain(self):
         english = GenderedLanguage.from_id(0)
         for number in (166, 0xFFFFFFFF):
