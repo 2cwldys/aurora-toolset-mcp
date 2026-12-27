@@ -361,6 +361,18 @@ class Models(Tried):
         self.assertEqual([node.name for node in modeltext.read(file).nodes if stage.is_seen(node)], ["a"])
         self.assertEqual((stage.sized(modeltext.read(file))[1], len(gamemodels.meshes(file))), ((5, 5, 1), 12))
 
+    def test_a_skin_is_where_it_belongs_even_if_it_is_called_like_its_model(self):
+        """A sling of the game and the skin in it have the same name. The preview took the place of the one for that of the other and drew it a meter away: alone one saw an empty picture"""
+        skin = box("SLING", (0, 0, 0), (1, 1, 1))
+        skin.kind, skin.values["position"], skin.tables["weights"] = "skin", [3, 0, 8], [["bone", 1.0]] * len(skin.tables["verts"])
+        sling = modeltext.read(model("sling", dummy("bone", None, (0, 0, 0.5)), skin))
+        held = modeltext.read(model("body", dummy("rhand", None, (2, 0, 0))))
+        stage.joined(held, sling, "rhand")
+        for whole in (sling, held):
+            what, numbers = told(stage.exported(whole, self.pictures()))
+            [bind] = numbers(what["skins"][0]["inverseBindMatrices"])
+            self.assertEqual([round(v, 3) for v in bind[12:15]], [3, 0, 7.5])  # from its bone, wherever that is held
+
     def test_what_is_joined_moves_with_its_joint(self):
         body = modeltext.read(model("body", dummy("torso", None, (0, 0, 1)), dummy("rhand", "torso", (0.5, 0, 0.5))))
         sword = modeltext.read(model("sword", box("blade", (0, 0, 0), (0.1, 0.1, 1))))
