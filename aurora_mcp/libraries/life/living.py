@@ -583,7 +583,7 @@ class Writer:
                 at = self.goal(self.area, place, entry, act, False)[0]
         life = doing.applied(tag, act.do, later.do if night else None, at, at_night, post=spot(self.area, place), post_night=night and spot(night[0], night[1]), route=[spot(self.area, one) for one in place.stations],
                              route_night=[spot(night[0], one) for one in night[1].stations] if night else (), says=says, group=group, trade=part.trade, every=every, before=entry, up=up)
-        with_variables(entry, life.variables, lambda name: name.startswith("AU_") and name != "AU_MADE" or name == "NW_GENERIC_MASTER" and life.variables == {})
+        with_variables(entry, life.variables, lambda name: doing.OURS.fullmatch(name) or name == "NW_GENERIC_MASTER" and life.variables == {})
         for field in ("ScriptHeartbeat", "ScriptDialogue"):
             if field in life.scripts:
                 entry[field] = gff.ResRef(life.scripts[field])

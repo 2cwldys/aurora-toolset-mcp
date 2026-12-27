@@ -1302,6 +1302,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A wolf's death counts for the quest until somebody tells the wolf to patrol** (`does` in `libraries/life/living.py`): whoever got something to do lost every variable that begins with `AU_`, also
+  those of a quest, of a text for when they die and the name of the script that ran before one of ours. The scripts stayed and found nothing. A library clears only what it writes itself: `doing.OURS`.
+  Test: `test_what_others_keep_on_somebody_stays_there`.
 - **"Her son Pim" was a woman** (`people.settle`): when his name is known, the words become "Pim her son", without a colon, and "her" was taken for him. Whose somebody is tells nothing of themselves.
   Test: `test_a_first_name_tells_a_woman_wherever_it_stands`, and of the review `test_her_son_stands_there_by_his_name`.
 - **Five hunters who eat roast boar were five boars** (`people.PICTURED`): the last animal of a sentence said what somebody is. What is eaten, hunted or feared is not. And a gown ends before what its

@@ -341,6 +341,9 @@ def lines_for(trade, many, seed="", used=None, common=False):
 
 
 # ---- what has to be written ------------------------------------------------------------------------
+OURS = re.compile(r"AU_(?:(?:DO|AT)(?:_N)?|SAYS|SAY_\d+|EVERY|GROUP|UP|SOUNDS?|NEXT|TALK_NEXT)")  # what applied() may write. Others keep theirs on the same people: a quest, a text for when they die, the script before one of theirs
+
+
 def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None, route=(), route_night=(), says=(), group="", trade="", every=15, before=None, up=0.0):
     """-> Life. tag: of the creature; it must be its own, for the game finds its waypoints by it. day, night: what it does, a word of ORDER each. at, at_night: the tag of the seat, thing or
     waypoint for it, "" for where it stands. post, route: {"x", "y", "z", "turn"} of its post or of the stations of its patrol. before: its fields now, whose own scripts still run"""

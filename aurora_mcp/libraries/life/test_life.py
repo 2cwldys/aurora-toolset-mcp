@@ -258,6 +258,18 @@ class Speech(unittest.TestCase):
 
 
 class Places(World):
+    def test_what_others_keep_on_somebody_stays_there(self):
+        """The variables of a quest, of a text for when somebody dies and of a ghost begin with AU_ as well. Whoever got something to do lost them all, and the scripts that read them stayed without"""
+        plan, area, *_ = self.hall()
+        self.settle(plan, area, ("a farmer dances", "commoner"))
+        root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+        others = {"AU_QUEST_1": "kill | Wolf", "AU_NEXT_QUEST": "nw_c2_default7", "AU_SHOWS": 1, "AU_SHOW_1": "when=dies | text=Gone.", "AU_GHOST_NEXT": "nw_c2_default9"}
+        living.with_variables(root["Creature List"][0], others)
+        plan.kept(f"{area}.git", root, kind)
+        self.settle(plan, area, Wish("sweeps the floor", entries=(0,), title="Farmer"))
+        values = self.people()[0][1]
+        self.assertEqual((values["AU_DO"], {name: values.get(name) for name in others}), ("sweep", others))
+
     def test_everybody_answers_and_not_all_the_same(self):
         """A hall, a ship's crew, a temple: "do their dialogue" left all but the first few silent"""
         for crowd in ((("ten servants", "commoner", 10, "Servant"), ("a cook", "commoner", 1, "Cook")), (("four sailors", "commoner", 4, "Sailor"), ("the captain", "guard", 1, "Captain")),
