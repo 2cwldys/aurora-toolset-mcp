@@ -45,6 +45,16 @@ class Page(unittest.TestCase):
     def test_its_numbers_are_those_of_today(self):
         self.assertEqual(TEXT, parity.written(TEXT), "runtime/python.exe toolset/parity.py write")
 
+    def test_what_comes_next_cannot_be_done_by_hand_yet(self):
+        """The one line of the page that a person writes: it names nothing that is there by now"""
+        rows = {"the ground of an area": ("The ground", "Paint terrain"), "new blueprints of the kinds that words don't make yet": ("Palettes, blueprints and wizards", "Make a new one"),
+                "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it")}
+        hand = {(row.part, row.what): row.hand for row in ROWS}
+        for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):
+            with self.subTest(one):
+                self.assertIn(one, rows, "say here which line of the table this is")
+                self.assertNotEqual(hand[rows[one]], "yes", "it is there: take it out of the line")
+
     def test_each_name_in_the_last_column_exists(self):
         tools = {one.name for one in aurora_mcp.mcp._tool_manager.list_tools()}
         given = {str(one).partition("{")[0] for one in (*aurora_mcp.mcp._resource_manager._resources, *aurora_mcp.mcp._resource_manager._templates)}
