@@ -12,9 +12,9 @@ from nwn import gff
 import counter
 import dialogs
 import doing
-import footprint
 import goods
 import hoard
+import jobs
 import keeping
 import living
 import meant
@@ -76,9 +76,7 @@ def those_called(files, root, who):
 
 
 def made_as(files, entry):
-    file = f"{str(entry.get('TemplateResRef', '')).lower()}.utc"
-    said = footprint.own_words(load_gff(files[file])[0].get("Comment", "")).rpartition(" | ")[2] if file in files else ""
-    return re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[.;]", re.sub(r"^\w+:\s*", "", said))[0]
+    return ", ".join(jobs.made_as(files, entry))
 
 
 def title_of(entry):

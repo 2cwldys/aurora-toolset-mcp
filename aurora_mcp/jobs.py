@@ -1765,7 +1765,7 @@ class Jobs:
             said = re.sub(r"^(?:in|into|inside|within|at|of) ", "", said)
             if got := self.room_meant(area)(said if re.match(r"(?:the|an?|its|rooms?) ", said) else f"the {said}"):
                 if not got[0]:
-                    raise ValueError(f"{self.shown(area)} has no {re.sub('^(?:the|its) ', '', said)}. {self.rooms_told(every)}. Nothing was changed.")
+                    raise ValueError(f"{self.shown(area)} has no {roomsense.missing(said)}. {self.rooms_told(every)}. Nothing was changed.")
                 return got[0][0], every[got[0][0]][0], None
             like = shelf.planner().like
             wanted = like(said)
@@ -3358,6 +3358,15 @@ def full_names(entry):
 def names_of(entry):
     """The same in small letters, to compare"""
     return {name.lower() for name in full_names(entry)}
+
+
+def made_as(files, entry):
+    """What somebody is by the words that they were made from, in small letters and the newest first: "Berta: a stout baker with a broom" is a stout baker, and the name Berta doesn't say so. What was
+    said of them later, "| with gray hair", takes nothing away. What a builder wrote about them in the toolset is none of these words. files: of the module"""
+    file = f"{str(entry.get('TemplateResRef', '')).lower()}.utc"
+    said = footprint.own_words(load_gff(files[file])[0].get("Comment", "")) if file in files else ""
+    words = [one for part in reversed(re.sub(r"^make_\w+:\s*", "", said).split(" | ")) for one in whereto.called_by(part)] if said.startswith("make_") else []
+    return [one for one in dict.fromkeys(re.sub(rf"^(?:(?:{whereto.COUNTS}|an?|the|one|now|is|are)\s+)+", "", one.lower()).strip() for one in words) if one]
 
 
 def set_name(data):

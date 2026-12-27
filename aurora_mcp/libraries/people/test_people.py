@@ -633,6 +633,35 @@ class Together(unittest.TestCase):
                 pieces = [piece for one in aurora_mcp.lines_about(line)[0] for piece in whereto.apart([one], whereto.People(somebody, shelf.folk()))]
                 self.assertEqual(re.sub("[\U000f0000-\U000fffff]+", "..", " | ".join(pieces)).strip(), those)  # "..": how they react, which the library life keeps in signs
 
+    def test_a_list_goes_on_about_who_is_in_it(self):
+        """"Berta, a baker; two guards. The baker .." made Berta, two guards and one more baker, who did what was said"""
+        self.opened()
+        same = "; "  # what stands between them there, else a line break
+        for text, those in ((f"Berta, a baker{same}two guards{same}the baker sweeps the floor", ["Berta: a baker sweeps the floor", "two guards"]), ("Berta, a baker\ntwo guards\nShe sweeps the floor", ["Berta: a baker sweeps the floor", "two guards"]),
+                            ("Berta, a baker; two guards. Whoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]), ("Berta, a baker\ntwo guards\nwhoever steals from the baker is attacked by the guards", ["Berta: a baker ..", "two guards"]),
+                            ("Marta: a fat innkeeper; Tom: a thin cook; the innkeeper pours ale; the cook has gray hair", ["Marta: a fat innkeeper pours ale", "Tom: a thin cook with gray hair"]), ("Harold, a blacksmith; a guard; the smith yells when robbed", ["Harold: a blacksmith ..", "a guard"]),
+                            ("two guards at the door\nthe guards wear red cloaks", ["two guards at the door, in red cloaks"]), ("a king\na queen\nthe king bows and the queen smiles", ["a king bows", "a queen smiles"]), ("a dwarf smith; a dwarf guard; the dwarf smith has a red apron", ["a dwarf smith with a red apron", "a dwarf guard"]),
+                            ("Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'", ["Berta: a baker ..", "two guards"]), ("a guard and a maid. When someone attacks the maid, she screams", ["a guard", "a maid .."]),
+                            ("Berta, a baker; two guards; if somebody opens Berta's chest, Berta yells 'Thief!'", ["Berta: a baker. Berta ..", "two guards"]), ("Tom Miller sweeps the floor\nAnna Miller cooks soup", ["Tom Miller sweeps the floor", "Anna Miller cooks soup"]),
+                            ("Berta, a baker, and two guards. Whoever steals from her is attacked by the guards", ["Berta: a baker ..", "two guards"]), ("a king and a queen. Whoever attacks her is killed by the knights", ["a king", "a queen .."]),
+                            ("Berta, a baker\nOdo, a merchant\nWhen somebody attacks her, she screams", ["Berta: a baker ..", "Odo: a merchant"]), ("Odo, a merchant, and a dog. When someone attacks him he yells", ["Odo: a merchant ..", "a dog"]),
+                            # and these are somebody else, or somebody who stands there already
+                            ("the king sits on the throne\nthe guard stands at the door\nthe guard stands at the throne", ["the king sits on the throne", "the guard stands at the door", "the guard stands at the throne"]), ("a guard at the gate; the guard at the tower", ["a guard at the gate", "the guard at the tower"]),
+                            ("a guard at the gate; the guard captain sits there", ["a guard at the gate", "the guard captain sits there"]), ("a viking; the king sits on the throne", ["a viking", "the king sits on the throne"]), ("two guards; she sweeps the floor", ["two guards", "she sweeps the floor"]),
+                            ("a merchant; the merchant's daughter sits there", ["a merchant", "the merchant's daughter sits there"])):
+            with self.subTest(text):
+                self.assertEqual([re.sub("(?:\\bbows? ?)?[\U000f0000-\U000fffff]+", "..", one).strip() for one in aurora_mcp.lines_about(text)[0]], those)
+
+    def test_the_baker_is_whoever_is_one(self):
+        """Whatever their name is: the words that Berta was made from say it, also after others were said of her. And who only gets something to say isn't placed twice"""
+        self.opened()
+        self.crowd("Berta, a baker")
+        for said in ("The baker has gray hair", "The baker greets everybody with 'Good morning!'", "The baker is old and greets everybody with 'Bread!'", "Berta greets everybody with 'Good evening!'"):
+            told, there = self.crowd(said)
+            self.assertEqual([str(one["Tag"]) for one in there], ["BERTA"], f"{said}: {told}")
+        self.assertIn("'Good evening!'", told)
+        self.assertEqual([str(one["Tag"]) for one in self.crowd("a baker in a red apron")[1]], ["BERTA", "BAKER"])  # but that is one more
+
     def test_she_who_sings_is_a_woman(self):
         """What somebody does is taken out before one looks who they are, and "she" went with it"""
         for said, name, sexes in (("A bard with a lute. She sings.", "", [1]), ("A bard with a lute. He sings.", "", [0]), ("Two guards stand at the door. A bard plays. She sings.", "", [0, 0, 1]), ("A bard says 'Hail. She is mine'.", "", [0]),

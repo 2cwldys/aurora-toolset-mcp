@@ -7,7 +7,6 @@ from collections import Counter
 import company
 import dialogs
 import doing
-import footprint
 import furniture
 import living
 import reacting
@@ -15,7 +14,7 @@ import roomsense
 import speaking
 import whereto
 import wiring
-from jobs import names_of, spot_of
+from jobs import made_as, names_of, spot_of
 from module_check import load_gff, variables_of
 from shelf import Wish
 
@@ -78,6 +77,7 @@ class Answers:
         self.held = {}  # {number: the variables they shall have}
         self.before = {}  # {number: how they reacted until now, in words}
         self.times = []
+        self.proper = {}  # {the word of a row: the name}, for those who are meant by what they are
 
     def give(self, targets):
         """targets: [(Wish, Reacts, [numbers in the Creature List])] -> [what is told]"""
@@ -86,7 +86,7 @@ class Answers:
             if not numbers:
                 self.notes.append({EVERYBODY: "nobody stands there yet", KEEPER: "no trader stands there, so nobody opens and closes the shop. make_person(\"a trader ..., open from eight to six\")",
                                    NOBODY: "it isn't said who that is. Say the name: make_person(\"...\", name=\"Marta\")"}.get(wish.title, f"{wish.title or 'somebody'} stands nowhere, so nobody reacts"))
-            targets[n] = wish, reacts, numbers
+            targets[n] = wish, reacts._replace(rows=tuple(one for row in reacts.rows for one in self.by_name(row, numbers))), numbers
         for number in dict.fromkeys(number for *_, numbers in targets for number in numbers):
             self.before[number] = wiring.tells(self.those[number])
             self.held[number] = wiring.off(self.those[number])
@@ -111,7 +111,7 @@ class Answers:
         for title, numbers in {self.title(wish, numbers): numbers for wish, _, numbers in targets if numbers}.items():
             now = [(number, one) for number in numbers for one in wiring.tells(self.those[number])]
             its = Counter(one for number, one in now if one not in self.before[number])
-            if says := [f"{': '.join(one)}{f' ({many} of them)' * (many < len(numbers))}" for one, many in its.items()]:
+            if says := [f"{self.properly(': '.join(one))}{f' ({many} of them)' * (many < len(numbers))}" for one, many in its.items()]:
                 more = len({one for number, one in now if one in self.before[number]})
                 self.told.append(f"{title} react{'s' * (len(numbers) == 1)}: {'; '.join(says)}{f'; and {more} more, as before' * bool(more)}")
             stay, anew = {one for _, one in now}, {when for _, (when, _) in now}
@@ -146,11 +146,28 @@ class Answers:
         return [*names_of(entry), str(entry.get("Tag", "")).replace("_", " ")]
 
     def made_as(self, number):
-        """What somebody is by the sentence they were made from: "Old Marta: a fat innkeeper" says no trade in the name"""
-        entry, kept = self.those[number], self.plan.drv.check.kept
-        file = f"{str(entry.get('TemplateResRef', '')).lower()}.utc"
-        said = footprint.own_words(load_gff(kept[file])[0].get("Comment", "")).rpartition(" | ")[2] if file in kept else ""
-        return re.split(r"\b(?:who|that|with|for|of|at|by|in)\b|[,.;]", said)[:1]
+        return made_as(self.plan.drv.check.kept, self.those[number])
+
+    def there(self, word):
+        """Whether the script finds somebody by this word of a row: it looks at names and tags"""
+        return any(word.replace("_", " ") in name.lower() or word in name.lower() for one in self.those for name in (*names_of(one), str(one.get("Tag", ""))))
+
+    def by_name(self, row, numbers):
+        """[the row, for each who is meant]: "-> calls guard" is "-> calls rolf" if nobody here is called so, but Rolf was made as a guard. numbers: those who react, who don't call themselves"""
+        def its(word):
+            those = [] if self.there(word) else living.those_called(self.root, word.replace("_", " "), self.plan.drv.check.kept)
+            names = {re.sub(r"[^a-z0-9]+", "_", self.name(n).lower()).strip("_"): self.name(n).title() for n in those if n not in numbers}
+            self.proper |= names
+            return [*names] or [word]
+        head, *does = row.split(" | ")
+        does = [each for one in does for each in ([f"-> calls {name}" for name in its(one.removeprefix("-> calls "))] if one.startswith("-> calls ") else [one])]
+        who = re.search(r"@(\S+)", head)
+        return [" | ".join([head.replace(who[0], f"@{name}") if who else head, *does]) for name in (its(who[1]) if who else [""])]
+
+    def properly(self, text):
+        for word, name in self.proper.items():
+            text = re.sub(rf"\b(?:the )?{word.replace('_', '[_ ]')}\b", name, text)
+        return text
 
     # ---- what ---------------------------------------------------------------------------------------------
     def rows(self, number, reacts):
@@ -162,7 +179,7 @@ class Answers:
             self.notes.append(f"{self.name(number)} remembers players, but nothing was said that they do then: \"the second time she says 'You again!'\"")
 
     def follows(self, numbers, whom):
-        leaders = [n for n in living.those_called(self.root, whom) if n not in numbers]
+        leaders = [n for n in living.those_called(self.root, whom, self.plan.drv.check.kept) if n not in numbers]
         if not leaders:
             self.notes.append(f"nobody there is called {whom!r}, so {self.name(numbers[0])} follows nobody")
             return
@@ -221,9 +238,9 @@ class Answers:
         opens = [one for one in self.root.get("Placeable List", ()) if int(one.get("HasInventory", 0))]
         called = lambda word: [one for one in opens if any(whereto.fits(word, name) or word in name.lower().split() for name in (*names_of(one), str(one.get("Tag", ""))))]
         word = furniture.one_of(re.sub(r"^(?:one|any) of (?:the|his|her|its|their)\s+", "", what))
-        near = sorted(called(word) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
+        near = sorted(called(word) or called(bare := re.sub(r"^.*['’]s?\s+", "", word)) or next(filter(None, map(called, CHESTS)), []), key=lambda one: math.dist(spot_of(one), spot_of(self.those[numbers[0]])))
         if not near:
-            return self.notes.append(f"no {word} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
+            return self.notes.append(f"no {bare} stands there that can be opened, so {self.name(numbers[0])} has none to watch yet. Place one beside them, then say this once more")
         for one in near if re.match(r"(?:one|any) of", what) or word != what else near[:1]:
             values = variables_of(one)
             tags = dict.fromkeys([str(values[name]) for name in sorted(values) if re.fullmatch(r"AU_WATCH_\d+", name)] + [str(self.those[number].get("Tag", "")) for number in numbers])
@@ -358,16 +375,14 @@ class Answers:
     # ---- what the answer has to say besides ---------------------------------------------------------------------
     def look(self, targets):
         """Whom they call or bow to has to be there, and some words need something of the module's builder"""
-        names = [name.lower() for one in self.those for name in (*names_of(one), str(one.get("Tag", "")))]
-        there = lambda word: any(word.replace("_", " ") in name or word in name for name in names)
         for wish, reacts, numbers in targets:
             for row in reacts.rows if numbers else ():
                 head, *does = row.split(" | ")
                 for word in re.findall(r"@(\S+)", head):
-                    if not there(word):
+                    if not self.there(word):
                         self.notes.append(f"nobody there is called {word.replace('_', ' ')!r} yet, so {self.title(wish, numbers)} waits for them")
                 for whom in (one.removeprefix("-> calls ") for one in does if one.startswith("-> calls ")):
-                    if not there(whom):
+                    if not self.there(whom):
                         self.notes.append(f"nobody there is called {whom!r}, so nobody comes when {self.title(wish, numbers)} calls{': then it runs to the door' if '-> runs away' in does else ''}")
                 for group in re.findall(r"member:(\S+)", head):
                     self.told.append(f"Who is of the {group.replace('_', ' ')}: whoever has the local variable {group} = 1, which a quest or a conversation sets, or wears or carries something with that in its name")

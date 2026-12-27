@@ -4,10 +4,10 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, shot }) => {
+drive(async ({ call, run, now, shot }) => {
   /** What never comes is said with what the page says itself */
   const until = async (what, seconds = 60) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await now(what) === true) return;
     await shot('by_hand_stuck');
     throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('ask')].map((one) => one.innerText).join(' / ')")}`);
   };
@@ -35,6 +35,7 @@ drive(async ({ call, run, shot }) => {
 
   out.hits = await search('chest');
   await click(row('Chest'));
+  await until("document.querySelector('.fields [data-label=\"Name\"]')?.value === 'Chest'"); // else, on a busy computer, the name goes to the hall, whose fields are still there
   await search(''); // the row stays in sight among all the others
   out.found = await chosen();
   const write = async (label, words) => {

@@ -2,12 +2,15 @@
 there is the picture itself; how deep each part is follows from what it is: a blade has a ridge, a shaft is round, the head of a hammer is a block, that of an axe a wedge.
 All rows and columns here are dots of a small mask of the thing, which stands upright: row 0 is its top, the end that one holds is below"""
 import colorsys
+import functools
 import math
 
 import glb
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 LONG = 420       # the thing is looked at with so many dots for its length
+LEND = 2.6       # so many times as bright a shadow that is painted on gets at most
+MIRRORS = 70     # of 255: so much the brightest metal mirrors
 CORNERS = 0.011  # an outline may be so far beside the painted one, in parts of the length
 KINDS = "blade", "hammer", "axe", "mace", "pole", "staff", "shield"
 
@@ -612,6 +615,26 @@ def skin(picture, mask):
     return Image.composite(picture, around.resize(picture.size, Image.Resampling.BICUBIC), whole)
 
 
+def ground_of(picture):
+    """Which band of the picture its ground is strong in, as 1 for a green one, or None where the ground has no strong color"""
+    edge = Image.new("L", picture.size, 255)
+    ImageDraw.Draw(edge).rectangle((3, 3, picture.width - 4, picture.height - 4), fill=0)
+    ground = ImageStat.Stat(picture.convert("RGB"), edge).median
+    most = ground.index(max(ground))
+    return most if ground[most] > 1.6 * max(1, *(ground[n] for n in range(3) if n != most)) else None
+
+
+def without_ground(page, mask, most):
+    """The paint without what shone onto it from a ground of a strong color, and its mask without the spots where that ground is seen, as between the spikes of a mace"""
+    if most is None:
+        return page, mask
+    bands = list(page.split())
+    others = ImageChops.lighter(*(bands[n] for n in range(3) if n != most))
+    seen = ImageChops.subtract(bands[most], others).point(lambda v: 255 * (v > 24)).filter(ImageFilter.MaxFilter(5))
+    bands[most] = ImageChops.darker(bands[most], others)
+    return Image.merge("RGB", bands), ImageChops.subtract(mask, seen.resize(mask.size, Image.Resampling.BOX))
+
+
 def hue(color):
     """(its place on the wheel of colors in degrees, how strong it is, how bright, both 0 to 1)"""
     return tuple(v * n for v, n in zip(colorsys.rgb_to_hsv(*(v / 255 for v in color[:3])), (360, 1, 1)))
@@ -658,6 +681,62 @@ def lifted(part, shown, high=0.0015):
                     [part.laid[n] for n in used], [tuple(at[n] for n in face) for face in faces], "light") if faces else None
 
 
+def evened(page, mask, parts, glow=None):
+    """The paint without most of the shadow on the sides that look down or away: the game's own light darkens these once more, and they would be black. A crack stays dark, and so does what has another color.
+    glow: (red, green, blue) of runes that shine: what is red in the shadow because of them is still metal"""
+    small, near = (max(8, page.width // 8), max(8, page.height // 8)), hue(glow)[0] if glow else None
+    look, much, lent = page.resize(small, Image.Resampling.BOX), Image.new("L", small), Image.new("L", small)
+    gray, wide = functools.reduce(ImageChops.darker, look.split()), max(1.0, small[1] / 90)
+    for what, alone in parts:
+        there = alone.resize(small, Image.Resampling.BOX).point(lambda v: 255 * (v > 200))
+        if not there.getbbox():
+            continue
+        broad = lambda band: Image.composite(band, Image.new(band.mode, small), there).filter(ImageFilter.GaussianBlur(wide)).load()
+        share, plain, color, inside = broad(there), broad(gray), broad(look), there.load()
+        dots = [(x, y) for y in range(small[1]) for x in range(small[0]) if inside[x, y]]
+        level = {spot: max(1.0, plain[spot] * 255 / share[spot]) for spot in dots}
+        usual = sorted(level.values())[len(dots) * 6 // 10]
+        tone = [sorted(color[spot][i] * 255 / share[spot] for spot in dots)[len(dots) * 6 // 10] for i in range(3)]
+        for spot in dots:
+            c = color[spot]
+            alike = max(0.0, 1 - 9 * sum(abs(v / max(1, sum(c)) - part / max(1, sum(tone))) for v, part in zip(c, tone)))
+            if near is not None and what != "turned" and abs((hue(c)[0] - near + 180) % 360 - 180) < 15:  # brown is near red, and no metal
+                alike = min(1.0, 1.5 * (1 - max(c) / 255))
+            goal = 0.9 * usual
+            if level[spot] < goal:
+                more = min(LEND, goal / level[spot]) - 1
+                much.putpixel(spot, round(255 * more / LEND * alike))
+                lent.putpixel(spot, round(0.85 * (goal - level[spot] * (1 + more)) * alike))
+    much, lent = (one.filter(ImageFilter.GaussianBlur(2 * wide)).resize(page.size, Image.Resampling.BICUBIC) for one in (much, lent))
+    more = ImageChops.multiply(functools.reduce(ImageChops.darker, page.split()), much).point(lambda v: min(255, round(v * LEND)))  # only what is gray in it, or the red would burn
+    return ImageChops.add(page, Image.merge("RGB", [ImageChops.add(more, lent)] * 3))
+
+
+def mirroring(page, mask, parts, shown=None):
+    """How little each spot of the paint mirrors, 255 for not at all, or None. Metal does so a little: a blade and its guard, and on a head or a shield what is gray or golden. What is gripped doesn't,
+    nor do runes that shine (shown)"""
+    small = max(8, page.width // 4), max(8, page.height // 4)
+    of_metal, sure = Image.new("L", small), Image.new("L", small)
+    for what, alone in parts:
+        if what != "turned":
+            of_metal.paste(255, mask=(solid := alone.resize(small, Image.Resampling.BOX).point(lambda v: 255 * (v > 128))))
+            sure.paste(255 * (what in ("blade", "guard")), mask=solid)
+    dots, there, sure = page.resize(small, Image.Resampling.BOX).load(), of_metal.load(), sure.load()
+    for y in range(small[1]):
+        for x in range(small[0]):
+            if there[x, y]:
+                (tone, much, most), golden = hue(dots[x, y]), 0.0
+                if 28 < tone < 56 and most > 0.4:
+                    golden = 0.8
+                plain = 1.0 if sure[x, y] else max(golden, min(1.0, (0.42 - much) / 0.2))
+                there[x, y] = round(255 * plain * (0.35 + 0.65 * most))
+    if shown:
+        of_metal = ImageChops.multiply(of_metal, ImageChops.invert(shown.getchannel("A").resize(small, Image.Resampling.BOX)))
+    if ImageStat.Stat(of_metal).mean[0] < 2:
+        return None
+    return of_metal.filter(ImageFilter.GaussianBlur(1)).point(lambda v: 255 - round(MIRRORS * v / 255))
+
+
 def plain_back(page, mask, wide=0.25):
     """The page with a strip at its right for the back of a shield, which nobody painted: boards in the color of its rim -> (the page, how much of its width is the picture)"""
     edge = ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(9)))
@@ -674,22 +753,30 @@ def plain_back(page, mask, wide=0.25):
 
 
 # ---- all of it -----------------------------------------------------------------------------------------------------------
-def carve(picture, kind, low, high, light=None):
+def carve(picture, kind, low, high, light=None, metal=True):
     """-> [glb.Part] of the thing on a picture, upright from low to high in meters, held at the origin, and its outline is that of the picture. kind: one of KINDS. light: the color in which something on it
-    shines, True for whatever shines there, or None"""
+    shines, True for whatever shines there, or None. metal: whether it may be of metal, which mirrors a little"""
     mask = cut_out(picture, kind == "shield")
+    ground = ground_of(picture)
     picture, mask = upright(picture, mask, kind)
     middle, thin = (mask.width / 2, mask.width / 8) if kind == "shield" else shaft_of(mask)
     picture, mask, middle = mirrored(picture, mask, middle, kind)
     each = across(mask)
     rows = [y for y, n in enumerate(each) if n]
     size, end, near = (high - low) / (rows[-1] - rows[0] + 1), rows[-1] + 1, CORNERS * (rows[-1] - rows[0])
-    page, share = skin(picture.convert("RGB"), mask), 1.0
+    parts = parted(mask, kind, middle, thin)
+    page, share = skin(*without_ground(picture.convert("RGB"), mask, ground)), 1.0
+    shown = lights(page, mask, None if light is True else light) if light else None
+    page = evened(page, mask, parts, ImageStat.Stat(shown.convert("RGB"), shown.getchannel("A").point(lambda v: 255 * (v > 128))).mean if shown else None)
+    mirror = mirroring(page, mask, parts, shown) if metal else None
     if kind == "shield":
         page, share = plain_back(page, mask)
+        if mirror:
+            mirror, front = Image.new("L", (round(mirror.width / share), mirror.height), 255), mirror
+            mirror.paste(front, (0, 0))
     behind = lambda x, y: (mask.width * (1 + (1 / share - 1) * (0.04 + 0.92 * x / mask.width)), y)
     spots, laid, faces = [], [], []
-    for what, alone in parted(mask, kind, middle, thin):
+    for what, alone in parts:
         if made := built(what, alone, middle, thin, near, behind if kind == "shield" else None):
             faces += [(a + len(spots), c + len(spots), b + len(spots)) for a, b, c in made[2]]  # rows go down and meters up, so what is seen from the front goes around the other way
             spots += made[0]
@@ -701,6 +788,7 @@ def carve(picture, kind, low, high, light=None):
     if kind not in ("blade", "shield", "hammer") and (holes := gaps(picture, mask)):
         look.putalpha(ImageChops.invert(holes.resize(picture.size, Image.Resampling.BICUBIC)))
     made = [glb.Part(glb.Material("painted", (1, 1, 1, 1), look, False), out, normals, [laid[n] for n in was], faces, "carved")]
+    made[0].material.mirror = mirror
     if light and (shown := lights(page, mask, None if light is True else light)) and (lit := lifted(made[0], shown)):
         made.append(lit)
     return made

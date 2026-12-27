@@ -1623,7 +1623,11 @@ def place(area: str, things: list[Thing]):
     is 10 m). next_to, instead of x and y, puts an object beside something there, by name or tag: {"kind": "placeable", "what": "Barrel", "next_to":
     "Well"}. A door goes to the nearest free doorway of a placed building."""
     work = jobs()
-    text, wishes = work.place(area, things), [(thing, whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
+    things, wheres, said = where_said(work, area, things)
+    if not things:
+        raise ToolError(" ".join(said).replace("NOT PLACED", "Nothing was placed", 1))
+    text = work.place(area, things) + said
+    wishes = [(thing, wheres.get(id(thing)) or whereto.of_thing(work.area(area), thing)) for thing in work.somebody]
     if not wishes:
         return shown("\n".join(text))
     try:  # nobody in the palette is called so
@@ -2807,8 +2811,11 @@ def review_area(area: str, wish: str = ""):
     tileset, git = tileset_named(drv.check.fields(name, "Tileset")), files.get(f"{name[:-4]}.git")
     things = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in (objects_in(git) if git else ()) if o["kind"] in ("creature", "door")]
     remarks, share = tilesense.review(files[name], tileset, things)
-    said = "\n".join(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])
-    if wish:
+    more = tilesense.remarks(files, module_haks(), name[:-4], wish)
+    remarks = sorted([*remarks, *(one for one in more if one[0])], key=lambda one: -one[0])
+    answers = [text for weight, text in more if not weight]
+    said = "\n".join([*answers, *(f"{'IMPORTANT' if weight == 3 else 'Question' if weight == 2 else 'Maybe'}: {text}" for weight, text in remarks[:14])])
+    if wish and not (answers and demands.only_asks(wish)):  # "why doesn't the guard walk?" has its answer, and no list of what is still to be made
         global told_once
         told_once = " ".join(wish.split()), one.number if (one := open_wish()) else 0  # from now on the page has the list for each step of this preview
         asked, (apart, rest) = demands.checked(demands.heard(wish), files, (name[:-4],)), demands.apart(wish)
@@ -3343,26 +3350,26 @@ def places_of(lines, area="", x=None, y=None, next_to="", own=None, name="", on_
     return out, wheres, [*(f"Not placed: {why}" for why in lost), *told]
 
 
-def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False):
+def rooms_named(line, area="", front="", lost=None, told=None, anywhere=False, named=False):
     """"Two ogres in the last chamber" -> "Two ogres in room 7", as the rooms of its area are numbered, so that all who read the sentence after that know which one is meant. told: a list for which room
-    that is, lost: one for why there is none, anywhere: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
+    that is, lost: one for why there is none, anywhere, named: see roomsense.numbered -> (the sentence, whether all of its rooms are there)"""
     if not session or not re.search(rf"{roomsense.ANY}|{roomsense.NAMED}|{roomsense.EVERYWHERE.pattern}", line, re.I):
         return line, True
     work, line = jobs(), roomsense.spelled_out(line)
     areas = {code: work.shown(code) for code in work.drv.areas()}
-    named = whereto.area_in(line, areas)
-    if not (code := work.area(area) if area else named[0] if named else front):
+    its = whereto.area_in(line, areas)
+    if not (code := work.area(area) if area else its[0] if its else front) or named and not work.indoors(code):  # outside a tavern is a building
         return line, True
-    if named and line[named[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
-        line = f"{line[:named[1]]} in {areas[code]}{line[named[2]:]}"
-    line, said = roomsense.numbered(line, work.room_meant(code), anywhere)
+    if its and line[its[1]:].lower().startswith("of ", 1):  # "in the last chamber of the Old Mine"
+        line = f"{line[:its[1]]} in {areas[code]}{line[its[2]:]}"
+    line, said = roomsense.numbered(line, work.room_meant(code), anywhere, named)
     every = work.rooms_in(code) if said else {}
     for words, those in said.items():
         if those and told is not None:
             at = [f"{n} at {x:.0f}, {y:.0f}" for n, (x, y) in ((n, roomsense.middle(every[n][0])) for n in those)]
             told.append(f"{words!r} is room {at[0]} m" if len(at) == 1 else f"{words!r}: rooms {'; '.join(at)} m")
         elif not those and lost is not None:
-            lost.append(f"{work.shown(code)} has no {re.sub('^(?:the|its) ', '', words, flags=re.I)}. {work.rooms_told(every)}")
+            lost.append(f"{work.shown(code)} has no {roomsense.missing(words)}. {work.rooms_told(every)}")
     for words in said if lost is not None and not all(said.values()) else ():  # nobody is placed then, and the place is no part of how somebody looks
         line = re.sub(rf"[\s,]*(?:\b(?:and|also|in|inside|into|within|at|to|from|through|of)\s+)+{re.escape(words)}(?!\w)", "", line, count=1, flags=re.I)
     return line, all(said.values())
@@ -3401,12 +3408,64 @@ def placed_so(sentence, area="", x=None, y=None, next_to="", lost=None, lines=()
             here = said.get("area", front)
             lost[-1] = f"nothing {f'in {here} ' if here else ''}is called {lost[-1]!r}." + (f" There are: {', '.join(sorted(set({thing: name for name, thing in work.all_in(here)}.values()))[:16])}." if here else " Give area, too.")
             return sentence, ()
+        if not {"x", "next_to", "rooms"} & said.keys():  # "in the kitchen", and there is none: it stood in the middle of the area, and nobody knew why
+            sentence, there = rooms_named(sentence, area, said.get("area", front), lost, told, named=True)
+            if not there:
+                return sentence, ()
         area, x, y, next_to, up = said.get("area", front if said else area), said.get("x"), said.get("y"), said.get("next_to", ""), said.get("up", 0)
     if isinstance(next_to, tuple) and not (area or front):
         return sentence, None
     if (next_to or x is not None) and not (area := area or front):
         raise ToolError("In which area? No area is open. Give area, too. Nothing was made.")
     return sentence, whereto.Where(work.area(area), x, y, next_to, said.get("around", False), said.get("facing", ""), up, said.get("rooms", ()), said.get("lies", ""), said.get("among", False)) if area else None
+
+
+SAYS_WHERE = re.compile(rf"{whereto.BESIDE}|\b(?:in|inside|into|within|on|of|behind|before|under|over|between|outside|each|every)\s", re.I)
+
+
+def where_said(work, area, things):
+    """The things of place() with what only their words say, which it passed over: the place of "a chieftain in the last chamber", "a chest beside the well" or "a torch in each room", and the number of
+    "two barrels". What the call says beside the words counts first, and what the palette or the tileset calls just so is a name -> (those, {id of one whom the palette doesn't have: its whereto.Where},
+    [what to say])"""
+    out, wheres, said, spread, sorting, name, area = [], {}, [], [], None, area, ""
+    for thing in things:
+        what, placed = str(thing.get("what") or "").strip(), bool(thing.get("next_to")) or thing.get("x") is not None or thing.get("y") is not None
+        many, lost, told = naming.how_many(what)[0], [], []
+        if thing.get("made") or ">" in what or many == 1 and not SAYS_WHERE.search(what):
+            out.append(thing)
+            continue
+        area = area or work.area(name)
+        text, where = placed_so(what, area, lost=lost, told=told)
+        if many == 1 and not lost and not (where and (where.next_to or where.x is not None or where.rooms)):  # "a knight in chainmail"
+            out.append(thing)
+            continue
+        sorting = sorting or meant.Sorting(work, area)
+        if sorting.is_building(what, False) or any(sorting.exact(kind, what) for kind in ("placeable", "creature", "door", "item", "merchant", "waypoint", "sound")):
+            out.append(thing)
+            continue
+        if placed:  # the numbers count, and the words for a place are no part of its name either
+            text, where, told = text if where else what, whereto.of_thing(area, thing), []
+        kind, code = sorting.kind_of(naming.how_many(text)[1], thing.get("kind")) if text.strip() else ("building", "")
+        if not (kind == "creature" and many == 1) and sorting.kind_of(what, thing.get("kind"))[0] == "somebody":  # three skeletons are nothing that the palette has
+            kind = "somebody"
+        if kind == "building" or (not (where.next_to or where.x is not None or where.rooms) if where else not lost):  # a building finds its place by itself
+            out.append(thing)
+        elif not where:
+            said.append(f"NOT PLACED: {what!r}: {' '.join(lost)}")
+        else:
+            thing = {**thing, "what": text if kind == "somebody" else naming.how_many(text)[1]} | ({"facing": where.facing} if where.facing and "facing" not in thing else {})
+            said += [line for line in told if line not in said]
+            if kind == "somebody":
+                wheres[id(thing)] = where
+            elif where.rooms or many > 1:  # one becomes several, each with a spot of its own
+                spread.append((len(out), (where, many, work.room_of(kind, code), kind == "creature", *([code] if kind == "placeable" else []))))
+            else:
+                thing |= {"next_to": where.next_to} if where.next_to else {"x": where.x, "y": where.y}
+            out.append(thing)
+    for (n, _), spots in zip(spread[::-1], work.spots_for([wish for _, wish in spread])[::-1] if spread else ()):  # from behind, so the numbers before stay right
+        bare = {key: value for key, value in out[n].items() if key != "next_to"}
+        out[n:n + 1] = [{**bare, "x": x, "y": y} | ({"facing": facing} if facing not in (None, "") and "facing" not in bare else {}) for x, y, facing in spots]
+    return out, wheres, said
 
 
 Put = namedtuple("Put", "kind code title many room again tag", defaults=("",))  # again: another one of it may be wanted
@@ -3621,7 +3680,7 @@ def those_there(lines, wheres, wishes, home, own):
         if (area := where.area if where else home) not in known:
             known[area] = load_gff(own[f"{area}.git"])[0].get("Creature List", ()) if f"{area}.git" in own else ()
         codes = [str(entry.get("TemplateResRef", "")).lower() for entry in known[area]]
-        if hit := whereto.those_said(line, [plans.names_of(entry) for entry in known[area]]):
+        if hit := next(filter(None, (whereto.those_said(line, [called(entry) for entry in known[area]]) for called in (plans.names_of, lambda entry: plans.made_as(own, entry)))), None):  # "the baker" is Berta, a baker
             those, rest = hit
             first, *others = dict.fromkeys(codes[n] for n in those)
             if rest is None:
@@ -3630,8 +3689,7 @@ def those_there(lines, wheres, wishes, home, own):
                 told.append(f"{line!r}: {len(those)} in {area} already, so nobody was made. One more would be 'a ...'.")
                 continue
             elif rest and all(f"{code}.utc" in own for code in (first, *others)):
-                line = f"{first}: {rest}"
-                more += [f"{code}: {rest}" for code in others]
+                line, *more[len(more):] = (f"{code}{':' * bool(re.sub(rf'{dialogs.MARK}|\W', '', rest))} {rest}" for code in (first, *others))  # only what they say is no look
         out.append((number, line, where))
     return [line for _, line, _ in out] + more, [*(where for *_, where in out), *[None] * len(more)], {n: wishes[number] for n, (number, *_) in enumerate(out) if number in wishes}, told
 
@@ -3655,6 +3713,7 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
         if not one.base and not one.ready and f"{one.code}.utc" not in own:
             raise ToolError(f"Two lines are about {one.title!r}. Put all that is about one person into one line. Nothing was made.")
         if says:
+            one = one._replace(named=False)  # that is more than the name, so "Berta greets everybody with 'Hello!'" puts no second Berta there
             now = "" if one.base else speaks(one.code)
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
@@ -3891,7 +3950,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     For example also "an oak table with two candles and a book on it", "a black battleaxe with gold trim and a purplish red glow".
     Look at the picture: is it what was wanted?"""
     own = own_files()
-    lines = [line for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts] or [""]
+    lines = [one for line in ([str(what)] if parts else re.split(r"[\n;]+", str(what))) if line.strip() or parts for one in ([line] if parts else shelf.lines_of(line))] or [""]
     lines, wheres, lost = places_of(lines, area, x, y, next_to, None if parts else functools.partial(another_thing, own), "" if parts else name, on_top=True)
     name = name if len(lines) == 1 or not lines[0].startswith(f"{name}: ") else ""
     try:
@@ -3907,7 +3966,7 @@ def make_thing(what: str, name: str = "", area: str = "", x: float | None = None
     if any(wheres):
         text = put(jobs(), wheres, [puts.get(n) for n in range(len(wheres))]) + text
     elif made:
-        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': 'placeable', 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
+        text.append(f"To place {'it' if made[0].many < 2 else f'all {made[0].many}, once for each'}: place(area, [{{'kind': {made[0].kind!r}, 'what': {made[0].code!r}, 'x': ..., 'y': ...}}]), in meters.")
     text += lost
     if items and not made and (odd := [key for key, value in (("size", size), ("use", use), ("solid", solid)) if value not in (None, "", [])]):
         text.append(f"NOT USED: {', '.join(odd)}, which are for things that stand somewhere. What is worn or carried has the size of its kind: say it in the words, such as \"a huge axe\".")
@@ -4134,6 +4193,7 @@ def called_so(name, values):
     model = mcp._tool_manager.get_tool(name).fn_metadata.arg_model
     if unknown := set(values) - set(model.model_fields):
         raise ToolError(f"{name} has no {', '.join(sorted(unknown))}. It takes: {', '.join(n for n in model.model_fields if n != 'permission')}")
+    values = all_heard(name, values, True)[0]
     return {key: value for key, value in model.model_validate(values).model_dump_one_level().items() if key in values}
 
 
@@ -4263,6 +4323,7 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
     are, git = load_gff(files[f"{area}.are"])[0], load_gff(files[f"{area}.git"])[0]
     reached = [(f"the {o['kind']} {o['tag'] or o['resref']}", o["x"], o["y"]) for o in objects_in(files[f"{area}.git"]) if o["kind"] in ("creature", "door")]
     remarks = [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.review(files[f"{area}.are"], found, reached, grave=fitted or not does)[0] if weight > (2 if fitted else 1) or does and not fitted][:5]
+    remarks += [f"{'IMPORTANT' if weight == 3 else 'Question'}: {what}" for weight, what in tilesense.remarks(files, module_haks(), area) if weight > 1][:3]
     if any(note.startswith("NOT POSSIBLE") for note in plan.notes):
         remarks.append(f"All else is in the plan. Give only those again, elsewhere: preview(number={recipes.next()}, things=[...]).")
     on, more = stage_for(own=files), {}
@@ -4285,6 +4346,9 @@ def seen_area(area, tileset, size, steps, things, number=0, begun=None, fitted=N
         stands = viewpoint.skyward(ground, on.data_of(f"{[*skies.values()][0]}.mdl"), way)
         down, more["behind"] = viewpoint.SKYWARD, viewpoint.BACK
         text.append(f"The sky as a player sees it who stands at {stands[0]:g}, {stands[1]:g} and looks {list(COMPASS)[round(stands[3] / 45) % 8]}")
+    elif seen and (drawn := next((got for one in scenes.LINES if (got := one(seen, files, module_haks(), area)) is not None), None)):  # "patrols": seen from above, with the ways that a library draws
+        text += drawn[1]
+        more |= scenes.lined(drawn[0], are)
     elif seen:
         if spot := re.fullmatch(r"([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*(.+))?", seen):
             x, y = float(spot[1]), float(spot[2])
@@ -4743,7 +4807,7 @@ def joined(one, name, given, sure=False, changes=False):
             return None, shown, before
         one.keeps([name, given], before, stage, [*LAST], unseen, lines)
         one.behind[len(one.steps)] = behind(name, given)
-        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) else []
+        one.calls += [as_call(name, given, before, after, "\n".join(map(str, said)))] if may_be_step(name) and not only_asked(name, given, before, after) else []
         return new, shown, before
 
 
@@ -5186,8 +5250,8 @@ def done_and_handed_on(name, given, do):
 
     def play(tool_, values):
         own, values = library_tool(tool_), called_so(tool_, values)
-        with footprint.by(shelf.of(own.do)):
-            said = own.do(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
+        with footprint.by(own and shelf.of(own.do)):
+            said = (own.do if own else globals()[tool_])(**{key: area_file(value) if key == "area" else value for key, value in values.items()})
         return [one for one in ([said] if isinstance(said, str) else said) if isinstance(one, str)]
     done = handed(text, lost, belongs(name, given), play)
     if not done:
@@ -5781,8 +5845,19 @@ def may_be_step(name):
 
 def remember(name, given, before, said, preview=0):
     """Keeps a call that worked, so that save_skill can make a script of it. before: the module's files before it. said: its answer"""
-    if dry is None and may_be_step(name):
+    if dry is None and may_be_step(name) and not only_asked(name, given, before):
         in_it_now([as_call(name, given, before, own_files(), said)], preview)
+
+
+QUESTION = re.compile(r"\s*(?:what|which|whose|whom?|where|when|how|why|does|do|is|are|can|could|has|have|will|did)\b|.*\?\s*$", re.I | re.S)
+
+
+def only_asked(name, given, before, after=None):
+    """"What is sold here?" to a tool that makes shops: nothing was made, so it is no step of a script, and no story tells it. A tool that only looks may still have made something beside the module,
+    as when work is packed for others, so the words count as well. before, after: the module's files"""
+    own = library_tool(name)
+    asked = own and callable(own.looks) and own.looks(given) and any(isinstance(text, str) and key != "area" and QUESTION.match(text) for key, text in given.items())
+    return bool(asked) and before == (own_files() if after is None else after)
 
 
 def in_it_now(calls, preview=0, again=True):
@@ -6042,21 +6117,54 @@ make_room()
 call_as_sent = mcp._tool_manager.call_tool
 
 
+NOT_THEIRS = {"call", "permission", "word"}  # what the server itself gives along with a call, see tool: no words of an agent
+
+
+def all_heard(name, given, inner=False):
+    """A call, and what of it its tool doesn't have. The check of the arguments leaves that out without a word, so whoever called grade(..., level=5) believed that it was heeded. The room of a thing, which
+    many say, goes into its words. inner: called_so refuses what isn't in a list -> (the call, [a line for each])"""
+    tool, lines, more = mcp._tool_manager.get_tool(name), {}, []
+
+    def heard(said, known, where):
+        if isinstance(said, str) and known.get("type") in ("array", "object"):  # a small model puts a list into quotation marks now and then
+            with contextlib.suppress(ValueError):
+                said = json.loads(said)
+        if isinstance(said, list) and isinstance(known.get("items"), dict):
+            return [heard(one, known["items"], where) for one in said]
+        if not isinstance(said, dict) or not (its := known.get("properties")):
+            return said
+        if name == "place" and where and said.get("what") and said.get("room") and not said.get("next_to") and said.get("x") is None:
+            said = {**said, "what": f"{said['what']} in {'room ' if str(said['room']).strip().isdigit() else ''}{said['room']}"}
+            del said["room"]
+        for key in said if where or not inner else ():
+            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_"):
+                lines.setdefault((where, key, ", ".join(one for one in its if one not in NOT_THEIRS)), []).append(repr(said[key]))
+        return {key: heard(value, its.get(key) or {}, key) for key, value in said.items()}
+    if tool and isinstance(given, dict):
+        given = heard(given, tool.parameters, "")
+    if name == "do_steps" and isinstance(given.get("steps"), list):
+        more = [line for step in given["steps"] if isinstance(step, dict) and "tool" in step for line in all_heard(*call_in(step), True)[1]]
+    return given, [*(f"LEFT OVER: {key}={', '.join(dict.fromkeys(values))[:200]}. {name} has no {key}{f' in {where}' if where else ''}, so it was not heeded. It has: {its}. Say it with one of these."
+                     for (where, key, its), values in lines.items()), *dict.fromkeys(more)]
+
+
 async def call_or_explain(name, arguments, *given, **more):
     """A wrong call of a tool whose text was sent short brings the whole text, once. In the meta of an answer stands which libraries worked, and for a client that tells the
     user's words, what of them is there by now. A tool may be called by a name it had before"""
     name, arguments, renamed = oldnames.today(name, arguments, mcp._tool_manager._tools)
+    arguments, left = all_heard(name, arguments)
     try:
         answer = await call_as_sent(name, arguments, *given, **more)
-        if renamed and isinstance(answer, CallToolResult):
-            answer.content = [TextContent(type="text", text=renamed), *answer.content]
+        if (first := [*filter(None, [renamed]), *left]) and isinstance(answer, CallToolResult):
+            answer.content = [TextContent(type="text", text="\n".join(first)), *answer.content]
         if (footprint.worked or calling[0] or undecided) and isinstance(answer, CallToolResult):
             answer.meta = {**(answer.meta or {}), "aurora": {"worked": [*footprint.worked]} | ({"demands": demands.plain(ledger.some)} if calling[0] else {}) | ({"choice": choice} if (choice := to_choose()) else {})}
         return answer
     except ToolError as err:
-        if not (text := untold.pop(name, "")):
+        text = untold.pop(name, "")
+        if not (left or text):
             raise
-        raise type(err)(f"{err}\n\nAll about this tool:\n{text}") from err
+        raise type(err)("\n".join([*left, str(err)]) + (f"\n\nAll about this tool:\n{text}" if text else "")) from err
 mcp._tool_manager.call_tool = call_or_explain
 
 

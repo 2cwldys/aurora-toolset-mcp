@@ -84,6 +84,12 @@ class Demands(unittest.TestCase):
         rows = json.loads(json.dumps(demands.plain(some)))
         self.assertEqual(demands.read([{**row, "of a newer version": 1} for row in rows]), some)
 
+    def test_a_question_is_no_wish(self):
+        """ "Why doesn't the guard walk?" had three demands, and only two of them were found"""
+        for words, asks in (("why doesn't the guard walk?", True), ("the ghoul never moves", True), ("who patrols where?", True), ("The guard is stuck. Why?", True), ("but the cook doesn’t walk", True), ("is it too empty", True),
+                            ("a guard who never moves", False), ("can you make a guard who never sleeps?", False), ("Why doesn't he walk? Make him walk.", False), ("the guard shall not move", False), ("a crypt", False)):
+            self.assertEqual(demands.only_asks(words), asks, words)
+
     def test_an_empty_wish_asks_for_nothing(self):
         self.assertEqual([self.of(wish) for wish in ("", "please make it", "...")], [[]] * 3)
 

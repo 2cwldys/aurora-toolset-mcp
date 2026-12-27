@@ -7,6 +7,7 @@ import { called, sorted } from './names.js';
 import { News } from './news.js';
 import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
+import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
 import { World } from './world.js';
@@ -26,7 +27,18 @@ async function settled() {
   await pause(40);
   for (let n = 0; n < 180 && loading; n += 1) await pause(50);
 }
-const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+const waiting = []; // what the user says and clicks goes out one after the other: two at once came in the wrong order on a busy computer
+async function say() {
+  document.documentElement.dataset.saying = 'yes';
+  for (; waiting.length; waiting.shift()) await deliver(...waiting[0]);
+  delete document.documentElement.dataset.saying;
+}
+addEventListener('pagehide', () => { for (const [place, what, id] of waiting.slice(1)) navigator.sendBeacon(`${place}/${id}`, what); }); // they click and close the page: that counts, too
+function send(place, what, id = scene?.id ?? '') {
+  if (place !== 'said') deliver(place, what, id);
+  else if (waiting.push([place, what, id]) === 1) say();
+}
+const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
 /** act: [the words of a button, what it does] */
@@ -147,7 +159,8 @@ function about() {
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
   $('yes').hidden = scene.state !== 'preview';
-  $('facts').querySelector('dl').replaceChildren(...(scene.facts ?? []).flatMap(([name, value, color, picture, form]) => {
+  const facts = [...(scene.lines ?? []).map(({ who, said }, n) => [who, said, shade(n)]), ...(scene.facts ?? [])];
+  $('facts').querySelector('dl').replaceChildren(...facts.flatMap(([name, value, color, picture, form]) => {
     const told = element('dd');
     if (color) told.append(Object.assign(element('i'), { style: `background:${color}` }));
     told.append(value);
@@ -155,7 +168,7 @@ function about() {
     if (picture) told.append(Object.assign(element('img'), { src: picture, alt: name ? `Portrait of ${name}` : 'Portrait', className: name ? 'small portrait' : 'portrait' }));
     return name ? [element('dt', name), told] : [told];
   }));
-  $('facts').hidden = !scene.facts?.length;
+  $('facts').hidden = !facts.length;
   asks();
   $('notes').hidden = !scene.notes?.length;
   $('notes').querySelector('ul').replaceChildren(...(scene.notes ?? []).map((note) => element('li', note)));

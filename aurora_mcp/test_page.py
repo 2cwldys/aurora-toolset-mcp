@@ -81,7 +81,7 @@ class Drawn(unittest.TestCase):
         """Both browsers wanted the same folder. The second one ended at once, and its picture was waited for in vain"""
         other, took = browser.Browser(self.page.folder, opens=lambda url: False), []
         self.addCleanup(other.close)
-        take = lambda page: took.extend(bool(page.shown(self.scene, 60, "off", True)[0]) for _ in range(3))
+        take = lambda page: took.extend(bool(page.shown(self.scene, 150, "off", True)[0]) for _ in range(3))  # it goes on as soon as the picture is there: only a busy computer needs so long
         both = [threading.Thread(target=take, args=(page,)) for page in (self.page, other)]
         for one in both:
             one.start()
@@ -138,6 +138,7 @@ class Drawn(unittest.TestCase):
         self.page.ask({"id": "stop", "title": "Stopped", "text": "You stopped everything.", "answers": [["on", "Go on"], ["back", "Take the last step back"], ["other", "Something else"]], "words": "What shall be different?"})
         saw = self.used("page_card.mjs")
         self.assertEqual((saw["errors"], saw["writes"]), ([], "words"))
+        self.assertIn("TypeError", saw["early"])  # what can't be asked for yet is "not yet": this test fell over when it looked while the browser went from one page to the next
         self.assertEqual({name: (saw[name]["all"], saw[name]["look"], saw[name]["words"], saw[name]["yes"]) for name in ("large", "small", "narrow", "again")},
                          {"large": (False, True, "Look first", "hidden"), "small": (True, True, "Decide", "hidden"), "narrow": (True, True, "Decide", "hidden"), "again": (False, True, "Look first", "hidden")})
         self.assertLess(max(saw["small"]["height"], saw["narrow"]["height"]), 70)

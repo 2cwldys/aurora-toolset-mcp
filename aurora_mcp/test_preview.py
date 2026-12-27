@@ -4,6 +4,7 @@ import contextlib
 import functools
 import http.client
 import io
+import itertools
 import json
 import math
 import os
@@ -739,6 +740,41 @@ class Pages(Tried):
         finally:
             line.close()
 
+    def test_a_picture_is_there_as_a_whole_or_not_at_all(self):
+        """Two pages drew the same one, and whoever read it while the second one was written got an empty file"""
+        looks = b"\xff\xd8" + b"x" * 3_000_000
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda: self.assertEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                draw()
+                shot, read = self.folder / "shots" / "one-1.jpg", []
+                pages = [threading.Thread(target=lambda: [draw() for _ in range(12)]) for _ in range(2)]
+                for page in pages:
+                    page.start()
+                while any(page.is_alive() for page in pages):
+                    with contextlib.suppress(PermissionError):  # Windows, in the moment in which one takes the place of the other
+                        read.append(len(shot.read_bytes()))
+                self.assertEqual(({*read}, [one.name for one in shot.parent.iterdir()]), ({len(looks)}, ["one-1.jpg"]))
+
+    def test_the_first_page_that_draws_a_scene_counts(self):
+        """The agent read its picture while a second page wrote the same one, and got nothing"""
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda scene, looks: self.assertEqual(self.ask(port, f"/{secret}/picture/{scene}", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                shown = lambda: (server.stdin.write(b'{"show": "one-1"}\n'), server.stdin.flush(), next(one for one in iter(news.readline, b"") if b'"one-1"' in one))
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+                self.addCleanup(line.close)
+                line.request("GET", f"/{secret}/news")
+                news = line.getresponse()
+                for scene, looks, stays in (("", b"", None), ("one-1", b"first", b"first"), ("one-1", b"second", b"first"), ("two-1", b"other", b"first"), ("", b"", b"first"), ("one-1", b"third", b"third")):
+                    draw(scene, looks) if scene else shown()
+                    if stays:
+                        self.assertEqual((self.folder / "shots" / "one-1.jpg").read_bytes(), stays, (scene, looks))
+                heard = [one["scene"] for one in map(json.loads, itertools.islice(lines, 4)) if one.get("picture")]
+                self.assertEqual(heard, ["one-1", "two-1", "one-1"])
+
     def test_only_who_knows_the_address_sees_anything(self):
         for command in self.servers():
             with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
@@ -1331,6 +1367,21 @@ class Pages(Tried):
         self.assertLess(aside(best["eye"]), 0.01)
         self.assertGreater(aside(past["eye"]), 0.4, past)  # one looks past it
         self.assertGreater(past["eye"][1] - 45, 1.5 * abs(past["eye"][0] - 25), past)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_the_light_on_a_way_walks_as_people_do_in_the_game(self):
+        """There and back, 1.75 meters a second, with a second of rest at each station"""
+        text = (HERE / "page" / "routes.js").read_text("utf-8")
+        own = "".join(re.search(rf"(?ms)^  {name}\([a-z, ]*\) \{{.*?^  \}}\r?\n", text)[0] for name in ("walker", "update"))
+        numbers = re.search(r"(?m)^const \[PACE, WAITS\] = .*?;", text)[0]
+        asks = f"""class Spot {{ constructor(x, y, z) {{ Object.assign(this, {{ x, y, z }}); }} clone() {{ return new Spot(this.x, this.y, this.z); }} distanceTo(other) {{ return Math.hypot(this.x - other.x, this.z - other.z); }}
+                lerp(other, part) {{ this.x += (other.x - this.x) * part; return this; }} }}
+            const [THREE, PALE, spot] = [{{ SphereGeometry: class {{}} }}, '', ([x, y, z]) => new Spot(x, z, -y)]; {numbers}
+            const one = new (class {{ {own} put() {{ const mark = {{ position: {{ set: (x) => {{ mark.x = x; }} }} }}; return mark; }} }})();
+            one.walkers = [one.walker([[[0, 0, 0], [7, 0, 0]], [[7, 0, 0], [10.5, 0, 0]]], '')];
+            console.log(JSON.stringify([0, 0.5, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1].map((step) => {{ one.update(step); return Math.round(one.walkers[0].marks[0].x * 100) / 100; }})));"""
+        got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [0, 0, 3.5, 7, 7, 8.75, 10.5, 10.5, 8.75, 7, 7, 3.5, 0, 0]))
 
     def test_the_first_picture_is_of_the_room_with_the_people(self):
         rooms = [[1, "kitchen", [[4, 0], [4, 1]]], [2, "", [[1, 4], [1, 5], [2, 4]]], [3, "hall", [[7, 7]]]]

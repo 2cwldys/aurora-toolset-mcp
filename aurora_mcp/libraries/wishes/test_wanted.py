@@ -1,5 +1,6 @@
 """Tests of what a wish names and what of it an area lacks. With a made-up palette and area: neither the game nor the toolset is needed"""
 import io
+import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -14,6 +15,7 @@ from nwn.types import Gender, GenderedLanguage, Language
 import furniture
 import jobs
 import shelf
+from module_check import packed
 
 shelf.load()
 import wanted  # noqa: E402  the shelf knows where it stands
@@ -38,6 +40,23 @@ class Wanted(unittest.TestCase):
             self.assertEqual(self.names(wish), names, wish)
         self.assertEqual([furniture.one_of(w) for w in "guards wolves thieves fishermen priestess ladies witches boss dwarves".split()],
                          "guard wolf thief fisherman priestess lady witch boss dwarf".split())
+
+    def test_words_that_only_say_who_somebody_is_or_what_they_do(self):
+        """With a Skeleton Guard of the user's own in the palette, the review of "a crypt with a skeleton guard" asked for a skeleton to be furnished, and that of "a guard who stands at the gate" for a stand"""
+        palette = {"placeable": ("Skeleton", "Stand", "Drum", "Chest"), "creature": ("Skeleton Guard", "Crow - Walking")}
+        its = lambda kind: [{"path": ["Any", name], "resref": f"x{n}", "tab": "Custom"} for n, name in enumerate(palette[kind])]
+        for wish, names in (("a crypt with a skeleton guard who patrols", ["guard"]), ("a skeleton on the floor", ["skeleton"]), ("a guard who stands at the gate", ["guard"]), ("a crow that slowly drums, and two drums", ["crow", "drums"]),
+                            ("a stand for that chest", ["stand", "chest"]), ("he always stands there", [])):
+            self.assertEqual([what for what, *_ in wanted.named(wish, its("creature"), its("placeable"))], names, wish)
+
+    def test_what_another_library_knows_is_there(self):
+        """The post of a guard is a waypoint, and no thing that one could furnish"""
+        git = packed(gff.Struct(0xFFFFFFFF, **{"Creature List": gff.List([]), "Placeable List": gff.List([])}), b"GIT ")
+        work = SimpleNamespace(drv=SimpleNamespace(check=SimpleNamespace(files=lambda: {"hall.git": git})), haks=lambda: [], standing=lambda area: [], land=lambda area: SimpleNamespace(set=SimpleNamespace(interior=True)))
+        with mock.patch.object(wanted.palette, "rows", lambda kind, own, haks=(): rows(kind)):
+            for knows, said in ((lambda words, files, areas: [("hall", {})] if words == "barrel" else [], ["campfire"]), (lambda *_: [], ["barrel, campfire"])):
+                with mock.patch.object(wanted.demands, "MEANT", [knows]):
+                    self.assertEqual([re.search(r"the wish names (.*?), and nothing", line)[1] for line in wanted.told("a barrel and a campfire", "hall", work)], said)
 
     def test_what_an_area_lacks(self):
         def git(folk, things):

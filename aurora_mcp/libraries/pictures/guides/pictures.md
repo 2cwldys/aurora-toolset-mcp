@@ -43,6 +43,7 @@ After a no you never ask again, and go on without.
 ## What to know
 - The picture is a sketch. Its text is never right, a hand may have six fingers, and it knows nothing of the rules of the game. The user's words come first, then the picture.
 - A picture shows one side. How deep a weapon is follows from its kind: a shaft is round, a hammer's head a block, an axe's a wedge, a blade has a ridge. Its back has the paint of its front, that of a shield plain boards.
+- Its metal mirrors the world a little, as the game's own does; its grip and its shaft don't. "Of stone", "of bone", "wooden" or "rusty" in the user's words: nothing mirrors. Sides that were painted in the shade are lightened, or the game's light would make them black.
 - The first time the painter is fetched, after the user's yes: say how large it is before.
 - While a game runs nothing is painted, for a picture needs the whole graphics card.
 - Nobody is painted naked, and no real person. A helmet always covers the whole face.

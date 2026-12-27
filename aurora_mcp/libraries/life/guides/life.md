@@ -15,7 +15,7 @@ They keep a natural distance, unless you say "crowded together". The answer name
 ## What can be said
 - **Do:** sit, stand guard, patrol, dance, talk, drink, work, sweep, pray, worship, read, play music, beg, cheer, laugh, sway (whoever is drunk), rest on the floor, sleep, stand.
 - **Where:** "on the throne", "at the head of the table", "at the bar", "at the door", "in the corner", "around the campfire", "next to the well", "between the table and the fireplace", or the name of anything that stands there. **In a room:** "in the last chamber", "in each cell", "in the kitchen", "in room 3".
-- **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
+- **Walk:** "patrols the hall", "walks from the gate to the well and the inn", "patrols from the first chamber to the last", "patrols the whole keep". Outside from house to house, however far: "walks from the inn to the chapel", "patrols the village" passes them all. It makes waypoints WP_TAG_01, WP_TAG_02 ... Move them in the toolset to change the way. All stations are in one area.
 - **Day and night:** "stands at the forge by day, at night sleeps in the inn". The inn may be another area, if its name says so. Both must be linked, for they walk there.
 - **Say:** "*laughs*", "*bows*" between stars are shown and done. People of a group talk with each other in turn, with lines that fit their trade.
 - **Answer a player:** the line "everybody has something to say" (or "do their dialogue") gives a short line to all in the area who have no conversation, by what they are, and not the same to all of a kind. Behind somebody ("two guards who talk to the player") it is for the people of this call only. A real conversation: `write_conversation`.
@@ -38,11 +38,11 @@ When it rains they go inside
 At noon they all come to the long table
 The shop is open from eight to six""", area="market_hall")
 ```
-"The guards" are those who stand there, or those of a line before; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
+"The guards" are those of a line before, or those who stand there, by their name or by what they were made as: "the baker" is Berta, a baker; "they all" is everybody in the area. More reactions of the same people are added, one with the same beginning takes the place of the old one.
 - **When:** somebody comes near, leaves, comes back, draws a weapon, attacks, steals, opens the chest beside them, casts a spell on them, feeds them; it rains; they die; at an hour.
 - **Whom:** race, class, "women", "evil", "of level 10 or more", "with a red cloak on", "with a letter", "members of the thieves guild", "thieves", "the king" (somebody who is there), everybody else.
 - **What then:** say something, *bow*, salute, attack (after some seconds), call the guards, run away, follow, stop following.
-- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is called guard and hears it comes and fights, from up to 30 meters.
+- **What befalls somebody else:** "when someone attacks the merchant he yells", "whoever steals from the baker is attacked by the guards", "the guards protect the queen". The merchant yells, and the baker calls: whoever is a guard and hears it comes and fights, from up to 30 meters.
 - **Change places:** "at ten the guards change places", "at 8 and at 20", "every two hours". Once a day is for twelve hours, else they stay so until the next time. Of three everybody moves on by one.
 - **Remember:** until the game is closed, or "for ever" in the campaign database `au_react`. No player name and no key is kept.
 - **Follow and lead:** "the squire follows the knight", "the old man leads the player to the crypt and waits when they fall behind". An area behind a door is found by its name.

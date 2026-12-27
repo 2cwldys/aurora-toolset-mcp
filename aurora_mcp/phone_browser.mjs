@@ -72,7 +72,13 @@ async function once(work, turn, seconds) {
       if (got.exceptionDetails) throw new Error(`${what}: ${got.exceptionDetails.exception?.description}`);
       return got.result?.value;
     };
-    const until = async (what) => { for (let n = 0; n < 200; n += 1) { if (await run(`return Boolean(${what})`)) return; await sleep(50); } throw new Error(`never: ${what}`); };
+    /** Whether it is so by now. While the browser goes to another page there is nothing to ask for a moment, not even a document: that is "not yet" and no fault */
+    const now = (what) => run(`return Boolean(${what})`).catch((err) => { if (err instanceof Stuck) throw err; return err.message; });
+    const until = async (what, seconds = 40) => {
+      let said = false;
+      for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if ((said = await now(what)) === true) return;
+      throw new Error(`never: ${what}${said ? `. ${said}` : ''}`);
+    };
     const touch = (type, x, y) => call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const shot = async (name) => { if (pictures) writeFileSync(join(pictures, `${name}.png`), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
     /** there: what is on the page when it is ready */
@@ -85,7 +91,7 @@ async function once(work, turn, seconds) {
     for (const domain of ['Inspector', 'Runtime', 'Page']) await call(`${domain}.enable`);
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true });
-    return { ...await work({ call, run, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
+    return { ...await work({ call, run, now, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
   };
   try {
     return await within(seconds, 'All of it together', Promise.race([all(), broken]));

@@ -18,6 +18,7 @@ import tilebook
 import walk
 from land import SIDES, shape, turned
 from module_check import load_gff
+from shelf import Hook
 from terrain import TILE, buildings, found_file
 
 # What a picture on a model stands for, by a word in its name. The first that fits counts. None: ground, or nothing to tell of.
@@ -396,6 +397,14 @@ def usual(name):
         for kind, share in shares(tiles, tileset, {tuple(s) for b in buildings(data, tileset) for s in b["covers"]}).items():
             out[kind].append(share)
     return {kind: sorted(values) for kind, values in out.items()}
+
+
+REMARKS = Hook("tilesense.REMARKS")  # libraries that know what else can be wrong in an area: remarks(files, haks, area, the user's words or "") -> [(3 it must be put right, 2 a question, 1 maybe, 0 an answer to those words, what)]
+
+
+def remarks(files, haks, area, wish=""):
+    """What the libraries have to say about an area, the gravest first"""
+    return sorted((one for ask in REMARKS for one in ask(files, haks, area, wish)), key=lambda one: -one[0])
 
 
 def review(are_data, tileset, things=(), grave=False):

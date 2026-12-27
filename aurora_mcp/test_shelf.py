@@ -105,6 +105,18 @@ class Shelf(unittest.TestCase):
         self.assertRegex("\n".join(said[3:]), r"^LEFT OVER: 'a lamp in a lantern'\. Several tools could take it, so none did\. Ask the user which is meant: make_lamps\(.*\) or make_lanterns\(.*\)\n"
                                               r"LEFT OVER: 'a light'\. This call may do it: make_lamps\(the user's words\)\nLEFT OVER: 'a goose'\. No tool knows these words: say them another way, or tell the user\. guide\('who'\) names who does what$")
 
+    def test_a_library_without_a_tool_gets_its_words_too(self):
+        """What its maker can make in a longer sentence comes to make_thing, each thing with a line of its own"""
+        lines = lambda words: [f"a {one} lantern" for one in re.findall(r"(\w+) lanterns?", words)]
+        shelf.SHELF["lamps"] = lamps = SimpleNamespace(name="lamps", words="(?!)", parts=[], tools=[])
+        with mock.patch.object(shelf, "MAKERS", [shelf.Maker(None, None), shelf.Maker(None, lines, lines=lines)]), mock.patch.object(shelf, "of", lambda fn: lamps if fn is lines else None):
+            hall = {"area": "Hall", "next_to": "", "x": 0, "room": "last"}
+            (library, tool, given, words), = shelf.shared_out([("a red lantern and a blue lantern", hall), ("a green lantern", hall), ("a duck", hall)])[0]
+            self.assertEqual((library.name, tool.do.__name__, given, words), ("lamps", "make_thing", {"what": "a red lantern\na blue lantern\na green lantern", "area": "Hall", "x": 0}, ["a red lantern and a blue lantern", "a green lantern"]))
+            self.assertEqual([shelf.lines_of(words) for words in ("a red lantern and a blue lantern", "a duck")], [["a red lantern", "a blue lantern"], ["a duck"]])
+            lamps.tools.append(tool._replace(takes=None))  # one with a tool says there what it takes
+            self.assertEqual(shelf.shared_out([("a red lantern", hall)])[0], [])
+
     def test_somebody_in_the_words_for_a_place_is_named_with_the_call(self):
         """ "An old miner in the first chamber" were words that no tool knows"""
         with mock.patch.multiple(aurora_mcp, session=SimpleNamespace(), own_files=dict, module_haks=list, are_people=lambda own, haks: lambda words: "miner" in words):
@@ -178,6 +190,19 @@ class Shelf(unittest.TestCase):
         self.assertEqual((sheet["library"], sheet["always"], sheet["guides"], sheet["parts"][0][0], sheet["alive"]), ("lamps", True, ["dusk"], "a lantern", []))
         self.assertEqual(shelf.listed(), "   - dusk: lanterns that go on at dusk")
         self.assertEqual(shelf.without_notes(shelf.guides()["dusk"].read_text("utf-8")), "# Dusk\nLight it.\n")
+
+    def test_a_library_without_a_tool_answers_through_that_of_another(self):
+        """It hangs itself up in a hook of that library"""
+        self.addCleanup(shelf.HOOKS.pop, "lanterns.LASTS")
+        self.library("lamps", lanterns="import shelf\nLASTS = shelf.Hook('lanterns.LASTS', within='make_lantern')\ndef lit(what, data):\n    return what\n")
+        self.library("wicks", "import lanterns\nfrom shelf import Library\nhere = Library(__file__, '1.0', 'how long they burn: ask make_lantern', words=r'\\bburns?\\b', needs=('lamps',))\n"
+                              "def lasts(what):\n    return 'an hour'\nlanterns.LASTS.append(lasts)\n")
+        (self.dir / "wicks/guides/wax.md").write_text("<!-- wiki: W | Wax | How long | The whole module -->\n# Wax\n", "utf-8")
+        lamps, wicks = shelf.load(self.dir).values()
+        sheet = lamps.sheet(lamps.tools[0])["aurora"]
+        self.assertEqual((bool(re.search(sheet["words"], "how long does it burn?")), sheet["guides"], sheet["library"]), (True, ["wax"], "lamps"), "whoever asks for it gets that tool in front, and its guide")
+        self.assertEqual(shelf.near_call(wicks, "how long does it burn?"), "make_lantern(the user's words)")
+        self.assertIn("- wicks: how long they burn: ask make_lantern. Works by itself within make_lantern.", shelf.who([]))
 
     def test_what_a_library_needs_comes_first(self):
         hook = shelf.Hook("test.HOOK")

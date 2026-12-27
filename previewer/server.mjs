@@ -4,7 +4,7 @@
 // Only this computer reaches it, at a port of its own and with a secret in the address. It ends as soon as stdin closes, so it never outlives its owner.
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,7 @@ const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
 const unseen = new Set(); // hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
 let shown = null;
+let drawn = null; // what a page has drawn since it was to be shown. The first picture counts: an agent reads it while another page draws the same
 let asked = null; // the question that lies over each page until the user answers it
 let switches = null; // what the user can turn on there
 
@@ -92,6 +93,20 @@ function listen(req, res, mine) {
   });
 }
 
+let parts = 0;
+/** A picture is there as a whole or not at all. Two pages may draw the same one, and whoever read it while the second one was written got an empty file */
+async function whole(path, data) {
+  parts += 1;
+  const part = `${path}.${parts}.part`;
+  await writeFile(part, data);
+  for (let n = 0; n < 100; n += 1) {
+    try { return await rename(part, path); } catch (err) { if (!['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err; } // Windows, while somebody reads the one that is there
+    await new Promise((go) => setTimeout(go, 20));
+  }
+  await rm(part);
+  return writeFile(path, data); // somebody has it open for good, and the newest one counts
+}
+
 const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -120,15 +135,19 @@ const server = createServer(async (req, res) => {
     if (place === 'picture' && scene) {
       const path = resolve(SHOTS, `${scene}.jpg`);
       if (!path.startsWith(SHOTS + sep)) return answer(res, 404, 'not here');
-      await mkdir(SHOTS, { recursive: true });
-      await writeFile(path, data);
-      say({ picture: path, scene });
+      const late = drawn === scene;
+      if (scene === shown) drawn = scene;
+      if (!late) {
+        await mkdir(SHOTS, { recursive: true });
+        await whole(path, data);
+        say({ picture: path, scene });
+      }
     } else if (place === 'album' && scene && /^\w{1,20}$/.test(rest[1] ?? '')) {
       const kind = data.subarray(0, 4).toString('latin1') === 'RIFF' ? 'webp' : data[0] === 0xff && data[1] === 0xd8 ? 'jpg' : '';
       const path = resolve(ALBUMS, `${scene}-${rest[1]}.${kind}`);
       if (!kind || !path.startsWith(ALBUMS + sep)) return answer(res, 400, 'no picture');
       await mkdir(ALBUMS, { recursive: true });
-      await writeFile(path, data);
+      await whole(path, data);
     } else if (place === 'captured' && scene) {
       const captured = JSON.parse(data.toString('utf8'));
       say({ captured, scene });
@@ -160,7 +179,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
     if ('frame' in what) { framed = HOME.exec(what.frame)?.[0] ?? framed; return; }
-    if (what.show) shown = what.show;
+    if (what.show) [shown, drawn] = [what.show, null];
     if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
     if (what.switches) switches = what.switches;
     for (const page of [...pages, ...cameras, ...unseen]) tell(page, what);
