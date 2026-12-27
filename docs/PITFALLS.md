@@ -732,6 +732,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Wind was counted as done, though nobody heard it** (`air.py`, `listened.checks`): the grass moved. A demand with two calls is only met when both can be seen in the files. Test:
+  `test_wind_that_nobody_hears_is_not_done`, `test_wind_is_heard_too`.
+- **The noises at the end of a wish were heard by nobody** (`listened.LISTED`, `listened.OWNED`): "Bubbling, hammering and singing." says of nobody that they do it. And "their dog barks" was only a
+  sound, so nobody made the dog. Test: `test_a_list_of_noises_at_the_end_of_a_wish`, `test_an_animal_of_somebody_is_there_and_heard`.
 - **What some of them do was said of all of them** (`deeds.PART`): of twelve kobolds "four guard the entrance", and the call sent all twelve there; the next one, "the others serve the dragon", took
   them away again. The number before the verb belongs to the deed, for the call and for the check. Test: `test_a_deed_of_some_of_them_is_not_everybodys`,
   `test_somebody_beside_somebody_is_said_with_him`.

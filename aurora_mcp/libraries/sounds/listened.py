@@ -10,27 +10,35 @@ from demands import MISSING, THERE, WRONG, Demand
 
 HEARD = re.compile(r"\b(?:(?:can |shall |should |to )?(?:(?<=\bone )hears|(?<=\bplayer )hears|hear|listen to)|(?:the )?(?:sounds?|noises?|cries|calls?|howling|murmur|crackling|roar) of)\s+(?P<what>[^.;:!?\n]+)", re.I)
 MUSIC = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!(?:and|with|to|of|in|the|a|an|plays?|makes?|hears?|for|some|is|or)\b)[\w-]+\s+){0,2}music\b(?! (?:stand|box|room|book))|\bno sounds?\b|\b(?:complete |total )?silence\b", re.I)
-FAR = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:\w+\s+)?(?:drums?|bells?|horns?|gulls?|crickets?|owls?|crows?|wol(?:f|ves)|waves|screams?|whispers?|footsteps|chanting|laughter|birds)\s+(?:(?:sound|toll|ring|howl|hoot|cry|chirp|sing|beat|crash|echo|roll)(?:s|ing)?\b(?:\s+(?:far away|in the distance|from afar))?|far away|in the distance|from afar)", re.I)
+FAR = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!and\b|or\b)\w+\s+)?(?:drums?|bells?|horns?|gulls?|crickets?|owls?|crows?|wol(?:f|ves)|waves|screams?|whispers?|footsteps|chanting|laughter|birds)\s+(?:(?:sound|toll|ring|howl|hoot|cry|chirp|sing|beat|crash|echo|roll)(?:s|ing)?\b(?:\s+(?:far away|in the distance|from afar))?|far away|in the distance|from afar)", re.I)
 HOWLS = re.compile(r"\b(?:the\s+)?wind\s+(?:howls|whistles|moans|roars)\b", re.I)  # its weather is in the area, but nobody hears that
 SPELLS = re.compile(r"\b(?:magical|eerie|strange)\s+(?:[\w-]+\s+and\s+)?(?P<what>sounds|noises)\b", re.I)  # "soft magical light and sounds"
-NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees|flies|mosquitoe?s|birds?|gulls?|wol(?:f|ves)|dogs?|rats?|bats?|bells?|drums?|horns?|thunder|wind|waves|chains|(?:a |the )?crowds?|gongs?)"
-VOICE = r"(?:croak|buzz|hum|caw|hoot|toll|chirp|howl|screech|squeak|ring|roar|bark|rattle|crash|murmur|cheer|chime|rumble|rustle|sing)"
+NOISY = r"(?:crows?|ravens?|owls?|frogs?|toads?|insects?|crickets?|cicadas?|bees|flies|mosquitoe?s|birds?|gulls?|wol(?:f|ves)|dogs?|rats?|bats?|bells?|drums?|horns?|thunder|wind|rain|waves|surf|waterfalls?|rivers?|streams?|brooks?|leaves|floorboards|machines|chains|(?:a |the )?crowds?|gongs?)"
+VOICE = r"(?:croak|buzz|hum|caw|hoot|toll|chirp|howl|screech|squeak|ring|roar|bark|rattle|crash|murmur|cheer|chime|rumble|rustle|sing|creak|crackle|gurgle|splash|hiss|groan|clank)"
 SOUNDING = re.compile(rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}\s+(?:that\s+)?{VOICE}(?:e?s|ing)?\b(?!\s+(?:at|to|for)\b)", re.I)  # "frogs croak", "a bell that tolls". A dog that barks at strangers is a dog
-ONE_OF = rf"(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}(?:\s+(?:that\s+)?{VOICE}(?:e?s|ing)?)?"
+OWNED = re.compile(r"(?:their|his|her|our|its|my)\s+", re.I)
+ONE_OF = rf"\b(?:(?:the|an?|some|many)\s+)?(?:(?!and\b|or\b)[a-z]+\s+)?{NOISY}(?:\s+(?:that\s+)?{VOICE}(?:e?s|ing)?)?"
 ONLY = re.compile(rf"(?:^|(?<=[.;!?\n]))\s*(?P<list>{ONE_OF}(?:\s*,\s*(?:and\s+)?{ONE_OF})*(?:\s*,?\s+and\s+{ONE_OF})?)(?:\s+(?:far away|in the distance))?(?=\s*(?:[.;!?\n]|$))", re.I)  # "Crows, an owl, and a bell that tolls.": nobody does anything there, one only hears them
-UTTERED = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!and\b|or\b|of\b|with\b)[a-z]+\s+)?(?:laughter|applause|groans?|moans?|sobbing|weeping|cheering)\b(?=\s*(?:[.,;!?\n]|$|\s(?:in|now|from|and|every|far)\b))", re.I)
+UTTERED = re.compile(r"\b(?:(?:an?|the|some)\s+)?(?:(?!and\b|or\b|of\b|with\b)[a-z]+\s+)?(?:laughter|applause|groans?|moans?|sobbing|weeping|cheering)\b(?=\s*(?:[.,;!?\n]|$|\s(?:in|now|from|and|every|far|out)\b))", re.I)
+NOISE = (r"(?:(?:bubbl|hammer|sing|whisper|rumbl|hiss|creak|drip|squeak|crackl|howl|chant|humm|buzz|rattl|clank|clatter|scream|moan|groan|chirp|splash|gurgl|roar|scratch|snor|sobb|weep|giggl|laugh|cough|knock|rustl|growl|snarl|bark|screech|murmur|thunder)ing"
+         r"|footsteps|waves|whispers|screams|splashes)")
+LISTED = re.compile(rf"(?:(?<=[.;:!?\n,])|^|\band\b)\s*(?:(?:an?|the|some)\s+)?(?:(?:far|distant|low|deep|loud|soft|faint|constant|steady)\s+)?(?P<what>{NOISE}|{VOICE}ing\s+{NOISY})(?=\s*(?:[.,;!?\n]|$)|\s+(?:and|out of|from|everywhere|in the (?:distance|dark(?:ness)?|walls?)|far away)\b)", re.I)  # "Bubbling, hammering and singing.": nobody is said to do it
+PLAYED = {"singing": 'singing, everywhere", name="Singing", sounds=["al_mg_chntmagic1"]', "clattering": 'clanking, everywhere"', "sobbing": 'moaning, everywhere"', "weeping": 'moaning, everywhere"', "scratching": 'a scrape, everywhere"', "gurgling": 'bubbling, everywhere"'}  # the nearest thing that the game has
 ONLY_PLACED = r"drum|bell|horn|gull|wolf|owl|drip|howl|crowd|scream|step|chime"  # no background of the game is only this, so it has to be placed: "a battle" plays no war drums
 DRIPS = re.compile(r"\b(?:dripping(?: water)?|water drips|birdsong|bird ?song|(?:crackling|howling) \w+)\b", re.I)
-ALSO = {"wave": "sea(?! ?gull)|surf|wtr|water|beach", "gull": "seagull", "bird": "chirp|robin", "wolf": "howl", "drip": "drop", "drum": "drum", "sea": "wave|surf|ocean", "fire": "flame|crackl", "bell": "gong", "laughter": "laugh|giggle|haha|yay|crowd", "applause": "clap|yay|cheer", "cheering": "yay|cheer|crowd", "insect": "bug|cricket|cicad", "groan": "grn|moan|pain", "moan": "groan|pain", "crowd": "city|market|talk|people|yay"}  # words of the names of sounds
+ALSO = {"singing": "chant|song", "clattering": "clank", "sobbing": "moan", "weeping": "moan", "scratching": "scrape", "gurgling": "bubbl", "hammering": "hammer", "bubbling": "bubbl", "squeaking": "squeak", "rumbling": "rumbl", "dripping": "drip|drop", "whispering": "whisper", "wave": "sea(?! ?gull)|surf|wtr|water|beach", "gull": "seagull", "bird": "chirp|robin", "wolf": "howl", "drip": "drop", "drum": "drum", "sea": "wave|surf|ocean", "fire": "flame|crackl", "bell": "gong", "laughter": "laugh|giggle|haha|yay|crowd", "applause": "clap|yay|cheer", "cheering": "yay|cheer|crowd", "insect": "bug|cricket|cicad", "groan": "grn|moan|pain", "moan": "groan|pain", "crowd": "city|market|talk|people|yay"}  # words of the names of sounds
 NOT_NAMES = r"(?:far|away|in|the|distance|from|afar|and|now|then|a|an|some|of|by|at|near|always|softly|quietly|loud|soft|quiet|sound|noise|water|hear|sounds)"
 
 
 def hears(wish, so_far=()):
-    taken, out = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk", "mood")], []
+    mine = lambda one: one.kind == "mood" and (one.how.startswith("make_sound(") or MUSIC.fullmatch(one.words))  # what was heard here in the round before is nobody else's
+    taken, out = [(one.start, one.end) for one in so_far if one.kind in ("person", "looks", "doing", "talk", "mood") and not mine(one)], []
     place = next((one.words for one in so_far if one.kind in ("area", "room")), "")
 
+    folk = [(one.start, one.end) for one in so_far if one.kind == "person"]  # "wolves howl" are heard, and nobody saw one
+
     def add(start, end, how):
-        if all(end <= a or start >= b for a, b in taken):
+        if all(end <= a or start >= b or (a, b) in folk and b < end for a, b in taken):
             taken.append((start, end))
             out.append(Demand(wish[start:end], "mood", start=start, how=how))
 
@@ -49,14 +57,25 @@ def hears(wish, so_far=()):
             continue
         if len(re.findall(rf"\b{NOISY}\b", hit["list"], re.I)) > 1 or SOUNDING.search(hit["list"]):
             for one in re.finditer(ONE_OF, hit["list"], re.I):
+                if re.fullmatch(r"rain|thunder|wind", one[0], re.I) or OWNED.match(one[0]):
+                    continue  # that is weather, and has its call from there. "Their dog barks" comes below
                 out.append(Demand(one[0], "mood", start=hit.start("list") + one.start(), how=f'make_sound(area="AREA", what="{one[0]}, everywhere")'))
                 taken.append((hit.start("list") + one.start(), hit.start("list") + one.end()))
     for hit in SOUNDING.finditer(wish):
+        if whose := OWNED.match(hit[0]):  # "their dog barks": a dog that belongs to somebody is there, too, and only its bark is heard
+            verb = hit.end() - len(hit[0].split()[-1])
+            add(verb, hit.end(), f'make_sound(area="AREA", what="{hit[0][whose.end():]}, everywhere")')
+            continue
         if all(hit.end() <= a or hit.start() >= b for a, b in taken) or not any(one.start == hit.start() for one in out) and any(one.kind == "person" and one.start == hit.start() and one.end < hit.end() for one in so_far):
             taken.append(hit.span())
             out.append(Demand(hit[0], "mood", start=hit.start(), how=f'make_sound(area="AREA", what="{hit[0]}, everywhere")'))
     for hit in UTTERED.finditer(wish):
         add(*hit.span(), f'make_sound(area="AREA", what="{re.sub(r"laughter", "a laughing crowd", re.sub(r"applause|cheering", "a cheering crowd", hit[0], flags=re.I), flags=re.I)}, everywhere")')
+    for hit in LISTED.finditer(wish):
+        begin = max((stop.end() for stop in re.finditer(r"[.;!?\n]", wish[:hit.start("what")])), default=0)
+        if not any(begin <= a < hit.start("what") for a, _ in folk):  # "two smiths, hammering and singing"
+            said = hit["what"].lower()
+            add(*hit.span("what"), f'make_sound(area="AREA", what="{PLAYED.get(said, said + chr(44) + " everywhere" + chr(34))})')
     for hit in HOWLS.finditer(wish):
         verb = hit[0].split()[-1]
         out.append(Demand(verb, "mood", start=hit.end() - len(verb), how='make_sound(area="AREA", what="howling wind, everywhere")'))
@@ -76,6 +95,9 @@ def placed(git):
 
 
 def checks(demand, files, areas):
+    if demand.kind == "mood" and "), then make_sound(" in demand.how and re.search(r"\bwinds?$", demand.words, re.I):  # that the grass moves, others see
+        gits = [demands.opened(files[f"{area}.git"]) for area in areas if files.get(f"{area}.git")]
+        return None if any(re.search("wind|gust", one) for git in gits for one in placed(git)) else (MISSING, "it blows there, and nobody hears it", True, demand.how.partition(", then ")[2])
     if demand.kind != "mood" or not (MUSIC.fullmatch(demand.words) or HEARD.match(demand.words) or FAR.fullmatch(demand.words) or DRIPS.fullmatch(demand.words) or demand.how.startswith("make_sound")):
         return None
     gits = [demands.opened(files[f"{area}.git"]) for area in areas if files.get(f"{area}.git")]
