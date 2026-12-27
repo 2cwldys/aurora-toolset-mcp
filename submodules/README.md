@@ -53,7 +53,7 @@ About 5 MB, the source. The finished program is on [its page](https://github.com
 **NWSync comes first.** It is built into the game: whoever joins your server gets your haks by themselves, and has nothing to install. Use it if you can.<br>
 **DeltaPatcher is the second way,** if you don't want NWSync or can't get it to work. You publish a folder with your files, on your own server or any web host. Your testers choose the `development` folder
 beside their `modules` folder as the place to put them, and from then on each update brings only what changed. The game takes what lies in `development` before anything else.<br>
-Say *"Let my friends play this"* for the first way and *"With DeltaPatcher"* for the second. Your agent prepares either, and tells you what is left to do. See [Play it with friends](../aurora_mcp/libraries/sharing/study/friends.md).
+Say *"Let my friends play this"* for the first way and *"With DeltaPatcher"* for the second. Your agent prepares either, and tells you what is left to do. See [Play it with friends](../aurora_mcp/study/friends.md).
 
 ## What the licenses ask
 
