@@ -80,7 +80,7 @@ drive(async ({ call, run, shot }) => {
   await calm();
   out.stopped = await state();
   await press('Escape');
-  out.free = await state();
+  out.empty = await state();
 
   await take('stairs');
   out.room = [Object.keys(out.free), Object.keys(out.full)];

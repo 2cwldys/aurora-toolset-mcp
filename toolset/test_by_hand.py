@@ -192,7 +192,7 @@ class ByHand(unittest.TestCase):
             self.assertNotEqual(saw["way"]["map"], saw["pool"]["map"])
         with self.subTest("Esc while they paint ends the stroke, and once more puts it away"):
             self.assertEqual((saw["stopped"]["undo"], saw["stopped"]["held"]), (saw["way"]["undo"], saw["way"]["held"]))
-            self.assertEqual(saw["free"]["held"], "")
+            self.assertEqual(saw["empty"]["held"], "")
         with self.subTest("what the tileset can't show is said in plain words, and nothing is changed"):
             self.assertRegex(saw["wrong"]["told"], "^no way for corridor from .* Nothing was changed.$")
             self.assertEqual((saw["wrong"]["undo"], saw["wrong"]["map"]), (saw["pool"]["undo"], saw["pool"]["map"]))
