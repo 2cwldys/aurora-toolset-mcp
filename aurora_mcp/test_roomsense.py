@@ -46,7 +46,7 @@ class Words(unittest.TestCase):
         for words, those in (("the last chamber", [6]), ("the first room", [2]), ("the second-to-last hall", [5]), ("the third cave, asleep", [4]), ("the largest chamber", [4]), ("the smallest room", [3]), ("the big hall", [4]),
                              ("the northernmost chamber", [3]), ("the southeastern room", [6]), ("the leftmost room", [3]), ("each chamber", [2, 3, 4, 5, 6]), ("all of the rooms", [2, 3, 4, 5, 6]), ("the middle chamber", [4]),
                              ("the ninth chamber", []), ("room 3", [3]), ("rooms 2, 3 and 5", [2, 3, 5]), ("room 4+6", [4, 6]), ("room 9", []), ("the chapel", [3]), ("the kitchen", [5]), ("each cell", [2, 6]), ("the last cell", [6]),
-                             ("the third cell", []), ("the hall", [4]), ("the hall, asleep", [4])):
+                             ("the third cell", []), ("the cells", [2, 6]), ("the hall", [4]), ("the hall, asleep", [4])):
             got = meant(words)
             self.assertIsNotNone(got, words)
             self.assertEqual(got[0], those, words)
@@ -58,6 +58,15 @@ class Words(unittest.TestCase):
         for words, walked in (("the kitchen", []), ("the largest chamber", []), ("the northern hall", []), ("the ninth chapel", []), ("the last chamber", ["the last chamber"]), ("the cell", ["the cell"])):
             meant(words, walked=(asked := []))  # it takes long to find out, so only if it counts
             self.assertEqual(asked, walked, words)
+
+    def test_a_bedroom_is_a_guest_room_where_there_is_no_other(self):
+        """What a room is gets known by its furniture: with one bed in it the guest room of an inn is a bedroom"""
+        kinds = lambda words: next((kind for kind in ("bedroom", "guest room", "kitchen") if kind in words.lower()), None)
+        inn = lambda **rooms: lambda words, named=False: roomsense.meant(words, lambda: {n: ({(n, 1)}, kind) for n, kind in enumerate(rooms.values(), 1)}, lambda by_way: list(range(1, len(rooms) + 1)), kinds, named=named)
+        self.assertEqual(inn(a="kitchen", b="bedroom", c="bedroom")("the guest rooms")[0], [2, 3])
+        self.assertEqual(inn(a="guest room", b="bedroom")("the bedroom")[0], [2])
+        self.assertIsNone(inn(a="kitchen", b="")("the guest rooms"))
+        self.assertEqual(inn(a="kitchen", b="")("the guest rooms", True)[0], [])  # it isn't there, and that is told
 
     def test_numbers_go_into_the_sentence(self):
         for text, new, said in (("Two ogres in the last chamber, asleep", "Two ogres in room 6, asleep", {"the last chamber": [6]}), ("a prisoner in each cell", "a prisoner in room 2+6", {"each cell": [2, 6]}),

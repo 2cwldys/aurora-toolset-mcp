@@ -1810,6 +1810,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"The guest rooms" were one room, or none** (`roomsense.py`): only the first of a kind was taken for a plural, and a guest room with one bed in it is known as a bedroom from its furniture. A plural
+  means all of them, and `KIN` lets the one kind stand for the other where there is none of its own. Test: `test_a_bedroom_is_a_guest_room_where_there_is_no_other`.
+- **A bar in each guest room, and beds in a storeroom** (`housing.py`): in "a tavern with a bar, beds in the guest rooms, a chest in the storeroom" all words up to a room went into it, and a room that
+  isn't there was passed over, so its things went into the next one without a word. A list ends with "and", so what comes after a comma without one is a new wish, and an unknown room is refused with
+  the names of those that are there. Test: `test_what_was_said_of_other_rooms_does_not_go_along`.
+- **A barrel right before the chest that was asked for with it** (`arrange.py`): they touched nowhere, so every check was green, and nobody could open the chest. Not standing in each other is not
+  enough: what is opened needs its floor. `OPENED` names those things, and `before` keeps the 0.7 m at their front free for whatever comes later. Test: `test_nothing_stands_before_what_is_opened`.
 - **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
   of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
 - **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into
