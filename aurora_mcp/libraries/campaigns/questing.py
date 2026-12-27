@@ -642,7 +642,8 @@ def reward(words, wares, level):
     some = sorted(goods.those_of(kind, wares), key=lambda ware: ware.price) if kind and (kind.title or kind.codes) else []
     if not some:
         raise ValueError(f"The game has no {words!r}, so nobody can give it. make_thing or edit_blueprint makes one of this name first, or name another reward. Nothing was changed.")
-    fits = [ware for ware in some if ware.price <= 500 * level * level] or some[:1]
+    used_up = all(re.search(r"\b(?:Potions|Scrolls)\b", ware.path) for ware in some)  # drunk or read once: no more than the quest would pay in gold
+    fits = [ware for ware in some if ware.price <= (50 * level if used_up else 500 * level * level)] or some[:1]
     return fits[-1].code, fits[-1].name
 
 

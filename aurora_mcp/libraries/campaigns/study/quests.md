@@ -32,7 +32,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 <details>
 <summary><b>What else can be said in it?</b></summary>
 
-- **The reward:** *"for 200 gold and 300 xp"*, *"gives a healing potion as a reward"*, *"for nothing"*. Gold and experience are for each player of the party, a thing is for whoever speaks. You say nothing about it? Then it fits the level of the area, and the answer tells how much it is.
+- **The reward:** *"for 200 gold and 300 xp"*, *"gives a healing potion as a reward"*, *"for nothing"*. A potion or a scroll is no stronger than the level's usual gold would buy, so name it if you want a certain one. Gold and experience are for each player of the party, a thing is for whoever speaks. You say nothing about it? Then it fits the level of the area, and the answer tells how much it is.
 - **A name:** *a quest "The Lost Ring": Marta ...*
 - **What they say:** *asks: "Please find my ring!"*, *waits: "No ring yet?"*, *thanks: "Bless you!"*, *later: "Hello again."*
 - **The journal:** *journal: "Marta misses her ring."*, *journal when done: "I have it."*, *journal at the end: "She is happy."*

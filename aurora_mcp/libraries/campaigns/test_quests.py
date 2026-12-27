@@ -22,6 +22,7 @@ import books  # noqa: E402
 import chaptering  # noqa: E402
 import demands  # noqa: E402
 import dialogs  # noqa: E402
+import goods  # noqa: E402
 import module_check  # noqa: E402
 import paper  # noqa: E402
 import questasked  # noqa: E402
@@ -530,6 +531,11 @@ class Heard(unittest.TestCase):
     def test_somebody_is_nobody_who_could_ask(self):
         for words in ("somebody lost a ring in the Old Crypt", "somebody has lost a ring", "everybody wants the goblins dead"):
             self.assertNotIn("giver", as_said(words), words)
+
+    def test_a_potion_as_a_reward_is_not_the_strongest_one(self):
+        wares = [goods.Ware(f"cure{n}", f"Potion of Cure {name} Wounds", "Miscellaneous > Potions > Potion of Cure", price, True, 49) for n, (name, price) in enumerate((("Light", 20), ("Moderate", 33), ("Serious", 66), ("Critical", 280)))]
+        self.assertEqual([questing.reward("healing potion", wares, level)[1].split()[-2] for level in (1, 3, 8)], ["Moderate", "Serious", "Critical"])
+        self.assertEqual(questing.reward("Potion of Cure Critical Wounds", wares, 1)[0], "cure3")  # named: that one
 
 
 class Chapters(unittest.TestCase):
