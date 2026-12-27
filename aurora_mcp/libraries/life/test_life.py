@@ -988,6 +988,8 @@ class Calls(World):
                            ("a man who says 'I live in the smithy'", "a man who says 'I live in the smithy'"), ("the owner of the smithy", "the owner of the smithy")):
             self.assertEqual(aurora_mcp.place_named(said, area, "", told), line)
         self.assertRegex(told[0], r"^'the smithy' is room 3 at \d+, \d+ m$")
+        lies = {words: aurora_mcp.placed_so(words, area, on_top=True)[1] for words in ("a crate against the wall", "a crate in room 3")}
+        self.assertEqual([(where.lies, where.rooms) for where in lies.values()], [("", ()), ("", (3,))])  # what stands "against the wall" outdoors was put into the largest open place
         with mock.patch.object(plan, "called_so", lambda *_: [["Smithy", (0, 0, 0, (0, 0, 10, 10))]]):  # a building of that name comes first
             self.assertEqual(aurora_mcp.place_named("a guard at the smithy", area), "a guard at the smithy")
         x, y = ((side + 0.5) * 10 for side in sorted(far)[-1])
