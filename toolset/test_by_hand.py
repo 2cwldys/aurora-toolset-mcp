@@ -196,7 +196,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
             self.assertEqual(saw["errors"], [])
             self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds", "Triggers", "Encounters"])
-            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it.")
+            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. With Shift, drag to scatter many. Esc ends it.")
             self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
             self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
         with self.subTest("a small picture shows all of it, and files tell apart what is called the same"):
