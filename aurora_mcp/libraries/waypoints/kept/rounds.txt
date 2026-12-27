@@ -2,14 +2,15 @@
 world: test_smallgame.world
 call: new_area(name="Old Crypt", tileset="tkeep", width=8, height=8, rooms="an entrance, a hall, a library, a bedroom, and a map note \"Books\" in the library")
 call: make_person(who="a guard who patrols from the first room to the last", area="Old Crypt")
+call: make_thing(what="a note on the map in the bedroom that says \"The Bed\", and one in the hall that says \"The Vault\" and is hidden at first", area="Old Crypt")
 call: preview(area="Old Crypt > patrols")
 call: review_area(area="oldcrypt", wish="why doesn't the guard walk?")
-call: make_thing(what="a note on the map in the bedroom that says \"The Bed\", and one in the hall that says \"The Vault\" and is hidden at first", area="Old Crypt")
 call: preview(area="Old Crypt > map notes")
 also: shown first, and made after a yes
 shows: life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, waypoints scenes.LINES, waypoints shelf.MAKERS, waypoints tilesense.REMARKS
 accepted: after update 331, 2026-12-26, 045d6e4d: the first one
 accepted: after update 331, 2026-12-26, 1e1ffa61: "in the hall" is the largest room now, for none is called hall. The note lay in the middle of the area before
+accepted: after update 331, 2026-12-26, eaa5473a: all is made first and looked at then, so fast mode imports only once
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 8 x 8 tiles
@@ -38,9 +39,16 @@ said 2
   - 'the first room' is room 2 at 20, 20 m
   - 'the last room' is room 4 at 15, 70 m
 said 3
+  - Placed in oldcrypt and saved, nothing more to do: OK: waypoint Map note: The Bed at (20, 20) m; OK: waypoint Map note: The Vault at (60, 60) m.
+  - OK: a map note that says "The Bed", tag NOTE_THE_BED
+  - OK: a map note that says "The Vault", tag NOTE_THE_VAULT, hidden at first. A script or a line of a conversation shows it: SetMapPinEnabled(GetWaypointByTag("NOTE_THE_VAULT"), TRUE);
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - 'the bedroom' is room 2 at 20, 20 m
+  - 'the hall' is room 3 at 60, 60 m
+said 4
   - Guard walks from WP_GUARD_1_01 to 02 and back, 107 m each way, about 55 seconds
   - IMPORTANT: Guard: nothing lets it walk: OnSpawn has no script, and none of its scripts calls WalkWayPoints(). Put right with set_properties('oldcrypt > GUARD_1', {'OnSpawn': 'nw_c2_default9'}).
-said 4
+said 5
   - Guard walks from WP_GUARD_1_01 to 02 and back, 107 m each way, about 55 seconds
   - IMPORTANT: Guard: nothing lets it walk: OnSpawn has no script, and none of its scripts calls WalkWayPoints(). Put right with set_properties('oldcrypt > GUARD_1', {'OnSpawn': 'nw_c2_default9'}).
   - Maybe: Corridor ends in the open on tiles (2, 1), (2, 2), (4, 4): lead it to a building, another path or the border, or give the end a reason, such as a camp or a ruin.
@@ -51,13 +59,6 @@ said 4
     | #20242f #3f3e42 #776a5d #8d7a68
     | #2f3038 #323239 #20242f #20242f
     | #38373c #4f4b4b #3a3a3e #20242f
-said 5
-  - Placed in oldcrypt and saved, nothing more to do: OK: waypoint Map note: The Bed at (20, 20) m; OK: waypoint Map note: The Vault at (60, 60) m.
-  - OK: a map note that says "The Bed", tag NOTE_THE_BED
-  - OK: a map note that says "The Vault", tag NOTE_THE_VAULT, hidden at first. A script or a line of a conversation shows it: SetMapPinEnabled(GetWaypointByTag("NOTE_THE_VAULT"), TRUE);
-  - The blueprint is in the module and in the palette under Custom. It needed no hak.
-  - 'the bedroom' is room 2 at 20, 20 m
-  - 'the hall' is room 3 at 60, 60 m
 said 6
   - "Books" at (15, 70) m, tag NOTE_BOOKS
   - "The Bed" at (20, 20) m, tag NOTE_THE_BED
