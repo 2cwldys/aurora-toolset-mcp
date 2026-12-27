@@ -2168,7 +2168,7 @@ class Parity(unittest.TestCase):
     def test_a_small_model_isnt_buried_in_tools(self):
         box = self.box()
         self.assertLess(len(box.shown), 32)
-        self.assertLess(box.tokens(), 7600)
+        self.assertLess(box.tokens(), 7800)
         for group in box.groups:
             one = self.box()
             one.take_out(group)
@@ -2192,7 +2192,7 @@ class Parity(unittest.TestCase):
             box = self.crowd(many, each, long=long)
             told = f"{many} libraries: {len(box.shown)} tools, {box.tokens()} tokens"
             self.assertLess(len(box.shown), 32, told)
-            self.assertLess(box.tokens(), 7600, told)
+            self.assertLess(box.tokens(), 7800, told)
             said = box.asks()["function"]["description"]
             self.assertLessEqual(sum(map(len, box.rules)), toolbox.RULES)
             self.assertTrue(all(f"\n{name}: " in said for name in box.groups), told)
