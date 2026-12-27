@@ -82,6 +82,7 @@ not: disease*, save*, hit die, dice, trap*
 What dying costs is done by the script that runs when somebody respawns, not by a table.
 
 ## Then
+- make_system("players lose 10 % of their xp when they die") does it from a sentence: also where they wake up, how long they wait, and who raises them. Guide dying.
 - read_script("nw_o0_respawn") shows the game's own. change_script("nw_o0_respawn", [{"old": "...", "new": "..."}], save_as="my_respawn") makes yours, and set_properties("module", {"OnPlayerRespawn": "my_respawn"}) lets the module use it.
 
 # Prices in a shop

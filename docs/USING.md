@@ -491,6 +491,19 @@ Say who asks for what, where it is, and what they pay. That is the whole quest: 
 
 [Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
 
+## When a player dies
+Say where they wake up, how long that takes, and what it costs. It counts in the whole module.
+
+> When players die, they wake up in the temple, for 10 % of their gold
+
+- **A price:** "100 gold", "half of their gold", "50 xp per level". Nobody loses a level by it, unless you say so.
+- **A wait:** "after 30 seconds", "after two minutes".
+- **A body:** "players who die leave a body that others can carry to the priest, who raises them for 200 gold". An altar can do that, too.
+- **Only with help:** "nobody can respawn by themselves".
+- **Change it:** "raising costs 500 gold", "they wake up at the inn", "how is it when a player dies?", "take the death system off".
+
+[When a player dies](../aurora_mcp/libraries/systems/study/dying.md) shows all of it, step by step.
+
 ## The game's own scripts
 The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
 

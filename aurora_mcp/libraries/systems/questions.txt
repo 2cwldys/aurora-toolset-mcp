@@ -1,0 +1,16 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide dying ~ One call: what happens when a player dies; death system; respawn system; player death; players die in my module
+guide dying ~ Where they wake up: respawn at the temple; dead players start again at the inn; respawn point; change where players respawn; bind point
+guide dying ~ How long they wait: respawn timer; wait before respawn; delay after death
+guide dying ~ What it costs them: death penalty; lose gold when dying; lose xp on death; respawn without a penalty; no level loss
+guide dying ~ A body: corpse of a player; carry a dead friend; drag the body; body stays where the player died
+guide dying ~ Who raises them: priest who raises the dead; altar that brings players back to life; pay for a resurrection; bring a corpse to the temple
+guide dying ~ Only with help: permadeath; no respawn; death is final; hardcore server
+guide dying ~ Change it: remove the death system; raising the dead is too cheap; old respawn again
+guide dying ~ What it is made of: variables of the death system; what does au_death do; which script runs when a player dies
+guide dying ~ A server that starts again: dead players after a restart; body is gone after a restart
+lesson dying: death; respawn; corpses; raise the dead; what happens after death
+
+about make_system: when players die; respawn at the temple; death costs gold; players leave a body; the priest raises the dead; death penalty; permadeath; corpse of a player
+about make_system: take the death system off; how is it when somebody dies; dead players can be carried; wake up in the chapel after death; no more respawn

@@ -23,7 +23,7 @@ the module lags with many creatures | guide module ~ Performance
 game stutters in the big area | guide module ~ Performance
 stop everything now | about resume | lesson control
 save | about save_module
-who dies respawns where | guide module ~ respawn | guide events ~ OnPlayerRespawn
+who dies respawns where | guide module ~ respawn | guide events ~ OnPlayerRespawn | guide dying
 ? experience points are too low | guide module ~ XP Scale | guide encounters ~ XP and loot
 
 # ---- areas and the land ----
@@ -179,7 +179,7 @@ make somebody sit down | note sitting | function ActionSit | guide life ~ sit
 sound from a script | note music-and-sound | function PlaySound | guide sounds ~ In scripts
 player says a word in chat | guide events ~ OnPlayerChat | function GetPCChatMessage
 is it a player or a monster | function GetIsPC | guide events ~ GetIsPC
-dead player comes back to life | guide module ~ respawn | function EffectResurrection | guide events ~ OnPlayerRespawn | guide events ~ OnPlayerDeath | script nw_o0_respawn
+dead player comes back to life | guide module ~ respawn | function EffectResurrection | guide events ~ OnPlayerRespawn | guide events ~ OnPlayerDeath | script nw_o0_respawn | guide dying
 search the scripts of the original campaign | about look_up | guide scripts ~ Looking up
 
 # ---- haks and tables ----

@@ -54,6 +54,8 @@ GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The g
 QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
 WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("⚔️", "They do it", "4 / 10 goblins"), "paid": ("💰", "They are paid", "by level and rank"), "rank": ("🎖️", "They rise", "more to do, better pay")}
 RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
+DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("⏳", "They wait", "as long as you said"), "wake": ("🌅", "They wake up", "where you said, and pay"),
+         "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -191,6 +193,11 @@ CHARTS = {
             ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
         "tall": ((360, 540), {"open": (140, 62, 170, 80), "luck": (140, 196, 176, 80), "tier": (140, 330, 186, 80), "find": (140, 464, 176, 84)}, [
             ("open.b", "luck.t", "", "right"), ("luck.b", "tier.t", "yes", "right"), ("tier.b", "find.t", "", "right"), ("luck.r", "open.r", "no: only|what it|holds|anyway", (284, 100, "start"))])}),
+    "dying": (DYING, "A player dies. Either they wait as long as you said, press Respawn, wake up where you said, and pay for it. Or a friend picks up the body and carries it to the priest, who raises them there for gold", {
+        "": ((830, 300), {"dies": (120, 150, 190, 88), "wait": (410, 82, 186, 88), "wake": (706, 82, 206, 88), "carry": (410, 226, 176, 88), "raise": (706, 226, 196, 88)}, [
+            ("dies.t", "wait.l", "alone", "over"), ("wait.r", "wake.l", "", "over"), ("dies.b", "carry.l", "with help", "under"), ("carry.r", "raise.l", "", "over")]),
+        "tall": ((360, 500), {"dies": (180, 62, 190, 80), "wait": (92, 220, 164, 80), "wake": (92, 400, 170, 96), "carry": (270, 220, 160, 80), "raise": (270, 400, 164, 96)}, [
+            ("dies.b-30", "wait.t", "", "right"), ("wait.b", "wake.t", "", "right"), ("dies.b+30", "carry.t", "", "right"), ("carry.b", "raise.t", "", "right")])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
