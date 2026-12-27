@@ -721,6 +721,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What an inn is called got lost on the way** (`trimmings.py`): the sign with the name was asked for beside a building that is a part of the village. When a tavern with a name became a place of its
+  own, there was no such building in the list any more, and the sign was gone without a word. The one who puts it up now knows both, and the sign hangs in the village, not in the tavern. Whoever turns
+  one kind of demand into another searches for everybody who reads the first kind. Test: test_an_inn_has_its_name_on_a_sign
 - **The cellar lies behind a cave in the village square, and its barrels stand between the houses** (`sites.py`): a tavern in a village was one of its buildings, whatever was told of it, so what lies
   "under the tavern" had nothing to lie under. A building with a name of its own, "a tavern called The Salt Lantern", and one below which something lies, is a place now: the village, the tavern behind
   its door, the cellar behind its stairs, and whoever stands "behind the bar" stands in there. Test: `test_a_tavern_with_a_name_is_a_place_of_its_own`.

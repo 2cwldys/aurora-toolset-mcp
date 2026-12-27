@@ -18,11 +18,22 @@ SMALL = ((re.compile(r"\bmends?\s+(?:(?:their|his|her|the)\s+)?(?P<what>nets?)\b
          (re.compile(r"\b(?:\w+\s+)?(?P<what>(?:wol(?:f|ves)|bear|animal|foot)\s*(?:tracks|prints))\b", re.I), "x0_tracks", 4, "cave|den|lair|bridge"),
          (re.compile(r"\bspilled\s+(?P<what>crates|barrels|sacks)\b", re.I), "tm_pl_brokecrate", 3, "cart|wagon"))
 WHOLE = {"crates": "plc_crate1", "barrels": "plc_barrel", "sacks": "plc_sacks"}  # not all that fell from a cart is broken
+BEHIND = re.compile(r'inside_of="(?P<land>[^">]+) > (?!Stairs)')  # an inn that is a place of its own stands in this one
 CARDS = re.compile(r"\bplays?\s+(?P<what>cards|dice)\b", re.I)
 
 
 def said(demand):
     return re.sub(r"\s+", " ", demand.words.lower())
+
+
+def stands_in(name, some):
+    """The place of the building with this name, or None: it is a part of the ground, or a place of its own behind its door"""
+    for one in some:
+        if one.kind == "room" and one.words == name.about and '"kind": "building"' in one.how:
+            return one.place
+        if one.kind == "area" and one.words == f"{name.about} {name.words}" and (door := BEHIND.search(one.how)):
+            return door["land"]
+    return None
 
 
 def settles(wish, some):
@@ -46,9 +57,9 @@ def settles(wish, some):
         name = " ".join(word.capitalize() if word != "and" else word for word in f"{colors} {noun}".split())
         instead(*hit.span(), Demand(hit[0], "thing", min(many, 2), start=hit.start(), place=place, how=f'make_thing(what="{"four " if many > 1 else "a "}{noun}{"s" if many > 1 else ""} in {colors}", name="{name}", area="AREA")'))
     for n, one in enumerate(some):  # an inn has its name on a sign. A building has no name of its own in the files, for it is a part of the ground
-        if one.kind == "looks" and one.about and (hit := titles.NAMED.fullmatch(one.words)) and (house := next((other for other in some if other.kind == "room" and other.words == one.about and '"kind": "building"' in other.how), None)):
-            noun = furniture.one_of(house.words.lower().split()[-1])
-            some[n] = one._replace(place=house.place, how=f'make_thing(what="an inn sign", name={json.dumps(hit["quoted"] or hit["plain"], ensure_ascii=False)}, area="AREA", next_to="{noun}")')
+        if one.kind == "looks" and one.about and (hit := titles.NAMED.fullmatch(one.words)) and (place := stands_in(one, some)) is not None:
+            noun, name = furniture.one_of(one.about.lower().split()[-1]), json.dumps(hit["quoted"] or hit["plain"], ensure_ascii=False)
+            some[n] = one._replace(place=place, how=f'make_thing(what="an inn sign", name={name}, area="AREA", next_to="{noun}")')
     for words, code, many, near in SMALL:
         for hit in words.finditer(wish):
             who = before(hit.start())

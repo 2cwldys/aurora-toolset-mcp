@@ -325,7 +325,7 @@ def settles(wish, some):
     place = belongs(wish, those)
     # A number is where in the wish somebody is found again: another place than the one where they are named first
     at = lambda one: place(int(one.place)) if one.place.isdigit() else next((site.name for site in those if not site.level and site.start <= one.start < site.end and len(those) > 1), place(one.start))
-    placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end for site in those)]  # "a school" of "a school of magic"
+    placed = [one._replace(place=at(one)) for one in some if one.kind in ("area", "mood") or one.kind == "room" and one.start == those[0].start and not any(other.kind == "area" and other.start == one.start for other in some) or one.kind == "looks" and CALLED.match(wish, one.start) or not any(site.start <= one.start and one.end <= site.end and site.start < site.end for site in those)]  # "a school" of "a school of magic". The name of an inn stands on its sign, too
     known = lambda one: any(other.kind == "room" and other.start < one.start and other.place == one.place and naming_of(other.words) == naming_of(one.words) for other in placed) or any(site is not those[0] and site.start < one.start and naming_of(site.words) == naming_of(one.words) for site in those)
     placed = [one for one in placed if not (one.kind == "room" and re.match(r"(?:the|his|her|their|its)\s", one.words, re.I) and known(one))]  # "in the library a ghost" after "a library"
     whole = [one for one in placed if not one.place]

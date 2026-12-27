@@ -85,7 +85,7 @@ review_area(area="The Salt Lantern", wish="A harbor village on a rainy night, wi
 
 | Look for | It is right if |
 |---|---|
-| The list of the wish | 25 of 32. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
+| The list of the wish | 26 of 33. It asks about the tavern, and what lies behind its doors is counted too: the answer says `Of these in Cellar, where a way leads from here: ...` |
 | The same for `Harbor Village` and `Cellar` | They count the same way, through the doors. A thing that has to be in one certain place may be missing in the list of another |
 | `Missing` | `'her son Pim'`: Pim is there, and `review_area` counts him by his name, but not as *her son*. Say to the user that Pim is her son |
 | `No library can check` | *Under the tavern*, *pays 100 gold* and others: look at them yourself |
@@ -100,7 +100,7 @@ When a step is taken out of the preview, the steps behind it are played again. O
 preview(number=1, drop="6")
 
 LEFT OUT, it doesn't work any more: write conversation marta_talk (Marta). nobody is called 'Marta', neither in the module nor in what is only shown so far. ... Nothing was made.
-What was asked for: 19 of 32 are there. Missing: Marta; her son; ...
+What was asked for: 20 of 33 are there. Missing: Marta; her son; ...
 ```
 
 The count under the preview looks into all areas of the wish, so the barrels in the cellar count.
