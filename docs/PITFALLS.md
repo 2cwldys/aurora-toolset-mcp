@@ -2447,6 +2447,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A job of GitHub is red with `No module named 'mcp'`, and here everything was green** (`workflow_harness/as_github.py`, `workflow_harness/test_docs.py`): the job only says `python3`, which has none
+  of our packages. That was imitated here for the test itself, but not for a Python that the test starts, and that one had them. Now those have none either, and a test that is skipped with "needs our
+  packages" runs once more with them, so that it isn't left out by everybody. The job of the docs also writes what failed on the page of the run now. Test:
+  `test_a_job_with_a_plain_python_is_tried_with_one`.
 - **A page of the preview was built from the wiki's own programs, and two tests about the jobs were red** (`checks.yml`, `test_what_changed.py`): what a test newly opens has to stand behind `covers`
   of its job, and an example of "nobody reads this" has to be one still. After a new file is read by a test, run `workflow_harness/test_docs.py` and `test_what_changed.py`. Test:
   test_no_job_of_ours_runs_for_what_it_never_reads

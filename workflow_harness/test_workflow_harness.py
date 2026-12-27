@@ -254,6 +254,12 @@ class Here(unittest.TestCase):
             return harness.subprocess.run([sys.executable, str(HERE / "as_github.py"), str(self.dir), system, "aurora_mcp/test_x.py", f"A.{test}"], capture_output=True, creationflags=harness.NO_WINDOW).returncode
         self.assertEqual([run(system, test) for system in ("windows", "plain") for test in ("test_picture", "test_own")], [0, 0, 1, 0])
         self.assertEqual(run("plain", "test_windows"), 1)
+        self.write("aurora_mcp/other.py", "import sys\nassert sys.argv[1:] == ['a b'], sys.argv\nimport PIL\n")
+        self.write("aurora_mcp/test_x.py", "import pathlib, subprocess, sys, unittest\nHERE = str(pathlib.Path(__file__).parent)\nstart = lambda *args: subprocess.run([sys.executable, *args], capture_output=True, text=True, creationflags="
+                   f"{harness.NO_WINDOW})\nclass A(unittest.TestCase):\n    def test_file(self): self.assertEqual(start('-X', 'utf8', HERE + '/other.py', 'a b').returncode, 0)\n    def test_code(self): self.assertEqual(start('-c', 'import PIL').returncode, 0)\n"
+                   "    def test_asks(self):\n        if start('-c', 'import PIL').returncode: self.skipTest('needs our packages')\n        print('asked')\n"
+                   "    def test_wrong(self):\n        if start('-c', 'import PIL').returncode: self.skipTest('needs our packages')\n        self.fail('no')\nunittest.main()\n")
+        self.assertEqual([run(system, test) for system in ("windows", "plain") for test in ("test_file", "test_code", "test_asks", "test_wrong")], [0, 0, 0, 1, 1, 1, 0, 1], "a Python that a test starts has none either, and what is left out for that is asked with them")
         some = [one for one in harness.checks(harness.ROOT) if "plain" in one.command]
         self.assertEqual([(one.command[-1], one.jobs) for one in some], [("workflow_harness/test_docs.py", ("docs",))])
 
