@@ -1563,6 +1563,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A sick man lies in the bed" stands in the middle of the room** (`LIES` in `libraries/life/doing.py`): the list of what people do had "sleeps" and not "lies", so neither the deed nor the bed was heard, and "two
+  dogs lie at the fire" lay nowhere near it. It counts as sleeping where a place comes behind it. Not everybody who lies is asleep: the dead, who lies to somebody, who lies in wait, and the key that lies on the
+  table. Test: `test_who_lies_somewhere_is_asleep_there`.
 - **"A hall with a big fire" is refused: the house has no lava** (`GAPS` and `A_FIRE` in `libraries/rooms/rooms.py`): words for one ground can stand in words for another: "fire" among the words for lava refused "a hall with a big fire" in every house, and in a cave "a fire in the middle"
   became a lake. The other way round "a river of lava" was heard as a river, for water came first in the list, and the answer didn't say that the tileset has no lava. The narrow word comes before the
   wide one, a thing is a thing and no ground (a fireplace in a house, a campfire in a cave), and what stands in for something is told with "instead of".

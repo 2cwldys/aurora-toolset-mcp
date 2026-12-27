@@ -116,6 +116,14 @@ class Words(unittest.TestCase):
             with self.subTest(sentence):
                 self.assertEqual(self.understood(sentence)[:2], (rest, act))
 
+    def test_who_lies_somewhere_is_asleep_there(self):
+        """"A sick man lies in the bed" stood in the middle of the room, and "two dogs lie at the fire" anywhere but there: nobody knew the word"""
+        for sentence, rest, act in (("a sick man lies in the bed", "a sick man", ("sleep", "in", "bed")), ("two dogs lie at the fire", "two dogs", ("sleep", "at", "fire")), ("a wolf lying beside the campfire", "a wolf", ("sleep", "beside", "campfire")),
+                                    ("a drunkard who lies asleep next to the table", "a drunkard", ("sleep", "next to", "table"))):
+            self.assertEqual(self.understood(sentence)[:2], (rest, act), sentence)
+        for sentence in ("a dead man lies in the street", "a liar who lies to everybody", "a thief lies in wait near the door", "a guard with a key that lies on the table", "a man with a lie on his lips"):
+            self.assertNotEqual((self.understood(sentence)[1] or ("",))[0], "sleep", sentence)
+
     def test_what_is_no_doing(self):
         for sentence in ("a smith with a hammer on the anvil", "a nun with a white robe on the altar", "an old dwarf guard with a red beard", "a man in a work shirt", "a woman with a sleeping cat on her lap", "a man with a drinking horn", "a red dragon", "a guard with a longsword on his belt", "a walking skeleton", "a man with a mended net", "a man in patched clothes"):
             with self.subTest(sentence):

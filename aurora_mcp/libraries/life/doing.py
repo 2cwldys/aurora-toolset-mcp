@@ -52,8 +52,9 @@ BESIDES = ("talk", "drink", "cheer", "laugh")  # what one does while sitting, to
 ITS = r"(?:(?:the|an?|some|more|hot|fresh|cold|red|white|roast(?:ed)?|his|her|its|their|old|big|little|small|heavy)\s+)*"
 FOOD = (r"(?:food|drinks?|wine|ale|beer|mead|water|milk|tea|meals?|dish(?:es)?|dinner|supper|breakfast|lunch|cakes?|pies?|bread|soup|stew|porridge|fruits?|apples?|cheese|meat|chicken|ham|roasts?|trays?|plates?|platters?|cups?|goblets?|mugs?|jugs?|bottles?|"
         r"refreshments?)")
+LIES = r"(?<!\ba )(?<!\bthe )l(?:ies?|ying)(?: (?:asleep|awake|ill|sick|still|down|there|curled up|stretched out))*(?= (?:in|on|at|by|beside|next to|near|close to|before|in front of|around|against|between)\b)(?! in (?:wait|ambush)\b)"
 VERBS = {
-    "sleep": r"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)",
+    "sleep": rf"sleeps?|sleeping|is asleep|asleep|naps?|napping|snor(?:es?|ing)|dozes?|dozing|goes to (?:bed|sleep)|{LIES}",  # "a sick man lies in the bed", "two dogs lie at the fire"
     "sit": r"(?:sits?|sitting)(?: down)?(?! on the (?:floor|ground)\b)|seated|enthroned",
     "guard": r"(?:guards?|guarding|protects?|protecting|watch(?:es|ing)? over)(?=\s+(?:the|an?|his|her|its|their|this|that|each|every)\b)|(?:stand(?:s|ing)?|on|keep(?:s|ing)?) (?:guard|watch)|stand(?:s|ing)? sentry",
     "patrol": r"patrol(?:s|l?ing)?|(?:mak(?:es?|ing)|walk(?:s|ing)?|do(?:es|ing)?) (?:his |her |their |its |the )?rounds|(?:walk|pac|stroll|wander|march)(?:e?s|ing|e)?(?= (?:up and down|back and forth|to and fro|between|from|around|round|along|about)\b)|pac(?:es|ing)|wander(?:s|ing)",
@@ -174,6 +175,10 @@ def understood(sentence, names=(), speech=True, here=()):
             start = end
             continue
         if do in several and re.fullmatch(several[do], hit[do], re.I) and (not GOES_ON.search(text[:hit.start(do)]) or re.search(r"\bwith\b[^,]*$", text[:hit.start(do)], re.I)):  # "guests with bread and drink"
+            start = end
+            continue
+        if do == "sleep" and re.fullmatch(r"l(?:ies?|ying)\b.*", hit[do], re.I) and (re.search(r"\b(?:dead|slain|killed|corpses?|bod(?:y|ies))\b", text, re.I)
+                                                                                 or re.search(r"\bwith\b[^,]*\b(?:that|which)\s+$", text[:hit.start(do)], re.I)):  # nobody who snores, and "with a key that lies on the table"
             start = end
             continue
         time = "night" if re.fullmatch(NIGHT, hit["first"] or hit["early"] or "", re.I) else "day" if hit["first"] or hit["early"] else ""
