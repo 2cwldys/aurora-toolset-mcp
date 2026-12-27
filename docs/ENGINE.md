@@ -309,7 +309,7 @@ shown comes as `{"trouble": "why, in words"}`.
 |---|---|
 | `aurora://modules` | The modules in the game's folder, the newest first. On a computer without the game: `lost`, in words for its user, and `line`, what they can write into `settings.txt` |
 | `aurora://module` | The one that is open as a tree: areas with all that stands there, blueprints, conversations, scripts, quests, factions |
-| `aurora://now` | What undo and redo would do, and whether another program has written the file since. Quick enough to be asked for every few seconds |
+| `aurora://now` | What undo and redo would do. `others`: what an agent has done to the module meanwhile, which the next call takes in by itself. `elsewhere`: whether a program has written the file that says nothing about it. Quick enough to be asked for every few seconds |
 | `aurora://look/KEY` | How an area or a blueprint looks: a scene, as the preview page draws it, and signs for what has no model |
 | `aurora://page/KEY` | A conversation, a script, a quest, a shop or an encounter, to be read |
 | `aurora://settings/KEY` | All that is set in one thing by tabs: each field with its name, its kind, what it is now and what there is to choose, and the tool that changes it |

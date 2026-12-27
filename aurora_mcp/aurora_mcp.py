@@ -15,6 +15,7 @@ import itertools
 import json
 import math
 import os
+import random
 import re
 import sys
 import threading
@@ -76,6 +77,7 @@ import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
 import naming
 import newmodule
+import nextdoor
 import offers
 import oldnames
 import online
@@ -312,6 +314,15 @@ def by_their_hand(call):
 in_step = False  # whether a call is at work already. One that makes others, such as do_steps or make_it, is one step
 
 
+def said_short(name, given):
+    """What undo and the other window call a step: "person Mirna: a cook (Hall)", also if it was shown first and is made now, or is one of several"""
+    if name == "make_it" and (one := recipes.get(given.get("number") or 0, module=str(its_module() or ""))):
+        return str(one["title"])
+    if name == "do_steps" and (tools := [one for one in given.get("steps") or () if isinstance(one, dict) and isinstance(one.get("tool"), str)]):
+        return rehearsal.in_short(tools[0]["tool"], tools[0]).strip() + (f", and {len(tools) - 1} more" if tools[1:] else "")
+    return rehearsal.in_short(name, given).strip()
+
+
 @contextlib.contextmanager
 def one_step(name, given, call):
     """What is done in here is undone together, and was done by the user if it comes from their own window"""
@@ -321,11 +332,48 @@ def one_step(name, given, call):
         return
     in_step, themselves = True, by_their_hand(call)
     if hasattr(session, "doing"):
-        session.doing = time.monotonic(), themselves or rehearsal.in_short(name, given).strip()
+        session.doing = time.monotonic(), themselves or said_short(name, given)
     try:
         yield
     finally:
         in_step, themselves = False, ""
+
+
+def read_anew(drop=False):
+    """Before each step: what the window of our own toolset has changed in this module since the last one, or what an agent has, if this is the server of that window -> what to say about it"""
+    if not (words := getattr(session, "catch_up", lambda drop: [])(drop)):
+        return ""
+    who = "An agent has" if os.environ.get("AURORA_HAND") == "1" else "In their own toolset the user has meanwhile"
+    return f"\n({who} changed this module: {'; '.join(words)[:600]}. It is in here now, and back_to=\"undo\" takes back that, too.)"
+
+
+def in_whole(attempt):
+    """A step on a module that others of us have open, too. If they were quicker and wrote it in the middle of this step, nothing of theirs is written over: it is done again on what is there now"""
+    begun, times = time.monotonic(), 0
+    while True:
+        one, had, wrong, answer = session, getattr(session, "saves", 0), None, None
+        try:
+            answer = attempt()
+        except Exception as err:
+            wrong = err
+        if hasattr(session, "catch_up") and not isinstance(session, rehearsal.OnStage) and not session.nothing_to_save():
+            if not wrong:
+                session.save_often()
+            if session.elsewhere() and session.others():
+                times += 1
+                begins = session.saves == had  # else a part of it is in the file already, and would be there twice
+                read_anew(drop=True)
+                if begins and (times < 4 or time.monotonic() - begun < 8):
+                    session.save_trouble = ""
+                    time.sleep(random.uniform(0.01, 0.05) * times)
+                    continue
+                raise ToolError(f"NOT DONE: another agent or the user's own toolset wrote {session.module.name} at the same moment. {'Nothing of this step' if begins else 'Only the first part of this step'} is in it, "
+                                "and all of theirs is. Do it once more.")
+        if wrong:
+            raise wrong
+        if session and session is one and getattr(session, "saves", 0) != had and os.environ.get("AURORA_HAND") != "1":
+            page.window.asked("written", module=session.module.stem.removesuffix("_agent"))  # so it is seen there at once
+        return answer
 
 
 def said_along(call):
@@ -733,6 +781,7 @@ def tool(fn, library=None):
                 late = holds(fn.__name__, given)
                 doing = "" if fn.__name__ in held.STILL else rehearsal.in_short(fn.__name__, given).strip()
                 step_begins(fn.__name__, own, given)
+            late += "" if helper else read_anew()
             if fast_until and time.time() > fast_until:  # it was forgotten: the next request starts at the normal pace
                 set_pace(False)
             if fn.__name__ in TAGGED and flags.mentioned(given):  # "next to my 3rd tag"
@@ -777,7 +826,7 @@ def tool(fn, library=None):
                 allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
                 try:
                     answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or clicked_first(fn.__name__, given, own, word) or \
-                        in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do)
+                        in_whole(lambda: in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do))
                 except Exception as err:
                     if helper or hold.on or not (anew := started_anew(fn.__name__, begun)):
                         raise
@@ -1238,7 +1287,8 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
         return one_back(path, back_to.strip().lower())
     if back_to:
         return taken_back(path, back_to)
-    editor, instead = (session.editor, "") if session and path == staying else its_editor(attach)
+    beside = not attach and not create and os.environ.get("AURORA_HAND") != "1" and page.window.has(path)  # the user has it open in our own toolset: then both work on its files, and nobody writes over the other
+    editor, instead = (session.editor, "") if session and path == staying else (next(one for one in editors.EDITORS if one.name == "files"), "") if beside else its_editor(attach)
     if create:
         if session and session.module == path and session.editor.shows(session):
             return shown(f"{path.name} is made and open already. Go on there.", 0)
@@ -1301,6 +1351,8 @@ def open_module(module: str, create: bool = False, attach: bool = False, use_rea
     if not editor.windows:
         note += (f" It is open in {editor.title}, so there is nothing to click: each tool that needs a window is refused, and says what to call instead. look, area_map and preview draw the area. "
                  "Each step is saved at once.")
+    if beside:
+        note += " The user has it open in their own toolset, too: what you show and make appears there, and what they change by hand is told to you before your next step."
     note += before
     if not session.desktop.takes_mouse and not session.desktop.shielded:
         note += " The toolset may briefly move the user's pointer; it is put back at once."
@@ -1359,7 +1411,10 @@ def put_back(copy, data, when):
     if session and session.module == copy:
         close_toolset(True)
     kept = back_up(copy, DATA / "backups") if copy.exists() else None  # what comes back is in data already, for this may push a backup out
-    copy.write_bytes(data)
+    with nextdoor.alone(copy):
+        before = byfiles.state_of(copy)
+        copy.write_bytes(data)
+        nextdoor.leave(DATA, copy, before, byfiles.state_of(copy), f"all of it is back to how it was at {copies.spoken(when)}")
     answer = open_again(copy)
     said = f"{copy.name} is back to how it was at {copies.spoken(when)}." + (f" How it was just now is kept as {kept.name}: back_to=\"last\" returns to it." if kept else "")
     return [said, *answer] if isinstance(answer, list) else f"{said} {answer}"
@@ -3969,7 +4024,7 @@ def said_there():
 
 
 tags_told = []  # what was last said about the user's tags
-page = browser.Browser(DATA / "stage", on_page)
+page = browser.Browser(DATA / "stage", on_page, window=nextdoor.Window(lambda: DATA))
 page.clicked, page.switches = pressed_there, offers.switches
 recipes = browser.Recipes(DATA / "stage" / "shown.json")
 follower = following.Follower(page)

@@ -220,9 +220,9 @@ class Changed(Window):
         self.change("thing:hall/placeable/0", {"Name": "The old chest"}, words)
         after = self.sum()
         self.assertNotEqual(before, after)
-        self.assertEqual(reads(aurora_mcp.its_state), {"undo": words, "redo": None, "elsewhere": False})
+        self.assertEqual(reads(aurora_mcp.its_state), {"undo": words, "redo": None, "elsewhere": False, "others": []})
         self.assertEqual(OPEN("yard", back_to="undo")[0], f"Undone: {words}. All files are as they were before it. There is nothing more to undo.")
-        self.assertEqual((self.sum(), reads(aurora_mcp.its_state)), (before, {"undo": None, "redo": words, "elsewhere": False}))
+        self.assertEqual((self.sum(), reads(aurora_mcp.its_state)), (before, {"undo": None, "redo": words, "elsewhere": False, "others": []}))
         self.assertIn("Done again", OPEN("yard", back_to="redo")[0])
         self.assertEqual(self.sum(), after)
         with self.assertRaisesRegex(aurora_mcp.ToolError, r"^There is nothing to redo: .* none is left\. Nothing was changed\.$"):
@@ -242,7 +242,7 @@ class Changed(Window):
             self.change("thing:hall/placeable/0", {"Name": name}, name)
         OPEN("yard", back_to="undo")
         self.change("thing:hall/placeable/0", {"Name": "Three"}, "Three")
-        self.assertEqual(reads(aurora_mcp.its_state), {"undo": "Three", "redo": None, "elsewhere": False})
+        self.assertEqual(reads(aurora_mcp.its_state), {"undo": "Three", "redo": None, "elsewhere": False, "others": []})
         OPEN("yard", back_to="undo")
         self.assertEqual((creatures.called(self.chests()[0]), reads(aurora_mcp.its_state)["undo"]), ("One", "One"))
 
@@ -252,7 +252,7 @@ class Changed(Window):
                 self.change("thing:hall/placeable/0", {"Name": name}, name)
         for _ in range(2):
             OPEN("yard", back_to="undo")
-        self.assertEqual((creatures.called(self.chests()[0]), reads(aurora_mcp.its_state)), ("One", {"undo": None, "redo": "Two", "elsewhere": False}))
+        self.assertEqual((creatures.called(self.chests()[0]), reads(aurora_mcp.its_state)), ("One", {"undo": None, "redo": "Two", "elsewhere": False, "others": []}))
 
     def test_what_another_program_has_written_is_never_written_over(self):
         """The same module may be open in an agent's server, too"""

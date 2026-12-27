@@ -1380,6 +1380,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Ctrl+Z pressed three times quickly takes back one step** (`desk.js: step`): the button was gray while the first one worked, and whatever came then was thrown away. Each press waits for the one
+  before it now. Test: `toolset/test_by_hand.py`, three without a pause
+- **The Aurora toolset would write over what the user did in ours** (`driver.py`): it keeps the module in its memory and asks nobody. `Driver.save` looks for words of our own window first, and refuses
+  with the way out. Test: `test_nextdoor.Window.test_the_aurora_toolset_never_writes_over_what_the_user_did_in_ours`
+- **An old word excuses a foreign change** (`nextdoor.left`): "an agent has written it" was once true for the file, and then the Aurora toolset saved. Each word names the state of the file before and
+  after its save (time and size), and counts only as a link of an unbroken chain to the file as it is now. Test: `test_nextdoor.Window.test_what_nobody_of_us_has_written_is_never_taken_for_ours`
+- **Two servers save one module, and one save is gone** (`nextdoor.py`, `byfiles.py`): each compared the file with what it had read and then wrote, and between the two the other one wrote, too.
+  Reading and saving happen under one lock beside the module now, and the comparison stands right before the new file takes its place. Test:
+  `test_nextdoor.Together.test_forty_changes_at_the_same_time_are_all_there`
 - **A chest was renamed, and for a moment the tree still calls it as before; a second Ctrl+Z right after the first does nothing** (`desk.js`): "at work" ended as soon as the change was written, while
   the tree, the picture and the settings were still being drawn anew. So neither a person nor a test knew when to go on. It stands above now until all three show what is new, and the test waits for
   that after it has seen the button. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over

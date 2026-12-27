@@ -766,6 +766,14 @@ class Pages(Tried):
                                      ("https://evil.example", "DENY", "'none'"), ("http://127.0.0.1:8123 *", "DENY", "'none'"), ("*", "DENY", "'none'"), ("http://127.0.0.1:1; script-src *", "DENY", "'none'")):
                 with self.subTest(command[-1][-12:], frame=frame), self.running(command, PREVIEW_FRAME=frame) as (server, url, lines):
                     self.assertEqual(self.front(url)[1:], (kept, who))
+            with self.subTest("one that was opened later", command=command[-1][-12:]), self.running(command) as (server, url, lines):
+                for frame, who in (("https://evil.example", "'none'"), ("http://127.0.0.1:8123", "http://127.0.0.1:8123"), ("http://127.0.0.1:1; script-src *", "http://127.0.0.1:8123")):
+                    server.stdin.write(json.dumps({"frame": frame}).encode() + b"\n")
+                    server.stdin.flush()
+                    until = time.monotonic() + (10 if frame.endswith("8123") else 0.3)
+                    while self.front(url)[2] != who and time.monotonic() < until:
+                        time.sleep(0.02)
+                    self.assertEqual(self.front(url)[1:], ("DENY" if who == "'none'" else None, who))
 
     def test_the_page_may_lie_in_another_folder(self):
         other = self.dir / "other_page"
@@ -814,7 +822,7 @@ class Pages(Tried):
 
     def test_in_a_frame_the_window_has_title_and_line(self):
         page = HERE / "page"
-        self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window\) document\.documentElement\.classList\.add\('framed'\);""")
+        self.assertRegex((page / "index.html").read_text("utf-8"), r"""<script nonce="\{nonce\}">if \(window\.top !== window && location\.hash !== '#whole'\) document\.documentElement\.classList\.add\('framed'\);""")
         self.assertIn(".framed :is(#say, #title, #said) { display: none; }", (page / "look.css").read_text("utf-8"))
         script = (page / "page.js").read_text("utf-8")  # what covers a third of the picture there waits behind a button, and nowhere else
         self.assertEqual(re.findall(r"^if \((.*?)\) fold\(true\);$", script, re.M), ["document.documentElement.classList.contains('framed')"])

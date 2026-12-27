@@ -13,7 +13,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
 const WORD = process.env.PREVIEW_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const PAGE = resolve(process.argv[3] ?? join(HERE, 'page'));
-const FRAME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may
+const HOME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
+let framed = HOME.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may. {frame: address} on stdin names one that was opened later
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds'),
@@ -53,9 +54,9 @@ async function body(req) {
 async function front(res) {
   const nonce = randomBytes(12).toString('base64');
   const text = (await readFile(join(PAGE, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
-  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(FRAME ? {} : { 'X-Frame-Options': 'DENY' }),
+  res.writeHead(200, { 'Content-Type': KINDS['.html'], 'Cache-Control': 'no-store', ...(framed ? {} : { 'X-Frame-Options': 'DENY' }),
     'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; `
-      + `base-uri 'none'; form-action 'none'; frame-ancestors ${FRAME ?? "'none'"}` });
+      + `base-uri 'none'; form-action 'none'; frame-ancestors ${framed ?? "'none'"}` });
   res.end(text);
 }
 
@@ -158,6 +159,7 @@ server.listen(Number(process.env.PREVIEW_PORT ?? 0), '127.0.0.1', () => say({ re
 createInterface({ input: process.stdin }).on('line', (line) => {
   try {
     const what = JSON.parse(line);
+    if ('frame' in what) { framed = HOME.exec(what.frame)?.[0] ?? framed; return; }
     if (what.show) shown = what.show;
     if ('ask' in what && (what.ask === null || what.ask.answers)) asked = what.ask; // the list names the page that asks in the same word
     if (what.switches) switches = what.switches;

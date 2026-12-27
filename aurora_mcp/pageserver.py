@@ -55,6 +55,9 @@ class Page(http.server.ThreadingHTTPServer):
         super().server_bind()
 
     def tell(self, what):
+        if "frame" in what:  # a window that was opened later may show it, too
+            self.frame = what["frame"] if FRAME.fullmatch(str(what["frame"])) else self.frame
+            return
         with self.at_open:
             self.shown, self.switches = what.get("show") or self.shown, what.get("switches") or self.switches
             if "ask" in what and (what["ask"] is None or isinstance(what["ask"], dict)):  # the list names the page that asks in the same word
