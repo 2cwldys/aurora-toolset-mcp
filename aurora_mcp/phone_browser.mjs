@@ -28,11 +28,11 @@ export async function twice(one) {
   }
 }
 
-/** Starts it, does the work, and tells as JSON what that returns. work({call, run, until, touch, shot, open, type, errors}) */
-export async function drive(work) {
+/** Starts it, does the work, and tells as JSON what that returns. seconds: how long all of it may take. work({call, run, until, touch, shot, open, type, errors}) */
+export async function drive(work, seconds = 130) {
   let code = 0;
   try {
-    console.log(JSON.stringify(await twice((turn) => once(work, turn))));
+    console.log(JSON.stringify(await twice((turn) => once(work, turn, seconds))));
   } catch (err) {
     console.error(err);
     code = 1;
@@ -41,7 +41,7 @@ export async function drive(work) {
   setTimeout(() => process.exit(code), 500);
 }
 
-async function once(work, turn) {
+async function once(work, turn, seconds) {
   const [program, folder, pictures = ''] = process.argv.slice(2);
   const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
@@ -94,7 +94,7 @@ async function once(work, turn) {
     return { ...await work({ call, run, now, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
   };
   try {
-    return await within(130, 'All of it together', Promise.race([all(), broken]));
+    return await within(seconds, 'All of it together', Promise.race([all(), broken]));
   } catch (err) {
     if (err instanceof Stuck) err.message += ` (${kind}: ${text.trim().slice(-400)})`;
     throw err;

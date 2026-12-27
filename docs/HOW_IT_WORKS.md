@@ -62,6 +62,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
+| `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
 | `placed.py`, `roomsense.py` | What stands in a room, read from an area, written into it and told in words, which rooms an area has, and which one "the last chamber" or "each cell" is |
@@ -195,6 +196,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `test_kept.py` | Everything kept that needs no installed game is made anew, and each library shows what it adds |
 | `test_editors.py` | The line between the engine and the program that has the module open: each editor answers to every name, and with a made-up one behind it nothing in the server changes |
 | `test_byfiles.py` | A module that is open as files: saved so that the old file stays whole whatever goes wrong, its palettes, its scripts |
+| `test_pieces.py` | What was put into an area is taken away and copied, by each program and without one |
 | `test_sheets.py`, `test_reckoning.py`, `test_ratings.py`, `test_books.py` | Settings, levels, prices, quests and factions without a window: each comes out as the toolset has written it |
 | `test_panels.py` | What such a window is given: each field can be written back as it was shown, each change is undone to the last byte, and only the server of that window hears that a person did something by hand |
 | `test_roundtrip.py` | How strict that judge is: one thing is changed somewhere in a module, eight hundred times, and each time that is found at its place, and nothing else |
@@ -365,6 +367,22 @@ Small pictures are taken by a hidden page, one after the other, and kept by the 
 
 **In a window.** Another program on this computer may show the page in a frame: `PREVIEW_FRAME` names its address for both servers, and without it nobody may. `AURORA_OPENS` names a file that gets the page's address
 instead of the browser. In a frame the page leaves out its title and its line to write in, because the window has its own.
+
+**In our own toolset.** `toolset/main.mjs` writes its address into `agent_data/toolset_open.json` while it runs. `nextdoor.Window` asks there before a browser opens. If somebody sits before it, the server allows that address
+to frame its page (`{"frame": ...}`, the same rule as for `PREVIEW_FRAME`), and the window loads it with `#whole`: nothing is left out. So there is one page and no copy of it, and a yes, a tag or a word goes to the agent's
+own server as before.
+
+## Two servers in one module
+The window of our own toolset has a server, and each agent has one. Both work on `NAME_agent.mod` by files, and save after each step. Three rules in `nextdoor.py` and `byfiles.py` keep every save:
+
+1. **A lock beside the module,** held only while the file is read or written. Windows removes it with the program that holds it, also if that falls. Under the lock the file is compared with what was read. If it is still
+that, the new one is written beside it and takes its place in one go.
+2. **A word beside each save,** in `agent_data/written`: the state of the file before, the state after (time and size), and what was done. Whoever finds the file changed follows these states from the one that they
+have read to the one that is there. If the chain is whole, only servers of ours wrote, and the words say what they did. If a link is missing, it was the Aurora toolset, Moonglow or somebody else, and the user is asked as before.
+3. **Anew before the next step.** `read_anew` takes the other one's work in as one step of the same row, so Undo knows it. If somebody writes in the middle of a step, `in_whole` throws away what the step has made and does it again
+on the new state. A step that has saved a part already is never done twice: the answer says NOT DONE and what is in the file.
+
+The Aurora toolset knows no lock. If it has the module open for an agent and the user changes something in ours, `Driver.save` sees the words and refuses to write over them.
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,

@@ -63,24 +63,39 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #first .rows mark { margin-left: 9px; padding: 1px 8px; border-radius: 99px; background: var(--press); color: var(--light); font-size: 12px; font-weight: 400; }
 .trouble { margin-bottom: 22px; padding: 13px 16px; border: 1px solid var(--bad); border-radius: 12px; white-space: pre-line; }
 
+/* ---- what an agent shows ---- */
+#agent { border-color: var(--edge); }
+#agent[aria-pressed=true] { background: var(--press); color: var(--light); }
+#agent.new::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+#shown { position: fixed; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
+#desk:not([hidden]) ~ #shown { left: 296px; width: calc(100% - 296px); }
+
 /* ---- the desk: tree, picture, settings ---- */
 #desk { display: grid; grid-template-columns: 296px minmax(0, 1fr) 348px; min-height: 0; }
 #left { display: flex; flex-direction: column; min-height: 0; background: var(--ground); border-right: 1px solid var(--line); }
-#search { width: auto; margin: 10px 10px 8px; }
-#tree { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 12px; outline-offset: -2px; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
-#tree .row { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 27px; padding: 2px 8px 2px calc(6px + 15px * var(--deep-in, 0)); border-radius: 7px; border: 0; text-align: left; cursor: pointer; white-space: nowrap; }
-#tree .row:hover { background: var(--over); }
-#tree:focus-visible:has(.at) { outline: none; } /* the keys are at one row, and there the ring belongs */
-#tree:focus-visible .at { outline: 2px solid var(--gold); outline-offset: -2px; }
-#tree .row[aria-selected=true] { background: var(--press); color: var(--light); }
-#tree .row > span { overflow: hidden; text-overflow: ellipsis; }
-#tree .row i { margin-left: auto; padding-left: 8px; font-style: normal; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
-#tree .row .fold { flex: none; width: 12px; height: 12px; color: var(--faint); transition: transform .12s; }
-#tree .row[aria-expanded=true] .fold { transform: rotate(90deg); }
-#tree .row .sign { width: 16px; height: 16px; color: var(--soft); }
-#tree .row[aria-selected=true] .sign { color: var(--gold); }
-#tree .head { color: var(--gold); font-weight: 600; margin-top: 5px; }
-#tree .none { padding: 12px 14px; color: var(--soft); }
+#sides { padding: 10px 10px 0; border: 0; }
+#search { width: auto; margin: 8px 10px; }
+:is(#tree, #palette) { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 12px; outline-offset: -2px; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+:is(#tree, #palette) .row { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 27px; padding: 2px 8px 2px calc(6px + 15px * var(--deep-in, 0)); border-radius: 7px; border: 0; text-align: left; cursor: pointer; white-space: nowrap; }
+:is(#tree, #palette) .row:hover { background: var(--over); }
+:is(#tree, #palette):focus-visible:has(.at) { outline: none; } /* the keys are at one row, and there the ring belongs */
+:is(#tree, #palette):focus-visible .at { outline: 2px solid var(--gold); outline-offset: -2px; }
+:is(#tree, #palette) .row[aria-selected=true] { background: var(--press); color: var(--light); }
+:is(#tree, #palette) .row > span { overflow: hidden; text-overflow: ellipsis; }
+:is(#tree, #palette) .row i { margin-left: auto; padding-left: 8px; font-style: normal; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+:is(#tree, #palette) .row .fold { flex: none; width: 12px; height: 12px; color: var(--faint); transition: transform .12s; }
+:is(#tree, #palette) .row[aria-expanded=true] .fold { transform: rotate(90deg); }
+:is(#tree, #palette) .row .sign { width: 16px; height: 16px; color: var(--soft); }
+:is(#tree, #palette) .row[aria-selected=true] .sign { color: var(--gold); }
+#palette .row.pictured { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; column-gap: 9px; min-height: 46px; }
+#palette .pictured > .fold { display: none; }
+#palette .pictured > :is(.small, .sign) { grid-row: 1 / span 2; align-self: center; justify-self: center; }
+#palette .small { width: 40px; height: 40px; border-radius: 6px; background: var(--over); }
+#palette .pictured > span { line-height: 1.3; }
+#palette .pictured > span:last-child { grid-row: 1 / span 2; align-self: center; }
+#palette .pictured > i { margin: 0; padding: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
+:is(#tree, #palette) .head { color: var(--gold); font-weight: 600; margin-top: 5px; }
+:is(#tree, #palette) .none { padding: 12px 14px; color: var(--soft); }
 #middle { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: #14171f; color: #ece7db; --ink: #ece7db; --soft: #a3a9b8; --gold: #dcb767; --light: #f5d995; --line: rgb(255 255 255 / 11%); --glass: rgb(18 21 29 / 78%); }
 #stage { position: relative; min-height: 0; overflow: hidden; }
 #view { display: block; width: 100%; height: 100%; outline-offset: -3px; cursor: grab; touch-action: none; }
@@ -89,10 +104,15 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #over h2 { font-size: 23px; }
 #over p { color: #c9cdd8; font-size: 13px; }
 #name { position: absolute; padding: 3px 9px; transform: translate(12px, 14px); pointer-events: none; border-radius: 7px; background: var(--glass); font-size: 13px; }
-#tools { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 11px; backdrop-filter: blur(12px); white-space: nowrap; }
-#tools button { padding: 5px 11px; color: #cfd2da; font-size: 13px; }
+#tools, #does { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 11px; backdrop-filter: blur(12px); white-space: nowrap; }
+:is(#tools, #does) button { padding: 5px 11px; color: #cfd2da; font-size: 13px; }
 #tools button[aria-pressed=true] { background: var(--press); color: var(--light); }
 #tools i { width: 1px; height: 18px; margin: 0 5px; background: var(--line); }
+#does { bottom: 58px; }
+#does:is([data-kind=door], [data-kind=sound], [data-kind=trigger], [data-kind=encounter]) :is([data-does=left], [data-does=right]), #does[data-kind=door] [data-does=copy] { display: none; }
+#hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 36px); padding: 6px 13px; border-radius: 9px; background: var(--glass); color: #f5d995; font-size: 13px; pointer-events: none; }
+[data-held] #does { display: none; }
+[data-held] #view { cursor: crosshair; }
 #signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #signs button { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px; padding: 3px; opacity: .8; pointer-events: auto; border-radius: 50%; background: rgb(18 21 29 / 72%); border-color: rgb(255 255 255 / 28%); color: #d6d9e2; }
 #signs button:hover, #signs button[aria-pressed=true] { opacity: 1; background: #dcb767; border-color: #dcb767; color: #241b07; z-index: 1; }
@@ -179,10 +199,10 @@ textarea { resize: vertical; line-height: 1.4; }
 #elsewhere button { flex: none; }
 
 /* ---- what lies over it ---- */
-#notice { position: fixed; left: 50%; bottom: 68px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; transition: opacity .18s, transform .18s; }
+#notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; transition: opacity .18s, transform .18s; }
 #notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #notice.bad { border-color: var(--bad); }
-body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 68px); } /* above the bar and the drawer, so that it hides nothing of them */
+body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 112px); } /* above both bars and the drawer, so that it hides nothing of them */
 dialog { max-width: 520px; padding: 20px 22px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 50%); }
 dialog::backdrop { background: rgb(8 9 13 / 55%); }
 dialog h2 { font-size: 20px; margin-bottom: 8px; }

@@ -159,8 +159,8 @@ def gone(program, seconds=10):
 
 class Browser:
     """heard: is called with what the user writes on the page, and whether they said yes to what is shown"""
-    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened):
-        self.folder, self.heard, self.opens = Path(folder), heard, opens
+    def __init__(self, folder, heard=lambda words, yes, scene: None, opens=opened, window=None):
+        self.folder, self.heard, self.opens, self.window = Path(folder), heard, opens, window  # window: that of our own toolset, see nextdoor.py. If it is open, the page appears in there
         self.server, self.url, self.pages, self.opened, self.scene, self.since = None, "", 0, 0.0, "", float("-inf")  # since: when the page had drawn this scene. Until then the one before it is still seen
         self.said = queue.Queue()  # what the page answers, as long as somebody waits for it
         self.turn = threading.RLock()  # who shows something: a step of the agent, or the thread that follows the building
@@ -283,7 +283,9 @@ class Browser:
         self.showing()
         flat = self.as_it_is(scene) if picture else None
         begin = lambda: hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
-        if not self.pages:
+        if self.pages:
+            self.in_toolset(how)
+        else:
             why, said = self.comes(how)
             if picture and not flat and (said or how == "off"):
                 unseen = begin()
@@ -294,8 +296,15 @@ class Browser:
         shot, trouble = self.drawn(scene, seconds, begin, unseen)
         return shot, " ".join(filter(None, (said, trouble)))
 
+    def in_toolset(self, how):
+        """The page comes to the front in the window of our own toolset, if that is open -> whether it is"""
+        return bool(how in ("browser", "address") and self.window and self.window.shows(self.url, lambda home: self.tell(frame=home)))
+
     def comes(self, how):
         """Opens the page for the user, if they like that -> (why it doesn't open, what to tell them about it). how: as for show"""
+        if self.in_toolset(how):
+            self.opened = time.time()
+            return "", ""
         why = in_the_way() if how == "browser" else ""
         if how == "browser" and not why and time.time() - self.opened > OPENING:  # else it is just opening
             self.opened = time.time()
@@ -312,6 +321,8 @@ class Browser:
             self.question = question
             if self.runs:
                 self.tell(ask=question)
+                if question and self.pages:
+                    self.in_toolset(how)
             return self.comes(how)[1] if question and self.runs and not self.pages and how else ""
 
     def switch(self):

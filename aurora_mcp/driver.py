@@ -14,6 +14,7 @@ import copies
 import editors
 import handover
 import health
+import nextdoor
 import online
 import pitfalls
 import popups
@@ -48,7 +49,8 @@ def in_words(name, data):
 
 class Driver(editors.Session):
     def __init__(self, desktop, module, data):
-        self.desktop, self.module = desktop, Path(module)
+        self.desktop, self.module, self.data = desktop, Path(module), Path(data)
+        self.written = self.stamp()  # the file as this editor knows it
         self.check, self.memory = ModuleCheck(self.module), Memory(data)
         self.log_file = Path(data) / "actions.jsonl"
         if self.log_file.exists() and self.log_file.stat().st_size > 1_000_000:
@@ -402,6 +404,9 @@ class Driver(editors.Session):
     def save(self, timeout=60):
         if time.time() - self.bare < 20 and not self.areas():  # it would only show the same window again
             return False, popups.advice("A module must have at least one area to be valid.")
+        if theirs := self.written and nextdoor.left(self.data, self.module, self.written, self.stamp()):
+            return False, (f"the user has it open in their own toolset, too, and has changed there: {'; '.join(theirs)[:400]}. The Aurora toolset doesn't know that and would write over it. "
+                           "Call close_toolset(keep_changes=false) and open_module again: then both work on the same files. After that do once more what wasn't saved yet")
         self.check.before_save()
         were = {**self.check.files(), **self.check.took} if self.module.exists() else {}
         unmarked = self.module.exists() and self.nothing_to_save()  # saved anyway, but without waiting long for it
@@ -440,7 +445,7 @@ class Driver(editors.Session):
         if (lost := handover.left_out(were, now)) and (folder := handover.folder_of(self.module, now)):
             handover.put(folder, lost)  # nobody can write into the module while it is open. The next save packs what lies there, see Jobs.give_back
         self.owed = lost
-        self.last_save, self.done = time.time(), {}
+        self.last_save, self.done, self.written = time.time(), {}, self.stamp()
         self.pitfalls.helped("closing the message")
         said = "" if self.desktop.takes_mouse else self.desktop.output()
         return True, f"{self.module.name} saved. " + (f"The toolset says: {said[-600:]!r}. " if said else "") + f"In it: {self.check.changes()}"

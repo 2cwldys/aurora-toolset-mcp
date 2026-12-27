@@ -1318,6 +1318,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## A place, and who and what is in it
 - **A free spot costs a second in a village** (`life/company.py`): each of ten thousand cells was tried, and then the nearest one taken. Put them in order first, which costs next to nothing, and try
   from the goal outward: the first that is free is the one. Test: test_the_free_spot_is_looked_for_from_its_goal_outward
+- **A copied encounter lets its creatures appear at the old place** (`pieces.moved`): its outline is counted from the encounter, the spots of its creatures from the corner of the area. They go along
+  by the same way. Test: `test_pieces.Pieces.test_the_creatures_of_an_encounter_come_along`
 - **"Two fishermen next to the stream": nothing is called stream, or they stand in it up to the shins** (`jobs.shore`, `walk.wet`): a lake is land of its own kind, but a stream lies across the land from tile to tile,
   and nobody looked there. One can wade through it, so its ground was like any other. And the walk map can't tell where the water ends: at the edge it says "dirt", a hand under the water that one sees. What one
   sees of the water in the tile's model decides now, and dry ground nearby goes first.
@@ -1565,6 +1567,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **After a click in the picture the camera turns with every move of the mouse** (`hands.js: up`): the click was meant for something else, so it was kept from the camera, and that never heard that the
+  button was let go. What takes hold of something shuts the camera off before, and never swallows the end of a press. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`: the
+  second chest stood 1.2 m beside the click
+- **What was copied is another thing by now** (`hands.js: asked`): a thing was known by its number in its list, and as soon as one before it is taken away, that number is somebody else's. What waits
+  for Ctrl+V is named by its tag and its spot, and whoever takes something away has the area chosen afterwards. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
+- **Ctrl+Z pressed three times quickly takes back one step** (`desk.js: step`): the button was gray while the first one worked, and whatever came then was thrown away. Each press waits for the one
+  before it now. Test: `toolset/test_by_hand.py`, three without a pause
+- **The Aurora toolset would write over what the user did in ours** (`driver.py`): it keeps the module in its memory and asks nobody. `Driver.save` looks for words of our own window first, and refuses
+  with the way out. Test: `test_nextdoor.Window.test_the_aurora_toolset_never_writes_over_what_the_user_did_in_ours`
+- **An old word excuses a foreign change** (`nextdoor.left`): "an agent has written it" was once true for the file, and then the Aurora toolset saved. Each word names the state of the file before and
+  after its save (time and size), and counts only as a link of an unbroken chain to the file as it is now. Test: `test_nextdoor.Window.test_what_nobody_of_us_has_written_is_never_taken_for_ours`
+- **Two servers save one module, and one save is gone** (`nextdoor.py`, `byfiles.py`): each compared the file with what it had read and then wrote, and between the two the other one wrote, too.
+  Reading and saving happen under one lock beside the module now, and the comparison stands right before the new file takes its place. Test:
+  `test_nextdoor.Together.test_forty_changes_at_the_same_time_are_all_there`
 - **A chest was renamed, and for a moment the tree still calls it as before; a second Ctrl+Z right after the first does nothing** (`desk.js`): "at work" ended as soon as the change was written, while
   the tree, the picture and the settings were still being drawn anew. So neither a person nor a test knew when to go on. It stands above now until all three show what is new, and the test waits for
   that after it has seen the button. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over
@@ -1587,6 +1603,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test of a page writes into the fields of what was chosen before** (`toolset/by_hand.mjs`): it clicked the chest and wrote its name at once. On a busy computer the fields of the hall were still
   there, and the hall got the name. Wait for what the next step needs, here the old name in the field, and not for a time or for "nothing is busy". Test: the same,
   test_a_chest_gets_a_name_and_the_module_is_handed_over
+- **A click put nothing there, though the thing was to be seen** (`hands.js: over`): where the mouse leaves the ground it had no spot, and what hangs at it stayed behind at the last one. Now it is
+  gone there, and "There is no ground" stands beside the mouse. Test: `toolset/test_by_hand.py`, `test_a_hall_is_furnished_with_the_mouse`
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
   Test: `test_a_hide_that_was_made_of_two_is_worn`.
 - **"Stay as they are, for somebody changed them by hand", and nobody did** (`renew` in `jobs.py`, `plain_price` in `modelbox.py`): boots of our own began as magic ones of the game and kept their

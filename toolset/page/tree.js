@@ -28,16 +28,25 @@ export function nodes(module) {
 }
 
 export class Tree {
-  /** chosen(key): a row was clicked */
-  constructor(place, chosen) {
-    Object.assign(this, { place, chosen, all: [], open: new Set(['areas']), key: '', words: '' });
+  /** chosen(key): a row was clicked. none: what stands there if a search finds nothing */
+  constructor(place, chosen, none = 'Nothing in this module is called so.') {
+    Object.assign(this, { place, chosen, none, all: [], open: new Set(['areas']), key: '', words: '' });
     place.addEventListener('click', (event) => this.clicked(event.target.closest('.row')));
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
   show(module) {
-    this.all = nodes(module);
+    this.fill(nodes(module));
+  }
+
+  fill(all) {
+    this.all = all;
     this.draw();
+  }
+
+  /** All that one can choose, without the headings */
+  keys(those = this.all) {
+    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
   }
 
   /** The way from the top to a node with this key, itself included */
@@ -92,6 +101,8 @@ export class Tree {
   draw() {
     const rows = this.rows();
     this.shown = rows.map(([one]) => one);
+    const said = (one) => `${one.title}|${one.where}`;
+    const many = Map.groupBy(this.shown.filter(({ key, code }) => code && /^(put|blueprint):/.test(key)), said);
     this.place.replaceChildren(...rows.map(([one, deep]) => {
       const row = element('div', undefined, { className: `row${one.head ? ' head' : ''}${one.key === (this.at || this.key) ? ' at' : ''}` });
       row.dataset.key = one.key;
@@ -103,12 +114,13 @@ export class Tree {
       else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
       if (one.icon) row.append(sign(one.icon));
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
-      const more = this.words ? one.where : one.below ? one.many : '';
+      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : ''; // five barrels in one folder: their files tell them apart
       if (more) row.append(element('i', more));
       return row;
     }));
     this.place.setAttribute('aria-activedescendant', `row:${this.at || this.key}`);
-    if (!rows.length) this.place.append(element('p', 'Nothing in this module is called so.', { className: 'none' }));
+    if (!rows.length) this.place.append(element('p', this.none, { className: 'none' }));
+    this.drawn?.();
   }
 
   clicked(row) {
