@@ -384,6 +384,7 @@ def opened(world=None, module=None, looks_first=False):
         files = world.files if world else None
         everywhere(terrain.game_files, lambda: game() if files is None else files)
         everywhere(turns.game, lambda: "")  # whatever else runs on this computer, and what its owner does there, is nothing to a module on paper
+        everywhere(turns.others, lambda kind: [])  # nor is who waits for the graphics card, and to look there would write beside the module
         everywhere(browser.in_the_way, lambda: "")
         everywhere(aurora_mcp.offered, lambda name, given: "")  # whether the page would ask for image help depends on what this computer has and what its owner said once
         if world:

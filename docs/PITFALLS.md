@@ -374,6 +374,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A kept result was red on one computer only, and only since somebody had made a voice there.** The local agent looks whether anybody uses the graphics card. The folder of that line is made with its
+  first use, and looking into it locks a file, which the guard of a module on paper refuses. What other programs do on this computer is nothing to a module on paper: there `turns.others` says that
+  nobody waits (`aurora_mcp/paper.py`).
 - **No result of a tool that changes the module itself could be kept** (`digests.py`): `module.ifo` has a variable with the number of the update and the day, so it was another one each day. A digest
   leaves that variable out. Test: `test_which_version_made_a_module_is_no_result`.
 - **A test looked at the page while the browser went to another one** (`phone_browser.mjs`): for a moment there is no document at all, and "Cannot read properties of null" ended the test. While it

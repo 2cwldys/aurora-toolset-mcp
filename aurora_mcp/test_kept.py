@@ -308,7 +308,7 @@ class OnPaper(unittest.TestCase):
         with mock.patch.object(turns, "programs", lambda: [("nwmain.exe", r"c:\games\nwmain.exe")]), mock.patch.object(turns, "seen_game", [-1e9, ""]):
             self.assertEqual(turns.game(), "nwmain.exe")
             with paper.opened(world()):
-                self.assertEqual((turns.game(), browser.in_the_way()), ("", ""))
+                self.assertEqual((turns.game(), browser.in_the_way(), turns.others(turns.CARD)), ("", "", []))
             self.assertEqual(turns.game(), "nwmain.exe")
 
     def test_a_program_beside_the_server_has_a_stand_in(self):
