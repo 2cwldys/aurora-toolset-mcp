@@ -11,6 +11,10 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 390 | 2026-12-27 | [DeltaPatcher, a second way to your players](0390-deltapatcher-a-second-way-to-your-players.md) |
+| 389 | 2026-12-27 | [Every file is scanned for viruses](0389-every-file-is-scanned-for-viruses.md) |
+| 388 | 2026-12-27 | [A staff and a trident after a picture fit the hand](0388-a-staff-and-a-trident-after-a-picture-fit-the-hand.md) |
+| 387 | 2026-12-27 | [The preview never loses a picture when two agents draw at once](0387-the-preview-never-loses-a-picture-when-two-agents.md) |
 | 386 | 2026-12-27 | [Morning stars with real spikes, maces with blades, shields without holes](0386-morning-stars-with-real-spikes-maces-with-blades-s.md) |
 | 385 | 2026-12-27 | [A bow after a picture has a string](0385-a-bow-after-a-picture-has-a-string.md) |
 | 384 | 2026-12-27 | [The badge "security scan": nothing private in anything that was ever published](0384-the-badge-security-scan-nothing-private-in-anythin.md) |
