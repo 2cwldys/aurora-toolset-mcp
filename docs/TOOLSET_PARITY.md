@@ -348,7 +348,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | not yet | not yet | |
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Give it to others with all it needs | - | Pack | not yet | yes | `make_release` |
-| Content for players over NWSync | - | Build > Publish to NWSync | not yet | not yet | |
+| Content for players over NWSync | - | Build > Publish to NWSync | not yet | partly | `play_with_friends` writes the folder and reads it back; sending it, and cleaning it up, is left to the user |
 | In one area | Build > Verify Area | Build > Verify Module | partly | yes | the check looks at all of them: `check.js: look`, `review_area` |
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |

@@ -87,6 +87,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | sculpting/whole_wish | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 8 / 7 / 7 | 524 / 315 / 269 |
 | sculpting/wish_with_its_place | new_area, sculpt | 1 / 1 / 0 | 2 / 2 / 1 | 1 / 1 / 0 |  |  |  | 4 / 3 / 3 | 539 / 330 / 260 |
 | sharing/both_worked_on_it | share_work x 2 |  | 1 / 2 / 2 | 1 / 1 / 1 | 2 / 4 / 4 |  |  | 5 / 2 / 3 | 552 / 315 / 404 |
+| sharing/friends_play_it | change_2da, add_haks, play_with_friends x 2 | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  |  | 1 / 1 / 1 | 261 / 261 / 261 |
 | sharing/pack_for_anna | new_area, make_person, share_work |  |  | 1 / 2 / 1 | 1 / 2 / 1 |  |  | 57 / 57 / 57 | 346 / 647 / 620 |
 | shops/smithy | new_area, make_person, write_conversation, make_shop x 3, review_area, preview |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 2 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 104 / 109 / 104 | 864 / 990 / 733 |
 | skies/changed | new_area, make_sky x 4 | 0 / 3 / 0 | 1 / 4 / 1 |  |  |  |  | 7 / 8 / 7 | 166 / 298 / 150 |
@@ -121,6 +122,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_finds | rarities |  |  | 1 |  |  |  | 367 | 85 | rarities/fort_elm |
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 92 | 99 | rules/storm_knight |
 | sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 202 | sculpting/wish_with_its_place |
+| play_with_friends | sharing |  |  |  |  |  |  |  | 249 | sharing/friends_play_it |
 | share_work | sharing |  | 1 | 1 | 2 |  |  | 2 | 221 | sharing/both_worked_on_it |
 | make_shop | shops |  |  | 1 | 1 |  |  | 49 | 252 | shops/smithy |
 | make_sky | skies | 1 | 1 |  |  |  |  | 1 | 67 | skies/changed |

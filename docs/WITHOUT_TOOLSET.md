@@ -159,6 +159,7 @@ The names in the fourth column stand in the next table.
 | open_module | engine | it opens one |  |  |
 | original_areas | engine | no |  |  |
 | place | engine | yes | `Work.handed`, `Work.put_down`, `Work.slipped_in` |  |
+| play_with_friends | sharing | for a part of it |  |  |
 | portrait | portraits | yes | `Work.by_import`, `Work.handed` |  |
 | prefer | engine | no |  |  |
 | preview | engine | for a part of it |  |  |

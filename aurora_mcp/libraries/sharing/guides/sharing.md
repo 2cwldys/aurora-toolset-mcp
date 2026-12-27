@@ -1,4 +1,4 @@
-<!-- wiki: 🧩 | Working together | Several people on one module: hand over a harbor, take in a castle, and nothing is lost | The whole module -->
+<!-- wiki: 🧩 | Working together | Several people on one module: hand over a harbor, take in a castle, and nothing is lost. And friends who play it on your server | The whole module -->
 # Several people on one module
 Each has a copy of the module and an agent of their own. `share_work` writes a pack of what one of them made, and takes in the pack of another.
 
@@ -24,6 +24,13 @@ When both have used the same file name, tag, table row, text or faction for diff
 - `share_work("I work on the harbor")` before you begin something larger in an area, if the user wants it, `share_work("the harbor is done")` after it, `share_work("who works where")`.
 - A line "Tell the user: Anna works on Harbor, since Friday" means what it says: tell them before they say yes. It forbids nothing.
 - It is a list and no lock. In a cloned repository the others see it only after the user has sent it off, and they have fetched it.
+
+**Friends who only play it**, on a server: `save_module`, then `play_with_friends("let my friends play this")`. It writes the folder from which NWSync takes the haks and the .tlk, reads all of it back, and says what is left for the user. Then the game of each friend gets them by itself.
+- Tell the user every numbered step. The line for the server has `-reloadwhenempty 0`: without it the second friend is turned away. Ask for the address of their web space, and call it again: `play_with_friends("my address is https://...")`.
+- "It doesn't work": `play_with_friends("my friend can't join")` looks the folder over and says what to try, in which order. It changes nothing.
+- NWSync comes first. Only if they don't want it or can't get it to work: `play_with_friends("with DeltaPatcher")` prepares files for the folder `development` and names the commands. Run none of them before the user said so.
+- No server and no game has tried such a folder yet: say so, and let one friend try it first. Nothing goes online by itself.
+- Each plays alone, without a server: `make_release`.
 
 What often goes wrong:
 - *"It comes from another module"*: they didn't begin with the same file. Then an area comes in as a part, and what has the same name counts as something else. To begin, one gives the other a copy of the module.
