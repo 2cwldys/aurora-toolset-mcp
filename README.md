@@ -30,17 +30,18 @@
 <a href="#-an-area-that-got-too-small"><img src="docs/images/step_9.svg" alt="9: An area that got too small" title="An area that got too small" height="22"></a>
 <a href="#-tilesets"><img src="docs/images/step_10.svg" alt="10: Tilesets" title="Tilesets" height="22"></a>
 <a href="#-people-clothes-and-colors"><img src="docs/images/step_11.svg" alt="11: People, clothes and colors" title="People, clothes and colors" height="22"></a>
-<a href="#-weapons-from-a-sentence"><img src="docs/images/step_12.svg" alt="12: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
-<a href="#-things-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Things from a sentence" title="Things from a sentence" height="22"></a>
-<a href="#-painted-first-if-you-like"><img src="docs/images/step_14.svg" alt="14: Painted first, if you like" title="Painted first, if you like" height="22"></a>
-<a href="#-sounds"><img src="docs/images/step_15.svg" alt="15: Sounds" title="Sounds" height="22"></a>
-<a href="#-new-models"><img src="docs/images/step_16.svg" alt="16: New models" title="New models" height="22"></a>
-<a href="#-give-it-to-others"><img src="docs/images/step_17.svg" alt="17: Give it to others" title="Give it to others" height="22"></a>
-<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_18.svg" alt="18: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
-<a href="#-how-it-works"><img src="docs/images/step_19.svg" alt="19: How it works" title="How it works" height="22"></a>
-<a href="#-one-engine-many-libraries"><img src="docs/images/step_20.svg" alt="20: One engine, many libraries" title="One engine, many libraries" height="22"></a>
-<a href="#-safety"><img src="docs/images/step_21.svg" alt="21: Safety" title="Safety" height="22"></a>
-<a href="#-documentation"><img src="docs/images/step_22.svg" alt="22: Documentation" title="Documentation" height="22"></a>
+<a href="#-races-classes-and-spells-of-your-own"><img src="docs/images/step_12.svg" alt="12: Races, classes and spells of your own" title="Races, classes and spells of your own" height="22"></a>
+<a href="#-weapons-from-a-sentence"><img src="docs/images/step_13.svg" alt="13: Weapons from a sentence" title="Weapons from a sentence" height="22"></a>
+<a href="#-things-from-a-sentence"><img src="docs/images/step_14.svg" alt="14: Things from a sentence" title="Things from a sentence" height="22"></a>
+<a href="#-painted-first-if-you-like"><img src="docs/images/step_15.svg" alt="15: Painted first, if you like" title="Painted first, if you like" height="22"></a>
+<a href="#-sounds"><img src="docs/images/step_16.svg" alt="16: Sounds" title="Sounds" height="22"></a>
+<a href="#-new-models"><img src="docs/images/step_17.svg" alt="17: New models" title="New models" height="22"></a>
+<a href="#-give-it-to-others"><img src="docs/images/step_18.svg" alt="18: Give it to others" title="Give it to others" height="22"></a>
+<a href="#-no-claude-use-the-local-agent"><img src="docs/images/step_19.svg" alt="19: No Claude? Use the local agent" title="No Claude? Use the local agent" height="22"></a>
+<a href="#-how-it-works"><img src="docs/images/step_20.svg" alt="20: How it works" title="How it works" height="22"></a>
+<a href="#-one-engine-many-libraries"><img src="docs/images/step_21.svg" alt="21: One engine, many libraries" title="One engine, many libraries" height="22"></a>
+<a href="#-safety"><img src="docs/images/step_22.svg" alt="22: Safety" title="Safety" height="22"></a>
+<a href="#-documentation"><img src="docs/images/step_23.svg" alt="23: Documentation" title="Documentation" height="22"></a>
 <!-- /numbers -->
 
 <!-- buttons: write a link between these marks, docs/make_buttons.py makes a button of it -->
@@ -638,6 +639,29 @@ More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
+## 🐉 Races, classes and spells of your own
+
+**Say what you dream of, and players can choose it:** its body, its gifts and its numbers.
+
+> *A race of lizardfolk: green scales, a long tail, a snout, clawed feet, +2 strength.*
+
+<img src="docs/images/rules_race.webp" alt="The page of the new race Lizardfolk: a green lizard person with a snout, a crest and a tail, and beside it the abilities, the body and the movements" width="100%">
+
+- **Their numbers:** *"+2 constitution, -2 charisma, resistant to cold, +4 hide, +20% speed, favored class wizard, 1 extra feat"*.
+- **Is it fair?** Each new race is compared with those of the game, and you hear if it is too strong.
+- **Classes:** *"A storm knight: a class like a fighter with lightning powers, d10, only lawful"* is planned for all 40 levels.
+- **Feats:** *"Fire Breath: a feat, once per day, a cone of fire, 4d6 fire damage, needs Toughness"*.
+
+### Spells
+
+> *Ice Burst: a ball of blue fire, wizard 3, 5d6 cold damage in a small circle, reflex half, leaves frost on the ground.*
+
+<img src="docs/images/rules_spell.webp" alt="The page of the new spell Ice Burst: a burst of blue fire and the frost it leaves on the ground at night, and beside them the text that a player reads, with level, school and save" width="100%">
+
+You get the spell with its light, its text, its script and its scroll. More: [Spells, classes and races of your own](aurora_mcp/libraries/rules/study/rules.md).
+
+<img src="docs/images/divider.svg" alt="" width="100%">
+
 ## 🪓 Weapons from a sentence
 
 **Say how it looks, and somebody holds it.** No Blender, no model, no texture.
@@ -652,6 +676,8 @@ More: [Tails, wings and horns](aurora_mcp/libraries/bodies/study/tails.md).
 - **What you have already, too:** *"Make Frostbite glow blue."* It keeps its name and its effects.
 - **The icon** for the inventory changes with it.
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Or from a picture
 
 A painted picture, or one of your own, becomes the weapon itself: its outline, its colors, its runes.
@@ -665,8 +691,6 @@ A painted picture, or one of your own, becomes the weapon itself: its outline, i
 <sub>And in their hands: <i>"a dwarf with a red beard in chainmail with the Runehammer"</i>.</sub>
 
 The painter is optional and runs on your own computer: [how to get it](#-painted-first-if-you-like).
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -683,6 +707,8 @@ The painter is optional and runs on your own computer: [how to get it](#-painted
 - **Patterns and writing:** X lattice, studs, stripes, glowing runes, and the words on a sign or a gravestone.
 - **It works at once:** chests open, levers move, fire gives light, and people walk around it.
 - **Many in one go:** *"an oak table and four chairs around it"*. The chairs face the table.
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 <img src="docs/images/divider.svg" alt="" width="100%">
 
@@ -710,8 +736,6 @@ The painter is optional and runs on your own computer: [how to get it](#-painted
 
 More: [Pictures before models](aurora_mcp/libraries/pictures/study/pictures.md) and [everything one can add](docs/SETUP.md#a-painter-natural-voices-real-instruments-a-second-toolset).
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔊 Sounds
@@ -729,6 +753,8 @@ You listen in your browser and take the one you like. They come from three place
 | 🎮&nbsp;**The&nbsp;game** | All of its own sounds, found by what you hear |
 | 🔔&nbsp;**Made&nbsp;here** | 36 kinds: knocks, creaks, chains, bells, fire, wind, rain, growls and more |
 | 🌐&nbsp;**The&nbsp;internet** | Free sounds from Freesound and Wikimedia, if none of the others fits |
+
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Music from your words
 
@@ -778,8 +804,6 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 
 </details>
 
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
-
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 ## 🔨 New models
@@ -801,6 +825,8 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 
 </div>
 
+<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
+
 ### Weapons, shields and helmets
 
 > *Forge a longsword with glowing blue runes, and give it to the captain of the guard.*
@@ -810,8 +836,6 @@ These are the natural voices, which are optional: English only, 379 MB once, and
 - **One model, and it is right** in the hand, on the head and on the ground.
 - **Inventory icons** are made from the model, in the size that kind of item has.
 - **Helmets can take colors,** like the game's own. They are closed and cover the whole head.
-
-<p align="right"><a href="#readme-top"><img src="docs/images/to_top.svg" alt="Back to the top" title="Back to the top" height="32"></a></p>
 
 ### Armor
 
