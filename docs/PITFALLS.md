@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A profile that counts where the program is every few milliseconds blames the disk** (`patterns.py`): a second thread only gets its turn when the first one waits, and that is mostly at a file. It
+  said half of the time went into opening files; counted, it was a tenth. Trust `cProfile`, and count what you suspect before you mend it.
+- **For each new person the same tables are read again** (`hakbox.py`): eleven people asked for them 478 times, and each time their bytes were fetched and compared. `read_table` goes by
+  `terrain.sign_of` now, that is size and time of the hak, and everybody gets a copy. A hak younger than 0.2 s isn't kept, for two saves within one tick of the clock look the same:
+  `test_a_table_that_is_as_it_was_isnt_even_read`.
 - **A name in two languages was the German one** (`persistent/ownparts.py`, `named`): the first entry of a name isn't English, only the first. All of them are read, for people may say either, and
   English is the one that is shown. Test: `test_both_languages_of_a_name`.
 - **A number that is compared with dice isn't always a chance** (`persistent/ownparts.py`): one that a script also asks for with `== 3` is a kind, whatever else happens to it. Test:
@@ -413,6 +418,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have
+  about 4700. What comes of it is kept in `agent_data/patterns.bin`, for this very Python only: 0.08 s instead of 1.8 s. A pattern with new words in it is simply a new one:
+  `test_a_kept_pattern_finds_what_the_translated_one_finds`.
 - **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
@@ -607,6 +615,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   keys of the way there, from its beginning. The sign 1 is asked for as a whole number now. Test: test_what_fades_away_is_gone_when_it_is_open
 - **Every cloak of an own shape was the same dark one in the inventory** (`doll.py`): an item names a row of cloakmodel.2da, and that row names the picture. For all cloaks of the game both numbers are
   the same, so nobody noticed. Test: `test_preview.Figures.test_a_thing_lies_in_the_inventory_as_the_game_puts_it_together`
+- **The list of own spells showed any light at all for what stays on the ground** (`spelllist.py`): the number in EffectAreaOfEffect is a row of vfx_persistent.2da, and it was looked up in
+  visualeffects.2da, which has a row with that number, too. `spellstage.lights` knows both tables, for the list and for the preview. Test: test_what_stays_is_right_in_the_list_of_own_spells_too
 - **A picture of the preview was empty, only on a slow computer** (`pageserver.py`, `previewer/server.mjs`): two pages that lie open draw the same scene, and the second wrote its picture into the file
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
@@ -825,6 +835,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"When they enter the hall", said in an area called Hall, was a spot in the middle of it** (`libraries/messages/posting.py`): since rooms have names, the hall of the Hall was one of them, so the
+  text came at once and in another place. The name of the area itself counts first, and only then its rooms: `all_of_it`. Test: test_the_area_by_its_own_name_is_the_area
 - **"Over Marta's head" stands over the player** (`notices.py`, `posting.py`): only the player's own head was known, and Marta was "not understood". The game shows a floating text only over a player;
   over anybody else they have to say it, once and not once for each player, and it is read within 20 m. "Over the bridge" is a place, and only the area knows that. Test: test_over_somebody_else,
   test_over_whose_head
@@ -947,6 +959,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_somebody_else_has_it
 - **"A morning star" was no weapon, "a morningstar" was one** (`wardrobe.py`): the names that people write in two words stand in a list, and this one was missing. Nothing was built after its picture.
   A new name of the game that has two words goes into `COMMON`. Test: test_a_name_in_one_word_or_in_two
+- **Fire that rains from the sky was light blue** (`spellbook.py`): "sky" is the name of a color. With "the" before it, it is a place. Test: test_what_falls_from_the_sky_is_not_blue
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -2065,6 +2078,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One tool more, and the room of all libraries is full** (`together` in `toolroom.py`): the shortest text and a single argument take 150 characters of 8,000, and nothing was left to cut but meaning. An argument
+  that may be of several kinds stood there as `anyOf` with a form for each. As one list of kinds, `"type": ["string", "number"]`, it says the same in a third fewer characters. Not where a kind has choices of its
+  own (`enum`), or two are lists: there it would say something else. The next tool finds the room full again: first ask whether a tool that is there can take the sentence. Test:
+  `test_toolroom.Room.test_each_budget_holds`.
 - **There was no room for one more tool** (`toolroom.py`, `free`): each text was as short as can be, and still ten arguments of one tool took as much as five whole tools. What an object with free
   names may hold is told by the whole text of the tool, so the form of the last step leaves it out. Names that are fixed stay. Test:
   test_what_free_names_hold_is_left_out_last_and_names_that_are_fixed_stay.
@@ -2120,6 +2137,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **The first friend gets in, and the second is turned away** (`friends.py`): a server that is told on its command line where the files of NWSync are loads its module anew when the last player has left, by
+  default, and from then on tells nobody about them. Whoever comes alone downloads, leaves for that, comes back and lacks the haks. Found by the makers of Moonglow in the real game (their findings, "A module
+  reloaded when empty is advertised without NWSync"). The line for the server has `-reloadwhenempty 0`, and the answer says why. Test: `test_friends.Friends.test_what_is_left_for_the_user`.
+- **Two lists of the same files with different numbers** (`listed` in `nwsync.py`): the number of a list of NWSync is the SHA-1 of its bytes, so the order counts. The usual tools sort by SHA-1, name and type. The
+  library `nwn` leaves out the type, and cuts a name at its first dot, so `wall.tga` and `wall.dds` with the same bytes stand in the order in which they came. Whoever writes such a list takes ours. Test:
+  `test_nwsync.List.test_byte_for_byte`.
+- **A folder on the web is read while it is written** (`publish` in `nwsync.py`): `latest` names a list, and the list names files. So the files come first, then the list, then `latest`, each at once under its
+  name or not at all, and whoever sends the folder on keeps that order. Test: `test_nwsync.Folder.test_a_file_that_the_game_does_not_take`: a stop in the middle leaves the old list as it was.
 - **With Moonglow's manual there, look_up knew how to tie a tie** (`catalog.py`): its findings are long and about much, so by chance they had a word of any question, stood in front of a tool of ours
   ("make 5 copies of it" was told what a graphics card copies), and made an answer where nobody has one. In most folders the submodule is empty, so nobody saw it. What others wrote is a guest now
   (`Steady(..., guest=True)`): it is weighed by itself, needs its heading to be about the question, and stands behind all that is ours unless the question names it. So nothing of ours is found less

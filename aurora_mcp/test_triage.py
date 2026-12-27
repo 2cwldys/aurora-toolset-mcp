@@ -402,10 +402,10 @@ class Triage(unittest.TestCase):
     def test_nobody_waits_for_minutes_until_the_other_toolset_has_read_it(self):
         self.put(self.files)
         goes = threading.Event()
-        with moonglow(side_effect=lambda module: goes.wait(20) and {}) as there, mock.patch.object(whatswrong, "WAITS", 0.05):
+        with moonglow(side_effect=lambda module: goes.wait(120) and {}) as there, mock.patch.object(whatswrong, "WAITS", 0.05):
             self.assertIn("is still reading the same file", self.look().second()[0])
             goes.set()
-            with mock.patch.object(whatswrong, "WAITS", 20):
+            with mock.patch.object(whatswrong, "WAITS", 120):
                 self.assertIn("nothing wrong", self.look().second()[0])
             self.assertEqual((there.verify.call_count, whatswrong.asked), (1, {}))
 

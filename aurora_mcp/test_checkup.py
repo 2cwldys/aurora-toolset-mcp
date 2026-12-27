@@ -90,9 +90,12 @@ class Checkup(unittest.TestCase):
         """New ground may come under somebody. The toolset moves them then before it saves"""
         square = [(-3.0, -3.0, 0.0), (3.0, -3.0, 0.0), (3.0, 3.0, 0.0), (-3.0, 3.0, 0.0)]  # of each tile of 10 meters only the middle is ground
         put = lambda x, y: self.with_other("hall.git", lambda stands: stands["Creature List"][0].update(XPosition=gff.Float(x), YPosition=gff.Float(y)))
+        self.addCleanup(walk.forget)
+        walk.forget()
         with mock.patch.object(walk, "floor", lambda model, haks=(): [((square[0], square[n], square[n + 1]), True) for n in (1, 2)]):
             self.assertEqual(put(25, 15), [])
             self.assertEqual(put(29, 19), ["these stand in hall where nobody can walk, and the toolset never saves such an area: GUARD_1"])
+        walk.stands.cache_clear(), walk.paths.cache_clear(), walk.sheet.cache_clear()
         self.assertEqual(put(29, 19), [])  # the tiles of this made-up game have no walk map, so nobody knows
 
     def test_a_sound_with_two_channels_at_a_spot_is_said(self):

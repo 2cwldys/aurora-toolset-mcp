@@ -1,0 +1,89 @@
+# The look of a weapon and its magic from one sentence, with a property of one's own
+world: installed
+call: new_area(name="Hall", tileset="Castle Interior", width=2, height=2)
+call: make_rule(what="Bone Splitter: a weapon property, +1d6 cold damage")
+call: make_thing(what="a longsword called Winterbite, +2, 1d6 cold damage, Bone Splitter")
+shows: rooms shelf.PLANNERS, rules make_rule, weapons rules.KINDS, weapons shelf.MAKERS
+accepted: after update 394, 2026-12-27, 77c2d367: the first one
+---
+said 1
+  - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
+  - There is no floor in hall yet, all of it is wall. shape_terrain("hall", [{"do": "rooms", "what": "an empty hall"}]) makes a hall of it, other words make other rooms.
+  - Players begin in Hall at 10.0, 10.0, looking north
+said 2
+  - Written into my_things.hak.
+  - Made the property Bone Splitter: row 88 of itempropdef.2da, for melee weapons, staves, throwing weapons, ammunition, gloves and the claws of creatures.
+  - Damage Bonus : Cold [1d6 Damage]
+  - Give it to a thing: edit_blueprint(kind="item", name=..., copy_of=..., effects=[{"effect": "Bone Splitter"}]). All of it is on the thing then. In the toolset it stands in the list of properties of an item, and the script prop_put_on gives the rest when a player puts it on.
+  - - Not for bows and slings: the game doesn't have all of that there
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - The texts are in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+  - All 2 scripts are compiled and saved.
+said 3
+  - Made 'Winterbite', blueprint winterbite, from Longsword: mist. Its magic: Enhancement Bonus [+2]; Damage Bonus : Cold [1d6 Damage]; Bone Splitter.
+  - The blueprint is in the module and in the palette under Custom. It needed no hak.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['winterbite']. To change it: make_thing again with name='Winterbite'.
+  picture: 348 x 436
+    | #292f3b #2e333d #292f3b #2f333f
+    | #292f3b #323640 #292f3b #2a2f3b
+    | #292f3b #31343d #292f3b #292f3b
+    | #2c323d #2a2e39 #282d39 #282d39
+module
+  hall.are: "Hall", tileset tic01, 2 x 2 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    tiles, north on top: number/turns^height
+      | 116/3 116/3
+      | 116/3 116/3
+    lights: a is 4 14 3 3
+  hall.git: empty
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area hall, Mod_Entry_Dir_Y 1.00, Mod_Entry_X 10.00, Mod_Entry_Y 10.00, Mod_OnPlrEqItm prop_on_equip
+    Mod_HakList: my_things
+  prop_on_equip.nss: 5 lines
+    | void main()
+    | {
+    |     ExecuteScript("x2_mod_def_equ", OBJECT_SELF);
+    |     ExecuteScript("prop_put_on", GetPCItemLastEquipped());
+    | }
+  prop_put_on.nss: 26 lines
+    | int HasIt(int nWhat, int nAbout, int nMuch)
+    | {
+    |     itemproperty ip = GetFirstItemProperty(OBJECT_SELF);
+    |     while (GetIsItemPropertyValid(ip))
+    |     {
+    |         if (GetItemPropertyType(ip) == nWhat && (nAbout < 0 || GetItemPropertySubType(ip) == nAbout) && (nMuch < 0 || GetItemPropertyCostTableValue(ip) == nMuch))
+    |             return TRUE;
+    |         ip = GetNextItemProperty(OBJECT_SELF);
+    |     }
+    |     return FALSE;
+    | }
+    | int Number(string sColumn, int nRow)
+    | {
+    |     string sCell = Get2DAString("prop_parts", sColumn, nRow);
+    |     return sCell == "" ? -1 : StringToInt(sCell);
+    | }
+    | void main()
+    | {
+    |     int nRows = Get2DARowCount("prop_parts");
+    |     int nRow;
+    |     for (nRow = 0; nRow < nRows; nRow++)
+    |     {
+    |         if (HasIt(Number("Property", nRow), Number("Choice", nRow), Number("Strength", nRow)) && !HasIt(Number("Gives", nRow), Number("About", nRow), -1))
+    |             AddItemProperty(DURATION_TYPE_PERMANENT, ItemPropertyCustom(Number("Gives", nRow), Number("About", nRow), Number("Much", nRow), Number("More", nRow)), OBJECT_SELF);
+    |     }
+    | }
+  winterbite.uti: BaseItem 1, Cost 21808, Identified 1, LocalizedName "Winterbite", ModelPart1 61, ModelPart2 11, ModelPart3 11, PaletteID 36, StackSize 1
+    PropertiesList 1: ChanceAppear 100, Param1 255, PropertyName 83, Subtype 1
+    PropertiesList 2: ChanceAppear 100, CostTable 2, CostValue 2, Param1 255, PropertyName 6
+    PropertiesList 3: ChanceAppear 100, CostTable 4, CostValue 7, Param1 255, PropertyName 16, Subtype 7
+    PropertiesList 4: ChanceAppear 100, Param1 255, PropertyName 88
+hak my_things
+  itempropdef.2da: 89 rows
+    row 88, new: Name "Bone Splitter", Label Bone_Splitter, Cost 0, CostTableResRef 0, GameStrRef "Bone Splitter", Description "Bone Splitter: Damage Bonus : Cold [1d6  ..."
+  itemprops.2da: 89 rows
+    row 88, new: 0_Melee 1, 2_Thrown 1, 3_Staves 1, 5_Ammo 1, 14_Claw 1, 21_Glove 1, StringRef "Bone Splitter", Label Bone_Splitter
+  prop_parts.2da: 1 rows, a new table
+    row 0: Property 88, Gives 16, About 7, Much 7, Label Bone_Splitter
+texts my_things.tlk
+  my_things.tlk: 4 texts
+    1: "Bone Splitter"
+    2: "Bone Splitter "
+    3: "Bone Splitter: Damage Bonus : Cold [1d6 Damage]"

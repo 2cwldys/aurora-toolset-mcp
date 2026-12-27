@@ -10,6 +10,7 @@ also: shown first, and made after a yes
 shows: doors make_door, doors shelf.MAKERS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 383, 2026-12-27, 39a62691: the first one
 accepted: after update 383, 2026-12-27, 9ea812da: the key lies in the palette under Miscellaneous > Other, no longer under Bullets
+accepted: after update 394, 2026-12-27, 95a62be9: the frame of a round door is a flat ring as deep as the wall since be3f29cb, with half as many faces as the round one before
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 6 x 6 tiles
@@ -144,8 +145,8 @@ hak my_things
     | #524d94 #524d94 #524d94 #524d94
     | #524d94 #524d94 #524d94 #524d94
   green_door.dwk: 8 triangles, 2.14 x 0.30 x 2.97 m, ground 7 8 triangles
-  green_door.mdl: 2308 triangles, 2.20 x 0.36 x 3.11 m
-    pictures: green_door 2304 triangles, null 4 triangles
+  green_door.mdl: 2052 triangles, 2.20 x 0.36 x 3.11 m
+    pictures: green_door 2048 triangles, null 4 triangles
     movements: closed 0.03 s, closing1 0.70 s, closing2 0.70 s, dead 0.03 s, die 0.70 s, opened1 0.03 s, opened2 0.03 s, opening1 1.00 s, opening2 1.00 s, trans 0.03 s
   old_gate.dds: 16 x 16
     | #ff0473 #ff0473 #ff0473 #ff0473

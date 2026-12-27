@@ -47,7 +47,7 @@ class Room(unittest.TestCase):
     def test_the_last_step_leaves_out_what_the_arguments_say_anyway(self):
         """With campaigns, texts on the screen and rare finds there was no room left, though each of their texts was as short as can be"""
         lamp = tool("make_lamp", "Hang up a lamp.", "what", "area")
-        self.assertEqual(toolroom.brief(lamp, toolroom.BARE), "Hang up a lamp. Rest: guide.")
+        self.assertEqual(toolroom.brief(lamp, toolroom.BARE), "Hang up a lamp. See guide.")
         lamp.parameters["properties"] = {"what": {"type": "string"}, "hak": {"default": "my_things", "type": "string"}}
         spent = toolroom.cost(lamp)
         self.assertEqual((toolroom.fitted([lamp], room=spent), lamp.parameters["properties"]["hak"]), ({}, {"default": "my_things", "type": "string"}))  # not before it is needed
@@ -62,6 +62,10 @@ class Room(unittest.TestCase):
         self.assertEqual(toolroom.bare(form), {"properties": {"files": {"type": "object"}, "doors": {"items": {"properties": {"x": {"type": "number"}, "additionalProperties": {"type": "string"}, "paint": {"type": "object"}}, "required": ["x"],
                                                                                                                  "type": "object"}, "type": "array"}}, "required": ["doors"]})
         self.assertEqual(form["properties"]["files"], words)
+        several = {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "null"}], "description": "which"}
+        self.assertEqual(toolroom.bare({"properties": {"which": several}})["properties"]["which"], {"type": ["string", "array", "null"], "items": {"type": "string"}, "description": "which"})
+        for apart in ({"anyOf": [{"type": "string", "enum": ["all"]}, {"type": "integer"}]}, {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "array", "items": {"type": "number"}}]}):
+            self.assertEqual(toolroom.bare({"properties": {"which": apart}})["properties"]["which"], apart)  # in one list it would say something else
         self.assertEqual(toolroom.bare({"properties": {"closed": {"additionalProperties": False, "type": "object"}}}), {"properties": {"closed": {"additionalProperties": False, "type": "object"}}})
 
     def test_a_short_text_says_what_for_and_what_it_needs(self):
@@ -89,11 +93,11 @@ class Room(unittest.TestCase):
                 one.description = whole
             before = toolroom.fitted(some, room=room)
             self.assertEqual(before.get("long"), text)
-            self.assertRegex(some[0].description, r"^It makes a lamp of oak or iron.*[.] Rest: guide(\('long'\))?[.]$")
+            self.assertRegex(some[0].description, r"^It makes a lamp of oak or iron.*[.] (?:Rest: guide\('long'\)|See guide)[.]$")
             sizes.append(len(some[0].description))
         self.assertEqual(sizes, sorted(sizes, reverse=True))
         self.assertGreater(len({*sizes}), 3)
-        self.assertEqual([one.description.partition(" Rest: ")[2] for one in some], ["guide.", "guide."])  # its name goes last of all
+        self.assertEqual([one.description.partition(" See ")[2] for one in some], ["guide.", "guide."])  # its name goes last of all
         self.assertEqual(toolroom.brief(some[1], 60, "It makes a bell. And more."), "It makes a bell. Rest: guide('short').")
 
     def test_many_libraries_cost_little(self):

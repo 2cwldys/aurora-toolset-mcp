@@ -11,6 +11,7 @@ also: shown first, and made after a yes
 shows: writs jobs.TALKS, writs make_writs
 accepted: after update 383, 2026-12-27, 6217d2e2: the first one
 accepted: after update 383, 2026-12-27, 73de50ae: an old talk that nobody speaks any more no longer offers the writs
+accepted: after update 394, 2026-12-27, 22ff2202: the answer calls a room by the name of the wish now, such as Hall, and no longer Floor
 ---
 said 1
   - Made and saved: oldcrypt (Old Crypt), Keep, 12 x 12 tiles
@@ -33,7 +34,7 @@ said 2
   - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
   - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
   - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
-  - 2: Floor, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
   - Exit 1 at tile (0, 7), turned 2x
   - Doors: in 1 doorways
   - Room 2 is furnished as an entrance, plain: 8 runners, 4 statues, 2 benches, 1 side table, 4 plants, 4 banners, 4 paintings, 6 torches. Spots: open floor 38 x 48 m around 25, 30.5
