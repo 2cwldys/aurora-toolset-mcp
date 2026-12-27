@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 456 | 2026-12-27 | [Say with a click where players begin](0456-say-with-a-click-where-players-begin.md) |
 | 455 | 2026-12-27 | [The search doesn't give up when its list isn't there yet](0455-the-search-doesn-t-give-up-when-its-list-isn-t-the.md) |
 | 454 | 2026-12-27 | [A button for everything that you can place, and one for your haks](0454-a-button-for-everything-that-you-can-place-and-one.md) |
 | 453 | 2026-12-27 | [Move a whole camp at once in our own toolset](0453-move-a-whole-camp-at-once-in-our-own-toolset.md) |
