@@ -421,6 +421,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What the real window has to be told row by row, the page without a window does by itself.** A property of one's own brings its damage along. Told both, the second was refused as "has that
+  already", and the whole sword with it (`jobs.py` `all_of`, `sheets.py`). What is mended for the toolset's window belongs into the class that clicks there; the kept result `weapons/elfbane` found it.
 - **A kept result was right on one computer and red in the check** (`kept.py`): it had been accepted by hand, where the study pages count, and the check leaves them out. So an answer named another
   page of the wiki. Each result is made without them now, whoever starts it.
 - **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have

@@ -397,7 +397,7 @@ class Jobs:
         self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
         self.opened(new_name=bool(copy_of))
         try:
-            listed_now = self.effects(*itemeffects.Effects(source, reckoning.Book(self.haks())).whole(effects, remove)) if effects or remove else []
+            listed_now = self.effects(*self.all_of(source, effects, remove)) if effects or remove else []
         except (ValueError, RuntimeError):
             if not self.drv.question():
                 self.do("button", text="Cancel")
@@ -1041,6 +1041,10 @@ class Jobs:
         rows = [(hwnd, row) for hwnd, kind, _ in self.desk.lists() if kind == "TTreeView" for _, row in self.desk.follow(hwnd, path)]
         mine = [n for n, (hwnd, _) in enumerate(rows, 1) if hwnd == tree]
         return {"path": path, **({"number": mine[-1 if last else 0]} if len(rows) > 1 and mine else {})}
+
+    def all_of(self, item, add, remove):
+        """What the window has to be told, row by row, so that all comes and goes that belongs to a property of our own"""
+        return itemeffects.Effects(item, reckoning.Book(self.haks())).whole(add, remove)
 
     def effects(self, add, remove):
         """Add and remove effects of the item whose window is open. -> all it has then, as the toolset shows them"""

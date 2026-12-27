@@ -432,6 +432,9 @@ class Items(Tools):
         self.assertEqual(its.told(), [])  # it only says it
         self.assertEqual(its.whole([{"effect": "Haste"}, {"effect": "damage bonus > cold", "value": "2 Damage"}])[0][2:], [])  # what was asked for by name wins
         self.assertEqual(its.whole([{"effect": "Nonsense"}], ["Nothing"]), ([{"effect": "Nonsense"}], ["Nothing"]))
+        import sheets
+        self.assertEqual(self.effects().changed(*sheets.Sheets.all_of(None, self.item, [{"effect": "Haste"}], [])), ["Haste"])  # without a window nothing is told twice: it would be refused
+        self.item.pop("PropertiesList")
         its.add("Haste")
         self.assertEqual(its.whole([], ["Haste"]), ([], ["Haste", "Damage Bonus : Cold [1d6 Damage]"]))
         self.assertEqual(len(its.told()), 2)

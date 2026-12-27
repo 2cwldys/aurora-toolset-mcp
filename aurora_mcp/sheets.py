@@ -144,6 +144,10 @@ class Sheets(plans.Plan):
         raise ValueError(f"Nobody can do {', '.join(map(repr, dialogs.strange(lines)))} in a conversation. As \"animation\" there are: {', '.join(every)}. Nothing was changed.")
 
     # ---- sets --------------------------------------------------------------------------------
+    def all_of(self, item, add, remove):
+        """Here one row brings the others along by itself, and what it was told twice it would refuse"""
+        return add, remove
+
     def effects(self, add, remove):
         return itemeffects.Effects(self.page.fields, self.book()).changed(add, remove)
 
