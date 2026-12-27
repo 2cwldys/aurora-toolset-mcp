@@ -27,7 +27,18 @@ async function settled() {
   await pause(40);
   for (let n = 0; n < 180 && loading; n += 1) await pause(50);
 }
-const send = (place, what, id = scene?.id ?? '') => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
+const waiting = []; // what the user says and clicks goes out one after the other: two at once came in the wrong order on a busy computer
+async function say() {
+  document.documentElement.dataset.saying = 'yes';
+  for (; waiting.length; waiting.shift()) await deliver(...waiting[0]);
+  delete document.documentElement.dataset.saying;
+}
+addEventListener('pagehide', () => { for (const [place, what, id] of waiting.slice(1)) navigator.sendBeacon(`${place}/${id}`, what); }); // they click and close the page: that counts, too
+function send(place, what, id = scene?.id ?? '') {
+  if (place !== 'said') deliver(place, what, id);
+  else if (waiting.push([place, what, id]) === 1) say();
+}
+const deliver = (place, what, id) => fetch(`${place}/${id}`, { method: 'POST', body: what }).catch(() => notice('Your agent is not there any more. What you see stays.', 6000));
 
 let quiet;
 /** act: [the words of a button, what it does] */

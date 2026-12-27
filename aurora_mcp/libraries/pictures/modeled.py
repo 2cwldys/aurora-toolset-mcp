@@ -33,6 +33,7 @@ AFTER = r"\s*(?:,\s*)?\b(?:exactly |just )?(?:after|like|from|as (?:on|in)|model
 WITHOUT = r"\b(?:without|not (?:after|like|from)|no|instead of|rather than)\s+(?:the |my |that |this |any |a )?(?:picture|image|painting|sketch|drawing)\b|\b(?:shape|look)s? of the game\b|\bthe game'?s own\b"
 SIZES = ((r"huge|giant|gigantic|massive|enormous|oversized", 1.2), (r"large|big|long|great", 1.1), (r"small|little|short|tiny", 0.85))
 METERS = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(m|meters?|metres?|cm)\b(?:\s+(?:long|tall|high))?", re.I)
+DULL = re.compile(r"\b(?:stone|granite|marble|wood(?:en)?|bone|oak|clay|leather|rust(?:y|ed)|training)\b(?! (?:handle|shaft|grip|haft|hilt))")  # what it is of doesn't mirror
 SHINES = r"glow\w*|shin(?:ing|es?)|luminous|radiant|burning|gleaming|lit|pulsing"
 
 
@@ -176,9 +177,10 @@ def carve(wish, haks=()):
     whole, part = (one * other for one, other in zip(painting.grown_of(wish.file), grown))
     low, high = ends(usual_low, usual_high, KIND_OF[wish.cls], *longer(" ".join((*wish.history, wish.said)), wish.row["path"][-1]), whole, part)
     light = light_in(" ".join((*wish.history, wish.said)))
-    parts = carved.carve(picture, KIND_OF[wish.cls], low, high, light)
+    metal = not DULL.search(" ".join((*wish.history, wish.said)).lower())
+    parts = carved.carve(picture, KIND_OF[wish.cls], low, high, light, metal)
     if light not in (None, True) and len(parts) == 1:  # they had the runes painted red since they asked for blue ones
-        parts = carved.carve(picture, KIND_OF[wish.cls], low, high, True)
+        parts = carved.carve(picture, KIND_OF[wish.cls], low, high, True, metal)
     if wish.cls.startswith("ash"):  # the hand is behind it
         near = max(p[1] for p in parts[0].spots)
         parts = [part.moved(lambda q: (q[0], q[1] - near - max(0.03, back), q[2])) for part in parts]

@@ -35,6 +35,7 @@ drive(async ({ call, run, shot }) => {
 
   out.hits = await search('chest');
   await click(row('Chest'));
+  await until("document.querySelector('.fields [data-label=\"Name\"]')?.value === 'Chest'"); // else, on a busy computer, the name goes to the hall, whose fields are still there
   await search(''); // the row stays in sight among all the others
   out.found = await chosen();
   const write = async (label, words) => {

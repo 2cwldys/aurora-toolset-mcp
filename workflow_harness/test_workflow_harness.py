@@ -123,11 +123,11 @@ class Here(unittest.TestCase):
             self.assertIn(f"\n{red} of {red + 6} are RED: ", told)
             self.assertIn("\n== aurora_mcp/libraries/lamps/test_lamps.py\nFAIL: test_oil", told)  # GitHub's page begins to show it here
             self.assertIn("utf-8 \u2192", told)
-        for part, red in (("1/2", "aurora_mcp/libraries/lamps/test_lamps.py"), ("2/2", "window/test_window.py")):  # two computers on GitHub share the same eight
+        for part, red in (("1/2", ""), ("2/2", "window/test_window.py, aurora_mcp/libraries/lamps/test_lamps.py")):  # two computers on GitHub share the same eight: one has more of the long ones
             said = []
             with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}):
-                self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), 1)
-            self.assertIn(f"\n1 of 4 are RED: {red}", said[-1])
+                self.assertEqual(all_tests.main(["--part", part], self.dir, said.append), int(bool(red)))
+            self.assertIn(f"\n2 of 5 are RED: {red}" if red else "\nAll 3 are green.", said[-1])
         with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as ran:
             self.assertEqual(all_tests.main(["Tests.test_3"], self.dir), 0)
         self.assertEqual(ran.call_args[0][0][1:], ["aurora_mcp/test_harness.py", "Tests.test_3"])
@@ -137,15 +137,19 @@ class Here(unittest.TestCase):
     def test_the_computers_that_share_the_tests_do_all_of_them(self):
         """Each test on one of them, the long ones spread, and none of the shares forgotten in the workflow"""
         every = all_tests.parts(HERE.parent, github=True)
-        shares = [all_tests.portion(every, part) for part in ("1/2", "2/2")]
-        self.assertEqual(sorted(one.name for some in shares for one in some), sorted(one.name for one in every))
-        self.assertLessEqual(abs(sum("test_harness " in one.name for one in shares[0]) - sum("test_harness " in one.name for one in shares[1])), 1)
+        for many in (2, 3):
+            shares = [all_tests.portion(every, f"{n + 1}/{many}") for n in range(many)]
+            self.assertEqual(sorted(one.name for some in shares for one in some), sorted(one.name for one in every))
+            long = [sum(map(all_tests.seconds, some)) for some in shares]
+            self.assertLess(max(long) - min(long), 30, long)  # one of two had 6 minutes to do and the other 14 of its 15, and on a slow day it was cut off
+        self.assertEqual([all_tests.seconds(harness.Check(name, [], HERE.parent)) for name in ("test_kept 2/3", "aurora_mcp/test_trips.py", "aurora_mcp/test_new.py")], [110, 116, all_tests.USUAL])
+        self.assertEqual([file for file in all_tests.SECONDS if not (HERE.parent / file).is_file()], [])  # it was renamed
         for wrong in ("0/2", "3/2", "2", "half"):
             with self.assertRaises(SystemExit, msg=wrong):
                 all_tests.portion(every, wrong)
         jobs = what_changed.jobs_in((HERE.parent / ".github/workflows/checks.yml").read_text("utf-8"))
         shared = [body for _, body in re.findall(r"^  ([\w-]+):\n((?:(?:    .*)?\n)+)", jobs, re.M) if re.search(r"/?test(?:\.cmd)? --part", body)]
-        self.assertEqual(len(shared), 2)
+        self.assertEqual(len(shared), 2)  # Windows, and Linux through Wine
         for body in shared:
             parts = re.findall(r'"(\d+/\d+)"', re.search(r"^        part: \[(.+?)\]", body, re.M)[1])
             self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
