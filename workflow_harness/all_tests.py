@@ -3,7 +3,8 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
-    all_tests.py --part 1/4 a quarter of them: on GitHub several computers share them, and each needs about as long as the others"""
+    all_tests.py --part 1/4 a quarter of them: on GitHub several computers share them, and each needs about as long as the others
+    all_tests.py --part 1/3 toolset/test_by_hand.py  one of the parts of a long file (harness.PARTS)"""
 import os
 import re
 import subprocess
@@ -19,11 +20,11 @@ MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
 SLOW = 25    # from so many on it is named
 # As harness.py check measured them on 2026-12-27. Roughly is enough: they begin first, and each computer gets about as many seconds. When that is no longer so, harness.py check says it, and what belongs here
-SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 131, "aurora_mcp/test_rehearsal.py": 124,
-           "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 98, "aurora_mcp/test_trips.py": 96,
+SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 192, "aurora_mcp/test_rehearsal.py": 133,
+           "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 135, "aurora_mcp/test_trips.py": 131,
            "aurora_mcp/libraries/people/test_people.py": 94, "aurora_mcp/libraries/encounters/test_foes.py": 88, "aurora_mcp/libraries/life/test_life.py": 79,
-           "toolset/test_by_hand.py": 78, "aurora_mcp/test_guests.py": 77, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
-           "aurora_mcp/test_panels.py": 62, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
+           "toolset/test_by_hand.py": 150, "aurora_mcp/test_guests.py": 98, "aurora_mcp/libraries/pictures/test_carved.py": 72, "aurora_mcp/libraries/tilesets/test_tilesets.py": 70,
+           "aurora_mcp/test_panels.py": 99, "aurora_mcp/libraries/things/test_things.py": 62, "aurora_mcp/test_preview.py": 58, "aurora_mcp/libraries/rooms/test_furnishing.py": 54,
            "local_agent/test_agent.py": 48, "aurora_mcp/libraries/rooms/test_insides.py": 47, "aurora_mcp/test_held.py": 43, "aurora_mcp/libraries/life/test_responding.py": 40,
            "aurora_mcp/libraries/rarities/test_rarities.py": 48, "aurora_mcp/libraries/doors/test_doors.py": 42, "aurora_mcp/libraries/skies/test_skies.py": 37, "aurora_mcp/libraries/campaigns/test_quests.py": 36, "aurora_mcp/test_harness.py": 35,
            "aurora_mcp/libraries/pictures/test_modeled.py": 33, "aurora_mcp/libraries/bodies/test_races.py": 32, "aurora_mcp/libraries/writs/test_writs.py": 32, "aurora_mcp/test_sheets.py": 31,
@@ -78,6 +79,11 @@ def seconds(one):
 
 def main(names, folder=harness.ROOT, say=print):
     mine = names[1] if names[:1] == ["--part"] and len(names) == 2 else ""
+    if names[:1] == ["--part"] and len(names) == 3 and names[2] in harness.PARTS:  # one of the parts of one long file, where nothing else is to run
+        here = {name.split()[-1]: some for name, some in harness.in_parts(folder, names[2])}
+        if names[1] not in here:
+            raise SystemExit(f"{names[2]} has the parts {', '.join(here)}, not {names[1]!r}")
+        return subprocess.run([sys.executable, "-W", "ignore", names[2], *here[names[1]]], cwd=folder).returncode
     if names and not mine:
         return subprocess.run([sys.executable, harness.LONG, *names], cwd=folder).returncode
     github = bool(os.environ.get("GITHUB_ACTIONS"))

@@ -157,6 +157,18 @@ class Here(unittest.TestCase):
             self.assertEqual(parts, [f"{n}/{len(parts)}" for n in range(1, len(parts) + 1)])
             self.assertIn("--part ${{ matrix.part }}", body)
 
+    def test_a_long_file_is_shared_by_computers_of_its_own(self):
+        """The toolset's window got 18 more tests in a real browser, and the one computer that ran them was cut off after ten minutes, with nothing red to read"""
+        text = (HERE.parent / ".github/workflows/previewer.yml").read_text("utf-8")
+        parts = re.findall(r'"(\d+/\d+)"', re.search(r"(?m)^        part: \[(.+?)\]", text)[1])
+        file = re.search(r"all_tests\.py --part \$\{\{ matrix\.part \}\} (\S+)", text)[1]
+        self.assertEqual(parts, [name.split()[-1] for name, _ in harness.in_parts(HERE.parent, file)])
+        with mock.patch.object(all_tests.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            self.assertEqual({all_tests.main(["--part", part, file]) for part in parts}, {0})
+        self.assertEqual(sorted(name for call in run.call_args_list for name in call.args[0][4:]), sorted(harness.tests_in(HERE.parent, file)))
+        with self.assertRaises(SystemExit):
+            all_tests.main(["--part", "9/3", file])
+
     def test_it_is_said_when_one_of_these_computers_gets_much_more_to_do(self):
         """The list of times was a day old, and one of three got 1845 seconds of work while the others had 1034 and 1360. GitHub cut it off, and no test had failed"""
         every = all_tests.parts(HERE.parent, github=True)
