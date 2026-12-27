@@ -86,7 +86,6 @@ export class Tree {
     const parts = this.words.split(/\s+/);
     const look = (those) => {
       for (const one of those) {
-        if (out.length >= MOST) return;
         if (!one.head && !one.kinds) {
           const its = [one.title, one.tag, one.code, one.said, one.where].filter(Boolean).join(' ').toLowerCase();
           if (parts.every((part) => its.includes(part))) out.push([one, 0]);
@@ -95,7 +94,8 @@ export class Tree {
       }
     };
     look(this.all);
-    return out;
+    const named = ([one]) => parts.every((part) => one.title.toLowerCase().includes(part)); // "road" means the road before all that lies in "Roads, streams and walls"
+    return [...out.filter(named), ...out.filter((one) => !named(one))].slice(0, MOST);
   }
 
   draw() {
@@ -114,7 +114,7 @@ export class Tree {
       else if (deep && !this.words) row.append(element('span', '', { className: 'fold' })); // so that it stands below the names, and not below the arrows
       if (one.icon) row.append(sign(one.icon));
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
-      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : ''; // five barrels in one folder: their files tell them apart
+      const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words ? one.where : one.below ? one.many : one.size ?? ''; // five barrels in one folder: their files tell them apart
       if (more) row.append(element('i', more));
       if (one.add) row.append(element('button', '+', { type: 'button', className: 'add', title: one.add, tabIndex: -1 })); // whoever works with the keys has a key for it
       return row;

@@ -11,7 +11,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import tilebook
 from shelf import Hook, Place
 
 HOME = Path(__file__).resolve().parent.parent / "submodules"
@@ -125,6 +124,7 @@ def lying(where):
     try:
         return listed(where)
     except ValueError:
+        import tilebook  # only here: it needs the package nwn, and whoever only reads what lies here, such as GitHub's look at the docs, has a Python without it
         there = tilebook.shipped() if where in ("game", "tables") else {}
         if not (found := [(name, 0, 0) for name in sorted(there) if name.lower().endswith(PLACES[where].kind)]):
             raise
