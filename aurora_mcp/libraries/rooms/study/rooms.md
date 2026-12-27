@@ -62,6 +62,19 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 > [!TIP]
 > **Which room?** Say it as you would: *"the last chamber"*, *"the largest hall"*, *"the second cell"*, *"the kitchen"*, *"each cell"*, *"room 3"*. It works for furniture, people, things and sounds, and for what a room is: *"a mine with three chambers, a camp in the last chamber"*.
 
+### Where it goes, and how many
+
+Once the rooms stand, say the place and the number in the same breath as the thing or the creature. No numbers of meters are needed.
+
+| You say | What happens |
+|---|---|
+| *"A chest in the last chamber"* | It stands in the last one, and the answer says which room that is |
+| *"Two barrels in the corner of room 3"* | Two of them, each in a corner of that room |
+| *"A torch in every chamber but the first"* | One on a wall of each other chamber |
+| *"Three skeletons in the chapel"* | Three who walk and fight, and not a heap of bones |
+| *"A rat in each of the last two chambers"* | One in each of these two, and nowhere else |
+| *"A ghoul in room 9"*, where there are six | Nothing is placed, and the answer lists the rooms there are |
+
 ## When it goes wrong
 
 | It happens | Why, and what to do |
