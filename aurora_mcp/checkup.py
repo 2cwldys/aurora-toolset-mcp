@@ -235,13 +235,16 @@ def of_the_palettes(read, shelf):
 
 
 def of_the_sides(read):
-    """Whether everybody is on a side that there is"""
-    many, lost = len(read.get("repute.fac", {}).get("FactionList", ())), []
+    """Whether everybody is on a side that there is, and nobody on that of the players"""
+    many, lost, theirs = len(read.get("repute.fac", {}).get("FactionList", ())), [], []
     for name, fields in read.items():
         for one in ([fields] if name.endswith(".utc") else fields.get("Creature List", ()) if name.endswith(".git") else ()):
             lost += [str(one.get("Tag", ""))] if int(one.get("FactionID", 0)) >= many else []
+            theirs += [str(one.get("Tag", ""))] if one.get("FactionID") == 0 else []
     if lost:
         yield f"repute.fac has {many} factions, and these belong to another one: {some(dict.fromkeys(lost))}"
+    if theirs:
+        yield f"the faction PC is for the players alone, and the game makes these their enemies: {some(dict.fromkeys(theirs))}"
 
 
 def of_its_scripts(files):

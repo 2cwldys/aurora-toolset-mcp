@@ -174,6 +174,8 @@ def room_checked(demand, plan, files, areas):
 
 def thing_checked(demand, plan, files, areas):
     if DOORS.search(demand.words) and not demand.about:
+        if demand.how:  # a library that makes doors heard more in it than that there is one, and looks for that
+            return None
         have = [entry for area in areas for entry in demands.opened(files[f"{area}.git"]).get("Door List", ())]
         if "locked" in demand.words.lower():
             have = [entry for entry in have if int(entry.get("Locked", 0))]
