@@ -1,4 +1,4 @@
-# Does the previewer work: its two servers, its page, and does a real browser draw what it is given? The badge "previewer" in the README shows what this said last on main.
+# Does the previewer work: its two servers, its page, and does a real browser draw what it is given? The window of the toolset is drawn by the same page's code, so it is tried here, too. The badge "previewer" in the README shows what this said last on main.
 # Everything here also runs in checks.yml or on your own computer. There a missing browser or a missing Node.js skips a test, here it is a fault.
 # everything when: .github/workflows/previewer.yml workflow_harness/what_changed.py
 name: Previewer
@@ -34,7 +34,7 @@ jobs:
           ONLY_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: python3 workflow_harness/what_changed.py github
   draws:
-    # covers: previewer aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
+    # covers: previewer toolset aurora_mcp vendor setup.cmd !aurora_mcp/*study/*.md !aurora_mcp/*guides/*.md
     name: Servers, page and a real picture
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.jobs), 'draws')
@@ -50,8 +50,10 @@ jobs:
         shell: cmd
         run: call setup.cmd --quiet
       - name: Node.js can read each of its files
-        run: Get-ChildItem previewer -Recurse -Include *.mjs, *.js | Where-Object FullName -notmatch "\\three\\" | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { exit 1 } }
+        run: Get-ChildItem previewer, toolset -Recurse -Include *.mjs, *.js | Where-Object FullName -notmatch "\\three\\" | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { exit 1 } }
       - name: Both servers, the page, and what the user says there
         run: runtime\python.exe aurora_mcp\test_preview.py
       - name: A real browser draws a room
         run: runtime\python.exe aurora_mcp\test_page.py
+      - name: Somebody changes a module by hand in the toolset
+        run: runtime\python.exe toolset\test_by_hand.py

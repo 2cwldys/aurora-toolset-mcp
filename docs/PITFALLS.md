@@ -583,6 +583,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **An entry of the journal that ended its quest once ended it for good** (`books.py`): "20 end" sets the mark, a new text for "20" rightly leaves it alone, and nothing took it away again. "20 goes
+  on" does. Test: test_a_quest_is_made_and_changed
+- **"Left Hand": 3 looked for a thing called 3 that somebody shall hold** (`meant.py`): it is a part of the body, whose shape is a number, and also the place for a shield. A number is the shape now,
+  and words are what they hold. Test: test_a_number_is_the_shape_of_a_hand_and_words_are_what_it_holds
 - **A knight with a winged helmet has wings on the chest, too** (`equipment/armory.py`): "wings" are a sign for the chest and an ornament of a helmet. Those of the helmet are taken out of the sentence
   first, and "golden wings on the chest" stay where they were said to be: `test_wings_belong_to_what_was_said_to_have_them`.
 - **"Boots with fur" turn a whole set of plate into hide armor** (`equipment/outfits.py`): "fur" is a word for hide armor, and the sentence was read as one about the suit. Whatever is said of a thing
@@ -817,6 +821,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A skill of a hak is shown and then refused as unknown** (`levels.py`): where the talk table has no words for a skill or a feat, it is called by the label of its row, but when somebody wrote it
+  only names out of the talk table counted. Reading and writing take the same name now. Test: test_what_is_shown_can_be_given_back_as_it_is
+- **"Portrait": "none" was refused, and most doors have just that** (`creatures.py`): the first row of portraits.2da names no picture, and whatever has none points to it. So what one had read could
+  not be written back. "none" and 0 mean that row now. Test: test_what_is_shown_can_be_given_back_as_it_is
 - **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
   each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
   only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
@@ -1136,6 +1144,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The unseen browser never takes its picture**: the preview page keeps a line open to its server, so for `--screenshot` it is never finished. Ask through the debugging port, or take the picture that the page itself sends.
 - **A child or a halfling woman speaks, and nobody understands a word** (`libraries/speech/casting.py`): a voice sounds smaller when it is played faster, and a woman's voice from Windows bears that only
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
+
+## A toolset of our own
+- **What somebody wrote into "Portrait" landed in "No Interrupt"** (`slips.py`): the server remembers calls that were refused and what worked right after, and after three times it takes the second
+  name for the first by itself. An agent corrects itself that way. A person who is refused goes on to the next field, and that was taken for what they had meant. What comes from the window is no
+  longer learned from, and nothing in it is put right. Test: `test_panels.Hand.test_what_they_change_next_is_not_taken_for_what_they_had_meant`
+- **"No such file or directory: panels.json" on the first day** (`panels.py`): the folder for what is drawn was only made with the first drawing, and the tree of the module is read before that.
+  Whoever writes into `agent_data` makes the folder. Test: test_the_module_comes_as_a_tree
+- **What was found by a search is nowhere to be seen once the search is empty again** (`tree.js`): the tree was as shut as before, or the row lay far below. The way to what is chosen opens then, and
+  its row comes into sight. Test: test_a_chest_gets_a_name_and_the_module_is_handed_over
+- **One table is missing, and a chest has no settings at all** (`asking.py`): a hak or a made-up game may lack the table of traps. That costs the one field now, and not the whole window. Test:
+  test_a_table_that_is_missing_costs_only_its_own_setting
+- **The window has a field, and its tool refuses it** (`asking.py`): a ring had a "Torso" and a sword a "Cloth 1", because the list of settings has those of all items. What an item is made of decides
+  now which fields it has. A test takes each field of each kind of thing, writes back just what is shown, and nothing may be different afterwards. Tests: test_what_is_shown_can_be_given_back_as_it_is,
+  test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
 - **A vampire who had a hide before wears none** (`jobs.py`): a template makes one item of both hides, asks for its file name, and then the slot is empty. That item is put on through the import now.
