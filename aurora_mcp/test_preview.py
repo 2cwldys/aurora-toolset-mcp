@@ -4,6 +4,7 @@ import contextlib
 import functools
 import http.client
 import io
+import itertools
 import json
 import math
 import os
@@ -738,6 +739,41 @@ class Pages(Tried):
             return got.status, got.read(), got
         finally:
             line.close()
+
+    def test_a_picture_is_there_as_a_whole_or_not_at_all(self):
+        """Two pages drew the same one, and whoever read it while the second one was written got an empty file"""
+        looks = b"\xff\xd8" + b"x" * 3_000_000
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda: self.assertEqual(self.ask(port, f"/{secret}/picture/one-1", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                draw()
+                shot, read = self.folder / "shots" / "one-1.jpg", []
+                pages = [threading.Thread(target=lambda: [draw() for _ in range(12)]) for _ in range(2)]
+                for page in pages:
+                    page.start()
+                while any(page.is_alive() for page in pages):
+                    with contextlib.suppress(PermissionError):  # Windows, in the moment in which one takes the place of the other
+                        read.append(len(shot.read_bytes()))
+                self.assertEqual(({*read}, [one.name for one in shot.parent.iterdir()]), ({len(looks)}, ["one-1.jpg"]))
+
+    def test_the_first_page_that_draws_a_scene_counts(self):
+        """The agent read its picture while a second page wrote the same one, and got nothing"""
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                draw = lambda scene, looks: self.assertEqual(self.ask(port, f"/{secret}/picture/{scene}", "POST", looks, Origin=f"http://127.0.0.1:{port}")[0], 200)
+                shown = lambda: (server.stdin.write(b'{"show": "one-1"}\n'), server.stdin.flush(), next(one for one in iter(news.readline, b"") if b'"one-1"' in one))
+                line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+                self.addCleanup(line.close)
+                line.request("GET", f"/{secret}/news")
+                news = line.getresponse()
+                for scene, looks, stays in (("", b"", None), ("one-1", b"first", b"first"), ("one-1", b"second", b"first"), ("two-1", b"other", b"first"), ("", b"", b"first"), ("one-1", b"third", b"third")):
+                    draw(scene, looks) if scene else shown()
+                    if stays:
+                        self.assertEqual((self.folder / "shots" / "one-1.jpg").read_bytes(), stays, (scene, looks))
+                heard = [one["scene"] for one in map(json.loads, itertools.islice(lines, 4)) if one.get("picture")]
+                self.assertEqual(heard, ["one-1", "two-1", "one-1"])
 
     def test_only_who_knows_the_address_sees_anything(self):
         for command in self.servers():
