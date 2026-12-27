@@ -978,6 +978,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two triggers could not be linked without a toolset, and none could be laid** (`plans.py`): `Plan.link` looked for every tag among the doors, and stumbled over a trigger with an error without a
+  word. What a passage is has to be asked first (`passage`). In the files a way is two fields: `LinkedToFlags` 1 with the tag of a door, or 2 with `WP_` and the tag of the other trigger, and then a
+  waypoint of that name stands beside it, for whoever arrives in a trigger is sent back at once. Tests: `test_outlines.Linked`.
 - **A door that a trigger leads to was reported as a way without a way back** (`gameplay.py`): the check only knew ways back to a tag with the flag of a door. From a door to a trigger one comes at the
   waypoint `WP_` and its tag, with the flag of a waypoint. Test: `test_gameplay.Ways`.
 - **Without a toolset somebody stood in the wall that came over them** (`byfiles.py`): new ground, or a library that puts people close to a wall, left them where they were. The toolset never saves

@@ -67,7 +67,10 @@ Building with an interior: `new_area(NAME, inside_of="AREA > House")` does all o
 Match scale and theme, and keep the arrival spot walkable.
 
 ## Triggers and traps
-Choose a blueprint, `click_world` with mode "meters" and outline=true, the corners in order (3 or more, no crossing edges). Right-click > Redraw Polygon.
+Something happens when somebody walks there: `place("Crypt", [{"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}])`, then
+`set_properties("Crypt > T_ALTAR", {"OnEnter": "a_script"})`. size: meters from west to east and from south to north, around next_to or x and y. Another shape: `"corners": [[x, y], ...]`. what: any name, or a
+trigger of the palette. A way to another area: transitions guide.
+By hand: choose a blueprint, `click_world` with mode "meters" and outline=true, the corners in order (3 or more, no crossing edges). Right-click > Redraw Polygon.
 `"TriggerList"`: Type 0 generic, 1 area transition, 2 trap; Geometry points are relative to the trigger's position.
 Events: OnEnter (ScriptOnEnter), OnExit, OnHeartbeat, OnUserDefined, OnClick. Advanced: Faction, Cursor, Key Name, Highlight
 Height, Variables.

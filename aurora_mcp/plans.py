@@ -11,17 +11,20 @@ from nwn.types import FileMagic
 
 import creatures
 import editors
+import fieldbook
 import gameplay
 import jobs
 import meant
 import moods
+import outlines
 import palette
 import placed
 import shelf
 import tilebook
+import whereto
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, names_of, spot_of  # noqa: F401
-from land import shape
+from jobs import CAME, ENDINGS, LOOKS, Jobs, doors_near, middle_of, names_of, spot_of  # noqa: F401
+from land import edge, shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
 from terrain import TILE, door_slots, found_file
@@ -356,6 +359,42 @@ class Plan(Jobs):
         """What the toolset would add to it comes when the whole area goes there: whole.area_files. name: of its list"""
         return entry
 
+    def outlined(self, area, thing, linked=False):
+        """See Jobs.outlined. One whose name the palette doesn't have is a plain one that is called so. linked: it gets its goal right after this"""
+        what, rows, size = " ".join(str(thing["what"]).split()), self.blueprints("trigger"), [side * TILE for side in self.land(area).size]
+        code = outlines.NAMES.get(meant.words(what), what.lower())
+        row = next((row for fits in (lambda row: row["resref"].lower() == code, lambda row: meant.words(row["path"][-1]) == meant.words(what)) for row in rows if fits(row)), None)
+        code = row["resref"].lower() if row else outlines.PLAIN
+        if thing.get("next_to"):  # around it, and not beside it: whoever comes to the well sets it off
+            name, *spot, _ = whereto.handle(thing["next_to"])
+            thing = {**thing, **dict(zip("xy", middle_of(self.meant(area, thing["next_to"], *(side / 2 for side in size))) if name else spot))}
+        turn = self.bearing(area, "trigger", thing["facing"], (float(thing["x"]), float(thing["y"]))) if thing.get("facing") is not None and not thing.get("corners") else 0
+        points = outlines.corners(thing, *size, turn)
+        fields = load_gff(self.drv.check.kept.get(f"{code}.utt") or found_file(f"{code}.utt", self.haks())[0])[0]
+        fields["TemplateResRef"] = gff.ResRef(code)
+        root, kind = load_gff(self.drv.check.kept[f"{area}.git"])
+        tag = str(thing.get("tag") or self.free_tag("T_", area if row else what))
+        text = f"trigger {tag} around ({', '.join(f'{at:g}' for at in outlines.middle(points))}) m, {' x '.join(f'{max(side) - min(side):g}' for side in zip(*points))} m from west to east and from south to north"
+        here = lambda one: one["kind"] == "trigger" and one["tag"] == tag and math.dist((one["x"], one["y"]), points[0]) < 0.1
+        if any(here(one) for one in self.standing_there(area)):
+            return f"{text}, which was there already", lambda *_: "OK"
+        fieldbook.set_in("trigger", fields, {**({} if row else {"Name": what}), "Tag": tag, **(thing.get("set") or {})}, fieldbook.On(self.files(), self.haks()))
+        root["TriggerList"] = gff.List([*root.get("TriggerList", ()), self.as_placed("TriggerList", outlines.written(fields, points, lambda x, y: self.on_ground(area, x, y)))])
+        self.kept(f"{area}.git", root, kind)
+        ground = self.ground(area)
+        if not any(gameplay.inside(*spot, root["TriggerList"][-1]) and ground.stands(*spot) is not False for spot in outlines.within(points)):
+            self.notes.append(f"LOOK: nobody can stand inside of {tag}, so nobody will set it off. Lay it where people walk")
+        if not int(fields.get("Type", 0)) and not str(fields.get("ScriptOnEnter", "")):
+            self.notes.append(f"{tag} does nothing yet. set_properties({f'{self.shown(area)} > {tag}'!r}, {{\"OnEnter\": \"a_script\"}}) runs a script when somebody walks in, and link_areas makes it a way to another area.")
+        if int(fields.get("Type", 0)) == 1 and not linked and not str(fields.get("LinkedTo", "")):
+            self.notes.append(f"{tag} leads nowhere yet. link_areas({self.shown(area)!r}, {tag!r}, \"the other area\", \"a tag there, or a side such as west\") makes it a way there and back.")
+        return text, lambda there=None: any(map(here, there or self.standing_there(area))) and "OK"
+
+    def free_tag(self, first, said):
+        """A tag that nothing in the module has, for a link finds its goal by it: these letters, such as T_, and what is said. There has to be room for WP_ before it"""
+        taken = {str(one.get("Tag", "")).lower().removeprefix(first.lower()) for area in self.drv.areas() for rows in ("Door List", "WaypointList", "TriggerList") for one in self.drv.check.fields(f"{area}.git").get(rows, ())}
+        return first + meant.file_name(said, taken, 26).upper()
+
     def place(self, area, things):
         """-> ([what is said about each], [those that can stand there]). What can't is told in self.notes, and the others are placed all the same"""
         area, out, good = self.area(area), [], []
@@ -381,12 +420,61 @@ class Plan(Jobs):
             self.renamed(area, door, tag)
         else:
             area, to_area = self.area(area), self.area(to_area)
-            self.passage(area, tag), self.passage(to_area, to_tag)  # it says what there is, if there is no such door
-        for here, mine, its in ((area, tag, to_tag), (to_area, to_tag, tag)):
+            tag, to_tag = self.gate(area, tag, to_area), self.gate(to_area, to_tag, area)
+        ends = [(here, mine, "door" if door else self.passage(here, mine)) for here, mine in ((area, tag), (to_area, to_tag))]  # it says what there is, if there is no such one
+        for (here, mine, what), (_, its, other) in zip(ends, ends[::-1]):
             root, file = load_gff(self.drv.check.kept[f"{here}.git"])
-            door = next(one for one in root["Door List"] if str(one["Tag"]) == mine)
-            door["LinkedTo"], door["LinkedToFlags"] = gff.CExoString(its), gff.Byte(1)
+            one = next(one for one in root["Door List" if what == "door" else "TriggerList"] if str(one["Tag"]) == mine)
+            one["LinkedTo"], one["LinkedToFlags"] = (gff.CExoString(its), gff.Byte(1)) if other == "door" else (gff.CExoString(f"WP_{its}"), gff.Byte(2))
+            if what == "trigger" and int(one.get("Type", 0)) != 1:
+                one |= fieldbook.trigger("Area Transition")
             self.kept(f"{here}.git", root, file)
+            if what == "trigger":
+                self.arrival(here, mine, one)
+
+    def gate(self, area, said, to_area):
+        """The tag of what leads out of an area. Words such as "the road in the east" name a side: a trigger is laid there, across the road that leaves the area or else where most people can walk"""
+        side, git = outlines.side_of(said), self.drv.check.fields(f"{area}.git")
+        if side is None or any(str(one.get("Tag")) == said for rows in ("Door List", "TriggerList") for one in git.get(rows, ())):
+            return said
+        land, ground = self.land(area), self.ground(area)
+        wide, deep, many = land.width * TILE, land.height * TILE, land.size[side % 2]
+        at = lambda along, inward: ((along, deep - inward), (wide - inward, along), (along, inward), (inward, along))[side]
+        tile = lambda n: ((n, land.height - 1), (land.width - 1, n), (n, 0), (0, n))[side]
+        road = lambda n, its: outlines.ROADS.search(land.edge.get(edge(*tile(n), its), ""))
+        if roads := [n for n in range(many) if road(n, side)] or [n for n in range(many) if road(n, (side + 2) % 4)]:  # it goes on over the edge, or it ends in the last tile
+            low, high = (n := min(roads, key=lambda n: abs(n + 0.5 - many / 2))) * TILE, (n + 1) * TILE
+        else:
+            runs = [[]]
+            for along in range(1, int(many * TILE)):
+                runs = [*runs, []] if ground.stands(*at(along, 2)) is False else [*runs[:-1], [*runs[-1], along]]
+            if len(most := max(runs, key=len)) < 2:
+                raise ValueError(f"Nobody can walk to the {outlines.SIDES[side]} side of {self.shown(area)}, so no way leaves it there. Nothing was linked. shape_terrain opens it, or name another side")
+            middle, half = sum(most) / len(most), min(len(most), 2 * TILE) / 2
+            low, high = middle - half, middle + half
+        there = [at(low, 0), at(high, 0), at(high, 4), at(low, 4)]
+        box = [(min(axis), max(axis)) for axis in zip(*there)]
+        for one in git.get("TriggerList", ()):
+            if int(one.get("Type", 0)) == 1 and all(start <= value <= end for value, (start, end) in zip(outlines.middle(outlines.of(one)), box)):
+                if (goal := str(one.get("LinkedTo", "")).removeprefix("WP_")) and not any(str(its.get("Tag")) == goal for rows in ("Door List", "TriggerList") for its in self.drv.check.fields(f"{to_area}.git").get(rows, ())):
+                    raise ValueError(f"The way in the {outlines.SIDES[side]} of {self.shown(area)} is {one['Tag']}, and it leads to {goal} already. Nothing was linked. To lead it elsewhere name it by its tag")
+                return str(one["Tag"])
+        tag = self.free_tag("TO_", to_area)
+        self.notes.append(f"In {self.shown(area)}: " + self.outlined(area, {"what": "Area Transition", "corners": there, "tag": tag, "set": {"Name": f"Way to {self.shown(to_area)}"}}, linked=True)[0])
+        return tag
+
+    def arrival(self, area, tag, trigger):
+        """Those who come through from the other side of a trigger arrive beside it, looking away from it: at a waypoint, as the toolset makes one. Where somebody has put it already it stays"""
+        if any(str(one.get("Tag")) == f"WP_{tag}" for one in self.drv.check.fields(f"{area}.git").get("WaypointList", ())):
+            return
+        points, ground = outlines.of(trigger), self.ground(area)
+        middle = outlines.middle(points)
+        spot = outlines.outside(points, [side * TILE for side in self.land(area).size], ground.free) or ground.nearest(*middle) or middle
+        if gameplay.inside(*spot, trigger):
+            self.notes.append(f"LOOK: there is no free spot beside {tag} in {self.shown(area)}, so whoever arrives there stands in it and is sent back at once. Make it smaller, or clear the ground beside it")
+        fields = load_gff(found_file("nw_waypoint001.utw", self.haks())[0])[0]
+        fields["TemplateResRef"], fields["Tag"] = gff.ResRef("nw_waypoint001"), gff.CExoString(f"WP_{tag}")
+        self.add(area, "waypoint", fields, (*spot, self.on_ground(area, *spot)), math.degrees(math.atan2(middle[0] - spot[0], spot[1] - middle[1])))
 
     def follow(self, steps):
         """Does once more what a preview has done: [[tool, what it is called with]]"""

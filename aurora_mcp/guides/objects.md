@@ -17,8 +17,8 @@ Placing step by step
    there instead of hitting it on the map: `choose_item` with the path and right_click_command "Properties", "Adjust Location"
    (exact position and bearing), "Variables", "Copy" or "Remove". Creatures snap to walkable ground.
    The area must be the one in front, or its objects' menus offer only "Focus on Object": `choose_item` the area with count=2 first.
-4. Triggers and encounters are polygons: `click_world` with mode "meters" and outline=true, the corners in order.
-   Choose the blueprint INSIDE the palette folder (Area Transition > New Area Transition), or nothing is drawn.
+4. Triggers are ground: `place` with kind "trigger" lays one (areas guide), `make_encounter` an ambush. By hand both are polygons: `click_world` with mode "meters" and outline=true, the corners in
+   order. Choose the blueprint INSIDE the palette folder (Area Transition > New Area Transition), or nothing is drawn.
 5. `save_module`, then `verify_object`.
 
 Modifying

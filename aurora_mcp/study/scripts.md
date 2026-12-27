@@ -24,6 +24,13 @@ make_script("rc_door_fail", """void main() { object oPC = GetClickingObject();
     SetLocked(OBJECT_SELF, FALSE); ActionOpenDoor(OBJECT_SELF); }""")
 ```
 
+**When somebody walks there.** *"The ghost speaks when a player comes up to the altar"* takes a piece of ground, a trigger. Nobody sees it in the game, and the page shows it as a low fence of light.
+
+```python
+place("Crypt", [{"kind": "trigger", "what": "Ghost at the altar", "next_to": "Altar", "size": [6, 4], "tag": "T_ALTAR"}])
+set_properties("Crypt > T_ALTAR", {"OnEnter": "ghost_speaks"})
+```
+
 **When it does not compile,** the answer shows the line, the code around it and the likely cause. A missing `;` is reported one line too low, and the compiler shows only the first error. Change only what is wrong:
 
 ```python

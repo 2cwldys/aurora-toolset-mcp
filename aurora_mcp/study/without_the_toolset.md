@@ -21,6 +21,8 @@ Your game itself is still needed. Its tiles, creatures, sounds and scripts lie i
 | "Lock the chest, and put the sword and two torches into it" | Both in one go. Each setting has the name that it has in the toolset's windows |
 | "Marta sells torches without end, and five loaves" | A shop with its wares, its prices and what it doesn't buy |
 | "The voices in the cellar are a quest" | A quest with its entries in the journal, and Marta's words write into it |
+| "A ghost speaks when somebody comes near the well" | A piece of ground around it that sets off a [script](scripts.md) |
+| "The road in the east leads to the forest" | A [way to the other area](ways.md) without a door, and back |
 | "The smugglers are a faction of their own. Merchants leave them alone" | A new faction, and how each of the others sees it |
 
 What is new is [shown first](previewer.md) here, too, and made after your yes.
@@ -63,10 +65,9 @@ Afterwards both files were compared field by field, and nothing was lost.
 | Your own hand in between | You build in the same window | Close the module here first, then open it in any toolset |
 | Your copy, the backups, *"as it was 20 minutes ago"* | the same | the same |
 
-## What it can't do yet
+## What it can't do
 
-- **Paint a trigger of your own:** no script of yours where somebody walks, and no way to another area without a door. [Ambushes, nests and waves](../libraries/encounters/study/ambushes.md) come from a sentence, though, and so do traps.
-- **Show you a window.** Whatever takes a click is refused, and the agent is told which tool does it instead.
+It has no windows to show you. Whatever takes a click there is refused, and the agent is told which tool does it instead.
 
 All of it, tool by tool, stands on the page [Without a toolset](../../docs/WITHOUT_TOOLSET.md). A program measures that page anew after each change.
 
