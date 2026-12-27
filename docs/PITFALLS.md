@@ -1017,6 +1017,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Two guards who were never made** (`reacting.py`, `groups.py`): "Berta, a baker, and two guards. Whoever steals from her is attacked by the guards" made only Berta ("Not used: 'two'"), and then
+  nobody was there to be called. "She" went away with the words of the reaction, so the sign for it stood behind "two guards", which then were a part of Berta's own words. "She" stays now if several
+  were told of before, and who tells people apart knows whom it means. In "a king and a queen. She .." it is the queen, though she stands last: a line with two people isn't about one of them alone.
+  Test: test_whom_it_is_about_stays_in_its_sentence, test_a_list_goes_on_about_who_is_in_it
 - **"It isn't said who that is", though the sentence said it** (`reacting.py`): "Berta, a baker; two guards; if somebody opens her chest, the baker yells 'Thief!'". What was understood is taken out of
   the sentence, and whom it is about was only left in if that word stood nowhere else in the whole text. The words of the first person counted, too. Now it is left out only if the same sentence has
   it, or if all before it is about that one alone. And "Berta's chest" was no chest, only "her chest" and "the baker's chest" were. Test: test_whom_it_is_about_stays_in_its_sentence,

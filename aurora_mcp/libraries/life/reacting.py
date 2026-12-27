@@ -483,7 +483,7 @@ class Reader:
         self.text = self.masked.back(self.masked.text)
 
     def take(self, start, end, reacts, subject=""):
-        """These words are understood. subject: whom they are about. It stays, unless the same sentence says it or all before it is about that one alone"""
+        """These words are understood. subject: whom they are about. It stays, and so does "she", unless the same sentence says it or all before it is about that one alone"""
         text = self.masked.text
         before, after = text[:start], text[end:]
         self.taken.append((self.masked.back(re.sub(SIGN, "", text[start:end])).strip(" ,"), reacts))
@@ -491,6 +491,8 @@ class Reader:
         here, alone = f"{re.split(r'[.!?;\n]', so_far)[-1]} {re.split(r'[.!?;\n]', then)[0]}", about_one(so_far)
         noun = furniture.one_of(subject.split()[-1].lower()) if subject and not re.fullmatch(HE, subject, re.I) else ""
         said = subject if noun and not re.search(rf"\b{re.escape(noun[:-1] if noun.endswith('f') else noun)}", so_far + then if alone else here, re.I) else ""
+        if not noun and not alone and not here.strip(" ,") and (she := re.findall(r"\b(?:he|she)\b", text[start:end], re.I)):  # "Berta, a baker, and two guards. She calls the guards when robbed"
+            said = she[0 if reacts.does else -1]
         ends = "." if re.search(r"[.!?]['\"”’]$", self.taken[-1][0]) and re.match(r"\s+[A-ZÀ-Þ]", after) else ""  # "greets elves with 'Welcome.' A bard .."
         self.masked.text = f"{before} {said} {hidden(reacts)}{ends} {after}"
 
@@ -763,6 +765,8 @@ def taken(who):
             out.append(in_place(text))
         elif of_these and (n := earlier(of_these[1], out)) is not None and not of_several(out[n]):  # "two guards at the door", and then "the guards say .."
             out[n] = f"{out[n]} {hidden(reacts)}"
+        elif alone and not shop and (she := re.findall(r"\b(?:he|she)\b", Masked(line).text, re.I)) and any(map(about_one, out[:-1])) and (re.match(r"\W*[A-ZÀ-Þ][\w'’ -]*[,:]\s", out[-1]) or not about_one(out[-1])):
+            out.append(f"{she[-1]} {hidden(reacts)}")  # behind "two guards" she is somebody of an earlier line, and shelf.Folk.lines_of knows who
         elif alone and out and not re.search(r"\b(?:they|all)\b", line, re.I) and out[-1].strip() and (n := before_it(out, bool(shop))) is not None and not of_several(out[n]):
             out[n] = f"{out[n]} {hidden(reacts)}"
         elif shop:

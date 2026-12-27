@@ -167,7 +167,7 @@ class Told:
         return said if not one or one[1] else f"{one[0]} {said[hit.end():]}"
 
     def whose(self, out, who):
-        """Whom "she" means behind these lines -> (what one calls them, whether it is whoever was told of last), or None if it can be nobody of them"""
+        """Whom "she" means behind these lines -> (what one calls them, whether the last line is about that one alone), or None if it can be nobody of them"""
         who, all_ = who.lower(), []  # [(what one calls them, whether they are several, whether it is a woman, their name)], the last first
         lady = lambda name: True if any(re.fullmatch(self.ladies, word, re.I) for word in re.findall(r"[^\W\d_][\w'’-]*", name) if not self.plain(word)) else None
         for line in reversed(out):
@@ -181,7 +181,7 @@ class Told:
         fits = lambda one: one[1] if who == "they" else not one[1] and one[2] in (None, who == "she")
         less = lambda one: 2 if re.fullmatch(rf"the\s+(?:{COMPANIONS})", one[0], re.I) else int(who == "she" and one[2] is None and bool(one[3]))  # "Marta and Tom, a smith. She ...": Tom could be one, but Marta is
         one = min(filter(fits, all_), key=less, default=None)
-        return one and (one[0], one is all_[0])
+        return one and (one[0], one is all_[0] and len([*self.mention.finditer(out[-1])]) < 2)
 
     def again(self, lines):
         """A list that goes on about somebody of an earlier line: "Berta: a baker", "two guards" and then "the baker greets everybody", or "she sweeps the floor", which goes to Berta. A line that begins

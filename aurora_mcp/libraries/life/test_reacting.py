@@ -133,6 +133,11 @@ class Words(unittest.TestCase):
                            ("a baker at the stove, and if somebody opens her chest, the baker yells 'Thief!'", "a baker at the stove .."), ("Berta, a baker. When somebody attacks the baker, she screams", "Berta, a baker ..")):  # these are about one alone
             with self.subTest(said):
                 self.assertEqual(shown(said).strip(" ."), left.strip(" ."))
+        for said, left in (("Berta, a baker, and two guards. Whoever steals from her is attacked by the guards", "Berta, a baker, and two guards. she .."), ("Berta, a baker, and two guards. She calls the guards when robbed", "Berta, a baker, and two guards. She .."),
+                           ("a king and a queen. Whoever attacks her is killed by the knights", "a king and a queen. she .."), ("Berta, a baker\ntwo guards\nWhen somebody attacks her, she screams", "Berta, a baker two guards she .."),
+                           ("Berta, a baker. When she is attacked, she screams", "Berta, a baker .."), ("a guard\na baker in a dress\nShe runs away when somebody attacks her", "a guard a baker in a dress ..")):
+            with self.subTest(said):  # who "she" is, when several were told of, is for those to say who know people
+                self.assertEqual(shown(said).strip(" ."), left.strip(" ."))
 
     def test_each_keeps_their_own_reactions(self):
         """In "the guards salute the king. A cook works in the kitchen." it was the cook who saluted, and "the others bow" was done by those who sweep"""
