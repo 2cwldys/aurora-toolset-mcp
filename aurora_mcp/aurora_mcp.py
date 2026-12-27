@@ -1926,7 +1926,7 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "item", "mer
                    values: dict[str, str | int | float | bool] | None = None, copy_of: str | None = None,
                    effects: list[Effect] | None = None, remove_effects: list[str] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change a blueprint of the module, with its copies in the areas, or to make one:
-    copy_of any blueprint, also a standard one, or somebody placed, as they are now: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
+    copy_of any blueprint, also a standard one, or somebody placed, as they are: "Tavern > ADA". name: its file name or the one people see. values by the labels in its window: {"Item Name": "Frostbite", "Additional Cost": 200}. Items:
     effects adds, [{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}], remove_effects takes away.
     COLORS by words, not by repainting: creatures {"Skin": "red", "Hair": "black", "Tattoo": "blue"}; armor, helmets, cloaks {"Color": "black", "Metal 2":
     "gold"}; weapons also Glow, Runes, Gem.
@@ -3165,7 +3165,7 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts and what the latest save changed. An area's name: what stands
-    there, with positions in meters. Somebody's name: what they wear, place by place. A resource such as 'guard.utc' or 'area001.are': its contents. For scripts use
+    there, with positions in meters. Somebody's name: what they wear, place by place. A resource such as 'guard.utc' or 'area001.are': its contents. Scripts:
     read_script."""
     check = now().check
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
