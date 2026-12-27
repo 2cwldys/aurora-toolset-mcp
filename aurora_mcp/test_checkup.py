@@ -77,6 +77,7 @@ class Checkup(unittest.TestCase):
                 ("hall.git", lambda stands: stands["Creature List"][0]["Equip_ItemList"].append(gff.Struct(2, EquippedRes=gff.ResRef("coat"))),
                  "what these have in hall is empty or only a name: GUARD"),
                 ("guard.utc", lambda guard: guard.update(FactionID=gff.Word(77)), "repute.fac has 5 factions, and these belong to another one: GUARD"),
+                ("guard.utc", lambda guard: guard.update(FactionID=gff.Word(0)), "the faction PC is for the players alone, and the game makes these their enemies: GUARD"),
                 ("talk.dlg", lambda talk: talk["StartingList"].clear(), "talk.dlg has no line to begin with"),
                 ("talk.dlg", lambda talk: talk["EntryList"][0]["RepliesList"][0].update(Index=gff.Dword(7)), "talk.dlg points to lines that aren't there: 7 of 1 in RepliesList"),
                 ("creaturepalcus.itp", lambda palette: palette["MAIN"].clear(), "the palette of creatures doesn't list guard"),

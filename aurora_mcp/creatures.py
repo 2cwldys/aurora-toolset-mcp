@@ -100,8 +100,12 @@ def factions(files):
     return [str(one["FactionName"]) for one in load_gff(files["repute.fac"])[0]["FactionList"]] if "repute.fac" in files else ["PC", "Hostile", "Commoner", "Merchant", "Defender"]
 
 
-def side_of(wish, files):
+def side_of(wish, files, somebody=False):
+    """The number of a faction. somebody: for a creature. The first one, PC, is the players' own, and the game makes an enemy of whoever else is in it. A chest or a door may be theirs"""
     names = [name.lower() for name in factions(files)]
+    if somebody and str(wish).strip().lower() == names[0]:
+        raise ValueError(f"The faction {factions(files)[0]} is for the players alone: the game makes an enemy of them of anybody else in it. Who shall be on their side is a Commoner, a Merchant or a Defender. "
+                         f"The module has: {', '.join(factions(files)[1:])}. Nothing was changed.")
     if str(wish).strip().lower() not in names:
         raise ValueError(f"The module has no faction {wish!r}. It has: {', '.join(factions(files)[1:])}. Nothing was changed.")
     return names.index(str(wish).strip().lower())
@@ -192,7 +196,7 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         elif key == "phenotype":
             fields["Phenotype"] = gff.Int(row_of("phenotype", "Name", value, haks, other="Label"))
         elif key == "faction":
-            fields["FactionID"] = gff.Word(side_of(value, files))
+            fields["FactionID"] = gff.Word(side_of(value, files, True))
         elif key in ("portrait", "picture"):
             fields["PortraitId"] = gff.Word(picture_row(value, haks)[0])
         elif key in ("soundset", "voice", "voiceset"):
