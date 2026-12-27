@@ -1,0 +1,2 @@
+# The .ncs was compiled from the source with this hash, see test_dying.py. After a change of the source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_dying.py checks that wherever the game is installed
+au_death 9378a3f78b6fbba2e77973d5f20ce619b1ddc937ae9444a3507d7ca8fe7cd639

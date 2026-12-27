@@ -491,6 +491,30 @@ Say who asks for what, where it is, and what they pay. That is the whole quest: 
 
 [Quests](../aurora_mcp/libraries/campaigns/study/quests.md) shows all of it, step by step.
 
+## When a player dies
+Say where they wake up, how long that takes, and what it costs. It counts in the whole module.
+
+> When players die, they wake up in the temple, for 10 % of their gold
+
+- **A price:** "100 gold", "half of their gold", "50 xp per level". Nobody loses a level by it, unless you say so.
+- **A wait:** "after 30 seconds", "after two minutes".
+- **A body:** "players who die leave a body that others can carry to the priest, who raises them for 200 gold". An altar can do that, too.
+- **Only with help:** "nobody can respawn by themselves".
+- **Change it:** "raising costs 500 gold", "they wake up at the inn", "how is it when a player dies?", "take the death system off".
+
+[When a player dies](../aurora_mcp/libraries/systems/study/dying.md) shows all of it, step by step.
+## Persistent worlds
+Your module brings along homes for rent, chests that keep what is in them, or ore to gather? Your agent reads its scripts, tells you what each part is for, and sets it up.
+
+> The door of the mill becomes a home for rent, 500 gold, 7 days
+
+- **What is there:** "what does this module have?", "how do I make a home that players can rent?".
+- **Set it up:** "put a storage chest beside the innkeeper", "an ore vein beside the pond that gives iron ore, 40 %", "make the area Old Crypt ready".
+- **Look it over:** "look over what is set up" finds homes without a sign, ways that lead nowhere, and two chests with one tag.
+- **Gigaschatten:** a module that is built with it is known by itself, and each of its parts, too. Thanks to Gigaschatten, the original creator, to Mithreas and to Arelith.
+
+[Persistent worlds](../aurora_mcp/libraries/persistent/study/persistent.md) and [Gigaschatten](../aurora_mcp/libraries/gigaschatten/study/gigaschatten.md) show all of it, step by step. [Inside Gigaschatten](../aurora_mcp/libraries/gigaschatten/study/gigaschatten_systems.md) explains each of its systems.
+
 ## The game's own scripts
 The game brings about 4,000 scripts with it that have worked for years. Say what shall happen, and the one that does it is found: what it does, where it hangs, what it needs there. Your agent hangs it up.
 

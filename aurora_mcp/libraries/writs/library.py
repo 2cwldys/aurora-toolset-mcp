@@ -33,7 +33,7 @@ def asks(given):
 
 @here.tool(whole=True, takes=writasked.takes, doing="Makes writs", looks=asks)
 def make_writs(what: str, area: str = "") -> str:
-    """Jobs that can be done again and again (make_quest: once): "Captain Rolf hands out writs: 10 goblins in the Old Crypt for 200 gold, 5 wolf pelts, for levels 1 to 5, three a day. For Scout: 4 trolls, with a rare ring. Ranks:
+    """Repeatable jobs (make_quest: once): "Captain Rolf hands out writs: 10 goblins in the Old Crypt for 200 gold, 5 wolf pelts, for levels 1 to 5, three a day. For Scout: 4 trolls, with a rare ring. Ranks:
     Recruit, Scout". Then "the writ Goblins pays 300 gold", "which writs are there?"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)

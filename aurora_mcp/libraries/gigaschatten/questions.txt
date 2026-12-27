@@ -1,0 +1,12 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide gigaschatten ~ Begin: how do I use gigaschatten; start a server with gigaschatten; gigaschatten new area; set up the gigaschatten module; where do I get gigaschatten; download the gigaschatten module
+guide gigaschatten ~ What to say: gigaschatten quarter; gigaschatten shop; gigaschatten workstation; gigaschatten ambience
+guide gigaschatten ~ Good to know: gigaschatten recipes
+guide inside_giga ~ Death: what happens when a player dies in gigaschatten; gigaschatten soul gate; how much xp does death cost in gigaschatten
+guide inside_giga ~ Gods: gigaschatten god does nothing; gigaschatten presence and power of a god
+guide inside_giga ~ Homes and shops: when is a home free again in gigaschatten
+guide inside_giga ~ Saved under what: what does gigaschatten save under the tag of an area
+guide inside_giga ~ Portals and boards: players can't choose my portal in gigaschatten
+guide inside_giga ~ Real time or time of the game: is the rent in gigaschatten real time
+guide inside_giga ~ Court and arena: how does the court of gigaschatten judge

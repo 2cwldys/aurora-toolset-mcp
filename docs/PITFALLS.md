@@ -7,6 +7,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A name in two languages was the German one** (`persistent/ownparts.py`, `named`): the first entry of a name isn't English, only the first. All of them are read, for people may say either, and
+  English is the one that is shown. Test: `test_both_languages_of_a_name`.
+- **A number that is compared with dice isn't always a chance** (`persistent/ownparts.py`): one that a script also asks for with `== 3` is a kind, whatever else happens to it. Test:
+  `test_a_kind_is_no_chance`.
+- **What a script asks a database for isn't what it asks for** (`persistent/ownparts.py`): `TakeGold(GetCampaignInt("bay", GetLocalString(OBJECT_SELF, "Row")))` takes gold, but Row is no price: it is
+  the name under which the price is kept. What goes into such a call only says which. Test: `test_the_price_in_the_database_is_not_the_name_it_stands_under`.
+- **A new blueprint was in the module and in no palette** (`libraries/systems/dying.py`): its `PaletteID` was 1, and placeables and items have no folder 1. The toolset says nothing about that, and
+  `place` said that nothing is called so. The numbers stand in `placeablepalstd.itp` and `itempalstd.itp` of the game: look the folder up, and don't guess. Test:
+  `test_the_body_lies_in_a_folder_that_the_palette_has`.
 - **What was changed in an open file went lost** (`writs/writing.py`, `taken_out`): one part had the blueprint open and changed it there, another part read the bytes, changed those and laid them down
   as new. The open one was written last. Whoever writes the bytes of a file closes the open one. Test: test_it_is_changed_and_goes_without_a_trace.
 - **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the
@@ -404,6 +413,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
+  library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
   trolls of one test were still in the crypt of the next. Tests that share a module take back all that they brought, and before a push each file runs once in one piece. Test: the whole file.
 - **The small game could compile no script that shares a file with another** (`test_smallgame.py`): `#include` was found on disk by the real compiler only. A library's `*_inc.nss` lies in the small
@@ -791,6 +802,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Over Marta's head" stands over the player** (`notices.py`, `posting.py`): only the player's own head was known, and Marta was "not understood". The game shows a floating text only over a player;
   over anybody else they have to say it, once and not once for each player, and it is read within 20 m. "Over the bridge" is a place, and only the area knows that. Test: test_over_somebody_else,
   test_over_whose_head
+- **"The door at 63, 22" was another door** (`persistent/partsetup.py`, `door_meant`): the spot was read as the place for something new, and then forgotten, for a door is put nowhere. Whatever is read
+  from a sentence has to be used or named. Test: `test_the_door_at_a_spot`.
+- **"A priest who raises dead players for 200 gold": the answer was yes, and nobody raised anybody** (`libraries/systems/deathwords.py`): said about somebody, the words come to the library without
+  him, and a price without a raiser was kept in silence. Such words stay left over now, with the call that does it, and a price alone asks who it is for. Test: `test_what_cannot_be_made_is_named`.
+- **"When players die, they wake up at the altar and lose 10 % of their gold", and only the first four words arrived** (`libraries/systems/dyingheard.py`): in a whole wish a sentence is cut at its
+  commas, unless a library says how far its words reach (`demands.WHOLE`). The new library did, but answered yes or no where a list is wanted, and a fault in there is not told anywhere, so that one
+  bad library can't stop a wish. It showed when a kept result was read. A test for such words has to ask `demands.heard`, not the library's own function alone. Test:
+  `test_what_is_about_dying_in_a_whole_wish`.
 - **"The writ Goblins pays 300 gold" made a second one** (`writs/library.py`, `spoken_of`): the first is called Goblins of the Old Crypt, and only the whole name was known. The beginning of a name is
   enough if no other one begins like that, and if one does, the answer asks which. Test: test_half_a_name_is_enough_if_only_one_begins_so.
 - **A hunt for ten goblins where only one chief lives** (`writs/writing.py`, `ROUNDS`): he is a goblin by his name, so he counted, and ten times ten minutes of waiting were a writ. Those who are there
@@ -1371,6 +1390,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **An altar could still be used after the death system was gone** (`libraries/systems/dying.py`): it was scenery before and was made usable, and nobody had written that down. What it was like stands
+  in a variable on it now, and comes back. The first test was green because it only took off a priest. Test: `test_it_is_told_and_taken_off_without_a_trace`.
+- **Of two bodies in one bag only the first one was raised** (`libraries/systems/scripts/au_death.nss`): a bag remembers one search only, and while the script went through it, another function looked
+  through the same bag and moved it on. It asks first and searches afterwards now. Test: `test_two_bodies_in_one_bag_are_both_raised`.
 - **Goblins still carried ears that nobody asked for** (`writs/writing.py`, `things_of`): a writ was removed, and looked for its things by their tag. A blueprint names what somebody carries by its
   file only, so nothing was found there, and the same writ said again gave them a second kind of ear. Test: test_it_is_changed_and_goes_without_a_trace.
 - **The old talk offered the writs for ever** (`writs/writing.py`, `left_behind`): somebody got another conversation, which took the writs over, and the old one kept its lines. "Hands out no more
@@ -1618,6 +1641,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **All message boards showed the same letters** (`partsetup.py`): the scripts of the module name their tag, so each board kept it. But they only ask whether a tag begins with it. Now each gets a tag
+  of its own behind that beginning. Test: `test_boards_whose_scripts_look_only_at_the_beginning_of_a_tag`.
+- **Nobody could ever go to a new portal** (`gigaschatten/library.py`): the blueprint with the right name was put down, but only the part that makes a portal when the server starts also puts it into
+  the list of the players. A topic now says in `makes_it` which part has to stand there. Read who fills a list before you add something to it. Test:
+  `test_a_portal_is_put_down_by_the_part_that_puts_it_into_the_list`.
+- **A home for 7 real days was rented for 210** (`ownparts.py`): the scripts of a module turned its rent from real time into the calendar themselves, by the length of an hour of the game, and we did
+  it once more before. Whatever is divided by `HoursToSeconds(1) / 3600` is real time, and the answer says which of the two counts. Test: `test_a_time_counts_as_its_scripts_count_it`.
+- **"The door of the mill becomes a home", and the mill can't be entered** (`persistent/partsetup.py`, `becomes`): a door that leads nowhere was locked by the library life with a script of its own,
+  and that counted as somebody else's script in the way. It is taken off first, a script of the user stays and is named. Test: `test_a_door_becomes_a_home_with_its_sign`,
+  `test_somebody_else_s_script_stays`.
+- **Two portals on one spot** (`persistent/partsetup.py`, `floor_of`): a thing of light has no footprint, for nobody bumps into it, so `plan.ground` gives its spot away again. Where players have to
+  find each of them, lights and waypoints take room, too. Test: `test_nothing_goes_on_top_of_a_light_or_a_waypoint`.
+- **The body of a player was a mat with a pillow, and then nothing at all** (`libraries/systems/dying.py`): row 51 of `placeables.2da`, *BedRolls*, was taken for somebody wrapped up, and row 327, *CorpseObj*,
+  for somebody who lies there. It is a box without anything to see. A name in a table says nothing about the look, and in a picture with seven things in a row it is easy to count wrong. So each thing
+  that comes into question is looked at by itself, `preview(what="plc_corpse2")`, and then once more in its place. Kept result: `systems/temple`.
 - **A second ambush took fourteen seconds** (`walk.py`, `sheet`): whether a hiding place is seen from the way asks for the height of forty thousand spots, and each of them went through all two hundred
   pieces of ground of its tile. They are kept by whole meters now. A piece as thin as a hair counted for spots meters away, too, and no longer does. Test:
   test_a_height_asks_only_the_ground_near_its_spot.

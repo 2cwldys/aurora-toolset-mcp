@@ -54,6 +54,13 @@ GAMES = {"wish": ("💬", "Your wish", "in your words"), "look": ("📚", "The g
 QUEST = {"ask": ("💬", "Marta asks", "with your words or ours"), "yes": ("📜", "In the journal", "after a yes"), "find": ("💍", "The ring is found", "the journal tells it"), "back": ("🎁", "Marta thanks", "and pays once")}
 WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("⚔️", "They do it", "4 / 10 goblins"), "paid": ("💰", "They are paid", "by level and rank"), "rank": ("🎖️", "They rise", "more to do, better pay")}
 RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
+DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("⏳", "They wait", "as long as you said"), "wake": ("🌅", "They wake up", "where you said, and pay"),
+         "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
+PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
+GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
+GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
+GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
+              "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
 OWN = {"say": ("💬", "Your world", "in your words"), "again": ("📜", "Your recipes", "one file for each"), "lib": ("📚", "Your library", "what you know"), "new": ("🎁", "Updates", "from here"),
        "eng": ("⚙️", "The engine", "with all its libraries"), "mod": ("🏰", "Your module", "it is yours")}
 SHARE = {"same": ("📦", "One module", "both begin with it"), "anna": ("👩", "Anna", "builds the harbor"), "ben": ("🧔", "Ben", "builds the inn"), "pack": ("🎁", "Two packs", "each takes the other's"),
@@ -191,6 +198,32 @@ CHARTS = {
             ("open.r", "luck.l", "", "over"), ("luck.r", "tier.l", "yes", "over"), ("tier.r", "find.l", "", "over"), ("luck.b", "open.b", "no: only what it holds anyway", (207, 196, "middle"))]),
         "tall": ((360, 540), {"open": (140, 62, 170, 80), "luck": (140, 196, 176, 80), "tier": (140, 330, 186, 80), "find": (140, 464, 176, 84)}, [
             ("open.b", "luck.t", "", "right"), ("luck.b", "tier.t", "yes", "right"), ("tier.b", "find.t", "", "right"), ("luck.r", "open.r", "no: only|what it|holds|anyway", (284, 100, "start"))])}),
+    "dying": (DYING, "A player dies. Either they wait as long as you said, press Respawn, wake up where you said, and pay for it. Or a friend picks up the body and carries it to the priest, who raises them there for gold", {
+        "": ((830, 300), {"dies": (120, 150, 190, 88), "wait": (410, 82, 186, 88), "wake": (706, 82, 206, 88), "carry": (410, 226, 176, 88), "raise": (706, 226, 196, 88)}, [
+            ("dies.t", "wait.l", "alone", "over"), ("wait.r", "wake.l", "", "over"), ("dies.b", "carry.l", "with help", "under"), ("carry.r", "raise.l", "", "over")]),
+        "tall": ((360, 500), {"dies": (180, 62, 190, 80), "wait": (92, 220, 164, 80), "wake": (92, 400, 170, 96), "carry": (270, 220, 160, 80), "raise": (270, 400, 164, 96)}, [
+            ("dies.b-30", "wait.t", "", "right"), ("wait.b", "wake.t", "", "right"), ("dies.b+30", "carry.t", "", "right"), ("carry.b", "raise.t", "", "right")])}),
+    "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
+        "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
+            ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"read": (146, 62, 204, 80), "say": (146, 196, 186, 80), "set": (146, 330, 194, 80), "look": (146, 464, 186, 84)}, [
+            ("read.b", "say.t", "", "right"), ("say.b", "set.t", "", "right"), ("set.b", "look.t", "", "right"), ("look.r", "say.r", "and the|next one", (284, 316, "start"))])}),
+    "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
+        "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
+            ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),
+        "tall": ((360, 540), {"open": (146, 62, 204, 80), "area": (146, 196, 186, 80), "ready": (146, 330, 194, 80), "parts": (146, 464, 186, 84)}, [
+            ("open.b", "area.t", "", "right"), ("area.b", "ready.t", "", "right"), ("ready.b", "parts.t", "", "right"), ("parts.r", "area.r", "and the|next area", (284, 316, "start"))])}),
+    "giga_hour": (GIGA_HOUR, "Each hour of the game the gods gain power, players get hungry, thirsty and tired, empty areas are cleaned, and the time is saved. Then the next hour", {
+        "": ((850, 220), {"gods": (104, 82, 176, 88), "body": (320, 82, 206, 88), "clean": (534, 82, 176, 88), "save": (746, 82, 176, 88)}, [
+            ("gods.r", "body.l", "", "over"), ("body.r", "clean.l", "", "over"), ("clean.r", "save.l", "", "over"), ("save.b", "gods.b", "the next hour of the game", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"gods": (146, 62, 186, 80), "body": (146, 196, 210, 80), "clean": (146, 330, 186, 80), "save": (146, 464, 186, 84)}, [
+            ("gods.b", "body.t", "", "right"), ("body.b", "clean.t", "", "right"), ("clean.b", "save.t", "", "right"), ("save.r", "gods.r", "the next|hour", (290, 256, "start"))])}),
+    "giga_death": (GIGA_DEATH, "A player dies. If their god hears them, they stand up again where they fell. If not, they come to the area of the dead, and their body with their gold stays behind. The soul gate brings them back to the "
+                   "tombstone that they used last, and costs experience once more", {
+        "": ((850, 330), {"dies": (116, 230, 196, 88), "god": (330, 82, 176, 88), "up": (560, 82, 186, 88), "dead": (330, 230, 196, 88), "gate": (546, 230, 206, 88), "stone": (752, 230, 180, 88)}, [
+            ("dies.t", "god.l", "heard", "over"), ("god.r", "up.l", "", "over"), ("dies.r", "dead.l", "", "over"), ("dead.r", "gate.l", "", "over"), ("gate.r", "stone.l", "", "over")]),
+        "tall": ((360, 640), {"dies": (180, 62, 196, 80), "god": (270, 210, 160, 80), "up": (270, 350, 164, 80), "dead": (92, 210, 170, 96), "gate": (92, 380, 170, 96), "stone": (92, 550, 170, 96)}, [
+            ("dies.b+30", "god.t", "heard", "right"), ("god.b", "up.t", "", "right"), ("dies.b-30", "dead.t", "", "right"), ("dead.b", "gate.t", "", "right"), ("gate.b", "stone.t", "", "right")])}),
     "game_scripts": (GAMES, "Your wish is looked for among the game's own scripts, about 4,000 of them. One that fits is hung up where it works, with what it needs there. If the game has none, the answer says so, and only then a "
                      "new script is written", {
                          "": ((830, 300), {"wish": (86, 90, 144, 88), "look": (298, 90, 176, 88), "fit": (524, 90, 146, 88), "hang": (740, 90, 156, 88), "own": (524, 236, 196, 84)}, [
