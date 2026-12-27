@@ -1,4 +1,4 @@
-// A new area. Its name is enough, and whoever wants more says it in their own words
+// What begins with a question: a new area, a conversation, a quest. The name is enough for an area, and whoever wants more says it in their own words
 import { $, element, read } from './small.js';
 
 const LEAST = 2; // tiles each way, as the game allows them
@@ -37,6 +37,34 @@ export async function newArea(behind) {
   if (said.behind) said.inside_of = behind.what;
   delete said.behind;
   return said;
+}
+
+/** -> what write_conversation is told, or null. who: {tag, name} of somebody who is chosen */
+export async function newTalk(who) {
+  const said = await filled('A new conversation', 'Begin it', field('Its name', 'name', { required: true, maxLength: 60, value: who ? `${who.name}` : '', placeholder: 'The innkeeper' }),
+    field('What they say first', 'text', { required: true, rows: 2, maxLength: 2000, placeholder: 'Welcome! Do you want a bed?' }, 'textarea'),
+    field('Who says it: a name or a tag. It can stay empty for now', 'speaker', { maxLength: 60, value: who?.tag || who?.name || '' }));
+  return said && { name: said.name, lines: [{ text: said.text }], ...(said.speaker ? { speaker: said.speaker } : {}) };
+}
+
+const KINDS = [ // what a script is for, and how it begins
+  ['Something shall happen', 'void main()\n{\n    object oPC = GetPCSpeaker();\n\n}\n'.replace('    object oPC = GetPCSpeaker();\n\n', '    \n')],
+  ['A line of a talk asks whether it may be said', 'int StartingConditional()\n{\n    object oPC = GetPCSpeaker();\n    return TRUE;\n}\n'],
+  ['Functions that several scripts take in', '// Taken in with #include\n\n']];
+
+/** -> what make_script is told, or null. asks: it is for the condition of a line, and not for something that happens */
+export async function newScript(asks = false) {
+  const kinds = field('What it is for', 'kind', {}, 'select');
+  kinds.querySelector('select').append(...KINDS.map(([words], n) => element('option', words, { value: n, selected: n === Number(asks) })));
+  const said = await filled('A new script', 'Begin it', field('Its name: up to 16 letters, digits and _', 'name', { required: true, maxLength: 16, pattern: '[A-Za-z0-9_]+', placeholder: 'open_the_gate' }), kinds);
+  return said && { name: said.name.toLowerCase(), code: KINDS[said.kind][1] };
+}
+
+/** -> [its name, what its first entry says] or null */
+export async function newQuest() {
+  const said = await filled('A new quest', 'Begin it', field('Its name, as players read it', 'name', { required: true, maxLength: 60, placeholder: 'Rats in the cellar' }),
+    field('What the journal says first', 'text', { required: true, rows: 3, maxLength: 2000, placeholder: 'The innkeeper wants the rats gone.' }, 'textarea'));
+  return said && [said.name, said.text];
 }
 
 /** A dialog with these fields -> what stands in them, without the empty ones, or null after "Not now" */

@@ -29,6 +29,8 @@ Here you say nothing, you click. This is what is there today:
 | Copy a whole area or a blueprint, or take it away | Choose it, and press *Copy* or *Take away* below its name. The keys are the same: Ctrl+D and Delete |
 | Take it away | Delete |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
+| Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
+| Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
@@ -59,7 +61,6 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 
 - draw a trigger or an encounter. Your agent lays both from your words, and those that are there can be moved, copied and changed,
 - make a blueprint out of one that is there. What is new comes from your own words,
-- write conversations and scripts. You can read them here,
 - change feats, spells and the powers of an item. They are shown, and a line says so.
 
 ## Furnish a room
@@ -110,6 +111,36 @@ Above each text that players read is a row of small colors: names, descriptions,
 </div>
 
 In the box you see it in words, such as `The <gold>iron</gold> chest`. The game's own signs for it are made when the module is saved. [Words in color](colors.md) has all of them side by side.
+
+## Write a conversation
+
+Marta shall offer a bed, and let the player say no.
+
+1. **Choose Marta**, and press the + beside *Conversations*. It has her name already. Write what she says first, and *Make it*. It hangs on her at once.
+2. **Add an answer**, and type it where it stands. Enter makes it. The Insert key does the same, so you can go on without the mouse: what she says then, what the player can answer to that.
+3. **Two ways?** *Add one beside it*, or Shift+Insert. Ctrl+Up and Ctrl+Down put the answers in order.
+4. **Back to an earlier line.** Copy that line, choose the answer that shall lead there, and press *Paste as link*. It goes on there, and you don't write anything twice.
+5. **What hangs on a line** stands at the right, in the tabs you know: when it appears, which script it runs, its sound, its movement, and the quest it writes into the journal.
+6. **Play it through.** You click the answers as a player does. Scripts don't run there, so a line that only appears under a condition says which one.
+
+<div align="center">
+<img src="../../docs/images/toolset_talk.webp" alt="The conversation of Marta Reed, line by line. What she says has a yellow edge, what the player says a blue one. Beside A bed for the night stands: when has_five_gold. Below Soup sounds good the talk goes on at line 1. At the right are the settings of the chosen line" width="100%">
+</div>
+
+A copied line brings all with it that stands below. So does Delete, and Undo gets it back.
+
+## Write a script
+
+1. **Begin one** with the + beside *Scripts*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.
+2. **Type.** The names of functions finish themselves with Tab, and what a function wants stands above the text. *Functions* has all of them, with what they do.
+3. **Save it** with Ctrl+S or F7. It is compiled at once. What is wrong stands below with its line, and a click leads there. What doesn't compile is kept as you wrote it, and the module goes on with the last one that did.
+4. **Files that others include** can be changed, too. All scripts that take them in are compiled again, and you read which of them no longer go through.
+
+<div align="center">
+<img src="../../docs/images/toolset_script.webp" alt="A script of five lines in the editor, in which a bracket is missing in line 4. The number 4 is red, and below stands: Line 4, Unknown state in compiler. Above the text stands what GetGold wants and what it does" width="100%">
+</div>
+
+If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
 
 ## In your own words
 

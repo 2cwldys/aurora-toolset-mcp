@@ -1843,6 +1843,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A line of a talk has no name that stays** (`talkbook.py`, `talk.js`): in the file it is a number, and its number is another one after each change. The page calls it by its way from the top, and
+  each step answers with the way where the line stands now, so that the same line is chosen afterwards. Test: `test_talkbook.Lines.test_a_line_moves_and_is_copied_with_all_below_it`,
+  `test_by_hand.ByHand.test_a_conversation_is_written_line_by_line_and_played_through`
+- **A script that includes another one went on with the old functions of it** (`byfiles.py`): only the file that was written was compiled, and the others keep what they had taken in inside of them.
+  Now all that take it in are compiled again, also by way of a third file, and the answer names those that don't compile any more. Test:
+  `test_byfiles.Taken.test_an_include_is_saved_and_whatever_takes_it_in_is_compiled_again`
 - **The windmill said nothing about its room, and was refused when they clicked** (`toolset/page/ground.js`): after each change the engine is asked anew where the building fits. The answer came when
   the mouse stood still already, and only the color of the tiles followed it, and not even that while the button was held. Now the words at the mouse and the tiles are written again when the answer is
   there, and when the building is turned. Test: `test_by_hand.ByHand.test_the_ground_changes_with_the_mouse`

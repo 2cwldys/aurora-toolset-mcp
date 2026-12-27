@@ -1,5 +1,7 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
+import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
+import { functionList } from './script.js';
 import { $, element, read, sign } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
@@ -42,7 +44,7 @@ export class Fields {
     tabs.setAttribute('role', 'tablist');
     tabs.addEventListener('keydown', (event) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      const next = step && about.tabs[(about.tabs.findIndex(({ name }) => name === this.tab[about.kind]) + step + about.tabs.length) % about.tabs.length];
+      const next = step && about.tabs[(about.tabs.findIndex(({ name }) => name === this.open) + step + about.tabs.length) % about.tabs.length];
       if (next) { this.turn(next.name); tabs.querySelector('[aria-selected=true]').focus(); }
     });
     for (const { name } of about.tabs) {
@@ -55,7 +57,7 @@ export class Fields {
     body.setAttribute('role', 'tabpanel');
     this.place.replaceChildren(head, ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
     if (!about.tabs.length) return;
-    this.turn(about.tabs.some(({ name }) => name === this.tab[about.kind]) ? this.tab[about.kind] : about.tabs[0].name);
+    this.turn(about.tabs.some(({ name }) => name === this.tab[about.kind]) ? this.tab[about.kind] : about.tabs[0].name, false);
     body.scrollTop = had ?? 0;
     if (held) this.hold(body.querySelector(`[data-label="${CSS.escape(held.label)}"]`), held);
   }
@@ -76,8 +78,10 @@ export class Fields {
     if (from !== null && box.selectionStart !== null && box.setSelectionRange) box.setSelectionRange(from, to);
   }
 
-  turn(name) {
-    this.tab[this.about.kind] = name;
+  /** chosen: somebody clicked it, and it is opened for the next thing of this kind, too. If a thing doesn't have that tab, its first one only stands in for it */
+  turn(name, chosen = true) {
+    this.open = name;
+    if (chosen) this.tab[this.about.kind] = name;
     for (const button of this.place.querySelectorAll('.tabs button')) {
       button.setAttribute('aria-selected', button.textContent === name);
       button.tabIndex = button.textContent === name ? 0 : -1;
@@ -108,7 +112,7 @@ export class Fields {
     const id = `f_${field.label.replace(/\W+/g, '_')}`;
     const said = element(field.kind === 'tick' ? 'span' : 'label', label(field));
     if (made.matches?.('input, select, textarea, button')) { made.id = id; if (said.tagName === 'LABEL') said.htmlFor = id; }
-    made.dataset.label = field.label;
+    (made.className === 'both' ? made.firstChild : made).dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
     if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made); said.after(bar); made.after(seen); }
     if (field.note) row.append(element('p', field.note, { className: 'note' }));
@@ -157,6 +161,29 @@ export class Fields {
   text(field, row) {
     const box = this.typed(element('input', undefined, { type: 'text', value: field.now ?? '', maxLength: field.most ?? 400, spellcheck: false, autocomplete: 'off' }), field, row);
     if (field.hints || field.from) box.addEventListener('focus', () => this.hints(box, field), { once: true });
+    if (field.from !== 'script') return box;
+    const both = element('div', undefined, { className: 'both' }); // the code of the one that stands there, or a new one for this place
+    const open = element('button', field.now ? 'Edit' : 'New', { type: 'button', title: field.now ? 'Show me its code' : 'Write one for this' });
+    open.addEventListener('click', async () => {
+      if (field.now) { this.go(`script:${field.now}.nss`); return; }
+      const name = await this.begins(field);
+      if (!name) return;
+      await this.set(field, { [field.label]: name }, row);
+      this.go(`script:${name}.nss`);
+    });
+    both.append(box, open);
+    return both;
+  }
+
+  /** What the game's functions are called, for a script */
+  functions() {
+    return functionList();
+  }
+
+  /** Where it hangs and what it names, as it is read elsewhere. The code itself stands in the middle */
+  page(field) {
+    const box = element('div', undefined, { className: 'leaf' });
+    read('page', field.now).then(({ parts }) => leaf(box, parts.filter(({ marks }) => marks), () => true, (key) => this.go(key))).catch((err) => { box.textContent = err.message; });
     return box;
   }
 

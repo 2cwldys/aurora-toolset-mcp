@@ -331,6 +331,71 @@ class ByHand(unittest.TestCase):
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
+    def test_a_conversation_is_written_line_by_line_and_played_through(self):
+        saw, folder = self.seen("with_talks.mjs")
+        with self.subTest("it begins with its first line, and whoever is chosen says it"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual([saw["asked"][0], saw["asked"][2]], ["Ada", "ADA"])
+            self.assertEqual((saw["begun"]["lines"], saw["begun"]["undo"]), (["1 | Welcome! A bed?"], "Undo: New conversation The bed (Ctrl+Z)"))
+        with self.subTest("a line is typed where it will stand, and is chosen then"):
+            self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
+            self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])
+            self.assertEqual(saw["typed"]["undo"], "Undo: the_bed, a line after 1.1 (Ctrl+Z)")
+        with self.subTest("it moves, is copied and goes, and one is chosen all the time"):
+            self.assertEqual((saw["up"]["lines"][1:], saw["up"]["at"]), (["1.1 | No.", "1.2 | Yes.", "1.2.1 | Sleep well."], "line:the_bed.dlg/1.1"))
+            self.assertEqual((saw["copied"]["lines"][4:], saw["copied"]["at"]), (["1.3 | Yes.", "1.3.1 | Sleep well."], "line:the_bed.dlg/1.3"))
+            self.assertEqual((saw["less"]["lines"], saw["less"]["at"]), (saw["up"]["lines"], "line:the_bed.dlg/1.2"))
+        with self.subTest("a line leads to one that stands somewhere else, and of that only its way can be set there"):
+            self.assertIn("Copy", saw["link"])
+            self.assertIn("1.1.1 | Sleep well. | goes on at 1.2.1", saw["linked"]["lines"])
+            self.assertEqual(saw["only"][0], ["Text Appears When"])
+            self.assertIn("It only leads to line 1.2.1.", saw["only"][1])
+        with self.subTest("its words are set at the right, with their colors in the tree"):
+            self.assertEqual([one for one in saw["words"]["lines"] if one.startswith("1.2.1")], ["1.2.1 | Sleep well!"])
+            self.assertRegex(saw["words"]["color"], r"^rgb\(\d+, \d+, \d+\)$")
+        with self.subTest("it is played through, with the keys, too"):
+            self.assertEqual(saw["far"], ["Play", 8])  # its button keeps its place at the right end
+            self.assertEqual(saw["play"][0], ["Ada", "Welcome! A bed?", "No.", "Yes."])
+            self.assertEqual(saw["play"][1][:3], ["No.", "Ada", "Sleep well!"])
+            self.assertEqual(saw["after"]["at"], "line:the_bed.dlg/1.2.1")  # what was said last is what one may want to change
+        with self.subTest("the whole of it goes, and who still asks for it is said"):
+            self.assertTrue(saw["gone"]["left"])
+            self.assertRegex(saw["gone"]["told"], "LOOK: .*still ask")
+        with self.subTest("a quest begins with its name and what the journal says first"):
+            self.assertRegex(saw["quest"]["at"], "^quest:")
+            self.assertEqual(saw["quest"]["entry"], "Find the miller.")
+        with self.subTest("all of it is undone, and the module is as it was"):
+            self.assertTrue(saw["undone"])
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_a_script_is_written_compiled_and_mended(self):
+        saw, folder = self.seen("with_scripts.mjs")
+        with self.subTest("it begins with what every such script has"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual((saw["begun"]["code"], saw["begun"]["faults"]), ("void main()\n{\n    \n}\n", []))
+            self.assertEqual(saw["begun"]["undo"], "Undo: New script ring_bell (Ctrl+Z)")  # and it is no agent's, so it has no line that says so
+        with self.subTest("the names of the game are offered, and what a function wants stands above"):
+            self.assertIn("SpeakString", saw["offered"])
+            self.assertRegex(saw["help"], r"^void SpeakString\(string ")
+            self.assertEqual(saw["typed"]["code"], 'void main()\n{\n    SpeakString("Ding")\n}\n')
+        with self.subTest("what doesn't compile is saved all the same, and says where it is wrong"):
+            self.assertRegex(saw["wrong"]["faults"][0], r"(?s)^Line 4 No semicolon after expression.*missing ;")
+            self.assertEqual((saw["wrong"]["wrong"], saw["marked"]), (["4"], "}"))
+            self.assertIn("does not compile yet", saw["wrong"]["told"])
+        with self.subTest("it goes into the module when somebody goes on to something else"):
+            self.assertIn('SpeakString("Ding");', saw["left"]["code"])
+            self.assertEqual(saw["left"]["undo"], "Undo: The script ring_bell (Ctrl+Z)")
+        with self.subTest("a line of a talk gets a script of its own that asks something"):
+            self.assertEqual(saw["asks"], "1")
+            self.assertIn("int StartingConditional()", saw["condition"]["code"])
+            self.assertIn("Ada: asked before a line", saw["hangs"])
+            self.assertEqual(saw["found"], "SpeakString")
+        with self.subTest("one goes, and all of it is undone"):
+            self.assertTrue(saw["gone"] and saw["undone"])
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
     def test_there_is_no_copy_of_the_preview_page(self):
         """One page in two places: what is mended in it is mended in both"""
         every = {path.read_bytes(): path.name for path in (HERE.parent / "previewer").rglob("*") if path.is_file() and "node_modules" not in path.parts and path.stat().st_size > 200}
