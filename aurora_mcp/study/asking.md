@@ -54,6 +54,8 @@ So your agent doesn't begin to build what is there already. It says what there i
 
 **In the wiki itself** GitHub lets no program run, so it can't answer while you type there. A drawn bar at the top of its first page leads to GitHub's own search, and the page *Find it* lists all topics and the things people ask, from A to Z.
 
+**While you type** it answers on our own pages: the button *Search* in the preview page and *Help* in our own toolset. It forgives slips and knows other words for the same, and it needs no net to search. The same field is ready as a page of its own for GitHub Pages, which shows nothing until the owner of the project switches Pages on.
+
 ## Add to it
 
 - **It didn't find what you know is there?** Tell us how you asked. A line in `questions.txt` leads that kind of question to its passage from then on:

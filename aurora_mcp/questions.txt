@@ -454,7 +454,7 @@ guide world ~ never: there are no gnomes here; never use bright colors; forbidde
 guide world ~ ask once: what should I decide before I begin
 guide world ~ It shall look like the harbor: in the style of another area; same look as the castle
 
-lesson areas: make a landscape; village with a river; forest; hill; change the size of an area
+lesson areas: make a landscape; village with a river; forest; hill; change the size of an area; a harbor with boats; ships
 lesson control: stop; undo; pause; who decides; say yes or no; back; it does something I did not want; how fast; careful
 lesson driving: how does it control the toolset; clicks in the background; why do I not see the mouse move
 lesson engine: how is this program built; add a library; plugin; extend it

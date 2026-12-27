@@ -18,7 +18,7 @@ let framed = HOME.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of 
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds'),
-  switch: join(FOLDER, 'switch') };
+  switch: join(FOLDER, 'switch'), find: join(FOLDER, 'find') };
 const SHOTS = join(FOLDER, 'shots');
 const ALBUMS = join(FOLDER, 'albums'); // pictures for the phone, until Python takes them
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
