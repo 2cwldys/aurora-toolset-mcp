@@ -25,6 +25,7 @@ import turns
 HERE = Path(__file__).resolve().parent
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEEDED = 18  # the oldest Node that will do
+COMING = 25  # seconds that a browser without a window gets to come to the page. One that hasn't by then mostly never will, though it runs
 OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
@@ -170,6 +171,7 @@ class Browser:
         self.switches, self.switched = lambda: [], []  # the switches of what the user can turn on, see offers.py, and those that the pages have
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
+        self.came = False  # whether the browser without a window that draws just now has reached the page
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -237,6 +239,9 @@ class Browser:
             self.cameras = what.get("cameras", 0)
             self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
             return
+        elif "came" in what:
+            self.came = True
+            return
         elif "wants" in what:
             self.wants(what["wants"])
             return
@@ -282,7 +287,10 @@ class Browser:
         self.tell(show=scene)
         self.showing()
         flat = self.as_it_is(scene) if picture else None
-        begin = lambda: hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
+
+        def begin():
+            self.came = False
+            return hidden(f"{self.url}?unseen", self.folder, gently=bool(why))
         if self.pages:
             self.in_toolset(how)
         else:
@@ -349,8 +357,9 @@ class Browser:
 
     def drawn(self, scene, seconds, begin, unseen=None):
         """Waits for the page's picture -> (its file or None, what went wrong). unseen: the browser that nobody sees and that draws it, begin: starts one. This happens here once nobody draws it any
-        more: the user closed the page meanwhile, or the browser ended at once, as that of another agent took the same folder in the same moment"""
-        until, seen, more = time.time() + seconds, 0, 3  # seen: when a page was open last
+        more: the user closed the page meanwhile, the browser ended at once, as that of another agent took the same folder in the same moment, or it runs and never comes to the page"""
+        begun = time.time()
+        until, seen, more = begun + seconds, 0, 3  # seen: when a page was open last
         try:
             while (now := time.time()) < until:
                 seen = now if self.pages else seen
@@ -358,8 +367,11 @@ class Browser:
                 try:
                     what = self.said.get(timeout=min(until - now, 0.2))
                 except queue.Empty:
-                    if alone:
-                        unseen, more = more and begin(), more - 1
+                    stuck = unseen and not alone and more and not self.came and now - begun > COMING  # one that came is only slow: it keeps its time
+                    if stuck:
+                        gone(unseen)
+                    if alone or stuck:
+                        unseen, more, begun = more and begin(), more - 1, time.time()
                         if not unseen:
                             break
                     continue

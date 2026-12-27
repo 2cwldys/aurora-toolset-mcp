@@ -44,7 +44,7 @@ Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, c
 
 ## Plain or natural
 
-At first the plain voice of your computer speaks. Everybody has that one, and it sounds like a machine. **Natural voices** come from [Kokoro](https://github.com/hexgrad/kokoro), a small model that has learned how people speak.
+At first the plain voice of your computer speaks. Everybody has that one, and it sounds like a machine. **Natural voices** come from [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), a model that makes a voice from its description: with an accent, a temper and a mood. It needs a graphics card of NVIDIA with at least 6 GB. On any other computer [Kokoro](https://github.com/hexgrad/kokoro) speaks instead, smaller and calmer. This is the card there:
 
 <div align="center">
 <img src="../../docs/images/voices_offer.webp" alt="The preview page with a card at its side: Natural voices? They sound like people and are fetched once, 379 MB. Three buttons: Yes, fetch them, Not now, Don't ask again" width="80%">
@@ -52,16 +52,17 @@ At first the plain voice of your computer speaks. Everybody has that one, and it
 
 | You | What happens |
 |---|---|
-| press **Yes, fetch them** | They come once, 379 MB, while you go on talking. Then the lines are spoken anew |
+| press **Yes, fetch them** | They come once, 6.4 GB, or 379 MB for the smaller ones, while you go on talking. Then the lines are spoken anew |
 | press **Not now** | The plain voice speaks. In another talk the page may ask once more |
 | press **Don't ask again** | It never asks again |
 | change your mind | The switch **Natural voices** on the page, or say *"natural voices on"* |
 | want them gone | *"natural voices off"*, and the plain voice speaks again. `tools\install_voices.cmd --remove` deletes them from your disk |
 
-- **Everybody gets another voice.** There are 27, and each person is mixed from two of them. Out of 200 people more than 190 had a voice that nobody else had. Everybody keeps theirs: call again a week later, and the smith is still the smith.
-- **What you say about somebody counts:** old, deep, a child, a dwarf, *"with a rough voice"*.
-- **You hardly wait.** 41 seconds of talk were spoken in 14 seconds here, with a quarter of the processor. The graphics card stays free for your local model and for the game.
-- **Always up to date.** Once a week they look for a newer program and try it beside the old one. The voices themselves stay the same, or your innkeeper would suddenly sound different: [Things to fetch besides](extras.md#always-up-to-date).
+- **Everybody keeps their voice.** The first line that somebody says is kept with them in the module, as 2 to 4 KB of text. Each new line goes on from it. So the smith is still the smith a year later, for another agent and on another computer.
+- **Say it until you like it.** *"Grom: with a Norwegian accent, and tired of life"*, then *"deeper"*, then *"another voice"*. These voices understand any words, and what you said before still counts.
+- **A mood is acted.** `[whispers]`, `[angry]` or `[laughs]` in a line changes how it is spoken, and not only how loud.
+- **A short wait at first.** Loading takes about half a minute. Then four lines at once, 19 seconds of talk, took 10 seconds here. While they speak a local model leaves the graphics card, and beside a running game they wait.
+- **The smaller ones** are mixed from 27 voices, two for each person, and speak on the processor. They know no accents and hardly a mood.
 - They only speak English. For a talk in another language turn them off.
 - Everything happens on your computer. None of your lines is sent anywhere.
 
@@ -106,6 +107,7 @@ give_voice(who="Ysolde: an old man, deep\nPip: a child, quick")
 - After an NPC's line come the player's choices; after a player's line what the NPC says next.
 - `speaker` is the name or tag of somebody who is placed: the talk is given to them.
 - You cannot hear. Ask the user which voice they like.
-- **Natural voices are the user's choice.** The page offers them once in a talk; if somebody says *"it sounds like a machine"*, offer them once yourself, with their size. After a yes: `prefer("natural voices", "on")`, and `give_voice` with the same words again. After a no never again.
+- **Natural voices are the user's choice.** `tools\install_voices.cmd` or a yes on the page fetches those that fit the computer. The page offers them once in a talk; if somebody says *"it sounds like a machine"*, offer them once yourself, with their size. After a yes: `prefer("natural voices", "on")`, and `give_voice` with the same words again. After a no never again.
+- **Somebody comes back for more lines of an old character?** Only call `give_voice` with their name. Say nothing about the voice, for each word about it makes another one. The kept first line does the rest.
 - Voices are made up. Never promise the voice of a real person or of one of the game's speakers.
 - After making, `verify` tools name lines that nobody has spoken yet, so check.

@@ -46,3 +46,9 @@
 	branch = develop
 	shallow = true
 	ignore = dirty
+[submodule "submodules/deltapatcher"]
+	path = submodules/deltapatcher
+	url = https://github.com/2cwldys/deltapatcher.git
+	branch = main
+	shallow = true
+	ignore = dirty

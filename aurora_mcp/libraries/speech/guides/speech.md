@@ -11,7 +11,7 @@
 - `Marta: silent` takes the voice away. A line that already has a sound of the user's own keeps it, unless they say "instead of their own".
 
 ## Plain or natural
-At first the plain voice of the computer speaks. **Natural voices** are the user's choice: 27 of them, mixed so that each person has another one, in English. They are fetched once, 379 MB, and speak on the user's computer.
+At first the plain voice of the computer speaks. **Natural voices** are the user's choice, in English, on the user's computer. With a graphics card of NVIDIA of 6 GB or more they are lively ones with accents and moods, fetched once, 6.4 GB. Else smaller ones, 379 MB.
 
 | The user | What you do |
 |---|---|
@@ -20,6 +20,9 @@ At first the plain voice of the computer speaks. **Natural voices** are the user
 | says "the plain ones", "turn them off" | `prefer("natural voices", "off")` |
 | has lines that the plain voice spoke | `give_voice("everybody")` speaks them anew |
 
+- **The same person later:** `give_voice("Grom")` and nothing else. Their first line is kept with them, and new lines go on in that voice. Every word about a voice makes a new one, so add none unless the user wants a change.
+- **The user doesn't like it yet:** give on their words as they are, `Grom: with a Norwegian accent, tired of life`. The lively voices understand anything, and earlier words still count. Again and again, until they like it.
+- *A game is running:* the lively voices wait until it is closed. Say so.
 - *They are being fetched:* go on with something else, and call it again in a minute or two.
 - *They aren't ready:* the answer says why. Tell the user in one sentence. The plain voice speaks meanwhile.
 - After a no you never ask again.

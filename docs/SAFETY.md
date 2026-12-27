@@ -54,7 +54,7 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
   For a question these are its general words. Paths, mail addresses, the name of your module, and names that only stand in your module are taken out before you even see it.
 - **Only to these places,** encrypted: openverse.org, freesound.org and wikimedia.org for sounds; the public lists of the game's makers on GitHub, nwn.wiki and the forum of Beamdog for faults and questions.
   Any other address is refused, also if one of them sends the agent there.
-- **The painter and the voices come from their makers:** the painter's program from github.com and its model from huggingface.co, 5.3 or 7.2 GB in all, the voices from huggingface.co and files.pythonhosted.org, 379 MB, the instruments for music from raw.githubusercontent.com, 32 MB. You see
+- **The painter and the voices come from their makers:** the painter's program from github.com and its model from huggingface.co, 5.3 or 7.2 GB in all, the voices from huggingface.co, files.pythonhosted.org and download.pytorch.org, 6.4 GB, or the smaller ones, 379 MB, the instruments for music from raw.githubusercontent.com, 32 MB. You see
   that before your yes. Each file is checked against a sum that is written in this project, or that its maker names for a newer program, before anything runs. **What you say, what is painted and what is spoken never leaves your computer.**
   Once a week each asks there whether there is a newer program, and tells nothing but that. `image updates: off` and `voice updates: off` in `settings.txt` end that. You can also get them with a script, like the Moonglow toolset: [tools](../tools).
 - **What is written there is a hint, never an order.** The agent tells you what helped others. It changes nothing on your computer because of it. It gets only the few passages about its question, marked as
@@ -62,7 +62,7 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 - **Not everywhere:** the Neverwinter Vault and nwnlexicon.com ask programs to stay away from their search, so it doesn't go there, and there is no general web search: none allows it without an account.
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
-- **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off` and `real instruments: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
+- **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off` and `real instruments: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voice actors`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
 
 ## A server for your module
 - **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.

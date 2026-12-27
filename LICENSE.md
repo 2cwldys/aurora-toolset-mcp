@@ -22,12 +22,14 @@ Thank you to everyone who made these. Each keeps its own license.
 | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS), the recorded instruments for music from words | [S. Christian Collins](http://www.schristiancollins.com) | Its own, free: any use in music, private or commercial, and changes are allowed |
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), the painter for image help | leejet | MIT |
 | FLUX.2 \[klein\] 4B, the painter's model | In [its files](https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF) | Apache 2.0 |
-| [Kokoro-82M](https://github.com/hexgrad/kokoro), the natural voices | hexgrad | Apache 2.0 |
-| espeak-ng, which tells the voices how words are spoken | In [its package](https://pypi.org/project/espeakng-loader/) | GPLv3 |
+| [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), the natural voices | The Qwen team | Apache 2.0 |
+| [PyTorch](https://pytorch.org) and [transformers](https://github.com/huggingface/transformers), which run them | Their authors | BSD, Apache 2.0 |
+| [Kokoro-82M](https://github.com/hexgrad/kokoro), the smaller natural voices for a computer without a graphics card of NVIDIA | hexgrad | Apache 2.0 |
+| espeak-ng, which tells the smaller ones how words are spoken | In [its package](https://pypi.org/project/espeakng-loader/) | GPLv3 |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |
-| [ONNX Runtime](https://github.com/microsoft/onnxruntime), [NumPy](https://numpy.org), which run the upscaler's model and the voices | Microsoft, the NumPy developers | MIT, BSD |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime), [NumPy](https://numpy.org), which run the upscaler's model and the smaller voices | Microsoft, the NumPy developers | MIT, BSD |
 | Python and its packages in `runtime` and `vendor` | Their authors | In each package |
 
 The upscaler's model and what runs it are not in this repository: its setup downloads them.<br>

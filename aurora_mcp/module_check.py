@@ -271,7 +271,8 @@ class ModuleCheck:
         root, _ = load_gff(files[name])
         if path in LISTS and name.endswith(".git") and path not in root:
             return []  # an area without a trigger may be saved without the list for them
-        return plain(follow(root, path))
+        value = follow(root, path)
+        return colortext.own_words(value) if isinstance(value, gff.CExoLocString) and value.entries else plain(value)
 
     def verify_field(self, name, path, expected):
         actual = self.fields(name, path)

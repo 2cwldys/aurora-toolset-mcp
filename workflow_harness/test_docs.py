@@ -79,11 +79,13 @@ class Pages(unittest.TestCase):
         self.assertTrue(text.startswith('<div align="center">' + buttons.TOP) and text.endswith(f"\n{buttons.ARROW}\n"))
         parts = text.split(buttons.ARROW)
         self.assertGreater(len(parts), 8)
-        for part in parts[1:-1]:  # one every so often, and always between two parts of the page
-            self.assertGreater(sum(map(buttons.tall, part.split("\n"))), buttons.FAR)
+        for part in parts[1:-1]:  # one every so often, and always between two parts of the page. The last one stands at the end, however near that is
+            self.assertGreater(sum(map(buttons.tall, part.split("\n"))), buttons.FAR if part is not parts[-2] else 0)
             self.assertRegex(part, r'\A\n\n(?:<img src="docs/images/divider\.svg"[^\n]*\n\n)?#{2,3} ')
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(buttons, "ROOT", Path(folder)), mock.patch.object(buttons, "IMAGES", Path(folder)):
             page = Path(folder, "README.md")
+            line = f"## A\n{'words' + chr(10) * 2}" + "words\n" * (buttons.FAR // 26 - 5) + '\n<img src="docs/images/divider.svg" alt="" width="100%">\n\n## B\nend'
+            self.assertEqual(buttons.with_arrows(line).count(buttons.ARROW), 1)  # the thin line before B is no picture, and belongs to B
             long = "words\n" * 80
             page.write_text(f"{buttons.STEPS}\n{buttons.STEPS_END}\n{buttons.START}\n{buttons.END}\n\n## 🚀 Start & go\n\n{long}\n```\n## no heading\n```\n\n## 🎲 Play\n\nshort\n\n## The end\n", "utf-8")
             for new in ("Later", "Last of all"):  # a section more: numbers and arrows follow, and nothing is there twice

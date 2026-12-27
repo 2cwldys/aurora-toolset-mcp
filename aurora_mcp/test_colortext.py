@@ -14,6 +14,7 @@ import footprint
 import gfftree
 import module_check
 import naming
+import palette
 import paper
 import test_smallgame
 
@@ -174,6 +175,22 @@ class Names(unittest.TestCase):
 
 
 class OnPaper(unittest.TestCase):
+    def test_a_name_in_two_languages_is_the_english_one(self):
+        """The area was listed as "{'4': 'Demo: Burg', '0': 'Demo: Castle'}", and its people went by their German names"""
+        both = gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.GERMAN, Gender.MALE): "Burg", GenderedLanguage(Language.ENGLISH, Gender.MALE): "Castle"})
+        only = gff.CExoLocString(0xFFFFFFFF, {GenderedLanguage(Language.GERMAN, Gender.MALE): "Burg", GenderedLanguage(Language.FRENCH, Gender.MALE): "Fort"})
+        self.assertEqual([(colortext.title(one), palette.spoken(one)) for one in (both, only)], [("Castle", "Castle"), ("Burg", "Burg")])
+        with paper.opened(test_smallgame.world()) as m:
+            m.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            file = next(name for name in m.files() if name.endswith(".are"))
+            root = module_check.load_gff(m.files()[file])[0]
+            root["Name"] = both
+            aurora_mcp.now().take({file: module_check.packed(root, b"ARE ")})
+            self.assertEqual(list(aurora_mcp.area_names().values()), ["Castle"])
+            self.assertEqual(aurora_mcp.jobs().shown(file[:-4]), "Castle")
+            self.assertEqual(aurora_mcp.area_file("the castle"), file[:-4])
+            self.assertIn("Tiles with", str(m.call("review_area", area="Castle")))
+
     def test_a_hall_and_its_smith_are_found_by_their_names_without_color(self):
         self.addCleanup(colortext.called.clear)
         with paper.opened(test_smallgame.world(), looks_first=True) as m:

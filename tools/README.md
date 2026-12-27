@@ -5,7 +5,7 @@ You don't need any of this. The Aurora toolset MCP works as it is. These five th
 | | What it does for you | Get it with | Download | Made by |
 |---|---|---|---|---|
 | 🎨 **The painter** | Paints pictures from your words before something is modeled. You take the one you like, and your agent builds after it | `install_pictures.cmd` | 7.2 GB, or 5.3 GB for a graphics card with less than 10 GB | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 \[klein\] 4B (Apache 2.0) |
-| 🗣️ **Natural voices** | The people of your module speak their conversations, each with a voice of their own, in English | `install_voices.cmd` | 379 MB | [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0), with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
+| 🗣️ **Natural voices** | The people of your module speak their conversations, each with a voice, an accent and moods of their own, in English. Everybody keeps theirs | `install_voices.cmd` | 6.4 GB for a graphics card of NVIDIA with at least 6 GB, else smaller ones of 379 MB | [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) with PyTorch (BSD) and transformers (Apache 2.0). The smaller ones: [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0), with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
 | 🎻 **Real instruments** | Music that is made from your words is played by recorded instruments: a fiddle, a harp, horns, an organ. Without them it is computed | `install_instruments.cmd` | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
 | 🌙 **Moonglow** | A second toolset looks over your module and names what is missing or can't be right, without opening a window. Say *"check it with Moonglow"*, or `install_moonglow.cmd --try "MY MODULE"` | `install_moonglow.cmd` | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) (GPLv3) |
 | 🪟 **Node.js** | Runs the window of our own toolset, `toolset.cmd`. Only for a computer that has no Node.js 22 or newer: `toolset.cmd` asks for it by itself then | `install_node.cmd` | 36 MB | [Node.js](https://nodejs.org) (MIT) |
@@ -14,7 +14,7 @@ You don't need any of this. The Aurora toolset MCP works as it is. These five th
 
 1. **Just say so.** Turn on *Image help*, *Natural voices* or *Real instruments* on the preview page, or tell your agent. It names the size, asks once, and fetches the program while you go on talking.
 2. **Double-click its script** in this folder (the painter's is in `local_agent`, too, as `setup_stable_diffusion.cmd`). It names the size and where it comes from, asks once, then downloads. What was cut off goes on where it was.
-3. **On Linux** run the script with the same name and `.sh`, or `linux/aurora.sh extras voices`. They work through Wine, and nobody has tried that on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
+3. **On Linux** run the script with the same name and `.sh`, or `linux/aurora.sh extras actors`. They work through Wine, and nobody has tried that on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
 
 Each script knows the same words:
 
@@ -29,11 +29,11 @@ Each script knows the same words:
 
 ## What happens to your computer
 
-- **Everything stays in this folder:** `tools\pictures`, `tools\voices`, `tools\instruments`, `tools\moonglow`, `tools\node`. Nothing is installed into Windows, and to be rid of one you can also just delete its folder.
+- **Everything stays in this folder:** `tools\pictures`, `tools\actors`, `tools\voices`, `tools\instruments`, `tools\moonglow`, `tools\node`. Nothing is installed into Windows, and to be rid of one you can also just delete its folder.
 - **Nothing you write, say or build leaves your computer.** All of them work here, without an account and, once they are here, without the internet.
 - **You get exactly the files that were tried.** The list beside each program (`extra_voices.json`) has the address, the size and the checksum of every file, and one that differs is thrown away.
-- **They stay up to date by themselves.** Once a week, while they are in use, the painter and the voices look for a newer program; Moonglow and the instruments do it with `--newer`, and Node.js stays as it is until an update of this project. The new one has to do the same work beside the old one first, and it only takes over if it does that as well and not much slower. Tunes that you have stay as they are. The models change only with an update of this project: with another one everybody in your module would suddenly sound different. To stop that: *"no image updates"*, *"no voice updates"*.
-- **They wait for you.** The painter never works beside a game, and all of them stand in the same line as everything else that is heavy, so your computer stays quick.
+- **They stay up to date by themselves.** Once a week, while they are in use, the painter and the smaller voices look for a newer program; Moonglow and the instruments do it with `--newer`, and Node.js and the large voices stay as they are until an update of this project. The new one has to do the same work beside the old one first, and it only takes over if it does that as well and not much slower. Tunes that you have stay as they are. The models change only with an update of this project: with another one everybody in your module would suddenly sound different. To stop that: *"no image updates"*, *"no voice updates"*.
+- **They wait for you.** The painter and the large voices never work beside a game, and all of them stand in the same line as everything else that is heavy, so your computer stays quick.
 
 **Windows says that access is denied?** Then something on your computer holds the program back, mostly the virus scanner, because hardly anybody has the file yet. Look there for a message and allow it if you trust its makers. Nothing here works around your virus scanner.
 

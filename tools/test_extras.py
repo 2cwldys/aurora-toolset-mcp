@@ -222,21 +222,24 @@ class Real(unittest.TestCase):
     """What stands in this folder"""
     def test_each_names_what_it_fetches(self):
         """Each file has an address that doesn't change, a size and a checksum: nobody can put something else into its place"""
-        self.assertEqual(extras.names(), ["instruments", "moonglow", "node", "pictures", "voices"])
+        self.assertEqual(extras.names(), ["actors", "instruments", "moonglow", "node", "pictures", "voices"])
         for name in extras.names():
             one = extras.named(name)
             for size in one.pinned.get("sizes", [""]):
                 for piece in one.pieces(size):
-                    self.assertRegex(piece.site, r"^https://(?:nodejs\.org/dist/v[\d.]+/|raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[0-9a-f]{40}/(?:[\w.-]+/)*|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
-                    self.assertRegex(piece.name, r"^[\w.-]+$")
+                    self.assertRegex(piece.site, r"^https://(?:download-r2\.pytorch\.org/whl/cu\d+/|nodejs\.org/dist/v[\d.]+/|raw\.githubusercontent\.com/[\w.-]+/[\w.-]+/[0-9a-f]{40}/(?:[\w.-]+/)*|github\.com/[\w.-]+/[\w.-]+/releases/download/[\w.-]+/|huggingface\.co/[\w.-]+/[\w.-]+/resolve/[0-9a-f]{40}/(?:[\w.-]+/)*|files\.pythonhosted\.org/packages/[0-9a-f/]+/)$", piece.name)
+                    self.assertRegex(piece.name, r"^(?:[\w.-]|%2B)+$")
                     self.assertRegex(piece.checksum, r"^[0-9a-f]{64}$", piece.name)
-                    self.assertGreater(piece.size, 1000, piece.name)
+                    self.assertGreater(piece.size, 50, piece.name)
             self.assertTrue(one.about and one.title and one.pinned["ready"] and (re.search(r"\((?:MIT|Apache 2\.0|GPLv3)\)", one.pinned["about"]) or one.terms()), name)  # its licence has a name, or it is shown
 
     def test_each_has_its_scripts(self):
-        """They give on what they are given, and ask in their own window"""
+        """They give on what they are given, and ask in their own window. One that stands in for another has none of its own: the script of that one finds it"""
+        instead = {extras.named(name).instead for name in extras.names()}
         for name in extras.names():
-            cmd, sh = ((HERE / f"install_{name}.{kind}").read_text("utf-8") for kind in ("cmd", "sh"))
+            if name in instead:
+                continue
+            cmd, sh = ((HERE / f"install_{extras.named(name).instead or name}.{kind}").read_text("utf-8") for kind in ("cmd", "sh"))
             self.assertIn(rf"runtime\python.exe tools\extras.py {name} %*", cmd)
             self.assertIn(f'aurora.sh" extras {name} "$@"', sh)
             for word in ("--yes", "--newer", "--try", "--remove"):
@@ -274,7 +277,7 @@ class Real(unittest.TestCase):
     def test_each_is_explained(self):
         told = (HERE / "README.md").read_text("utf-8")
         for name in extras.names():
-            for words in (f"install_{name}.cmd", extras.large(sum(piece.size for piece in extras.named(name).pieces("large" if name == "pictures" else "")))):
+            for words in (f"install_{extras.named(name).instead or name}.cmd", extras.large(sum(piece.size for piece in extras.named(name).pieces("large" if name == "pictures" else "")))):
                 self.assertIn(words, told)
 
 

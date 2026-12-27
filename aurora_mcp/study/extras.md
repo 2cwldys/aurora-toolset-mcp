@@ -6,7 +6,7 @@ You need none of this. The Aurora toolset MCP works as it is. But four things of
 | | What it does for you | Download | Whose it is |
 |---|---|---|---|
 | 🎨 **The painter** | Paints pictures from your words before something is modeled: [Pictures before models](../libraries/pictures/study/pictures.md) | 7.2 GB, or 5.3 GB for a smaller graphics card | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 klein 4B (Apache 2.0) |
-| 🗣️ **Natural voices** | Everybody in your module speaks with a voice of their own: [Conversations and voices](talk.md#plain-or-natural) | 379 MB | [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
+| 🗣️ **Natural voices** | Everybody in your module speaks with a voice of their own: [Conversations and voices](talk.md#plain-or-natural) | 6.4 GB for a graphics card of NVIDIA with 6 GB or more, else 379 MB | [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) with PyTorch (BSD). The smaller ones: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
 | 🎻 **Real instruments** | Music from your words is played by recorded instruments, and not by computed ones: [Music of its own](../libraries/music/study/music.md) | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
 | 🌙 **Moonglow** | A second toolset looks over a module and names what is missing or can't be right. Its window stays closed | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help (GPLv3) |
 
@@ -19,7 +19,7 @@ You need none of this. The Aurora toolset MCP works as it is. But four things of
 | *"turn image help off"* | It isn't used any more. What was fetched stays on the disk |
 | *"no image updates"*, *"no voice updates"* | It stays as it is and looks for nothing newer |
 
-The page asks by itself, once in a talk, when one of them would help with what you are doing. This is the card for the voices:
+The page asks by itself, once in a talk, when one of them would help with what you are doing. This is the card for the voices, on a computer that takes the smaller ones:
 
 <div align="center">
 <img src="../../docs/images/voices_offer.webp" alt="The preview page with an elf guard, and at its left a small card: Natural voices? The plain voice of this computer speaks here. There are more natural ones, another one for each person, in English. For the first time they are fetched: 379 MB. Three buttons: Yes, fetch them, Not now, Don't ask again. At the top the switches Image help and Natural voices, both off" width="100%">
@@ -48,7 +48,7 @@ You need no steps: a yes on the page is enough. Do you want it before you talk t
 | `--remove` | Asks, and deletes all of it |
 | `--yes` | Doesn't ask |
 
-On Linux the scripts end with `.sh`, and `linux/aurora.sh extras voices` does the same. That works through Wine, and nobody has tried it on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
+On Linux the scripts end with `.sh`, and `linux/aurora.sh extras actors` does the same. That works through Wine, and nobody has tried it on a real Linux desktop yet: [tell us how it went](https://github.com/2cwldys/aurora-toolset-mcp/issues).
 
 ## Let Moonglow look over your module
 
@@ -75,14 +75,14 @@ hung on five bones, and the game has room for four. Since then no model leaves t
 
 ## What happens to your computer
 
-- **All of it stays in one folder:** `tools\pictures`, `tools\voices`, `tools\instruments` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
+- **All of it stays in one folder:** `tools\pictures`, `tools\actors`, `tools\voices`, `tools\instruments` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
 - **Nothing that you say, write or build leaves your computer.** They need no account, and once they are here no internet either.
 - **You get exactly the files that were tried here.** The size and the checksum of each stand beside the script, and a file that differs is thrown away.
 - **They are heavy only when it is their turn.** All that is heavy stands in one line, so your computer stays quick. Beside a game nothing is painted.
 
 ## Always up to date
 
-Once a week, while they are in use, the painter and the voices look for a newer program.
+Once a week, while they are in use, the painter and the smaller voices look for a newer program. The large voices stay as they are until an update of this project: their parts only work together.
 
 1. It is fetched into a folder of its own, beside the old one.
 2. It has to do the same work as the old one: paint a barrel, speak a sentence.

@@ -271,9 +271,16 @@ def same(wanted, there):
     return wanted == there or isinstance(wanted, str) and isinstance(there, str) and written(wanted) == written(there)
 
 
+def own_words(value):
+    """The text that a field of a file has of its own, or "": the English one if somebody wrote it in several languages, else the first. value: the field, in the game's own form. Its keys are numbered as in the
+    game, English is 0, male, and 1, female"""
+    entries = value.entries
+    return next((text for key, text in entries.items() if len(entries) > 1 and text and int(getattr(key, "lang", 1)) == 0), "") or next(filter(None, entries.values()), "")
+
+
 def title(value, otherwise=""):
     """What something in a file is called, without its color: for whoever looks for it, compares it or makes a file's name of it. value: its field, in the game's own form"""
-    return plain(next(iter(value.entries.values()), "")) or otherwise
+    return plain(own_words(value)) or otherwise
 
 
 def shown(what):

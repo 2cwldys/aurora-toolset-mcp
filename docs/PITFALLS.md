@@ -14,6 +14,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **RUNE_CHEST is in the saved module, but not found in the toolset's list** (`jobs.py`, `background.py`): its name had a color. The toolset's lists show the signs of it, `<c...>Chest of Embers</c>`,
   and we looked for the plain words, so nothing of the chest could be changed any more. Whoever compares a row of a list with a name takes `words_of(row)`; the row itself, with its signs, is what the
   toolset is told to open. Found in the real toolset only: on paper there is no such list. Test: `test_a_thing_with_a_colored_name_is_found_in_the_toolsets_list`
+- **An area was called "{'4': 'Burg', '0': 'Castle'}"** (`colortext.py`, `own_words`): a name can stand in a file in several languages, and only one with a single language was read as words. Names of
+  people and things took whichever came first. The English one counts now, else the first, in one place for all. Test: `test_a_name_in_two_languages_is_the_english_one`.
 - **A model or picture that somebody changed in `override` still looks as before** (`terrain.py`, `tilebook.py`): the preview keeps each model that was made ready by its name and by the dates of the
   haks, and the list of the game's files is made only once. Nobody asked for the single files in `override`, `development`, `portraits` and the like, which count before the game's own.
   `terrain.loose_sign` now looks at them, once in two seconds at most, and `tilebook.stamps` has it. Whoever keeps something that was read from the game's files goes by `stamps`. Test:
@@ -530,6 +532,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
+  alone don't show that. `in_hand` measures the game's weapons of the same kind at the hand and makes ours as thin, unless the user wants it larger. Look at a weapon in somebody's hand, too, before
+  you call it right. Test: test_a_shaft_fits_the_hand_unless_they_want_it_larger
 - **A mace or a hammer has a second head at the end of its grip** (`carved.py`): whatever is much thicker than the shaft was a head, and so was a big knob under the hand: it became a block, or got six
   small blades of its own. The head of such a weapon is in the half that is away from the hand. Test: test_a_mace_with_flanges_has_blades_around_its_shaft
 - **A mace with six flanges is painted as a ball with spikes** (`wording.py`): the words for how a thing is built came from its name alone, and what the user said about its head came too late. Words
@@ -569,6 +574,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that the agent was just reading. Opening a file for writing empties it first. Now a picture is written beside its place and moved there in one go, and the first page that draws a scene counts: the
   second one's picture of it is not written at all, since on Windows even the moving shuts a reader out for a moment. Seen on GitHub under Wine only, and with four runs at once here. Tests:
   test_a_picture_is_there_as_a_whole_or_not_at_all, test_the_first_page_that_draws_a_scene_counts
+- **And it was still empty once in a while** (the same two): if somebody reads the old one again and again, the moving finds no gap. After a hundred tries, two seconds, the new one was written over the
+  old one after all, which empties it first. With readers as slow as those under Wine two of twelve pictures needed more than a hundred. It looks ten times as often now and for five seconds. Test:
+  test_a_picture_waits_for_somebody_who_reads_it_again_and_again
 - **Green spots on a mace that was built from a picture of the user's own** (`libraries/pictures/carved.py`): its ground was green, shone back from the metal and was seen between the spikes. What the
   painter makes was free of it, a file from elsewhere wasn't. The strong color of any ground is taken out of the paint now, and where the ground itself is seen the paint comes from beside it. Test:
   test_a_green_ground_is_not_seen_on_it
@@ -848,6 +856,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"At the well" and "from the bandits" are no areas** (`questing.py`): a quest took each place for the title of an area and refused it. What isn't one is looked for in the areas now, as next to does
   it (`plan.finds`): a well can be a thing or a piece of the ground. Somebody who has the thing carries it, and is made as an enemy if nobody is there. Test: test_it_lies_beside_what_they_named,
   test_somebody_else_has_it
+- **"A morning star" was no weapon, "a morningstar" was one** (`wardrobe.py`): the names that people write in two words stand in a list, and this one was missing. Nothing was built after its picture.
+  A new name of the game that has two words goes into `COMMON`. Test: test_a_name_in_one_word_or_in_two
 - **"A crypt with a chest. When somebody opens it, ..." was asked: what has to be opened?** (`libraries/messages/posting.py`): a library may hear only the second of two sentences. "It" is now the one
   thing there that can be opened, a chest before a door, and the answer says what was meant. With two different ones it asks. Test: test_it_is_the_one_thing_that_can_be_opened
 - **"Show it every time" changed every text of the area** (`libraries/messages/posting.py`): "every" was taken for "all of them". Now "every time", "each player" and "every night" say how often and
@@ -1933,6 +1943,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the real ones.
 - **The panel of Moonglow stayed empty when it couldn't read a module** (`whatswrong.py`): the scripts of the extras raise an error of their own, `Problem`, which is no RuntimeError, so whoever caught
   the usual ones let it through. What another program can't do is said in words here: `whatswrong.moonglow` turns it into one of ours. Test: `test_panels.test_moonglow_looks_at_it_too_if_it_is_here`.
+- **"Shouting" and "bellowing" in the description of a voice make a deep one high** (`portrait.py`): people who shout are higher, and the model has learned that. The voice itself is described at rest,
+  and a loud line only says "calls this out loudly, from the chest".
+- **Three lines of one dwarf sound like three people** (`tools/actors.py`): the same description and even the same seed give another voice for other words. So the first line is kept as sound codes, 2
+  to 4 KB, in the variable AU_VOICE_FIRST of the person, and stands before each new one: the model goes on in the same voice. A new first line is only made when the user says something about the
+  voice. Test: `test_whoever_comes_back_later_gets_the_same_voice`
+- **A dwarf sounds like a lanky human** (`libraries/speech`): the natural voices were mixed from British speakers and only made lower and rougher afterwards, so there was no accent, no temper and a
+  gap where he shouts. A program can measure how high a voice is and not whether it is a dwarf's: the user listens, nobody here calls a voice right before that. Now a model makes the voice from its
+  description (`tools/extra_actors.py`), and nothing is bent afterwards. Test: `test_speech.Portraits`
 - **A project that tells no checksum for its files** (`tools/extra_instruments.py`): it has no releases, so nobody could say whether a newer file came whole. GitHub gives each file a number that is
   made from all of its bytes, and `engine.download` knows that kind as `git:..`. Test: test_a_file_is_known_by_the_number_that_git_gives_it.
 - **The bass drowned the fiddle, and the drums were gone** (`libraries/music/recorded.py`): whoever made a SoundFont chose how loud each instrument is, and the next one chose otherwise. So one note of
@@ -1948,6 +1966,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   moment; `free` gives each browser a folder that no other one has. And the user closed the page just then, so nobody drew any more; `drawn` starts an unseen browser for it now, and the page server
   written in Python notices a closed page at once, as the one of Node.js does. Tests: `test_the_next_one_starts_once_the_one_before_it_is_gone`, `test_nobody_waits_for_a_browser_that_has_ended`,
   `test_two_browsers_never_have_the_same_folder`, `test_a_page_that_is_closed_meanwhile_is_not_waited_for`, `test_two_agents_take_their_pictures_at_the_same_moment`.
+- **The unseen browser runs, and still no picture comes** (`browser.py`, `pageserver.py`, `server.mjs`): now and then it starts and never reaches the page. Only one that had ended was replaced, so this one was
+  waited for to the end: 1 of 6 pictures on GitHub. The page server says now when it has come (`came`). One that hasn't within `COMING` seconds is ended, and another one draws; one that came is only slow and
+  keeps its time. A test that is red only under load has found something: look for it, and don't just run it again. Test: `test_a_browser_that_runs_and_never_comes_makes_room_for_another`.
 - **"No module named 'engine'", and nobody was ever asked about image help** (`tools/extra_pictures.py`): the server knows its own folder and those of its libraries, not `local_agent`. The tests put
   that folder   on the path themselves, so all of them were green. A file in `tools` imports `extras` first, which says where the others lie, and `test_extras.py` opens each of them as the server
   does: in a new Python, with   `aurora_mcp` alone.
@@ -2078,6 +2099,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A new sentence in the README, and the arrows back to its top are "not where they belong"** (`make_buttons.py`): the thin line between two sections counted as a picture of 420 dots, for the part
+  before it, although it goes with the next one. So whether the test was green hung on where the lines happened to be. A line counts as a line now. Test:
+  `test_each_section_of_the_readme_has_its_number_and_an_arrow_leads_back`
+- **The virus scanner gets no signatures on GitHub, three times within a second** (`clamav.yml`): on Ubuntu a guard (AppArmor) lets `freshclam` read and write only its own folders, /etc/clamav and
+  /var/lib/clamav. A config file and a folder elsewhere are refused at once, whatever their rights are. It works in its own folders now, and what is kept is copied there and back. If none come, the
+  job says why in freshclam's own words.
 - **One of three computers was cut off again, and no test had failed** (`all_tests.py`): the list of times was older than the tests, so one got 1845 seconds of work and the others 1034 and 1360. A
   list that somebody has to think of gets old: `harness.py check` compares it with what it measures, says when one share is a quarter above the others, and prints the new list. Test:
   `test_it_is_said_when_one_of_these_computers_gets_much_more_to_do`.

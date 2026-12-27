@@ -596,6 +596,8 @@ Say "give the king and his servants a voice", or "a tavern with an innkeeper who
 guards don't sound alike. You hear every line on the page before anything is made, with two other voices for each person.
 
 - **Another one:** "voice 2 for Marta", "Marta sounds older", "the king deeper, and hoarse". Only what has changed is spoken again.
+- **In your own words,** with the natural voices: "Grom: with a Norwegian accent, and tired of life". Go on like that until you like it. What you said before still counts.
+- **Everybody keeps their voice.** It lies with the person in the module. New lines sound like the old ones, also next year and on somebody else's computer.
 - **How a line is said:** "the guard whispers 'Halt!'", or write it into the line, as the game does: "[whispers] They are here."
 - **What isn't spoken:** what you answer, brackets, \*gestures\*, and the player's name, for only the game knows it. The text on the screen stays as it is.
 - **A name sounds wrong?** "Say Xvim as Zvim", once for all.
@@ -603,8 +605,10 @@ guards don't sound alike. You hear every line on the page before anything is mad
 
 **Plain or natural?** At first the voices are those that Windows has itself (on Linux espeak-ng, if you have installed it). They are plain, and sound a little like a machine. Natural ones are one yes away.
 
-- **Turn them on** with the switch **Natural voices** on the preview page, or say "turn natural voices on". The page also asks once in a talk, in a small card. They are fetched once, 379 MB.
-- **Everybody gets a voice of their own,** mixed from 27 of them: a giant a deep one, a goblin a high one. It stays with that person. They speak English only.
+- **Turn them on** with the switch **Natural voices** on the preview page, or say "turn natural voices on". The page also asks once in a talk, in a small card. Or double-click `tools\install_voices.cmd`.
+- **They act.** [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) makes a voice from its description, with an accent, a temper and a mood: a dwarf from Glasgow, an innkeeper from the West Country. A whisper is whispered. They speak English only.
+- **What they need:** a graphics card of NVIDIA with at least 6 GB, and 6.4 GB on your disk to fetch, once. They don't speak beside a running game.
+- **No such card?** Then smaller ones come by themselves, 379 MB: calmer, without accents, and they run on every computer.
 - **You have spoken lines already?** "Give everybody a voice" speaks them anew with the natural ones. Until then they stay as they are.
 - **Back to the plain ones:** "turn natural voices off", or the same switch.
 
