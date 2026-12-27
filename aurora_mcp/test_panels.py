@@ -20,6 +20,7 @@ import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
 import byfiles  # noqa: E402
 import checkup  # noqa: E402
+import colortext  # noqa: E402
 import creatures  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
@@ -155,6 +156,17 @@ class Shown(Window):
                 self.assertGreater(len(given), 3)
                 self.change(key, given)
                 self.assertEqual({label: field["now"] for label, field in self.fields(key)[1].items()}, {label: field["now"] for label, field in fields.items()})
+
+    def test_what_players_read_can_have_colors(self):
+        """The window has buttons for that above a text, and only where a player sees it: a color in a tag would be a fault"""
+        for key, those in (("module", {"Name", "Description"}), ("area:hall", {"Name"}), ("thing:hall/placeable/0", {"Name", "Description"}), ("thing:hall/creature/0", {"First Name", "Last Name", "Description"}), ("quest:RATS", {"Name"})):
+            self.assertEqual({label for label, field in self.fields(key)[1].items() if field.get("colors")}, those, key)
+        rows = {name: (shade, kind) for name, shade, kind in reads(aurora_mcp.its_choices, "text colors")["rows"]}
+        self.assertEqual((len(rows), rows["gold"], rows["emote"], rows["grey"][1]), (len(colortext.KNOWN), ("#f0c458", "color"), ("#d4bcfe", "style"), "also"))
+        for name in ("The <gold>iron</gold> chest", "The <red>iron</red> chest", "The iron chest"):
+            self.change("thing:hall/placeable/0", {"Name": name})
+            self.assertEqual(self.fields("thing:hall/placeable/0")[1]["Name"]["now"], name)
+            self.assertIn("The iron chest", [title for _, _, title, *_ in reads(aurora_mcp.its_tree)["areas"][0]["things"]])
 
     def test_a_table_that_is_missing_costs_only_its_own_setting(self):
         fields = self.fields("thing:hall/placeable/0")[1]
