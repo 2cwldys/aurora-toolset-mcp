@@ -743,6 +743,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A door that somebody only knows of was built** (`demands.TOLD_OF`): a library that is asked before all others takes its words out of the wish, and "a monk knows of a hidden door" became a door and
+  a monk who knows "of". What stands behind "knows of", "tells of" or "asks for" is no thing. Test: `test_what_somebody_only_knows_of_is_no_thing`.
 - **"Marta, a stout innkeeper" was called Stout Innkeeper** (`cast.before_them`, `demands.WHO_IS`): a name was only read behind what somebody is. Before it, with a comma or with "is", it belongs to
   them too, also in what they do or tell later, and the one before them ends in front of it. "Outside, a guard sleeps" and "Candles, a guard and a dog" name nobody. Test:
   `test_a_name_before_what_somebody_is_belongs_to_them`.

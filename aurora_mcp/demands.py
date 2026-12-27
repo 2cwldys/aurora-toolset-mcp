@@ -138,12 +138,17 @@ def each_heard(wish, before):
     return out
 
 
+TOLD_OF = re.compile(r"\b(?:tells?|knows?|speaks?|talks?|whispers?|warns?|dreams?|asks?|confess(?:es)?|complains?)\s+(?:[\w'’]+\s+){0,3}?(?:of|about|for|where)\s+(?:(?:an?|the|his|her|their|my|its)\s+)?$", re.I)
+
+
 def apart(wish, before=()):
     """What a library hears as a whole, and the wish without it -> ([Demand], the wish, where every other word keeps its place). Whoever looks for people and things in a wish by itself looks into that one:
     of "four goblins ambush the party" nobody stands there"""
     out, left = [], wish
     for hears in WHOLE:
         for one in heard_by(hears, wish, before, wish, out):
+            if one.kind == "thing" and TOLD_OF.search(wish[:one.start]):
+                continue  # "a monk knows of a hidden door" asks for his words, and for no door
             out.append(one)
             left = left[:one.start] + " " * len(one.words) + left[one.end:]
     screen = [one for one in out if one.kind == "text"]  # "when somebody comes in, 'You feel cold' appears on the screen": nobody there says it
