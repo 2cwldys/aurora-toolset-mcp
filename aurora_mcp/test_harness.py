@@ -2133,7 +2133,7 @@ class Tests(WithToolset):
 """
         kinds = b"2DA V2.0\n\n  Label Walk\n3 Grass 1\n7 Nonwalk 0\n"
         files = {"t.wok": mesh, "surfacemat.2da": kinds}
-        for cached in (walk.solid, walk.floor):
+        for cached in (walk.solid, walk.floor, walk.sheet):
             cached.cache_clear()
             self.addCleanup(cached.cache_clear)
         def found(name, haks=()):
@@ -2151,6 +2151,23 @@ class Tests(WithToolset):
             self.assertEqual(area.nearest(3, 5), (3, 5))
             x, y = area.nearest(8, 5)
             self.assertTrue(area.stands(x, y) and abs(x - 8) < 4)
+
+    def test_a_height_asks_only_the_ground_near_its_spot(self):
+        """Each spot asked all two hundred pieces of its tile, and a second ambush took fourteen seconds. A piece as thin as a hair counted for spots that lie meters away in its line"""
+        hill = [(((-5, -5, 0), (0, -5, 0), (0, 5, 0)), True), (((-5, -5, 0), (0, 5, 0), (-5, 5, 0)), True), (((0, -5, 0), (5, -5, 2), (5, 5, 2)), True), (((0, -5, 0), (5, 5, 2), (0, 5, 0)), False)]
+        self.addCleanup(walk.sheet.cache_clear)
+        spots = [(x / 4, y / 4) for x in range(-22, 23) for y in range(-22, 23)]
+        for free in (False, True):
+            walk.sheet.cache_clear()
+            with mock.patch.object(walk, "floor", lambda *_: hill):
+                near = walk.sheet("hill", (), free)
+            those = [one for one in hill if one[1] or not free]
+            self.assertEqual([walk.height(near.get((math.floor(x), math.floor(y)), ()), x, y) for x, y in spots], [walk.height(those, x, y) for x, y in spots])
+            self.assertLess(max(map(len, near.values())), 5)
+        walk.sheet.cache_clear()
+        hair = (((-5, 0, 9), (-4, 0, 9), (-4, 1e-7, 9)), True)
+        with mock.patch.object(walk, "floor", lambda *_: [*hill, hair]):
+            self.assertEqual((walk.height([*hill, hair], -1, 0), walk.height(walk.sheet("hill", (), False)[-1, 0], -1, 0)), (9 + 0.0, 0.0))
 
     def test_a_module_without_an_area_is_not_saved_over_and_over(self):
         """The toolset never saves it, and showed the user the same window 55 times"""

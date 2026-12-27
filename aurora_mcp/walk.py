@@ -74,6 +74,19 @@ def paths(model, haks=()):
     return [(min(a[0] for a in corners), min(a[1] for a in corners), max(a[0] for a in corners), max(a[1] for a in corners), corners) for corners, free in ground if free]
 
 
+@functools.lru_cache(maxsize=2000)
+def sheet(model, haks=(), free=False):
+    """{(east, north) in whole meters from the middle of the tile: [the pieces of its ground that reach there, as floor() has them]}. Whoever asks how high one spot is needs three of them and not all two hundred: whether a hiding
+    place can be seen from the way asks for forty thousand spots. free: only where people walk"""
+    out = {}
+    for one in floor(model, haks) or ():
+        if one[1] or not free:
+            across, up = ([spot[n] for spot in one[0]] for n in (0, 1))
+            for cell in itertools.product(*(range(math.floor(min(some) - 0.02), math.floor(max(some) + 0.02) + 1) for some in (across, up))):
+                out.setdefault(cell, []).append(one)
+    return out
+
+
 def triangles(text):
     """[(three corners with their height, the number of its kind of ground)] of a walk map"""
     block = lambda word: re.search(rf"(?m)^\s*{word}\s+(\d+)\s*$", text)
@@ -108,7 +121,7 @@ def column(table, name, haks=()):
     return tuple(row[at] for row in found.rows)
 
 
-tilebook.forget += [floor, pools, footprint, column]
+tilebook.forget += [floor, pools, footprint, column, sheet]
 
 
 def model_of(entry, haks=()):
@@ -118,7 +131,7 @@ def model_of(entry, haks=()):
 
 def forget():
     """What was read from haks, for one of them has changed"""
-    for one in (footprint, column, floor, pools, paths, stands):
+    for one in (footprint, column, floor, pools, paths, sheet, stands):
         one.cache_clear()
 
 
@@ -231,7 +244,7 @@ class Walk:
         a, b = x - (col + 0.5) * TILE, y - (row + 0.5) * TILE
         for _ in range(turns):
             a, b = b, -a
-        here = height([one for one in floor(self.set.models.get(number, ""), self.haks) or () if one[1] or not free], a, b)
+        here = height(sheet(self.set.models.get(number, ""), self.haks, bool(free)).get((math.floor(a), math.floor(b)), ()), a, b)
         return None if here is None else here + self.levels[row * self.width + col]
 
     def wet(self, x, y):

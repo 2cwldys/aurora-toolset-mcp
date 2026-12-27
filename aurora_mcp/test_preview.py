@@ -195,7 +195,7 @@ class Tried(unittest.TestCase):
         self.folder, self.game = self.dir / "stage", {"wall.tga": picture(), "ttr01__ref01.tga": picture(color=(200, 200, 220)), "surfacemat.2da": KINDS}
         for name in (modulus for modulus in ("stage", "walk", "plans", "tilebook", "hakbox", "jobs") if hasattr(sys.modules[modulus], "found_file")):
             self.enterContext(mock.patch.object(sys.modules[name], "found_file", self.found))
-        for cached in (walk.solid, walk.floor, walk.footprint):
+        for cached in (walk.solid, walk.floor, walk.sheet, walk.footprint):
             cached.cache_clear()
             self.addCleanup(cached.cache_clear)
         self.enterContext(mock.patch.object(scenes.Stage, "person", lambda on: "models/somebody.glb"))

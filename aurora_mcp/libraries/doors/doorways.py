@@ -306,7 +306,7 @@ def key_of(files, name, place):
     color = next((n for n, words in KEYS.items() if re.search(rf"\b(?:{words})\b", name, re.I)), 1 + seed % 3)
     part = number(10 * (6 if re.search(r"skull|bone|death|dead", name, re.I) else 1 + seed % 5) + color)
     fields = gff.Struct(0xFFFFFFFF, TemplateResRef=gff.ResRef(code), BaseItem=gff.Int(KEY), LocalizedName=creatures.text(title), Description=creatures.text(""), DescIdentified=creatures.text(""), Tag=gff.CExoString(code), Charges=number(0), Cost=gff.Dword(0), Stolen=number(0),
-                        StackSize=gff.Word(1), Plot=number(1), AddCost=gff.Dword(0), Identified=number(1), Cursed=number(0), ModelPart1=part, ModelPart2=part, ModelPart3=part, PropertiesList=gff.List([]), PaletteID=number(29), Comment=gff.CExoString(""))
+                        StackSize=gff.Word(1), Plot=number(1), AddCost=gff.Dword(0), Identified=number(1), Cursed=number(0), ModelPart1=part, ModelPart2=part, ModelPart3=part, PropertiesList=gff.List([]), PaletteID=number(23), Comment=gff.CExoString(""))
     return code, code, title, fields
 
 
