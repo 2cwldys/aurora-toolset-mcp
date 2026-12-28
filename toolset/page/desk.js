@@ -7,6 +7,7 @@ import { roomy, sides } from './sides.js';
 import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
+import { joins } from './leads.js';
 import { files } from './files.js';
 import { commands } from './commands.js';
 import { first } from './first.js';
@@ -42,7 +43,7 @@ const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong));
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong));
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));

@@ -2383,6 +2383,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Somebody lets two doors lead to each other, and players come out somewhere else** (`leadsto.py`): the field takes the tag of the other side, and a door keeps the tag that every door of its kind
+  gets. Two of them, and the game takes the first it finds. Whoever chooses from a list doesn't see tags at all, so the list gives each side one of its own before it joins them. And two things that
+  are called alike are told apart by where they stand, not by a code of ours.
 - **A mark, a fold or anything else that belongs to a line of a talk sits on another line after a step** (`talk.js: followed`): the way of a line, such as 1.2, is its place and not its name. Compare
   what is said there and below it before and after the step. Two answers that only say Continue differ only by what follows them.
 - **Keys for the camera that are fine here are all over the keyboard in France** (`toolset/page/steer.js`): W, A, S and D are meant as four keys beside each other, so `event.code` counts, which is the

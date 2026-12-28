@@ -29,6 +29,7 @@ import fieldbook
 import filelist
 import gitfolder
 import itemeffects
+import leadsto
 import levels
 import modelbox
 import ownsets
@@ -581,6 +582,10 @@ def choices(name, session, haks):
         return gitfolder.look(session.module, files, name.removeprefix("folder "))
     if name.startswith("uses of ") and session:  # who names it elsewhere in the module
         return uses.used(files, name.removeprefix("uses of "))
+    if name.startswith("ways from ") and session:  # where a door could lead
+        return leadsto.listed(files, name.removeprefix("ways from "))
+    if (asked := re.fullmatch(r"join (\S+) with (\S*)", name)) and session:  # the steps for it, which the page takes as they are
+        return leadsto.joined(files, *asked.groups(), whole.finder(files, haks))
     if name.startswith("raw ") and session:  # each value as it stands in the file
         given = json.loads(name.removeprefix("raw "))
         return rawfields.seen(files, given["key"], given.get("open", ()), given.get("most"))

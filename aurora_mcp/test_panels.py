@@ -608,6 +608,41 @@ class Files(Window):
         OPEN("Yard by night")
         self.assertEqual(aurora_mcp.session.module.name, "Yard by night_agent.mod")
 
+    def test_two_doors_lead_to_each_other_with_one_choice(self):
+        """Whoever chooses a door from a list needn't know that the game goes by tags, and that two doors with the same one lead nobody anywhere"""
+        for n in range(2):
+            self.change(f"thing:hall/door/{n}", {"Tag": "GATE"})
+
+        def doors():
+            return [(str(one["Tag"]), str(one.get("LinkedTo", "")), int(one.get("LinkedToFlags", 0))) for one in load_gff(read_module(self.file)["hall.git"])[0]["Door List"]]
+        twins = [n for n, (tag, _, _) in enumerate(doors()) if tag == "GATE"]
+        self.assertEqual(len(twins), 2)
+        here, there = (f"hall/door/{n}" for n in twins)
+        rows = {row[0]: row for row in self.asked(f"ways from {here}")["rows"]}
+        doorway = load_gff(read_module(self.file)["hall.git"])[0]["Door List"][twins[1]]
+        self.assertEqual((rows[""][1], rows[there][2]), ("Nowhere", f"Hall at {', '.join(f'{doorway[axis]:.0f}' for axis in 'XY')}, leads nowhere yet"))  # its place, for two that are called alike
+        self.assertNotIn(here, rows)
+        self.assertNotIn("hall/trigger/0", rows)  # it leads nobody anywhere
+        made = self.asked(f"join {here} with {there}")
+        self.assertEqual([step["tool"] for step in made["steps"]], ["set_properties", "set_properties", "link_areas"])
+        self.assertRegex(made["says"], "leads to .* in Hall and back")
+        self.change(f"thing:{there}", {"Tag": "nw_door_normal"})  # as it is placed. The next one of its kind has it, too, so it gets another
+        self.assertIn(there.replace("/", " > ", 1), [step.get("what") for step in self.asked(f"join {here} with {there}")["steps"]])
+        self.change(f"thing:{there}", {"Tag": "GATE"})
+        called("do_steps", by_hand("x"), steps=made["steps"])
+        (one, to, _), (other, back, _) = (doors()[n] for n in twins)
+        self.assertEqual((to, back, len({one, other})), (other, one, 2))
+        self.assertEqual(self.asked(f"ways from {here}")["now"], there)
+        self.assertEqual([step["tool"] for step in self.asked(f"join {here} with {there}")["steps"]], ["link_areas"])  # each has a tag of its own by now
+        called("do_steps", by_hand("x"), steps=self.asked(f"join {here} with hall/waypoint/0")["steps"])
+        self.assertEqual(doors()[twins[0]][1:], ("WP_WELL", 2))
+        self.assertEqual(self.asked(f"ways from {here}")["now"], "hall/waypoint/0")
+        called("do_steps", by_hand("x"), steps=self.asked(f"join {here} with ")["steps"])
+        self.assertEqual((doors()[twins[0]][1:], self.asked(f"ways from {here}")["now"]), (("", 0), ""))
+        for asked in ("ways from hall/door/99", "ways from hall/waypoint/0", f"join {here} with hall/door/99", f"join {here} with {here}"):
+            with self.subTest(asked):
+                self.assertIn("is no door", reads(aurora_mcp.its_choices, asked)["trouble"])
+
     def test_an_earlier_state_says_what_has_changed_since_and_comes_back(self):
         moment = self.asked("earlier")["rows"][0][0]
         before = read_module(self.file)

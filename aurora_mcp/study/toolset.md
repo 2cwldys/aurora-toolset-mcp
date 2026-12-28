@@ -129,7 +129,7 @@ A click with it on somebody or something chooses it, and what you can do stands 
 |---|---|
 | Somebody | *Its conversation*, or *Write a conversation* if they have none. *What they carry* |
 | A chest, a lamp, a lever | *What lies in it*, *Lock it*, and how it stands there: open, closed, broken, on or off |
-| A door | *Lock it* or *Unlock it*, closed, open, or open the other way |
+| A door | *Lock it* or *Unlock it*, closed, open, or open the other way, and where it *leads to* |
 | A shop | *What is for sale* |
 | A sound, an encounter | *Switch it off*, and on again |
 | Several that are chosen | Turn, copy, line up or take away all of them |
@@ -739,6 +739,28 @@ Which of the barrels is *Barrel 02*, and which face is *el f 04*? The lists show
 A row that keeps its small sign has nothing to be seen: *None*, *Random*, or a line that a hak has only reserved.
 
 **For an agent:** the same tables stand in `read_2da("portraits")` and `read_2da("loadscreens")`, `loading_screen` makes one of your own, and `portrait` takes one of a person you made.
+
+## Where does this door lead?
+
+The tavern has a cellar, and so far its door is only a door. In the game a door leads to a tag, and the one on the other side leads back to the tag of the first. You needn't type any of them:
+
+1. Choose the door and press **Leads to**. With the right mouse button on the door it stands in the list, too.
+2. Every door, every way out and every waypoint of the module is in it, with its place and where it leads now. Type a word of what you look for: `cellar`.
+3. A click on the *Iron door*, and both doors lead to each other. One **Undo** takes both back.
+
+<div align="center">
+<img src="../../docs/images/toolset_leads.webp" alt="A window asks Where does Cellar door lead? Below a search stand Nowhere, and then doors and waypoints of four areas, each with its place and where it leads now: Smithy door, Mill Lane at 5, 51, leads to Door to the lane in Smithy" width="80%">
+</div>
+
+| You choose | Then |
+|---|---|
+| A door, or a trigger that is a way out | Both lead to each other |
+| A waypoint | Whoever goes through arrives there, and there is no way back: a trap door, a slide, a magic gate |
+| *Nowhere* | It is only a door again. The one on the other side still leads here, until you change it as well |
+
+**Two doors with the same tag** lead players to the wrong place, for the game takes the first one it finds. If one of the two has a tag that another thing has as well, or the one that every door of its kind gets, it gets one of its own, after the file of its area: `CELLAR_DOOR_1`.
+
+**For an agent** it is one call: `link_areas("Tavern", "CELLAR_DOOR", "Old Cellar", "IRON_DOOR")`.
 
 ## A close look at one area
 

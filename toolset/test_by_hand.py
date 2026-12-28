@@ -1022,6 +1022,18 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
+    def test_a_door_leads_to_another_one_and_back(self):
+        saw, folder = self.seen("with_leads.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertRegex(saw["title"], r"^Where does .+ lead\?$")
+        self.assertEqual((saw["rows"][0], saw["before"]), ("Nowhere", "Nowhere"))
+        self.assertEqual([where for where in saw["where"] if not re.fullmatch(r"|Hall at \d+, \d+, (only there and not back|leads .+)", where)], [])  # no code of ours
+        self.assertEqual(saw["after"], saw["chosen"])
+        self.assertRegex(saw["undo"], "leads to .+ in Hall and back")
+        self.assertIn("leads to", saw["other"])
+        doors = load_gff(read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")["hall.git"])[0]["Door List"]
+        self.assertEqual([str(one["LinkedTo"]) for one in doors], [str(one["Tag"]) for one in reversed(doors)])
+
     def test_a_portrait_a_loading_screen_and_a_look_are_chosen_by_their_pictures(self):
         saw, _ = self.seen("with_faces.mjs")
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))

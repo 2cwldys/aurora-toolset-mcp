@@ -524,7 +524,7 @@ export class Fields {
     if (!box.open) box.showModal();
   }
 
-  /** A long list, with a search over its names */
+  /** A long list, with a search over its names. field.bare: its codes mean nothing to anybody, so they aren't shown */
   async pick(field, chosen) {
     const { rows } = field.rows ? field : await list(field.from);
     const search = element('input', undefined, { type: 'search', placeholder: `Search in ${rows.length}`, autocomplete: 'off' });
@@ -538,7 +538,7 @@ export class Fields {
       box.replaceChildren(...fits.slice(0, MOST).map(([value, name, more]) => {
         const one = element('button', undefined, { type: 'button' });
         if (seen) { one.append(sign(signOf(seen))); pictures.push([one, value]); }
-        one.append(element('span', name), element('i', [more, value !== name ? value : ''].filter((words) => words !== '' && words !== undefined).join(' \u00b7 ')));
+        one.append(element('span', name), element('i', [more, value !== name && !field.bare ? value : ''].filter((words) => words !== '' && words !== undefined).join(' \u00b7 ')));
         one.setAttribute('aria-pressed', value === field.now);
         one.addEventListener('click', () => { $('ask').close(); chosen(value); });
         if (!heardIn(field.from)) return one;
