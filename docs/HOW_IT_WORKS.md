@@ -388,7 +388,7 @@ The tools that make something for a hak run as always, but what they would write
 
 After each step the server looks at the time stamp of the module's file. Is it another one and a page is open, `following.py` compares the area files with those of the last look. `changes.py`
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
-saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
+saved meanwhile only the newest state is drawn. It begins once no tool is at work any more, or after three seconds: both run in one program, and there only one thread computes at once. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
 
 **What somebody has with them.** A library may lay it out as a plan (`scenes.PLANS`): places with a size, a picture, a name and what there is to tell of each. The engine doesn't know the word helmet. `plan.js` draws the
