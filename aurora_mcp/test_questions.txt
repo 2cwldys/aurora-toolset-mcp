@@ -524,3 +524,6 @@ my own cake shall fill the stomach of whoever eats it | guide hunger | lesson hu
 where can my players leave their gold | guide bank | lesson bank | about make_system
 how do i keep somebody from borrowing again and again with new heroes | guide bank | lesson bank
 can a sword be left with the banker | guide bank | lesson bank | about make_system
+my players are tired of walking the same road all the time | guide stones | lesson stones | about make_system
+a quick way back to places they have been to already | guide stones | lesson stones | about make_system
+can they escape from a monster with a travel stone | guide stones | lesson stones

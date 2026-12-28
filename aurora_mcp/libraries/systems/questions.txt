@@ -57,6 +57,13 @@ guide bank ~ How it goes: does interest count while the server is off; new chara
 guide bank ~ What it is made of: database of the bank; variables of the bank
 lesson bank: bank; interest; loan; players cheat with gold; safe place for gold; gold duplication
 
+guide stones ~ One call: teleport between areas; fast travel; travel network; travel stones; players walk too much; quick road back to a known place
+guide stones ~ What can be said: unlock a travel point; price of a journey; cooldown for teleport
+guide stones ~ How it goes: teleport out of a fight; run away from an enemy; how many stones in the list
+guide stones ~ What it is made of: own model for a teleporter; tag of a travel stone; add a stone by hand
+lesson stones: fast travel; travel stones; teleport; long ways; walking takes too long; tired players; same way again and again; return quickly to visited places
+
+about make_system: travel stones; players who walk the same way again; return quickly to visited places; fast travel between areas; teleport network; portals between towns; waystones
 about make_system: bank for players; interest; loans; storage for gold; banker; take the bank away
 about make_system: players get hungry; food and water for players; survival rules; players have to drink; bread that fills the stomach
 about make_system: take the hunger away; how hungry are they; food lasts longer; nobody shall starve

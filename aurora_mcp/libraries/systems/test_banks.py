@@ -87,12 +87,16 @@ class Server(test_dying.Server):
         for name in ("au_bank", "au_bank_if"):
             test_scripts.built.setdefault(name, Compiler(source, debug_info=True).compile(f"{name}.nss")[:2])
         super().__init__(files)
+        self.setup(base_, now)
+        self.banker = next(who for who, name in self.vars if name == "AU_BANK")
+
+    def setup(self, base_, now):
+        """The database, the clock and what a talk needs"""
         self.clock, self.base = now, base_ or sqlite3.connect(":memory:", isolation_level=None)
         self.base.create_function("strftime", 2, lambda form, when: str(self.clock))
         self.tokens, self.talks, self.params, self.speaker, self.chat, self.saved = {}, None, {}, NOBODY, "", []
         for who in (self.ANNA, self.BERT):
             self.beings[who] |= {"uuid": f"u-{self.beings[who]['name']}", "key": f"k-{self.beings[who]['name']}"}
-        self.banker = next(who for who, name in self.vars if name == "AU_BANK")
 
     def another(self, of, name):
         """One more character of the same player"""

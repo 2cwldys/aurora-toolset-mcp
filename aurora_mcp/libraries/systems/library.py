@@ -1,5 +1,6 @@
 """Systems for a whole module, each from a sentence, each on or off by itself. What happens when a player has died: deathwords.py understands the words, dying.py puts it into the module, and scripts/au_death.nss does it in the game.
-Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss. A bank: bankwords.py, banks.py and scripts/au_bank.nss"""
+Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss. A bank: bankwords.py, banks.py and scripts/au_bank.nss.
+Stones between which players travel: stonewords.py, stones.py and scripts/au_stone.nss"""
 import re
 
 import bankheard
@@ -18,6 +19,9 @@ import pits
 import pitwords
 import questing
 import shelf
+import stoneheard
+import stones
+import stonewords
 import tilesense
 import warheard
 import wars
@@ -27,7 +31,7 @@ from shelf import Library, bench
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.4", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank",
+here = Library(__file__, "1.5", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank, travel stones",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns"),
@@ -36,19 +40,21 @@ here = Library(__file__, "1.4", "systems for a whole module: what happens when a
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])
 
 
-@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where) or bankheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
+@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where) or bankheard.takes(pieces, where) or stoneheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_system(what: str) -> str:
-    """Death, duels, banks.
+    """Death, duels.
 
     Death of players: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
     costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away". War: "a war
     between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away". Hunger: "players get hungry and
     thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away". Banks: "a bank in Millbrook that keeps gold and things, with 2 % interest a week", then "players can borrow up to 1000 gold", "another
-    banker in the castle", "take the bank away"."""
+    banker in the castle", "take the bank away". Travel: "travel stones in Millbrook, the Old Mill and the Bridge", then "each journey costs 50 gold", "no stone in the Bridge any more"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if about_hunger(module, what):
         return hunger(work, haks, module, what)
+    if about_stones(module, what):
+        return stone(work, haks, module, what)
     if about_a_bank(module, what):
         return bank(work, haks, module, what)
     if about_a_war(module, what):
@@ -192,6 +198,44 @@ def bank(work, haks, module, what):
     return "\n".join([*lines, *banks.told(module), *(f"NOT DONE, not understood: {one}." for one in order.lost), *brought(work, module, banks.script_files())])
 
 
+def about_stones(module, what):
+    """Whether these words mean stones between which players travel. Where there are some already, "each journey costs 50 gold" is enough"""
+    if stonewords.ABOUT.search(what):
+        return True
+    return stones.rule_of(module) is not None and bool(stonewords.MORE.search(what)) and not any(one.search(what) for one in (deathwords.IS_ABOUT, needwords.ABOUT, pitwords.ABOUT, bankwords.ABOUT, warwords.ABOUT))
+
+
+def stone(work, haks, module, what):
+    """make_system, for travel stones"""
+    old = stones.rule_of(module)
+    if questing.ASKS.search(what):
+        return "\n".join(stones.told(module)) if old else "No travel stones are there yet. make_system(\"travel stones in AREA, AREA and AREA\") puts some down."
+    if stonewords.AWAY.search(what):
+        if not old:
+            raise ValueError(f"There are no travel stones. {stones.STANDS}")
+        stones.off(module)
+        return "\n".join(["The travel stones are gone. Which ones a character had found isn't lost: if they stand there again, everybody still knows them.", *brought(work, module, {})])
+    rule, order = stonewords.read(what, old, module.titles.values())
+    code_of = {title: code for code, title in module.titles.items()}
+    there = {area for area, _ in stones.stones(module)}
+    away = [code_of[title] for title in order.without]
+    if missing := [module.titles[area] for area in away if area not in there] if not order.every else []:
+        raise ValueError(f"No travel stone stands in {' and '.join(missing)}. {stones.STANDS}")
+    where = [area for area in dict.fromkeys(module.titles if order.every else [code_of[title] for title in order.stands]) if area not in away]
+    known = f"There are: {', '.join(module.titles.values()) or 'none yet'}."
+    if not old and not where:
+        raise ValueError(f"In which areas shall they stand? {known} Say \"travel stones in AREA, AREA and AREA\", or \"in every area\"{f'. Not understood: {chr(59).join(order.lost)}' if order.lost else ''}. {stones.STANDS}")
+    if old and rule == old and not where and not away and order.lost:
+        raise ValueError(f"This says nothing about the travel stones that can be made: {'; '.join(order.lost)}. {known} {stones.STANDS}")
+    for area in away:
+        if area in there:
+            stones.gone(module, area)
+    for area in where:
+        stones.raised(module, area)
+    stones.ruled(module, rule)
+    return "\n".join([*stones.told(module), *(f"NOT DONE, not understood: {one}." for one in order.lost), *brought(work, module, stones.script_files() | stones.blueprints())])
+
+
 def about_a_war(module, what):
     """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
     if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
@@ -263,6 +307,18 @@ def bank_loose(files):
     return [what for _, what in bank_faults(files)]
 
 
+def stone_faults(files):
+    return stones.looked_over(stoneheard.Files(files)) if b"AU_STONE" in files.get(stones.FILE, b"") else []
+
+
+def stone_remarks(files, haks, area, wish):
+    return [(3, what) for where, what in stone_faults(files) if where == area]
+
+
+def stone_loose(files):
+    return [what for _, what in stone_faults(files)]
+
+
 def pit_remarks(files, haks, area, wish):
     return [(3, what) for where, what in pit_faults(files) if where == area]
 
@@ -291,10 +347,13 @@ demands.WHOLE.append(needheard.hears)
 demands.CHECKS.append(needheard.checks)
 demands.WHOLE.append(bankheard.hears)
 demands.CHECKS.append(bankheard.checks)
-tilesense.REMARKS.extend((pit_remarks, war_remarks, bank_remarks))
-shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose))
+demands.WHOLE.append(stoneheard.hears)
+demands.CHECKS.append(stoneheard.checks)
+tilesense.REMARKS.extend((pit_remarks, war_remarks, bank_remarks, stone_remarks))
+shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose, stone_loose))
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
 module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})
 module_check.CHAINS.append({banks.SCRIPT: banks.EVENTS})
+module_check.CHAINS.append({stones.SCRIPT: {"OnUsed": stones.KEEPS}})
