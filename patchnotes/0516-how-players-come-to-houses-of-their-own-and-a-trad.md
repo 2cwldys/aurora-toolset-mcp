@@ -6,6 +6,7 @@
 
 - **Your agent knows how players come to houses of their own:** a plot, a building site that asks for material, and a house that is still there after a restart. It knows three ways, from easy to hard, what has to be kept, and what goes wrong.
 - **The game brings the houses along.** Six medieval houses, a stone tower and scaffolding can be put up by a script. Your players need no hak.
+- **How a house ends:** torn down, raided, burned, or empty after a while, and who gets what is left. And how built houses count for a settlement and for Gigaschatten.
 - **A trade for builders that needs all other crafts:** beams, nails, mortar, rope, glass, and meals for the workers. With an example for a cottage, stage by stage, and how it fits into Gigaschatten.
 
 ## What it does for you

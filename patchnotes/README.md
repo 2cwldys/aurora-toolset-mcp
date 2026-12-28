@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 517 | 2026-12-28 | [A file that was just taken away counts as not found](0517-a-file-that-was-just-taken-away-counts-as-not-foun.md) |
 | 516 | 2026-12-28 | [How players come to houses of their own, and a trade for builders](0516-how-players-come-to-houses-of-their-own-and-a-trad.md) |
 | 515 | 2026-12-28 | [Words float over a sign when a player clicks it](0515-words-float-over-a-sign-when-a-player-clicks-it.md) |
 | 514 | 2026-12-28 | [Beards and hair have strands like the hair beside them](0514-beards-and-hair-have-strands-like-the-hair-beside.md) |
