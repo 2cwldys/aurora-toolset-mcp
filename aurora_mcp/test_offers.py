@@ -43,6 +43,18 @@ class Offers(base.WithToolset):
         self.asked.append(question)
         return ""
 
+    def test_a_choice_that_is_empty_stands_in_the_file_once(self):
+        """Each change put the empty ones, "my name:", at the end of the file once more, and it grew with every click"""
+        for choice in ("on", "off", "on"):
+            settings.put(LIGHT, choice)
+        with (self.dir / "settings.txt").open("a", encoding="utf-8") as file:
+            file.write("\nhouse rule: no elves\n")  # words of their own stay
+        settings.put("my name", "Anna")
+        settings.put("my name", "")
+        lines = [line for line in (self.dir / "settings.txt").read_text("utf-8").splitlines() if line and not line.startswith("#")]
+        names = [line.partition(":")[0] for line in lines]
+        self.assertEqual((len(names), lines.count("my name: "), lines[-1]), (len(set(names)), 1, "house rule: no elves"))
+
     def test_it_asks_once_and_only_where_it_helps(self):
         self.assertIsNone(offers.card("save_module", {}))
         card = offers.card("make_thing", {"what": "a table"})

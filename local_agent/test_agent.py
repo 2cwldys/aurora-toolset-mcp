@@ -1955,6 +1955,7 @@ class Trials(unittest.TestCase):
         import shelf
         shelf.load()
         nothing = self.trials.Built()
+        self.enterContext(mock.patch.object(sys.modules["crew"], "folder", return_value=None))  # not the shared folder of whoever runs this
         for library in shelf.SHELF.values():
             for words, checks in library.tries:
                 self.assertEqual({name: bool(check(nothing, nothing)) for name, check in checks.items()}, dict.fromkeys(checks, False), f"{library.name}: {words}")

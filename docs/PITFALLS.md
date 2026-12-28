@@ -515,6 +515,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The settings of whoever runs the tests are not the tests' business.** A shared folder that stood in `settings.txt` after a trial made a check of the local agent red. Whatever asks `settings.of` in
+  a test gets a file of its own, or the answer is put in its place
 - **What is full by itself can't be filled by a wish, and a bare refusal leaves nobody a way.** The levels of a mage take every place for spells with what the game recommends, so "Fireball 2" would
   have been refused each time. A new one takes the place of another, what is there more than once goes first, and the answer names what went (`castables.put`). Only what the wish itself has too many
   of is refused, with the number of places.
@@ -1127,6 +1129,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **What is known and empty isn't unknown** (`settings.put`): "my name:" without a name was taken for a line of another version, which is kept, so each change wrote it once more at the end of
+  `settings.txt`. Test: `test_a_choice_that_is_empty_stands_in_the_file_once`
 - **To understand "the cook stands at the stove" took as long as to build the stove** (`life/doing.py: understood`): its patterns held the names of all that stands in the area, so after each new thing
   they were others and were built anew, 40 ms each. Only names whose words are in the sentence go into them now, and Python keeps the pattern. A pattern that is made from what is there is never kept:
   put in only what can match.

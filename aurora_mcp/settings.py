@@ -139,7 +139,7 @@ def put(name, choice):
         if key not in BY_HAND or now.get(key):
             line = theirs[key] if key in theirs and key != name else f"{key}: {now.get(key) or usual(some)}"  # what nobody understands stays as they wrote it, until they put it right
             text += f"\n# {about}" + ("" if isinstance(some, str) else ": " + "; ".join(f"{one} = {means}" for one, means in some.items())) + f"\n{line}\n"
-    text += "".join(f"\n{line}\n" for line in written().splitlines() if line.strip() and not line.lstrip().startswith("#") and (read(line) or ("",))[0] not in KNOWN)  # of another version, or words of their own
+    text += "".join(f"\n{line}\n" for line in written().splitlines() if line.strip() and not line.lstrip().startswith("#") and (read(line) or (line.partition(":")[0].strip().lower(),))[0] not in KNOWN)  # of another version, or words of their own. One without a choice, "my name:", stands above already
     part = FILE.with_name(f"{FILE.name}.{os.getpid()}.partial")
     try:  # whole or not at all: another agent may read it at this very moment
         part.write_text(text, "utf-8")

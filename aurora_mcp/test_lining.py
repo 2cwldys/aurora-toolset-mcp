@@ -59,12 +59,13 @@ class Rows(unittest.TestCase):
 class Fixed(unittest.TestCase):
     def test_nothing_moves_it_until_it_is_let_go(self):
         throne = gff.Struct(9)
-        self.assertEqual(fixed.refused(throne, "Throne", ["x"]), "")
+        self.assertEqual(fixed.refused(throne, "Throne", {"x": 1}), "")
         self.assertEqual(fixed.put(throne, "Throne", True), "Throne is fixed in place")
         for name in ("x", "nextto", "facing", "remove", "scale", "arrange"):
-            self.assertIn("lets it go", fixed.refused(throne, "Throne", [name]))
-        self.assertEqual(fixed.refused(throne, "Throne", ["name", "plot", "copyto"]), "", "all else of it can be changed")
-        self.assertEqual(fixed.refused(throne, "Throne", iter(["fixedinplace", "x"])), "", "let go and moved in one call")
+            self.assertIn("lets it go", fixed.refused(throne, "Throne", {name: 1}))
+        self.assertEqual(fixed.refused(throne, "Throne", {"name": "Old", "plot": True, "copyto": "3, 4"}), "", "all else of it can be changed")
+        self.assertEqual(fixed.refused(throne, "Throne", {"fixedinplace": "false", "x": 1}), "", "let go and moved in one call")
+        self.assertIn("lets it go", fixed.refused(throne, "Throne", {"fixedinplace": "true", "x": 1}), "fixed already, and moved nevertheless")
         self.assertEqual(fixed.put(throne, "Throne", False), "Throne can be moved again")
         self.assertEqual((variables_of(throne), fixed.is_so(throne)), ({}, False))
 
