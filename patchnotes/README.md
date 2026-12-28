@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 549 | 2026-12-28 | [Play it with others, from our own toolset](0549-play-it-with-others-from-our-own-toolset.md) |
 | 548 | 2026-12-28 | [What you can make, in pictures](0548-what-you-can-make-in-pictures.md) |
 | 547 | 2026-12-28 | [A step isn't lost while a file is just being changed](0547-a-step-isnt-lost-while-a-file-is-just-being-changed.md) |
 | 546 | 2026-12-28 | [A variable that shall be none is gone everywhere](0546-a-variable-that-shall-be-none-is-gone-everywhere.md) |
