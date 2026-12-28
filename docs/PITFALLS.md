@@ -2727,6 +2727,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   person: the page shows it without those three words (`desk.js: forUser`).
 - **After "Keep it" a person read "To place: make_person(...)"** (`toolset/page/desk.js: done`): what an answer tells an agent has to be left out for people. Who has seen something before they took it
   hears only what was left out: `fresh: 'seen'`.
+- **Two steps where three were clicked, now and then** (`desk.js: done`, `with_scatter.mjs`). Within 10 cm of the same thing the engine puts no second one (`jobs.py: the_same`), so that an agent
+  that calls twice gets one. A test clicked right on a line of 24 chests that lie there by chance, and now and then hit one. For a person the click did nothing, and nobody said why: the page tells it
+  now. A click in a test goes where nothing of chance can stand, and what a page leaves unsaid because all is well for an agent may be news to a person.
 - **A click test took the first list of a row, and that was another one by now** (`with_colors.mjs`): the list of languages stands before that of the colors. Name a control by what only it has
   (`.colors > select`, its `aria-label`), and after each addition to a row, a menu or a hint run what names it: `grep -ln "colors\|Lock it" toolset/*.mjs toolset/test_*.py`.
 - **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between
