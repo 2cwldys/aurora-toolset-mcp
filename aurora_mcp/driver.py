@@ -490,4 +490,4 @@ class Driver(editors.Session):
         return passed
 
     def stamp(self):
-        return (self.module.stat().st_mtime_ns, self.module.stat().st_size) if self.module.exists() else None
+        return nextdoor.state_of(self.module)

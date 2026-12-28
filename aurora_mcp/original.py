@@ -5,6 +5,7 @@ import shutil
 import time
 from pathlib import Path
 
+import stage
 from copies import back_up
 from module_check import ModuleCheck, read_module
 
@@ -69,7 +70,7 @@ class Original:
             if by_hand:
                 shutil.copy2(self.original, beside)
             shutil.copy2(self.copy, fresh)
-            os.replace(fresh, self.original)
+            stage.patient(lambda: os.replace(fresh, self.original))
         except OSError as err:
             fresh.unlink(missing_ok=True)
             raise RuntimeError(f"{self.original.name} was not changed: {err}. It may be open in the game or a toolset.") from err
