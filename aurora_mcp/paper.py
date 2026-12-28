@@ -39,6 +39,7 @@ import outside
 import palette
 import pitfalls
 import rehearsal
+import settings
 import shelf
 import switcher
 import terrain
@@ -349,7 +350,8 @@ def standing_in(world):
 def moved(home, world=None):
     """All that the program writes for itself goes into that folder: its data, previews, settings and permissions. world: what is installed beside the server is only there if this one has it"""
     places = {HOME / "aurora_mcp" / "agent_data": home / "data", HOME / "previews": home / "previews", HOME / "workspace": home / "workspace", HOME / "settings.txt": home / "settings.txt",
-              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", shelf.bench.data: home / "data", allowed.WORKSPACE: home / "workspace"}  # the last three lie elsewhere where tests run
+              HOME / "permissions.txt": home / "permissions.txt", aurora_mcp.DATA: home / "data", shelf.bench.data: home / "data", allowed.WORKSPACE: home / "workspace",
+              settings.FILE: home / "settings.txt", allowed.FILE: home / "permissions.txt"}  # those of the last two lines lie elsewhere where tests run
     places |= {HOME / name: home / name for name in ("upscaler", "submodules", "nwntilemaker")} if world else {}
     for name in (one for those, _ in (world.programs.values() if world else ()) for one in those):
         if "/" in name:

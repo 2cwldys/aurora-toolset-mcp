@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -13,6 +14,7 @@ import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
 from nwn.types import FileMagic, GenderedLanguage  # noqa: E402
 
+import allowed  # noqa: E402
 import aurora_mcp  # noqa: E402
 import byfiles  # noqa: E402
 import editors  # noqa: E402
@@ -21,6 +23,7 @@ import modfile  # noqa: E402
 import newmodule  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
+import settings  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
 import whole  # noqa: E402
@@ -267,6 +270,14 @@ class Taken(unittest.TestCase):
         self.assertEqual(aurora_mcp.session.editor.name, "files")
         self.assertRegex(self.call("prefer", what="editor", choice="aurora"), r"It counts from the next module on: lamp_shop\.mod stays open in the editor for files\. "
                                                                               r"To change over right now: close_toolset\(keep_changes=true\), then open_module\('lamp_shop'\)$")
+
+    def test_a_module_on_paper_has_settings_of_its_own_wherever_they_lay_before(self):
+        """Another test of the same process had moved them, and then nobody could write them any more"""
+        elsewhere = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with mock.patch.object(settings, "FILE", elsewhere / "settings.txt"), mock.patch.object(allowed, "FILE", elsewhere / "permissions.txt"):
+            with paper.opened(test_smallgame.world()) as module:
+                self.assertEqual((settings.FILE, allowed.FILE), (module.home / "settings.txt", module.home / "permissions.txt"))
+            self.assertEqual((settings.FILE, allowed.FILE), (elsewhere / "settings.txt", elsewhere / "permissions.txt"))
 
     def test_a_house_is_built_saved_closed_and_opened_again(self):
         OPEN("lamp_shop", create=True)

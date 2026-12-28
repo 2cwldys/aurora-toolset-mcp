@@ -665,6 +665,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A kept result is red only when another one came before it** (`paper.py`, `test_sculpting.py`): the function that makes a made-up world had also switched off the pictures, and nobody switched them
   on again. What shall be otherwise as long as a world is open goes into `World(instead=((module, "name", what), ...))`. The test makes them in the other order than `kept.py check`, so that such a
   thing shows.
+- **"No tool may change settings.txt.partial" in one test, only after another file of tests ran in the same process** (`paper.py`, `moved`): the settings lay in the folder of `test_harness` by then, and only
+  those beside the server were moved to the module on paper. They are moved from wherever they lie, and so are the permissions. Test:
+  test_a_module_on_paper_has_settings_of_its_own_wherever_they_lay_before
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
   commit as the harness does.
 - **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
