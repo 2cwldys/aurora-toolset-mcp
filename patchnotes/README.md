@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 538 | 2026-12-28 | [Open a tileset like a sheet, and see each building in it](0538-open-a-tileset-like-a-sheet-and-see-each-building.md) |
 | 537 | 2026-12-28 | [Things in a row or a circle, and what is fixed stays](0537-things-in-a-row-or-a-circle-and-what-is-fixed-stay.md) |
 | 536 | 2026-12-28 | [Chests with a different treasure each time](0536-chests-with-a-different-treasure-each-time.md) |
 | 535 | 2026-12-28 | [Write the texts of your module's own talk table](0535-write-the-texts-of-your-module-s-own-talk-table.md) |
