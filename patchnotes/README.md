@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 525 | 2026-12-28 | [Clearing a crypt is a hunt, and a place without a floor says so](0525-clearing-a-crypt-is-a-hunt-and-a-place-without-a-f.md) |
 | 524 | 2026-12-28 | [Travel stones that players find once, and then travel between](0524-travel-stones-that-players-find-once-and-then-trav.md) |
 | 523 | 2026-12-28 | [A bank for players, from one sentence](0523-a-bank-for-players-from-one-sentence.md) |
 | 522 | 2026-12-28 | [Players get hungry and thirsty, from one sentence](0522-players-get-hungry-and-thirsty-from-one-sentence.md) |
