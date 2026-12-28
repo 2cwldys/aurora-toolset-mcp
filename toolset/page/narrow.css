@@ -117,6 +117,7 @@
   #ask.broad .acts input + select { flex: 1; max-width: none; margin: 0; }
   .broad .onefile canvas { height: auto; max-height: 38dvh; }
   .pieces .one p button { min-width: 44px; }
+  #ask .sides label { min-height: 44px; align-items: center; }
   #ask a.button { display: inline-flex; align-items: center; min-height: 44px; }
   #ask select { max-width: calc(100% - 4px); } /* a list is as wide as its longest answer, also when nobody sees that one */
 }

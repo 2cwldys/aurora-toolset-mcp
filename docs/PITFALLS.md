@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **The toolset writes the same area in other bytes each time.** For git that looks as if somebody had worked on it. Compare what the fields say with what lies there, and leave the file alone if it
+  says the same. A script that was only compiled again is no change of the user either.
 - **What survives a restart is what a script writes, and not what it reads.** A page about somebody's module said that hunger is saved under the player. It was only kept in a variable on the
   character. Look for the campaign function that writes it, or for the file of the character it lies in. In the same way a call for the guards proves nothing: look for whoever listens to it.
 - **Polish letters came out as `¿ó³ty`**: each text of a file is written with the letters of its own language, and all were read with those of the West. `tongues.read` and `tongues.written` stand
@@ -1569,6 +1571,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A comment is work.** When two versions of an area became one, the comment on it was left out of the comparison, for the line of this project stands in it. That line is taken out when a file is
+  read, so what was lost was only what people had written. Leave a field out of a comparison only if nobody can have written it.
+- **Undo takes back what others did, and the notes about it must go back, too.** Somebody took in a friend's work from the folder for git, pressed Undo, and saved. The notes still said "the module has
+  all that lies there", so the old version was written over the friend's. Whoever keeps notes about a module outside of it compares them with the module first: what is as it was before the last step
+  counts as it did then (`gitfolder.gone_back`).
 - **"A tall blacksmith" is called Tall Blacksmith** (`people.py`: `titled`): since "a storm knight" keeps its whole name, every word that nobody knew before a trade went into it. What only describes
   somebody (`NO_NAMES`: tall, old, thin) never does.
 - **"A black cat" is a man in a green shirt called Black Cat** (`people.py`: `titled`): a word that nobody knows becomes a name, which is right for a lamplighter and wrong for an animal. The animals
@@ -2569,6 +2576,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **"Let git bring it together" is wrong once somebody has fetched.** Then their work lies in the folder already, and saving yours over it takes theirs away. What both had last is kept beside the
+  module, so both sides are compared with it, field by field, and only the very same field is a question.
 - **A push that changed the docs was red here, because the wiki didn't say the same yet** (`workflow_harness/every_workflow.py`): the wiki is published after the push, so before one it always lags
   behind. The comparison is for the calendar, but its workflow had got a push as a second start, for the search page, and the harness didn't read the `if:` of the job. It does now. Whoever gives a
   workflow another start looks at each of its jobs.

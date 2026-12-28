@@ -121,6 +121,7 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
 - **Pack it for players** makes a folder and a .zip with the module, its haks, texts and music, each where a player's game looks for it, and a text that tells players what to do. It says what is missing or broken. Take the tick away from haks that players get elsewhere, or that you may not pass on.
+- **A folder for git** makes a text file of each thing in your module, and brings back what others did there. [More about it](#work-with-git).
 - **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **What nobody uses** lists scripts that nothing runs, talks that nobody says, blueprints that stand nowhere and areas to which no way leads. A click goes there, and Delete takes it away. Nothing goes by itself, for a server or a hak may still use it.
 - **Does it survive a save?** writes all of your module anew in a copy and compares every value with what you have. If anything would get lost, you read what and where before it happens. Your module is only read. Try it with an old module, or with one that another program made.
@@ -490,6 +491,29 @@ stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well
 </div>
 
 The list is the game's own, with what a hak of yours adds to it. What it doesn't have, players read as `<UNRECOGNIZED TOKEN>`. So your agent hears of it at once: *the game knows no `<sir/lady>`, `<sir/madam>` is one*.
+
+## Work with git
+
+A module is one large file, and git can't look into it. **File > A folder for git** makes a folder of it, with a small text file for each area, creature, talk and script. Now GitHub shows what was changed, and several people can work on it.
+
+<div align="center">
+<img src="../../docs/images/toolset_folder.webp" alt="Two windows. A folder for git: the folder D:, our module. New in the folder, by somebody else: the creature Marta Reedwater, the script greet. New in your module: the area The Golden Kettle. Changed by both of you, each in another way: one thing. Buttons: Back, A new module out of it, Take in what is new there, Save it there. Beside it: Both of you have changed the same. The area The Golden Kettle, name. Yours: The Golden Kettle. Theirs: The Copper Kettle by Night" width="100%">
+</div>
+
+1. **Save it there** writes the folder. Type another one if yours lies elsewhere, such as in your repository. The window asks once whether it may use it.
+2. **Commit it** with git, such as in GitHub Desktop. The toolset never does that for you.
+3. **Take in what is new there** after you have fetched what others did. The window has told you before what that is.
+4. **Both changed the same thing?** If you gave Marta a sword and your friend gave her a new name, she gets both by herself. Only where both of you have changed the very same, you choose *Yours* or *Theirs*.
+5. **Save it there** once more after that, so that your friend gets both, too.
+
+**A new module out of it** is for whoever has only the folder. Your open module stays as it is.
+
+- If somebody else's work lies in the folder and your module doesn't have it yet, nothing is written over it. You read which things those are.
+- A comment that you wrote on an area counts as work, too, and comes along.
+- Compiled scripts and haks aren't in the folder. Scripts are compiled again when they come in. Haks go to your friends on their own.
+- **Undo** takes back all that came in, in one step.
+
+**For an agent** the same is `share_work("save as a folder for git")` and `share_work("take in the folder")`. How several people share a module without git stands in [Build together](../libraries/sharing/study/together.md).
 
 ## Give a conversation to a proofreader
 

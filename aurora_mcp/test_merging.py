@@ -51,6 +51,15 @@ class Merging(unittest.TestCase):
         self.assertIn((merging.THEIRS, "new", "lamp at 5, 5"), out.news)
         self.assertIn((merging.THEIRS, "new", "lamp at 5, 5"), merging.merged("a.git", base, base, other).news)  # also when only they did something
 
+    def test_the_comment_of_an_area_comes_together_like_all_else(self):
+        """One gives it another name, the other writes down that the roof leaks. That note was lost, whoever took the other's in"""
+        area_ = lambda name, note: packed(gff.Struct(0xFFFFFFFF, Tag=gff.CExoString(name), Comments=gff.CExoString(note)), b"ARE ")
+        out = self.both_ways("a.are", area_("YARD", ""), area_("GARDEN", ""), area_("YARD", "The roof leaks"))
+        its = load_gff(out.data)[0]
+        self.assertEqual((out.clashes, str(its["Tag"]), str(its["Comments"])), ([], "GARDEN", "The roof leaks"))
+        out = self.both_ways("a.are", area_("YARD", ""), area_("YARD", "The roof leaks"), area_("YARD", "The door creaks"))
+        self.assertEqual([one.what for one in out.clashes], ["Comments"])
+
     def test_the_place_is_one_question(self):
         base, one, other = (area(thing("chest", x, y)) for x, y in ((1, 1), (2, 2), (3, 3)))
         asked = []

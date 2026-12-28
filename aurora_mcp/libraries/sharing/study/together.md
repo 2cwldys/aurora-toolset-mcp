@@ -81,6 +81,23 @@ When Ben wants to put a sailor into the harbor now, his agent tells him first:
 
 That is a word among friends and no lock: he may go on. *"The harbor is done"* takes it away again. New packs go into that folder, too, and are found there by themselves.
 
+## With git, if you know it
+
+Do you both use GitHub already? Then you need no packs. Tell your agent:
+
+> *"Save it as a folder for git."*
+
+Each area, each person, each talk and each script becomes a text file of its own. You put that folder into your repository and commit it, such as with GitHub Desktop. Ben fetches it and says *"Take in the folder."* His module then has your harbor, and all that he did since stays.
+
+- **git shows what was changed,** and by whom: *Bob has 99 hit points instead of 12* is one line there, not a file that nobody can read.
+- **Both of you changed the same person?** You gave him a sword, and Ben gave him a new name: he gets both. Only if both of you gave him a new name, you are asked.
+- **Nobody writes over anybody.** If Ben's work lies in the folder already and your module doesn't have it yet, your agent stops and says so.
+- **Somebody new joins?** They fetch the repository and say *"Make a module from the folder D:\our module."*
+
+In our own toolset the same is in **File > A folder for git**, with a question for each thing that both have changed: [see how it looks](../../../study/toolset.md#work-with-git).
+
+Haks aren't in that folder, for they are large and often made by others. Hand them over as before.
+
 ## When it goes wrong
 
 | What you see | Why | What helps |
@@ -128,6 +145,17 @@ share_work("the harbor is done")
 - Begin by asking whether both had the same file at the start. If not, give a copy of the module first, and only then share the work.
 - **How to check it:** the same `share_work("take in ...")` once more says "Nothing to do". For what matters most to the user, look into the files, such as `verify_object` for the chest.
 - To go back: `open_module("NAME", back_to="last")`, only if they want that.
+
+With git:
+
+```python
+share_work("save as a folder for git into D:\\our module")   # then the user commits
+share_work("take in the folder")                             # after they have fetched. An error with numbers is a question for the user
+share_work("take in the folder: theirs for 1, mine for the rest")
+share_work("save as a folder for git")                       # after both came together, so that the others get it, too
+```
+
+You never commit, push or fetch. That is theirs.
 
 **Mistakes that were made here:** taking the newest file in the folder for the right one without telling whose it is; calling a pack "sent"; and answering "all is in" while a question was still open. Until it is decided, both do not have the same.
 

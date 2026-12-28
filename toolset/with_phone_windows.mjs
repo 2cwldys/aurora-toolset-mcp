@@ -45,7 +45,7 @@ drive(async ({ call, run, shot }) => {
   await file();
   await measured('file');
   await button('Close');
-  for (const [name, words] of [['another', 'Save under another name'], ['earlier', 'How it was earlier'], ['bring', 'Bring in an .erf'], ['give', 'Give away as an .erf'], ['pack', 'Pack it for players']]) {
+  for (const [name, words] of [['another', 'Save under another name'], ['earlier', 'How it was earlier'], ['bring', 'Bring in an .erf'], ['give', 'Give away as an .erf'], ['pack', 'Pack it for players'], ['folder', 'A folder for git']]) {
     await file(words);
     await measured(name);
     await button('Back');

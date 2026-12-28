@@ -13,6 +13,7 @@ import crew
 import dialogs
 import exchange
 import footprint
+import gitfolder
 import merging
 import parcel
 import release
@@ -30,7 +31,7 @@ DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 SMALL = r"(?:the|a|an|my|our|area|module)\s+"
 KINDS = {**parcel.PARTS, "utc": "somebody", "utp": "a thing that stands", "utt": "trigger", "are": "area", "git": "area", "dlg": "conversation", "nss": "script", "ncs": "script"}
 ONE = {"repute.fac": "the factions", "module.jrl": "the journal", "module.ifo": "the settings of the module", exchange.WORDS: "texts of your own .tlk"}
-THEIRS, MINE = r"their(?:s|\s+(?:one|version|way))?|hers?|his|them", r"mine|ours?|my(?:\s+(?:one|version|way))?|yours?|keep"
+choices, value, spelled = merging.choices, merging.value, merging.spelled  # the engine's: it asks the same way about a folder for git
 MOST = 14  # lines of a kind that an answer names
 NOTHING = {"the", "a", "my", "his", "her", "their", "it", "this", "that", "new", "newest", "latest", "last", "pack", "file", "work", "part", "version", "changes"}  # words that name no pack
 
@@ -245,6 +246,12 @@ def taking(what):
     return hit["file"].strip(" \"'"), hit["rest"].strip(" :,;.")
 
 
+def places(what):
+    """[(the file or folder, False)] of a pack that is named by its whole path"""
+    words = "" if gitfolder.meant(what) else (taking(what) or ("",))[0]
+    return [(words, False)] if re.match(r"[A-Za-z]:[\\/]|\\\\|/|~", words) else []
+
+
 def found(words):
     """The file that is meant: by its name, by who made it, or by what is in it"""
     words = re.sub(r"(?i)^(?:(?:the|my|his|her|their)\s+)?(?:pack|file)\s+(?!from\b|of\b|by\b)", "", words.strip()) or words
@@ -287,51 +294,11 @@ def meant(words, there):
             or next((one for one in theirs if said in plain(one.stem) and has(one) and (not said or plain(about[one].get("for", "")) != said)), None))  # whoever made it has not said their name
 
 
-def choices(words, asked):
-    """[MINE, THEIRS or None] for each of the questions. words: "theirs for 1 and 3, mine for the rest", "the chest: theirs" """
-    out, words = [None] * len(asked), words.strip()
-    if not words:
-        return out
-    side = re.compile(rf"\b(?:(?P<theirs>{THEIRS})|(?P<mine>{MINE}))\b", re.I)
-    hits = [*side.finditer(words)]
-    if not hits:
-        raise ValueError(f"Whose shall it be? Say it as in \"theirs for 1 and 3, mine for the rest\", not {words!r}. Nothing was taken.")
-    leads = not re.sub(r"[\s,;.]|\b(?:take|use|always|the)\b", "", words[:hits[0].start()])  # "theirs for 1", or "1 theirs"
-    for n, hit in enumerate(hits):
-        piece = words[hit.end():hits[n + 1].start() if n + 1 < len(hits) else len(words)] if leads else words[hits[n - 1].end() if n else 0:hit.start()]
-        whose = merging.THEIRS if hit["theirs"] else merging.MINE
-        numbers = {int(one) for one in re.findall(r"\d+", piece)}
-        numbers |= {n for a, b in re.findall(r"(\d+)\s*(?:-|to)\s*(\d+)", piece) for n in range(int(a), int(b) + 1)}
-        rest = re.search(r"\b(?:rest|others?|all|everything|everywhere)\b", piece) or not re.search(r"\w", re.sub(r"\b(?:for|is|are|and|please)\b", "", piece))
-        if wrong := [one for one in numbers if not 1 <= one <= len(asked)]:
-            raise ValueError(f"There is no question {wrong[0]}: there are {len(asked)}. Nothing was taken.")
-        meant = {*re.findall(r"[a-z]{3,}", piece.lower())} - {"for", "the", "and", "with", "please", "version", "one"}
-        for at, question in enumerate(asked):
-            if at + 1 in numbers or not numbers and meant and not rest and meant & {*re.findall(r"[a-z]{3,}", question.lower())} or rest and out[at] is None and not numbers:
-                out[at] = whose
-        if not numbers and not rest and not any(meant & {*re.findall(r"[a-z]{3,}", question.lower())} for question in asked):
-            raise ValueError(f"None of the questions is about {piece.strip(' :,;')!r}. Use their numbers. Nothing was taken.")
-    return out
-
-
 def words_of(name, files):
     """bob2 "Good morning, traveler.": a file name alone tells people nothing"""
     data = files.get(f"{str(name).lower()}.dlg")
     first = next((line.text for line in dialogs.said_in(data) if line.text), "") if data else ""
     return f"{name} \"{first[:80]}\"" if first else value(name)
-
-
-def value(it):
-    if isinstance(it, gff.CExoLocString):
-        return repr(merging.worded(it))
-    if it is merging.NONE or it == "":
-        return "nothing"
-    return plural(len(it), "entry").replace("entrys", "entries") if isinstance(it, (list, dict)) else f"{it:g}" if isinstance(it, float) else " / ".join(str(it).split("\n"))[:300]
-
-
-def spelled(field):
-    """HitPoints -> hit points"""
-    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", field.replace("_", " ")).lower() if re.fullmatch(r"\w+", field) else field
 
 
 def question(key, clash, items):

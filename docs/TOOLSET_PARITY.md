@@ -16,13 +16,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 86 %.** 212 of 266 things, 34 partly, 20 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 86 %.
+**By hand: 86 %.** 214 of 266 things, 34 partly, 18 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 87 %.
 
-**By an agent: 93 %.** 207 of 233 things, 21 partly, 5 not yet.
+**By an agent: 93 %.** 208 of 233 things, 21 partly, 4 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
-| The module and its file | 14 | 85 % | 91 % |
+| The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 88 % | 94 % |
@@ -41,8 +41,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
-| Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
+| Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | yes | yes | `gitfolder.js: folder`, `share_work` |
+| Bring together what two people changed | - | `mg` as a merge driver | yes | yes | `gitfolder.js: folder`, `share_work` |
 | Say what the program shall do by itself | Tools > Options | Tools > Options | yes | yes | `options.js: options`, `prefer` |
 | Save it under another name | File > Save As | File > Save As | yes | yes | `files.js: another`, `save_module` |
 | Go back to how it was earlier | - | recovery copies, .bak | yes | yes | `files.js: earlier`, `open_module` |

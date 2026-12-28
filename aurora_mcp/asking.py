@@ -27,6 +27,7 @@ import creatures
 import everywhere
 import fieldbook
 import filelist
+import gitfolder
 import itemeffects
 import levels
 import modelbox
@@ -569,6 +570,10 @@ def choices(name, session, haks):
         return {"fine": result.fine, "files": result.before, "older": len(result.allowed) + len(result.unconfirmed), "said": result.verdict, "lines": [one.removeprefix("- ") for one in roundtrip.lines(result.left, roundtrip.MOST)]}
     if name == "unused" and session:  # what nothing else in the module names
         return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
+    if name == "folder" and session:  # the one for git, and what is new on both sides
+        return gitfolder.look(session.module, files)
+    if name.startswith("folder ") and session:  # another one than that of the last time
+        return gitfolder.look(session.module, files, name.removeprefix("folder "))
     if name == "packs":  # the .erf files, and what is in one
         return filelist.packs()
     if name.startswith("inside "):

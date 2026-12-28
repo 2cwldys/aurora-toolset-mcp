@@ -436,6 +436,13 @@ dialog p + p { margin-top: 8px; }
 #ask .named { display: grid; gap: 5px; margin: 12px 0 16px; }
 #ask .takes { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
 #ask .takes input { width: auto; }
+#ask .decide { max-height: 44vh; overflow-y: auto; margin: 14px 0 8px; }
+#ask .sides { margin: 0 0 10px; padding: 8px 12px 10px; border: 1px solid var(--edge); border-radius: 9px; }
+#ask .sides legend { padding: 0 6px; color: var(--soft); }
+#ask .sides legend::first-letter { text-transform: uppercase; }
+#ask .sides label { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; overflow-wrap: anywhere; }
+#ask .sides input { width: auto; margin: 0; flex: none; align-self: center; accent-color: var(--gold); }
+#ask .sides b { min-width: 48px; }
 #ask .packed p { margin: 9px 0; }
 #ask h3 { margin-top: 14px; font-size: 16px; }
 #ask select { width: auto; margin-left: 4px; }

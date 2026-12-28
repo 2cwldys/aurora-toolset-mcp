@@ -25,6 +25,16 @@ When both have used the same file name, tag, table row, text or faction for diff
 - A line "Tell the user: Anna works on Harbor, since Friday" means what it says: tell them before they say yes. It forbids nothing.
 - It is a list and no lock. In a cloned repository the others see it only after the user has sent it off, and they have fetched it.
 
+**With git**, for people who use it already. The module becomes a folder with a text file for each area, person, talk and script. So git shows who has changed what, line by line.
+- `share_work("save as a folder for git")` writes it to `workspace/git/NAME`, or `share_work("save as a folder for git into D:\\our module")`. Only what is new is written. A file that somebody else has changed there since is never written over: the answer says so, and then `take in the folder` comes first.
+- `share_work("take in the folder")` after the user has fetched: what only they changed comes in, what both changed in different places comes together. What both changed in the same place is a question with a number, as with a pack: `share_work("take in the folder: theirs for 1, mine for the rest")`. Until all of them are answered, nothing is taken.
+- After both changes came together, save it as a folder once more. Only then the others get it.
+- `share_work("make a module inn from the folder D:\\repo")`, for somebody who has only the folder. Then `open_module("inn")` and `compile_script("*")`, for compiled scripts aren't in it.
+- You never commit, push or fetch by yourself. Say that it is ready, and let the user do it, such as in GitHub Desktop.
+- "git has left both ways there": git found both changes on one line and wrote both into the file. The user picks one of them in git first. It happens less if each takes in the folder before they save.
+- The files are written as neverwinter.nim, nasher and Moonglow write them, and theirs are read, too. Whether nasher packs such a folder hasn't been tried yet.
+- Haks aren't in the folder. A pack holds what is needed from the user's own.
+
 **Friends who only play it**, on a server: `save_module`, then `play_with_friends("let my friends play this")`. It writes the folder from which NWSync takes the haks and the .tlk, reads all of it back, and says what is left for the user. Then the game of each friend gets them by itself.
 - Tell the user every numbered step. The line for the server has `-reloadwhenempty 0`: without it the second friend is turned away. Ask for the address of their web space, and call it again: `play_with_friends("my address is https://...")`.
 - "It doesn't work": `play_with_friends("my friend can't join")` looks the folder over and says what to try, in which order. It changes nothing.

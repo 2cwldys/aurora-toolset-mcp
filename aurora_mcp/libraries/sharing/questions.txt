@@ -5,7 +5,8 @@ guide sharing ~ Handing over: send my area to a friend; give him my work; pack w
 guide sharing ~ Taking in: get the work of a friend into my module; import what my friend made; merge two modules; combine two modules; join both versions
 guide sharing ~ both changed: we both changed the same area; conflict between two builders
 guide sharing ~ Who works where: who works on which area; do not get in each other's way; reserve an area
-guide sharing ~ It is a list and no lock: github; shared folder; cloud
+guide sharing ~ It is a list and no lock: shared folder; cloud
+guide sharing ~ With git: version control; commit my module; put my module on github; repository; pull and push; nasher; module as text files; diff two versions
 guide sharing ~ comes from another module: take an area from a different module
 guide sharing ~ Friends who only play it: play online with friends; nwsync; deltapatcher; which line does the server need
 

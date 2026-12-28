@@ -172,14 +172,14 @@ def folder_of(path):
     return path if path.is_dir() else path.parent
 
 
-def allow(path, write=False, always_so=False):
-    """After the user's own yes, never before: for this file now, or for its folder from now on"""
+def allow(path, write=False, always_so=False, whole=False):
+    """After the user's own yes, never before: for this file now, or for its folder from now on. whole: it is a folder itself, also if nobody has made it yet. Else a new D:\\inn would stand for all of D:"""
     if not always_so:
         once.add((str(real(place(path))), write))
         return
     started()
     with FILE.open("a", encoding="utf-8") as file:
-        file.write(f"{'write' if write else 'read'} {folder_of(path)}\n")
+        file.write(f"{'write' if write else 'read'} {Path(os.path.realpath(place(path))) if whole else folder_of(path)}\n")
 
 
 def started():
@@ -189,12 +189,12 @@ def started():
         FILE.write_text(HEAD + "".join(f"# It may {net.about}, with this line, without the #:\n#   {net.line}\n" for net in ONLINE.values()), "utf-8")
 
 
-def opened(path, write=False):
-    """The path, if the agent may go there. Everything that somebody names goes through here before it is opened"""
+def opened(path, write=False, whole=False):
+    """The path, if the agent may go there. Everything that somebody names goes through here before it is opened. whole: see allow"""
     if not may(path, write):
         raise NotAllowed(f"{path} is outside of what the agent may {'write to' if write else 'open'}. Nothing was {'written' if write else 'opened'}. It may use its own "
                          f"project, the game and the user's Neverwinter Nights folder. Ask the user: they can put the file into {WORKSPACE}, or add this line to "
-                         f"{FILE}: {'write' if write else 'read'} {folder_of(path)}\nOnly the user changes that file, never you.")
+                         f"{FILE}: {'write' if write else 'read'} {Path(os.path.realpath(place(path))) if whole else folder_of(path)}\nOnly the user changes that file, never you.")
     return place(path)
 
 

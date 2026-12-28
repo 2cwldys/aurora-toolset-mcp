@@ -1,5 +1,6 @@
 // The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
 import { call, during, element, notice, read } from './small.js';
+import { folder } from './gitfolder.js';
 import { show } from './handover.js';
 import { options } from './options.js';
 
@@ -41,6 +42,7 @@ export const WAYS = [
   ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed'],
   ['Give away as an .erf', 'What you pick, with all that belongs to it'],
   ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
+  ['A folder for git', 'Every part of it as text: who has changed what, and several people on one module'],
   ['Compile all scripts', 'As after a change in one that others take in'],
   ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
   ['Does it survive a save?', 'Every value is written anew in a copy, and compared'],
@@ -52,7 +54,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, compiled, idle, round, () => options(home), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, () => folder(on, home), compiled, idle, round, () => options(home), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];

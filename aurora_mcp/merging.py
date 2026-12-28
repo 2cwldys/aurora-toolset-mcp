@@ -3,6 +3,7 @@ began with says who changed what. It comes out the same whoever does it, merged(
 Pure: nothing here reads or writes a file. Engine."""
 import difflib
 import hashlib
+import re
 from collections import Counter
 from typing import NamedTuple
 
@@ -13,6 +14,7 @@ from module_check import load_gff, packed
 
 NONE = object()   # nothing stands there
 MINE, THEIRS = "mine", "theirs"
+SAID_THEIRS, SAID_MINE = r"their(?:s|\s+(?:one|version|way))?|hers?|his|them", r"mine|ours?|my(?:\s+(?:one|version|way))?|yours?|keep"
 KEYS = {"VarTable": ("Name",), "FeatList": ("Feat",), "ClassList": ("Class",), "Mod_Area_list": ("Area_Name",), "Mod_HakList": ("Mod_Hak",), "Categories": ("Tag",), "FactionList": ("FactionName",),
         "RepList": ("FactionID1", "FactionID2"), "PropertiesList": ("PropertyName", "Subtype", "CostTable", "Param1"), "RepliesList": ("Index",), "EntriesList": ("Index",), "StartingList": ("Index",),
         "Mod_Expan_List": ("Expansion_Name",), "Mod_CutSceneList": ("CutScene",)}
@@ -181,9 +183,7 @@ class Merge:
     def structs(self, base, mine, theirs, where):
         out, done = gff.Struct(getattr(mine, "struct_id", 0)), set()
         for key in [*(key for key in base if key in mine or key in theirs), *sorted({*mine, *theirs} - {*base})]:
-            if key in done or key in footprint.FIELDS and key != "Comment":
-                if key not in done:
-                    out[key] = first(mine.get(key, NONE), theirs.get(key, NONE))
+            if key in done:
                 continue
             if group := WHOLE.get(key):  # all of it from one side
                 done |= {*group}
@@ -385,6 +385,47 @@ def same(name, one, other):
         return False
     bare = lambda data: gff.Struct(0, **{key: value for key, value in load_gff(data)[0].items() if key not in footprint.FIELDS})
     return alike(bare(one), bare(other))
+
+
+# ---- the question to the user -----------------------------------------------------------------------------------------------------------
+def choices(words, asked):
+    """[MINE, THEIRS or None] for each of the questions. words: "theirs for 1 and 3, mine for the rest", "the chest: theirs" """
+    out, words = [None] * len(asked), words.strip()
+    if not words:
+        return out
+    side = re.compile(rf"\b(?:(?P<theirs>{SAID_THEIRS})|(?P<mine>{SAID_MINE}))\b", re.I)
+    hits = [*side.finditer(words)]
+    if not hits:
+        raise ValueError(f"Whose shall it be? Say it as in \"theirs for 1 and 3, mine for the rest\", not {words!r}. Nothing was taken.")
+    leads = not re.sub(r"[\s,;.]|\b(?:take|use|always|the)\b", "", words[:hits[0].start()])  # "theirs for 1", or "1 theirs"
+    for n, hit in enumerate(hits):
+        piece = words[hit.end():hits[n + 1].start() if n + 1 < len(hits) else len(words)] if leads else words[hits[n - 1].end() if n else 0:hit.start()]
+        whose = THEIRS if hit["theirs"] else MINE
+        numbers = {int(one) for one in re.findall(r"\d+", piece)}
+        numbers |= {n for a, b in re.findall(r"(\d+)\s*(?:-|to)\s*(\d+)", piece) for n in range(int(a), int(b) + 1)}
+        rest = re.search(r"\b(?:rest|others?|all|everything|everywhere)\b", piece) or not re.search(r"\w", re.sub(r"\b(?:for|is|are|and|please)\b", "", piece))
+        if wrong := [one for one in numbers if not 1 <= one <= len(asked)]:
+            raise ValueError(f"There is no question {wrong[0]}: there are {len(asked)}. Nothing was taken.")
+        meant = {*re.findall(r"[a-z]{3,}", piece.lower())} - {"for", "the", "and", "with", "please", "version", "one"}
+        for at, question in enumerate(asked):
+            if at + 1 in numbers or not numbers and meant and not rest and meant & {*re.findall(r"[a-z]{3,}", question.lower())} or rest and out[at] is None and not numbers:
+                out[at] = whose
+        if not numbers and not rest and not any(meant & {*re.findall(r"[a-z]{3,}", question.lower())} for question in asked):
+            raise ValueError(f"None of the questions is about {piece.strip(' :,;')!r}. Use their numbers. Nothing was taken.")
+    return out
+
+
+def value(it):
+    if isinstance(it, gff.CExoLocString):
+        return repr(worded(it))
+    if it is NONE or it == "":
+        return "nothing"
+    return (f"{len(it)} entries" if len(it) != 1 else "1 entry") if isinstance(it, (list, dict)) else f"{it:g}" if isinstance(it, float) else " / ".join(str(it).split("\n"))[:300]
+
+
+def spelled(field):
+    """HitPoints -> hit points"""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", field.replace("_", " ")).lower() if re.fullmatch(r"\w+", field) else field
 
 
 # ---- numbers -----------------------------------------------------------------------------------------------------------------------------

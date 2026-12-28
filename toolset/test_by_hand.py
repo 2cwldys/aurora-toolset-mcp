@@ -429,7 +429,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("a finger meets every button, and no window is wider than the screen"):
             self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
             self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
-            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "pack", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "bunch", "several", "many", "keep", "sets"})
+            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "pack", "folder", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "bunch", "several", "many", "keep", "sets"})
         with self.subTest("the bar goes sideways under the finger, and a kind leads to its palette"):
             self.assertEqual((saw["bar"]["goes"], saw["bar"]["went"]), (True, True))
             self.assertLess(saw["bar"]["high"], 66)  # the picture needs the room
@@ -943,6 +943,32 @@ class ByHand(unittest.TestCase):
             self.assertNotRegex(saw["packed"], "leave_out|the user|an agent")
         self.assertIn("1 area: Hall", saw["holds"])
         self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
+
+    def test_a_folder_for_git_goes_to_others_and_comes_back(self):
+        """What somebody else changes in it comes in, what both change is asked, and a new module is made out of it"""
+        saw, _ = self.seen("with_folder.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertRegex(saw["folder"], r"git[\\/]yard$")
+        self.assertEqual(len(saw["first"]), 1)  # nothing is there yet, so there is no news either
+        self.assertRegex(saw["written"][0], r"^Saved as \d+ files: ")
+        self.assertLessEqual({"areas/hall.are.json", "areas/hall.git.json", "module/module.ifo.json", "scripts/greet.nss"}, {*saw["files"]})
+        self.assertFalse([name for name in saw["files"] if name.endswith(".ncs")])
+        self.assertTrue(saw["changed"])
+        self.assertEqual(saw["news"][1:], ["New in the folder, by somebody else: the area Long Hall", "All of your module is in it already."])
+        self.assertIn("Changed: the area hall", saw["taken"])
+        self.assertEqual(saw["undone"], saw["news"])  # Undo took it out again, and so it is new once more
+        self.assertRegex(saw["both"][-1], "^Changed by both of you, each in another way: one thing")
+        self.assertIn("your module doesn't have them yet: the area hall", saw["stopped"][0])
+        self.assertEqual(saw["asked"], ["The area Bright Hall, name Yours Bright Hall Theirs Dark Hall"])
+        self.assertEqual({*saw["narrow"]}, {True})  # each of it is as large as a finger, also on a phone
+        self.assertIn("Changed by both of you, and both changes are in it: the area hall", saw["joined"])  # her comment came, and the name is yours
+        self.assertEqual({*saw["together"]}, {"Bright Hall", "Hers: the roof leaks"})
+        self.assertEqual(saw["after"][1:], ["Nobody else has changed anything in it.", "All of your module is in it already."])
+        self.assertRegex(saw["may"], r"wants to save to .*far_away_\w+[\\/]our module\. It is outside")
+        self.assertIn("It is no git repository yet. You make it one with GitHub Desktop (File > Add local repository), or with git init.", saw["new"])
+        self.assertEqual(saw["far"], [".gitattributes", ".gitignore", "nasher.cfg", "src"])
+        self.assertNotRegex(str({name: said for name, said in saw.items() if name != "files"}), r"share_work|[Tt]he user|\.json")
+        self.assertIn("second_yard", saw["second"])
 
     def test_a_set_is_kept_and_stands_there_again_with_one_click(self):
         """Three things at once from the palette, with one Undo for all of them"""

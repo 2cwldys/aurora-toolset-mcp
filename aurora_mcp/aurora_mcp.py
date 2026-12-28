@@ -183,6 +183,7 @@ class Online(BaseModel):
 
 
 WRITES = {"choose_file", "open_module", "prefer"}  # they also save where they are told to
+PLACES = {}  # {tool of a library: places(given) -> [(path, whether it is written to)]}, for one whose words name a folder in the middle of a sentence
 ONLINE = {  # the only tools that go to the internet, for what, when, and with which words if they aren't its argument words. Libraries add theirs
           "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
@@ -207,17 +208,23 @@ def asked_so(fn, ask, form, name):
     return Annotated[ElicitationResult[form], Resolve(ask)]
 
 
+def outside_of(name, given):
+    """[(path, whether it is written to, whether it is a folder itself)] of what the user has to allow before this tool may go there"""
+    also = [(path, write, not allowed.place(path).is_file()) for path, write in (PLACES[name](given) if name in PLACES else ())]
+    return [one for one in (*((path, name in WRITES, False) for path in allowed.named_in(given)), *also) if not allowed.may(one[0], one[1])]
+
+
 def asks_first(fn):
     """What the user, not the model, is asked before a tool goes anywhere outside of its own folders, or to the internet"""
     form = Online if fn.__name__ in ONLINE else Permission
 
     def ask(ctx, **given):
-        outside = [path for path in allowed.named_in(given) if not allowed.may(path, fn.__name__ in WRITES)]
+        outside = outside_of(fn.__name__, given)
         what, when, *words = ONLINE.get(fn.__name__, ("", None))
         net = what and not allowed.may_go_online(what) and when(given)
         if not (net or outside and form is Permission) or not can_ask(ctx):
             return None
-        return Elicit(allowed.question_online(words[0](given) if words else given.get("words"), what) if net else allowed.question(outside, fn.__name__ in WRITES), form)
+        return Elicit(allowed.question_online(words[0](given) if words else given.get("words"), what) if net else allowed.question([path for path, *_ in outside], any(write for _, write, _ in outside)), form)
     return asked_so(fn, ask, form, "permission")
 
 
@@ -236,9 +243,9 @@ def asks_them(fn):
     return asked_so(fn, ask, form, "word")
 
 
-def allowed_now(given, write, said, net=""):
-    """Notes what the user answered. Then nothing outside may be left among what the tool was given. net: what it may have asked the internet for"""
-    outside = [path for path in allowed.named_in(given) if not allowed.may(path, write)]
+def allowed_now(name, given, said):
+    """Notes what the user answered. Then nothing outside may be left among what the tool was given"""
+    outside, net = outside_of(name, given), ONLINE.get(name, ("", None))[0]  # net: what it may have asked the internet for
     answer = getattr(getattr(said, "data", None), "answer", None)
     if net and not outside:  # without a yes the tool does what it can without the internet
         allowed.stay_offline(net, said is not None and (said.action != "accept" or answer == "No"))
@@ -246,11 +253,11 @@ def allowed_now(given, write, said, net=""):
             allowed.go_online(net, answer == "Always")
         return
     if outside and said is not None and (said.action == "decline" or answer == "No"):
-        raise ToolError(f"The user did not allow {'; '.join(outside[:6])}. Nothing was done. Don't try another way there: ask them what to do instead.")
-    for path in outside:
+        raise ToolError(f"The user did not allow {'; '.join(path for path, *_ in outside[:6])}. Nothing was done. Don't try another way there: ask them what to do instead.")
+    for path, write, whole_ in outside:
         if answer:
-            allowed.allow(path, write, answer.startswith("Always"))
-        allowed.opened(path, write)
+            allowed.allow(path, write, answer.startswith("Always"), whole_)
+        allowed.opened(path, write, whole_)
 
 
 heeded = set()  # what the user was told of others who work in an area: once is enough for steps that are made at once
@@ -771,7 +778,7 @@ def beside_all(own, given, permission, call):
     late = holds(name, given)
     with progress.told_to(far(call)), within(name):
         try:
-            allowed_now(given, False, permission, ONLINE.get(name, ("", None))[0])
+            allowed_now(name, given, permission)
             answer = own.do(**given)
         except Exception as err:
             raise ToolError(why_not(err)) from err
@@ -873,7 +880,7 @@ def tool(fn, library=None):
             try:
                 if why := wants_windows(fn.__name__):
                     raise ToolError(why)
-                allowed_now(given, fn.__name__ in WRITES, permission, ONLINE.get(fn.__name__, ("", None))[0])
+                allowed_now(fn.__name__, given, permission)
                 try:
                     answer = drafted(helper, fn.__name__, given, do) if helper else (only_shown := shown_first(fn.__name__, given, do)) or clicked_first(fn.__name__, given, own, word) or \
                         in_whole(lambda: in_one_trip(fn.__name__, given) or done_and_handed_on(fn.__name__, given, do))
@@ -2197,8 +2204,8 @@ def tools_done(calls):
     if in_one_go() and not looks_first() and len(calls) > 1 and its_module() and not open_wish() and not left_over() and not held.only_click():
         calls = [*itertools.takewhile(lambda one: not (one[0] in TAGGED and flags.mentioned(one[1])), calls)]
         steps = [[name, mishaps().meant(name, as_step(given))[0]] for name, given in calls]
-        for _, given in steps:
-            allowed_now(given, False, None)
+        for name, given in steps:
+            allowed_now(name, given, None)
         many, said, made = made_together(steps)
         if many:
             in_it_now(made)
@@ -6421,8 +6428,8 @@ def ready_steps(script, words, start=1):
         try:
             given = ownscripts.filled(given, words, made)
             called_so(name, given)
-            if outside := [path for path in allowed.named_in(given) if not allowed.may(path, name in WRITES)]:
-                raise ToolError(f"it wants to go to {outside[0]}, outside of what you may open")
+            if outside := outside_of(name, given):
+                raise ToolError(f"it wants to go to {outside[0][0]}, outside of what you may open")
             out.append((number, name, given, False))
         except KeyError as err:
             wrong.append(f"step {number}: an earlier step made no {err}")
@@ -6460,7 +6467,7 @@ def scripts_run(name, args=None, start=1, print_=None, preview=0):
             given = ownscripts.filled(step.get("with") or {}, words, made)
             if hold.on or somebody_waits():
                 raise ToolError("the user stopped it" if hold.on else "the user has something to say")
-            allowed_now(given, tool_ in WRITES, None, ONLINE.get(tool_, ("", None))[0])
+            allowed_now(tool_, given, None)
             files = {**own_files()}
             said = [drv.memory.run_skill(given["name"], given.get("args") or {}, drv.guarded, drv.desktop)] if tool_ == "run_skill" else made_so(tool_, given)
             if one := step.get("as"):
@@ -6533,6 +6540,8 @@ for library in shelf.SHELF.values():
     for one in library.tools:
         if one.asks:
             ONLINE[one.do.__name__] = one.asks
+        if one.places:
+            PLACES[one.do.__name__] = one.places
         if one.tags:
             TAGGED.add(one.do.__name__)
         tool(one.do, library)

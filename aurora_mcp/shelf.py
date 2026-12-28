@@ -120,6 +120,8 @@ class Tool(NamedTuple):
     onward: Callable | None = None  # onward(what the step before was called with, given) -> what both together are, for one that goes on from it: "with three moons" says nothing without the sky before
     goes_by: Callable | None = None  # goes_by(given) -> what it goes by besides its words, such as the voice that speaks here. The same words are a new wish once that is another one, else they are the step that is shown already
 
+    places: Callable | None = None  # places(given) -> [(path, whether it writes there)] that its words name in the middle of a sentence: the user is asked for them if they lie outside. A path alone as an argument is found without
+
 
 class Offer(NamedTuple):
     """Something that a library does only for a user who has turned it on. Its switch stands on the preview page, and once in each talk a small card beside a preview asks about it, see offers.py"""
@@ -346,9 +348,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None, places=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by, places))
             return fn
         return add
 
