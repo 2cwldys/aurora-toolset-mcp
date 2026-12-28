@@ -3,6 +3,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -11,6 +12,7 @@ from nwn import gff  # noqa: E402
 
 import aurora_mcp  # noqa: E402
 import changes  # noqa: E402
+import footprint  # noqa: E402
 import gameplay  # noqa: E402
 import jobs  # noqa: E402
 import outlines  # noqa: E402
@@ -193,6 +195,20 @@ class Sides(unittest.TestCase):
                          [("TO_FOREST", "Way to Forest", "WP_TO_VILLAGE", 57.98, 15), ("TO_VILLAGE", "Way to Village", "WP_TO_FOREST", 2.02, 35)])
         self.assertEqual([(one["XPosition"], one["YPosition"]) for area in ("village", "forest") for one in self.there(area, "WaypointList")], [(53.5, 15), (6.5, 35)])
         self.assertEqual(gameplay.transitions(self.module.check.files())[1], [])
+
+    def test_the_area_still_says_which_library_made_it(self):
+        """As it goes into an Aurora that is open. The line about the rooms was replaced by one of the engine alone"""
+        handed = {}
+        with footprint.by(SimpleNamespace(name="rooms", version="1.0")):
+            before, line = footprint.marked(self.module.files(), again=True), footprint.line()
+        self.link()
+        after = {**self.module.files()}
+        self.assertNotEqual(before["village.git"], after["village.git"])
+        plan = mock.Mock(**{"drv.check.files.return_value": after, "haks.return_value": []})
+        work = mock.Mock(**{"drv.check.files": lambda: before | handed, "start_in_wall.return_value": False, "handed": handed.update})
+        with mock.patch.object(jobs, "FINISHES", []):  # what libraries still do then is no matter here
+            jobs.Jobs.brought(work, plan)
+        self.assertEqual([footprint.found(handed[f"{area}.are"]) for area in ("village", "forest")], [line] * 2)
 
     def test_said_once_more_nothing_is_laid_twice(self):
         self.link(), self.link()

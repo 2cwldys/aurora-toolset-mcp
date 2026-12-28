@@ -176,6 +176,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_the_day_in_a_file_is_the_one_on_which_it_was_made
 - **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
   bottom. It takes those that the script has. Test: test_a_script_keeps_the_line_ends_that_it_has
+- **After link_areas nothing said any more that a library had made the area** (`footprint.py`, `jobs.py: brought`): what goes into an open Aurora got the line of whoever changes it, and that was the engine
+  alone. Where only the engine works, the line of the library stays. Test: test_the_area_still_says_which_library_made_it, test_the_engine_leaves_the_name_of_the_library_that_made_it
 - **The name of a field with more than 16 letters is cut off without a word** (`module_check.packed`): so does the package nwn, and the game then looks for the whole name in vain. It is refused with
   the names now. Test: test_a_field_with_a_name_that_is_too_long_is_refused
 - **A new blueprint with a sign in its name stood at another place in the palette than the toolset gives it** (`palette.in_order`): Python puts `_` after the digits, Windows before them, and the

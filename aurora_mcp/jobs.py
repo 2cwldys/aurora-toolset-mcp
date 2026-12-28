@@ -3195,7 +3195,7 @@ class Jobs:
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
         with footprint.by_the_last():
-            changed = footprint.marked(changed, again=not signed)
+            changed = footprint.marked(changed, again=not signed, before=before)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         book = changed.pop(journal.FILE, None)
@@ -3204,7 +3204,7 @@ class Jobs:
                          if {f"{area}.git", f"{area}.gic"} <= {*before} and after.get(f"{area}.gic") == before[f"{area}.gic"] and after[f"{area}.git"] != before[f"{area}.git"]}
         find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
-            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
+            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed, before=before) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not (areas or self.drv.areas()):  # own things before the first area: nobody can begin anywhere yet, and what the palette lacks comes into it with that area
             if files or scripts:
