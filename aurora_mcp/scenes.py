@@ -374,6 +374,15 @@ class Stage:
         wide, high = (side / modelbox.SLOT * 0.2 for side in look.size)  # 20 cm for each square
         return Piece({"card": self.flat(look, clear=True).rpartition("/")[2], "wide": wide, "high": high, "name": name}, (-wide / 2, -0.01, 0), (wide / 2, 0.01, high + 0.03))
 
+    def picture(self, file):
+        """A picture as it lies in its file, one meter wide or high"""
+        name, _, ending = file.rpartition(".")
+        if (data := self.data_of(file)) is None:
+            raise ValueError(f"There is no picture {file}")
+        its = modelbox.dyed(*modelbox.painted(name, data), {"skin": 3, "hair": 5}) if ending == "plt" else read_picture(data, f".{ending}")
+        wide, high = (side / max(its.size) for side in its.size)
+        return Piece({"card": self.flat(its, clear=True).rpartition("/")[2], "wide": wide, "high": high, "name": file, "size": [*its.size]}, (-wide / 2, -0.01, 0), (wide / 2, 0.01, high), [["Size", " × ".join(map(str, its.size))]])
+
     # ---- scenes ------------------------------------------------------------------------------------------------
     def together(self, name, title, pieces, said="", state="preview", **more):
         """Things side by side"""

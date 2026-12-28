@@ -17,6 +17,7 @@ from collections import Counter
 
 from nwn.gff import Byte, Dword, Int, Word
 
+import allfiles
 import barelooks
 import books
 import colors
@@ -533,6 +534,10 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
+    if asked := re.fullmatch(r"files of ([\w ]*?) ?with (.*)", name):  # of the module, its haks and the game
+        return allfiles.found(asked[1], asked[2], files, haks)
+    if name.startswith("file "):  # one of them: where it is from, and what is in it
+        return allfiles.one(name.removeprefix("file "), files, haks, finder(session, files, haks))
     if name == "tables":  # the .2da of the game and the haks
         return {"rows": tablebook.listed(haks)}
     if name.startswith("table "):
