@@ -175,7 +175,7 @@ guide haks ~ A hak with models and no blueprint: how do I place something from m
 guide haks ~ A .hak is a box: hak, 2da and tlk explained; what is a 2da
 guide haks ~ list_custom_content: which haks do I have; what is installed
 guide haks ~ look_in_hak: open a hak; contents of a hak; what does this hak change; which files are in it
-guide haks ~ check_haks: is my hak broken; files are missing; find errors in custom content; test a hak
+guide haks ~ check_haks: is my hak broken; files are missing; find errors in custom content; test a hak; objects are gone with a new hak; things disappeared after adding a pack
 guide haks ~ study_2da("spells"): what does this column do; meaning of the numbers in a table; explain spells.2da; what is appearance.2da for
 guide haks ~ read_2da: look into a table; find a row; number of an appearance; which row has the troll
 guide haks ~ change_2da: edit a table; add a line to a table; change a value in a 2da; new row; own entry
