@@ -604,6 +604,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **The first preview of an area takes twenty seconds, though it was shown an hour ago** (`browser.py`, `tidy`): beside each picture lies a small file with what is known of it, see-through or shiny,
+  and which picture it mirrors. The scenes and models name the picture, never that file, so `tidy` took it away as soon as it was an hour old, and the next agent made each picture of the game anew, to
+  the same bytes. What lies beside something that is kept has to be kept with it, by name. It was found because two rounds of the same calls, half an hour apart, took 1.5 and 21 seconds. Test:
+  `test_what_is_known_of_a_picture_stays_as_long_as_the_picture`.
 - **Each preview without an open page takes four seconds longer than it has to** (`browser.py`): a browser that nobody sees was started for each picture and ended after it, and that start was nearly
   all of the time. It stays for two minutes now and draws the next picture, too. Four things belong to that. Each picture has to come out as on a fresh page, so `?unseen` remembers nothing of the last
   one, draws nothing in between, and draws once before it waits for its pictures, for some are only asked for then. It has to end by itself: once somebody opens the page, and when memory is short, for

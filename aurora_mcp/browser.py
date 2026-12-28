@@ -160,6 +160,7 @@ def tidy(folder, old=OLD, most=MOST):
         if name.endswith(".glb") and name not in used and now - about.st_mtime <= FRESH:
             used |= {*named.model(name, about)}
     named.keep()
+    used |= {f"{name.split('.')[0].removesuffix('_m')}.json" for name in used & there["pictures"].keys()}  # what is known of a picture, see stage.Pictures. Without that the picture is made anew
     for kind in ("scenes", "models", "pictures", "shots", "sounds", "things", "albums"):
         for name, about in there[kind].items():
             if name not in used and now - about.st_mtime > FRESH and (kind != "scenes" or name.endswith(".partial")):

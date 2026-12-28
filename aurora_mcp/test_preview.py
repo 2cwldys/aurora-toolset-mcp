@@ -1444,6 +1444,29 @@ class Pages(Tried):
         browser.tidy(self.folder, most=-1)
         self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "named.json"])
 
+    def test_what_is_known_of_a_picture_stays_as_long_as_the_picture(self):
+        """It went after an hour, and the first preview of the next agent made each picture of an area anew: twenty seconds"""
+        for name in ("scenes", "models"):
+            (self.folder / name).mkdir(parents=True)
+        files = {}
+        for name, alpha in (("wall", 255), ("lost", 255), ("shield", 90)):
+            Image.new("RGBA", (16, 16), (90, 20 + len(files), 9, alpha)).save(there := io.BytesIO(), "TGA")
+            files[f"{name}.tga"] = there.getvalue()
+        made, usual = [], stage.Pictures._written
+        with mock.patch.object(stage.Pictures, "_written", lambda pictures, code, name, *given: made.append(name) or usual(pictures, code, name, *given)):
+            looks = lambda *names: [stage.Pictures(self.folder / "pictures", files).look(name, mirrors="wall" if name == "shield" else "") for name in names]
+            wall, shield, lost = looks("wall", "shield", "lost")
+            (self.folder / "scenes" / "a-1.json").write_text(json.dumps({"things": [{"picture": f"pictures/{one}"} for one in (wall.file, shield.file, shield.mirror)]}))
+            for path in (self.folder / "pictures").iterdir():
+                os.utime(path, (time.time() - 7200,) * 2)
+            browser.tidy(self.folder)
+            self.assertEqual({path.stem.removesuffix("_m") for path in (self.folder / "pictures").iterdir()}, {Path(wall.file).stem, Path(shield.file).stem})
+            made.clear()
+            self.assertEqual(looks("wall", "shield"), [wall, shield])
+            self.assertEqual(made, [])
+            looks("lost")
+            self.assertEqual(made, ["lost"])
+
     def test_tidying_opens_only_what_is_new(self):
         """It read each scene and each model that there was, before the first picture of each day: a second or two, and ten on a busy computer"""
         for name in ("scenes", "models", "pictures", "shots"):
