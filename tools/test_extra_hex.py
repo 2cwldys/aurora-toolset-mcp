@@ -63,8 +63,8 @@ class Writing(Hexed):
 
     def test_one_that_hangs_is_stopped(self):
         self.there(waits=60)
-        with self.assertRaisesRegex(extras.Problem, "longer than 1 seconds, so it was stopped"):
-            self.hex.write_down(self.recording(), timeout=1)
+        with self.assertRaisesRegex(extras.Problem, "longer than 0.5 seconds, so it was stopped"):
+            self.hex.write_down(self.recording(), timeout=0.5)
 
     def test_it_stands_in_its_own_line(self):
         """Somebody waits for these words: they never wait behind three tasks of an agent"""

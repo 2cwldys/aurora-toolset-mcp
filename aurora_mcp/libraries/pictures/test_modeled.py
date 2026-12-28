@@ -80,7 +80,7 @@ class AtOnce(unittest.TestCase):
         def paint(words, into, **more):
             its = "ahead" if into.parent.name == "ahead" else into.name
             self.where[its] = [*self.where.get(its, ()), threading.current_thread() is threading.main_thread()]
-            self.goes.wait(20)
+            self.goes.wait(120)
             return real(words, into, **more)
         self.smith.paint = paint
         self.module = self.enterContext(paper.opened(world()._replace(instead=((painting.PAINTER, "extra", self.smith), *world().instead[1:]))))

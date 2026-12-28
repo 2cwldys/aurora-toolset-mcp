@@ -52,7 +52,7 @@ class Heard(Spoken):
         self.there(fails="No model")
         self.assertRegex(dictation.answer(kind="audio/ogg", data=VOICE)["trouble"], "^Hex wrote nothing down: No model")
         self.there(waits=60)
-        with mock.patch.object(dictation.EAR.it, "write_down", lambda file, really=dictation.EAR.it.write_down: really(file, timeout=1)):
+        with mock.patch.object(dictation.EAR.it, "write_down", lambda file, really=dictation.EAR.it.write_down: really(file, timeout=0.5)):
             self.assertIn("it was stopped", dictation.answer(kind="audio/mp4", data=VOICE)["trouble"])
         self.assertEqual(self.kept(), [])
 
