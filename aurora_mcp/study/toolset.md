@@ -671,7 +671,7 @@ prices and the words of the shopkeeper are made for you.
 After a year of building, 400 things of your own lie under *Custom 1*. Give the harbor a folder, and its lamps another one in it:
 
 <div align="center">
-<img src="../../docs/images/toolset_folders.webp" alt="At the left the palette: below the folders of the game stands The Black Harbor with 5 things, in it the folders Lamps and Crates and Barrels with small pictures, then For later and New folder. At the right the question for the name of a new folder with The Black Harbor > Lamps in it" width="80%">
+<img src="../../docs/images/toolset_folders.webp" alt="At the left the palette: below the folders of the game stands The Black Harbor with 5 things, in it the folders Lamps and Crates and Barrels with small pictures, then For later and New folder. At the right the question for the name of a new folder, already filled with Lamps in The Black Harbor" width="80%">
 </div>
 
 1. **New folder** stands at the end of each palette. Write its name. *The Black Harbor > Lamps* makes a folder in a folder, both in one step.

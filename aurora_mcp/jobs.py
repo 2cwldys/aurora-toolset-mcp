@@ -2399,7 +2399,7 @@ class Jobs:
     # ---- properties ------------------------------------------------------------
     def properties(self, what, values, wears=()):
         """what: 'module', 'area NAME', or an object as 'AREA > TAG', or by its tag or name alone if only one area has it."""
-        if (many := self.meant(what)) is not None:
+        if (many := self.all_those(what)) is not None:
             return self.every_one(what, many, values, wears)
         if (each := lining.several(what)) and (each[0].lower() not in BOOKS or each[0].lower() in self.drv.areas()):
             return self.together(self.area(each[0]), each[1], values, wears)
@@ -2671,7 +2671,7 @@ class Jobs:
             raise
         return said[::-1] + stay
 
-    def meant(self, what):
+    def all_those(self, what):
         """{area: ["placeable/3", ..]} for "Hall > every chest" or "everywhere > all doors", see allof.py. None if what names one thing, or each of several"""
         area, words = allof.asked(what) or ("", "")
         if not words or area.lower() in BOOKS and area.lower() not in self.drv.areas():
@@ -2727,7 +2727,7 @@ class Jobs:
 
     def fields_of(self, what):
         """The saved fields of a placed object, {} for the module or an area. Of several those of the first"""
-        if many := self.meant(what):
+        if many := self.all_those(what):
             area = next(iter(many))
             return self.one_of(area, many[area][0])[2]
         if each := lining.several(what):

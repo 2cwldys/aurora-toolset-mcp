@@ -518,6 +518,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new method had the name of an old one, and all that stands "next to" something fell over** (`jobs.py: all_those`). The second `meant` of the class silently took the place of the first, and the
+  tests of the new file were green. `workflow_harness/test_engine_rule.py` finds every name that stands for two things in one file, in four seconds: run it after each new function, not only before the
+  push.
 - **A new test took the file of an old one** (`toolset/with_together.mjs`): "play it together" and "chosen together" had the same name, and the older script was gone without a red test until all of
   them ran. Look with `git ls-files` whether a name is taken, for scripts of the browser as well. Each belongs to exactly one test now. Test: `test_each_script_belongs_to_one_test`
 - **The settings of whoever runs the tests are not the tests' business.** A shared folder that stood in `settings.txt` after a trial made a check of the local agent red. Whatever asks `settings.of` in
@@ -3009,6 +3012,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The description of a picture held a `>`, and the check of the pages took the tag for finished there** (`study/toolset.md`). Write a path in an `alt` in words: "Lamps in The Black Harbor".
 - **Forty-four jobs were green, one didn't get the packages of Wine, and the bundle was held back as red twice.** That says nothing about the work. `causes.py` marks such a cause as `outside`,
   `harness.py` ends with 75 then, and the line of pushes counts it as no try. And what came from the server once is kept for the next run (`workflow_harness/packages.sh`, with `actions/cache`), so
   most runs ask none. Test: `test_packages_come_from_an_earlier_run_or_from_another_server`
