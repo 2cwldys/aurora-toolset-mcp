@@ -132,6 +132,12 @@ class Quests(unittest.TestCase):
         self.assertEqual(told[1:], ["1 line of a conversation writes it there now", "LOOK: dies.nss writes into RatCellar, too, and no script was changed. See whether the number in it is still right."])
         new, told = books.changed("journal", "ratcellar", {"10 copy to": "Mill"}, self.files)
         self.assertEqual((sorted(new), len(told)), (["module.jrl"], 1))  # of a copy nobody has to know
+        new, told = books.changed("journal", "ratcellar", {"Tag": "Cellar", "10 move to": "5"}, self.files)  # they find the quest by its tag alone
+        self.files |= new
+        self.assertEqual((sorted(new), writes("ann.dlg"), writes("bob.dlg")), (["ann.dlg", "module.jrl"], [("Mill", 30), ("Cellar", 5), ("Mill", 20)], [("Mill", 10)]))
+        self.assertIn("1 line of a conversation writes it there now", told)
+        self.assertRegex(" ".join(told), "LOOK: dies.nss still says RatCellar, and no script was changed. Put Cellar there")
+        self.assertEqual(books.changed("journal", "cellar", {"Tag": "Cellar"}, self.files)[1], ["Tag = Cellar"])
 
 
 class Factions(unittest.TestCase):

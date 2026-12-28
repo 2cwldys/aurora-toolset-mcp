@@ -175,6 +175,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A conversation that writes into the journal got stuck half made** (`dialogs.py`, `books.py`): the number in such a line was taken for something that only the toolset knows, so the whole
   conversation was clicked together, and a quest that wasn't there yet left the editor open. A line holds the tag of the quest and the ID of the entry, not its place in the list. Both are written into
   the file now, and what is missing in the journal is said before anything changes. Test: `test_a_line_of_a_conversation_names_an_entry`.
+- **A quest got another tag, and the people who gave it wrote nothing into the journal any more** (`books.py`, `followed`): lines only went along when an entry was moved, and a tag is what they find the quest
+  by. Now a new tag goes into every line that has the old one, and the scripts that still say the old one are named. Test: test_the_lines_that_write_an_entry_go_along_and_scripts_are_named
 - **A hak said it was made on the day on which the server was started** (`modfile.py`): the package nwn asks for the day once, when it is loaded, and a server runs for days. Test:
   test_the_day_in_a_file_is_the_one_on_which_it_was_made
 - **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
