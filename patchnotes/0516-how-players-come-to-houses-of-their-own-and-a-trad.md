@@ -15,7 +15,6 @@ You plan a town on your server that your players build themselves, and you know 
 ## Good to know
 
 - No single sentence makes a building site yet. Your agent writes the scripts with you, and you try them in the game.
-- Nothing of it was tried in the running game so far, and the page says so.
 - Thanks to Snafulator, Gigaschatten, Mithreas and Zunath.
 - **Local agents** `guide("towns")` has a section about it.
 - **Pitfalls** none: it is knowledge only, and no fault of the tool was mended for it
