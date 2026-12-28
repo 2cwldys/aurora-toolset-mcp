@@ -73,13 +73,13 @@ export class Tables {
     this.find.setAttribute('aria-label', 'Find in the rows');
     this.find.addEventListener('input', () => { this.words = this.find.value; this.sift(); });
     bar.append(this.find);
-    this.mine = button('Changed', 'Only the rows that are other than in the game', () => { this.only = !this.only; this.sift(); });
-    this.twin = button('New row like this', 'A copy of the chosen row, in the first one that is free for you', () => this.fresh());
+    this.mine = button(this.its.texts ? 'Made here' : 'Changed', this.its.texts ? 'Only the texts that were written in this toolset' : 'Only the rows that are other than in the game', () => { this.only = !this.only; this.sift(); });
+    this.twin = this.its.texts ? button('New text', 'One more text, with a number of its own', () => this.freshText()) : button('New row like this', 'A copy of the chosen row, in the first one that is free for you', () => this.fresh());
     this.undo = button('Take it back', 'The last cell that you have changed here gets what stood in it', () => this.takeBack());
     this.count = element('span', '', { className: 'note' });
     this.count.setAttribute('role', 'status');
     bar.append(this.count);
-    this.grid = element('div', undefined, { className: 'grid', tabIndex: 0 });
+    this.grid = element('div', undefined, { className: this.its.texts ? 'grid texts' : 'grid', tabIndex: 0 });
     this.grid.setAttribute('role', 'grid');
     this.grid.setAttribute('aria-label', `The table ${this.name}. The arrows go from cell to cell, Enter changes one`);
     this.head = element('div', undefined, { className: 'head' });
@@ -101,7 +101,7 @@ export class Tables {
     this.mine.setAttribute('aria-pressed', Boolean(this.only));
     this.count.textContent = this.rows.length === rows.length ? `${rows.length} rows` : `${this.rows.length} of ${rows.length} rows`;
     this.body.style.height = `${this.rows.length * HIGH}px`;
-    const across = `6ch ${this.wide.map((wide) => `${wide}ch`).join(' ')}`;
+    const across = this.its.texts ? '6ch minmax(0, 1fr)' : `6ch ${this.wide.map((wide) => `${wide}ch`).join(' ')}`;
     this.grid.style.setProperty('--across', across);
     this.draw();
   }
@@ -115,7 +115,7 @@ export class Tables {
       row.style.top = `${(first + k) * HIGH}px`;
       row.setAttribute('role', 'row');
       row.append(element('i', String(n)), ...this.its.columns.map(([column], c) => {
-        const value = this.its.rows[n][c], cell = element('span', value ?? '\u00b7', { className: value === null ? 'none' : changed && (!changed.length || changed.includes(c)) ? 'other' : '' });
+        const value = this.its.rows[n][c], cell = element('span', value?.replaceAll('\n', ' ') ?? '\u00b7', { className: value === null ? 'none' : changed && (!changed.length || changed.includes(c)) ? 'other' : '' });
         cell.dataset.at = `${n}/${c}`;
         cell.setAttribute('role', 'gridcell');
         cell.setAttribute('aria-label', `${column}, row ${n}: ${value ?? 'empty'}`);
@@ -125,7 +125,7 @@ export class Tables {
       if (this.at?.[0] === n) row.classList.add('at');
       return row;
     }));
-    this.twin.disabled = !this.at;
+    this.twin.disabled = !this.at && !this.its.texts;
     this.undo.disabled = !this.had.length;
   }
 
@@ -157,6 +157,7 @@ export class Tables {
 
   /** The chosen cell is typed in. begun: the letter with which somebody began */
   write(begun) {
+    if (this.its.texts) { this.words_?.focus(); return; } // it may have several lines, and is written at the right
     const [n, c] = this.at, cell = this.body.querySelector(`[data-at="${n}/${c}"]`), was = this.its.rows[n][c] ?? '';
     if (!cell || this.box?.isConnected) return;
     const box = this.box = element('input', undefined, { type: 'text', value: begun ?? was, autocomplete: 'off', spellcheck: false, maxLength: 200 });
@@ -204,13 +205,24 @@ export class Tables {
     notice(`Row ${made} is new. Give it a name of its own, and change what shall be other in it.`, { long: 7000 });
   }
 
+  async freshText() {
+    if (!await this.change({ row: 'new', set: { Text: 'New text' } }, 'A new text')) return;
+    this.words = this.find.value = '';
+    this.only = false;
+    this.sift();
+    this.choose(this.its.rows.length - 1, 0);
+    await this.tell();
+    this.words_?.select();
+  }
+
   /** The first change asks for the name of the hak, for none of one's own is there yet */
   async change(change, hand, then) {
     const { there, haks } = this.its;
     let hak = this.its.into;
-    if (!there && !(hak = await this.named(hak))) { this.draw(); return false; }
+    if (!there && !this.its.texts && !(hak = await this.named(hak))) { this.draw(); return false; }
     if (!await this.does('change_2da', { table: this.name, changes: [change], hak }, hand)) return false;
-    if (!there) await this.does('set_properties', { what: 'module', values: { Haks: [hak, ...haks].join(', ') } }, `Haks: ${hak} on top`);
+    if (!there && this.its.texts) notice(`The texts are in ${hak}.tlk, in the tlk folder of your game. Players need it besides the haks.`, { long: 9000 });
+    else if (!there) await this.does('set_properties', { what: 'module', values: { Haks: [hak, ...haks].join(', ') } }, `Haks: ${hak} on top`);
     then?.();
     this.draw();
     return true;
@@ -241,12 +253,34 @@ export class Tables {
         ...its.notes.map(note), this.meant(its.columns.filter(([, means]) => means).map(([column, means]) => [column, means])));
       return;
     }
+    if (its.texts) { await this.tellText(head); return; }
     const { lines } = await read('choices', `row ${at[0]} of ${name}`).catch((err) => ({ lines: ['', err.message] }));
     if (this.name !== name || this.at?.[0] !== at[0] || !this.grid.isConnected) return;
     const cells = [], more = [];
     for (const line of lines.slice(1)) { const [, column, said] = /^- (\S+) = ([\s\S]*)$/.exec(line) ?? []; if (column) cells.push([column, said]); else if (!line.startsWith('Empty: ')) more.push(line); }
     right.replaceChildren(head, ...more.map((line) => element('p', line.replace(/^BROKEN: /, ''), { className: line.startsWith('BROKEN') ? 'word broken' : 'word' })), this.meant(cells));
     this.mark();
+  }
+
+  /** A text of the module: all of it to be written, the number by which tables name it, and what shows it */
+  async tellText(head) {
+    const [n] = this.at, said = await read('choices', `row ${n} of ${this.name}`);
+    if (this.at?.[0] !== n || !this.its.texts || !this.grid.isConnected) return;
+    head.querySelector('h2').textContent = `Text ${n}`;
+    const box = this.words_ = element('textarea', undefined, { value: said.text, rows: 7, maxLength: 4000, disabled: n === this.its.mark });
+    box.setAttribute('aria-label', `Text ${n}`);
+    box.addEventListener('change', () => { if (box.value !== said.text) this.set(n, 0, box.value || null).then((done) => { if (!done) box.value = said.text; }); });
+    const list = element('div', undefined, { className: 'used' });
+    for (const [key, title, how, file] of said.used) {
+      const row = element('button', undefined, { type: 'button', title: file });
+      row.append(element('b', title), element('span', how));
+      row.addEventListener('click', () => this.go(key));
+      list.append(row);
+    }
+    const all = element('div', undefined, { className: 'text' });
+    all.append(box, element('p', `Its number is ${said.number}. That is what stands in a table, such as in the column Name.`, { className: 'word' }),
+      element('h3', said.many ? 'Shown by' : 'Nothing shows it yet'), list, ...(said.many > said.used.length ? [note(`and ${said.many - said.used.length} more`)] : []));
+    $('right').replaceChildren(head, all);
   }
 
   meant(rows) {

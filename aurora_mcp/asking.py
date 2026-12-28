@@ -44,6 +44,7 @@ import rowlooks
 import roundtrip
 import scenes
 import tablebook
+import talktable
 import talkbook
 import templates
 import terrain
@@ -550,6 +551,11 @@ def heights(data, tileset):
     return {"rows": [[high for _, high in line] for line in lines], "ground": [[say(name) for name, _ in line] for line in lines], "step": round(tileset.step, 2), "stands": [[*spot, name] for spot, name in sorted(stands.items())]}
 
 
+def talk_of(session):
+    """The name of the .tlk that the module uses, or "" """
+    return str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")) if session else ""
+
+
 def laid_with(code, haks):
     """[the field for the tileset of an area], or nothing if it is in no hak that is there"""
     try:
@@ -602,7 +608,13 @@ def choices(name, session, haks):
     if asked := re.fullmatch(r"wizard code (\w+) (\{.*\})", name, re.S):
         return {"code": scriptwizard.code(asked[1], json.loads(asked[2]), haks)}
     if name == "tables":  # the .2da of the game and the haks
-        return {"rows": tablebook.listed(haks)}
+        rows = tablebook.listed(haks)
+        rows.insert(sum(bool(row[2]) for row in rows), [talktable.NAME, "The module's own texts, which tables name by a number", ""])  # below those that its haks change
+        return {"rows": rows}
+    if name == f"table {talktable.NAME}":
+        return talktable.one(talk_of(session), haks, session.module.stem if session else "")
+    if asked := re.fullmatch(rf"row (\d+) of {talktable.NAME}", name):
+        return talktable.row(int(asked[1]), talk_of(session), files, haks)
     if name.startswith("table "):
         return tablebook.one(name.removeprefix("table "), haks, session.module.stem if session else "")
     if asked := re.fullmatch(r"row (\d+) of (\w+)", name):

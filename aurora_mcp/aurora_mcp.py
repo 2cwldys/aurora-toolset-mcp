@@ -128,6 +128,7 @@ import store as storage
 import study
 import switcher
 import terrain
+import talktable
 import tilebook
 import toolroom
 import triage as remedies
@@ -3421,9 +3422,11 @@ def look_in_hak(hak: str, contains: str = "") -> str:
 
 @tool
 def read_2da(table: str, contains: str = "", rows: list[int] | None = None, columns: list[str] | None = None) -> str:
-    """Read a .2da table as the game would use it: from the open module's haks in their order, else the game's own. Says where it is from, and
-    which other haks have a version that loses. contains: only rows with this text. rows: [first, last]. columns: only these.
+    """Read a .2da table as the game uses it: from the module's haks in their order, else its own. Says where it is from, and
+    which haks lose. Also "talk table", the module's own texts. contains: only rows with this text. rows: [first, last]. columns: only these.
     Example: read_2da("placeables", contains="barrel", columns=["Label", "ModelName"])."""
+    if talktable.meant(table):
+        return talktable.shown(module_tlk(), contains, rows)
     return hakbox.show_table(table, module_haks(), contains, rows, columns)
 
 
@@ -3546,9 +3549,14 @@ class Row(TypedDict):
 
 @tool
 def change_2da(table: str, changes: list[Row], hak: str) -> str:
-    """Change rows of a .2da table or add new ones, and put the whole table into a hak of your own; read guide('haks') first. It starts from the version
-    the module uses now. A hak of others is never changed: give a new name, then add_haks.
-    Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules")."""
+    """Change or add rows of a .2da table, and put all of it into a hak of your own; guide('haks') first. It starts from what
+    the module uses. Haks of others stay: give a new name, then add_haks.
+    Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules"). Also "talk table".
+
+    "talk table" is the .tlk of the module: texts that tables and things name by a number. change_2da("talk table", [{"row": "new", "set": {"Text": "Frost dwarf"}}], "my_rules") says the number of the new one.
+    The first text makes my_rules.tlk, and the module uses it. If it used one of somebody else, that stays, and yours begins as a copy of it. A text that something shows can't be emptied."""
+    if talktable.meant(table):
+        return texts_changed(changes, hak)
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
@@ -3557,6 +3565,21 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
     done = hakbox.change_table(found, changes)
     path, fresh = hakbox.write(hak, {name: found.data()}, backups=DATA / "backups")
     return f"{'Made' if fresh else 'Changed'} {path}, {name} starting from {origin}:\n" + "\n".join(done) + after_hak(path)
+
+
+def texts_changed(changes, hak):
+    """The same for the texts of the module's own talk table, which the module uses from then on"""
+    now()
+    book, done = talktable.changed(module_tlk(), changes, hak, own_files(), module_haks())
+    if not book.changed:
+        return "Nothing is other than before.\n" + "\n".join(done)
+    path = book.save(DATA / "backups")
+    if book.new_to_module:
+        set_properties("module", {"Custom Tlk File": book.name})
+        done.append(f"The module uses {book.name}.tlk now{f', which holds all of {book.copy_of}.tlk, too' if book.copy_of else ''}. Players need it besides the haks: make_release packs it.")
+    if session.editor.windows:
+        done.append("The toolset shows new texts once the module is opened anew.")
+    return f"{path.name}:\n" + "\n".join(done)
 
 
 @tool

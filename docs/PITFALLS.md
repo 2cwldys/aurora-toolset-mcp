@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **An empty text is a missing name** (`talktable.py`): tables, areas and people have only the number of a text, so one that is emptied is gone everywhere, and the toolset stops at a class without a
+  name. `talktable.used` finds who shows it, in the module's tables, files and scripts, and then it stays. Its row is never given to another text either.
 - **"No such file or directory" in the middle of something else** (`terrain.found_file`): the list of the game's files is made only once, and somebody takes one out of the override folder afterwards.
   All who ask for a file expect a `ValueError` if it isn't there, and got one of Windows. It counts as not found now, and the list is made anew. Test:
   test_a_file_that_was_there_a_moment_ago_counts_as_not_found
@@ -449,6 +451,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A file of a trial lay in the real folder of the game** (`owntext.path_of`): a script beside the tests asked for the path before the made-up game was set up, and got the one of the user. Write such
+  files only into the folder that the test hands over, and look into the real one afterwards.
 - **A field that is missing without a word.** `filled` leaves out a field whose table the game lacks. In the made-up game that was `crtemplates.2da`, and the new list never appeared. Look first
   whether the made-up game has the table (`test_sheets.GAME`).
 - **"The engine stood idle", and it didn't** (`toolset/test_by_hand.py: GAME`): the report of where its threads stand is cut at the words that begin the last look, and the line of code that writes
@@ -2771,6 +2775,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A long text pushed all other rows out of the picture** (`tables.js`): each column was as wide as its longest cell, and a click on it moved the sheet sideways until nothing else was in sight. With
+  three short words in the test it looked right. Take the picture of a page with what people really write.
 - **A double click on a slider didn't put it back** (`toolset/page/slides.js: STEP`): with steps of 5 the browser rounds -103 to -105, and that counted as a change. A slider that begins at any number
   has steps of 1.
 - **" 3" stood where "Fighter 3" belongs** (`asking.py: classes`): a class of a hak, or of a small table, has no line in the game's texts. Names of table rows always come from `levels.Rules.name`,

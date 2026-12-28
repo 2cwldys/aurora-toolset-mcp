@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** items by chance, texts of the module's own talk table.
+**What comes next, in this order:** items by chance.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 94 %.** 246 of 267 things, 12 partly, 9 not yet. Of what the Aurora toolset has it is 96 %, and of what Moonglow has 94 %.
+**By hand: 94 %.** 247 of 267 things, 12 partly, 8 not yet. Of what the Aurora toolset has it is 96 %, and of what Moonglow has 95 %.
 
-**By an agent: 95 %.** 218 of 234 things, 13 partly, 3 not yet.
+**By an agent: 96 %.** 219 of 234 things, 12 partly, 3 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -32,7 +32,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 62 % | 91 % |
+| Haks, tables and other content | 12 | 70 % | 95 % |
 | Check, build and play | 13 | 80 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
@@ -327,11 +327,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
+| Texts of the module's own talk table | - | Tools > Talk Table | yes | yes | `tables.js: freshText`, `read_2da`, `change_2da` |
 | Whose area is whose | - | Edit > Builder Code, Claims Table | yes | yes | with names in the tree and no lock: `crew.js: whoWorks`, `share_work` |
 | Look at any model of the game | - | model viewer | yes | yes | with All files, or in the list of a setting: `allfiles.js: allFiles`, `faces.js: shown`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | yes | yes | from a list with the pictures: `faces.js: shown`, `loading_screen` |

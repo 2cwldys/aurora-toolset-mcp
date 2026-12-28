@@ -42,7 +42,7 @@ Look a row up before you use its number: numbers from memory are often wrong, an
 - A spell, feat, skill, class or race of your own needs none of this: `make_rule` writes all of it from a sentence (guides spells and rules).
 - **One thing often needs several tables.** A spell on scrolls: spells and iprp_spells. A feat of a class: feat and its cls_feat_ table. A new kind of
   item: baseitems and a column of itemprops. `study_2da` says "Its rows are used by".
-- Text the players see is often a number (a strref) for the game's list of texts. New texts need a .tlk: `make_rule` makes one for its own. Many tables
+- Text the players see is often a number (a strref) for the game's list of texts. New texts need a .tlk: `make_rule` makes one for its own, and `change_2da("talk table", [{"row": "new", "set": {"Text": "Frost dwarf"}}], "my_rules")` writes one of yours and says its number for the table. `read_2da("talk table", contains="frost")` finds it again. Many tables
   have a second column for plain text, such as LABEL or Label, for the toolset only.
 - If another pack is updated later, make your table again from its new version.
 - Some tables count only for the player's own game or only when a game starts. Say that changed rules are to be tried in the game.

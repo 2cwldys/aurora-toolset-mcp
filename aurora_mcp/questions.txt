@@ -183,7 +183,7 @@ guide haks ~ change_2da: edit a table; add a line to a table; change a value in 
 guide haks ~ Keep a hak under 2 GB: how large may a hak be; hak is too big; size limit; toolset does not read the whole hak
 guide haks ~ Rows go by their place: delete a row; insert a row in the middle; free row number; everything is shifted; wrong appearances after a merge
 guide haks ~ One thing often needs several tables: spell does not appear on scrolls; feat does not show up for the class
-guide haks ~ strref: text of my new spell; Bad Strref; name shows as a number; own texts; tlk entry; missing name
+guide haks ~ strref: text of my new spell; Bad Strref; name shows as a number; own texts; tlk entry; missing name; talk table row; a number for my text
 guide haks ~ another pack is updated: new version of the pack came out
 guide haks ~ make_hak(hak, files): pack my files into a hak; create a hak; add a file to my hak; take a file out of the hak; files names too long
 guide haks ~ White or black: white model; black textures; invisible creature; thing has no picture; looks wrong; checkerboard; texture is missing; model does not show; a white cube stands there; empty box in place of the model

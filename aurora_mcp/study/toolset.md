@@ -215,6 +215,24 @@ Most of what the game knows stands in tables, the `.2da` files: how fast a troll
 
 **For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
+## Write your module's own texts
+
+A table has no room for a sentence. Where players read something, such as the name of a race or what a spell does, it has a number, and the text stands in a file of its own, the talk table (`.tlk`):
+
+<div align="center">
+<img src="../../docs/images/toolset_talktable.webp" alt="The talk table of a module: eight texts, each in a row with its number, such as Frost dwarf, Ice burst and Keeper of the Ember Road. The third one is chosen. At the right stands all of it, its number for the tables, and that row 1 of racialtypes shows it as Biography" width="100%">
+</div>
+
+1. **Haks**, **Tables**, and then *talk table*.
+2. ***New text***, and write it in the field at the right. It may have several lines.
+3. **Copy its number** from below the field into the table, such as into the column *Name* of your race.
+
+*Shown by* lists every table, area, person and script that shows this text, and a click goes there. As long as something shows it you can change its words, but not empty it.
+
+**The first text makes the file**, named after your module, and the module uses it from then on. Does it use one of somebody else already, such as the CEP's? That one stays as it is. Yours begins as a copy of it, so all numbers mean what they did. Players need the file besides your haks, and *Pack it for players* takes it along.
+
+**For an agent:** `read_2da("talk table", contains="frost")`, and `change_2da("talk table", [{"row": "new", "set": {"Text": "Frost dwarf"}}], "my_rules")`, which says the number of the new one.
+
 ## Find any file
 
 What does the wolf look like, which sounds does it have, and does one of your haks change it? Press **Haks**, and then **All files**.

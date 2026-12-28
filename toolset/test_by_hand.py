@@ -953,6 +953,23 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
+    def test_a_text_of_the_module_is_written_and_says_who_shows_it(self):
+        """Tables name the texts of a module by a number. The first one makes the file, and one that something shows can't be emptied"""
+        number = 0x1000001
+        races = f"2DA V2.0\r\n\r\n   Label Name\r\n0  Dwarf 5\r\n1  Tin   {number}\r\n".encode()
+
+        def with_oak(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+        saw, _ = self.seen("with_moduletexts.mjs", before=with_oak, haks={"oak": {"racialtypes.2da": races}})
+        self.assertEqual((saw["errors"], saw["begins"][0]), ([], []))
+        self.assertIn("no texts of its own yet", " ".join(saw["begins"][1]))
+        rows, (head, says, shows, those) = saw["first"]
+        self.assertEqual((rows[1].split("|")[0], head, shows, those), ("1", "Text 1", "Shown by", ["racialtypes, row 1|Name"]))
+        self.assertIn(f"Its number is {number}.", says)
+        self.assertIn("Text 1 is used: racialtypes, row 1 (Name)", saw["kept"][0])
+        self.assertTrue(saw["kept"][1].startswith("Tin folk"), "what was taken away stands there again")
+        self.assertEqual((saw["there"][1], saw["back"]), (f"1|Tin|{number}", rows))
+
     def test_all_scripts_of_somebody_are_kept_and_given_to_another_one(self):
         saw, folder = self.seen("with_scriptset.mjs")
         self.assertEqual((saw["errors"], saw["none"]), ([], False))
