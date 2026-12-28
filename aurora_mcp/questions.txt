@@ -509,6 +509,8 @@ lesson with_a_local_agent: contribute with a local model
 lesson with_claude: contribute with claude
 lesson world: keep one style; my world in a few sentences; same mood everywhere
 lesson your_own: my own guides; add my own knowledge; change the program for myself; own tools
+lesson toolset ~ Read the wiki, and try it at once: read the wiki inside the toolset; try an example from the wiki in my module; which button does what the page says; run the calls of the wiki; what does an agent get as an answer
+lesson asking ~ The page and the call, in one look: which wiki page and which call; index of the wiki for other programs; find.json; can another agent read the wiki's index; search the wiki by a program
 lesson toolset ~ Give a quest: quest from a form in our toolset; plot wizard; make a quest by hand without an agent
 
 about add_haks: add a hak; use the pack in my module; attach a hak; which hak wins; order of the haks

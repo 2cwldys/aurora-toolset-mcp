@@ -36,6 +36,8 @@ import { Tree, nodes } from './tree.js';
 import { quest, shortly } from './questform.js';
 import './speaking.js';
 import { WIZARDS, opensShop, wizard } from './wizards.js';
+import { trying } from './trying.js';
+import { ways } from '../view/wikipage.js';
 
 try { sessionStorage.removeItem('tries'); } catch { /* see index.html */ }
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
@@ -392,11 +394,26 @@ async function say(way, given, spot) {
   wish = { way, given, spot, name: said.match(/^Shown: '([^']+)'/m)?.[1] ?? wish?.name ?? '' };
   const more = heard(said.replace(/^SHOWN ONLY.*/, ''));
   if (more) notice(more, { long: 12000 });
-  if (said.includes('SHOWN ONLY')) return;
+  if (said.includes('SHOWN ONLY')) return said;
   wish = null;
   await renew();
   await light(had);
+  return said;
 }
+
+/** An example of the wiki, with what its person has set in it. It goes the way of their own words, and what the tool answers is what an agent reads there */
+async function tried(tool, example) {
+  if (!module) return notice('Open a module first. Then this example can be tried in it.');
+  const given = await trying(tool, example, module.areas, module.areas.find(({ code }) => code === middle.area)?.title);
+  if (!given) return;
+  const again = (words, before) => ({ ...before.given, ...(typeof before.given.who === 'string' ? { who: words } : { what: words }) });
+  const answer = (title, words) => show(title, [element('p', 'An agent reads this:'), element('pre', words, { className: 'answer' })], [['Good', null, true]]);
+  let said;
+  try { said = await inRow(() => say({ tool, given, again, there: true }, given)); } catch (err) { return answer(`${tool} was not done`, err.message); }
+  if (said.includes('SHOWN ONLY')) document.querySelector('.findbox')?.close(); // the page that shows it is in front now
+  else answer(`What ${tool} says`, said);
+}
+ways.tries = { words: 'Try it here', title: 'Do this in your own module. You set the names first', does: (tool, given) => tried(tool, given).catch(wrong) };
 
 /** What they answered on the page that shows it */
 async function answered({ yes, number, words }) {

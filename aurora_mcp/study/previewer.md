@@ -109,6 +109,7 @@ Say *"I'm on my phone"*. Then no page opens at your PC. You get a picture after 
 ## Small things
 
 - [Our own toolset](toolset.md) is open? Then the page appears in there, over the area, with everything on it. Close that window, and it opens in the browser again.
+- **Search** opens this wiki in the same window. Beside a wish in it stands *Say this*, beside a call *Ask for this*: both go into the box at the bottom, and you send them to your agent.
 - *Don't open the browser* keeps only the address, *no preview page* takes page and question away for good. Both stand in `settings.txt` beside `setup.cmd`, and can be taken back there.
 - Earlier versions wait in the corner. Click one to look at it again, and say so if you like it better.
 - `Person` puts somebody of your size beside a thing. That is the quickest way to see that a door is too low.

@@ -21,6 +21,12 @@ drive(async ({ call, run, until, shot, go }) => {
     out.lines = await run("return [...document.querySelectorAll('#about section:not([hidden])')].map((one) => getComputedStyle(one).borderTopWidth)[0]");
     Object.assign(out, { large: await beside(), before: await toggle(), answers: await run("return [...document.querySelectorAll('.answers button')].map((one) => one.textContent)") });
     await shot('offer');
+    await run("for (let n = 0; n < 3; n += 1) $('switches').append($('switches').firstChild.cloneNode(true)); dispatchEvent(new Event('resize'))"); // four of them, in a window as wide as the frame of our own toolset
+    await size(984, 700);
+    await until("$('about').style.getPropertyValue('--down')");
+    out.under = await run("const [row, its] = [$('switches'), $('about')].map((one) => one.getBoundingClientRect()); return [row.right > its.left, row.bottom <= its.top]");
+    await run("while ($('switches').childElementCount > 1) $('switches').lastChild.remove(); dispatchEvent(new Event('resize'))");
+    out.room = await run("return $('about').style.getPropertyValue('--down')");
     await size(390, 760);
     out.narrow = await beside();
     await shot('offer_narrow');

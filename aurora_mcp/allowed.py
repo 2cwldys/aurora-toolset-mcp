@@ -31,6 +31,10 @@ ONLINE = {
                   "The Aurora agent wants to look something up on the internet: in the game's wiki (nwn.wiki), its players' forum (forums.beamdog.com) and its makers' issue list "
                   "(github.com/Beamdog/nwn-issues). Only these words go out: {words}, nothing about you or your module. Is that all right?",
                   hosts=("nwn.wiki", "forums.beamdog.com", "api.github.com"), who="nwn-module-help/1.0", instead="what the guides and the game's own scripts say"),
+    "wiki": Net("online wiki", "read the newest list of the pages of this project's own wiki (no word of a question goes out)",
+                "The Aurora agent wants to read the newest list of the pages of its own wiki on the internet (2cwldys.github.io/aurora-toolset-mcp). No word of your question goes out, "
+                "and nothing about you or your module. Is that all right?",
+                hosts=("2cwldys.github.io",), who="aurora-toolset-wiki/1.0", instead="the pages that this copy knows"),
 }
 # a whole text that is the full name of a file or folder: C:\\..., \\\\server\\..., ~/... A comment in a script, //text, is none
 FULL = re.compile(r"\s*[\"']?(?:[A-Za-z]:[\\/]|\\\\|//[\w.$-]+/[\w.$-]+|~(?:[\\/]|$))[^\n\r]{0,500}\s*")

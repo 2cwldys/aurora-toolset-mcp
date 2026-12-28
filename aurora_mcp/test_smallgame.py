@@ -1,5 +1,6 @@
 """A small made-up game, as files: a keep over a cave that can be built, furniture for it, and people with what they wear and hold. So whole wishes are played on any computer, also on GitHub, where no game is:
 for results that are kept (kept.py, "world: test_smallgame.world"), and for how long they take (workflow_harness/speed.py). Everything in it is a box or a number that somebody made up."""
+import contextlib
 import array
 import colorsys
 import functools
@@ -630,11 +631,57 @@ def waiting():
             **{f"ls_{name}.tga": modelbox.tga(loadpane.folded(loadpane.framed(Image.open(io.BytesIO(picture(color, 128, n)))))) for n, (name, color) in enumerate({"tkeep_01": (120, 104, 82), "ship_01": (60, 92, 120)}.items())}}
 
 
+TAVERN = """# A tavern with people in it
+
+A *cosy* room with **three** tables, `a well`, 2 < 3 & a [harbor](Ships-and-harbors#boats), [the updates](Patch-notes) and [the game](https://nwn.wiki/x/1).
+
+<div align="center">
+
+<img src="images/toolset_show.webp" alt="A room" width="60%" onerror="alert(1)">
+
+</div>
+
+## Say it like this
+
+| You say | What you get |
+|---|---|
+| *"A tavern with a cook"* | Somebody behind `a \\| b` |
+
+## Step by step
+
+1. First this:
+   - a small thing
+   - and another
+2. Then `make_person(who="a cook", area="Village")`, and look.
+
+```python
+review_area(area="Village")
+```
+
+> Mind the fire.
+
+<script>document.title = "bad"</script><a href="javascript:alert(1)">no</a>
+
+<details>
+<summary><b>More</b></summary>
+
+`place("Village", [...])` is no whole call.
+
+</details>
+"""
+
+
+@contextlib.contextmanager
 def few_pages():
-    """The search bar with a list of two pages. Not with those there are: the tests of the code do without them, see study.files"""
+    """The search bar with a list of two pages, which can be read, too. Not with those there are: the tests of the code do without them, see study.files"""
     import findindex
+    book = {"A-tavern-with-people-in-it": {"title": "A tavern with people in it", "text": TAVERN, "calls": {'make_person(who="a cook", area="Village")': ["make_person", {"who": "a cook", "area": "Village"}],
+                                                                                                          'review_area(area="Village")': ["review_area", {"area": "Village"}]}},
+            "Ships-and-harbors": {"title": "Ships and harbors", "text": "# Ships and harbors\n\n" + "What floats.\n\n" * 60 + "## Boats\n\nSmall ones.\n", "calls": {}}}
     pages = [["A tavern with people in it", "A-tavern-with-people-in-it", "A room, people and a talk", "inn", ""], ["Ships and harbors", "Ships-and-harbors", "What floats", "boat", ""]]
-    return mock.patch.object(findindex, "index", return_value={"wiki": findindex.WIKI, "stop": ["a", "the"], "same": [], "pages": pages})
+    with mock.patch.object(findindex, "index", return_value={"wiki": findindex.WIKI, "stop": ["a", "the"], "same": [], "pages": pages}), \
+            mock.patch.object(findindex, "of_now", return_value=json.dumps(book)), mock.patch.object(findindex, "state", return_value="few"):
+        yield
 
 
 CALLED = {90001: "sir", 90002: "madam", 90003: "Sir", 90004: "Madam", 90005: "evening", 90006: "morning"}

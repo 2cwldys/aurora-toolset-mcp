@@ -964,6 +964,38 @@ class ByHand(unittest.TestCase):
         self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
         self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
+    def test_a_page_of_the_wiki_is_read_here_and_its_examples_are_tried(self):
+        """(the owner, 2026-12-28: "can the nodejs toolset be able to use it's api calls in the wiki as well?")"""
+        import findindex
+        import test_smallgame
+        real = tempfile.TemporaryDirectory
+
+        def with_the_pages(*more, **given):
+            made = real(*more, **given)
+            with test_smallgame.few_pages():
+                findindex.write(Path(made.name) / "data" / "stage" / "find")
+            return made
+        with mock.patch.object(tempfile, "TemporaryDirectory", with_the_pages):
+            saw, _ = self.seen("with_wikipage.mjs")
+        self.assertEqual(saw["errors"], [])
+        page = saw["page"]
+        with self.subTest("the page is there with all that GitHub shows, and with nothing that acts by itself"):
+            self.assertEqual(page["heads"], [["a-tavern-with-people-in-it", "A tavern with people in it"], ["say-it-like-this", "Say it like this"], ["step-by-step", "Step by step"]])
+            self.assertEqual(page["first"], "A cosy room with three tables, a well, 2 < 3 & a harbor, the updates and the game.")
+            self.assertEqual((page["cells"][1], page["list"], page["inner"], page["quote"], page["closed"], page["picture"]), ("Somebody behind a | b", 2, ["a small thing", "and another"], "Mind the fire.", False, "A room"))
+            self.assertEqual((page["bad"], page["wide"], "bad" in page["title"]), ([0, None], True, False))
+        with self.subTest("a page that lies here opens here, and any other one on the net"):
+            self.assertEqual(page["links"], [["harbor", "#Ships-and-harbors#boats", ""], ["the updates", "https://github.com/2cwldys/aurora-toolset-mcp/wiki/Patch-notes", "_blank"], ["the game", "https://nwn.wiki/x/1", "_blank"]])
+            self.assertEqual((saw["part"], saw["back"], saw["search"], saw["opened"]), (True, "A tavern with people in it", [False, "tavern"], []))
+        with self.subTest("each whole call has a button, and each wish"):
+            self.assertEqual(page["buttons"], ["Copy", "Try it here", "Try it here"])
+        with self.subTest("the example is asked for with the names of this module"):
+            self.assertEqual((saw["asks"][0], saw["asks"][2]), ("Try review_area", [["area", "Hall", 1]]))
+            self.assertEqual(saw["looked"][0], "What review_area says")
+            self.assertIn("Nobody can walk from the main part of the area", saw["looked"][1])
+        with self.subTest("somebody new is shown first, over the area"):
+            self.assertEqual((saw["shown"][:2], saw["front"]), ([False, False], ["shown", "3"]))
+
     def test_the_buttons_above_the_area_open_what_one_can_put_there(self):
         """Whoever opens the window for the first time sees at once that they can build with it (the owner didn't, 2026-12-27)"""
         saw, _ = self.seen("with_kit.mjs")

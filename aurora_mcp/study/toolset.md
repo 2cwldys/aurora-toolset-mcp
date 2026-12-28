@@ -62,7 +62,7 @@ Here you say nothing, you click. This is what is there today:
 | Let them say a player's name | In a line of a conversation, choose it from **Names** above the box |
 | Hear a conversation through | Choose it and press **Play** |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
-| Find out how something is done | **Help** at the top, and type |
+| Find out how something is done | **Help** at the top, and type. The page opens in the window, with [Try it here](#read-the-wiki-and-try-it-at-once) beside its examples |
 | Play it in the game | **Hand over**, which says where it lies and what opens it |
 
 The settings have the names and the tabs of the Aurora toolset's windows, so what you know from there counts here. Names of appearances, sounds, factions and scripts come as lists with a search, and next to a color you see the color itself.
@@ -1351,9 +1351,26 @@ Press **Make it**, and the thing stands in the area before you, with light aroun
 
 Your agent can do more in the module than this window yet. [The whole list](../../docs/TOOLSET_PARITY.md) names each thing that the Aurora toolset and Moonglow have, and whether it is here already.
 
-## Help while you work
+## Read the wiki, and try it at once
 
-Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them. It needs no net and sends nothing. The pages that it links to are on GitHub.
+This wiki is in the window, too. You read how something is done, press a button beside it, and it is done in your own module.
+
+1. Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them.
+2. Click a page. It opens right there, with its pictures and tables. A link in it goes on to the next page, and **Back** or Alt+Left leads the same way back.
+
+<img src="../../docs/images/toolset_wiki_page.webp" alt="The page People with something to do is open in a window over the toolset, with its large picture of a hall in which people sit at a table. Above it are the buttons Back and On GitHub" width="100%">
+
+3. Beside an example stands **Try it here**. The examples tell of a village that your module may not have, so you are asked for the names first. The area that you see is chosen already.
+
+<img src="../../docs/images/toolset_wiki_try.webp" alt="Over the page Tools a small window asks: Try make_person. Who: an innkeeper with a gray beard and a green apron. Area: The Copper Kettle. Below it are the buttons Not now and Try it" width="100%">
+
+4. Somebody or something new is **shown first**, and only *Make it* makes it. A change of what is there already is done at once, and **Undo** takes it back. A tool that only looks tells you what it found.
+
+The page [Tools](https://github.com/2cwldys/aurora-toolset-mcp/wiki/Tools) has one such example for each tool that an agent has. So you see what your agent can do, what it says for that, and what it reads as the answer.
+
+Beside the wishes under "Say it like this" stands **Copy**, for the talk with your agent. On the preview page the button says **Say this**, and the words are in its box at once.
+
+Reading needs no net and sends nothing: the pages come from the copy of this project on your computer, so they fit the version that you have. A few, such as the notes on each update, are only on GitHub and open there.
 
 ## On a narrow screen
 

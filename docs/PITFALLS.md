@@ -2518,6 +2518,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **"May I look that up on the web?" was answered once, and then another place is asked, too** (`allowed.py`): a yes counts for the places that the question named. A new place, such as the live list
+  of the wiki, gets a name and a question of its own in `ONLINE`, even if no word of the user goes there.
 - **A person reads words that were meant for an agent: "ask the user", "call play_with_friends(...)"** (`shelf.py: for_whom`, `friends.py`, `nwnx.py`): since our own toolset calls the same tools,
   their answers have two readers. `for_whom(agent, person)` gives each their own words, and the click test looks for names of tools in all that a person reads. Test:
   `test_friends.Friends.test_a_person_at_the_window_reads_words_for_a_person`
@@ -2823,6 +2825,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **The switches of the preview lie over what is known about the thing** (`previewer/page/page.js: belowSwitches`): the page is made for a whole browser window, and in the frame of our own toolset it
+  is narrower by a third. The row of switches grew with each thing one can turn on. What stands at the top left may grow as far as the panel at the right, so the panel begins below the row as soon as
+  there is no room beside it. Look at each new switch in the frame, too.
+- **Stars and other marks stay in the text of a page that our window shows** (`wikipage.js`): a line that begins with `<sub>` is a line of words for GitHub, not a block of HTML, and what stands in it
+  is still turned into bold or a link. Only `<div>`, `<table>`, `<p>` and their like begin a block, or a tag that has the line for itself. `test_docs.py: Drawn` draws every page and looks for such
+  marks, dead links and missing pictures.
+- **A heading of a page of the wiki jumps to the bottom of the window** (`previewer/page/wikipage.js`): the page "Tools" has a heading with the id `tools`, and so has the bar of the window, with a
+  style for it. A text from elsewhere may bring no `id` into a window of ours: its headings are found by `data-part`.
+- **The words box of the preview can be seen, but not clicked** (`toolset/page/look.css`): the bar with Bright, Day and Dusk belongs to the picture of the area and lay over the frame that shows the
+  preview. What covers the area for a while needs a `z-index` above all that belongs to the area. A click test that sets the value of a box by a script never notices: click at its middle, as a hand
+  does.
 - **A test heard nothing, though everything played** (`with_ears.mjs`): a browser keeps all sound back until somebody has really clicked, and `button.click()` from a script is no such click. Press
   with `Input.dispatchMouseEvent`, and look at `context.state`.
 - **Models were made ready, and the window said nothing** (`desk.js: done`): what `make_hak` answers was kept from the person, for they see the files themselves. What became of a model can't be seen
@@ -3046,6 +3059,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Making the pages of the wiki takes a minute** (`docs/make_wiki.py`): what stands for `{places}` was read out of all libraries anew for each of the 140 tools, although it is the same each time.
+  What a page needs for each of its rows is worked out once (`functools.cache`).
 - **A new guide is known in five places** (`test_docs.py`): the names in `aurora_mcp.py: Topic`, a line in `guides/start.md`, questions in `questions.txt`, a line for the wiki's front page in
   `docs/wiki_look.py`, and the first line of the study page that covers it. The first three have quick tests, the last two only the long one: run `test_docs.py` as soon as a guide is new.
 - **The description of a picture held a `>`, and the check of the pages took the tag for finished there** (`study/toolset.md`). Write a path in an `alt` in words: "Lamps in The Black Harbor".

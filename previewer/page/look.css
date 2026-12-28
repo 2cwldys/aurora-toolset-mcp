@@ -104,7 +104,7 @@ header p { margin: 6px 0 0; }
 @keyframes live { 50% { opacity: .35; } }
 
 #about, #tools, #say { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(14px); box-shadow: 0 12px 34px rgb(0 0 0 / 32%); }
-#about { position: fixed; top: 22px; right: 22px; width: 306px; max-height: calc(100vh - 134px); overflow: auto; padding: 4px 18px 14px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
+#about { position: fixed; top: calc(22px + var(--down, 0px)); right: 22px; width: 306px; max-height: calc(100vh - 134px - var(--down, 0px)); overflow: auto; padding: 4px 18px 14px; scrollbar-width: thin; scrollbar-color: #4a5164 transparent; }
 #about section { padding: 13px 0 12px; }
 #about section:not([hidden]) ~ section:not([hidden]) { border-top: 1px solid var(--line); } /* no line above the first one that is seen */
 #about h2 { font-size: 16px; color: var(--gold); margin-bottom: 7px; }

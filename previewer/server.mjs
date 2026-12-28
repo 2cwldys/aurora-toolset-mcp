@@ -17,9 +17,9 @@ const PAGE = resolve(process.argv[3] ?? join(HERE, 'page'));
 const HOME = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
 let framed = HOME.exec(process.env.PREVIEW_FRAME ?? '')?.[0]; // the address of a window on this computer that may show the page in a frame. Else nobody may. {frame: address} on stdin names one that was opened later
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
-  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
+  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const PLACES = { page: PAGE, three: join(HERE, 'three'), scenes: join(FOLDER, 'scenes'), models: join(FOLDER, 'models'), pictures: join(FOLDER, 'pictures'), sounds: join(FOLDER, 'sounds'),
-  switch: join(FOLDER, 'switch'), find: join(FOLDER, 'find') };
+  switch: join(FOLDER, 'switch'), find: join(FOLDER, 'find'), images: join(HERE, '..', 'docs', 'images') };
 const SHOTS = join(FOLDER, 'shots');
 const ALBUMS = join(FOLDER, 'albums'); // pictures for the phone, until Python takes them
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them

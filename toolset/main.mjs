@@ -32,7 +32,7 @@ const BROUGHT = join(DATA, 'brought'); // where such files lie until the engine 
 const NAMED = /^\w{1,16}\.[a-z0-9]{2,3}$/i; // as the game takes a file
 const PILE = /^[a-z0-9]{8,24}$/; // those that come together
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
-  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf' };
+  '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ttf': 'font/ttf' };
 const DRAWN = join(DATA, 'stage'); // where the engine puts what it draws, the same as for the preview page
 const PLACES = { page: join(HERE, 'page'), view: join(ROOT, 'previewer', 'page'), three: join(ROOT, 'previewer', 'three'), scenes: join(DRAWN, 'scenes'), models: join(DRAWN, 'models'),
   pictures: join(DRAWN, 'pictures'), sounds: join(DRAWN, 'sounds'), find: join(DRAWN, 'find'), images: join(ROOT, 'docs', 'images') };

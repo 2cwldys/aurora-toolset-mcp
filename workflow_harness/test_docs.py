@@ -3,6 +3,7 @@ whoever changes a page doesn't wait for the tests of the code"""
 import ast
 import contextlib
 import functools
+import http.server
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -303,6 +305,43 @@ class Search(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
         for (question, page), found in zip(self.ASKED.items(), json.loads(done.stdout)):
             self.assertIn(page, found, question)
+
+
+class Drawn(unittest.TestCase):
+    """Our own windows show the pages of the wiki, too: previewer/page/wikipage.js"""
+    def test_each_page_looks_right_in_our_own_windows(self):
+        """GitHub draws them for the wiki. In the window a line under a picture had its stars left, and a link with the whole address led nowhere"""
+        try:
+            import browser
+        except ImportError:
+            self.skipTest("needs our packages, and python3 alone has none: the check before each push draws them")
+        node, program = shutil.which("node"), browser.on_windows()
+        if not program or not node or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
+            self.skipTest("needs Node.js 22 and a browser")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            findindex.write(Path(folder) / "find")
+            (Path(folder) / "index.html").write_text("<!doctype html><title>Pages</title>", "utf-8")
+            places = {"page": ROOT / "previewer" / "page", "images": ROOT / "docs" / "images"}
+
+            class Served(http.server.SimpleHTTPRequestHandler):
+                extensions_map = http.server.SimpleHTTPRequestHandler.extensions_map | {".js": "text/javascript"}  # Windows may know it as something else
+
+                def translate_path(self, path):
+                    first, _, rest = path.split("?")[0].lstrip("/").partition("/")
+                    return str(places[first] / rest) if first in places else str(Path(folder) / path.lstrip("/"))
+
+                def log_message(self, *_):
+                    pass
+
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Served) as server:
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                got = subprocess.run([node, str(Path(__file__).with_name("drawn_pages.mjs")), program, folder, "", f"http://127.0.0.1:{server.server_port}/index.html", findindex.WIKI],
+                                     capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=280)
+                server.shutdown()
+        self.assertEqual(got.returncode, 0, got.stderr[-2000:])
+        saw = json.loads(got.stdout)
+        self.assertEqual({"marks": saw["marks"], "nowhere": saw["nowhere"], "gone": saw["gone"]}, {"marks": [], "nowhere": [], "gone": []})
+        self.assertGreater(min(saw["pages"], saw["pictures"]), 100)
 
 
 class Study(unittest.TestCase):

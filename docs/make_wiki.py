@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 import wiki_find  # noqa: E402
 import wiki_look as look  # noqa: E402  (beside this file)
 sys.path.insert(0, str(HERE.parent / "aurora_mcp"))  # first: the bundled Python knows a folder of that name itself, and in a copy of the project that is the one of the original
+import examples  # noqa: E402  (it needs nothing but Python itself)
 import pitfalls  # noqa: E402  (it needs nothing but Python itself)
 import study  # noqa: E402  (it needs nothing but Python itself, too)
 
@@ -130,8 +131,8 @@ def studied(page, entries, updates, guides):
     return "\n".join(out) + "\n"
 
 
-def linked(text, path, by_file, broken):
-    """Links between the repository's .md files become links between pages. Code is left alone."""
+def linked(text, path, by_file, broken, url=None):
+    """Links between the repository's .md files become links between pages. Code is left alone. url: where the repository is on the net, or git is asked"""
     def one(match):
         target = (path.parent / match[2]).resolve()
         if "://" in match[2]:
@@ -167,7 +168,7 @@ def linked(text, path, by_file, broken):
             return match[0]
         kind = "tree" if target.is_dir() else "blob"
         return f"[{match[1]}]({url}/{kind}/main/{target.relative_to(ROOT).as_posix()}{match[3] or ''})" if url else match[0]
-    url = repository()
+    url = repository() if url is None else url
     out, code = [], False
     for line in text.replace("\r\n", "\n").split("\n"):
         if line.lstrip().startswith("```"):
@@ -180,16 +181,7 @@ def title(text, name):
     return next((line.lstrip("# ").strip() for line in text.split("\n") if line.startswith("# ")), name)
 
 
-def tools():
-    """(file, function, heading) of each tool: the engine's, and those that libraries bring"""
-    for path in (SERVER, *sorted(LIBRARIES.glob("*/library.py"))):
-        source = path.read_text("utf-8")
-        lines = source.splitlines()
-        for node in ast.parse(source).body:
-            if isinstance(node, ast.FunctionDef) and any(getattr(d, "id", "") == "tool" or getattr(getattr(d, "func", None), "attr", "") == "tool" for d in node.decorator_list):
-                yield path, node, f"library {path.parent.name}" if path != SERVER else next((m[1] for line in reversed(lines[:node.lineno]) if (m := re.match(r"# -+ (.+?) -+$", line))), "Tools")
-
-
+@functools.cache
 def places():
     """What {places} stands for in a description: the places where scripts can be searched"""
     out = []
@@ -200,6 +192,7 @@ def places():
     return ". ".join(out)
 
 
+@functools.cache
 def strongest():
     """What {strongest} stands for in guide start: the line of each library for its strongest tools"""
     calls = [node for path in sorted(LIBRARIES.glob("*/library.py")) for node in ast.walk(ast.parse(path.read_text("utf-8"))) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Library"]
@@ -209,7 +202,7 @@ def strongest():
 def tools_page():
     """The MCP tools with their arguments and descriptions, grouped as in the code."""
     out, index, group, count = [], [], None, 0
-    for path, node, heading in tools():
+    for path, node, heading in examples.tools():
         if heading != group:
             group = heading
             shown = look.TOOL_GROUPS.get(heading, f"{heading[0].upper()}{heading[1:]}") if path == SERVER else f"📚 Library: {path.parent.name}"
@@ -220,6 +213,7 @@ def tools_page():
                           + (f" = {ast.unparse(d)}" if d is not None else "") for a, d in zip(node.args.args, spare))
         words = (ast.get_docstring(node) or "").replace("{places}", places())
         out += [f"### {node.name}", "", "```python", f"{node.name}({given})", "```", "", words, ""]
+        out += ["For example:", "", "```python", shown_call, "```", ""] if (shown_call := examples.of_tools().get(node.name)) else []
         words = re.sub(r"^QUICKEST way to (\w)", lambda m: m[1].upper(), words).replace(", or to ", ", or ")
         first = re.split(r"(?<=[.:;])\s", " ".join(words.split()), maxsplit=1)[0].rstrip(".:;").replace("|", "\\|")
         index.append(f"| [`{node.name}`](#{node.name}) | {first} |")
@@ -227,7 +221,7 @@ def tools_page():
     if not count:
         raise SystemExit("No tools were found in aurora_mcp.py: has the way they are declared changed?")
     return "\n".join(["# Tools", "", f"All {count} tools the server gives an agent. You never call them yourself: say what you want, and the agent picks them.",
-                      "", "Click a name for the details.", *index, "", "<br>", "", *out])
+                      "", "Click a name for the details. Each has an example. In [our own toolset](A-toolset-of-our-own#read-the-wiki-and-try-it-at-once) this page opens in the window, and a button beside each example tries it in your own module.", *index, "", "<br>", "", *out])
 
 
 @functools.cache
@@ -257,13 +251,26 @@ def written_in():
     return drawn | {named[key]: path for key, path in files.items()} | {topic_key(head): HERE / "PITFALLS.md" for head in mended()} | {"Tools": SERVER, wiki_find.NAME: HERE / "wiki_find.py"}
 
 
+def filled(known):
+    """Reads a file as an agent gets it: {workspace} in the guides is the real folder then, and {types} the kinds of faults"""
+    more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
+    return lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more).replace("{strongest}", strongest())
+
+
+def readable(url):
+    """{address: (title, text)} of the pages that can be read in a window of ours, as they lie here. Not the updates and the pitfalls: they are for who works on this project, and many"""
+    files, known, studies, named = called()
+    by_file, whole = {path.resolve(): named[key] for key, path in files.items()}, filled(known)
+    texts = {key: linked(studies[key[6:]].text if key.startswith("Study-") else whole(path), path, by_file, [], url) for key, path in files.items() if not key.startswith("Update-") and key not in ("LICENSE", "PITFALLS", "Patch-notes")}
+    texts["Tools"] = tools_page()
+    return {named[key]: (known[key].title if key in known else title(text, key), text) for key, text in texts.items()}
+
+
 def build():
     """-> ({page: text}, [broken links])"""
     (files, known, studies, named), broken = called(), []
     by_file = {path.resolve(): named[key] for key, path in files.items()}
-    more = "\n".join(f"   - {path.stem}: {known[f'Guide-{path.stem}'].about}" for path in sorted(LIBRARIES.glob("*/guides/*.md")))
-    # {workspace} in the guides is the real folder when the agent reads them, and {types} the kinds of faults
-    whole = lambda path: path.read_text("utf-8").replace("{workspace}", "workspace").replace("{types}", pitfalls.kinds()).replace("{libraries}", more).replace("{strongest}", strongest())
+    whole = filled(known)
     entries, told_of, guided = mended(), of_updates(), study.topics()
     texts = {key: linked(studied(studies[key[6:]], entries, told_of, guided) if key.startswith("Study-") else whole(path), path, by_file, broken) for key, path in files.items()}
     for head, some in entries.items():

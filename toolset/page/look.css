@@ -67,7 +67,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #agent { border-color: var(--edge); }
 #agent[aria-pressed=true] { background: var(--press); color: var(--light); }
 #agent.new::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
-#shown { position: fixed; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
+#shown { position: fixed; z-index: 2; inset: 46px 0 0; width: 100%; height: calc(100% - 46px); border: 0; background: #12151c; }
 #desk:not([hidden]) ~ #shown { left: 296px; top: 104px; width: calc(100% - 296px); height: calc(100% - 104px); }
 
 /* ---- the desk: tree, picture, settings ---- */
@@ -382,7 +382,7 @@ textarea { resize: vertical; line-height: 1.4; }
 /* ---- what lies over it ---- */
 #notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; overflow-wrap: anywhere; transition: opacity .18s, transform .18s; }
 #notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-body:has(#shown:not([hidden])) #notice { bottom: 160px; } /* above the buttons of that page */
+body:has(#shown:not([hidden])) #notice { z-index: 3; bottom: 160px; } /* above the buttons of that page */
 #notice.bad { border-color: var(--bad); }
 body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 112px); } /* above both bars and the drawer, so that it hides nothing of them */
 dialog { max-width: 520px; padding: 20px 22px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 50%); }
@@ -784,3 +784,7 @@ dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px
 #read .ownwin:not(.asplayer) .nui .nui-part.nui-space { min-height: 14px; border: 1px dashed rgb(173 142 96 / 45%); }
 #read .acts select { width: auto; max-width: 110px; }
 @media (max-width: 700px) { #read .ownwin { grid-template-columns: 1fr; grid-template-rows: minmax(90px, 1fr) minmax(0, 2fr); } #read .ownwin.asplayer { grid-template-rows: 1fr; } }
+
+/* An example of the wiki that is tried here, see trying.js */
+dialog pre.answer { max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; overflow: auto; font: 12.5px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--deep, #101218); border: 1px solid var(--edge); border-radius: 8px; }
+dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; }

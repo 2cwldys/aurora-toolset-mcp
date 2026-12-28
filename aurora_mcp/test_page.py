@@ -162,6 +162,9 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_find.mjs")
         self.assertEqual((saw["errors"], saw["typed"], saw["person"]), ([], "tavren p", "false"))
         self.assertRegex(str(saw["found"][:4]), "(?i)tavern|inn")
+        with self.subTest("a page opens here, and what stands in it goes into the box for the agent"):
+            self.assertEqual(saw["buttons"], ["Say this", "Ask for this", "Ask for this"])
+            self.assertEqual(saw["box"], [["A tavern with a cook", "words", False], ['Do this for me: make_person(who="a cook", area="Village")', "words", False]])
         self.assertTrue(all(there.startswith("https://github.com/2cwldys/aurora-toolset-mcp/wiki/") and target == "_blank" for _, there, target in saw["found"]), saw["found"])
 
     def test_a_plan_shows_one_thing_after_the_other(self):
@@ -226,6 +229,7 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_offers.mjs", "offer")
         free = {"all": True, "yes": True, "middle": True, "fits": True}
         self.assertEqual((saw["errors"], saw["large"], saw["narrow"], saw["answers"]), ([], free, free, ["Yes, some light", "Not now", "Don't ask again"]))
+        self.assertEqual((saw["under"], saw["room"]), ([True, True], ""), "four switches beside each other lay over what is known about the thing")
         self.assertEqual((saw["before"], saw["lines"]), (["false", "Lamp helpoff"], "0px"))  # and no line stands above the first card at the right
         self.assertEqual(saw["refused"][:2], ["false", "Lamp helpoff"])
         self.assertIn("The switch Lamp help on this page turns it on whenever you like.", saw["refused"][2])

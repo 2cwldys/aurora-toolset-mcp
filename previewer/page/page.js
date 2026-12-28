@@ -13,6 +13,7 @@ import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import * as speak from './speak.js';
 import { Switcher } from './switcher.js';
+import { ways } from './wikipage.js';
 import { World, onceItDraws } from './world.js';
 import { bare, put } from './colored.js';
 
@@ -276,7 +277,16 @@ function switches(rows) {
     });
     return button;
   }));
+  belowSwitches();
 }
+
+/** What is known about the thing begins below the switches if there isn't room beside them, as in the window of our own toolset */
+function belowSwitches() {
+  $('about').style.removeProperty('--down');
+  const row = $('switches').getBoundingClientRect();
+  if (innerWidth > 760 && row.width && row.right > innerWidth - 338) $('about').style.setProperty('--down', '46px');
+}
+addEventListener('resize', belowSwitches);
 
 /** A fact that is a wide picture: a click shows it as large as the window */
 function wide(name, picture) {
@@ -489,6 +499,12 @@ world.onframe = () => {
   if (!sliding) $('time').value = time / (now.seconds || 1);
   $('seconds').textContent = `${time.toFixed(1)} s`;
 };
+
+/** What a page of the wiki offers here: its words go into the box for the agent, and its person sends them. Without an agent there is no such box */
+const intoBox = (words) => { document.querySelector('.findbox')?.close(); $('words').value = words; $('words').focus(); };
+const ASKS = { says: { words: 'Say this', title: 'Put these words into the box for your agent', does: intoBox },
+  tries: { words: 'Ask for this', title: 'Put this call into the box for your agent', does: (tool, given, code) => intoBox(`Do this for me: ${code}`) } };
+for (const [way, its] of Object.entries(ASKS)) Object.defineProperty(ways, way, { get: () => ($('say').checkVisibility() ? its : undefined) });
 
 $('say').addEventListener('submit', (event) => {
   event.preventDefault();

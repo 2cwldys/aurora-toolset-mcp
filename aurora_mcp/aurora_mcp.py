@@ -152,6 +152,7 @@ import wardrobe
 import whatswrong
 import whereto
 import wikipages
+import wikisearch
 import worlds
 from original import Original, stamp
 from copies import back_up, working_copy
@@ -199,6 +200,12 @@ ONLINE = {  # the only tools that go to the internet, for what, when, and with w
           "guide": ("faults", lambda given: given["topic"].strip().lower().startswith("fault"))}
 
 
+def net_of(name, given):
+    """What this call may ask the internet for, or "" """
+    what = ONLINE.get(name, ("",))[0]
+    return what(given) if callable(what) else what
+
+
 def answer_of(said):
     """What the user answered in their program -> it, "" if they closed the question, or None if they were not asked"""
     if said is None or said.action == "accept" and said.data is None:
@@ -231,7 +238,8 @@ def asks_first(fn):
 
     def ask(ctx, **given):
         outside = outside_of(fn.__name__, given)
-        what, when, *words = ONLINE.get(fn.__name__, ("", None))
+        _, when, *words = ONLINE.get(fn.__name__, ("", None))
+        what = net_of(fn.__name__, given)
         net = what and not allowed.may_go_online(what) and when(given)
         if not (net or outside and form is Permission) or not can_ask(ctx):
             return None
@@ -256,7 +264,7 @@ def asks_them(fn):
 
 def allowed_now(name, given, said):
     """Notes what the user answered. Then nothing outside may be left among what the tool was given"""
-    outside, net = outside_of(name, given), ONLINE.get(name, ("", None))[0]  # net: what it may have asked the internet for
+    outside, net = outside_of(name, given), net_of(name, given)  # net: what it may have asked the internet for
     answer = getattr(getattr(said, "data", None), "answer", None)
     if net and not outside:  # without a yes the tool does what it can without the internet
         allowed.stay_offline(net, said is not None and (said.action != "accept" or answer == "No"))
@@ -2513,6 +2521,8 @@ no_web = 0.0  # so long the user's no to the web counts for questions that find 
 
 def wants_web(given):
     """Whether look_up has to ask the user for the web: it was told to look there, or nothing here answers the question"""
+    if given.get("where") == "wiki":  # the pages are here, too: only who wants the newest list goes out for it
+        return bool(given.get("web")) and settings.of("web") != "offline"
     if (given.get("where") or "all") != "all" or settings.of("web") == "offline" or not lookup.asked(given["question"]):
         return False
     search = looked_through()
@@ -2523,10 +2533,10 @@ def wants_web(given):
 
 
 def web_words(given):
-    return " ".join(words_out(given["question"], looked_through()))
+    return "" if given.get("where") == "wiki" else " ".join(words_out(given["question"], looked_through()))
 
 
-ONLINE["look_up"] = "lookup", wants_web, web_words
+ONLINE["look_up"] = lambda given: "wiki" if given.get("where") == "wiki" else "lookup", wants_web, web_words
 
 
 def from_the_web(question, search):
@@ -2550,17 +2560,19 @@ def from_the_web(question, search):
 
 
 @tool
-def look_up(question: str, where: Literal[("all", "module", *reference.PLACES)] = "all", web: bool = False) -> str:
-    """Stuck or unsure? Looks through all guides, notes, faults, functions, tables and the store at once: the few lines that matter.
-    If nothing fits, the user is asked for the web; web=true asks at once.
-    where: only there, each line with that text, such as "nw_it_torch001"; functions also by plain words.
+def look_up(question: str, where: Literal[("all", "module", "wiki", *reference.PLACES)] = "all", web: bool = False) -> str:
+    """Stuck or unsure? The few lines that matter of all guides, notes, faults, functions, tables and the store.
+    Nothing fits? The user is asked for the web; web=true asks at once.
+    where: only there, each line with that text; functions also by plain words, wiki: pages with their calls.
 
-    module: every text and script of it. {places}. read_script then shows a script."""
+    module: every text and script of it, such as "nw_it_torch001". wiki: the pages about it, each with its address and the calls it needs, web=true: the newest list from the net, too. {places}. read_script then shows a script."""
     global no_web
-    if where != "all":
+    if where not in ("all", "wiki"):
         return searched(question, where)
     if not lookup.asked(question):
         raise ToolError("Ask with a word that says what it is about, such as \"door between two areas\".")
+    if where == "wiki":
+        return on_the_wiki(question, web)
     said_no, search = ("no lookup", False) in allowed.once, looked_through()
     no_web = time.time() + 1800 if said_no else no_web
     rows, trouble, heard = found_once(question, search), "", search.heard(question)
@@ -2578,6 +2590,23 @@ def look_up(question: str, where: Literal[("all", "module", *reference.PLACES)] 
         return "\n".join(lines) + (trouble or "\nNot enough? web=true asks the user for the web.")
     near = told_with_pages([one for one in search.best(question)[:3] if one[0] > 0.3], heard, 500, 2)
     return "Nothing here answers that." + trouble + ("\nThe nearest:\n" + "\n".join(near) if near else "")
+
+
+def on_the_wiki(question, web):
+    """Its pages about that, from the list in this copy, and with web=true from the one on the net, too"""
+    if not web:
+        return wikisearch.told(question)
+    if settings.of("web") == "offline":
+        return wikisearch.told(question, trouble="\nThe user wants nothing looked up on the web: this is what the copy here knows.")
+    try:
+        allowed.online("wiki")
+        return wikisearch.told(question, wikisearch.live(functools.partial(online.fetch, what="wiki")))
+    except allowed.NotAllowed as err:
+        return wikisearch.told(question, trouble=f"\nThe newest list wasn't read: {err}")
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        return wikisearch.told(question, trouble=f"\nThe newest list gave no answer ({type(err).__name__}): this is what the copy here knows.")
+    finally:
+        allowed.stay_offline("wiki")
 
 
 def told_with_pages(rows, question, room=lookup.ROOM, most=4):

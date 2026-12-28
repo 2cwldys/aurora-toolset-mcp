@@ -3,6 +3,8 @@ It is made from the same source as the page "Find it" of the wiki, and written w
 
     runtime\\python.exe aurora_mcp\\findindex.py --site FOLDER     the whole search page, for GitHub Pages
 """
+import functools
+import hashlib
 import json
 import os
 import re
@@ -11,10 +13,12 @@ import sys
 import time
 from pathlib import Path
 
+import examples
 import plainwords
 import study
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.append(str(ROOT / "docs"))
 WIKI = "https://github.com/2cwldys/aurora-toolset-mcp/wiki/"
 
 
@@ -32,38 +36,87 @@ def learned(files, pages):
     return own, borrowed
 
 
+def tools_in(text, covers=()):
+    """The tools that somebody needs for what stands there, those it is about first"""
+    return list(dict.fromkeys([*(one for one in covers if one in examples.takes()), *(tool for _, tool, _ in examples.in_text(text))]))
+
+
+def sections(text, headings):
+    """[(anchor, text)] of each part of the second level"""
+    return zip([anchor for level, _, anchor in headings(text) if level == 2], [part for head, part in study.parts(text) if head])
+
+
 def index():
-    """{"wiki": where the pages are, "stop": words that say nothing, "same": [[what is said, what it is called here]], "pages": [[title, address, one line, words of its own, words that lead to what it covers]]}"""
-    sys.path.append(str(ROOT / "docs"))
+    """{"wiki": where the pages are, "stop": words that say nothing, "same": [[what is said, what it is called here]], "calls": {tool: a call of it},
+    "pages": [[title, address, one line, words of its own, words that lead to what it covers, [the tools that it calls or covers]]]}"""
     import wiki_find
     import wiki_look
     for path in sorted((ROOT / "aurora_mcp" / "libraries").glob("*/guides/*.md")):
         wiki_look.of_library(path)
     pages = study.pages()
     own, borrowed = learned([*sorted((ROOT / "aurora_mcp").glob("questions.txt")), *sorted((ROOT / "aurora_mcp" / "libraries").glob("*/questions.txt"))], pages)
-    rows = [[page.title, page.address, page.about, " ".join([name.replace("_", " "), *own.get(name, []), *(one.replace("_", " ") for one in page.covers)]), " ".join(borrowed.get(name, []))] for name, page in pages.items()]
-    rows += [[page.title, page.name, page.about, "", ""] for key, page in wiki_look.looks().items()]
+    rows = [[page.title, page.address, page.about, " ".join([name.replace("_", " "), *own.get(name, []), *(one.replace("_", " ") for one in page.covers)]), " ".join(borrowed.get(name, [])), tools_in(page.text, page.covers)] for name, page in pages.items()]
+    rows += [[page.title, page.name, page.about, "", "", []] for key, page in wiki_look.looks().items()]
     texts = {page.address: (page.title, page.about, page.text) for page in pages.values()}
-    rows += [[words, address, about, "", ""] for words, address, about in wiki_find.topics(texts, wiki_look.headings) if "#" in address]
+    its = {f"{page.address}#{anchor}": text for page in pages.values() for anchor, text in sections(page.text, wiki_look.headings)}
+    rows += [[words, address, about, "", "", tools_in(its.get(address, ""))] for words, address, about in wiki_find.topics(texts, wiki_look.headings) if "#" in address]
     same = [[[one.strip() for one in part.split(",")] for part in line.split(":", 1)] for line in (ROOT / "aurora_mcp" / "synonyms.txt").read_text("utf-8").splitlines() if ":" in line and not line.startswith("#")]
-    return {"wiki": WIKI, "stop": sorted(plainwords.STOP | plainwords.WEAK), "same": same, "pages": rows}
+    return {"wiki": WIKI, "stop": sorted(plainwords.STOP | plainwords.WEAK), "same": same, "calls": examples.of_tools(), "pages": rows}
 
 
-def write(folder):
-    """find.json in this folder, or nothing if the docs aren't there: the search is a help, and whoever starts a page goes on without it"""
+def pages():
+    """{address: {"title", "text", "calls": {code: [tool, what is given to it]}}} of each page that can be read in a window of ours (previewer/page/wikipage.js). calls: those that can be tried there"""
+    import make_wiki
+    return {address: {"title": title, "text": text, "calls": {code: [tool, given] for code, tool, given in examples.in_text(text) if given is not None and examples.can_be_tried(tool)}}
+            for address, (title, text) in make_wiki.readable(WIKI.removesuffix("/wiki/")).items()}
+
+
+def state():
+    """Changes with each file that the list and the pages are made of"""
+    files = [Path(__file__), examples.__file__, *(ROOT / "docs").glob("*.md"), *(ROOT / "docs").glob("*.py"), *(ROOT / "aurora_mcp").glob("*.txt"), *(ROOT / "aurora_mcp").glob("*/*.md"), *(ROOT / "aurora_mcp" / "kept").rglob("*.txt"),
+             ROOT / "README.md", examples.SERVER, *examples.LIBRARIES.glob("*/*.txt"), *examples.LIBRARIES.glob("*/*.py"), *examples.LIBRARIES.glob("*/guides/*.md"), *examples.LIBRARIES.glob("*/study/*.md"), *examples.LIBRARIES.glob("*/kept/*.txt")]
+    said = "".join(f"{path}{there.st_mtime_ns}{there.st_size}" for path in files if (there := os.stat(path)))
+    return hashlib.sha256(said.encode()).hexdigest()
+
+
+def put(path, text):
+    """Nobody reads half of it"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(f"{path.name}.{os.getpid()}")
+    part.write_text(text, "utf-8")
+    for tries in range(20):
+        try:
+            part.replace(path)
+            return
+        except PermissionError:  # a virus scanner or another page of ours looks into it right now
+            if tries == 19:
+                raise
+            time.sleep(0.1)
+
+
+def short(what):
+    return json.dumps(what, ensure_ascii=False, separators=(",", ":"))
+
+
+@functools.lru_cache(1)
+def of_now(_):
+    """The pages as text, once for each state of the files"""
+    return short(pages())
+
+
+def write(folder, whole=True):
+    """find.json in this folder, and pages.json with the pages themselves if whole. False if the docs aren't there: the search is a help, and whoever starts a page goes on without it.
+    They are made anew only if something in them has changed, for somebody waits for the page"""
+    folder = Path(folder)
     try:
-        text = json.dumps(index(), ensure_ascii=False, separators=(",", ":"))
-        Path(folder).mkdir(parents=True, exist_ok=True)
-        part = Path(folder) / f"find.json.{os.getpid()}"
-        part.write_text(text, "utf-8")
-        for tries in range(20):
-            try:
-                part.replace(Path(folder) / "find.json")
-                break
-            except PermissionError:  # a virus scanner or another page of ours looks into it right now
-                if tries == 19:
-                    raise
-                time.sleep(0.1)
+        now, made = state(), folder / "made.txt"
+        if whole and made.is_file() and made.read_text("utf-8") == now and all((folder / name).is_file() for name in ("find.json", "pages.json")):
+            return True
+        made.unlink(missing_ok=True)
+        put(folder / "find.json", short(index()))
+        if whole:
+            put(folder / "pages.json", of_now(now))
+            put(made, now)
     except (OSError, ImportError, ValueError):
         return False
     return True
@@ -72,7 +125,7 @@ def write(folder):
 def site(folder):
     """The search page by itself: its HTML, the same script and styles as in our own pages, and the index"""
     folder = Path(folder)
-    if not write(folder / "find"):
+    if not write(folder / "find", whole=False):
         raise SystemExit("The index couldn't be made.")
     for name in ("find.js", "find.css"):
         shutil.copy(ROOT / "previewer" / "page" / name, folder / name)

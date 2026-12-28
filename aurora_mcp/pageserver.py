@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1] / "previewer"
 KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".glb": "model/gltf-binary",
-         ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
+         ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
 LASTING = {"models", "pictures", "three", "sounds"}  # their names change with what is in them
 MOST = 6 * 2**20
 SCENE = re.compile(r"[\w-]{1,60}")
@@ -64,7 +64,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.asked = None  # the question that lies over each page until the user answers it
         self.unseen = set()  # hidden ones that draw what the agent sees. No open pages: their line stays for seconds after their browser was ended
         self.switches = None  # what the user can turn on there
-        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums", "find")))}
+        self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums", "find")), ("images", HERE.parent / "docs" / "images"))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
 
     def server_bind(self):

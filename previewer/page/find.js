@@ -118,24 +118,50 @@ export function bar(holder) {
   return input;
 }
 
+let book = null; // the pages themselves, where they lie here, too: in a window of ours, and not on the search page of the project
+const pages = () => (book ??= Promise.all([fetch('find/pages.json').then((res) => res.ok ? res.json() : Promise.reject(new Error(res.status))), read(), import('./wikipage.js')])
+  .then(([own, { wiki }, { Reader }]) => ({ own, wiki, Reader })).catch(() => { book = null; return null; }));
+
 if (typeof document !== 'undefined') {
   const here = document.querySelector('[data-find-here]');
   if (here) bar(here).focus();
-  let window_ = null;
-  for (const button of document.querySelectorAll('[data-find]')) {
-    button.addEventListener('click', () => {
-      if (!window_) {
-        window_ = document.createElement('dialog');
-        const inside = document.createElement('div');
-        const close = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Close' });
-        close.addEventListener('click', () => window_.close());
-        window_.className = 'findbox';
-        window_.append(inside, close);
-        document.body.append(window_);
-        bar(inside);
-      }
-      window_.showModal();
-      window_.querySelector('input').select();
-    });
-  }
+  let window_ = null, reader = null, there = null; // there: what pages() has read
+  const search = () => { window_.classList.remove('reads'); window_.querySelector('input').select(); };
+  const opens = () => {
+    if (!window_) {
+      window_ = document.createElement('dialog');
+      const inside = document.createElement('div'), leaf = Object.assign(document.createElement('div'), { className: 'book' });
+      const close = Object.assign(document.createElement('button'), { type: 'button', className: 'shut', textContent: 'Close' });
+      close.addEventListener('click', () => window_.close());
+      window_.className = 'findbox';
+      window_.append(inside, leaf, close);
+      window_.addEventListener('keydown', (event) => { if (event.altKey && event.key === 'ArrowLeft' && window_.classList.contains('reads')) { event.preventDefault(); reader.back(); } });
+      document.body.append(window_);
+      bar(inside);
+    }
+    if (!window_.open) window_.showModal();
+  };
+  /** Opens a page of the wiki here -> whether it can be read here */
+  const shows = (address) => {
+    if (!there || !Object.hasOwn(there.own, address.split('#')[0])) return false;
+    opens();
+    reader ??= new there.Reader(window_.querySelector('.book'), { pages: there.own, wiki: there.wiki, leave: search });
+    window_.classList.add('reads');
+    Object.assign(reader, { at: '', been: [] }); // from here the way back leads to the search, not to what was read before
+    reader.go(address);
+    return true;
+  };
+  const ask = async () => { there = await pages(); };
+  for (const button of document.querySelectorAll('[data-find]')) button.addEventListener('click', () => { opens(); search(); ask(); });
+  if (document.querySelector('[data-find]')) document.addEventListener('click', async (event) => { // each link to the wiki, also one in an answer or beside a mistake in a script
+    const link = event.target.closest?.('a[href*="/wiki/"]');
+    if (!link || link.closest('.way') || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!there) {
+      event.preventDefault();
+      await ask();
+    }
+    const address = there && link.href.startsWith(there.wiki) ? link.href.slice(there.wiki.length) : '';
+    if (address && shows(address)) event.preventDefault();
+    else if (event.defaultPrevented) window.open(link.href, '_blank', 'noopener,noreferrer');
+  });
 }
