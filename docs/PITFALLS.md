@@ -637,6 +637,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"Parted hair", and no parting is seen** (`libraries/bodies/hairforms.py`: `scalp`, `bare`): there was a furrow in it, which shows only from above. A thin strip of skin lies on the hair now, from
+  the hairline to the crown. At first it faced inward and was drawn nowhere: rows of `Lock.grid` go from left to right as seen from OUTSIDE. Its first corner lay before the hair, where a ray meets
+  none, and stuck out like a thorn: take the skin there, not a usual distance. And `cap` measured its hair with squares split the other way than `grid` builds them, up to a millimeter off.
+  `test_a_parting_is_seen`.
 - **"Every face looks the same", although no measure is** (`libraries/bodies/facewords.py`: `SORTS`, `marks`): each face got seven strong measures by chance. Added up, they were as far apart as those
   of today (9.4 and 9.7), so that sum says nothing about likeness. One remembers somebody as "the gaunt one with the hawk nose": measures that belong together. Now each face is one of twelve sorts
   first, differs from it a little, and may have stubble, freckles or lines. The number of a face also gave man and woman the same face: the body is part of the chance now. A woman's mouth sat too high

@@ -209,6 +209,25 @@ class Shapes(unittest.TestCase):
             way = glb.unit(limbs.less(spot, self.skull.middle))
             self.assertLess(math.dist(spot, self.skull.middle), limbs.farthest(lock.over, way))
 
+    def test_a_parting_is_seen(self):
+        """There was a furrow in "parted" hair, and nobody saw it from the front. Then the line of skin faced inward, and nobody saw that either"""
+        for name, at in (("parted", 0.028), ("long", 0.0), ("wavy", 0.0)):
+            (sheet, part), = hairforms.HAIR[name].make(self.skull, 1.0)
+            left, _, wide, _ = sheet.fields["bare"]
+            line = [face for face in part.faces if all(left <= part.laid[n][0] * sheet.size[0] <= left + wide for n in face)]
+            self.assertGreater(len(line), 20, name)
+            rest = limbs.seen_from([[part.spots[n] for n in face] for face in part.faces if face not in line], self.skull.middle)
+            for face in line:
+                a, b, c = (part.spots[n] for n in face)
+                spot = tuple(sum(p) / 3 for p in zip(a, b, c))
+                way = glb.unit(limbs.less(spot, self.skull.middle))
+                self.assertGreater(sum(p * q for p, q in zip(limbs.cross(limbs.less(b, a), limbs.less(c, a)), way)), 0, name)
+                self.assertLess(abs(spot[0] - at * self.skull.size), 0.01 * self.skull.size, name)
+            above = [math.dist(part.spots[n], self.skull.middle) > (limbs.farthest(rest, glb.unit(limbs.less(part.spots[n], self.skull.middle))) or 0) for face in line for n in face]
+            self.assertGreater(sum(above) / len(above), 0.95, name)
+            steps = [math.dist(part.spots[a], part.spots[b]) for face in line for a, b in zip(face, face[1:] + face[:1])]
+            self.assertLess(max(steps), 0.02 * self.skull.size / 0.2, name)  # its first corner stuck out like a thorn
+
     def test_no_surface_has_all_strands_of_the_picture(self):
         """Where the picture began anew they were squeezed into one place, like the rings of a tree"""
         lock = hairforms.Lock().grid([[(0.01 * n, 0, -0.01 * k) for n in range(10)] for k in range(4)], spread=3.0)

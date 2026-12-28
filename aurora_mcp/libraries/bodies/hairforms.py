@@ -116,6 +116,12 @@ def dark(u, v):
     return 34 + 20 * math.sin(math.pi * v), "hair"
 
 
+def bare(u, v):
+    """Where hair is parted: the skin in the shadow between the two sides"""
+    side = abs(2 * u - 1)
+    return (22, "hair") if side > 0.62 - 0.2 * v else (96 - 56 * side ** 2 - 34 * v, "skin")
+
+
 STEPS = (0.0, 0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98, 1.0)
 # How light hair is at each of STEPS where nothing else grows beside it. In the middle of the 52 heads of the game that have some it is 10, 20, 29, 44, 70, 105, 147. A little calmer here, for ours is all strands.
 # White hair of the game is one flat white from 90 on, so what is painted lighter has no strands any more
@@ -302,9 +308,30 @@ def cap(lock, skull, thick=0.008, stops=HAIRLINE, rows=6, many=28, part=0.0, ful
     out = skull.cover(out, 0.001 * size, lambda k, n: k < 2 and 70 < abs(180 - 360 * n / many) < 125)
     top = tuple(sum(p[c] for p in out[-1][:-1]) / many for c in range(3))
     out.append([(top[0], top[1], top[2] + 0.002 * size)] * (many + 1))
-    lock.over = limbs.seen_from([face for a, b in zip(out, out[1:]) for n in range(many) for face in ((a[n], b[n + 1], a[n + 1]), (a[n], b[n], b[n + 1]))], skull.middle)
+    lock.over = limbs.seen_from([face for a, b in zip(out, out[1:]) for n in range(many) for face in ((a[n], b[n], a[n + 1]), (a[n + 1], b[n], b[n + 1]))], skull.middle)  # split as grid() splits them
     lock.laid = combed(skull, comb, at, long_) if comb else None
     return lock.grid([row[::-1] for row in out], spread=3.0, laid=lock.laid)
+
+
+def scalp(lock, skull, stops, at=0.0, wide=0.0068, ends=74):
+    """The line of a parting, on top of cap(): the furrow alone shows only from above. lock: with the paint "bare"; at: as in cap(); ends: at how many degrees above the forehead it is gone"""
+    size, (x, y, z), rows, many = skull.size, skull.middle, [], 14
+
+    def on_top(across, up):
+        far = 0.1 * size
+        for _ in range(3):  # so far to the side, however far away the hair is there
+            way = unit((across - x, math.cos(up) * far, math.sin(up) * far))
+            far = limbs.farthest(lock.over, way) or skull.far(skull.middle, tuple(round(v, 4) for v in way)) or far  # the skin, before the hair begins
+        return add(skull.middle, way, far + 0.0007 * size)
+    turn = math.degrees(math.asin(min(1, abs(at) * size / math.dist(skull.on(0, stops[0][1]), skull.middle))))
+    edge = skull.on(turn, through(stops, turn))
+    first = math.atan2(edge[2] - z, edge[1] - y) - 0.012
+    for k in range(many + 1):
+        t = k / many
+        half = 0.5 * wide * size * (1 - 0.75 * t ** 2)
+        middle = at * size + 0.0012 * size * math.sin(9 * t + 1)  # nobody parts hair with a ruler
+        rows.append([on_top(middle + half * side, first + (math.radians(ends) - first) * t) for side in (-1, 0, 1)])
+    return lock.grid(rows, "bare")
 
 
 def curtain(lock, skull, long_, first=74, thick=0.012, wave=0.0, many=22, taper=0.25):
@@ -360,7 +387,7 @@ def swept(skull, much):
 
 def parted(skull, much, at=0.028):
     """A parting on one side, and over the ears"""
-    return cap(Lock(), skull, 0.009, PARTED, 7, 32, 0.009, 0.013 * much, 0.6, "down", at).done()
+    return scalp(cap(Lock(("bare", bare)), skull, 0.009, PARTED, 7, 32, 0.009, 0.013 * much, 0.6, "down", at), skull, PARTED, at).done()
 
 
 def tousled(skull, much):
@@ -368,7 +395,7 @@ def tousled(skull, much):
 
 
 def long(skull, much, wave=0.0):
-    return curtain(cap(Lock(), skull, 0.010, OPEN, 7, 32, 0.008, 0.010, 0.4, "down", 0.0, 0.1 * much + 0.02), skull, 0.1 * much + 0.02, wave=wave).done()
+    return curtain(scalp(cap(Lock(("bare", bare)), skull, 0.010, OPEN, 7, 32, 0.008, 0.010, 0.4, "down", 0.0, 0.1 * much + 0.02), skull, OPEN), skull, 0.1 * much + 0.02, wave=wave).done()
 
 
 def bob(skull, much):
