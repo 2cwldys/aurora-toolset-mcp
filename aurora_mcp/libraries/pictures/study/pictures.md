@@ -200,4 +200,4 @@ sculpt(name="Elven Watchtower", begin="from scratch", steps=[
 - *"On the front of"* and *"on the right side of"* a wall: an arch turns there, leans as the wall does, and stands on the ground if somebody can walk through it. *"Left of"* and *"right of"* mean beside it.
 - Then show it, and name what you left out. The user decides whether it is missing.
 - A local agent's program takes *"the second one"* and *"number 2, but with red runes"* by itself, before its model begins to think.
-- In fast mode one picture is painted and taken without a question, and only if image help is on already.
+- In fast mode one picture is painted and taken without a question, and only if image help is on already. It stands in `do_steps` right before what is built after it, and the painter works while areas and people are made: [All of it in one call](../../../study/long_wish.md).

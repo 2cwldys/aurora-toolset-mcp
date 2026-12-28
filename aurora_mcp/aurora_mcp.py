@@ -2180,7 +2180,7 @@ def do_steps(steps: list[dict[str, Any]]):
         if why := wants_windows(step["action"]):
             raise ToolError(f"Step {number}: {why}")
     steps, halls = with_halls(steps)
-    n, last, text, pictures, missed, cut = 0, 0, [], [], {}, []
+    n, last, text, pictures, missed, cut, early = 0, 0, [], [], {}, [], Ahead(steps)
 
     def briefly(tool, said):
         if themselves or sum("tool" in step for step in steps) < asides.LEAST:
@@ -2193,11 +2193,13 @@ def do_steps(steps: list[dict[str, Any]]):
         line += " Left out here: numbers of tiles, and how each thing is changed later." * bool(cut)
         return shown("\n".join([*text, line])) if last else ["\n".join([*text, line]), *pictures[-1:]]
     while n < len(steps):
+        early.goes_on(n)
         try:
             if "tool" in steps[n] and (why := leans_on(steps, n, missed)):
                 many, missed[n] = 1, why
                 text.append(f"Step {n + 1}: NOT DONE: {why}")
             elif "tool" in steps[n]:
+                early.ready(n)
                 many, said = tools_done([call_in(step) for step in itertools.takewhile(lambda step: "tool" in step, steps[n:])])
                 text += [f"Step {k}: " + briefly(steps[k - 1]["tool"], "\n".join(one for one in (*part, halls.get(k)) if isinstance(one, str))) for k, part in enumerate(said, n + 1)]
                 pictures += [one for part in said for one in part if not isinstance(one, str)]
@@ -2277,8 +2279,31 @@ def leans_on(steps, n, missed):
 
 
 def by_itself(name):
-    """Whether a tool is no step for do_steps: what follows depends on its answer, or it waits for a helper, and nobody could work meanwhile"""
-    return name in ALONE or bool((own := library_tool(name)) and own.beside)
+    """Whether a tool is no step for do_steps: what follows depends on its answer, or it waits for a helper, and nobody could work meanwhile. In fast mode some of those begin with it early, see Ahead"""
+    return name in ALONE or bool((own := library_tool(name)) and own.beside and not (own.ahead and hurried()))
+
+
+class Ahead:
+    """What takes long in a step that is still to come, such as painting, goes on beside the steps before it. One after the other, for each wants the whole graphics card"""
+    def __init__(self, steps):
+        self.those = [(n, own.ahead, call_in(step)[1]) for n, step in enumerate(steps) if "tool" in step and (own := library_tool(str(step["tool"]))) and own.ahead] if hurried() else []
+        self.at, self.busy = -1, None
+
+    def goes_on(self, n):
+        """The next one from this step on begins, once the one before it has had its turn"""
+        if self.at >= n or not (one := next((one for one in self.those if one[0] >= n), None)):
+            return
+
+        def early():
+            with contextlib.suppress(Exception):  # the step itself says what is wrong
+                one[1](one[2])
+        self.at, self.busy = one[0], threading.Thread(target=early, daemon=True)
+        self.busy.start()
+
+    def ready(self, n):
+        """It is the turn of this step: what was begun for it is waited for"""
+        if self.at == n:
+            self.busy.join()
 
 
 def call_in(step):

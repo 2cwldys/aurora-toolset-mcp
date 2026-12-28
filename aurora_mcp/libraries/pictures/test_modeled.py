@@ -1,6 +1,7 @@
 """Tests of a weapon that is built from a picture: with the tools that the user's agent calls, in the small game of the tests, and with a painter that paints a sword of a few strokes"""
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -64,6 +65,46 @@ def outline(parts):
 def unlike(one, other):
     """How much two outlines differ, from 0 to 1"""
     return ImageStat.Stat(ImageChops.difference(one, other)).mean[0] / 255
+
+
+class AtOnce(unittest.TestCase):
+    """Fast mode with everything in one do_steps, and the painter works while the rest is built"""
+    HALL = {"tool": "new_area", "name": "Old Hall", "tileset": "tkeep", "rooms": "a hall"}
+
+    def setUp(self):
+        self.smith, self.where = Smith(), {}
+        real = self.smith.paint
+
+        def paint(words, into, **more):
+            self.where[into.name] = [*self.where.get(into.name, ()), threading.current_thread() is threading.main_thread()]
+            return real(words, into, **more)
+        self.smith.paint = paint
+        self.module = self.enterContext(paper.opened(world()._replace(instead=((painting.PAINTER, "extra", self.smith), *world().instead[1:]))))
+        self.said = lambda tool, **given: "\n".join(map(str, self.module.call(tool, **given)))
+        self.addCleanup(painting.READY.clear)
+
+    def test_two_weapons_after_their_own_pictures_in_one_call(self):
+        self.said("fast_mode", on=True)
+        told = self.said("do_steps", steps=[self.HALL, {"tool": "imagine", "what": WISH}, {"tool": "make_thing", "what": WISH},
+                                            {"tool": "imagine", "what": "a dagger with a golden guard"}, {"tool": "make_thing", "what": "a dagger with a golden guard"}])
+        self.assertIn("All 5 steps done", told)
+        self.assertRegex(told, r"Step 3: Made .*, a Longsword after the picture a_longsword_with_glowing_blue_runes\.png")
+        self.assertRegex(told, r"Step 5: Made .*, a Dagger after the picture a_dagger_with_a_golden_guard\.png")
+        self.assertEqual(self.where, {"ahead": [False, False]}, "both were painted while other steps were at work, and none a second time")
+        self.assertEqual([many for _, many, *_ in self.smith.painted], [1, 1])
+
+    def test_what_goes_wrong_early_is_said_by_the_step_itself(self):
+        self.said("fast_mode", on=True)
+        told = self.said("do_steps", steps=[{"tool": "imagine", "what": "a naked elf"}, self.HALL, {"tool": "imagine", "what": "a wolf of black iron", "like": "Wolf"}])
+        self.assertRegex(told, r"Step 1: NOT DONE: .*No pictures of naked people")
+        self.assertIn("2 of 3 steps done", told)
+        self.assertEqual(self.where, {"last": [True]}, "what goes by something of the module waits for its turn")
+
+    def test_at_the_normal_pace_it_needs_a_call_of_its_own(self):
+        """The user takes one of three there, and nobody knows how long that takes"""
+        with self.assertRaisesRegex(Exception, "imagine needs a call of its own"):
+            self.said("do_steps", steps=[{"tool": "imagine", "what": WISH}])
+        self.assertEqual(self.where, {})
 
 
 class Modeled(unittest.TestCase):

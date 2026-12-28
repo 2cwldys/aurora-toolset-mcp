@@ -12,7 +12,7 @@ After a no you never ask again, and go on without.
 | says "turn image help on" | `prefer("image help", "on")` |
 | says "no pictures", "turn it off" | `prefer("image help", "off")` |
 | said no some time ago and now wants it | The same switch, the same words. A no is never for ever |
-| wants it done quickly | In fast mode one picture is painted and taken without a question, only if image help is on already |
+| wants it done quickly | In fast mode one picture is painted and taken without a question, only if image help is on already. It is a step like all others there, see "All of it in one call" |
 
 ## The way
 1. `imagine(what=...)` with ALL of the user's words for it. Don't make them shorter, and add nothing of your own.
@@ -41,6 +41,12 @@ After a no you never ask again, and go on without.
 6. **All else** you build after it with `sculpt`, `make_thing`, `make_armor`, `make_monster`, `build_into` or `new_area`. First the largest shape with these proportions, then the parts, then the colors. Say in the words for that tool what the
    picture shows and the user's words don't.
 7. Look at the picture and the model side by side, and **say what differs before the user does**. The page shows both for a weapon. Never call it the same if you haven't compared them.
+
+## All of it in one call
+In fast mode `imagine` may stand in `do_steps`, right before what is built after it. Give it the same words:
+`do_steps([{"tool": "new_area", ...}, {"tool": "make_person", ...}, {"tool": "imagine", "what": "a dwarven war hammer with glowing blue runes"}, {"tool": "make_thing", "what": "a dwarven war hammer with glowing blue runes"}])`.
+The painter begins at once and works while the areas and the people are made, so put those first. Several pictures in one call are painted one after the other. With `like` it waits for its turn, for what it goes by may only come there with a step before it.
+At the normal pace it stays a call of its own, for the user takes one of three.
 
 ## What to know
 - The picture is a sketch. Its text is never right, a hand may have six fingers, and it knows nothing of the rules of the game. The user's words come first, then the picture.

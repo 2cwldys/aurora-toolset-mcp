@@ -68,6 +68,7 @@ In fast mode, or when you say *"just get it done"*, an agent doesn't send thirty
 | An area could not be made | What belongs into it waits, too, and doesn't land in the area before |
 | A new inside has no rooms, and something comes into it | It gets an empty hall, for all of it would be wall |
 | You say something in the meantime | It stops after the step that is at work, and says how far it came |
+| A weapon or a shield shall look like a picture that is painted first, and image help is on | The painter works on the graphics card while the areas and the people are made, and the weapon is built after its picture when its turn comes |
 | Three steps or more | Each answers in short. What stands there, where, and what was not understood is always told |
 
 At the normal pace the same call shows you all ten steps as one preview, and nothing is made before your yes.
@@ -96,6 +97,7 @@ Each of these happened with the wish above.
 - What the check calls *"No library can check"* needs eyes: look at the picture, or say that it is untested.
 - Ask once, after all of it. Nothing is made before the user's yes.
 - Give all that you know to one `do_steps`: `[{"tool": "new_area", "name": "Inn", ...}, {"tool": "make_person", "area": "Inn", ...}, ...]`. Name the area in each step. Read the last line first: `9 of 10 steps done. NOT DONE: step 3.` Then send step 3 alone, put right.
+- A picture first? `{"tool": "imagine", "what": "a dwarven war hammer with glowing blue runes"}`, and right behind it `make_thing` with the same words. Put areas and people before both.
 - Its answers leave out the numbers of tiles and how each thing is changed later. The same tool alone tells them, and the guide of its library.
 - Not as a step: what waits for the user's answer (`make_it`, `open_module`, `fast_mode`) and `do_steps` itself.
 
