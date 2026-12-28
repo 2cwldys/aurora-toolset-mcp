@@ -10,3 +10,8 @@ guide inside_giga ~ Saved under what: what does gigaschatten save under the tag 
 guide inside_giga ~ Portals and boards: players can't choose my portal in gigaschatten
 guide inside_giga ~ Real time or time of the game: is the rent in gigaschatten real time
 guide inside_giga ~ Court and arena: how does the court of gigaschatten judge
+guide inside_giga ~ Server and database: where does gigaschatten save its data; gigaschatten database; back up a gigaschatten server; a player lost the gold in the bank in gigaschatten; move a gigaschatten server
+guide inside_giga ~ Languages and emotes: how do players speak elven in gigaschatten; gigaschatten languages; who speaks undercommon in gigaschatten; gigaschatten emotes; how does a player pray in gigaschatten
+guide inside_giga ~ Subraces, newcomers, levels: gigaschatten subraces; how do players get a prestige class in gigaschatten
+guide inside_giga ~ Things and magic: why does my level 9 spell fail in gigaschatten; do things wear out in gigaschatten; why can't I wear this item in gigaschatten
+guide inside_giga ~ People, and what does nothing yet: does gigaschatten have quests; gigaschatten tools of a dungeon master; do guards help against thieves in gigaschatten

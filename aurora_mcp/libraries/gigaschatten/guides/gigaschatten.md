@@ -40,4 +40,8 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 - **Encounters and bosses** are set by a dungeon master in the game, for each area, and are saved.
 - **Recipes** are made in the game, in the area for them.
 - **The arena** needs an entry, an exit, a board and four waypoints whose tags begin with that of the arena. All are blueprints of the module, and fit each other as they are. Its demo areas have no arena.
+- **Languages:** players speak 14 of them with a sign before their words. Items teach them: put these into a shop or a chest.
+- **Subraces, wear of things, magic of high level, emotes and tools of a dungeon master** come with the module, and need nothing from you but gods with presence.
+- **What is saved, where, and how to back it up** stands in the guide `inside_giga` at "Server and database".
+- **Its quests aren't finished:** use `make_quest`.
 - **How each system works,** with its numbers, stands in the guide `inside_giga`.
