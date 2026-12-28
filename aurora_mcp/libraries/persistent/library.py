@@ -148,8 +148,7 @@ def settle(work, haks, there, what):
         lines += towns.sent_away(module, key)
     lines += [f"NOT DONE, not understood: {one}." for one in order.lost] + towns.told(module, key)
     if new:
-        lines += [f"Tell the user: nobody said {', '.join(nobody_said(order))}. A sentence changes each of them." if nobody_said(order) else "",
-                  "Tell the user: nobody has tried it in the game yet. Join, rent and buy once with a character before others do."]
+        lines += [f"Tell the user: nobody said {', '.join(nobody_said(order))}. A sentence changes each of them." if nobody_said(order) else ""]
     return "\n".join([*filter(None, lines), *brought_town(work, module)])
 
 

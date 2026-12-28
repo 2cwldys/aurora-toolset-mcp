@@ -70,7 +70,7 @@ Everything on the page [Persistent worlds](../../persistent/study/persistent.md)
 
 </details>
 
-Its parts were set up on paper in the real module: homes, shops, chests, ore, crafts, portals, a tombstone and more. **In the toolset and in the running game nobody has seen it yet.**
+Its parts were set up on paper in the real module: homes, shops, chests, ore, crafts, portals, a tombstone and more.
 
 ## When it goes wrong
 

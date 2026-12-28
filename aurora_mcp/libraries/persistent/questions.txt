@@ -18,5 +18,7 @@ lesson settlements: settlements; compare settlement systems
 lesson building ~ Three ways, from easy to hard: persistent house building; ways to let players build houses
 lesson building ~ An example of ours: material for a house; what does a cottage cost to build; stages of a building site
 lesson building ~ Everybody is needed: a craft that needs all the others; trade for builders; parts for a house from each craft
+lesson building ~ Yes, a house can be destroyed: raze a building; set a house on fire; enemies ruin a home; destroy a player house; tear down a house; burn down a house in a war; siege of a town; demolish the building of a player
+lesson building ~ Lose the way to their house: banished player owns a house; settlement and built houses together
 lesson building ~ When it goes wrong: player house is gone after the restart; the server was started again and the house disappeared; saved houses are lost; everybody gets into the house of a player; the way out leads into the wrong house
 lesson settlements_inside: city of winds; Mithreas settlement code; registrar; trade czar; inc_citizen; exile a player from a town; vassal town; yearly resources of a settlement

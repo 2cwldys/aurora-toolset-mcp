@@ -6,6 +6,7 @@ call: use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, tw
 call: use_ready_part(what="a council of three leads it, the tax is 15 %, no storage, a market for goods")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, persistent use_ready_part, rooms shelf.PLANNERS
 accepted: after update 506, 2026-12-28, a1428db7: the first one
+accepted: after update 506, 2026-12-28, e7574bc5: the owner wants no notice that it was not tried in the game
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -48,7 +49,6 @@ said 3
   - - 2 store fronts, 50 gold for each real week.
   - - Also storage and a bank and a notice board.
   - Tell the user: nobody said a vote lasts 3 days, somebody is in office for 30 days, it costs 100 gold to become a citizen, the treasury begins with 1000 gold, at most 1000 gold can be taken out of it in a day, at most 3 can be banished, and one more for each ten citizens. A sentence changes each of them.
-  - Tell the user: nobody has tried it in the game yet. Join, rent and buy once with a character before others do.
 said 4
   - 1 of 1 taken away: storage. Tell the user: what players had put there is still theirs. Any other storage of any settlement gives it back.
   - Market for Goods at 31, 38 m in Millbrook.

@@ -506,7 +506,7 @@ about change_2da: make a line for my wings; change the price table; edit appeara
 about change_armor: other shoulders; swap the boots; armor without sleeves; mix armor parts; other belt
 about change_script: change a line in a script; edit my script; repair a script; own version of a script of the game; the script gives too much gold; other text in the script
 about change_script: make the script wait longer; fix the script; take that line out
-about check_haks: check my hak; white textures; missing files; why is it invisible; errors in custom content; is everything there; my hak does not work; something is invisible; everything is white
+about check_haks: check my hak; white textures; missing files; why is it invisible; errors in custom content; is everything there; my hak does not work; something is invisible; everything is white; does my module lack a file; files that the mod needs
 about check_haks: players see errors; the model is missing; test my custom content; why is it pink; the toolset complains about a missing file
 about choose_file: save file window; choose a folder
 about choose_item: select a row in a tree
@@ -540,7 +540,7 @@ about inspect_module: what is in my module; list of my areas; who stands in the 
 about inspect_module: show me everything I have; how many areas are there; which people live in the village; what is in this room; where is the merchant; is there already a tavern; who is this
 about inspect_module: where is this used; who uses the script; can I delete this; who has the key
 about inspect_module: what is the name of the area; list all npcs; what did you change; where did I put the key; which conversations are there
-about inspect_monsters: how strong are the monsters there; which creatures are in the area; challenge rating; what do the enemies carry
+about inspect_monsters: how strong are the monsters there; which creatures are in the area; challenge rating; what do the enemies carry; how strong is a monster of my module; strength of this creature
 about install_custom_content: install a pack; I downloaded something; put a hak into the right folder; install cep; unzip; import an erf; use a prefab
 about install_custom_content: I have a zip from the vault; how do I get the new tilesets into the game; prefab from the internet; someone sent me an erf; use the community pack
 about install_custom_content: put this file in the right folder

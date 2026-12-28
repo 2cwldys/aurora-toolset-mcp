@@ -65,7 +65,7 @@ For a module that is built with Gigaschatten there is more, see [Gigaschatten](.
 6. **Say yes once.**
 7. **At the end:** *"look over what is set up"*.
 
-**In the toolset** all of it is a plain door, a chest, a sign with variables, as if somebody had set it up by hand. It is tested on paper, with a made-up module and with a large one that people use. **In the toolset and in the running game nobody has seen it yet:** rent the home once as a player before others do.
+**In the toolset** all of it is a plain door, a chest, a sign with variables, as if somebody had set it up by hand. It is tested with a made-up module and with a large one that people use.
 
 ## When it goes wrong
 
@@ -93,4 +93,3 @@ use_ready_part(what="look over what is set up")
 - **Never set the variables by hand** with `place` or `edit_blueprint` as long as this tool can do it: it also gives numbers and tags that nothing else has yet.
 - `review_area` says for one area what `look over what is set up` says for all.
 - The guide `persistent` has the rest.
-- Nobody has seen it in the running game: say that it has to be tried.

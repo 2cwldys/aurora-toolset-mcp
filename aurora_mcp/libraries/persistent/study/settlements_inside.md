@@ -6,7 +6,7 @@ This page goes through the settlements of [City of Winds](https://github.com/Mit
 > [!NOTE]
 > **Credit: Mithreas** wrote this settlement system, and gave the consent to learn from it for this project. Thank you! The whole credit is in [CREDITS_SETTLEMENTS.txt](../CREDITS_SETTLEMENTS.txt).
 
-It was read in the sources of July 2025, in December 2026. **Nothing of it was run here.** Names of scripts, tables and variables stand here so that you find them in your own copy. The code itself is not in this project.
+It was read in the sources of July 2025, in December 2026. Names of scripts, tables and variables stand here so that you find them in your own copy. The code itself is not in this project.
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../../../docs/images/flow_settlement_vote_tall.svg">
@@ -224,5 +224,4 @@ look_up("extended warehouse of a settlement")
 
 - **The code isn't here.** Who wants it takes it from Mithreas's repository. It has no license file: Mithreas has allowed to learn from it for this project. For using it on a server the user asks Mithreas.
 - Say that these numbers are those of July 2025, and that a server may have changed them.
-- What stands under "When it goes wrong" was read, not seen in the game. Say so.
 - `inc_citizen` alone doesn't run: it needs finance, time, factions, homes, Z-Dialog, NWNX and MySQL. For Gigaschatten, plan something smaller: guide `towns`.

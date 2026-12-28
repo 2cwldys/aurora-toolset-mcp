@@ -13,7 +13,7 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 > None of their files are in this project, and none of those named here answers for this page. The whole credit is in [CREDITS_SETTLEMENTS.txt](../CREDITS_SETTLEMENTS.txt).
 
 > [!IMPORTANT]
-> **This page is knowledge, not a button.** No single sentence makes a building site yet. Your agent knows the way and writes the scripts for your module with you. Nothing on this page was tried in the running game.
+> **This page is knowledge, not a button.** No single sentence makes a building site yet. Your agent knows the way and writes the scripts for your module with you.
 
 <div align="center">
 <img src="../../../../docs/images/build_stages.webp" alt="Three stages on a meadow: a sign with logs and firewood, then scaffolding, then a finished half-timbered house" width="90%">
@@ -29,6 +29,7 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 | *"Plan six plots by the river, with room for a house on each"* | The area with the places, and a sign at each |
 | *"What does a cottage cost to build, so that every craft is needed?"* | A list of parts, by stage and by craft |
 | *"Which houses does the game have that a script can put up?"* | The seven below, with their size |
+| *"Can a house be torn down, or burned in a war?"* | Who may do it, what it costs, and what stays of it |
 | *"Write the script for the building site"* | A script for your module, compiled and saved |
 
 ## How it goes
@@ -169,11 +170,67 @@ Without a craft of their own the builder is only a collector. So:
 - **Don't add a seventh craft to the six.** That number stands in skills, points, recipes, conversations and tools. Keep the rank of the builder in a variable of your own, and give it to the building site.
 - **Group the parts under one heading** in the book of trade, so that builders find them.
 
-### With a settlement
-The town sells the plots, and the fee goes into its treasury. Its own walls, storehouses and bridges are building sites, too, for which the leaders ask. That gives them something to spend the taxes on. Wood, stone, metal and cloth already are goods of the market.
+## Tearing down, raiding, burning
 
-### When a house is damaged
-In City of Winds a piece of furniture that is smashed leaves **remains**. The same craft mends it, for at most 25 points, however dear it was. If the remains are smashed as well, it is gone. That is a good rule for storms and raids, too: damage costs work, not everything.
+**Yes, a house can be destroyed,** and you decide by whom. A house that nobody can ever touch makes a war of towns a play. A house that anybody can burn at four in the morning empties the server.
+
+### Who may do it
+
+| Who | When | What it costs |
+|---|---|---|
+| **The owner** | Always | Half of the material comes back |
+| **The town** | A leader decides, it is written down for all to read, and three real days go by | What the owner paid for the plot |
+| **An enemy** | Only in war between two towns, and only while somebody of the other side is in the game | Work and time: an hour of siege, not a minute |
+| **Fire or storm** | A dungeon master, or by chance | Only damage, never the whole house |
+| **Nobody comes any more** | 30 days without upkeep | Nothing |
+
+### Step by step down
+A house doesn't vanish at one blow. It goes down as it went up, stage by stage:
+
+| State | What one sees | What it means |
+|---|---|---|
+| **Whole** | The house | Nobody can harm it |
+| **Damaged** | Smoke and flames (15197, 151), scaffolding | The door doesn't lock. A builder mends it with a quarter of the material |
+| **A ruin** | Rubble (338, 343, 730), or a ruined building (15184) | Nobody gets in. The plot still belongs to the owner, for two weeks |
+| **Cleared** | The sign on the empty plot | Whoever wants it can buy it |
+
+In City of Winds a piece of furniture that is smashed leaves **remains**. The same craft mends it, for at most 25 points, however dear it was. If the remains are smashed as well, it is gone.
+
+### How the script does it
+- **As long as nothing is allowed, the house has its plot flag.** Then no weapon and no fireball does anything. A raid takes it away with `SetPlotFlag`, for that hour only.
+- **The house has hit points,** and `SetHardness` decides how much each blow does. Its events OnDamaged and OnDeath tell the script when a state is over.
+- **A house of the tileset can't be broken.** Where the house stands behind scaffolding from the beginning, its door is what gives way, and rubble and smoke are set in front of it.
+- **The order matters.** First the new state goes into the database. Then what lies inside goes into the storage of the owner. Then everybody inside is set in front of the door. Then the inside is destroyed, and at last the house itself. If the server stops in between, nothing is lost and nothing is there twice.
+- **Never the things of the player.** Raiders get a share of the treasury or of the goods, not the sword from the chest.
+
+### Breaking in without destroying
+In City of Winds a locked home offers a stranger four ways: pick the lock, bash the door, cast Knock, or disarm the trap first. Better locks and traps cost the owner more upkeep. A guard close by sees the picking and hears the bashing. That fits a built house, too.
+
+## With a settlement
+
+| | How it works together |
+|---|---|
+| **Plots** | The town sells them, and the fee goes into its treasury |
+| **Who decides** | Whoever has the right for store fronts also gives plots, and orders a house to be torn down |
+| **Citizens** | "Only citizens can rent" counts for plots as well |
+| **Upkeep** | Goes to the town each week, like the rent of a home |
+| **The banished** | Lose the way to their house, not the house. After 30 days of no upkeep it goes the way of all others |
+| **Goods** | Wood, metal, cloth and stone for the site can be bought at the market of the town |
+| **Its own buildings** | Walls, a storehouse, a bridge: building sites for which the leaders ask. That gives them something to spend the taxes on |
+| **War** | Allows raids. A settlement sends its enemies out at the gate, so for the hour of a raid they have to be let in |
+| **The book** | Who bought, who built, who burned it down: all of it stands on the notice board |
+
+## With Gigaschatten
+
+| Its part | What it does for a built house | Think of |
+|---|---|---|
+| **Crafts** | The parts are recipes in the six crafts | No seventh craft, see above |
+| **Homes for rent** | A house behind scaffolding becomes a home with a sign and a key | The home is free again when its owner stays away for the time you set, 7 days in the blueprint. Give a built one 60, or somebody else rents it |
+| **Furniture** | Players set it down inside, up to 40 pieces | It is saved under the tag of the area. Give the inside the same tag at each start, and the furniture is there again |
+| **Storage chest** | Keeps what lies inside | Also by its tag: one of its own for each house |
+| **Bank** | Upkeep can be taken from the account | It can be up to 1,000 below nothing. More than that is not paid |
+| **Court** | Whoever burns down a house in peace can be accused | A dungeon master or a judge decides |
+| **Areas** | The inside needs the scripts that each area there has | Make the pattern with them, then each copy has them |
 
 ## How two others do it
 
@@ -202,6 +259,8 @@ In City of Winds a piece of furniture that is smashed leaves **remains**. The sa
 | Nobody can walk in the village any more | Houses block the ways | Plots beside the road, never on it |
 | Two sites on one plot | Two players clicked at the same moment | Take the plot in the database first, then the gold |
 | The server becomes slow | An inside for each house, and all of them stay | Take away those in which nobody was for an hour |
+| A house burned down while everybody slept | A raid was allowed at any time | Only in war, and only while a defender is in the game |
+| Whoever was inside is lost after the raid | The inside was destroyed around them, or `DestroyArea` refused | Everybody out first, then ask what it answered |
 | One player owns the street | Characters were counted | Count the key of the game |
 
 **If you use Persistent House Building 0.2 as it is,** mend these first. We found them by reading:
@@ -218,7 +277,7 @@ preview(what="Building - House, Medieval 2")
 use_ready_part(what="the door of the cottage is a home for rent for 100 gold a week")
 ```
 
-- **Say at once that this is built with scripts of its own,** not with a ready tool, and that they have to be tried in the game.
+- **Say at once that this is built with scripts of its own,** not with a ready tool.
 - **Ask in one message:** how many players, how many houses at most, whether NWNX runs, which crafts there are, and whether there is a settlement. Then suggest the first way.
 - **For the first way:** build the village with houses that have an inside. Lock the door, set scaffolding in front, and write one script for the site with `make_script`. When the last stage is full, it removes the scaffolding, unlocks the door and remembers that. At the start of the module the same script reads the database and does it again.
 - **A home for rent is not a home that was built.** `use_ready_part` sets up a door for rent. For an owner who builds, the script of the site decides who may come in.
@@ -229,4 +288,4 @@ use_ready_part(what="the door of the cottage is a home for rent for 100 gold a w
 - `CreateArea` takes the area as it was built, `CopyArea` as it is now. `DestroyArea` gives -2 while players are inside.
 - `SetTile` can put a real building of the tileset into an area while the game runs. The things on that tile keep their height, and people may get stuck. Only with nobody near.
 - Recipes in Gigaschatten are made in the running game and not in the toolset. Write the list for the dungeon master.
-- Rows and sizes were read in the game of December 2026. The numbers for a cottage are ours. What stands about the other worlds was read in their sources, not seen in their games.
+- Rows and sizes were read in the game of December 2026. The numbers for a cottage are ours. What stands about the other worlds was read in their sources.

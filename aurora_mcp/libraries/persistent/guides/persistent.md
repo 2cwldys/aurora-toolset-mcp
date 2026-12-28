@@ -22,7 +22,6 @@ A module for a server often brings along parts that are ready: a door that can b
 
 ## Tell the user
 - Each line that begins with "STILL OPEN" or "NOT SET", and each with "As its blueprint has it": that value was chosen by nobody.
-- That nobody has tried it in the game yet. Rent the home once as a player before others do.
 
 ## What goes wrong
 `use_ready_part(what="look over what is set up")` finds it, and so does `review_area` for one area:

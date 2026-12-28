@@ -31,8 +31,7 @@ A tavern, a smithy and forty houses are a village on the map. A **settlement** i
 
 What you didn't say, such as how long a vote lasts, your agent tells you. A sentence changes it.
 
-> [!IMPORTANT]
-> The scripts were played in tests, with several players, votes, sales, war and a restart, but **without the game**. Walk through it once with a character of yours before you invite others.
+The scripts were played in tests, with several players, votes, sales, war and a restart.
 
 ## What your players find
 

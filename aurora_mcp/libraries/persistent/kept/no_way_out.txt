@@ -5,6 +5,7 @@ call: use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, tw
 call: review_area(area="Millbrook")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, persistent tilesense.REMARKS 2, persistent use_ready_part, rooms shelf.PLANNERS
 accepted: after update 506, 2026-12-28, 6d8d1e0c: the first one
+accepted: after update 506, 2026-12-28, b34d9fad: the owner wants no notice that it was not tried in the game
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -37,7 +38,6 @@ said 2
   - - 2 store fronts, 50 gold for each real week.
   - - Also storage and a bank and a notice board.
   - Tell the user: nobody said a vote lasts 3 days, somebody is in office for 30 days, it costs 100 gold to become a citizen, the treasury begins with 1000 gold, at most 1000 gold can be taken out of it in a day, at most 3 can be banished, and one more for each ten citizens. A sentence changes each of them.
-  - Tell the user: nobody has tried it in the game yet. Join, rent and buy once with a character before others do.
 said 3
   - IMPORTANT: the waypoint AU_OUT_MILLBROOK is missing, so nobody can be sent out of Millbrook
   - Maybe: The same tile lies beside itself 10 times (walls up to 3 m). Another look in between: do "look" with "varied".

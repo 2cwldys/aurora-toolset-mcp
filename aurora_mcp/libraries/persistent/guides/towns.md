@@ -1,6 +1,6 @@
 <!-- wiki: 🏛️ | Settlements | Towns that players run: citizens, votes, taxes, store fronts, goods, banishment, and how to plan one | The whole module -->
 # Settlements that players run
-A settlement is a town with citizens, leaders whom they choose, a treasury, taxes on sales, homes and store fronts for rent, and people who may not come in. **`use_ready_part` makes one from a sentence, and changes it by a sentence.** The scripts are our own and keep everything in the campaign database `au_town`: no NWNX, no other program. They were played in tests without the game, not in a running server: tell the user to join, rent and buy once with a character first.
+A settlement is a town with citizens, leaders whom they choose, a treasury, taxes on sales, homes and store fronts for rent, and people who may not come in. **`use_ready_part` makes one from a sentence, and changes it by a sentence.** The scripts are our own and keep everything in the campaign database `au_town`: no NWNX, no other program.
 
 **Credit: Mithreas,** who wrote the settlements of City of Winds and gave the consent to learn from them. Name Mithreas when you explain or build something of this. Some of it is from the cities of Star Wars: Legends of the Old Republic. All credits: CREDITS_SETTLEMENTS.txt in this library. `guide("study settlements")` is the page for people, `guide("study settlements_inside")` has every number, table and variable.
 
@@ -55,13 +55,16 @@ Ask in one message: how many players are there on a good evening, which towns, o
 - With fewer than 10 regular players leave votes away: "a dungeon master names the leader".
 
 ## Houses that players build, and a trade for builders
-**No tool makes these. You write the scripts with the user, and they are tried in the game.** `guide("study building")` has all of it: plots, stages, what is kept, the faults, a list of parts. Suggest the first way:
+**No tool makes these. You write the scripts with the user.** `guide("study building")` has all of it: plots, stages, what is kept, the faults, a list of parts. Suggest the first way:
 1. **Behind scaffolding:** the house stands there with its inside, the door is locked. The script takes material at the site, writes down each piece at once, and at the end removes the scaffolding and unlocks the door. At the start of the module it does so again from the database.
 2. **On a marked plot:** the script puts up a placeable house (rows 15366 to 15372, in the game itself, no hak). `CreateArea` makes its inside at the first visit, and the script sets every way out.
 3. **Anywhere:** also look whether the ground is flat, free and allowed.
 
 - `CreateObject` makes no doors: the house itself is clicked, or a door that is a placeable.
 - Compare the visitor with the owner in the database. Keep things by the number of the house, never by the name of its area: copies are named anew at each start.
+- **Razing:** the house keeps its plot flag, so nobody can harm it, until a raid is allowed. Who may: the owner (half of the material back), the town after three days' notice, an enemy only in war and while somebody defends it, a dungeon master. First the database, then what lies inside into a storage, then everybody out, then rubble (rows 338, 730, 15184). The plot stays with the owner for two weeks.
+- **With a settlement:** plots cost a fee for the treasury, the right for store fronts decides about plots and razing, everything goes into the book of the town. Enemies are sent out at the gate, so a raid needs an hour in which they are let in.
+- **With Gigaschatten:** a home there is free again when its owner stays away, so give a built one a long time. Its furniture is saved under the tag of the area: the same tag each time, and it is there again.
 - **The trade needs all other crafts:** beams, nails, mortar, rope, glass, meals. With Gigaschatten they are recipes of its six crafts. No seventh craft: the building site keeps the rank of the builder.
 
 ## What goes wrong
