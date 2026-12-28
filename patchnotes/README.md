@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 531 | 2026-12-28 | [See who of you works where, and make a vampire from a list](0531-see-who-of-you-works-where-and-make-a-vampire-from.md) |
 | 530 | 2026-12-28 | [Shape a face with sliders, and see it while you pull](0530-shape-a-face-with-sliders-and-see-it-while-you-pul.md) |
 | 529 | 2026-12-28 | [Each new face gets real skin from a painter on your computer](0529-each-new-face-gets-real-skin-from-a-painter-on-you.md) |
 | 528 | 2026-12-28 | [A module whose hak is missing can still be worked on](0528-a-module-whose-hak-is-missing-can-still-be-worked.md) |
