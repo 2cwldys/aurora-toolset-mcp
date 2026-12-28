@@ -631,7 +631,7 @@ if (hand) heard.addEventListener('message', (event) => {
     newest = what.show;
     show(id, true, false, key).catch(() => show(what.show).catch(trouble));
   } else if (what.show && !(unseen && what.seen)) {
-    if (unseen) deliver('came', '', '');
+    if (unseen) deliver('came', '', what.show);
     surely(what.show, what.live).catch(trouble);
   }
   if (what.tags && what.tags === scene?.id) fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { flags.show(now.flags); tagged(); }).catch(() => {}); // the user set them on the phone

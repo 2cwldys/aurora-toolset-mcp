@@ -164,7 +164,7 @@ const server = createServer(async (req, res) => {
       const flags = JSON.parse(data.toString('utf8'));
       say({ flags: Array.isArray(flags) ? flags.slice(0, 40) : [], scene });
     } else if (place === 'came') { // a hidden page has heard of the next picture
-      say({ came: true });
+      say({ came: true, scene });
     } else if (place === 'trouble') {
       say({ trouble: data.toString('utf8').slice(0, 1500), scene });
     } else {

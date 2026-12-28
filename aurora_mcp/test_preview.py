@@ -1077,7 +1077,7 @@ class Pages(Tried):
                 while text := news.readline():
                     if text.startswith(b"data: ") and (scene := (what := json.loads(text[6:])).get("show")) and not (how and what.get("seen")):
                         if how:
-                            self.ask(port, f"/{secret}/came/", "POST", b"", Origin=f"http://127.0.0.1:{port}")
+                            self.ask(port, f"/{secret}/came/{scene}", "POST", b"", Origin=f"http://127.0.0.1:{port}")
                         time.sleep(waits)
                         place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
                         self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
@@ -1209,6 +1209,17 @@ class Pages(Tried):
         self.assertEqual(did[-2:], [(1, "ends"), (2, "starts")])
         page.start = lambda: self.fail("still there")
         page.close()
+
+    def test_what_came_for_the_picture_before_counts_for_nothing(self):
+        """Said late, on a crowded computer, it made a browser that hears nothing any more look like a slow one: a minute was waited for its picture, and nobody began another"""
+        page = browser.Browser(self.folder, print)
+        page.scene = "a-3"
+        for said, came in (({"came": True, "scene": "a-2"}, False), ({"came": True, "scene": "a-3"}, True), ({"came": True, "scene": "a-2"}, True)):
+            page.hears(said, None)
+            self.assertIs(page.came, came, said)
+        page.came = False
+        page.hears({"came": True}, None)  # it has just opened the page
+        self.assertTrue(page.came)
 
     def test_only_some_browsers_wait_so_that_others_can_draw(self):
         """Each has a folder of its own, and there are only so many of them"""
