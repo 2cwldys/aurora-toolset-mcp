@@ -247,7 +247,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.answer(400, b"not understood")
             say(flags=flags[:40] if isinstance(flags, list) else [], scene=scene)
         elif way[0] == "came":  # a hidden page has heard of the next picture
-            say(came=True)
+            say(came=True, scene=scene)
         elif way[0] == "trouble":
             say(trouble=data.decode("utf-8", "replace")[:1500], scene=scene)
         else:

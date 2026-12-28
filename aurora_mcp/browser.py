@@ -326,7 +326,7 @@ class Browser:
             self.pages = what["pages"] + (self.cameras if self.camera_counts else 0)
             return
         elif "came" in what:
-            self.came = True
+            self.came = self.came or what.get("scene", self.scene) == self.scene  # one that came for the picture before this one says nothing about whether it hears of this one
             return
         elif "wants" in what:
             self.wants(what["wants"])

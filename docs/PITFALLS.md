@@ -233,6 +233,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   looks into the haks first (nwn.wiki, "Content Load Order"). `edit_blueprint` and `check_haks` say so now, and how that hak gets rid of its copy; `test_what_the_game_never_takes_is_told`.
 
 ## Shown first, then made
+- **A picture of the preview took a whole minute, and the test for it was red now and then on a crowded computer** (`browser.py`, `pageserver.py`, `server.mjs`, `page.js`): a browser without a window
+  says that it has heard of the next picture. It didn't say of which. What came late from the picture before made one that hears nothing any more look like a slow one, and nobody began another.
+  Whoever says that they are there also says for what, and what is about something older counts for nothing.
 - **A library that calls the tool of another one stopped with a KeyError** (`aurora_mcp.py`, `first`): only the tools of the engine were known by name, so writs could make a person, but no ambush. Now
   all of the shelf are. Test: test_a_hunt_again_and_again.
 - **"Nothing was changed", and yet a chest was there** (`questing.py`): a quest needs people and a chest before its lines can be written, and only then was a reward found that the game doesn't have.
