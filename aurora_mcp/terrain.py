@@ -259,7 +259,11 @@ def found_file(name, haks=()):
         raise ValueError(f"{name} isn't in the module's haks, and the game's own files weren't found: {err}") from None
     if name not in base:
         raise ValueError(f"{name} wasn't found in the module's haks or the base game")
-    return base[name], "the base game"
+    try:
+        return base[name], "the base game"
+    except OSError as err:  # somebody took it out of the override folder a moment ago: the list of the files is made only once
+        getattr(game_files, "cache_clear", lambda: None)()
+        raise ValueError(f"{name} was among the game's files a moment ago and can't be read any more: {err.strerror or err}") from None
 
 
 @functools.cache

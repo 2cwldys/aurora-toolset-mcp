@@ -96,7 +96,10 @@ def apart(data):
 @functools.lru_cache(maxsize=64)
 def alike(name):
     """The tables of the game with such a name. Many ask for a table that only some modules have, and go on without it"""
-    return difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
+    try:
+        return difflib.get_close_matches(name, [n for n in base() if n.endswith(".2da")], 8, 0.6)
+    except OSError:  # a folder of the game that is gone since then
+        return []
 
 
 SETTLED = 2e8  # nanoseconds: a hak that is younger may be written again within the same tick of the clock, and would look the same

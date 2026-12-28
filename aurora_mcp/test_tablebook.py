@@ -12,6 +12,7 @@ import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
 import hakbox  # noqa: E402
 import paper  # noqa: E402
+import terrain  # noqa: E402
 import test_smallgame  # noqa: E402
 from test_haklist import hak  # noqa: E402
 import toolset  # noqa: E402
@@ -76,6 +77,33 @@ class Tables(unittest.TestCase):
         self.assertEqual(oak["rows"], [["lamps.2da", "table", "counts, and that of ash does not"], ["placeables.2da", "table", "instead of the game's"], ["oak.mdl", "model", ""]])
         self.assertEqual(ash["rows"][0], ["lamps.2da", "table", "doesn't count: oak is above and has it, too"])
         self.assertEqual((oak["many"], oak["ours"]), (3, False))
+
+
+
+class Gone(unittest.TestCase):
+    """The list of the game's files is made once. Whoever takes a file out of the override folder afterwards got an error of Windows, in the middle of something else"""
+    class Files(dict):
+        def __getitem__(self, name):
+            raise FileNotFoundError(2, "No such file or directory")
+
+        def __iter__(self):
+            raise FileNotFoundError(2, "No such file or directory")
+
+    def test_a_file_that_was_there_a_moment_ago_counts_as_not_found(self):
+        forgotten = mock.Mock()
+        files = lambda: self.Files({"skills.2da": b""})  # noqa: E731
+        files.cache_clear = forgotten
+        with mock.patch.object(terrain, "game_files", files):
+            with self.assertRaisesRegex(ValueError, "skills.2da was among the game's files a moment ago and can't be read any more: No such file"):
+                terrain.found_file("skills.2da")
+        forgotten.assert_called_once()  # so the next one asks a list that is right
+
+    def test_a_table_that_is_gone_is_said_as_any_other_that_is_not_there(self):
+        self.addCleanup(hakbox.alike.cache_clear)
+        hakbox.alike.cache_clear()
+        with mock.patch.object(terrain, "game_files", lambda: self.Files({"skills.2da": b""})), mock.patch.object(hakbox, "base", self.Files):
+            with self.assertRaisesRegex(ValueError, r"There is no skills\.2da in the module's haks or the game\.$"):
+                hakbox.read_table("skills")
 
 
 if __name__ == "__main__":

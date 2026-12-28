@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"No such file or directory" in the middle of something else** (`terrain.found_file`): the list of the game's files is made only once, and somebody takes one out of the override folder afterwards.
+  All who ask for a file expect a `ValueError` if it isn't there, and got one of Windows. It counts as not found now, and the list is made anew. Test:
+  test_a_file_that_was_there_a_moment_ago_counts_as_not_found
 - **The comment about one thing belongs to another one** after an entry was taken out of an area's `.git` by its number (`rawfields.py`): the comments lie in the `.gic`, one for each entry, and have
   no name on them. Whoever writes a `.git` lets `whole.in_step` bring the `.gic` along.
 - **The toolset writes the same area in other bytes each time.** For git that looks as if somebody had worked on it. Compare what the fields say with what lies there, and leave the file alone if it
