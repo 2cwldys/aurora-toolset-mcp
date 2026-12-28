@@ -5,6 +5,7 @@
 ## What changed
 
 - **A click finds what is under the mouse at once.** After *All of it* the toolset took the place where the camera had been before, until the next picture was drawn. With a graphics card nobody notices that. The preview page had the same fault.
+- **An area that nobody sees isn't drawn any more.** It went on behind a conversation, a script or a table, sixty times a second. Without a graphics card that took the processor from what you were doing.
 - **If the engine falls while the page reads something,** the next engine is asked once more. Before, a line that was written already didn't show.
 - **Our browser tests wait for the right page,** and one that waits in vain says for which answer.
 - **A test could kill its own engine.** The timer that was to tell where the engine stands did that, on slow computers only. Something harmless has taken its place.
@@ -15,11 +16,13 @@ On a slow computer, or one without a graphics card, a click lands where you see 
 
 ## Good to know
 
+- Our test that writes a conversation took 109 instead of 177 seconds without a graphics card, one run each.
 - What isn't saved when the engine falls has to be done again: a step is never done twice by itself.
 - **Local agents** nothing to do for them.
-- **Pitfalls** five: where the camera stands before the next picture, two pages with the same tabs, a look that kills, a report of the wrong engine, and a line that is written but not shown.
+- **Pitfalls** seven: what is drawn although nobody sees it, a new field that refuses to be empty, where the camera stands before the next picture, two pages with the same tabs, a look that kills, a report of the wrong engine, and a line that is written but not shown.
 - **Wiki** none: it mends what was there
 
 ## Commits in it
 
 - A click finds what is under the mouse before the next picture is drawn, a question outlives the engine, and tests wait for the right page
+- An area that nobody sees isn't drawn: a conversation, a script or a table lies over all of it
