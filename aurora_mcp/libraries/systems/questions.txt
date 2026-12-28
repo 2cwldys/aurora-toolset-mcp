@@ -14,3 +14,17 @@ lesson dying: death; respawn; corpses; raise the dead; what happens after death
 
 about make_system: when players die; respawn at the temple; death costs gold; players leave a body; the priest raises the dead; death penalty; permadeath; corpse of a player
 about make_system: take the death system off; how is it when somebody dies; dead players can be carried; wake up in the chapel after death; no more respawn
+
+guide pits ~ One call: gladiator arena for players; duel system; pvp arena; fighting pit; players fight each other for gold
+guide pits ~ Where: where does the arena go; empty floor for a duel ring
+guide pits ~ Who runs it: arena master; pit master; who takes the stakes
+guide pits ~ How many fight: one on one duel; team fight between players; free for all; last man standing
+guide pits ~ The stake: entry fee of the arena; prize for the winner; duel for money; wager between two fighters
+guide pits ~ Bets: spectators bet on a fight; gambling on gladiators; betting on the winner
+guide pits ~ Time: countdown before a duel; time limit of a fight; sign up for the arena
+guide pits ~ What happens in a fight: arena without losing gear; pvp without a death penalty; duel that nobody dies in; what if somebody logs out during a duel
+guide pits ~ What it is made of: variables of the arena; waypoints of the pit; pvp setting of an area
+lesson pits: duels; arena; gladiators; pvp; betting on fights
+
+about make_system: players duel each other; a gladiator pit with bets; pvp arena; fighting pit in the hall; one against one for gold; the stake is higher now; no more bets in the arena
+about make_system: take the arena fights away; how is the pit; all against all; duel ring; pit master

@@ -286,7 +286,8 @@ def sounds():
 FUNCTIONS = {
     "itemproperty": "GetFirstItemProperty(object) GetNextItemProperty(object)",
     "sqlquery": "SqlPrepareQueryCampaign(string,string)",
-    "void": "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
+    "void": "RemoveFromParty(object) SetPCDislike(object,object) SetPCLike(object,object) "
+        "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
         "SetTime(int,int,int,int) SqlBindObject(sqlquery,string,object,int=FALSE) SqlBindString(sqlquery,string,string) WriteTimestampedLogEntry(string) "
         "ActionCloseDoor(object,int=FALSE) SetCommandable(int,object=OBJECT_SELF) ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
         "ApplyEffectAtLocation(int,effect,location,float=0.0f) ApplyEffectToObject(int,effect,object,float=0.0f) AssignCommand(object,action) ClearAllActions(int=FALSE,object=OBJECT_SELF) "
@@ -303,7 +304,8 @@ FUNCTIONS = {
         "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
         "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
         "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
-    "int": "DestroyArea(object) GetCurrentHitPoints(object=OBJECT_SELF) GetGoldPieceValue(object) GetHasInventory(object) GetIdentified(object) GetIsDMPossessed(object) "
+    "int": "GetEffectDurationType(effect) "
+        "DestroyArea(object) GetCurrentHitPoints(object=OBJECT_SELF) GetGoldPieceValue(object) GetHasInventory(object) GetIdentified(object) GetIsDMPossessed(object) "
         "GetIsItemPropertyValid(itemproperty) GetItemCursedFlag(object) GetItemPropertyCostTable(itemproperty) GetItemPropertyCostTableValue(itemproperty) GetItemPropertySubType(itemproperty) "
         "GetItemPropertyType(itemproperty) SqlGetInt(sqlquery,int) SqlStep(sqlquery) d20(int=1) "
         "GetAbilityScore(object,int,int=FALSE) GetIsSkillSuccessful(object,int,int) GetSkillRank(int,object=OBJECT_SELF,int=FALSE) d100(int=1) GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
@@ -318,7 +320,8 @@ FUNCTIONS = {
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
         "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
         "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
-    "object": "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
+    "object": "GetEffectCreator(effect) "
+        "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
         "GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
         "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
         "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
@@ -334,7 +337,8 @@ FUNCTIONS = {
         "GetExitingObject() GetFirstPC() GetMaster(object=OBJECT_SELF) GetNextPC() GetFirstFactionMember(object,int=TRUE) GetHenchman(object=OBJECT_SELF,int=1) GetModule() "
         "GetModuleItemAcquired() GetModuleItemAcquiredBy() GetNextFactionMember(object,int=TRUE) GetWaypointByTag(string)",
     "json": "JsonArray() JsonArrayInsert(json,json,int=-1) JsonObjectSet(json,string,json) JsonParse(string) JsonString(string)",
-    "effect": "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
+    "effect": "EffectCutsceneImmobilize() "
+        "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
         "EffectBeam(int,object,int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) EffectBlindness() EffectCharmed() EffectConcealment(int,int=MISS_CHANCE_TYPE_NORMAL) EffectConfused() "
         "EffectCurse(int=1,int=1,int=1,int=1,int=1,int=1) EffectDamage(int,int=DAMAGE_TYPE_MAGICAL,int=DAMAGE_POWER_NORMAL) EffectDamageImmunityDecrease(int,int) EffectDamageImmunityIncrease(int,int) "
@@ -359,7 +363,8 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
+NUMBERS = (""
+           "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
            "SKILL_BLUFF=23 SKILL_PERFORM=11 "
            "ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
            "ANIMATION_FIREFORGET_DODGE_SIDE=114 ANIMATION_FIREFORGET_DRINK=113 ANIMATION_FIREFORGET_GREETING=107 ANIMATION_FIREFORGET_HEAD_TURN_LEFT=100 ANIMATION_FIREFORGET_PAUSE_BORED=103 "

@@ -550,7 +550,7 @@ class Played(unittest.TestCase):
 class Compiled(unittest.TestCase):
     def test_the_script_is_compiled_as_it_is(self):
         rows = dict(line.split() for line in (SCRIPTS / "compiled.txt").read_text("utf-8").splitlines() if line and not line.startswith("#"))
-        self.assertEqual(rows, {"au_death": hashlib.sha256(source("au_death.nss")).hexdigest()}, "The source was changed: compile it and put its fingerprint into compiled.txt")
+        self.assertEqual(rows["au_death"], hashlib.sha256(source("au_death.nss")).hexdigest(), "The source was changed: compile it and put its fingerprint into compiled.txt")
         self.assertFalse(re.search(r"[^\x00-\x7f]", source("au_death.nss").decode()))
         try:
             nwscript = terrain.found_file("nwscript.nss")[0]

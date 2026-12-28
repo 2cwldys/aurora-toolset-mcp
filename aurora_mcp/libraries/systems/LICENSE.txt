@@ -1,3 +1,5 @@
 All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
 
-scripts/au_death.ncs is no file of the game: it was compiled from au_death.nss beside it, which was written for this program. scripts/compiled.txt says from which text it was made.
+scripts/au_death.ncs is no file of the game: it was compiled from au_death.nss beside it, which was written for this program.
+scripts/au_pit.ncs and scripts/au_pit_if.ncs are no files of the game either: they were compiled from au_pit.nss and au_pit_if.nss beside them (both take in au_pit_inc.nss), which were written for this program.
+scripts/compiled.txt says from which text each one was made.

@@ -510,3 +510,7 @@ my players want to put chairs and tables into their house | lesson cow_players |
 can players write their own books and hang up notices | lesson cow_players | guide cow
 what can i learn from city of winds for my server | guide cow | lesson city_of_winds
 players get hungry and have to eat something | lesson cow_alive | guide cow
+i want gladiator fights where players battle and the crowd puts money on them | guide pits | lesson pits | about make_system
+how do two players duel without losing their stuff | guide pits | lesson pits
+a player logged off during the arena fight, who gets the money | guide pits | lesson pits
+can players hurt each other only inside the arena | guide pits | lesson pits

@@ -56,6 +56,7 @@ WRIT = {"take": ("📯", "They take it", "what it is, what it pays"), "work": ("
 RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is there one?", "in 25 of 100 cases"), "tier": ("💎", "How rare?", "the rarer, the less often"), "find": ("🗡️", "One of these", "nobody finds it twice")}
 DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("⏳", "They wait", "as long as you said"), "wake": ("🌅", "They wake up", "where you said, and pay"),
          "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
+PIT = {"sign": ("✋", "Two sign up", "on Red and on Blue"), "bet": ("🪙", "Others bet", "on one of them"), "begin": ("⏳", "It begins", "now they all pay"), "fight": ("⚔️", "The fight", "until one side stands"), "pay": ("🏆", "The winners", "share all of it")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
@@ -212,6 +213,11 @@ CHARTS = {
             ("dies.t", "wait.l", "alone", "over"), ("wait.r", "wake.l", "", "over"), ("dies.b", "carry.l", "with help", "under"), ("carry.r", "raise.l", "", "over")]),
         "tall": ((360, 500), {"dies": (180, 62, 190, 80), "wait": (92, 220, 164, 80), "wake": (92, 400, 170, 96), "carry": (270, 220, 160, 80), "raise": (270, 400, 164, 96)}, [
             ("dies.b-30", "wait.t", "", "right"), ("wait.b", "wake.t", "", "right"), ("dies.b+30", "carry.t", "", "right"), ("carry.b", "raise.t", "", "right")])}),
+    "pit": (PIT, "Two players sign up, on Red and on Blue, and others bet on one of them. When it begins all of them pay. They fight until only one side stands. The winners share all of it. Whoever dies is only beaten, and can sign up again", {
+        "": ((930, 220), {"sign": (98, 82, 168, 88), "bet": (278, 82, 146, 88), "begin": (454, 82, 160, 88), "fight": (644, 82, 174, 88), "pay": (832, 82, 156, 88)}, [
+            ("sign.r", "bet.l", "", "over"), ("bet.r", "begin.l", "", "over"), ("begin.r", "fight.l", "", "over"), ("fight.r", "pay.l", "", "over"), ("fight.b", "sign.b", "who dies is only beaten, and can sign up again", (370, 196, "middle"))]),
+        "tall": ((360, 660), {"sign": (146, 62, 176, 80), "bet": (146, 190, 170, 80), "begin": (146, 318, 170, 80), "fight": (146, 446, 184, 80), "pay": (146, 580, 170, 80)}, [
+            ("sign.b", "bet.t", "", "right"), ("bet.b", "begin.t", "", "right"), ("begin.b", "fight.t", "", "right"), ("fight.b", "pay.t", "", "right"), ("fight.r", "sign.r", "who dies|is only|beaten", (288, 240, "start"))])}),
     "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
         "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
