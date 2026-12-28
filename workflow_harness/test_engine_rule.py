@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -128,6 +129,7 @@ def doubles(text):
 
 
 class Names(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_no_name_stands_for_two_things_in_one_file(self):
         """waits_for was a list of questions, and 1600 lines below a new function got the same name: nobody could take a picture any more"""
         self.assertEqual(doubles("waits = set()\n\n\ndef waits(steps):\n    pass\n"), [("waits", [1, 4])])
