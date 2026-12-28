@@ -676,6 +676,25 @@ class Files(Window):
         called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Remove": True})
         self.assertEqual(len(there()), 1)
 
+    def test_one_call_moves_a_thing_and_fixes_it_there(self):
+        """It was fixed first, and then the rest of the same call was refused. One that was fixed before moved without a word if the call said once more that it is"""
+        chest, its = "hall > placeable/0", lambda: self.chests()[0]
+        put = lambda what=chest, **values: called("set_properties", by_hand("x"), what=what, values=values)
+        now = lambda: (round(float(its()["X"]), 2), variables_of(its()).get("AU_FIXED"))
+        put(**{"Fixed in Place": True, "X": 20, "Plot": True})
+        self.assertEqual((now(), int(its()["Plot"])), ((20, 1), 1))
+        for values in ({"Fixed in Place": True, "X": 5}, {"fixed": "yes", "X": 5}, {"X": 5}):
+            with self.subTest(values), self.assertRaisesRegex(Exception, "is fixed in place: .* Nothing was changed"):
+                put(**values)
+        self.assertEqual(now(), (20, 1))
+        put(**{"X": 8, "Fixed in Place": False})
+        self.assertEqual(now(), (8, None))
+        with self.assertRaisesRegex(Exception, "Nothing was changed"):
+            put(**{"Fixed in Place": True, "X": 9, "By Chance": "a thing that nobody has"})
+        self.assertEqual(now(), (8, None), "half a step is none")
+        put("hall > placeable/0; placeable/1", **{"Fixed in Place": True, "Facing": 90})
+        self.assertEqual([variables_of(one).get("AU_FIXED") for one in self.chests()], [1, 1])
+
     def test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk(self):
         """"Nothing was changed", and the file had two of three: what was taken back was only what this program had in mind"""
         before, undo = self.sum(), aurora_mcp.session.can("undo")

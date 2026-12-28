@@ -2426,7 +2426,7 @@ class Jobs:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
             kind, listed, entry = self.one_of(area, tag)
-            if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), map(plain, values)):
+            if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), {plain(name): value for name, value in values.items()}):
                 raise ValueError(why)
             if gone := next((name for name in values if plain(name) in pieces.GONE), None):
                 if len(values) > 1 or wears or str(values[gone]).lower() not in ("true", "yes", "1"):
@@ -2446,6 +2446,14 @@ class Jobs:
                         raise
                 self.saved()
                 return done
+            if (mark := next((name for name in values if plain(name) in fixed.CALLED), None)) and fixed.meant(values[mark]) and (len(values) > 1 or wears):  # it is moved first, and stays there then
+                before, n = dict(self.drv.check.files()), pieces.number(self.drv.check.files(), area, listed, entry)
+                try:
+                    done = self.properties(f"{area} > {kind}/{n}", {name: value for name, value in values.items() if name != mark}, wears)
+                    return done + self.properties(f"{area} > {kind}/{n}", {mark: True})
+                except Exception:  # half a step is none
+                    self.put_back(before)
+                    raise
             if found := next(((name, does) for called, does in pieces.ALONE for name in values if plain(name) in called), None):
                 alone, does = found
                 before = dict(self.drv.check.files())
@@ -2582,7 +2590,7 @@ class Jobs:
             if not any(each) and not values and not wears:
                 return ["They stand like that already"]
         for one, own in zip(found, each):
-            if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), map(plain, {**own, **values})):
+            if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), {plain(name): value for name, value in {**own, **values}.items()}):
                 raise ValueError(why)
         before, said = dict(self.drv.check.files()), []
         try:

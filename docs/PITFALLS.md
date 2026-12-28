@@ -141,6 +141,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   before it, and nothing was told. `module_check.hung` writes every script that somebody sets by hand: at a placed thing, a blueprint, an area and the module. Ours stays in front and the answer says so. In
   an open Aurora such an event is written into the file, for its window knows nothing of the row. Test: test_a_script_that_is_put_at_a_filled_chest_runs_behind_the_one_that_fills_it,
   test_so_do_those_of_an_area_and_of_the_module, test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it
+- **"Put it at 20 and fix it there" fixed the thing and then refused to move it** (`jobs.py`, `fixed.py`): the mark was written first, and the rest of the same call met it. The other way round, a thing that was
+  fixed before could be moved if the call only said once more that it is fixed. With true the mark comes last now, with false first, and only what was fixed before the call is refused. Test:
+  test_one_call_moves_a_thing_and_fixes_it_there
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
