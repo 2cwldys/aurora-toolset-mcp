@@ -11,7 +11,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 export class Ahead {
   /** world: where models are drawn. busy(): whether a step is at work */
   constructor(world, busy) {
-    Object.assign(this, { world, busy, wanted: new Map(), next: new Map(), at: false, last: performance.now(), down: false });
+    Object.assign(this, { world, busy, wanted: new Map(), next: new Map(), failed: new Set(), at: false, last: performance.now(), down: false });
     for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'keydown', 'wheel']) addEventListener(type, () => { this.last = performance.now(); if (type.startsWith('pointer')) this.down = type === 'pointerdown'; }, { capture: true, passive: true });
   }
 
@@ -25,6 +25,13 @@ export class Ahead {
   clear() {
     this.wanted.clear();
     this.next.clear();
+    this.failed.clear();
+  }
+
+  /** The engine has ended, and one that begins anew knows nothing of all this. What it fell over is left out, or it would fall again and again */
+  fell() {
+    for (const key of [...this.next.keys()]) if (!this.failed.has(key)) this.next.delete(key);
+    this.work();
   }
 
   async work() {
@@ -34,7 +41,7 @@ export class Ahead {
       const key = ['encounter', 'area'].map((kind) => this.wanted.get(kind)).find((one) => one && this.next.get(one) !== null);
       if (!key) break;
       if (this.busy() || this.down || document.hidden || performance.now() - this.last < STILL) { await wait(100); continue; }
-      const got = await read('ready', `${key}/${this.next.get(key) ?? 0}`).catch(() => ({ next: null })); // what is wrong with it is told where somebody needs it
+      const got = await read('ready', `${key}/${this.next.get(key) ?? 0}`).catch(() => { this.failed.add(key); return { next: null }; }); // what is wrong with it is told where somebody needs it
       if (got.wait) { await wait(LATER); continue; }
       this.next.set(key, got.next);
       for (const file of got.models ?? []) await this.model(file).catch(() => {});

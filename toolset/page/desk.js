@@ -594,7 +594,7 @@ news.addEventListener('message', ({ data }) => {
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;
-  if (what.ended) notice(what.ended, { bad: true, long: 15000 });
+  if (what.ended) { notice(what.ended, { bad: true, long: 15000 }); ahead?.fell(); }
 });
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 

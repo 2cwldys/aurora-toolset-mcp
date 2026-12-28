@@ -2411,6 +2411,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **When the engine of the window had died, the next click said that no module was open** (`toolset/main.mjs`): which one it was should have come back by itself, but it was forgotten at the very
+  moment the engine ended, and its test had only looked whether the name was still written down for the next start. The page looks every few seconds anyway, so the next engine has the module before
+  somebody clicks. A module over which the engine falls is tried only once. Tests: `test_an_engine_that_fell_comes_back_with_the_same_module`,
+  `test_a_module_over_which_the_engine_falls_is_not_opened_again_and_again`, `test_the_window_goes_on_when_its_engine_dies`.
 - **All models of an encounter were loaded ahead, and the first look at it still stood still for a moment** (`toolset/page/ahead.js`): the graphics card needs a program for each kind of material, and
   creatures that aren't there yet are drawn pale, which is a kind of its own. So its programs were made at that moment. What is got ready has to be ready as it will be drawn: `pale` first, then
   `compileAsync`. The test counts the programs that are made after that. Test: `test_triggers_and_encounters_are_drawn_corner_by_corner`.

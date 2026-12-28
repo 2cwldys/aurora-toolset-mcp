@@ -39,7 +39,7 @@ const engine = new Engine(process.env.TOOLSET_ENGINE ? JSON.parse(process.env.TO
   env: { AURORA_EDITOR: 'files', AURORA_PREVIEW: 'address', AURORA_HAND: '1' }, // the module is changed in its files. What a person does with their own hand here is made at once, and what they say in words is shown first, in this window
   asks: ask,
   far: ({ progress = 0, total, message = '' }) => tell({ far: { done: total ? progress / total : null, words: message } }),
-  ended: (why) => { opened = ''; tell({ ended: why }); },
+  ended: (why) => tell({ ended: why }),
 });
 
 const pages = new Set();
@@ -137,10 +137,20 @@ async function still() {
   tell({ shown });
 }
 
-/** A person did something. Which module is open is remembered, so that an engine that fell has it again */
-/** first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
+let back = null; // the way back to it, as long as it lasts: more than one may ask meanwhile
+/** An engine that fell begins anew with the module that was open, so nobody has to open it again. If it falls over just that module, the next one begins without it, and doesn't fall again and again */
+function again() {
+  if (opened && !engine.worker) {
+    const module = opened;
+    opened = '';
+    back = engine.call('open_module', { module }).then((got) => { if (got.wrong) throw new Error(got.text); opened = module; }).finally(() => { back = null; });
+  }
+  return back;
+}
+
+/** A person did something. first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
 async function called({ tool, given = {}, said = '', hand = '', first = false }) {
-  if (opened && !engine.worker && (tool !== 'open_module' || given.back_to)) await engine.call('open_module', { module: opened });
+  if (tool !== 'open_module' || given.back_to) await again();
   const got = await engine.call(tool, given, { ...(first === true ? {} : { hand: hand || String(tool).replaceAll('_', ' ') }), ...(said ? { said } : {}) });
   if (tool === 'open_module' && !got.wrong) {
     opened = last = given.module;
@@ -166,6 +176,7 @@ const server = createServer(async (req, res) => {
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       const what = [rest[0], ...(rest.length > 1 ? [encodeURIComponent(rest.slice(1).join('/'))] : [])].join('/');
       if (place !== 'read' || !PANELS.test(what)) return answer(res, 404, 'not here', 'text/plain');
+      await again();
       const got = await engine.read(`aurora://${what}`);
       return answer(res, 200, what === 'modules' ? { ...got, last, opened } : got);
     }
