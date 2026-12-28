@@ -446,6 +446,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Eight questions "no longer find their place", and beside the wiki all of them did** (`test_questions.py`): the jobs of GitHub leave the study pages out, and a question about a page that is missing
+  was still asked of the guide named after it. The first place of a line in `test_questions.txt` is what was meant: if it is missing and nothing else answers, the question is left out. To see what
+  GitHub sees: `workflow_harness/as_github.py . windows aurora_mcp/test_questions.py`.
 - **A kept script suddenly didn't compile, and nobody had touched it** (`weapons/test_properties.py`, `world`): the made-up game had learned two calls that this world adds to it as well. Said twice in
   nwscript.nss, none of the calls after them is understood, and the message names a line that is right. It adds only those that are missing now.
 - **After the game was closed a check went on as slowly as beside it, and two browser tests were cut off** (`workflow_harness/harness.py`): the check capped itself when a game began, and Windows never
@@ -2571,6 +2574,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A click test took the first list of a row, and that was another one by now** (`with_colors.mjs`): the list of languages stands before that of the colors. Name a control by what only it has
+  (`.colors > select`, its `aria-label`), and after each addition to a row, a menu or a hint run what names it: `grep -ln "colors\|Lock it" toolset/*.mjs toolset/test_*.py`.
 - **Nothing of somebody who has a conversation could be saved any more** (`popwords.py: put`): the window gives every field back as it showed it, and the empty "Popup Text" was answered with "that is
   more than one sentence". Empty words where none float are no change, whatever else is there. `test_what_is_shown_can_be_given_back_as_it_is` finds such a field, so run `test_panels.py` after each
   new one.
@@ -2721,6 +2726,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
+  seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the
   second one and says nothing. `test_what_changed.py` goes through every file for names that stand twice.
 - **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try

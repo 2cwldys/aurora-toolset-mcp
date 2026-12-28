@@ -3,7 +3,7 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, mouse, begin } = atHand({ call, run, shot }, 'with_layers');
+  const { until, calm, worked, tab, press, mouse, begin } = atHand({ call, run, shot }, 'with_layers');
   const out = {};
   await begin(process.argv[5]);
   const spotOf = (what) => run(`const at = ${what}.getBoundingClientRect(); return [at.left + at.width / 2, at.top + at.height / 2]`);
@@ -150,8 +150,8 @@ drive(async ({ call, run, shot }) => {
   await run("[...document.querySelectorAll('#ask .answers button')].find((one) => one.innerText === 'Close').click()");
   // in the open there is a sun, and with it shadows
   await run("document.querySelector('#sides [data-side=tree]').click(); document.querySelector('#tree [data-key=\"area:hall\"]').click()");
-  await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Advanced') && $('right').dataset.of === 'area:hall'");
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Advanced').click()");
+  await until("$('right').dataset.of === 'area:hall'");
+  await tab('Advanced');
   await worked(() => run("[...document.querySelectorAll('.fields button')].find((one) => one.innerText === 'Exterior').click()"));
   await run("document.querySelector('#tools [data-light=day]').click(); $('home').click()");
   await until(still);
