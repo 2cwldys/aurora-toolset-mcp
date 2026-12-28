@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 502 | 2026-12-28 | [A whole quest from a few questions](0502-a-whole-quest-from-a-few-questions.md) |
+| 501 | 2026-12-28 | [Names and texts in more than one language](0501-names-and-texts-in-more-than-one-language.md) |
 | 500 | 2026-12-28 | [Journal entries go where you want them](0500-journal-entries-go-where-you-want-them.md) |
 | 499 | 2026-12-28 | [The toolset of our own works on a narrow screen, with fingers](0499-the-toolset-of-our-own-works-on-a-narrow-screen-wi.md) |
 | 498 | 2026-12-28 | [What was red on GitHub: a click on a slow computer, and an engine that a test had killed](0498-what-was-red-on-github-a-click-on-a-slow-computer.md) |
