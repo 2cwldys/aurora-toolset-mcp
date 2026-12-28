@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 533 | 2026-12-28 | [A finished area gets another tileset, with all that stands in it](0533-a-finished-area-gets-another-tileset-with-all-that.md) |
 | 532 | 2026-12-28 | [Write the heights of the ground as numbers](0532-write-the-heights-of-the-ground-as-numbers.md) |
 | 531 | 2026-12-28 | [See who of you works where, and make a vampire from a list](0531-see-who-of-you-works-where-and-make-a-vampire-from.md) |
 | 530 | 2026-12-28 | [Shape a face with sliders, and see it while you pull](0530-shape-a-face-with-sliders-and-see-it-while-you-pul.md) |
