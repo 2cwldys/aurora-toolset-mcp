@@ -191,6 +191,13 @@ class Things(base.WithToolset):
                 self.assertEqual([thing.picture for thing in workshop.all_made([("", "two crates")], tools)[2]], [there, None])
         self.assertEqual(drawn, [2])
 
+    def test_what_the_game_has_of_its_own_is_said(self):
+        """"A campfire" became a new one of stone beside those of the game, and nothing said that it has any"""
+        for sentence, its in (("a campfire", "campfire"), ("two tables", "table"), ("a campfire with green fire", ""), ("a black iron table", ""), ("a table 3 m long", "")):
+            with self.subTest(sentence):
+                made = workshop.Made("", "", sentence, (), (1, 1, 1), "static", [(None, recipes.SHAPES[its or sentence.split()[-1].replace("fire", "campfire").replace("long", "table")], None, 1)], [], None, "", True)
+                self.assertEqual(re.findall(r"has such a thing of its own.*what=\"(\w+?)s?\"", workshop.ready_made(made, {}, ())), [its] if its else [])
+
     def test_the_guide_names_every_shape_pattern_and_material(self):
         text = (Path(maker.__file__).parent / "guides/things.md").read_text("utf-8").lower()
         self.assertEqual([name for name in recipes.SHAPES if not re.search(rf"(?<!\w){name}(?!\w)", text)], [])

@@ -967,6 +967,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 - **The golden head of a staff stays gray, though the answer says golden** (`smithy.py`): the color went to the material "main", and the head of many a staff and club is only fittings. Whatever is
   there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.
+- **"A campfire" became a new one of dark stone, beside those that the game has** (`things/workshop.py`, `ready_made`): make_thing only spoke of the game's own things when it had no shape for a word, so for
+  a tent, a table or a chest nobody learned of them. If a sentence says nothing of the look, the answer now names the call of furnish that takes the game's. Test: test_what_the_game_has_of_its_own_is_said
 - **A tag on the phone is on the thing beside the one that was touched** (`scan.js`, `album.js`): the page knows only a grid, a cell of it is as wide as a fingertip. The exact look later keeps to the name that the page
   has said, if that thing or piece is right beside the point (`Album.touched`). Else the user reads "left thigh" and the agent hears "pelvis".
 - **A quick finger's tap is lost** (`phone/index.html`): a browser sends no click for a tap that comes right after a swipe. The page takes the finger's `pointerup`, and swallows the click that may
