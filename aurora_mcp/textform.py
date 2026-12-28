@@ -8,6 +8,7 @@ import struct
 from nwn import gff
 from nwn.types import FileMagic
 
+import gfftree
 import tongues  # noqa: F401  Korean, Chinese and Japanese are read, too
 from module_check import load_gff
 
@@ -73,7 +74,7 @@ def text(data):
 
 def written(root, kind):
     out = io.BytesIO()
-    gff.write(out, root, FileMagic(bytes(kind)))
+    gfftree.write(out, root, FileMagic(bytes(kind)))  # so a color that somebody writes into such a text, <red>Beware!</red>, is one in the game
     return out.getvalue()
 
 

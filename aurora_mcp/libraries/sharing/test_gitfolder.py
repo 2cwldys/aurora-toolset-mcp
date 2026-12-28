@@ -52,6 +52,11 @@ class Text(unittest.TestCase):
         theirs = json.dumps(json.loads(said), indent=4)  # another program writes it with more lines, and in the order that it likes
         self.assertEqual(textform.back(theirs), data)
 
+    def test_a_color_written_into_the_text_is_one_in_the_game(self):
+        """The text was written past the place that does this, and the game would have shown <red>Beware!</red> with its signs"""
+        said = textform.text(made(b"UTP ", LocName=gff.CExoString("Beware!"))).replace("Beware!", "<red>Beware!</red>")
+        self.assertRegex(textform.back(said), b"<c...>Beware!</c>")
+
     def test_what_is_wrong_is_said_with_its_line(self):
         for said, why in (('{\n<<<<<<< HEAD\n"a": 1\n', "line 2: git has left both ways there"), ('{"a": }', "line 1: "), ('{"__data_type": "UTC ", "Tag": {"type": "word", "value": "x"}}', "isn't a file of the game"), ("[]", "isn't a file of the game")):
             with self.assertRaisesRegex(ValueError, why):
