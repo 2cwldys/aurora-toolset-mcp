@@ -604,6 +604,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Ten steps in a row are slower with the page open than without it** (`following.py`, `switcher.py`): after each save one thread drew the area for the page, and another made the list of all there is
+  and read every scene of the last sixty previews for it. Both run in the program of the tools, and in one program only one thread computes at once, so the next step got a third of the time. They let
+  the tools go first now (`lets_go_first`): the last state is drawn as soon as nothing is at work, and after three seconds in any case, for who looks wants to see something. A click doesn't wait. And
+  the list keeps what a scene says for as long as its file is the same. A state that is left out still counts as looked at: else all steps of the first row were taken for what had been there before,
+  and nothing was drawn. Test: `test_of_ten_steps_in_a_row_only_the_last_state_is_drawn`, `test_the_first_steps_with_a_page_that_was_open_before_are_seen_too`,
+  `test_the_list_lets_the_next_step_go_first_and_a_click_does_not_wait`, `test_a_scene_is_read_once_for_the_tab_of_previews`, `test_who_looks_changes_nothing_in_the_module`.
 - **The first preview of an area takes twenty seconds, though it was shown an hour ago** (`browser.py`, `tidy`): beside each picture lies a small file with what is known of it, see-through or shiny,
   and which picture it mirrors. The scenes and models name the picture, never that file, so `tidy` took it away as soon as it was an hour old, and the next agent made each picture of the game anew, to
   the same bytes. What lies beside something that is kept has to be kept with it, by name. It was found because two rounds of the same calls, half an hour apart, took 1.5 and 21 seconds. Test:
@@ -614,11 +620,6 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   it has 600 MB. Beside a game it stays: it needs half a second of the processor in a minute, and to start one takes three to six each time. It is tied to its server by a job, or a server that breaks
   off leaves it behind. And only three of the seven folders are for those that wait, or other agents find none for theirs. Test: `test_one_that_waited_draws_as_one_that_was_just_started`,
   `test_the_browser_that_waits_ends_when_it_is_not_wanted`.
-- **Ten steps in a row are slower with the page open than without it** (`following.py`, `switcher.py`): after each save one thread drew the area for the page, and another made the list of all there is
-  and read every scene of the last sixty previews for it. Both run in the program of the tools, and in one program only one thread computes at once, so the next step got a third of the time. They let
-  the tools go first now (`lets_go_first`): the last state is drawn as soon as nothing is at work, and after three seconds in any case, for who looks wants to see something. A click doesn't wait. And
-  the list keeps what a scene says for as long as its file is the same. Test: `test_of_ten_steps_in_a_row_only_the_last_state_is_drawn`,
-  `test_the_list_lets_the_next_step_go_first_and_a_click_does_not_wait`, `test_a_scene_is_read_once_for_the_tab_of_previews`.
 - **Before the first preview of each agent a second or two pass, and nothing is drawn yet** (`browser.py`, `tidy`): whatever starts the page tidies the folder of the drawn things first, and for that
   it opened each scene and each model to see what they still need: hundreds of files, a hundred megabytes. `named.json` beside them keeps what each file names, by its time and its size, so only what
   is new is opened: 1.1 seconds became 0.02. A scene with tags of the user is read each time, for they can change without another time or size. Test: `test_tidying_opens_only_what_is_new`.

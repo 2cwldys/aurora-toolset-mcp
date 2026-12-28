@@ -1762,6 +1762,18 @@ class Follows(Planned):
         with mock.patch.object(following, "LATEST", 0.2):
             self.assertEqual(self.saved("Old Mill", scenes_=2)["said"], "Gone: Barrel")
 
+    def test_the_first_steps_with_a_page_that_was_open_before_are_seen_too(self):
+        """Another module is opened, and the first look at it comes after three steps in a row. What the later ones brought is new nevertheless"""
+        work = [1]
+        self.follower.at_work = lambda: bool(work)
+        for n in range(3):
+            self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 5 + 5 * n, "y": 5}])
+            self.saves += 1
+            self.follower.after(self.driver, "Old Mill")
+        work.clear()
+        self.saves -= 1
+        self.assertEqual(self.saved("Old Mill")["said"], "New: 2 × Barrel")
+
     def test_the_area_the_step_was_in_goes_first(self):
         other = self.plan.new_area("Barn", self.set, 3, 3)
         self.saved(scenes_=0)

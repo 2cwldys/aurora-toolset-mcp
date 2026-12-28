@@ -55,6 +55,8 @@ class Follower:
             return
         with self.turn:
             before = self.wanted
+            if before and before[0] not in self.known:  # nobody has looked at this module yet, and its first state is not drawn any more: what came after that is new all the same
+                self.known[before[0]] = areas_in(before[1])
             self.wanted = str(driver.module), files, tuple(haks()), area or (before[3] if before and before[0] == str(driver.module) else "")
             self.turn.notify()
         if not self.thread or not self.thread.is_alive():
