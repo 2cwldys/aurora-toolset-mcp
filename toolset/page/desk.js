@@ -252,7 +252,9 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    const same = given.things?.length === 1 && said.match(/^OK: \w+ (.+) at \([^)]*\) m, which stood there already$/m)?.[1]; // all is well for an agent that calls twice. Who clicks sees nothing happen
+    if (same) notice(`${same} stands there already. A little beside it there is room for one more.`);
+    else if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);

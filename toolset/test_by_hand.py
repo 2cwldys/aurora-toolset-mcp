@@ -332,6 +332,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("it stays in the hand, and a click puts one there as before"):
             self.assertEqual((saw["held"], saw["click"], saw["quiet"]), ("put:placeable/plc_chest1", [1, "Undo: plc_chest1 put there (Ctrl+Z)"], [1, "Undo: plc_chest1 put there (Ctrl+Z)"]))
             self.assertEqual(saw["undone"], [0, ""])
+        with self.subTest("where one stands no second one comes into it, and that is said"):  # the click did nothing, and nobody said why
+            self.assertRegex(saw["where"], r"^plc_chest1: \d+\.\d, \d+\.\d$")
+            self.assertEqual(saw["again"], [0, "plc_chest1 stands there already. A little beside it there is room for one more."])
 
     def test_triggers_and_encounters_are_drawn_corner_by_corner(self):
         saw, folder = self.seen("with_corners.mjs")
