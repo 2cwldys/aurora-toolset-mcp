@@ -107,6 +107,9 @@ class Words(unittest.TestCase):
                 ("Marta misses the amulet of her mother", "Marta", "fetch", "amulet of her mother", {}),
                 ("the priest gives 100 xp and a healing potion as a reward for the holy book from the Old Crypt", "the priest", "fetch", "holy book", {"where": "Old Crypt", "xp": 100, "gives": "healing potion"}),
                 ("the mayor asks to clear out all goblins in the Old Crypt, only for level 3", "the mayor", "kill", "goblins", {"many": 0, "where": "Old Crypt", "level": 3}),
+                ("Marta wants somebody to clear the Old Crypt of its skeletons, for 200 gold", "Marta", "kill", "skeletons", {"many": 0, "where": "Old Crypt", "gold": 200}),  # it was a quest to fetch some from there
+                ("the mayor asks the players to rid Fort Elm of the wolves", "the mayor", "kill", "wolves", {"many": 0, "where": "Fort Elm"}),
+                ("the priest asks to rid us of the wolves in the Wolf Forest", "the priest", "kill", "wolves", {"many": 0, "where": "Wolf Forest"}),
                 ("the captain wants 5 goblins dead, for 0 gold", "the captain", "kill", "goblins", {"many": 5, "free": True}),
                 ("Marta has lost her ring in the Old Crypt, for nothing", "Marta", "fetch", "Marta's ring", {"where": "Old Crypt", "free": True}),
                 ("the priest pays nothing for the holy book from the Old Crypt", "the priest", "fetch", "holy book", {"where": "Old Crypt", "free": True}),

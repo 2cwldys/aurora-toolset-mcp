@@ -25,6 +25,7 @@ ASKER = re.compile(r"^(?P<giver>[^:]+?)\s+(?:who\s+)?(?P<verb>(?:has|have) lost|
                    r"hires?|would like|requests?|seeks?|demands?|collects?)\b\s*(?P<rest>.*)$", re.I | re.S)
 PLAYERS = r"(?:(?:the |some |any |all |a )?(?:players?|you|them|us|party|adventurers?|heroe?s?|somebody|someone|anybody|anyone|everybody|everyone|group)\s+(?=to\b|for\b)|(?:for )?help(?: with| to)?\s+)?(?:to|for)?\s*"
 KILL = re.compile(r"^(?:kill|slay|destroy|defeat|murder|hunt(?: down)?|get rid of|drive (?:out|away)|deal with|rid \w+ of|fight|clear out|end)\s+(?P<what>.+)$", re.I)
+CLEAR = re.compile(r"^(?:(?:clear|cleanse|clean|purge)(?: out)?\s+(?P<a>.+?)\s+(?:of|from)|(?:rid|free)\s+(?!(?:us|me|him|her|them|you)\b)(?P<b>.+?)\s+of)\s+(?P<what>.+)$", re.I)  # "clear the crypt of its skeletons"
 DEAD = re.compile(r"^(?P<what>.+?)\s+(?:to be )?(?:dead|killed|slain|gone|destroyed|defeated)$", re.I)
 FETCH = re.compile(r"^(?:find|get|fetch|recover|retrieve|return|bring back|look for|search for|steal|seek|get back)\s+(?P<what>.+)$", re.I)
 CARRY = re.compile(r"^(?:bring|take|deliver|carry|hand|give|get|fetch|smuggle)\s+(?:(?P<me>him|her|them|me|it)\s+(?=\w))?(?P<what>.+)$", re.I)
@@ -162,6 +163,8 @@ def read(what, places=(), somebody=lambda words: False):
     elif verb.startswith(("send", "order", "hire", "tell")) and (hit := re.match(r"(?:the |some |all |a )?(?:players?|you|them|us|party|adventurers?|heroe?s?|somebody|someone|group)\s+(?P<to>(?:in)?to\s+(?:the\s+)?[A-Z].*)$", rest)):
         rest = f"go {hit['to']}"
     rest = re.sub(rf"^{PLAYERS}", "", HELP.sub("kill ", rest), count=1, flags=re.I).strip(" ,;.")  # "help with the goblins": whatever it is, it shall go
+    if hit := CLEAR.match(rest):
+        rest = f"kill {hit['what']} in {hit['a'] or hit['b']}"
     if giver and not goal_of(rest, orders=True) and (hit := WANTED.match(rest)):
         rest = f"{DONE[hit['done'].lower()]} {hit['what']}{hit['rest']}"
     rest = re.sub(r"^(?:have|get)\s+(?=.+\sback$)", "", re.sub(r"^(?:the )?players?\s+(?:shall |should |must |have to |can )?(?=\w)", "", rest, flags=re.I), flags=re.I)

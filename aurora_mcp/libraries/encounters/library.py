@@ -78,6 +78,8 @@ def make_encounter(area: str, what: str) -> str:
     files, haks, git = plan.drv.check.files(), bench.module_haks(), f"{code}.git"
     root, kind = load_gff(files[git])
     boxes = work.all_in(code)
+    if (ground := work.ground(code)).bare():
+        raise ValueError(f"{work.no_room(code, ground)} Then the same call once more. Nothing was changed.")
 
     def things(name):
         said = ambushes.IN_ROOM.search(name)

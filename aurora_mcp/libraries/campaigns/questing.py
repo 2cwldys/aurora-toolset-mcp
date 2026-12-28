@@ -626,11 +626,13 @@ def before_it(files, quest):
     return after
 
 
-def looked_through(module, quest, wares):
+def looked_through(module, quest, wares, goal_at=""):
     """Raises for all that made() would refuse. It comes before the first person and the first chest are made for the quest: "Nothing was changed" has to be true"""
     before_it(module.files, quest)
     if quest.gives:
         reward(quest.gives, wares, 1)
+    if goal_at and (ground := module.plan.ground(goal_at)).bare():
+        raise ValueError(f"{module.plan.no_room(goal_at, ground)} Then the same quest once more. Nothing was changed.")
 
 
 def reward(words, wares, level):

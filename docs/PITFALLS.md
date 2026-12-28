@@ -997,6 +997,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Clear the Old Crypt of its skeletons" asked players to fetch some skeletons from there** (`campaigns/questwords.py`, `CLEAR`): what is to go stands behind "of", and the place comes first. The
+  same with "rid Fort Elm of the wolves"; "rid us of the wolves" names nobody's place.
 - **"Three store fronts" became a room** (`aurora_mcp/libraries/rooms/sites.py: first_place`): a library had heard the whole sentence as a rule, and the rooms looked for a place in it all the same.
   What another library has taken as a whole is no place, and neither is a verb: who "can store gold" needs no shop.
 - **"The guard" is a creature and also a conversation** (`uses.py`): blueprint `guard.utc` and talk `guard.dlg` have the same name, and whoever looked for that name alone found both. In a file the
@@ -1972,6 +1974,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"max() iterable argument is empty" and "list index out of range" in an area that is all wall** (`make_encounter`, `make_quest`): a new area inside has no floor until it gets rooms, and only
+  `place` and the wardrobe asked for that. Whatever looks for a place asks `Jobs.ground(area).bare()` first and answers with `no_room`, which names the call that helps. Found by timing ten steps of an
+  agent in one go (`test_newmodule.py: AllWall`).
 - **The area grew by four tiles in the west, and players began in the wall.** The start location stands in the file of the module, and not in that of the area. What a preview or a window had planned
   was brought in without it, so it stayed on the old spot while all else moved. Such a step is done by itself now, and the spot comes along, also when a whole area is turned: `growing.carries`.
 - **A trap was put down, and the script that looks for its tag never found it.** `place` gave each trigger and encounter a new tag, `T_HALL`, and threw away the one of its blueprint. That is right for

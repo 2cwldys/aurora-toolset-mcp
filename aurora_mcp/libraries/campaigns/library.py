@@ -48,7 +48,7 @@ def make_quest(what: str, area: str = "") -> str:
     elif not quest.goal or not quest.giver:
         raise ValueError(f"It isn't clear {'who asks for it' if quest.goal else 'what shall be done'}. Say who asks for what, and where it is: {EXAMPLE}. Nothing was changed.")
     there, calls = questing.needs(module, quest, module_area(module, area))
-    questing.looked_through(module, quest, wares_of(module))
+    questing.looked_through(module, quest, wares_of(module), there.goal_at)
     told = [bench.first(tool, **given) for tool, given in calls]
     if calls:
         module = questing.opened(work, haks)

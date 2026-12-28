@@ -96,6 +96,18 @@ class AllWall(unittest.TestCase):
             self.assertGreater(min(math.dist(a, b) for a, b in itertools.combinations(stand(), 2)), 1)
             self.assertNotIn("There is no", str(module.call("new_area", name="Cellar", tileset="tkeep", width=4, height=4, rooms="an empty hall")[0]))
 
+    def test_enemies_and_quests_say_that_there_is_only_wall(self):
+        """An agent got "max() iterable argument is empty" and "list index out of range" for them, and could do nothing with either"""
+        with paper.opened(test_smallgame.world()) as module:
+            module.call("new_area", name="Village", tileset="tkeep", rooms="a hall")
+            module.call("make_person", who="Marta: a woman in a dress", area="Village")
+            module.call("new_area", name="Old Crypt", tileset="tkeep", width=4, height=4)
+            before = dict(module.files())
+            for tool, given in (("make_encounter", {"what": "three wolves", "area": "Old Crypt"}), ("make_quest", {"what": "Marta has lost her ring in the Old Crypt, for 200 gold"})):
+                with self.assertRaisesRegex(ToolError, r"There is no floor in oldcrypt yet, .* make other rooms\. Then the same (?:call|quest) once more\. Nothing was changed\.", msg=tool):
+                    module.call(tool, **given)
+            self.assertEqual({name for name, data in module.files().items() if before.get(name) != data}, set())
+
     def test_players_begin_on_the_floor_that_comes_later(self):
         """The first area of a module has its start as soon as it is made: a hall without rooms has it in the wall, and there it stayed when the rooms came"""
         new, rooms = {"name": "Hall", "tileset": "tkeep", "width": 8, "height": 8}, {"area": "Hall", "steps": [{"do": "rooms", "what": "an empty hall"}]}
