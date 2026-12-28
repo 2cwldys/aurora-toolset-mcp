@@ -257,7 +257,9 @@ def home(alts, guides, updates, more, url):
     behind += [f"| [{page.title}]({page.name}) | {page.about} |" for page in (PAGES[START]["SAFETY"], PAGES[START]["LOCAL_AGENT"], PAGES[MORE_ON_IT]["Tools"])]
     out = ['<img src="images/banner.jpg" alt="Aurora toolset MCP" width="100%">', "",
            tavern.bar(url, "search_wide"), "",
-           '<div align="center"><sub>Click the bar to search, or pick from all topics and questions: <a href="Find-it">Find it</a>. Or just ask your agent: it names the page.</sub></div>', "",
+           '<div align="center"><sub>Click the bar and type: it finds the page while you type. '
+           + (f'Every single word: <a href="{url}/search?type=wikis">GitHub\'s own search</a>. ' if url else '') + 'All topics and questions: <a href="Find-it">Find it</a>. '
+           'Or just ask your agent: it names the page.</sub></div>', "",
            tavern.signs("above", url), "", tavern.room(), "", tavern.signs("below", url), "", tavern.signs("under it", url), "",
            '<div align="center">', "", "### Come in and sit down by the fire. Say what you want, and it is built in the real Aurora toolset.", "",
            "It works in the background with its own cursor, so your mouse and keyboard stay yours.", "",
