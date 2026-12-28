@@ -80,7 +80,7 @@ HAIRLINE = ((0, 0.72), (28, 0.74), (45, 0.58), (62, 0.44), (76, 0.02), (88, 0.12
 def strands(seed=3, many=46):
     """Hair that runs along v"""
     fine, soft, shine = grain(seed, many, 5), grain(seed + 1, 11, 4), grain(seed + 2, 5, 3)
-    return lambda u, v: (108 + 40 * fine(u, v) + 22 * soft(u, v) + 26 * shine(u, v) * math.sin(math.pi * v) - 26 * max(0, 1 - v / 0.1), "hair")
+    return lambda u, v: (108 + 48 * fine(u, v) + 12 * soft(u, v) + 22 * shine(u, v) * math.sin(math.pi * v) - 26 * max(0, 1 - v / 0.1), "hair")
 
 
 def plaited(knots, seed=5):
@@ -96,6 +96,42 @@ def plaited(knots, seed=5):
 
 def dark(u, v):
     return 34 + 20 * math.sin(math.pi * v), "hair"
+
+
+STEPS = (0.0, 0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98, 1.0)
+# How light hair is at each of STEPS where nothing else grows beside it. In the middle of the 52 heads of the game that have some it is 10, 20, 29, 44, 70, 105, 147. A little calmer here, for ours is all strands.
+# White hair of the game is one flat white from 90 on, so what is painted lighter has no strands any more
+USUAL = (6, 15, 24, 32, 44, 63, 88, 120, 170)
+
+
+def shades(light, numbers):
+    """How light the hair of a picture is at each of STEPS, or None if there is none to speak of"""
+    many = light.histogram(numbers.point([255 if n == limbs.DYE["hair"] else 0 for n in range(256)]))
+    if (whole := sum(many)) < 0.02 * light.width * light.height:
+        return None
+    out, seen, value = [], 0, 0
+    for step in STEPS:
+        while value < 255 and seen + many[value] <= step * whole:
+            seen += many[value]
+            value += 1
+        out.append(value)
+    return out
+
+
+def as_light_as(pieces, goal):
+    """New hair gets the light and the dark strands of the hair beside it, and a braid as much as what it hangs from. goal: shades() of that"""
+    for (light, numbers), (left, low, wide, high) in [((sheet.light, sheet.numbers), field) for sheet, _ in pieces for name, field in sheet.fields.items() if name != "band"]:
+        place = left, light.height - low - high, left + wide, light.height - low
+        its, whose = light.crop(place), numbers.crop(place)
+        if not (now := shades(its, whose)):
+            continue
+        stops = [(a, b) for n, (a, b) in enumerate(zip(now, goal)) if not n or a > now[n - 1]]
+
+        def new(v):
+            (a, x), (b, y) = next(((p, q) for p, q in zip(stops, stops[1:]) if v <= q[0]), (stops[-1], stops[-1]))
+            return round(x + (y - x) * min(1, max(0, (v - a) / max(1, b - a))))
+        light.paste(its.point([new(v) for v in range(256)]), place, whose.point([255 if n == limbs.DYE["hair"] else 0 for n in range(256)]))
+    return pieces
 
 
 class Lock:

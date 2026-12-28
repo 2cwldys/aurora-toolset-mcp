@@ -18,6 +18,7 @@ NOUNS = {"beard": r"beard(?:ed|s)?|mou?stach\w*|mustached?|goatee|whiskers|clean
          "hair": r"hair(?:ed|s)?|pony ?tail(?:ed|s)?|braids?|plaits?|pig ?tails|dread ?locks|dreadlocked|dreads|matted locks|mohawk|mohican|iroquois|bun|chignon|top ?knot|scalp ?lock|crew ?cut|buzz ?cut|bald(?: headed)?|hairless|shave[dn] head"}
 NONE = r"\b(?:no|not|without|remove|removes|loses?|shaved? off|cuts? off)\b"
 OFF = {"beard": rf"{NONE}|\bclean shaven\b|\bbeardless\b", "hair": rf"{NONE}|\bbald\b|\bhairless\b|\bshave[dn] head\b"}
+FLAT = r"\b(?:flat|solid|even|pure|unshaded|bright white|glowing)\b|\b(?:no|without) (?:any )?(?:shading|shadows?|strands)\b"  # who says so gets hair of one bright color
 PLAIN = {"beard": "full", "scar": "cheek", "paint": "band", "eye": "patch"}
 # heads of the game that something can grow on, the best ones first. b: bald; B: a beard or moustache that stays; h: its hair stays, so only for beards; x: has something striking, only if it is chosen anyway
 GROUND = {"pmh0": "17b 10 22 5 32 1 24x 27bx 30bB 23B 6xB 18B 13h 16h 28h 4h 12bx 25bx 26hx", "pfh0": "5 24 21 17 16 7 25x 20x 19x", "pmd0": "1b 13bB 11bB 8bB 9bB 12bx 7h", "pfd0": "1 9 4x 6x",
@@ -26,7 +27,7 @@ GROUND = {"pmh0": "17b 10 22 5 32 1 24x 27bx 30bB 23B 6xB 18B 13h 16h 28h 4h 12b
 
 class Wish(NamedTuple):
     form: str = ""  # a key of its table, "" is the usual one
-    color: str = ""  # of all of it: words, or a dye; of what sits on one side of a face: "left" or "right"
+    color: str = ""  # of all of it: words, or a dye; of what sits on one side of a face: "left" or "right"; of hair and beards: "flat" if no strands are wanted, for their color is that of the person
     tip: str = ""  # of what sits on it
     much: float = 1.0
     games: bool = False  # the one of the game is wanted
@@ -43,7 +44,7 @@ def heard(text, sizes, shade):
             if what in out and out[what].form:
                 used.append(piece)
                 continue
-            if what in OFF and re.search(OFF[what], piece):
+            if what in OFF and re.search(OFF[what], re.sub(FLAT, " ", piece)):  # "without shading" isn't without hair
                 out[what] = Wish("none")
                 used.append(piece)
                 continue
@@ -58,7 +59,7 @@ def heard(text, sizes, shade):
             much = next((size for words, size in sizes.items() if re.search(rf"\b(?:{words})\b", piece)), 1.0) if what in ("hair", "beard") and form not in ("long", "wavy") else 1.25 if re.search(r"\bvery long|waist\b", piece) else 1.0
             side = "right" if re.search(r"\bright\b", piece) else "left"
             used.append(piece)
-            out[what] = Wish(form, shade(piece) if what == "paint" else side if what in ("scar", "eye") else "", "", round(much, 2))
+            out[what] = Wish(form, shade(piece) if what == "paint" else side if what in ("scar", "eye") else "flat" if what in ("hair", "beard") and re.search(FLAT, piece) else "", "", round(much, 2))
     return out | {"said": Wish(" ".join(used))} if out else {}
 
 
@@ -215,8 +216,17 @@ def painted(model, find, skull, paints):
     return lambda file: new.get(file) or find(file)
 
 
-def head_with(data, find, name, styles, colors=None, note="", more=()):
-    """{file: bytes} of a head of the game, data, with something else on it. styles: [(an entry of a table of hairforms.py or faceforms.py, how much, side: 1 is the right one)]; more(faces) -> other pieces"""
+def hair_of(model, find):
+    """How light and dark the hair is that a head has already, see hairforms.shades, or None"""
+    for node in model.nodes:
+        if data := "tverts" in node.tables and node.values.get("bitmap") and find(f"{str(node.values['bitmap'][0]).lower()}.plt"):
+            light, numbers = modelbox.painted("", data)
+            return hairforms.shades(light.convert("L"), numbers)
+
+
+def head_with(data, find, name, styles, colors=None, note="", more=(), flat=()):
+    """{file: bytes} of a head of the game, data, with something else on it. styles: [(an entry of a table of hairforms.py or faceforms.py, how much, side: 1 is the right one)]; more(faces) -> other pieces; flat: "hair" or "beard" whose strands
+    nobody shall see: all others get the light and the dark of the hair beside them"""
     model = modeltext.read(data)
     model.more = []
     kinds = {what for what, table in TABLES.items() for style, _, _ in styles if style in table.values()}
@@ -226,5 +236,9 @@ def head_with(data, find, name, styles, colors=None, note="", more=()):
         moved(model, skull, shapes)
     if paints := [style for style, _, _ in styles if isinstance(style, faceforms.Paint)]:
         find = painted(model, find, skull, paints)
-    grown = [piece for style, much, side in styles if isinstance(style, hairforms.Style) for piece in (style.make(skull, much, side) if style.sided else style.make(skull, much))]
+    grown, beside = [], hair_of(model, find) or hairforms.USUAL
+    for style, much, side in styles:
+        if isinstance(style, hairforms.Style):
+            new = style.make(skull, much, side) if style.sided else style.make(skull, much)
+            grown += new if any(style in TABLES[what].values() for what in flat) else hairforms.as_light_as(new, beside)
     return limbs.with_more(model, name, [*grown, *(more(limbs.surface(model)) if more else ())], note, colors, find)

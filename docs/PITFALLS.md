@@ -1606,6 +1606,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A white beard was one bright white area beside gray strands of hair** (`libraries/bodies/hairforms.py`, `heads.py`): new hair was painted from 82 to 137 of 255 light. The game's own hair has 20 to
+  105 and 44 in the middle, and its white has no shades left from 90 on: all of it came out as pure white. In other colors new hair was too light, too, only nobody saw it. New hair takes the light and
+  the dark of the hair on the same head now (`hairforms.as_light_as`), of a bald one that of the game (`USUAL`). Whoever paints something that takes a player's color measures first how light the game
+  paints it: the color itself comes from a chart, and the light end of a pale row is flat. Who wants it bright says "a flat white beard". Test: test_new_hair_has_the_strands_of_the_hair_beside_it
 - **A preview of furniture broke off since there are settlements** (`aurora_mcp/libraries/persistent/library.py: town_remarks`): whoever adds a remark about an area gets the files of a plan, and that
   may be this area alone, without `module.ifo`. Ask first whether the file is there.
 - **A faction can't just be cut out of repute.fac** (`books.py: without`): people, chests, doors, triggers and encounters know it by its number, in each area and in each blueprint, and so do the pairs

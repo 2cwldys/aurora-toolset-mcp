@@ -189,7 +189,8 @@ def dyes_of(values, before):
 
 
 def note_of(what, form, wish):
-    return f"{what} {form}|{wish.color}|{wish.tip}|{wish.much}"
+    how = wish.color or "strands" if what in ("hair", "beard") else wish.color  # a head without that word is from the time when all new hair was too light: nobody new gets it
+    return f"{what} {form}|{how}|{wish.tip}|{wish.much}"
 
 
 NOTE = re.compile(rb"(?:# | & )([a-z]+) ([a-z ]*)\|([^|\n]*)\|([^|\n]*)\|([\d.]+)")
@@ -299,7 +300,7 @@ def made_head(shelf, wishes, body, base, dyes):
     styles = [(heads.style_of(what, wish), wish.much, 1 if wish.color == "right" else -1) for what, wish in wishes.items() if what not in ON_TOP]
     for one in bodies:
         if data := shelf.get(head_file(one, base)):
-            shelf.files |= heads.head_with(data, shelf.get, head_file(one, number)[:-4], styles, dyes, f"{key} on {base}", lambda faces: [piece for one in more for piece in one(faces)])
+            shelf.files |= heads.head_with(data, shelf.get, head_file(one, number)[:-4], styles, dyes, f"{key} on {base}", lambda faces: [piece for one in more for piece in one(faces)], [what for what in ("hair", "beard") if what in wishes and wishes[what].color == "flat"])
             if picture := shelf.files.get(f"{head_file(one, number)[:-4]}.dds"):
                 shelf.files.setdefault(f"{head_file(usual, number)[:-4]}.dds", picture)
     return number

@@ -69,6 +69,10 @@ class Words(unittest.TestCase):
                 "blue war paint in stripes": {"paint": "stripes"}, "a white skull painted on his face": {"paint": "skull"}, "a beard in two braids": {"beard": "forked"}}.items():
             self.assertEqual({what: wish.form for what, wish in self.heard(said).items()}, wanted, said)
 
+    def test_who_wants_hair_without_strands_says_so(self):
+        for said, how in {"a long white beard": "", "a bright red beard": "", "a snow white ponytail": "", "a flat white beard": "flat", "a bright white beard": "flat", "a ponytail without shading": "flat", "a solid black mohawk": "flat"}.items():
+            self.assertEqual({wish.color for wish in self.heard(f"a man with {said}").values()}, {how}, said)
+
     def test_what_is_none_of_these_stays(self):
         for said in ("a man with black hair and a silver sword", "plate with a skull on the chest", "a braided leather belt", "a long red coat", "a knight with green eyes", "a guard with a wolf"):
             self.assertEqual(self.heard(said), {}, said)
@@ -193,6 +197,27 @@ class Making(unittest.TestCase):
         self.assertEqual(many - sum(len(node.tables.get("faces", ())) for node in model.nodes), 192)
         self.assertFalse(heads.bared(modeltext.read(self.game["pmh0_head017.mdl"]), self.game.get, hair=True))
         self.assertEqual(old, len(self.game["pmh0_head005.mdl"]))
+
+    def test_new_hair_has_the_strands_of_the_hair_beside_it(self):
+        """White beards were one flat white beside hair with gray strands: what was painted was lighter than any hair of the game"""
+        def dots(number):
+            light, numbers = modelbox.painted("", self.one.files[f"pmh0_head{number}.plt"])
+            half = light.width // 2  # the head has the left half of the picture, what grew on it the right one
+            return [hairforms.shades(*(picture.crop((x, 0, x + half, light.height)) for picture in (light.convert("L"), numbers))) for x in (0, half)]
+        light, page = (Image.new("L", (64, 64), limbs.DYE["skin"]) for _ in range(2))
+        for x in range(32, 64):
+            page.paste(limbs.DYE["hair"], (x, 0, x + 1, 64))
+            light.paste(8 + 3 * (x - 32), (x, 0, x + 1, 64))
+        self.game["pmh0_head022.plt"] = modelbox.plt(light, page)
+        out, _ = self.dressed("a man with a full white beard", Head=22, unused=["beard"])
+        old, new = dots(out["Head"])
+        self.assertLess(max(abs(a - b) for a, b in zip(old[1:-1], new[1:-1])), 12, (old, new))
+        flat, _ = self.dressed("a man with a flat white beard", Head=22, unused=["beard"])
+        self.assertNotEqual(out, flat)  # who wants it gets it, and it is another head
+        self.assertGreater(dots(flat["Head"])[1][4], 100)
+        self.game["pmh0_head022.plt"] = modelbox.plt(light, Image.new("L", (64, 64), limbs.DYE["skin"]))  # bald: nothing grows there that it could be like
+        alone, _ = self.dressed("a man with a long white beard", Head=22, unused=["beard"])
+        self.assertLess(max(abs(a - b) for a, b in zip(hairforms.USUAL[1:-1], dots(alone["Head"])[1][1:-1])), 8)
 
     def test_a_dwarf_keeps_a_beard(self):
         out, told = self.dressed("a dwarf with two braids", Appearance="Dwarf", Head=4)
