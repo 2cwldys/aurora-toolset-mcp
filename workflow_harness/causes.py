@@ -8,6 +8,7 @@ class Cause(NamedTuple):
     means: str
     helps: str
     example: str  # as it was written once; a test looks whether the pattern still finds it
+    outside: bool = False  # somebody else's server had trouble. The same work can be green a moment later, so the line of pushes counts it as no try
 
 
 CAUSES = [
@@ -92,9 +93,9 @@ CAUSES = [
     Cause(r"SC\d{4}", "shellcheck found a trap in a shell script.", "Its number has a page: https://www.shellcheck.net/wiki/SC2086", "SC2086 (info): Double quote to prevent globbing and word splitting."),
     Cause(r'after "Run actions/checkout[^"]*" had taken', "GitHub took nearly all of the time only to hand out the project to that computer.", "Nothing of yours is wrong. Run it anew. "
           "Does that workflow lack GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME? With them git gives up on a slow transfer, and the checkout begins anew.",
-          'Stopped in its step "Tests", after "Run actions/checkout@v7" had taken 19 of 20 minutes.\nThe job has exceeded the maximum execution time of 20m0s'),
+          'Stopped in its step "Tests", after "Run actions/checkout@v7" had taken 19 of 20 minutes.\nThe job has exceeded the maximum execution time of 20m0s', True),
     Cause(r'Stopped in its step "(?:Install|Set up|Get) ', "The job waited for a server that it loads something from, and that never answered.", "Nothing of yours is wrong. Push the same once more. "
-          "Does that step happen without a limit of its own and a second try? Give it both, as the step Install Wine has them.", 'Stopped in its step "Install Wine".\nThe job has exceeded the maximum execution time of 25m0s'),
+          "Does that step happen without a limit of its own and a second try? Give it both, as the step Install Wine has them.", 'Stopped in its step "Install Wine".\nThe job has exceeded the maximum execution time of 25m0s', True),
     Cause(r"\d not less than \d+|\[0-\d\] s\b|gives something only \d+ s", "A test looks at the clock, and GitHub's computer was busy with the other tests.",
           "Let it wait for something that would take ten minutes, and give it 30 s at least. Or check that it didn't wait by what it answers.", "AssertionError: 6.21 not less than 5"),
     Cause(r"subprocess\.TimeoutExpired: ", "A program that a test had started wasn't done in time, and the computer may have been busy with something else.",
@@ -103,13 +104,18 @@ CAUSES = [
     Cause(r"exceeded the maximum execution time|timed out after", "A job took longer than it may.", "Look for a test that waits for something that never comes, before you raise timeout-minutes.",
           "The job running on runner GitHub Actions 5 has exceeded the maximum execution time of 15 minutes."),
     Cause(r"operation was canceled|higher priority waiting request", "A newer push to the same branch took its place.", "Nothing is wrong. Look at the newer run.", "The operation was canceled."),
-    Cause(r"lost communication with the server|Unable to resolve host|Failed to fetch|502 Bad Gateway|503 Service", "GitHub, or a site it loads from, had trouble.", "Run the job again: on the page of the run, Re-run failed jobs.",
-          "E: Failed to fetch http://azure.archive.ubuntu.com/ubuntu/pool/main/w/wine 503 Service Unavailable"),
+    Cause(r"lost communication with the server|Unable to resolve host|Failed to fetch (?:https?:|the packages)|502 Bad Gateway|503 Service", "GitHub, or a site it loads from, had trouble.", "Run the job again: on the page of the run, Re-run failed jobs.",
+          "E: Failed to fetch http://azure.archive.ubuntu.com/ubuntu/pool/main/w/wine 503 Service Unavailable", True),
 ]
 
 
 def cause_of(text):
     return next((cause for cause in CAUSES if re.search(cause.looks, text)), None)
+
+
+def outside(text):
+    """Whether nothing of the project was at fault"""
+    return bool((cause := cause_of(text)) and cause.outside)
 
 
 def explained(text):

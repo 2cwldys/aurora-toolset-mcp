@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -19,6 +20,8 @@ import causes  # noqa: E402
 import every_workflow  # noqa: E402
 import harness  # noqa: E402
 import what_changed  # noqa: E402
+
+BASH = next((str(path) for path in (Path(os.environ.get("ProgramFiles", "")) / "Git/bin/bash.exe", Path("/bin/bash")) if path.is_file()), None)  # never the bash of System32, which is WSL
 
 RED = '''..E.
 ======================================================================
@@ -614,6 +617,60 @@ class GitHub(unittest.TestCase):
             job["steps"][0]["completed_at"] = "2026-12-28T20:26:44Z"
             job["steps"][1]["started_at"] = "2026-12-28T20:26:45Z"
             self.assertRegex(harness.told("windows (3/6)", harness.read(job, "Checks", "/repos/me/inn").said), 'Stopped in its step "Tests"\\.(?s:.*)Look for a test that waits')
+
+    def test_only_a_server_of_somebody_else_is_nobodys_fault(self):
+        """The line of pushes tries that again and counts no try. One red job of our own among them, and it is a try"""
+        job = lambda said, state="RED": harness.Job("Checks", "x", state, said, "page")
+        theirs, ours = "Failed to fetch the packages of Ubuntu three times: wine", "AssertionError: 3 != 4\nTypeError: Failed to fetch"
+        harness.nobodys_fault([job("", "green"), job(ours)])
+        harness.nobodys_fault([job(theirs), job(ours)])
+        harness.nobodys_fault([job("", "green")])
+        with self.assertRaises(harness.Outside):
+            harness.nobodys_fault([job("", "green"), job(theirs), job('Stopped in its step "Install Wine".\nThe job has exceeded the maximum execution time of 25m0s')])
+        with mock.patch.multiple(harness, was_green=lambda commit: True, git=lambda *what, **more: "abc1234", wait_for=lambda *_: [job(theirs)], show=lambda *_: None), mock.patch.object(sys, "argv", ["harness.py", "try"]):
+            self.assertEqual(harness.main(), harness.OUTSIDE)
+        import push_queue
+        self.assertEqual((push_queue.OUTSIDE, push_queue.TRIAL), (harness.OUTSIDE, harness.TRIAL))
+
+    @unittest.skipUnless(BASH, "needs a bash")
+    def test_packages_come_from_an_earlier_run_or_from_another_server(self):
+        """Made-up programs stand for those of Ubuntu: a server that never answers, one that does, and none at all"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
+        for name in ("bin", "lists/partial", "archives", "kept"):
+            (folder / name).mkdir(parents=True)
+        (folder / "servers").write_text("one\ntwo\nthree\n", "utf-8", newline="\n")
+        programs = {"sudo": 'exec "$@"', "timeout": 'shift; exec "$@"', "dpkg": "exit 0", "sleep": "exit 0", "chown": "exit 0", "apt-get": """echo "$(head -n 1 servers): $*" >> asked
+case "$*" in
+  *--no-download*) ls archives/*.deb > /dev/null 2>&1 && test -e lists/of_today ;;
+  update*) test "$(head -n 1 servers)" = "$ANSWERS" && echo here > lists/of_today ;;
+  *) echo wine > archives/wine.deb ;;
+esac"""}
+        for name, words in programs.items():
+            (folder / "bin" / name).write_text(f"#!/bin/sh\n{words}\n", "utf-8", newline="\n")
+            (folder / "bin" / name).chmod(0o755)
+
+        def got(answers):
+            (folder / "asked").write_text("", "utf-8")
+            done = subprocess.run([BASH, "-c", 'PATH="$PWD/bin:$PATH" exec bash "$0" kept wine', (HERE / "packages.sh").as_posix()], cwd=folder, capture_output=True, text=True, stdin=subprocess.DEVNULL, creationflags=harness.NO_WINDOW,
+                                  env=os.environ | {"APT_LISTS": "lists", "APT_ARCHIVES": "archives", "APT_MIRRORS": "servers", "ANSWERS": answers})
+            return done.returncode, [line for line in (folder / "asked").read_text("utf-8").splitlines()], done.stdout + done.stderr
+
+        code, asked, said = got("nobody")
+        self.assertEqual((code, [line.split(":")[0] for line in asked]), (1, ["one", "two", "three"]), said)
+        self.assertTrue(harness.outside(said), said)
+        (folder / "servers").write_text("one\ntwo\n", "utf-8", newline="\n")
+        code, asked, said = got("two")
+        self.assertEqual((code, [line.split(" ")[:2] for line in asked]), (0, [["one:", "update"], ["two:", "update"], ["two:", "install"]]), said)
+        self.assertEqual((sorted(path.name for path in (folder / "kept").rglob("*") if path.is_file()), (folder / "kept" / "lists" / "partial").exists()), (["of_today", "wine.deb"], False))
+        for name in ("lists/of_today", "archives/wine.deb"):  # the next computer has nothing yet but what was kept
+            (folder / name).unlink()
+        code, asked, said = got("nobody")
+        self.assertEqual((code, len(asked)), (0, 1), said)
+        self.assertIn("--no-download wine", asked[0])
+        (folder / "kept" / "lists" / "of_today").unlink()  # of another system: it doesn't fit
+        (folder / "lists" / "of_today").unlink()
+        code, asked, said = got("two")
+        self.assertEqual((code, ["--no-download" in line for line in asked]), (0, [True, False, False]), said)
 
     def test_a_slow_checkout_is_given_up_and_begun_anew(self):
         """Whatever fetches the project from GitHub has these two, and the action itself tries three times"""

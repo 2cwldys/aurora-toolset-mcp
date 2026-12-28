@@ -8,7 +8,8 @@
     push_queue.py run                       works through the line until nothing waits
 
 It waits for its turn on this computer, as every check does (aurora_mcp/turns.py), and for the line to the internet: without one it asks again each minute, and that counts as no try. If main has moved on,
-it is merged into the branch first. What is red twice or can't be merged is held back with its reason, and the next one goes. The hook before a push is never gone around.
+it is merged into the branch first. What is red twice or can't be merged is held back with its reason, and the next one goes. If only a server of somebody else had trouble, such as the one with Ubuntu's packages,
+that is no try either, four times at most. If that happens on main, the same goes there once more, so that main ends green. The hook before a push is never gone around.
 The line lies beside git's own files, so all worktrees share it and it outlives a restart: "run" goes on where it was. Only one can run at a time. Python 3 standard library only.
 """
 import argparse
@@ -22,6 +23,8 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("PUSH_QUEUE_ROOT") or Path(__file__).resolve().parent.parent)  # a copy of this file that lies elsewhere is told where the project is
 TRIES = 2
+OUTSIDE = 75  # what harness.py ends with if only a server of somebody else had trouble, as in harness.py
+PATIENCE = 4  # so often such a server may have trouble before somebody has to look
 TRIAL = "try/next"  # as in harness.py
 AGAIN = 60  # seconds until it is asked anew whether there is internet
 SILENT = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
@@ -113,9 +116,9 @@ def on_top(branch, folder):
         raise Held("main has moved on and doesn't fit together with it by itself")
 
 
-def once_more(branch, folder):
+def once_more(branch, folder, there=TRIAL):
     """GitHub remembers what it found of a commit, so a second try of the same one only read the red of the first again. With an empty commit on top its jobs really run once more"""
-    tried = git("ls-remote", "origin", f"refs/heads/{TRIAL}").split("\t")[0]
+    tried = git("ls-remote", "origin", f"refs/heads/{there}").split("\t")[0]
     if not folder or tried != git("rev-parse", branch) or git("status", "--porcelain", "--untracked-files=no", folder=folder):
         return False
     git("commit", "-q", "--allow-empty", "-m", "Once more at GitHub, with nothing changed", "-m", "Patch-Notes: skip nothing has changed", "-m", "Tests: none, because nothing has changed", folder=folder)
@@ -123,14 +126,14 @@ def once_more(branch, folder):
 
 
 def send(branch, straight, folder):
-    """-> whether it went through. What it says goes to whoever looks"""
+    """-> 0 if it went through, OUTSIDE if nothing of the project was at fault, else something else. What it says goes to whoever looks"""
     if straight:
         command = ["git", "-C", str(folder or ROOT), "push", "origin", f"{branch}:main"]
     elif folder is None:
         raise Held("the branch is open in no folder, so it can't be tried there")
     else:
         command = [sys.executable, "-u", "-X", "utf8", str(folder / "workflow_harness" / "harness.py"), "ship"]
-    return subprocess.run(command, cwd=folder or ROOT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONUNBUFFERED": "1"}, **SILENT).returncode == 0
+    return subprocess.run(command, cwd=folder or ROOT, stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONUNBUFFERED": "1"}, **SILENT).returncode
 
 
 def is_out(branch):
@@ -157,15 +160,24 @@ def one(line, row, say):
         return line.note(branch, state="out", said="it is on main")
     folder = folder_of(branch)
     on_top(branch, folder)
-    anew = row["tries"] and not row["straight"] and once_more(branch, folder)
+    others = row.get("others", 0)
+    anew = (row["tries"] or others) and not row["straight"] and once_more(branch, folder)
     say(f"{time.strftime('%H:%M')} {branch}: try {row['tries'] + 1} of {TRIES}{', all jobs of GitHub run anew' if anew else ''}")
-    good = send(branch, row["straight"], folder)
+    code = send(branch, row["straight"], folder)
     if not online():  # it says nothing about the work, and the start of the next round waits
         return None
     if is_out(branch):
-        said = "it is on main" + (f", which is {settled()}" if row["straight"] else "" if good else ", but not all is green there")
+        if code == OUTSIDE and others + 1 < PATIENCE and once_more(branch, folder, "main"):
+            say(f"{time.strftime('%H:%M')} {branch}: it is on main, and a server of somebody else had trouble there. Once more, for nothing of it is at fault")
+            return line.note(branch, others=others + 1)
+        said = "it is on main" + (f", which is {settled()}" if row["straight"] else "" if not code else ", but not all is green there")
         say(f"{time.strftime('%H:%M')} {branch}: {said}")
         return line.note(branch, state="out", said=said)
+    if code == OUTSIDE:
+        if others + 1 >= PATIENCE:
+            raise Held(f"servers of somebody else had trouble {PATIENCE} times, see above. Nothing of it is at fault")
+        say(f"{time.strftime('%H:%M')} {branch}: a server of somebody else had trouble, so that was no try")
+        return line.note(branch, others=others + 1)
     if row["tries"] + 1 >= TRIES:
         raise Held(f"red {TRIES} times, the reason stands above")
     return line.note(branch, tries=row["tries"] + 1)

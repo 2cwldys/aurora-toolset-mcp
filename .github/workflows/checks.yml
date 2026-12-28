@@ -207,7 +207,7 @@ jobs:
       - name: Shell scripts
         run: |
           git ls-files -z '*.sh' | xargs -0 -n1 bash -n
-          shellcheck linux/aurora.sh
+          shellcheck linux/aurora.sh workflow_harness/packages.sh
       - name: Bundled packages match their checksums
         run: |
           cd vendor/wheels
@@ -278,18 +278,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Which system this is
+        run: echo "system=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ~/packages
+          key: wine-${{ env.system }}
       - name: Install Wine
-        run: |  # the server of the packages now and then never answers, and then the whole job waited for it until its time was up
-          for try in 1 2 3; do
-            sudo timeout 120 apt-get update -q -o Acquire::Retries=2 -o Acquire::http::Timeout=30 \
-              && sudo timeout 300 apt-get install -qy --no-install-recommends -o Acquire::Retries=2 -o Acquire::http::Timeout=30 wine wine64 xvfb unzip && exit 0
-            echo "No answer from the package server, try $try of 3"
-            sudo dpkg --configure -a || true
-            if [ "$(cat /etc/apt/apt-mirrors.txt 2>/dev/null | grep -c .)" -gt 1 ]; then sudo sed -i 1d /etc/apt/apt-mirrors.txt; fi  # the next one of GitHub's list of servers. What is here already isn't fetched again
-            sleep 15
-          done
-          echo "::error title=Install Wine::Failed to fetch the packages of Wine three times"
-          exit 1
+        run: bash workflow_harness/packages.sh ~/packages wine wine64 xvfb unzip
       - name: Set up
         run: xvfb-run -a linux/aurora.sh setup
       - name: Tests

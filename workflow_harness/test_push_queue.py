@@ -136,7 +136,7 @@ class Waiting(unittest.TestCase):
             self.git("push", "-q", "--force", "origin", f"{branch}:refs/heads/{push_queue.TRIAL}")
             if len(tried) == 2:
                 self.git("push", "-q", "origin", f"{branch}:main")
-            return len(tried) == 2
+            return int(len(tried) != 2)
 
         self.branch("first")
         self.line.add("first")
@@ -146,6 +146,40 @@ class Waiting(unittest.TestCase):
         self.assertEqual(self.git("diff", *(commit for commit, _ in tried)), "")
         self.assertIn("all jobs of GitHub run anew", self.said[1])
         self.assertEqual(self.states(), [("first", "out")])
+
+    def trials(self, *codes, main=()):
+        """What becomes of a branch if GitHub ends like that, one after the other. main: the numbers of those that reached main nevertheless -> the titles of what was sent"""
+        sent = []
+
+        def ship(branch, straight, folder):
+            sent.append(self.git("log", "-1", "--format=%s", branch, "--"))
+            self.git("push", "-q", "--force", "origin", f"{branch}:refs/heads/{push_queue.TRIAL}")
+            if len(sent) in main:
+                self.git("push", "-q", "origin", f"{branch}:main")
+            return codes[len(sent) - 1]
+        self.branch("first")
+        self.line.add("first")
+        with mock.patch.object(push_queue, "send", ship):
+            self.run_()
+        return sent
+
+    def test_trouble_of_somebody_elses_server_is_no_try(self):
+        """The packages of Wine didn't come, 44 jobs were green, and the bundle was held back as red 2 times"""
+        other = push_queue.OUTSIDE
+        self.assertEqual(self.trials(1, other, other, 0, main=(4,)), ["new"] + ["Once more at GitHub, with nothing changed"] * 3)
+        self.assertEqual(self.states(), [("first", "out")])
+        self.assertEqual(sum("so that was no try" in line for line in self.said), 2)
+
+    def test_such_a_server_is_not_asked_for_ever(self):
+        self.assertEqual(len(self.trials(*[push_queue.OUTSIDE] * 9)), push_queue.PATIENCE)
+        self.assertEqual(self.states(), [("first", "held")])
+        self.assertIn("Nothing of it is at fault", self.line.rows()[0]["said"])
+
+    def test_main_ends_green_also_if_the_trouble_came_there(self):
+        """The badges stood at red for a server that hadn't answered, with a commit whose trial was green"""
+        self.assertEqual(self.trials(push_queue.OUTSIDE, 0, main=(1, 2)), ["new", "Once more at GitHub, with nothing changed"])
+        self.assertEqual((self.states(), self.line.rows()[0]["said"]), ([("first", "out")], "it is on main"))
+        self.assertEqual(self.on_main()[-1], "Once more at GitHub, with nothing changed")
 
     def test_only_one_works_through_the_line_and_what_is_added_meanwhile_stays(self):
         self.branch("first")

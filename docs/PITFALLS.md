@@ -3000,6 +3000,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Forty-four jobs were green, one didn't get the packages of Wine, and the bundle was held back as red twice.** That says nothing about the work. `causes.py` marks such a cause as `outside`,
+  `harness.py` ends with 75 then, and the line of pushes counts it as no try. And what came from the server once is kept for the next run (`workflow_harness/packages.sh`, with `actions/cache`), so
+  most runs ask none. Test: `test_packages_come_from_an_earlier_run_or_from_another_server`
 - **A job that ran out of time isn't always the fault of the step in which it stood.** GitHub handed out the project in 18 minutes instead of ten seconds, the tests had one minute left, and the answer
   was "look for a test that waits". The harness names the step that ate the time now. And each workflow has `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`: below 1 MB a second for a minute
   git gives up, and `actions/checkout` begins anew, three times in all.
@@ -3007,7 +3010,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   together: first the server is started with the new number, then the old ones go. Only what has the form of such a file and that the newest list doesn't name is taken away, and only if that list is
   whole. Test: `test_friends.Friends.test_what_only_older_lists_named_goes`
 - **Asking the same server three times is one try.** A push of 26 updates was held because GitHub's own server for packages didn't answer one job, and each further try went to the same one. Its
-  machines have a list of servers in `/etc/apt/apt-mirrors.txt`: after a failed try the first one is struck out, and the next try goes to the next one (`checks.yml`, Install Wine).
+  machines have a list of servers in `/etc/apt/apt-mirrors.txt`: after a failed try the first one is struck out, and the next try goes to the next one (`workflow_harness/packages.sh`).
 - **A rule that only GitHub's list knew.** Tests with a browser may take 900 seconds, but only `all_tests.py` marked them. The check before a push stopped two of them after 300, on a computer that was
   full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through

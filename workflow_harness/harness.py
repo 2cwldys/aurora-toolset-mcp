@@ -39,12 +39,13 @@ sys.path.insert(0, str(HERE))
 import every_workflow  # noqa: E402  (beside this file)
 import what_changed  # noqa: E402
 import wiki  # noqa: E402
-from causes import explained  # noqa: E402
+from causes import explained, outside  # noqa: E402
 
 sys.path.append(str(ROOT / "aurora_mcp"))
 import turns  # noqa: E402  (who may work now)
 
 TRIAL = "try/next"
+OUTSIDE = 75  # what "try" and "ship" end with if only a server of somebody else had trouble: push_queue.py counts that as no try
 API = "https://api.github.com"
 LONG = "aurora_mcp/test_harness.py"  # the longest one
 PARTS = {LONG: 5, "aurora_mcp/test_kept.py": 3, "toolset/test_by_hand.py": 4}  # files whose tests are run in so many parts, side by side
@@ -141,7 +142,7 @@ def checks(folder, base="origin/main"):
         scripts = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*.sh") if not {"node_modules", "submodules", "runtime", "ollama"} & {*path.parts})
         out += [Check(f"bash -n {file}", [bash, "-n", file], folder, ("scripts",)) for file in scripts]
         if shellcheck := shutil.which("shellcheck"):
-            out.append(Check("shellcheck", [shellcheck, "linux/aurora.sh"], folder, ("scripts",)))
+            out.append(Check("shellcheck", [shellcheck, "linux/aurora.sh", "workflow_harness/packages.sh"], folder, ("scripts",)))
     node, tiles = shutil.which("node"), ROOT / "nwntilemaker"  # its packages are only in the folder where it was set up
     if node and (tiles / "node_modules").is_dir():
         out += [Check("tile maker", [node, "--test", "tools/test/*.test.js"], tiles, ("tilesets",)), Check("tile maker's examples", [node, "tools/tileforge.js", "list"], tiles, ("tilesets",))]
@@ -518,6 +519,16 @@ def verdict(jobs):
     return "RED" if "RED" in states else "waiting" if "waiting" in states or not states else "green"
 
 
+class Outside(Exception):
+    """Red, and only because a server of somebody else had trouble"""
+
+
+def nobodys_fault(jobs):
+    """Raises Outside if each red job is red for such a reason"""
+    if (red := [job for job in jobs if job.state == "RED"]) and all(outside(job.said) for job in red):
+        raise Outside(f"Nothing of the project is at fault: {', '.join(job.name for job in red)}")
+
+
 def show(jobs, say=print):
     for job in jobs:
         say(f"  {job.state:7} {job.workflow}: {job.name}{', nothing of it changed' if job.state == 'skipped' else ''}")
@@ -578,6 +589,7 @@ def tried(commit):
     jobs = wait_for(commit, TRIAL)
     show(jobs)
     print(f"\n=> {verdict(jobs)}")
+    nobodys_fault(jobs)
     return verdict(jobs) == "green"
 
 
@@ -591,6 +603,7 @@ def ship(commit):
     if verdict(jobs) == "green":
         print(f"\n{renew_wiki(commit)}", flush=True)
     print(f"\n=> main is {verdict(jobs)}")
+    nobodys_fault(jobs)
     return verdict(jobs) == "green"
 
 
@@ -636,6 +649,9 @@ def main():
             print("main on GitHub has commits that aren't here. Merge origin/main first.")
             return True
         return not ((was_green(commit) or check(most=args.at_once)) and tried(commit) and (args.do == "try" or ship(commit)))
+    except Outside as why:
+        print(why)
+        return OUTSIDE
     except Limit as limit:
         print(f"{limit}. Until then the page shows it: https://github.com/{repository()}/actions")
         return True
@@ -645,4 +661,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(int(bool(main())))
+    sys.exit(code if (code := main()) == OUTSIDE else int(bool(code)))

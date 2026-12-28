@@ -21,7 +21,7 @@ KNOWN = {  # the steps of checks.yml for which harness.checks has a line of its 
     "Links in the docs, and the wiki", "Cards, buttons and flow charts, and each page of the wiki", "Shell scripts", "Bundled packages match their checksums", "The chain is whole, and changed code has its note",
     "Old wishes come out as they did, and what was tested before still is", "No key, no address and no private name, in the files and in the commits", "Every example is a valid design",
     "It shows this computer only, and a page in it has no rights", "Moonglow in the state that this project names, for the next step reads it", "Set up from the bundled files, as a user would",
-    "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
+    "Get Electron, as a click in the window does", "Packages, exactly the locked ones", "Which system this is", "Install Wine", "Set up", "The page of this run, with the answers at its top", "All numbers, so that they can be compared later"}
 QUIET = re.compile(r"actions/[\w-]+@")  # GitHub's own ones only fetch, keep and set up
 GETS_READY = re.compile(r"(?:call )?(?:\./)?(?:setup\.cmd|linux/aurora\.sh setup)\b|npm (?:ci|install)\b|(?:sudo )?apt(?:-get)? |(?:python3?|runtime/python\.exe) -m pip |pip3? install ")
 HELPS = re.compile(r"workflow_harness/(?:what_changed\.py github|run_page\.py)\b")  # they only speak with GitHub
