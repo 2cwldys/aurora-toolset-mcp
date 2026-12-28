@@ -13,6 +13,7 @@ from nwn import gff
 from nwn.types import FileMagic
 
 import creatures
+import filenames
 import newmodule
 import palette
 import tongues
@@ -232,8 +233,58 @@ def view(said):
     raise ValueError(f"What a faction thinks of another is hostile (0 to 10), neutral (11 to 89) or friendly (90 to 100), not {said!r}. Nothing was changed.")
 
 
+def moved(files, to):
+    """Who belongs to a faction by its number belongs to that of to(number) then -> ({file: bytes}, {number: how many people and things in areas had it})"""
+    out, many = {}, {}
+    for name, data in files.items():
+        if name.rpartition(".")[2] not in ("git", "utc", "utp", "utd", "utt", "ute"):
+            continue
+        fields, kind = load_gff(data)
+        touched = False
+
+        def change(key, value, placed=name.endswith(".git")):
+            nonlocal touched
+            if key not in ("FactionID", "Faction") or not isinstance(value, int) or value == NOBODY:
+                return value
+            many[int(value)] = many.get(int(value), 0) + placed
+            if (new := to(int(value))) == value:
+                return value
+            touched = True
+            return type(value)(new)
+        filenames.changed(fields, change)
+        if touched:
+            out[name] = packed(fields, kind)
+    return out, many
+
+
+def without(me, rows, thinks, root, kind, files, heir):
+    """The faction with the number me goes, and heir gets all who are in it. The later ones move up, and everybody keeps their own"""
+    if me < OWN:
+        raise ValueError(f"{rows[me]['FactionName']} is one of the game's own factions, and stays. Nothing was changed.")
+    up = int(rows[me].get("FactionParentID", NOBODY))
+    heir = heir if heir is not None else up if 0 < up < len(rows) and up != me else 2
+    if heir in (0, me):
+        raise ValueError(f"Who is in {rows[me]['FactionName']} can't belong to {rows[heir]['FactionName']} then. Nothing was changed.")
+    down = lambda n: n - (n > me)  # noqa: E731
+    to = lambda n: down(heir if n == me else n)  # noqa: E731
+    new, many = moved(files, to)
+    name, takes, many = rows[me]["FactionName"], rows[heir]["FactionName"], many.get(me, 0)
+    left = [one for n, one in enumerate(rows) if n != me]
+    for one in left:
+        if 0 < (parent := int(one.get("FactionParentID", NOBODY))) < len(rows):
+            one["FactionParentID"] = gff.Dword(to(parent))
+    pairs = {}
+    for (who, whom), one in thinks.items():
+        if me not in (who, whom):
+            pairs[down(who), down(whom)] = one
+            one["FactionID1"], one["FactionID2"] = gff.Dword(down(whom)), gff.Dword(down(who))
+    root["FactionList"], root["RepList"] = numbered(left), numbered(pairs[pair] for pair in sorted(pairs, key=lambda pair: pair[::-1]))
+    return new | {"repute.fac": packed(root, kind)}, [f"the faction {name} is gone"] + ([f"LOOK: {many} of it in the areas {'belongs' if many == 1 else 'belong'} to {takes} now"] if many else [])
+
+
 def faction(name, values, files):
-    """A faction by its name. {"Commoner": "hostile"}: both think so of each other, "Orcs > Commoner": only what the orcs think"""
+    """A faction by its name. {"Commoner": "hostile"}: both think so of each other, "Orcs > Commoner": only what the orcs think. {"Remove": True} takes one of your own away: who is in it belongs to the one it
+    came from then, or to another one, {"Remove": "Merchant"}"""
     root, kind = load_gff(files["repute.fac"] if "repute.fac" in files else newmodule.files("x")["repute.fac"])
     rows, told = list(root["FactionList"]), []
     known = {plain(one["FactionName"]): n for n, one in enumerate(rows)}
@@ -250,6 +301,10 @@ def faction(name, values, files):
         else:
             thinks[who, whom] = gff.Struct(0, FactionID1=gff.Dword(whom), FactionID2=gff.Dword(who), FactionRep=gff.Dword(value))
     setting = {plain(key): key for key in values}
+    if (gone := next((setting[key] for key in ("remove", "delete") if key in setting), None)) and str(values[gone]).strip().lower() not in NO:
+        if len(values) > 1:
+            raise ValueError(f'{{"{gone}": true}} stands alone for a faction. Nothing was changed.')
+        return without(number(name), rows, thinks, root, kind, files, None if str(values[gone]).strip().lower() in YES else number(values[gone]))
     parent = next((values[setting[key]] for key in ("parent", "parentfaction") if key in setting), None)
     if (me := known.get(plain(name))) is None:
         if parent is None:
@@ -285,7 +340,7 @@ def faction(name, values, files):
                 raise ValueError(f"{key} is yes or no, not {value!r}. Nothing was changed.")
             rows[me]["FactionGlobal"] = gff.Word(str(value).strip().lower() in YES)
         elif short in ("remove", "delete"):
-            raise ValueError("A faction is only taken away in the Aurora toolset (choose_menu \"faction editor\"): all that is in a later one gets another number then. Nothing was changed.")
+            continue  # no
         else:
             who, _, whom = (part.strip() for part in key.partition(">"))
             pairs = [(number(who), number(whom))] if whom else [(me, number(who)), (number(who), me)]

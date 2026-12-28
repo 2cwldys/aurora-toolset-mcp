@@ -1575,6 +1575,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A faction can't just be cut out of repute.fac** (`books.py: without`): people, chests, doors, triggers and encounters know it by its number, in each area and in each blueprint, and so do the pairs
+  of who thinks what of whom and the later factions that came from it. All that is behind it moves up by one, or half the village changes sides. The number 4294967295 means none and stays.
 - **"Always this folder" stood for a whole drive.** The user was asked about a folder that nobody had made yet, such as `D:\inn`, and their "always" was noted for the next one above it that exists:
   `D:\`. Now it counts for that folder alone (`allow(whole=True)` in `allowed.py`). And a folder in the middle of a sentence was refused without a question, because only fields that hold nothing but a
   path were looked at: a tool says with `places` where else one can stand.

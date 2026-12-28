@@ -163,10 +163,32 @@ class Factions(unittest.TestCase):
         before = dict(self.files)
         for name, values, why in (("Orcs", {}, "no faction 'Orcs' yet.*Parent"), ("Orcs", {"Parent": "PC"}, "faction of the players"), ("Hostile", {"Name": "Foes"}, "keep their names"), ("Hostile", {"Parent": "Commoner"}, "there already"),
                                   ("Hostile", {"Elves": 5}, "no faction 'Elves'.*There are: PC, Hostile, Commoner, Merchant, Defender"), ("Hostile", {"Commoner": 101}, "hostile.*not 101"), ("Hostile", {"PC > Hostile": 50}, "up to them"),
-                                  ("Hostile", {"remove": "yes"}, "only taken away in the Aurora toolset"), ("Orcs", {"Parent": "Hostile", "Name": "Merchant"}, "can't be called")):
+                                  ("Hostile", {"remove": "yes"}, "own factions, and stays"), ("Elves", {"remove": True}, "no faction 'Elves'"), ("Orcs", {"Parent": "Hostile", "Name": "Merchant"}, "can't be called")):
             with self.subTest(name=name, values=values), self.assertRaisesRegex(ValueError, rf"(?s){why}.*Nothing was changed"):
                 self.faction(name, values)
         self.assertEqual(self.files, before)
+
+    def test_one_that_goes_leaves_everybody_where_they_belong(self):
+        for name, parent in (("Orcs", "Hostile"), ("Millers", "Commoner"), ("Black Orcs", "Orcs")):
+            self.faction(name, {"Parent": parent})
+        self.faction("Millers", {"Orcs": 7, "Black Orcs": 93})
+        man = lambda tag, n: gff.Struct(4, Tag=gff.CExoString(tag), FactionID=gff.Word(n))  # noqa: E731
+        chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), Faction=gff.Dword(5))
+        hall = gff.Struct(NOBODY := 0xFFFFFFFF, **{"Creature List": gff.List([man("GRUM", 5), man("ANN", 6), man("UGH", 7), man("BOB", 2)]), "Placeable List": gff.List([chest])})
+        self.files |= {"hall.git": packed(hall, FileMagic(b"GIT ")), "ann.utc": packed(gff.Struct(NOBODY, FactionID=gff.Word(6)), FileMagic(b"UTC ")), "bob.utc": packed(gff.Struct(NOBODY, FactionID=gff.Word(2)), FileMagic(b"UTC "))}
+        bob, before = self.files["bob.utc"], {pair: self.thinks(*pair) for pair in (("Millers", "Black Orcs"), ("Black Orcs", "Millers"), ("Black Orcs", "PC"), ("Commoner", "Millers"))}
+        new, told = books.changed("faction", "orcs", {"Remove": True}, self.files)
+        self.assertEqual((sorted(new), told), (["ann.utc", "hall.git", "repute.fac"], ["the faction Orcs is gone", "LOOK: 2 of it in the areas belong to Hostile now"]))
+        self.files |= new
+        hall = load_gff(self.files["hall.git"])[0]
+        self.assertEqual([int(one["FactionID"]) for one in hall["Creature List"]] + [int(hall["Placeable List"][0]["Faction"]), int(load_gff(self.files["ann.utc"])[0]["FactionID"])], [1, 5, 6, 2, 1, 5])
+        self.assertIsInstance(hall["Creature List"][0]["FactionID"], gff.Word)
+        self.assertEqual(self.files["bob.utc"], bob)
+        self.assertEqual({pair: self.thinks(*pair) for pair in before}, before)
+        rows = load_gff(self.files["repute.fac"])[0]["FactionList"]
+        self.assertEqual([(str(one["FactionName"]), int(one["FactionParentID"])) for one in rows][5:], [("Millers", 2), ("Black Orcs", 1)])
+        self.assertEqual([one.struct_id for one in rows], [*range(7)])
+        self.assertEqual(books.changed("faction", "Millers", {"Remove": "Merchant"}, self.files)[1], ["the faction Millers is gone", "LOOK: 1 of it in the areas belongs to Merchant now"])
 
     def test_a_pair_that_is_not_written_down_counts_as_the_toolset_takes_it(self):
         root, kind = load_gff(self.files["repute.fac"])

@@ -3,6 +3,7 @@ import { element } from './small.js';
 import { show } from './handover.js';
 import { field, filled } from './newarea.js';
 
+const OWN = 5; // the factions before this number are the game's own, and stay
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
 
 export class Acts {
@@ -30,6 +31,14 @@ export class Acts {
         wants.addEventListener('click', () => this.asks(title));
         row.append(sells, wants);
       }
+      return [row];
+    }
+    if (/^faction:/.test(key)) {
+      if (Number(key.slice(8)) < OWN) { this.now = null; return []; }
+      this.now = { key, title, what: `faction > ${title}` };
+      const row = element('div', undefined, { className: 'acts' }), button = element('button', 'Take away', { type: 'button', title: 'Delete. Who is in it belongs to the one it came from then' });
+      button.addEventListener('click', () => this.away());
+      row.append(button);
       return [row];
     }
     this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;

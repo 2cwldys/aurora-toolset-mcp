@@ -635,6 +635,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["quest"]["entry"], "Find the miller.")
         with self.subTest("a new faction begins like another one, and is chosen then"):
             self.assertEqual(saw["side"], ["The Millers", ""])
+            self.assertEqual(saw["stays"], 0)  # it goes with a click, and those of the game stay
         with self.subTest("all of it is undone, and the module is as it was"):
             self.assertTrue(saw["undone"])
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))

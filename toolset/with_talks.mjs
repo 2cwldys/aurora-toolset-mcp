@@ -168,6 +168,11 @@ drive(async ({ call, run, shot }) => {
   await worked(() => run("document.querySelector('#ask .first').click()"));
   await until("document.querySelector('#right h2')?.innerText === 'The Millers'");
   out.side = [await run("return document.querySelector('#right h2').innerText"), await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''")];
+  await worked(() => run("[...document.querySelectorAll('#right .acts button')].find((one) => one.innerText === 'Take away').click()"));
+  await until("![...document.querySelectorAll('#tree .row')].some((one) => one.innerText.includes('The Millers'))");
+  await run("document.querySelector('#tree [data-key=\"faction:1\"]').click()");
+  await until("document.querySelector('#right h2')?.innerText === 'Hostile'");
+  out.stays = await run("return [...document.querySelectorAll('#right .acts button')].length");
 
   for (let n = 0; n < 20 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
   out.undone = await run("return $('undo').disabled");

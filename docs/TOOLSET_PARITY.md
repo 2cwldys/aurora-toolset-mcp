@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 90 %.** 228 of 266 things, 23 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 90 %.
+**By hand: 90 %.** 229 of 266 things, 22 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 91 %.
 
-**By an agent: 94 %.** 211 of 233 things, 18 partly, 4 not yet.
+**By an agent: 94 %.** 212 of 233 things, 17 partly, 4 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -31,7 +31,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
-| Journal, factions and plots | 9 | 94 % | 94 % |
+| Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
@@ -312,7 +312,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | partly | partly | a new one: `newarea.js: newFaction`, `set_properties` |
+| A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | yes | yes | `newarea.js: newFaction`, `acts.js: of`, `set_properties` |
 | A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | yes | yes | seven kinds of quests, also from whoever asks for it: `questform.js: quest`, `make_quest` |
 | Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | a quest, or one entry of it: `acts.js: copy`, `fields.js: puts`, `set_properties` |
 | A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `questform.js: quest`, `acts.js: away`, `set_properties` |

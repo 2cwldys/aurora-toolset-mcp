@@ -43,6 +43,7 @@ Here you say nothing, you click. This is what is there today:
 | Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
 | Turn a door around | Choose it, and press *Turn around* below the picture |
 | Take it away | Delete |
+| Take away a faction of your own | Choose it at the left, and press *Take away*. Who was in it belongs to the one it came from, and nobody else changes sides |
 | Change something | Choose it, and change its settings at the right. It is written at once. There is no Save button, because nothing is ever unsaved |
 | Write a conversation | The + beside *Conversations*. Then line by line, with *Add an answer* and *Add their reply* |
 | Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |

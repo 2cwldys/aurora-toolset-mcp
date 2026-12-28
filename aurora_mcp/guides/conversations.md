@@ -72,4 +72,5 @@ AddJournalQuestEntry("RAT_CELLAR", 10, oPC). Check `read_fields` "module.jrl". B
 Parent: `{"Merchant": 20}` is how both feel about each other, `{"Wolves > Merchant": 20}` only the wolves. From 0 (hostile, up to 10) to 100 (friendly, from 90),
 or those words. Also Name and Global Effect. Creatures are put in it with `{"Faction": "Wolves"}`. PC is the players' own: whoever
 else is in it is their enemy in the game. A friend is a Commoner, a Merchant or a Defender. In an old module the next save may rewrite many blueprints
-in today's format: that is normal, their factions stay the same. Check `read_fields` "repute.fac". By hand: `choose_menu` "faction editor", which alone can take one away.
+in today's format: that is normal, their factions stay the same. Check `read_fields` "repute.fac". By hand: `choose_menu` "faction editor".
+`{"Remove": true}` takes one of the module's own away: who is in it belongs to the one it came from, or to another with `{"Remove": "Merchant"}`, and all others keep theirs.
