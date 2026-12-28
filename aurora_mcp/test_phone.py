@@ -113,7 +113,7 @@ class Away(pages.Follows):
     for name in [name for name in dir(pages.Follows) if name.startswith("test_")]:
         locals()[name] = None
     del name
-    ask = pages.Pages.ask
+    ask, once = pages.Pages.ask, pages.Pages.once
 
     def setUp(self):
         super().setUp()

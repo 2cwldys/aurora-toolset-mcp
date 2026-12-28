@@ -5,7 +5,7 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops of pl
 
 > [!NOTE]
 > **Thanks to those whose work this is about**
-> - **Gigaschatten**, the original creator of the module and of all its tools.
+> - **Gigaschatten**, the original creator of the module and of all its tools, which taught this project about persistent worlds.
 > - **Mithreas**, who added to its scripts and mended them.
 > - **Arelith**, the persistent world that has shown for many years what a world with such tools can be.
 >
