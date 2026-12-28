@@ -19,9 +19,10 @@ After a year a module has 400 things of its own under *Custom 1*. With folders o
 - They are in the module itself, so whoever works on it with you has them, too.
 - **Local agents** do the same: `edit_blueprint("folder: Shops > Chairs", "placeable", {"New": true})`, then `{"Name": "Seats"}` or `{"Remove": true}`. All others do it like that, too.
 - **Pitfalls** a new one about the numbers of such folders.
-- **Wiki** none: the page of our toolset gets it with the next pictures
+- **Wiki** small: [A toolset of our own](../aurora_mcp/study/toolset.md), under "Folders of your own in the palette"
 
 ## Commits in it
 
 - A module can have folders of its own in the palettes
 - The palette and edit_blueprint know the folders of a module
+- The folders of your own have a place in the wiki, and stand in line

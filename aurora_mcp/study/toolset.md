@@ -666,6 +666,30 @@ prices and the words of the shopkeeper are made for you.
 **For an agent** it is one call each: `edit_blueprint` with `copy_of` for doors, shops and waypoints, `make_sound`, `make_encounter` and `make_shop`. A trap is a `place` with `kind: trigger` and a `set_properties` with
 `{"Trigger Type": "Trap", "Is Trapped": true}`.
 
+## Folders of your own in the palette
+
+After a year of building, 400 things of your own lie under *Custom 1*. Give the harbor a folder, and its lamps another one in it:
+
+<div align="center">
+<img src="../../docs/images/toolset_folders.webp" alt="At the left the palette: below the folders of the game stands The Black Harbor with 5 things, in it the folders Lamps and Crates and Barrels with small pictures, then For later and New folder. At the right the question for the name of a new folder with The Black Harbor > Lamps in it" width="80%">
+</div>
+
+1. **New folder** stands at the end of each palette. Write its name. *The Black Harbor > Lamps* makes a folder in a folder, both in one step.
+2. **Put things into it:** each blueprint of yours has a **Category** on its tab *Basic*. The new folder is in that list now.
+3. **The three dots** at its right give it another name. All that lies in it stays there. When nothing lies in it, they also take it away.
+
+- The folders of the game stay as they are. Yours stand below them.
+- A folder holds either things or other folders, as those of the game do.
+- They are in the module itself. Whoever works on it with you has them, too.
+
+**For an agent** a folder is an edit like any other:
+
+```python
+edit_blueprint("folder: The Black Harbor > Lamps", "placeable", {"New": True})
+edit_blueprint("harbor_lantern", "placeable", {"Category": "The Black Harbor > Lamps"})
+edit_blueprint("folder: The Black Harbor > Lamps", "placeable", {"Name": "Lights"})
+```
+
 ## Draw a trigger or an encounter
 
 Both are a piece of ground, and something happens when somebody walks in. A trigger runs a script or leads to another area. An encounter calls creatures.

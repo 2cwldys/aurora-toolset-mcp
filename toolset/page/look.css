@@ -612,6 +612,9 @@ dialog p + p { margin-top: 8px; }
 #palette .row:has(> .add) { grid-template-columns: 40px minmax(0, 1fr) auto; }
 #palette .row > .add { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-left: auto; padding: 0 8px; font-size: 17px; line-height: 20px; color: var(--soft); }
 #palette .row > .add:hover { color: var(--light); }
+#palette .row > .add.word { margin-right: -6px; padding: 0 6px; border-color: transparent; line-height: 12px; }
+#palette .row > i + .add.word { margin-left: -2px; } /* the three dots of a folder of one's own, right beside its number */
+#palette .row[data-key^="folder:"] { padding-left: 25px; color: var(--soft); } /* in line with the names of the folders above it */
 #right > .acts { margin: 0 16px 10px; }
 
 /* ---- find in a script, and fold a conversation ---- */
