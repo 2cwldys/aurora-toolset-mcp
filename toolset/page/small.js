@@ -53,7 +53,7 @@ export function notice(words, { bad = false, long = 5000 } = {}) {
   sayings.splice(300);
   $('notice').classList.add('on');
   clearTimeout(quiet);
-  quiet = setTimeout(quieten, long);
+  quiet = setTimeout(quieten, long * (window.patience ?? 1)); // patience: a test on a slow computer looks later than a person
 }
 
 export const quieten = () => $('notice').classList.remove('on');

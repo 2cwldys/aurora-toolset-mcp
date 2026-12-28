@@ -16,6 +16,7 @@ const EYES = 1.4; // meters over the ground is what a camera behind a player loo
 const LEVEL = 1.62; // from straight above, in radians: as far as the camera goes down, a little below the horizon
 const [LINE, LETTER] = [17, 6.7]; // dots: a line of the names, and about one letter of them
 const BLACK = new THREE.Color(0, 0, 0);
+const SLOW = 80; // ms for one picture. Then the next one waits, see rests
 export const spot = (x, y, z) => new THREE.Vector3(x, z, -y);
 
 // around: from everywhere; sun: from one side; sky: above and below behind it all; shade: how much of the sun a shadow takes away
@@ -124,7 +125,14 @@ export class World {
     this.lit('day');
     addEventListener('resize', () => this.fit());
     this.fit();
-    this.renderer.setAnimationLoop(() => this.frame());
+    this.rests = 0;
+    this.renderer.setAnimationLoop(() => {
+      const began = performance.now();
+      if (began < this.rests) return;
+      this.frame();
+      const now = performance.now();
+      this.rests = now - began > SLOW ? now + Math.min(now - began, 1000) : 0; // without a graphics card a picture takes half a second. All else on the page gets as long as that, or nobody could click
+    });
   }
 
   fit() {

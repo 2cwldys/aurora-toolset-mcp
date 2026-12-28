@@ -200,6 +200,21 @@ drive(async ({ call, run, shot }) => {
   for (let n = 0; n < 9 && await undo(); n += 1) await worked(() => tap('#undo'));
   out.undone = await undo();
 
+  // the picture is only drawn while one sees it, and a slow one leaves the page time for everything else. slow: so many ms for each picture, as without a graphics card
+  await run(`const proto = WebGL2RenderingContext.prototype; window.drew = { pictures: 0, slow: 0, spent: 0 };
+    for (const name of ['drawElements', 'drawArrays']) { const real = proto[name]; let last = -1;
+      proto[name] = function (...given) { const now = document.timeline.currentTime; if (now !== last) { last = now; drew.pictures += 1; for (const until = performance.now() + drew.slow; performance.now() < until;); drew.spent += drew.slow; } return real.apply(this, given); }; }`);
+  const drawn = async (slow, ms) => { await run(`Object.assign(drew, { pictures: 0, slow: ${slow}, spent: 0, from: performance.now() })`); await sleep(ms); return run('return [drew.pictures, drew.spent / (performance.now() - drew.from)]'); };
+  await to('left');
+  await calm();
+  await sleep(300); // what was begun is done
+  out.unseen = (await drawn(0, 700))[0];
+  await to('middle');
+  await sleep(300);
+  out.seen = (await drawn(0, 1500))[0];
+  out.slow = await drawn(150, 3000);
+  await run('drew.slow = 0');
+
   await screen(false);
   await run("document.querySelector('[data-side=palette]').click()"); // it stands at the left all the time, there is no bar to change with
   await until("document.querySelector('#palette .row')");

@@ -36,7 +36,7 @@ export class Middle {
     this.world.scene.add(this.world.camera, this.frame, this.ring, this.frames, this.lines);
     this.clear();
     this.world.onframe = () => this.follow();
-    this.world.unseen = () => !$('read').hidden || !$('shown').hidden;
+    this.world.unseen = () => !$('read').hidden || !$('shown').hidden || !$('view').checkVisibility({ visibilityProperty: true }); // on a phone the tree or the settings fill the screen
     new ResizeObserver(() => this.world.fit()).observe($('stage'));
     this.hands();
   }
