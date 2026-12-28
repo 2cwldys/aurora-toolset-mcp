@@ -443,12 +443,12 @@ class ByHand(unittest.TestCase):
         with self.subTest("a finger meets every button, and no window is wider than the screen"):
             self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
             self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
-            self.assertEqual(set(saw["pages"]), {"files", "read", "model", "options", "script", "pieces", "chosen", "text"})
+            self.assertEqual(set(saw["pages"]), {"files", "read", "model", "options", "script", "pieces", "chosen", "scripts", "foreign", "text"})
             self.assertGreaterEqual(saw["link"], 43.5)
         with self.subTest("what a tap brings is seen at once, although it stands below the list"):
             self.assertEqual((saw["song"], saw["chest"]), ([1, 1, "// of oak\nvoid main() { }\n"], [1, 1]))
-            self.assertEqual((saw["piece"], saw["condition"], saw["answer"]), (1, 1, 1))
-            self.assertEqual(saw["made"], ["middle", "middle"])  # a script and a conversation that were made from the tree
+            self.assertEqual((saw["piece"], saw["condition"], saw["answer"]), (1, 1, [1, 1]))
+            self.assertEqual(saw["made"], ["middle"] * 3)  # a script that was made from the tree, a copy of one of the game, and a conversation
         with self.subTest("and it works as in a wide window"):
             self.assertEqual((saw["web"], saw["grows"]), ("it never looks on the web, and doesn't ask", True))
 

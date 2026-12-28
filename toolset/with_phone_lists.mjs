@@ -1,4 +1,4 @@
-// The windows on the screen of a phone in which somebody looks for something and chooses it: all files, the options, a script from a list of pieces, and a conversation as a text. Whatever a tap brings has to be
+// The windows on the screen of a phone in which somebody looks for something and chooses it: all files, the options, a script from a list of pieces, a script of the game, and a conversation as a text. Whatever a tap brings has to be
 // seen without looking for it, and on each page every button is measured. It tells what they saw, see test_by_hand.py
 import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand, withFingers } from './at_hand.mjs';
@@ -72,12 +72,37 @@ drive(async ({ call, run, shot }) => {
   await ready();
   await measured('chosen');
   out.condition = await seen('#ask .pieces[data-n="1"] .one');
-  out.answer = await seen('#ask .first');
+  out.answer = [await seen('#ask .first')];
   out.grows = await run("return document.querySelector('#ask .grows').innerText.includes('GiveXPToCreature')");
   await worked(() => button('Make it'));
   await until("document.documentElement.dataset.shown === 'script:reward.nss' && document.querySelector('#read .code textarea')");
   await calm();
   out.made = [await part()];
+
+  // a script of the game, where it hangs
+  await to('left');
+  if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"in:hall/\"]'))")) await tap('#tree [data-key="area:hall"] .fold');
+  if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"thing:hall/placeable/\"]'))")) await tap('#tree [data-key="in:hall/placeable"]');
+  await tap('#tree [data-key="thing:hall/placeable/0"]');
+  await calm();
+  await to('right');
+  await button('Scripts', '#right .tabs');
+  const hangs = '#right .fields [data-label=OnOpen]';
+  await until(`document.querySelector('${hangs}')`);
+  await tap(hangs);
+  await call('Input.insertText', { text: 'nw_lid' });
+  await worked(async () => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'Enter', windowsVirtualKeyCode: 13 }); });
+  await measured('scripts');
+  await tap(`.both:has(> [data-label=OnOpen]) > button`);
+  await until("$('ask').open && document.querySelector('#ask.foreign pre')");
+  await measured('foreign');
+  out.answer.push(await seen('#ask .first'));
+  await button('Make my own copy');
+  await until("$('ask').open && document.querySelector('#ask [name=name]')");
+  await worked(() => button('Make it'));
+  await until("document.documentElement.dataset.shown === 'script:my_lid.nss'");
+  await calm();
+  out.made.push(await part());
 
   // a conversation as a text
   await to('left');
