@@ -26,3 +26,4 @@ Your persistent world gets towns with a life of their own, and you need no other
 
 - The library for persistent worlds explains settlements that players run
 - A settlement that players run comes from one sentence, and is changed by one
+- What a rule or a verb speaks of is no room, and an area looked at alone has no towns
