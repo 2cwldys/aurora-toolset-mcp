@@ -3,7 +3,7 @@ import { drive, sleep } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, now, until, shot, type }) => {
+drive(async ({ call, run, now, until, shot, type, go }) => {
   const size = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   /** What a click in the middle of it would hit */
   const hits = (id) => run(`const box = $('${id}').getBoundingClientRect(); const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return Boolean(at && at.closest('#${id}'))`);
@@ -11,7 +11,7 @@ drive(async ({ call, run, now, until, shot, type }) => {
     yes: await run("return getComputedStyle($('yes')).visibility") });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await size(1280, 800);
-  await call('Page.navigate', { url });
+  await go(url);
   await until("document.documentElement.dataset.ready && !$('ask').hidden");
   const early = await now('window.later.there');  // before anything makes it: a busy computer took longer than the 300 ms for the next line alone
   await run('setTimeout(() => { window.later = { there: true }; }, 300)');

@@ -431,6 +431,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test waited for 240 seconds, and what it said then was a fault in its own report.** It read three parts of the page, and just then another page was open that has none of them. So nobody learned
+  what it had waited for. A report asks for nothing that may be missing: `tells` in phone_browser.mjs. And why a page can't be opened stands only in the answer of `Page.navigate`: `goes` reads it, and
+  a page that will never come is said at once.
 - **A test was only green while nobody played.** What is got ready ahead waits while a game runs or something heavy is at work, and its tests asked the real computer for that: green at night, red
   beside the owner's game. In a test `turns.game` and `turns.quiet` say what the test wants, also in the engine that a browser test starts.
 - **"All of it together: nothing came for 240 s", and the browser had answered all the time** (`toolset/test_by_hand.py`, `aurora_mcp/phone_browser.mjs`): GitHub's computer ran other tests beside it
@@ -2313,6 +2316,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A new script took the name of an old one, and the old one was gone.** For an agent `make_script` writes over a script of that name, which is what it is for. A person who types a name for something
+  new doesn't mean that. The page asks first whether the name is taken, and Undo brings back what was lost before.
+- **Edit beside a script ended in "There is no list code of nw_c2_default5".** The page looked for it in the module alone, and most of the scripts that hang on a creature are the game's. What stands
+  in a field may come from the module, a hak or the game, be there only compiled, or not be written yet: a button beside it needs an answer for each of these.
 - **A page must never look up by name a part that it makes itself later.** Printing a script asked for the sheet as `$('paper')`, and test_toolset.py takes each such name for a button that index.html
   forgot. Keep what you make in a field of its own, and look first whether that field's name is taken: `this.sheet` was the editor itself.
 - **"new_area(inside_of=...) builds what is behind", said to somebody who had only pressed Copy** (`toolset/page/desk.js`): the engine's answer is written for an agent, and only some tools went

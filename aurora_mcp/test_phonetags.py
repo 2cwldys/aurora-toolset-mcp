@@ -235,6 +235,20 @@ class Taps(unittest.TestCase):
         self.assertEqual(out, [["fine", 2], ["The line: nothing came for 0.02 s", 2], ["never: a row", 1], [7, 1]])  # what is wrong with the page is said at once
         self.assertEqual(told, [f"{what}: nothing came for 0.02 s\nOnce more with another browser." for what in ("Input.dispatchTouchEvent", "The first page")])
 
+    def test_a_page_that_cannot_be_opened_says_why_and_a_report_never_breaks(self):
+        """A test of the window waited for 240 s for a page, and what it said then was a fault in its own report"""
+        if not (node := shutil.which("node")):
+            self.skipTest("needs node")
+        tries = '''const { Stuck, goes, tells } = await import(process.argv[1]);
+            const answers = (errorText) => async () => ({ frameId: '1', errorText });
+            const wrong = await goes(answers('net::ERR_NETWORK_CHANGED'))('http://127.0.0.1:1/').catch((err) => [err instanceof Stuck, err.message]);
+            const page = { work: { innerText: 'at work' }, undo: { innerText: '', title: 'Undo' } };
+            const inside = (what) => new Function('$', 'document', `return (async () => { ${what} })()`)((id) => page[id] ?? null, { title: 'Hall' });
+            console.log(JSON.stringify([await goes(answers())('http://127.0.0.1:1/'), wrong, await tells(inside)('work', 'notice', 'undo'), await tells(async () => '')('work'), await tells(async () => { throw new Error('no page'); })('work')]));'''
+        got = subprocess.run([node, "--input-type=module", "-e", tries, Path(phonetags.__file__).with_name("phone_browser.mjs").as_uri()], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=120)
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        self.assertEqual(json.loads(got.stdout), [None, [True, "The browser couldn't open its page: net::ERR_NETWORK_CHANGED"], "Hall / at work / Undo", "nothing, it is empty", "no page"])
+
     def test_a_finger_sets_a_tag_that_stays_on_its_thing(self):
         node, program = shutil.which("node"), browser.on_windows()
         if not node or not program or subprocess.run([node, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:

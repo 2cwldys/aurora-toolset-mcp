@@ -3,11 +3,11 @@ import { drive } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, until, shot }) => {
+drive(async ({ call, run, until, shot, go }) => {
   const size = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await size(1280, 800);
-  await call('Page.navigate', { url });
+  await go(url);
   await until("document.documentElement.dataset.ready && !$('ask').hidden");
   const pieces = (where) => run(`return [...document.querySelectorAll('${where} .colored')].map((one) => [one.textContent, getComputedStyle(one).color])`);
   const out = { title: await run("return $('title').textContent"), tab: await run('return document.title'), titled: await pieces('#title'), asked: await run("return $('asktext').textContent"), asks: await pieces('#asktext') };

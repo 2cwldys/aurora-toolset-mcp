@@ -4,12 +4,12 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, now, shot }) => {
+drive(async ({ call, run, now, shot, go, says }) => {
   /** What never comes is said with what the page says itself */
   const until = async (what, seconds = 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await now(what) === true) return;
     await shot('by_hand_stuck');
-    throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('ask')].map((one) => one.innerText).join(' / ')")}`);
+    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'ask')}`);
   };
   const press = async (key, more = {}) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, ...more }); };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
@@ -24,7 +24,7 @@ drive(async ({ call, run, now, shot }) => {
 
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
+  await go(url);
   await until("document.documentElement?.dataset.ready");
   out.modules = await run("return [...document.querySelectorAll('#first .rows b')].map((one) => one.firstChild.textContent)");
   await click("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard'))");

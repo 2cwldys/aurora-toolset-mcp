@@ -3,10 +3,10 @@ import { drive } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, until, shot }) => {
+drive(async ({ call, run, until, shot, go }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
+  await go(url);
   await until('document.documentElement.dataset.ready && globalThis.stage?.acting');
   await run('stage.renderer.setAnimationLoop(null)'); // time stands still, so that a slow computer sees the same
   const seen = () => run('return stage.models.map((model) => (model.root.visible ? Math.round(model.root.position.x * 100) / 100 : null))');

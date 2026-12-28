@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 496 | 2026-12-28 | [All scripts of somebody go to another one with one click](0496-all-scripts-of-somebody-go-to-another-one-with-one.md) |
 | 495 | 2026-12-28 | [The first step in an area no longer waits for the game's tables](0495-the-first-step-in-an-area-no-longer-waits-for-the.md) |
 | 494 | 2026-12-27 | [The options stand in a window of our toolset](0494-the-options-stand-in-a-window-of-our-toolset.md) |
 | 493 | 2026-12-27 | [A conversation goes out as a text and comes in again](0493-a-conversation-goes-out-as-a-text-and-comes-in-aga.md) |

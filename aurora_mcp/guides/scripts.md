@@ -14,6 +14,9 @@ and call it again. Each script has a tab of its own, so one with a mistake can w
    called Scripts on creatures, doors and placeables, and Events on areas and the module.
 5. `press_button` Exit, `save_module`, `verify_script`, and `verify_field` for the event.
 
+**The same scripts for many:** `set_properties("AREA > GUARD", {"Keep Script Set": "Town guards"})` keeps all that hangs on its events, for every module, and `{"Script Set": "Town guards"}` gives it to another one,
+also with `edit_blueprint`. A single event beside it counts more. It holds names: a script that is missing in this module is named in the answer.
+
 ## Choosing instead of writing
 For what happens often, no code is needed. Give `make_script` a choice in braces instead of code, and the engine writes a script that compiles, with a line of explanation above each part:
 `make_script("reward", '{"when": "use", "once": "player", "only": [{"is": "gold", "many": 100}], "does": [{"is": "xp", "many": 50}, {"is": "say", "text": "Well done!"}]}')`

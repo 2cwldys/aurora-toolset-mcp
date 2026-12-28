@@ -190,9 +190,10 @@ export class Fields {
     if (field.hints || field.from) box.addEventListener('focus', () => this.hints(box, field), { once: true });
     if (field.from !== 'script') return box;
     const both = element('div', undefined, { className: 'both' }); // the code of the one that stands there, or a new one for this place
-    const open = element('button', field.now ? 'Edit' : 'New', { type: 'button', title: field.now ? 'Show me its code' : 'Write one for this' });
+    const own = field.now && this.has(`script:${field.now}.nss`); // most of them are from the game
+    const open = element('button', own ? 'Edit' : field.now ? 'Open' : 'New', { type: 'button', title: own ? 'Show me its code' : field.now ? 'Read it, or begin it if nobody has written it yet' : 'Write one for this' });
     open.addEventListener('click', async () => {
-      if (field.now) { this.go(`script:${field.now}.nss`); return; }
+      if (field.now) { this.go(`script:${field.now}.nss`, async (name) => { if (name !== field.now) await this.set(field, { [field.label]: name }, row); }, field.label === 'Appears When'); return; }
       const name = await this.begins(field);
       if (!name) return;
       await this.set(field, { [field.label]: name }, row);

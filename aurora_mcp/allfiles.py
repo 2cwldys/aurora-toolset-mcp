@@ -85,6 +85,14 @@ def said(its):
     return f"from {its[0]}" + (f", and also in {' and '.join(its[1:])}" if len(its) > 1 else "")
 
 
+def code(name, own, haks, find):
+    """{"code", "from"} of a script wherever it lies. No code: only the compiled one is there. Not from anywhere: nobody has written it yet"""
+    lies = lambda file: next((place for place, names in places(own, haks) if file in names), "")
+    if (there := lies(name)) and (data := find(name)) is not None:
+        return {"code": data.decode("cp1252", "replace").replace("\r\n", "\n"), "from": there}
+    return {"code": None, "from": lies(f"{name.rpartition('.')[0]}.ncs")}
+
+
 def one(name, own, haks, find):
     """What there is to know of a file -> {"kind", "where", "size", and if it is text "text", or "see" / "hear": the key of what shows it}"""
     name = name.lower()

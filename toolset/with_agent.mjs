@@ -11,12 +11,12 @@ const agent = new Engine(JSON.parse(command), { env: { AURORA_HAND: '', AURORA_T
 const SEEN = `return [...document.querySelectorAll('body *')].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !one.closest('svg') && (one.matches('button, input, canvas') || !one.children.length) && one.id !== 'notice')
   .map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [one.tagName, one.id, one.matches('canvas') ? '' : one.innerText.trim(), Math.round(x), Math.round(y), Math.round(width), Math.round(height)].join(' '); })`;
 
-drive(async ({ call, run, shot }) => {
+drive(async ({ call, run, shot, go, says }) => {
   const answers = [];
   const until = async (what, seconds = 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await what()) return;
     await shot('with_agent_stuck');
-    throw new Error(`never: ${what}. The page says: ${await run("return [$('work'), $('notice'), $('ask')].map((one) => one.innerText).join(' / ')")}. The agent heard: ${answers.join(' / ').slice(-1500)}`);
+    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'ask')}. The agent heard: ${answers.join(' / ').slice(-1500)}`);
   };
   /** Does something in the page that the frame shows */
   const inside = async (what) => {
@@ -36,7 +36,7 @@ drive(async ({ call, run, shot }) => {
 
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
+  await go(url);
   await until(page("document.documentElement?.dataset.ready"));
   await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
   await until(page("document.documentElement?.dataset.shown === 'area:hall'"));
@@ -59,7 +59,7 @@ drive(async ({ call, run, shot }) => {
   const title = await inside("return document.querySelector('#title').innerText");
   const address = (await call('Page.getFrameTree')).frameTree.childFrames[0].frame.url;
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); // the same page alone, as in a browser
-  await call('Page.navigate', { url: address });
+  await go(address);
   await until(() => run("return Boolean($('yes')?.checkVisibility() && $('state')?.checkVisibility())")); // the button stands there before the page knows what to show
   await until(() => run(`return $('title').innerText === ${JSON.stringify(title)}`)); // it opens with the hall, and goes on to her by itself
   let before = '';
@@ -67,7 +67,7 @@ drive(async ({ call, run, shot }) => {
   out.alone = await run(SEEN);
   await shot('with_agent_alone');
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
+  await go(url);
   await until(page("document.documentElement?.dataset.ready && !$('agent').hidden")); // and whoever opens the window later has it behind its button
   await calm();
   await unfold();

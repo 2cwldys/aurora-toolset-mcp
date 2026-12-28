@@ -28,9 +28,21 @@ export async function twice(one) {
   }
 }
 
+/** Opens a page. Why it can't be loaded is only said in the answer: whoever doesn't read it waits for something that never comes */
+export const goes = (call) => async (url) => {
+  const { errorText } = await call('Page.navigate', { url });
+  if (errorText) throw new Stuck(`The browser couldn't open its page: ${errorText}`);
+};
+
+/** What stands there now, for a report: its title, and these parts of it. Not every page has all of them, and the report must not break on that */
+export const tells = (run) => async (...parts) => {
+  const seen = await run(`return [document.title, ...${JSON.stringify(parts)}.map((id) => $(id)?.innerText || $(id)?.title)].filter(Boolean).join(' / ')`).catch((err) => err.message);
+  return seen || 'nothing, it is empty';
+};
+
 /** Starts it, does the work, and tells as JSON what that returns. seconds: how long all of it may take. AURORA_ONE_BROWSER=240: so many seconds, and no second browser, for what the first one did to the
  * program behind the page is still there. It ends with 75 then, and whoever began it begins all of it anew.
- * work({call, run, until, touch, shot, open, type, errors}) */
+ * work({call, run, go, says, until, touch, shot, open, type, errors}) */
 export async function drive(work, seconds = 130) {
   let code = 0;
   const own = Number(process.env.AURORA_ONE_BROWSER);
@@ -82,11 +94,12 @@ async function once(work, turn, seconds) {
       for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if ((said = await now(what)) === true) return;
       throw new Error(`never: ${what}${said ? `. ${said}` : ''}`);
     };
+    const [go, says] = [goes(call), tells(run)];
     const touch = (type, x, y) => call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const shot = async (name) => { if (pictures) writeFileSync(join(pictures, `${name}.png`), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
     /** there: what is on the page when it is ready */
     const open = async (name, there = 'true') => {
-      await call('Page.navigate', { url: pathToFileURL(join(folder, name)).href });
+      await go(pathToFileURL(join(folder, name)).href);
       await sleep(200);
       await until(`document.documentElement?.dataset.ready && ${there}`);
     };
@@ -95,7 +108,7 @@ async function once(work, turn, seconds) {
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true });
     if (Number(process.env.AURORA_SLOW_BROWSER) > 1) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.AURORA_SLOW_BROWSER) }); // 6 is about as slow as GitHub's Windows
-    return { ...await work({ call, run, now, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
+    return { ...await work({ call, run, go, says, now, until, touch, shot, open, type: (words) => call('Input.insertText', { text: words }) }), errors };
   };
   try {
     return await within(seconds, 'All of it together', Promise.race([all(), broken]));

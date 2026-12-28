@@ -46,7 +46,7 @@ data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
 wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))]))
-with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True), mock.patch.object(turns, "game", lambda: ""), mock.patch.object(turns, "quiet", lambda: True):  # whoever runs this may be playing meanwhile
+with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves | {"nw_lid.nss": b"// Of the game\\r\\nvoid main()\\r\\n{\\r\\n    int nLid = 7;\\r\\n}\\r\\n"}), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True), mock.patch.object(turns, "game", lambda: ""), mock.patch.object(turns, "quiet", lambda: True):  # whoever runs this may be playing meanwhile
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():
@@ -85,7 +85,7 @@ class ByHand(unittest.TestCase):
             if got.returncode != STUCK or turn == 2:
                 break
             print(f"{script}: once more, with everything new.\n{got.stderr[-1500:]}", file=sys.stderr)
-        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {(folder / 'data' / 'stands.txt').read_text('utf-8')[-3000:]}")
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {stands.read_text('utf-8')[-3000:] if (stands := folder / 'data' / 'stands.txt').is_file() else 'nowhere, it never began: see err.txt'}")
         return json.loads(got.stdout), folder
 
     def tried(self, script, *more, before=None, haks=None):
@@ -746,6 +746,31 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["tables"][0].startswith("lamps"))
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
+
+    def test_all_scripts_of_somebody_are_kept_and_given_to_another_one(self):
+        saw, folder = self.seen("with_scriptset.mjs")
+        self.assertEqual((saw["errors"], saw["none"]), ([], False))
+        self.assertIn("Kept as the set of scripts Cellar chests", saw["kept"])
+        self.assertEqual(saw["offers"], ["Choose one", "Cellar chests"])
+        self.assertEqual((saw["before"][2], saw["given"], saw["back"]), ("old_habit", ["chest_opens", "chest_shuts", ""], saw["before"]))  # one step there, and one back
+        self.assertIn("There is a set Cellar chests already".lower(), saw["taken"].lower())
+        self.assertNotIn("write_script", saw["lacks"])  # no news for a person
+        self.assertIn("There is no script chest_opens yet", saw["lacks"])
+
+    def test_a_script_of_the_game_is_read_and_copied_where_it_hangs(self):
+        """Edit led to a fault of the page beside each script that the game brings, and most of those that hang somewhere are the game's"""
+        saw, folder = self.seen("with_foreign.mjs")
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("it is read where it lies, and a copy takes its place"):
+            self.assertEqual(saw["button"], "Open")
+            self.assertRegex(saw["read"], r"(?s)^nw_lid\nFrom the game, where it stays as it is\..*int nLid = 7;.*Close\nMake my own copy$")
+            self.assertEqual((saw["offers"], saw["shown"]), ("my_lid", "script:my_lid.nss"))
+            self.assertIn("int nLid = 7;", saw["copy"])
+            self.assertEqual(saw["hangs"], ["my_lid", "Edit"])
+        with self.subTest("what nobody has written yet is begun under its name"):
+            self.assertEqual((saw["begins"], saw["begun"], saw["still"]), ("not_yet", "script:not_yet.nss", ["not_yet", "Edit"]))
+        with self.subTest("a name that is taken writes nothing over"):
+            self.assertIn("There is a script not_yet already, and it was not written over", saw["taken"])
 
     def test_how_the_program_behaves_is_chosen_in_the_window(self):
         saw, folder = self.seen("with_options.mjs")

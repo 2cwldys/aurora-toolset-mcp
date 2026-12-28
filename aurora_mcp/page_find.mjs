@@ -3,10 +3,10 @@ import { drive } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, until, shot }) => {
+drive(async ({ call, run, until, shot, go }) => {
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await call('Page.navigate', { url });
+  await go(url);
   await until('document.documentElement.dataset.ready');
   await run("const real = window.fetch; let late = 2; window.fetch = (...what) => (String(what[0]).includes('find.json') && late-- > 0 ? Promise.resolve(new Response('', { status: 404 })) : real(...what))"); // twice the list isn't there yet
   await run("document.querySelector('[data-find]').click()");
