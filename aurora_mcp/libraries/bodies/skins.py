@@ -2,6 +2,7 @@
 What it gave is laid back onto the head, dot by dot, with light and shadow as strong as on the heads of the game, so that it goes with the neck and takes every color of skin. Nobody's likeness is
 painted: the painter is only told the words that facewords.py knows, never those of the user."""
 import contextlib
+import os
 import random
 import shutil
 import zlib
@@ -255,7 +256,7 @@ def painting(face, words, body, seed, name, anew=True):
     from PIL import Image
     folder = bench.data / "faces"
     if (kept := folder / f"{name}.png").is_file():
-        with Image.open(kept) as one:
+        with contextlib.suppress(OSError, SyntaxError, ValueError), Image.open(kept) as one:  # one that isn't whole is painted anew
             return one.convert("RGB"), "painted by the painter of this computer"
     if not anew:
         return None, ""
@@ -271,7 +272,8 @@ def painting(face, words, body, seed, name, anew=True):
                 with Image.open(file) as one:
                     picture = one.convert("RGB")
                 if alike(face, picture) >= ALIKE:
-                    picture.save(kept)
+                    picture.save(now / "whole.png")  # beside it first: half a picture under its name would be there for good
+                    os.replace(now / "whole.png", kept)
                     for old in sorted(folder.glob("*.png"), key=lambda one: -one.stat().st_mtime)[KEPT:]:
                         old.unlink(missing_ok=True)
                     return picture, "painted by the painter of this computer"

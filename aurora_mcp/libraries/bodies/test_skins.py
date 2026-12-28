@@ -163,6 +163,27 @@ class Skins(unittest.TestCase):
         self.assertLessEqual(max(abs(a - b) for one, other in zip(again[0], paint[0]) for a, b in zip(one, other)), 1)
         self.assertEqual(again[1], paint[1])
 
+    def test_half_a_picture_is_painted_anew(self):
+        """The computer went off while it was written: from then on nobody could change that face any more"""
+        paint = lambda anew=True: skins.painting(self.face, *self.who, "somebody", anew)
+        whole = paint()[0]
+        kept, = (skins.bench.data / "faces").glob("*.png")
+        data = kept.read_bytes()
+        for broken in (b"", data[:len(data) // 2], b"no picture"):
+            with self.subTest(len(broken)):
+                kept.write_bytes(broken)
+                self.assertEqual(paint(anew=False), (None, ""))
+                self.assertEqual(paint()[0].tobytes(), whole.tobytes())
+                self.assertEqual(kept.read_bytes(), data)
+        kept.unlink()
+        with mock.patch.object(Image.Image, "save", autospec=True, side_effect=lambda one, file, *_, save=Image.Image.save: save(one, file) if Path(file).name != "whole.png" else self.half(file)):
+            self.assertIn("not painted", paint()[1])
+        self.assertEqual([*kept.parent.glob("*.png")], [])
+
+    def half(self, file):
+        Path(file).write_bytes(b"half")
+        raise OSError("the disk is full")
+
     def test_nobody_waits_for_a_painter_whom_they_do_not_want(self):
         real = ("gaunt realistic", "pmh0", 5)
         for choice, hurried, painter, who, painted, said in (("off", False, Painter(), self.who, 0, ""), ("off", False, Painter(), real, 0, "image help, which is off"), ("on", True, Painter(), self.who, 0, ""), ("on", True, Painter(), real, 1, "painter"),
