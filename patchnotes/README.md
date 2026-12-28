@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 563 | 2026-12-28 | [Windows of your own in the game: notice boards, letters, questions](0563-windows-of-your-own-in-the-game-notice-boards-lett.md) |
 | 562 | 2026-12-28 | [Models made ready for the game](0562-models-made-ready-for-the-game.md) |
 | 561 | 2026-12-28 | [Folders of your own in the palette](0561-folders-of-your-own-in-the-palette.md) |
 | 560 | 2026-12-28 | [A server that does not answer holds nothing back](0560-a-server-that-does-not-answer-holds-nothing-back.md) |
