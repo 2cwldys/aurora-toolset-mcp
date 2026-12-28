@@ -4,7 +4,7 @@
 Double-click `toolset.cmd`, and a window opens in which you look after your module by yourself. It needs the game and nothing else: no Aurora toolset, no second editor, and nobody to talk to. Behind its fields stand the same tools that your agent uses, so both of you do the same things in the same way.
 
 <div align="center">
-<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the left everything in the module as a tree, with a search above it. In the middle a village in 3D, and a guard stands in a ring of light. At the right are the guard's settings: name, race, faction, conversation. Above: Undo, Redo, Check and Hand over" width="100%">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. Across the top a bar with big buttons, at the left everything in the module as a tree. In the middle a harbor village: a guard in chainmail and a red cloak stands in a golden ring beside a house, an old fisherman behind them. At the right are the guard's settings: name, tag, race, gender, faction, and buttons to hear their voice" width="100%">
 </div>
 
 **It works in a copy.** Your module `Millbrook.mod` stays as it is. What you change goes into `Millbrook_agent.mod` beside it, until you hand it over with your own yes.
@@ -35,6 +35,7 @@ Here you say nothing, you click. This is what is there today:
 | Look into houses and over walls | *Show*, *Cut off what is higher than*: 1, 2, 3 or 6 m. The mouse finds the floor behind the wall, too |
 | Look at only some of what the check found, or keep its list | *Check*, and a word into the field above the list. *Save as text* writes down what is shown |
 | Give several areas, or several blueprints, the same setting | Ctrl and a click on each at the left, or Shift for all up to there. What all of them have stands at the right |
+| Scatter trees, bones or barrels | Take one from the palette, hold Shift and drag. Each looks another way, and none stands in another one. It is one step for Undo |
 | Choose several at once | Shift or Ctrl, and a click on each. Or Shift, and drag a frame around them. Ctrl+A takes the whole area |
 | Move it to another area | Ctrl+X, choose the other area, Ctrl+V, and click where it shall stand. Until then it stays where it was |
 | Turn a door around | Choose it, and press *Turn around* below the picture |
@@ -69,6 +70,12 @@ A chest that stands open, and a guard who should be harder to beat.
 <img src="../../docs/images/toolset_check.webp" alt="Below the picture of the tavern lies the panel Check. Nothing breaks the module. What only looks odd: two people stand on one and the same spot, and beside it is the button Mend it, with the words: one of them takes a step aside. Two jars are empty, which may be meant so" width="100%">
 </div>
 
+Many lines? Type a word into the field above the list, and only the lines that have it stay. **Save as text** writes down what is shown.
+
+<div align="center">
+<img src="../../docs/images/toolset_check_search.webp" alt="The panel Check below the tavern, with the word empty in its search field: two lines, each saying that jars are empty and no script fills them" width="60%">
+</div>
+
 7. **Hand over.** It says which file it is and how you open it, in the game, in Aurora or in Moonglow. If you want it under the module's own name, it asks once and names the file. The old one stays beside it.
 
 ## What it can't do yet
@@ -80,7 +87,7 @@ It is the first part of a larger thing, and what is missing isn't shown as a gra
 ## The bar at the top
 
 <div align="center">
-<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, Start, and at the right end New area and Haks. Below it the tree of the module, a hall in the middle and its settings at the right." width="100%">
+<img src="../../docs/images/toolset_kit.webp" alt="The bar across the window: Choose, Ground, Buildings, Creatures, Placeables, Doors, Items, Shops, Waypoints, Sounds, Triggers, Encounters, Start, and at the right end New area and Haks. Below it the tree of the module, a tavern with a long table and three people in the middle, and the settings of the innkeeper at the right" width="100%">
 </div>
 
 Whatever one can put into an area has its button here. A click opens what there is of it at the left, with a search of its own. **Choose** lets go of what hangs at your mouse, like Esc. The tab *Palette* shows all kinds together, and P opens it.
@@ -97,7 +104,7 @@ You know what you want, but not where its button is? Press **Ctrl+K** and type a
 4. **Ctrl+K**, `paste`, **Enter**, and a click where it shall stand. Now it is in the attic, with its lock and all that lies in it, and it is gone below.
 5. One **Undo** takes all of that back.
 
-<img src="../../docs/images/toolset_list.webp" alt="A chest is chosen, and above the window lies the list What you can do now, with a search. First stands what one can do with the chest and with the area: Cut, Copy, Choose all, Search, Turn left, Turn right, Take away and Into the palette. Below it what can be put into the area" width="100%">
+<img src="../../docs/images/toolset_list.webp" alt="Over the window lies the list What you can do now, with a search. First stand Cut and Copy, then a new door, shop, waypoint, sound, trigger and encounter of your own, Choose all that is in the area, Search and Turn left" width="100%">
 
 The arrow keys go through the list, and Esc shuts it. *File > All that you can do now* opens it, too.
 
@@ -113,6 +120,7 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **How it was earlier** lists the states that were kept: how all began, each time you opened the module, and every few minutes while you worked. A click on one says what has changed since. *Go back to that* returns to it, and how it is now is kept as well, so you can come back.
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
+- **Pack it for players** makes a folder and a .zip with the module, its haks, texts and music, each where a player's game looks for it, and a text that tells players what to do. It says what is missing or broken. Take the tick away from haks that players get elsewhere, or that you may not pass on.
 - **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **What nobody uses** lists scripts that nothing runs, talks that nobody says, blueprints that stand nowhere and areas to which no way leads. A click goes there, and Delete takes it away. Nothing goes by itself, for a server or a hak may still use it.
 - **Another module** leads to all modules of your game.
@@ -130,6 +138,7 @@ A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
 1. **Put the .hak file into the game's hak folder.** The window tells you where it is. If a .tlk file came with it, that belongs into the folder `tlk` beside it. Your agent can do this step for you: *"I downloaded this pack, put it in my module."*
 2. Press **Haks** at the right end of the bar, find it in the lower list, and press *Add*.
 3. **The order counts.** If two haks have the same file, the upper one wins. The arrows move them.
+   A newer file has come for a hak that you use? Put it over the old one and press *Read again*: its things have their new names and looks, and the module stays open.
 4. **Take these.** Its creatures, things, doors and items are in the palette now. With *New area* you can choose its tileset, and in such an area *Ground* and *Buildings* have what that tileset offers.
 
 The cross takes a hak out again, and **Undo** does it, too. If an area stands on the ground of a hak, that hak can't go: nobody could open the area any more.
@@ -197,7 +206,7 @@ A round button with a triangle plays something, and a second click ends it. Only
 You placed a fire, five tents and seven people, and the camp should stand on the other side of the road.
 
 <div align="center">
-<img src="../../docs/images/toolset_many.webp" alt="Eight things in a hall are chosen: signs and frames in gold. At the right stands 8 chosen, with a name for each and a button to leave it out. Below the picture are the buttons Turn left, Turn right, Copy and Take away." width="75%">
+<img src="../../docs/images/toolset_many.webp" alt="Thirteen things in a tavern are chosen: three people, a long table, stools, tankards and two barrels have golden rings and frames. At the right stands 13 chosen, with the buttons In one row, Evenly apart, Face one way, Mirror and Keep as a set, and the names with a cross each" width="75%">
 </div>
 
 1. **Hold Shift and drag a frame** around it. Whatever stands in the frame is chosen. A click with Shift or Ctrl adds one more, or takes one out again. In the list of the module at the left that works, too.
@@ -212,7 +221,7 @@ However many they are, it is one step: a single **Undo** brings everything back.
 
 A laid table, a camp with its fire and its guard, a market stall with all its goods: arrange it once, and keep it as a set.
 
-<img src="../../docs/images/toolset_sets.webp" alt="At the left the palette with Your sets and in it The yard: 1 creature, 2 placeables. In the hall all three hang at the mouse, and the line below says: Click where The yard shall stand, the keys , and . turn it. At the right three things are chosen, with the button Keep as a set" width="1280">
+<img src="../../docs/images/toolset_sets.webp" alt="At the left the palette with Your sets and in it By the kegs: 3 placeables. In the tavern the three kegs hang at the mouse, and the line below says: Click where By the kegs shall stand, the keys , and . turn it" width="100%">
 
 1. Choose all that belongs to it: *Shift* and the mouse draws a frame, *Ctrl* and a click adds one more.
 2. **Keep as a set**, at the right, asks for a name.
@@ -227,7 +236,7 @@ What people wear and say comes along, and so do your own blueprints and scripts.
 Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and four buttons at the right put them in order.
 
 <div align="center">
-<img src="../../docs/images/toolset_rows.webp" alt="Three things in a hall stand in one row. At the right stands 3 chosen, 1 creature and 2 placeables, with the buttons In one row, Evenly apart, Face one way and Mirror, and below them the names of all three." width="85%">
+<img src="../../docs/images/toolset_rows.webp" alt="Three kegs in a tavern stand in one straight row, each in a golden frame. At the right are the buttons In one row, Evenly apart, Face one way and Mirror, and below them the three names" width="85%">
 </div>
 
 - **In one row:** all of them stand in one line with the one you chose last. That one stays where it is.
@@ -240,7 +249,7 @@ Each is one step with one **Undo**. Whatever stands on a slope stays on the grou
 ## Where can people walk?
 
 <div align="center">
-<img src="../../docs/images/toolset_walk.webp" alt="A hall seen from above. Its floor is green up to the walls, and so is the corridor to where players begin. A small room at the left is red." width="60%">
+<img src="../../docs/images/toolset_walk.webp" alt="A whole tavern seen from above with its walls cut off. The floors are green where somebody can walk, and not where tables and shelves stand" width="60%">
 </div>
 
 Tick **Where one can walk** under **Show**. The ground turns green where people get to from where they come in. **Red** is ground on which somebody could stand, but no way leads there: a door is missing, or a room was forgotten, as here at the left. Furniture isn't counted, so look yourself whether a table blocks a door.
@@ -250,7 +259,7 @@ Tick **Where one can walk** under **Show**. The ground turns green where people 
 Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.
 
 <div align="center">
-<img src="../../docs/images/toolset_show.webp" alt="A hall, and over it the panel Show: creatures, placeables, doors, merchants, waypoints, sounds, triggers, encounters and where players begin, each with a tick and how many there are. Placeables and sounds have no tick. Below: move in steps of free to 5 m, turn in steps of 5 to 90 degrees, Where players begin, Full screen. The button says Show (2 hidden)." width="75%">
+<img src="../../docs/images/toolset_show.webp" alt="The tavern with its walls cut off at 2 meters, and over it the panel Show: creatures, placeables and doors, each with a tick and how many there are. Below: Where one can walk, Cut off what is higher than with 2 m chosen, move in steps, turn in steps, Measure a way, Full screen, Where players begin and Map" width="75%">
 </div>
 
 - **Take the tick away**, and that kind can neither be seen nor clicked, and no frame catches it. Nothing changes in your module. As long as something is hidden, the button says so.
@@ -262,6 +271,18 @@ Forty barrels stand in front of the trigger you are looking for. **Show**, at th
 
 What you have chosen stays in sight, even if its kind is hidden, so you always see what you move.
 
+**Walls and roofs in the way?** *Cut off what is higher than* takes all above 1, 2, 3 or 6 m out of the picture, so that you look into the rooms. The button says so, and the module stays as it is.
+
+<div align="center">
+<img src="../../docs/images/toolset_cut.webp" alt="A tavern seen into from above, its walls cut off at 2 meters: a long table with the innkeeper behind it, two more people, stools and a smaller table. The button below says Show (cut at 2 m)" width="60%">
+</div>
+
+**The whole area stands the wrong way round?** Choose the area, and *Turn all of it* at the right turns its ground with all that stands on it. **Undo** takes it back.
+
+<div align="center">
+<img src="../../docs/images/toolset_turned.webp" alt="Two views of the same tavern with its walls cut off: at the left as it was, at the right after a quarter turn to the right, with all rooms and all that stands in them" width="100%">
+</div>
+
 ## How far is it, and how does it look from above?
 
 A player shall need a minute from the gate to the tower, but do they? **Show**, then **Measure a way**: click the gate, each corner of the road and the tower. At the mouse stands how long the way is and how many seconds somebody
@@ -269,7 +290,7 @@ runs it: `38.4 m, all of it 121.0 m. Running: 30.3 s`. Backspace takes the last 
 
 **Map**, in the same place, shows the whole area straight from above with north at the top, in the light that you have chosen, and **Save the picture** keeps it: for a handout to your players, or for your notes.
 
-<img src="../../docs/images/toolset_ruler.webp" alt="A golden line runs over the floor of a hall from corner to corner, and beside the mouse stands how long the way is and how long somebody runs it" width="100%">
+<img src="../../docs/images/toolset_ruler.webp" alt="A golden line runs over the floor of a tavern, and beside the mouse stands how long this part and the whole way are, and how long somebody runs it" width="100%">
 
 Nothing of either is written into your module.
 
@@ -278,7 +299,7 @@ Nothing of either is written into your module.
 ## Lock ten chests with one click
 
 <div align="center">
-<img src="../../docs/images/toolset_shared.webp" alt="Two chests in a hall are chosen and have golden frames. At the right stand both by name, and below them the tabs Basic, Lock, Trap, Scripts and Advanced. Locked has a tick." width="80%">
+<img src="../../docs/images/toolset_shared.webp" alt="Two kegs in a tavern are chosen and have golden frames. At the right stand both by name, and below them the tabs Basic, Lock, Trap, Scripts and Advanced. Locked has a tick" width="80%">
 </div>
 
 Choose them as above. Below their names stands **what all of them have**: a lock, a trap, a script, a description. Change it once, and it counts for each of them, as one step with one **Undo**.
@@ -308,7 +329,7 @@ All of it is an undo away, step by step. The powers belong to the blueprint of a
 You called the place *Old Mill*. Now it is the *New Mill*, but the name is also in a sign, in three talks, in the journal and in a script.
 
 <div align="center">
-<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word hello: first Ada, whose conversation is called so, and below it In texts and scripts, four places, with a line of the talk and lines of two scripts. At the right the question Replace everywhere: these words, Hello, are these from now on, Welcome." width="100%">
+<img src="../../docs/images/toolset_search.webp" alt="At the left the search with the word gold: two scripts, and below them In texts and scripts, eight places in lines of a talk and of scripts. In the middle the question Replace everywhere: these words, gold, are these from now on, silver" width="100%">
 </div>
 
 1. **Type it into the search** at the left. First comes what is called so. A moment later, below *In texts and scripts*, come the places where it is written: descriptions, what people say, the journal, tags, variables, comments and lines of scripts.
@@ -340,7 +361,7 @@ wizards of the Aurora toolset:
 3. Is it locked? *Yes, and only its key opens it*. The tag of its key is `IRON_KEY`.
 4. **Make it**. It hangs at the mouse now: click the doorway where it belongs. It also stays in the palette for the next vault.
 
-<img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, what it looks like, whether it is locked and how hard the lock is to pick. Behind it the hall and the palette of the doors" width="100%">
+<img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, The iron door, what it looks like, that it is locked and can be picked, how hard the lock is, and the tag of its key" width="100%">
 
 What the others ask:
 
@@ -352,6 +373,10 @@ What the others ask:
 | **Trigger** | what it begins as, which script runs when somebody walks in, and whether it is a trap | you draw where it lies, and it stays in the palette for the next corridor |
 | **Encounter** | *I draw on the ground*: who comes, how many, and whether they come again | you draw where it lies, and it stays in the palette, too |
 | | *I say it in words*: who comes, where, when, and after how many minutes again | they are there at once |
+
+<div align="center">
+<img src="../../docs/images/toolset_encounter.webp" alt="The window asks about a new encounter: Where they come, I say it in words; who comes, three bandits; where, at the bar; when; and after how many minutes they come again" width="100%">
+</div>
 
 **Somebody who stands there shall sell something?** Choose them and press **Open a shop** at the right. Say what they sell, `weapons, armor and ten healing potions`, for which level, how dear, and when it is open. The wares, the
 prices and the words of the shopkeeper are made for you.
@@ -390,6 +415,8 @@ A meadow is flat and empty at first. With seven strokes of the mouse it gets a p
 4. **Put up a building.** The windmill hangs at your mouse, <kbd>,</kbd> and <kbd>.</kbd> turn it by a quarter. The tiles below it are gold where it can stand, and red where it can't.
 5. **Rub it out** with *Take away*.
 6. **Too many bushes, or a rock in the way?** *The look of a tile* has three ways. *Another tile that fits* shows the next one with each click, *Mixed* never puts the same twice beside each other, and *Plain* takes rocks and bushes away. The ground and the roads stay as they are.
+
+With a thing from *Placeables* in your hand it is the same: hold **Shift** and drag, and a wood grows along the stroke. Choose it with a frame afterwards and tick *Static*, and it is scenery.
 
 It stays in your hand until Esc, and each stroke is one step for **Undo**. While you paint, the right button turns the picture.
 
@@ -450,6 +477,10 @@ The list is the game's own, with what a hak of yours adds to it. What it doesn't
 
 **A line to come back to?** Click its number, or press Ctrl+F2, and it is marked in gold. F2 goes from mark to mark, Shift+F2 back. Ctrl+P prints the script alone, black on white, with its line numbers.
 
+<div align="center">
+<img src="../../docs/images/toolset_marks.webp" alt="A script in which the numbers of lines 7 and 12 are marked in gold" width="60%">
+</div>
+
 **Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
@@ -463,7 +494,7 @@ A script need not wait for the game. Press **Try it**, or F9, and you read what 
 3. **Ask "What if?"** Nobody can know here whether it is night, how much gold the player has or what the dice show. Each such question stands at the right with what is usual. Give another answer, and it is played again.
 
 <div align="center">
-<img src="../../docs/images/toolset_try.webp" alt="A script in which somebody sells a drink for five gold. Below it stands what happens: the player loses 5 gold, One ale, there you go, and after 3 seconds, Another one? Beside it two questions: the gold of the player, 100, and the variable SOLD, 0" width="75%">
+<img src="../../docs/images/toolset_try.webp" alt="A script in which Marta sells a drink for five gold. Below it stands what happens: the player loses 5 gold, One ale, there you go, and after 3 seconds, Another one? Beside it two questions: the gold of the player, 100, and the variable SOLD, 0" width="75%">
 </div>
 
 A script of a conversation line that asks something says whether that line would be shown.
@@ -474,7 +505,7 @@ A script of a conversation line that asks something says whether that line would
 **A whole conversation** is played in the same way. Choose it, or one of its lines, and press **Play**. They say the first line that may be said, and you answer with a click or a number key:
 
 <div align="center">
-<img src="../../docs/images/toolset_talk_played.webp" alt="A talk that is played: somebody has just been paid 60 gold for a bed, which stands there line by line. Below it the answers of the player, those that the player does not see now with the condition that says no, and the questions of What if" width="75%">
+<img src="../../docs/images/toolset_talk_played.webp" alt="A talk that is played: the player asked for a bed, Marta Reed answers, and below stands what happens: the player loses 5 gold, Marta remembers it, and two seconds later says Fresh sheets for the guest. Then the answer Good night, and the questions of What if" width="75%">
 </div>
 
 - **What an answer does** stands below their words: the gold is paid, the journal has a new entry. It is still true two lines later.
@@ -486,7 +517,7 @@ Your agent reads the same after `write_conversation`, line by line, and which li
 **Things and people, too.** Choose somebody, a door, a chest or a trigger in an area, and open the tab **Try** at the right:
 
 <div align="center">
-<img src="../../docs/images/toolset_cast.webp" alt="Ada is chosen in the hall. In the tab Try stands what happens at her, and below it a field with a spell's name. The spell was cast: Ada loses 10 hit points. Below it the question: does Ada make the Reflex save?" width="75%">
+<img src="../../docs/images/toolset_cast.webp" alt="The innkeeper is chosen in the tavern. In the tab Try stands what happens to them when Magic Missile is cast: hit points lost, one missile after another. Below it the questions: the level of whoever casts it, how far away, whether they are an enemy" width="75%">
 </div>
 
 - **What happens at it:** a click on *OnEnter* is a player who steps into the trigger, one on *OnUsed* a hand on the lever.

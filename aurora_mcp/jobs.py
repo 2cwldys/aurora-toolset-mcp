@@ -2816,6 +2816,9 @@ class Jobs:
         there = [hak.lower() for hak in self.haks()]
         haks, backups = haklist.wanted(words, self.drv.check.files(), there), self.drv.log_file.parent / "backups"
         if haks == there:
+            if hasattr(self.drv, "palettes") and (its := self.drv.in_haks()):  # one of the files may be a newer one by now, and the module's own lists have the names of the old one
+                self.drv.palettes({*its})
+                return ["its haks are as they were, and what lies in them now is listed"]
             return ["its haks are as they were"]
         if not hasattr(self.drv, "anew") and not hasattr(self.drv, "came_in"):  # on paper: what is only shown so far stands in the haks of now
             raise ValueError("Other haks are a step of their own: make_it first what is shown, or drop it. Then this. Nothing was changed.")

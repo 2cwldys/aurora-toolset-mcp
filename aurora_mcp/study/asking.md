@@ -52,7 +52,7 @@ On the wiki: https://github.com/2cwldys/aurora-toolset-mcp/wiki/Shops (library a
 
 So your agent doesn't begin to build what is there already. It says what there is, and where you can read about it. A dozen such questions are a test, `test_wikipages.py`: each has to name the right page among the first three.
 
-**In the wiki itself** GitHub lets no program run, so it can't answer while you type there. A drawn bar at the top of its first page leads to GitHub's own search, and the page *Find it* lists all topics and the things people ask, from A to Z.
+**In the wiki itself** GitHub lets no program run, so it can't answer while you type there. The drawn bar at the top of its first page and of the list at its side leads to a page beside it that can, https://2cwldys.github.io/aurora-toolset-mcp/. Below the bar GitHub's own search has every single word, and the page *Find it* lists all topics and the things people ask, from A to Z.
 
 **While you type** it answers on our own pages: the button *Search* in the preview page and *Help* in our own toolset. It forgives slips and knows other words for the same, and it needs no net to search. The same field is a page of its own, too: https://2cwldys.github.io/aurora-toolset-mcp/. The wiki's first page and its sidebar lead there. In a copy of the project it exists once its owner has switched GitHub Pages on (Settings, Pages, Source: GitHub Actions).
 

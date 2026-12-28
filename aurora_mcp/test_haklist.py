@@ -76,6 +76,13 @@ class Haks(unittest.TestCase):
         self.assertIn("haks none", self.set(""))
         self.assertEqual((aurora_mcp.module_haks(), self.chests()), ([], []))
 
+    def test_a_newer_file_of_the_same_name_is_read_again(self):
+        self.set("ash, oak")
+        hak(self.small.home, "ash", {"oak_chest.utp": chest("Elm Chest"), "new_chest.utp": chest("New Chest")})
+        self.assertIn("what lies in them now is listed", self.set("ash, oak"))
+        self.assertEqual(self.chests(), ["Elm Chest"])
+        self.assertIn("New Chest", [name for _, name, _ in asking.choices("palette of placeable", aurora_mcp.session, aurora_mcp.module_haks())["rows"]])
+
     def test_one_that_is_nowhere_and_one_that_an_area_stands_on_are_refused(self):
         with self.assertRaisesRegex(Exception, "Not in the game's hak folder: elm"):
             self.set("oak, elm")

@@ -6,8 +6,8 @@ const MOST = 120; // rows of the folder that are shown at once. The search finds
 
 const megabytes = (size) => (size === null ? '' : size < 0.1 ? 'less than 0.1 MB' : `${size < 10 ? size : Math.round(size)} MB`);
 
-/** does(tool, given, hand): one step in the module -> whether it was done. tables: what looks into a hak and shows the tables of the game */
-export async function haks(does, tables) {
+/** does(tool, given, hand): one step in the module -> whether it was done. tables: what looks into a hak and shows the tables of the game. again(their names): all that they hold is read anew */
+export async function haks(does, tables, again) {
   const { rows, others, folder, tlk, tlks } = await read('choices', 'haks');
   const known = new Map([...rows.map((row) => [row[0], row]), ...others.map(([name, size]) => [name, [name, size, '', []]])]);
   let mine = rows.map(([name]) => name);
@@ -48,5 +48,5 @@ export async function haks(does, tables) {
     if (Object.keys(values).length) does('set_properties', { what: 'module', values }, `Haks: ${mine.join(', ') || 'none'}`);
   };
   show('Haks of this module', [element('p', 'A hak brings new looks, creatures, things, sounds or whole tilesets. If two have the same file, the upper one wins.', { className: 'word' }), list, label,
-    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it.`, { className: 'note' })], [['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Cancel', null], ['Take these', take, true]]);
+    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it. After you have put a newer file over an old one: "Read again".`, { className: 'note' })], [['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Read again', () => again(rows.map(([name]) => name).join(', '))], ['Cancel', null], ['Take these', take, true]]);
 }
