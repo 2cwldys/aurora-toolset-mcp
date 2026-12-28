@@ -166,6 +166,17 @@ def set_script(entry, event, script):
         entry[event] = gff.ResRef(script)
 
 
+def hung(entry, event, script):
+    """Puts a script of the user's into an event, "" takes theirs away -> what they should hear, if one of ours is there. That one stays in front and runs theirs: else what it does would be lost without a
+    word, such as what lies in a chest by chance"""
+    ours = [name for name in scripts_of(entry, event) if keeps_in(name, event)]
+    if not ours or script in ours:
+        entry[event] = entry[event] if ours else gff.ResRef(script)
+        return ""
+    set_script(entry, event, script or None)
+    return f"{', '.join(ours)} stays at {event}{f' and runs {script} first' if script else ''}"
+
+
 def in_front(entry, event, script, keeps=None):
     """Puts a script that runs another first (CHAINS) in front of what runs with an event -> whether it is new there. Where it is in the row already it stays: in front of one that runs it, both would call each other for ever"""
     if script in (row := scripts_of(entry, event, keeps)):

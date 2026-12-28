@@ -64,7 +64,7 @@ import whole
 from copies import back_up
 from driver import Halted
 from land import Land, shape as land_shape
-from module_check import LISTS, load_gff, objects_in, packed
+from module_check import LISTS, keeps_in, load_gff, objects_in, packed
 from palette import FILES
 from scenes import adjusted
 from shelf import Hook
@@ -2472,7 +2472,7 @@ class Jobs:
             counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             fields, variables, left = hanging.taken(kind, values)
             self.notes += self.missing(hanging.scripts_in(fields))
-            if by_file := self.by_file(fields, variables):  # then all that hangs on it comes in one piece
+            if by_file := self.by_file(fields, variables, area, [listed, counted or tag, spot]):  # then all that hangs on it comes in one piece
                 if not (values := left) and not wears:
                     return self.hang(area, [listed, counted or tag, spot], fields, variables)
             exact = {name.strip().lower(): value for name, value in values.items() if kind not in self.unmoved and name.strip().lower() in (*SPOT, "next to", "tilt")}
@@ -2513,9 +2513,19 @@ class Jobs:
             return done + (self.hang(area, [listed, counted or tag, spot], fields, variables) if by_file else [])
         return self.fill(values, save=True)
 
-    def by_file(self, fields, variables):
-        """Whether what hangs on a thing is written into its area: the window of the thing has no labels for variables, and on paper there is no window"""
-        return bool(variables or fields and not getattr(self.drv, "windows", True))
+    def by_file(self, fields, variables, area, which):
+        """Whether what hangs on a thing is written into its area: the window of the thing has no labels for variables, and on paper there is no window. Nor does it know that a script of ours is there which
+        runs the one before it: it would write over that"""
+        if variables or fields and not getattr(self.drv, "windows", True):
+            return True
+        its = self.its_entry(load_gff(self.plan().drv.check.files()[f"{area}.git"])[0], which) if fields else {}
+        return any(keeps_in(str(its.get(name) or "").lower(), name) for name in fields)
+
+    @staticmethod
+    def its_entry(root, which):
+        """The fields of a thing in a .git. which: as hang() takes it"""
+        number = COUNTED.fullmatch(which[1])
+        return root[which[0]][int(number[2])] if number else min(root[which[0]], key=lambda one: (math.dist(spot_of(one), which[2]), str(one.get("Tag", "")) != which[1]))
 
     def missing(self, scripts):
         """A line about those that nobody has, for the game says nothing when it runs one of them"""
@@ -2532,8 +2542,7 @@ class Jobs:
         """Writes the scripts at the events of a placed thing, and variables, into the saved area. which: [the list it is in, its tag or number, where it stands], None: the area itself -> what is to be told"""
         plan = self.plan()
         root, form = load_gff(plan.drv.check.files()[f"{area}.git"])
-        number = which and COUNTED.fullmatch(which[1])
-        its = root[which[0]][int(number[2])] if number else min(root[which[0]], key=lambda one: (math.dist(spot_of(one), which[2]), str(one.get("Tag", "")) != which[1])) if which else root
+        its = self.its_entry(root, which) if which else root
         said = hanging.hang(its, fields, variables)
         plan.kept(f"{area}.git", root, form)
         return said + self.brought(plan)

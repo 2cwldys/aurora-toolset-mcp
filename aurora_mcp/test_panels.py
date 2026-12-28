@@ -26,6 +26,7 @@ import colortext  # noqa: E402
 import creatures  # noqa: E402
 import hakbox  # noqa: E402
 import modfile  # noqa: E402
+import module_check  # noqa: E402
 import outlines  # noqa: E402
 import ownsets  # noqa: E402
 import panels  # noqa: E402
@@ -701,6 +702,37 @@ class Files(Window):
         called("set_properties", by_hand("x"), what="hall > creature/0", values={"By Chance": "nw_wswdg001; in 50 %"})
         self.assertEqual((self.fields("thing:hall/creature/0")[1]["By Chance"]["now"]["in"], self.fields("thing:hall/creature/0")[1]["By Chance"]["fills"]), (50, False))
         self.assertNotIn("By Chance", self.fields("thing:hall/door/0")[1])
+
+    def test_a_script_that_is_put_at_a_filled_chest_runs_behind_the_one_that_fills_it(self):
+        """It took its place, and the chest was empty from then on, without a word"""
+        chest, its = "hall > placeable/0", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]
+        put = lambda script: called("set_properties", by_hand("x"), what=chest, values={"OnOpen": script})
+        called("set_properties", by_hand("x"), what=chest, values={"By Chance": "2 of: nw_wswdg001"})
+        for script, row in (("greet", ["greet"]), ("", []), ("au_bychance", []), ("greet", ["greet"])):
+            said = put(script)
+            self.assertEqual((module_check.scripts_of(its(), "OnOpen"), "au_bychance stays at OnOpen" in said), (["au_bychance", *row], script != "au_bychance"), said)
+        called("edit_blueprint", by_hand("x"), name="Full chest", copy_of=chest)
+        said = called("edit_blueprint", by_hand("x"), name="full_chest", kind="placeable", values={"OnOpen": "hello"})
+        self.assertIn("au_bychance stays at OnOpen and runs hello first", said)
+        self.assertEqual(module_check.scripts_of(load_gff(read_module(self.file)["full_chest.utp"])[0], "OnOpen"), ["au_bychance", "hello"])
+        called("set_properties", by_hand("x"), what=chest, values={"By Chance": "none"})
+        self.assertEqual(module_check.scripts_of(its(), "OnOpen"), ["greet"])
+
+    def test_so_do_those_of_an_area_and_of_the_module(self):
+        """What an area keeps stands in its other file"""
+        kept = aurora_mcp.session.check.kept
+        with mock.patch.object(module_check, "CHAINS", [*module_check.CHAINS, {"au_first": "AU_FIRST_NEXT"}]):
+            for file, event, beside in (("module.ifo", "Mod_OnClientEntr", None), ("hall.are", "OnEnter", "hall.git")):
+                (root, form), (keeps, its) = load_gff(kept[file]), load_gff(kept[beside or file])
+                module_check.in_front(root, event, "au_first", keeps if beside else None)
+                kept |= {file: packed(root, form), **({beside: packed(keeps, its)} if beside else {})}
+            aurora_mcp.session.save()
+            for what, label, file, event, beside in (("module", "OnClientEnter", "module.ifo", "Mod_OnClientEntr", None), ("hall", "OnEnter", "hall.are", "OnEnter", "hall.git")):
+                for script, row in (("greet", ["au_first", "greet"]), ("", ["au_first"])):
+                    self.assertIn("au_first stays at ", called("set_properties", by_hand("x"), what=what, values={label: script}))
+                    files = read_module(self.file)
+                    self.assertEqual(module_check.scripts_of(load_gff(files[file])[0], event, load_gff(files[beside])[0] if beside else None), row)
+            self.assertNotIn("VarTable", load_gff(files["hall.are"])[0])
 
     def test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it(self):
         self.change("thing:hall/placeable/0", {"Tag": "ORACLE", "Has Inventory": False})

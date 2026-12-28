@@ -467,7 +467,7 @@ class Staged(Jobs):
         high = float(values["z"]) + self.on_ground(area, x, y) if "z" in values else None
         self.rewritten(path, lambda entry: plans.moved(entry, x, y, high, turn, values, self.notes))
 
-    def by_file(self, fields, variables):
+    def by_file(self, *_):
         """All of it is, in edit"""
         return False
 
@@ -480,7 +480,7 @@ class Staged(Jobs):
         def changed(entry):
             nonlocal left
             entry |= {name: kind(str(values[name])) for name, kind in simple.items() if name in values}
-            hanging.hang(entry, fields, variables)
+            self.notes += [line for line in hanging.hang(entry, fields, variables) if " stays at " in line]
             if "Appearance_Type" in entry and (left or puts):
                 wishes, seen = left, (*SEEN[".utc"], "FirstName", "LastName")
                 write = lambda wishes, climb=None, puts={}: creatures.written(gff.Struct(entry.struct_id, **entry), FileMagic(b"UTC "), str(entry["TemplateResRef"]), wishes, climb, puts,

@@ -7,7 +7,7 @@ import re
 
 from nwn import gff
 
-from module_check import with_variables
+from module_check import hung, keeps_in, scripts_of, with_variables
 
 ALL = {name: name for name in ("OnOpen", "OnLock", "OnUnlock", "OnDamaged", "OnDeath", "OnSpellCastAt", "OnTrapTriggered", "OnDisarm", "OnHeartbeat", "OnUserDefined")} | {"OnClose": "OnClosed", "OnPhysicalAttacked": "OnMeleeAttacked"}
 EVENTS = {  # {the label in the window: the field of the file}. guides/events.md says when each of them comes
@@ -81,9 +81,13 @@ def hang(entry, fields, variables):
     """Writes them into the fields of a thing, or variables into those of an area -> [what is to be told]"""
     said = []
     for name, value in fields.items():
-        was = str(entry.get(name) or "")
-        said.append(f"{name} = {value}{f' (was {was})' if isinstance(value, gff.ResRef) and was not in ('', str(value)) else ''}")
-    entry |= fields
+        if not isinstance(value, gff.ResRef):
+            entry[name] = value
+            said.append(f"{name} = {value}")
+            continue
+        was = next((one for one in scripts_of(entry, name) if not keeps_in(one, name)), "")
+        stays = hung(entry, name, str(value))
+        said.append(f"{name} = {value}{f' (was {was})' if was not in ('', str(value)) else ''}{f'. {stays}' if stays else ''}")
     if variables:
         with_variables(entry, variables)
         said += [f"variable {name} is gone" if value is None else f"variable {name} = {value} ({'whole number' if isinstance(value, int) else 'number' if isinstance(value, float) else 'text'})" for name, value in variables.items()]
