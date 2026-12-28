@@ -501,6 +501,15 @@ class Templates(Tools):
         self.assertEqual([(one.struct_id, str(one["EquippedRes"])) for one in man["Equip_ItemList"]], [(templates.HANDS[0], "nw_claw"), (templates.HIDE, "nw_hide_a")])
         self.assertEqual([(int(one["Spell"]), int(one["SpellCasterLevel"]), int(one["SpellFlags"])) for one in man["SpecAbilityList"]], [(0, 5, 1)])
 
+    def test_one_sees_what_somebody_was_made_into(self):
+        """All half-dragons are made of one template, and only the subrace tells their color"""
+        man = self.somebody()
+        self.assertEqual(templates.has(man, self.book), [])
+        for said in ("Half-Dragon, Red", "Lich"):
+            self.assertIn(said, templates.offered(self.book))
+            templates.given(man, said, self.book, self.find)
+        self.assertEqual(templates.has(man, self.book), ["Half-Dragon, Red", "Lich"])
+
     def test_who_has_a_hide_gets_one_of_both(self):
         said = "\n".join(map(str, self.home.call("edit_blueprint", name="old_tom", copy_of="nw_commale", values={"Template": "Vampire"})))
         self.assertIn("Saved old_tom: Template = Vampire", said)

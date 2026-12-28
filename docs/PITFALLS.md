@@ -449,6 +449,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A field that is missing without a word.** `filled` leaves out a field whose table the game lacks. In the made-up game that was `crtemplates.2da`, and the new list never appeared. Look first
+  whether the made-up game has the table (`test_sheets.GAME`).
 - **"The engine stood idle", and it didn't** (`toolset/test_by_hand.py: GAME`): the report of where its threads stand is cut at the words that begin the last look, and the line of code that writes
   them stood in the report as well, for the watcher was one of the threads. All before it was lost, the one that hung among them. The watcher leaves itself out.
 - **A new function with a name that its file already has takes the place of the old one without a word.** `waits_for` was a list of open questions, 1600 lines below a new function got the same name,
@@ -2604,6 +2606,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A folder that "doesn't answer" wasn't allowed yet.** Both came as `false`. A question that nobody has answered with yes is its own case (`None`), and the page then says what will be asked instead
+  of what is broken.
+- **`.then(after)` hands the answer on.** `after` was a function that also takes a new list, so the text of an answer became the list of people, and the page stood still. `.then(() => after())` if it
+  isn't meant to get anything.
+- **What an answer says to an agent, a person never heard.** The page leaves out sentences meant for agents, and with them went "Tell the user: Ben works on Old Mill". A line that begins so is for the
+  person: the page shows it without those three words (`desk.js: forUser`).
 - **After "Keep it" a person read "To place: make_person(...)"** (`toolset/page/desk.js: done`): what an answer tells an agent has to be left out for people. Who has seen something before they took it
   hears only what was left out: `fresh: 'seen'`.
 - **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between
@@ -2768,6 +2776,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A rule that only GitHub's list knew.** Tests with a browser may take 900 seconds, but only `all_tests.py` marked them. The check before a push stopped two of them after 300, on a computer that was
+  full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through
   `all_tests.py FILE`: then each test that failed stands on the public page of the run, with its reason.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the

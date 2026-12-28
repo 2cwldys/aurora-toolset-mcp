@@ -278,6 +278,12 @@ class Here(unittest.TestCase):
         with mock.patch.object(harness, "MOST", 1), mock.patch.object(harness.turns, "game", lambda: ""), mock.patch.object(harness.turns, "limited", lambda: 0):
             self.assertEqual([one.name for one, _ in harness.run_all(every, 2, lambda line: None)], ["table"])
 
+    def test_the_check_here_knows_what_draws(self):
+        """Only the list for GitHub knew it, and here two parts with a browser were cut off after five minutes again"""
+        draws = {one.name for one in harness.checks(HERE.parent) if one.draws}
+        self.assertLessEqual({"aurora_mcp/test_page.py", *(name for name, _ in harness.in_parts(HERE.parent, "toolset/test_by_hand.py"))}, draws)
+        self.assertNotIn("aurora_mcp/test_panels.py", draws)
+
     def test_beside_a_game_a_check_may_take_longer(self):
         """With 5 % of the processor three sound tests were stopped after 300 seconds, and nothing could go out"""
         for percent, seconds in ((0, harness.MOST), (25, harness.MOST), (5, 4 * harness.MOST)):

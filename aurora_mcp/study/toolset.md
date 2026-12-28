@@ -23,6 +23,7 @@ Here you say nothing, you click. This is what is there today:
 | Have all the room for the picture | *Picture only* below it, or **H**. Once more, and the lists are back |
 | Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Give somebody a face of their own | *Shape the face*, below their name. [More of it](#shape-a-face) |
+| Make a vampire, a lich or a half-dragon of somebody | Choose them, *Classes > Made into*. It comes on top of what they are, with other ability scores, hit points, feats and a hide. *Undo* brings back who they were |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
 | Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
@@ -50,6 +51,7 @@ Here you say nothing, you click. This is what is there today:
 | Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
+| See who of you works on which area | *File > Who works where*. [More of it](#who-works-where) |
 | Look closely at one area | *Check*, then *This area*. [More of it](#a-close-look-at-one-area) |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
@@ -599,6 +601,23 @@ A module is one large file, and git can't look into it. **File > A folder for gi
 - **Undo** takes back all that came in, in one step.
 
 **For an agent** the same is `share_work("save as a folder for git")` and `share_work("take in the folder")`. How several people share a module without git stands in [Build together](../libraries/sharing/study/together.md).
+
+## Who works where
+
+Three of you build on one module, and two change the same tavern on the same evening. With **File > Who works where** that doesn't happen:
+
+<div align="center">
+<img src="../../docs/images/toolset_crew.webp" alt="The toolset with a tavern of six rooms seen from above. In the tree at the left stands Ben beside the Old Mill, Clara beside the Smugglers Cave, and you beside The Copper Kettle. At the right, below the name of the tavern, is the button I am done here" width="88%">
+</div>
+
+1. **Open *File > Who works where* and name a folder that all of you reach,** in your network, in a cloud folder or a cloned repository, and how the others know you. You are asked whether the toolset may use that folder: *Always this folder* keeps the names in your tree the next time, too.
+2. **Choose an area and press *I work here*.** The others see your name beside it in their tree within a minute.
+3. **Somebody is there already?** You are told who, and since when, before your name is put down.
+4. ***I am done here*** takes your name away.
+
+It is a list and no lock: everybody can still change everything. If you change something in Ben's area, you are told once that it is his, and an agent tells you before it begins there. In the same window you see all of it at once, also areas that are only planned. How your work and theirs come together is in [Build together](../libraries/sharing/study/together.md).
+
+**For an agent:** `share_work("I work on the harbor")`, `share_work("the harbor is done")`, `share_work("who works where")`.
 
 ## Give a conversation to a proofreader
 

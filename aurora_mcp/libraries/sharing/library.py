@@ -56,3 +56,4 @@ def play_with_friends(what: str):
 
 shelf.TAKEN.append(crew.taken)
 shelf.OPENED.append(crew.opened)
+shelf.CREW.append(crew.shown)

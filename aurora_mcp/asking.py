@@ -44,6 +44,7 @@ import roundtrip
 import scenes
 import tablebook
 import talkbook
+import templates
 import terrain
 import scriptsets
 import scriptwizard
@@ -177,7 +178,9 @@ PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
         "Appearance": ("Appearance_Type", fieldbook.row(Word, "appearance", "STRING_REF", "LABEL").asks), "Phenotype": ("Phenotype", fieldbook.row(Int, "phenotype", "Name", "Label").asks),
         "Wings": ("Wings_New", fieldbook.row(Dword, "wingmodel", "LABEL").asks), "Tail": ("Tail_New", fieldbook.row(Dword, "tailmodel", "LABEL").asks)},
     "Statistics": {name: (field, number(1, 250)) for field, name in levels.SCORES.items()},
-    "Classes": {"Classes": ("ClassList", Asks("text", classes, {"note": "Such as \"Fighter 6, Blackguard 4\". Hit points, skills, feats and spells follow."}))},
+    "Classes": {"Classes": ("ClassList", Asks("text", classes, {"note": "Such as \"Fighter 6, Blackguard 4\". Hit points, skills, feats and spells follow."})),
+                "Template": ("TemplateList", Asks("list", lambda fields, _, on: ", ".join(templates.has(fields, rules(on.haks))), {
+                    "table": "templates", "rows": lambda on: [(name, [name]) for name in templates.offered(rules(on.haks))], "searched": True, "note": "It comes on top of what they are: other ability scores, hit points, feats, and a hide that protects them."}))},
     "Feats and Spells": {"Feats": ("FeatList", Asks("each", lambda fields, _, on: [[name, name] for name in feats(fields, on)], {"table": "feats", "rows": all_feats})),
                          "Special Abilities": ("SpecAbilityList", Asks("each", abilities, {"table": "special abilities", "rows": all_abilities, "counts": True, "note": "What they do like a spell. Add it again, and they can do it once more a day."})),
                          "Spells": ("", said(spells, "They follow from the classes and their levels."))},
@@ -260,7 +263,7 @@ def leans(kind):
 
 TITLES = {"Rotation X": "Turned like a top", "Rotation Y": "Leans to its front", "Rotation Z": "Leans to its side", "Translation X": "Shifted to its side", "Translation Y": "Shifted to its front or back",
           "Translation Z": "Shifted up or down", "Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait",
-          "Script Set": "Take all from a kept set", "Keep Script Set": "Keep these as a set, called"}
+          "Script Set": "Take all from a kept set", "Keep Script Set": "Keep these as a set, called", "Template": "Made into"}
 
 
 def field_of(label, asks, now, on, more=None):
@@ -274,7 +277,7 @@ def field_of(label, asks, now, on, more=None):
         out["pictured"] = table
     if asks.kind in ("list", "several", "each") and "rows" in asks.more:
         rows = listed(asks, on, table)
-        if len(rows) <= FEW and "pictured" not in out:  # a name in a small list shows nobody how it looks
+        if len(rows) <= FEW and "pictured" not in out and not asks.more.get("searched"):  # a name in a small list shows nobody how it looks
             out["rows"] = rows
         else:
             out |= {"from": table or label} | ({"shown": next((row[1] for row in rows if row[0] == now), str(now))} if asks.kind == "list" else {})
@@ -587,6 +590,8 @@ def choices(name, session, haks):
         return {"fine": result.fine, "files": result.before, "older": len(result.allowed) + len(result.unconfirmed), "said": result.verdict, "lines": [one.removeprefix("- ") for one in roundtrip.lines(result.left, roundtrip.MOST)]}
     if name == "unused" and session:  # what nothing else in the module names
         return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
+    if name == "crew":  # who works where, read anew
+        return next(filter(None, (ask(True) for ask in shelf.CREW)), {})
     if name == "folder" and session:  # the one for git, and what is new on both sides
         return gitfolder.look(session.module, files)
     if name.startswith("folder ") and session:  # another one than that of the last time

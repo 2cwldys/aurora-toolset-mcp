@@ -81,6 +81,14 @@ def others(fresh=False):
     return [(what, who, since) for who, its in (everybody(fresh) or {}).items() if who.lower() != mine for what, since in its.items()]
 
 
+def shown(fresh=False):
+    """shelf.CREW: the same for the page of our own toolset, where a person looks. there: None as long as nobody allowed to look into that folder"""
+    place, name = folder(), " ".join(re.sub(r"[^\w '-]", " ", settings.of("my name")).split())
+    all_ = everybody(fresh)
+    return {"folder": str(place or ""), "me": name, "there": all_ is not None if place and allowed.may(place) else None,
+            "works": [[what, who, spoken(since), who.lower() == name.lower()] for who, its in (all_ or {}).items() for what, since in its.items()]}
+
+
 def spoken(since, today=None):
     """2026-12-25 -> since Friday. A week later the day alone says too little"""
     today = today or datetime.date.today()

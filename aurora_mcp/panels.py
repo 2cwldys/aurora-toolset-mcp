@@ -31,6 +31,7 @@ import plans
 import reading
 import rowlooks
 import scenes
+import shelf
 import sliding
 import switcher
 import tilebook
@@ -77,9 +78,9 @@ def named(data):
 
 def now(session):
     """The words of the step that undo and redo are about, None if there is none, and whether the file isn't the one any more that was read. Only what works on files alone knows that.
-    others: what an agent has done to it meanwhile, which the next call takes in by itself. elsewhere: somebody wrote it of whom nobody knows what they did"""
+    others: what an agent has done to it meanwhile, which the next call takes in by itself. elsewhere: somebody wrote it of whom nobody knows what they did. crew: who works on which area, if there is a folder that several people share"""
     can, others = getattr(session, "can", lambda way: None), getattr(session, "others", lambda: [])()
-    return {"undo": can("undo"), "redo": can("redo"), "elsewhere": others is None, "others": others or []}
+    return {"undo": can("undo"), "redo": can("redo"), "elsewhere": others is None, "others": others or [], **({"crew": one} if (one := next(filter(None, (ask(False) for ask in shelf.CREW)), {})).get("folder") else {})}
 
 
 def tree(session, about):

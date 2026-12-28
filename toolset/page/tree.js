@@ -1,4 +1,5 @@
 // The module as a tree: areas with all that stands in them, blueprints, conversations, scripts, quests and factions. Rows are only made for what is open, for a large module has thousands
+import { at, spoken } from './crew.js';
 import { $, KINDS, adds, element, sign } from './small.js';
 
 const ORDER = ['creature', 'placeable', 'door', 'waypoint', 'store', 'merchant', 'trigger', 'encounter', 'sound', 'item'];
@@ -11,7 +12,7 @@ export function nodes(module) {
   const areas = module.areas.map((area) => {
     const those = Object.groupBy(area.things, ([kind]) => kind);
     return group(`area:${area.code}`, area.title, 'area', ORDER.filter((kind) => those[kind]).map((kind) => group(`in:${area.code}/${kind}`, KINDS[kind][1], kind,
-      those[kind].map(([, n, name, tag, code]) => ({ key: `thing:${area.code}/${kind}/${n}`, title: name || tag || code, tag, code, icon: kind, where: area.title })), { kinds: true })), { many: area.things.length, said: area.code });
+      those[kind].map(([, n, name, tag, code]) => ({ key: `thing:${area.code}/${kind}/${n}`, title: name || tag || code, tag, code, icon: kind, where: area.title })), { kinds: true })), { many: area.things.length, crew: at(module.crew, area.title), said: area.code });
   });
   const blueprints = ORDER.filter((kind) => module.blueprints[kind]).map((kind) => group(`prints:${kind}`, KINDS[kind][1], kind,
     module.blueprints[kind].map(([file, title, tag]) => ({ key: `blueprint:${file}`, title, tag, code: file, icon: kind, where: 'Blueprints' })), { kinds: true }));
@@ -115,6 +116,7 @@ export class Tree {
       if (one.icon) row.append(sign(one.icon));
       row.append(element('span', one.title, { title: [one.title, one.tag, one.code].filter(Boolean).join('\n') }));
       const more = one.code && many.get(said(one))?.length > 1 ? one.code : this.words && !one.head ? one.where : one.below ? one.many : one.size ?? ''; // five barrels in one folder: their files tell them apart
+      if (one.crew?.length) row.append(element('b', one.crew.map(({ who, mine }) => (mine ? 'you' : who)).join(', '), { className: `crew${one.crew.every(({ mine }) => mine) ? ' mine' : ''}`, title: `At work here: ${spoken(one.crew)}` }));
       if (more) row.append(element('i', more));
       if (one.add) row.append(element('button', one.word ?? '+', { type: 'button', className: one.word ? 'add word' : 'add', title: one.add, tabIndex: -1 })); // whoever works with the keys has a key for it
       return row;

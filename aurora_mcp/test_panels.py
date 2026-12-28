@@ -59,8 +59,9 @@ MORE = {  # what the made-up game has no blueprint for: {list: (number of its st
 
 
 def game():
-    """The made-up game, in which an item can have powers and somebody can cast something"""
+    """The made-up game, in which an item can have powers, and somebody can cast something and become a vampire"""
     small = test_sheets.with_powers(test_smallgame.world())
+    small = small.with_files({name: data for name, data in test_sheets.GAME.items() if name.startswith(("crtemplates.", "tmlt_", "nw_hide_", "nw_claw."))})._replace(texts={**small.texts, **{n: words for n, words in test_sheets.TEXTS.items() if n < 3010}})
     return small.with_files({"spells.2da": test_smallgame.table("Label Name Wiz_Sorc", "Cone_of_Acid 3030 5 ****")})._replace(texts={**small.texts, 3030: "Cone of Acid"})
 
 
@@ -488,6 +489,15 @@ class Chosen(unittest.TestCase):
         for said, many in (("Cone of Acid 1", [1]), ("Cone of Acid 2", [2]), ("no Cone of Acid", [])):
             called("edit_blueprint", name="ada", kind="creature", values={"Special Abilities": said})
             self.assertEqual([row[2] for row in self.now("Special Abilities")["now"]], many)
+
+    def test_somebody_is_made_into_a_vampire_and_then_a_lich(self):
+        self.assertEqual(self.now("Template")["now"], "")
+        self.assertEqual(self.rows("templates")[:2] + [name for name in self.rows("templates") if name.endswith(("Red", "Silver"))], ["Vampire", "Lich", "Half-Dragon, Red", "Half-Dragon, Silver"])
+        strong = self.now("Strength")["now"]
+        for said, those in (("Vampire", "Vampire"), ("Lich", "Vampire, Lich")):
+            called("edit_blueprint", name="ada", kind="creature", values={"Template": said})
+            self.assertEqual((self.now("Template")["now"], self.now("Template")["shown"]), (those, those))
+        self.assertGreater(self.now("Strength")["now"], strong)
 
     def test_each_place_on_the_body_offers_what_fits_there(self):
         self.assertIn("nw_wswls001", self.rows("item for right hand"))

@@ -341,6 +341,7 @@ class TwoPeople(unittest.TestCase):
             told = [self.said(ben, "make_person", who=f"{name}: a human commoner", area="Old Mill", x=22, y=y) for name, y in (("Tom", 20), ("Tim", 22))]
             self.assertEqual([text.count("Tell the user: Anna works on Old Mill") for text in told], [1, 0])  # once is enough
             self.assertIn("Anna works on swamp", self.said(ben, "new_area", name="Swamp", tileset="tkeep", width=5, height=5, rooms="an empty chamber"))  # it was only planned
+            self.assertEqual((crew.shown()["me"], crew.shown()["there"], sorted(crew.shown()["works"])), ("Ben", True, [["Old Mill", "Anna", "since today", False], ["swamp", "Anna", "since today", False]]))  # what the page shows
             self.assertIn("somebody works there already", self.said(ben, "share_work", what="I work on the mill"))
             self.assertFalse((shared / crew.PLACE / "Ben.txt").exists())
             self.assertIn("Ben works on Old Mill", self.said(ben, "share_work", what="I work on the mill too"))
@@ -353,6 +354,7 @@ class TwoPeople(unittest.TestCase):
             self.assertIn("Anna works on Old Mill", str(ben.on_page()))
         with of("Ben"), mock.patch.object(crew, "quickly", lambda do: None):  # the drive is off
             self.assertEqual(crew.taken({"oldmill": "Old Mill"}, "place"), [])
+            self.assertEqual((crew.shown()["there"], crew.shown()["works"]), (False, []))
             with self.assertRaisesRegex(Exception, "isn't there now"):
                 crew.said("I work on the mill")
 

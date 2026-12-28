@@ -58,7 +58,7 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():
         setattr(aurora_mcp, name, do)  # and what a person does with their own hand is not
-    paper.MAY.append(data.parent)
+    paper.MAY += [data.parent, *([Path(os.environ["AURORA_ALSO_IN"])] if os.environ.get("AURORA_ALSO_IN") else [])]
     aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
     if (data / "where.txt").exists():  # the engine before this one died. On a real computer the modules are still there then
@@ -508,6 +508,29 @@ class ByHand(unittest.TestCase):
         (_, first), (_, second), (_, third) = saw["after"]
         self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
         self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
+
+    def test_several_people_see_who_works_where(self):
+        """A list in a folder that all of them reach: each writes a file of their own, and nothing of it is a step in the module"""
+        shared = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
+        (shared / "who works where").mkdir()
+        (shared / "who works where" / "Ben.txt").write_text("The Hall: Ben, since 2026-12-01\nHarbor: Ben, since 2026-12-02\n", "utf-8")
+        with mock.patch.dict(os.environ, AURORA_ALSO_IN=str(shared)):
+            saw, _ = self.seen("with_crew.mjs", str(shared))
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["alone"][0], [])
+        self.assertNotIn("I work here", saw["alone"][1])  # there is nobody to tell yet
+        ben = [["Harbor", "Ben, since 2026-12-02. It is not in your module yet"], ["The Hall", "Ben, since 2026-12-01", "Go there"]]
+        self.assertEqual(saw["first"], ben)
+        self.assertEqual(saw["ben"], [["area:hall", "Ben", "At work here: Ben since 2026-12-01", False]])
+        self.assertIn("Ben since 2026-12-01. What both of you change there has to be decided later", saw["asked"])
+        self.assertEqual(saw["both"][0][1:3], ["you, Ben", "At work here: You since today, and Ben since 2026-12-01"])
+        self.assertEqual(saw["list"], [["Hall", "You, since today", "Go there", "I am done"], *ben])
+        self.assertEqual(saw["done"], [ben, saw["ben"]])
+        self.assertIn("Ben works on The Hall, since 2026-12-01. What both of you change there has to be decided later", saw["told"])
+        self.assertNotIn("Tell the user", saw["told"])
+        self.assertIn("Tag", saw["changed"])
+        self.assertEqual(saw["undo"], saw["changed"])  # who works where is no step in the module
+        self.assertEqual((shared / "who works where" / "Anna.txt").read_text("utf-8"), "")
 
     def test_a_face_is_shaped_with_sliders_while_one_sees_it(self):
         """And with fingers on a phone. What is kept is what an agent would have said in words"""
@@ -1056,6 +1079,10 @@ class ByHand(unittest.TestCase):
             self.assertIn("Cleave", saw["undo"])
         with self.subTest("an ability, and once more a day with the second click"):
             self.assertEqual([[one.split(", level")[0] for one in those] for those in saw["casts"]], [["Cone of Acid, 1 a day"], ["Cone of Acid, 2 a day"]])
+        with self.subTest("made into a vampire, and herself again with one step back"):
+            none, vampire, strong, before = saw["into"]
+            self.assertEqual((none, vampire), ("(none)", "Vampire"))
+            self.assertEqual(json.loads(strong)[0], json.loads(before)[0] + 6)
         with self.subTest("a sword for the right hand, and the clothes stay on"):
             before, held, after = [dict(zip(("right", "chest"), (those[0], those[3]))) for those in saw["wears"]]
             self.assertEqual((before["right"], held["right"], after), ("Right hand nothing", "Right hand Longsword \u00d7", before))

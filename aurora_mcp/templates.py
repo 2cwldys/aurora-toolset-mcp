@@ -2,6 +2,8 @@
 lie in the game, or in a hak with more of them. So nobody needs the toolset's window for it.
 
     names(book)                        {what the toolset calls it: its row}. book: a reckoning.Book
+    offered(book)                      what one can choose from: those, and a half-dragon of each color
+    has(fields, book)                  what was put on top of somebody already, such as ["Vampire", "Half-Dragon, Red"]
     given(fields, "Lich", book, find)  makes that of somebody -> (its name, the fields of a new hide or None). A ValueError says which there are
 
 The toolset gave each of its templates to somebody for us, and test_sheets.py has what came of it. Engine."""
@@ -25,6 +27,18 @@ FROST, CONES = 230, {"Fire": 232, "Acid": 229, "Lightning": 233, "Poison": 234} 
 
 def names(book):
     return {text_of(int(row["STRREF"])) or str(row["NAME"]): n for n, row in enumerate(book.rows("crtemplates")) if row.get("NAME") and str(row.get("STRREF")).isdigit()}
+
+
+def offered(book):
+    return [*(name for name in names(book) if not name.lower().startswith("half-dragon")), *(f"Half-Dragon, {color.title()}" for color in DRAGONS)]
+
+
+def has(fields, book):
+    """All half-dragons are made of one template, and their subrace says of which color they are"""
+    called, colors = {n: name for name, n in names(book).items()}, [f"Half-Dragon, {color.title()}" for color in DRAGONS]
+    dragons = iter([part for part in str(fields.get("Subrace", "")).split("; ") if part in colors])
+    those = [called.get(int(one["TemplateID"]), "") for one in fields.get("TemplateList", ())]
+    return [next(dragons, name) if name.lower().startswith("half-dragon") else name for name in those if name]
 
 
 def listed(about, kind, *more):

@@ -39,6 +39,20 @@ drive(async ({ call, run, shot }) => {
     out.casts.push(await soon('Special Abilities', `${n + 1} a day`));
   }
   await shot('with_choices_1');
+  await tab('Classes');
+  const into = () => run("return document.querySelector('.fields [data-label=Template]').innerText.trim()");
+  const has = () => run("return JSON.stringify([...document.querySelectorAll('.fields [data-label]')].filter((one) => one.dataset.label === 'Strength').map((one) => Number(one.value)))");
+  out.into = [await into()];
+  await run("document.querySelector('.fields [data-label=Template]').click()");
+  await worked(() => take('vamp'));
+  await until("document.querySelector('.fields [data-label=Template]').innerText.trim() === 'Vampire'");
+  out.into.push(await into());
+  await shot('with_choices_vampire');
+  await tab('Statistics');
+  out.into.push(await has());
+  await worked(() => run("$('undo').click()"));
+  await until(`JSON.stringify([...document.querySelectorAll('.fields [data-label]')].filter((one) => one.dataset.label === 'Strength').map((one) => Number(one.value))) !== ${JSON.stringify(out.into[2])}`);
+  out.into.push(await has());
   await tab('Inventory');
   out.wears = [await lines('Wears')];
   await within('Wears', '.row .choose');

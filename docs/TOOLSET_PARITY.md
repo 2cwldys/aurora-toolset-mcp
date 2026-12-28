@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** areas that belong to one builder, a template on top of a creature, the heights of tiles in a table.
+**What comes next, in this order:** the heights of tiles in a table, another tileset under an area.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 92 %.** 241 of 267 things, 12 partly, 14 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 92 %.
+**By hand: 93 %.** 243 of 267 things, 12 partly, 12 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 93 %.
 
-**By an agent: 94 %.** 214 of 234 things, 16 partly, 4 not yet.
+**By an agent: 95 %.** 216 of 234 things, 14 partly, 4 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,12 +27,12 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 91 % | 85 % |
 | What stands in an area | 35 | 98 % | 95 % |
 | The ground | 17 | 85 % | 85 % |
-| Settings windows | 77 | 97 % | 98 % |
+| Settings windows | 77 | 98 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 90 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 54 % | 87 % |
+| Haks, tables and other content | 12 | 62 % | 91 % |
 | Check, build and play | 13 | 80 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
@@ -161,9 +161,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
 | Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
+| Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | yes | yes | "Made into", with the templates of a hak, too: `settings: creature/Classes`, `edit_blueprint` |
 | Two doors lead to each other | Setup Area Transition | Area Transition | yes | yes | chosen from a list of all doors, ways out and waypoints: `leads.js: joins`, or by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | yes | yes | all of them side by side: `faces.js: shown`, `portrait` |
 | Another language for a name or a text | String Edit | String Edit | yes | yes | `fields.js: tongues`, `talk.js: text` for a whole conversation, `set_properties` |
@@ -330,9 +330,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
-| Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
+| Whose area is whose | - | Edit > Builder Code, Claims Table | yes | yes | with names in the tree and no lock: `crew.js: whoWorks`, `share_work` |
 | Look at any model of the game | - | model viewer | yes | yes | with All files, or in the list of a setting: `allfiles.js: allFiles`, `faces.js: shown`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | yes | yes | from a list with the pictures: `faces.js: shown`, `loading_screen` |
 | All files, and where each is from | - | Tools > Resource Browser | yes | yes | its picture, model, sound or text beside it: `allfiles.js: allFiles`, `look_in_hak` |

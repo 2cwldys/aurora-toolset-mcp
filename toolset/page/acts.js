@@ -8,9 +8,9 @@ const OWN = 5; // the factions before this number are the game's own, and stay
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
 
 export class Acts {
-  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one. asks(who): somebody there gives players a quest. leads(key, title): where a door leads */
-  constructor(does, many, shop, asks, leads) {
-    Object.assign(this, { does, many, shop, asks, leads, now: null });
+  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one. asks(who): somebody there gives players a quest. leads(key, title): where a door leads. crew(title): the buttons about who works in an area */
+  constructor(does, many, shop, asks, leads, crew) {
+    Object.assign(this, { does, many, shop, asks, leads, crew, now: null });
   }
 
   /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. An empty list: there is nothing of that kind to do */
@@ -21,6 +21,7 @@ export class Acts {
       button.addEventListener('click', () => this.slide(name, key, title));
       rows.at(-1)?.append(button);
     }
+    if (key.startsWith('area:')) rows.at(-1)?.append(...this.crew(title));
     return rows;
   }
 

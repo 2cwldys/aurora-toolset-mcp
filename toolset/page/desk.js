@@ -10,6 +10,7 @@ import { Fields, forget } from './fields.js';
 import { joins } from './leads.js';
 import { files } from './files.js';
 import { commands } from './commands.js';
+import { buttons as crewButtons } from './crew.js';
 import { first } from './first.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
@@ -45,7 +46,8 @@ const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong));
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
+  (title) => crewButtons(module?.crew, title, crewed));
 const fields = new Fields($('right'), change, (key, title, slides) => acts.of(key, title, slides));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
@@ -186,6 +188,13 @@ function state({ undo, redo, elsewhere }) {
   $('elsewhere').hidden = !elsewhere;
 }
 
+/** Who works where is another now: the tree shows it, and the buttons of an area that is chosen */
+async function crewed(crew) {
+  module.crew = crew ?? (await read('now')).crew;
+  tree.show(module);
+  if (!crew && chosen.startsWith('area:')) await showFields(chosen);
+}
+
 async function known() {
   module = await read('module');
   document.title = `${module.title || module.name} - Toolset`;
@@ -236,6 +245,9 @@ const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|ma
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
+/** What the engine wants the user to know before anything else, such as who else works in that area */
+const forUser = (said) => said.split('\n').filter((line) => line.startsWith('Tell the user: ')).map((line) => line.slice(15).replace(/^./, (first) => first.toUpperCase()));
+
 /** The same words without the sentences that tell an agent which tool comes next. A line that is nothing else stays */
 const forPeople = (said) => said.replace(/^(There is no \w+ \w+ yet): write_\w+ makes it$/gm, '$1').split('\n').map((line) => line.split(/(?<=[^\d]\.) /).filter((one) => !TOOLS.test(one)).join(' ') || line).join('\n');
 
@@ -252,7 +264,8 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(STOPPED at step|Step \d+: NOT DONE|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['make_script', 'change_2da'].includes(tool) ? '' : fresh === 'seen' ? heard(said) : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    const rest = more.split('\n').filter((line) => line && !line.startsWith('Tell the user: ')), all_ = [...forUser(said), ...rest].join('\n');
+    if (all_) notice(forPeople(all_).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + all_.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);
@@ -471,6 +484,7 @@ async function look() {
       again = false;
       const now = await read('now');
       state(now);
+      if (JSON.stringify(now.crew) !== JSON.stringify(module.crew)) await crewed(now.crew);
       if (now.others.length) await inRow(() => taken(now.others));
     }
   } finally { looks = false; }
@@ -528,7 +542,7 @@ async function modules() {
 }
 
 $('all').addEventListener('click', () => modules().catch(wrong));
-const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, go: (key) => choose(key, true).catch(wrong) });
+const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, areas: () => module.areas, crewed: () => crewed().catch(wrong), go: (key) => choose(key, true).catch(wrong) });
 /** All that one can do now, in one list */
 function every() {
   if ($('ask').open) return;
