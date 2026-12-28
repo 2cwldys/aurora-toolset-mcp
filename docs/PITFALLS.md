@@ -3037,6 +3037,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A new guide is known in five places** (`test_docs.py`): the names in `aurora_mcp.py: Topic`, a line in `guides/start.md`, questions in `questions.txt`, a line for the wiki's front page in
+  `docs/wiki_look.py`, and the first line of the study page that covers it. The first three have quick tests, the last two only the long one: run `test_docs.py` as soon as a guide is new.
 - **The description of a picture held a `>`, and the check of the pages took the tag for finished there** (`study/toolset.md`). Write a path in an `alt` in words: "Lamps in The Black Harbor".
 - **Forty-four jobs were green, one didn't get the packages of Wine, and the bundle was held back as red twice.** That says nothing about the work. `causes.py` marks such a cause as `outside`,
   `harness.py` ends with 75 then, and the line of pushes counts it as no try. And what came from the server once is kept for the next run (`workflow_harness/packages.sh`, with `actions/cache`), so

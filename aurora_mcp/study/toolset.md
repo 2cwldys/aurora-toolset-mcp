@@ -1,4 +1,4 @@
-<!-- study: feature | 🪟 | A toolset of our own | Open a module, look at it in 3D, change a chest or a guard, undo it, check it and hand it over. No Aurora, no other editor, and no agent needed | none | toolset_guard.webp -->
+<!-- study: feature | 🪟 | A toolset of our own | Open a module, look at it in 3D, change a chest or a guard, undo it, check it and hand it over. No Aurora, no other editor, and no agent needed | own_windows | toolset_guard.webp -->
 # A toolset of our own
 
 Double-click `toolset.cmd`, and a window opens in which you look after your module by yourself. It needs the game and nothing else: no Aurora toolset, no second editor, and nobody to talk to. Behind its fields stand the same tools that your agent uses, so both of you do the same things in the same way.
