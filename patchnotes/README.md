@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 500 | 2026-12-28 | [Journal entries go where you want them](0500-journal-entries-go-where-you-want-them.md) |
 | 499 | 2026-12-28 | [The toolset of our own works on a narrow screen, with fingers](0499-the-toolset-of-our-own-works-on-a-narrow-screen-wi.md) |
 | 498 | 2026-12-28 | [What was red on GitHub: a click on a slow computer, and an engine that a test had killed](0498-what-was-red-on-github-a-click-on-a-slow-computer.md) |
 | 497 | 2026-12-28 | [Does your module survive a save? The toolset says so](0497-does-your-module-survive-a-save-the-toolset-says-s.md) |
