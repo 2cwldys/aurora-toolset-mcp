@@ -64,6 +64,25 @@ class Shapes(unittest.TestCase):
                 self.assertGreater(sum(abs(getattr(one, name) - getattr(other, name)) for name in visages.TRAITS), 5, (sex, race))
         self.assertEqual(facewords.face_of("gaunt", "pmh0", 4), facewords.face_of("gaunt", "pmh0", 4))
 
+    def test_twelve_in_a_row_are_twelve_sorts_and_nobody_has_a_twin(self):
+        """Measures by chance were as far apart as these when added up, and yet looked like cousins: the strong ones didn't belong together, and the third man had the face of the third woman"""
+        def nearest(face, woman):
+            return max(range(len(facewords.SORTS)), key=lambda n: sum(much * getattr(face, name) for name, much in facewords.SORTS[n].items() if not woman or name not in facewords.GENTLE) / sum(much * much for much in facewords.SORTS[n].values()) ** 0.5)
+        for sex in "mf":
+            found = {nearest(facewords.face_of("", f"p{sex}h0", seed), sex == "f") for seed in range(1, 13)}
+            self.assertGreater(len(found), 9, sex)
+        for seed in range(1, 13):
+            man, woman = (facewords.face_of("", body, seed) for body in ("pmh0", "pfh0"))
+            alike = sum(getattr(man, name) * getattr(woman, name) > 0 for name in visages.TRAITS) / len(visages.TRAITS)
+            self.assertLess(alike, 0.8, seed)
+
+    def test_what_life_leaves_is_not_the_same_for_all(self):
+        some = [facewords.face_of("", "pmh0", seed) for seed in range(1, 25)]
+        for name in ("age", "stubble", "rough", "freckles"):
+            self.assertTrue(0 < sum(getattr(face, name) > 0 for face in some) < 24, name)
+        self.assertFalse(any(facewords.face_of("", "pfh0", seed).stubble for seed in range(1, 25)))
+        self.assertTrue(all(facewords.face_of("young", "pmh0", seed).age == 0 for seed in range(1, 25)))
+
     def test_what_was_asked_for_is_as_it_was_asked(self):
         for seed in range(1, 20):
             face = facewords.face_of("thinlips bignose", "pfd0", seed)

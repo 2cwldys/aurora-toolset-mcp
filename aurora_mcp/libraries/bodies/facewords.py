@@ -1,4 +1,5 @@
 """The words for a face of one's own: "a gaunt face with high cheekbones and thin lips" -> measures for visages.py. One more word is one more entry in WORDS. growths.py makes the head."""
+import random
 import re
 from typing import NamedTuple
 
@@ -62,6 +63,7 @@ WORDS = {
     "grim": Word(r"grim|stern|angry|scowl(?:s|ing)?|frown(?:s|ing)?|sour|fierce|cruel", {"smile": -0.9, "frown": 1, "open": -0.3}, "grim", False),
     "sad": Word(r"sad|mournful|melancholy|weary", {"smile": -0.7, "frown": -1, "open": -0.4}, "sad", False),
     "old": Word(r"old|aged|elderly|ancient|grandmother|grandfather|crone|hag", {"age": 0.9}, "", False),
+    "young": Word(r"young|youthful|boyish|girlish", {"age": 0, "rough": 0}, "", False),
 }
 OTHER = r"(?:own|new|another|different|unique|other)(?: \w+)? face|face of (?:his|her|its|their|\w+) own|face (?:that )?(?:nobody|no one)(?: \w+){0,3} seen|face like (?:nobody|no one)"  # another one, whatever it is like
 SPLIT = r"\s*[,;.:]\s*|\s+(?:and|with|but|wearing|who)\s+"
@@ -69,6 +71,29 @@ SPLIT = r"\s*[,;.:]\s*|\s+(?:and|with|but|wearing|who)\s+"
 PEOPLES = {"h": {}, "e": {"slant": 0.5, "bones": 0.5, "square": -0.5, "jaw": -0.3, "point": 1, "ears": 0.2, "wide": -0.3, "nostrils": -0.4}, "d": {"nose": 0.5, "nostrils": 0.8, "brow": 0.5, "wide": 0.7, "jaw": 0.3, "deep": 0.3, "rough": 0.3},
            "o": {"brow": 0.9, "jaw": 0.6, "square": 0.5, "nostrils": 1.0, "nose": -0.2, "slope": 0.7, "muzzle": 0.2, "soft": -0.4, "point": 0.4, "deep": 0.4}, "g": {"nose": 0.9, "ears": 0.5, "eyes": 0.4, "forehead": 0.4, "point": 0.3, "wide": 0.2},
            "a": {"eyes": 0.3, "soft": 0.4, "wide": 0.3, "ears": 0.3, "point": 0.4, "nose": -0.2}}
+# One remembers somebody as "the gaunt one with the hawk's nose". Chance alone, measure for measure, makes people who all look like cousins: so each of them is one of these first, and differs from them then
+SORTS = ({"wide": -0.7, "hollow": 0.9, "bones": 0.7, "nose": 0.6, "bridge": 0.9, "lips": -0.7, "deep": 0.6, "soft": -0.4},
+         {"wide": 0.8, "soft": 0.9, "hollow": -0.9, "nose": -0.6, "bridge": -0.8, "lips": 0.5, "eyes": 0.4, "brows": -0.3},
+         {"forehead": -0.8, "brow": 0.9, "deep": 0.8, "brows": 0.9, "jaw": 0.6, "apart": -0.5, "nostrils": 0.6, "square": 0.5},
+         {"long": 0.9, "lower": 0.6, "nose": 0.8, "wide": -0.5, "mouth": -0.5, "forehead": 0.5, "slant": -0.5, "hollow": 0.3},
+         {"apart": 0.8, "nose": -0.8, "bridge": -1.0, "mouth": 0.7, "lips": 0.4, "open": 0.5, "eyes": 0.6, "smile": 0.3, "brows": -0.3},
+         {"chin": 0.9, "lower": 0.5, "square": 0.8, "bridge": 0.3, "soft": -0.9, "bones": 0.8, "jaw": 0.5, "lips": -0.2},
+         {"forehead": 1.0, "slope": 0.6, "chin": -0.9, "nose": 0.6, "brows": -0.6, "eyes": -0.4, "jaw": -0.5, "lower": -0.4},
+         {"square": -0.9, "bones": 1.0, "jaw": -0.7, "slant": 0.7, "eyes": 0.5, "lips": 0.7, "nostrils": -0.6, "hollow": 0.3},
+         {"mouth": 0.9, "lips": 1.0, "nostrils": 1.0, "wide": 0.5, "bridge": -0.3, "soft": 0.3, "apart": 0.3, "brows": 0.4},
+         {"slant": -0.8, "open": -0.8, "frown": -0.7, "smile": -0.3, "nose": 0.7, "ears": 0.7, "soft": 0.4, "lower": 0.3},
+         {"wide": 0.7, "long": -0.8, "lower": -0.6, "jaw": 0.7, "nose": -0.3, "nostrils": 0.7, "eyes": -0.6, "frown": 0.6, "brows": 0.6},
+         {"wide": -0.8, "long": -0.3, "eyes": 0.8, "open": 0.5, "nose": -0.3, "nostrils": -0.7, "mouth": -0.7, "chin": 0.3, "square": -0.5, "ears": 0.5})
+GENTLE = {"jaw", "brow", "square", "nose", "nostrils", "chin", "slope", "frown", "deep"}  # a woman has less of these
+
+
+def marks(chance, woman):
+    """What life leaves in a face, if it isn't said"""
+    some = lambda share, low, high: chance.uniform(low, high) if chance.random() < share else 0.0
+    its = {"age": some(0.5, 0.15, 0.55), "freckles": some(0.2, 0.4, 0.8), "rough": some(0.25 if woman else 0.5, 0.2, 0.8), "stubble": some(0 if woman else 0.4, 0.4, 0.9), "dark": some(0.35 if woman else 0, 0.4, 0.8)}
+    return {name: round(much * (0.6 if woman and name in ("age", "rough") else 1), 2) for name, much in its.items() if much}
+
+
 HAIR = {"m": ("cropped", "cropped", "long", "ponytail", "cropped", "wavy"), "f": ("long", "bun", "ponytail", "braid", "wavy", "twin braids"), "o": ("topknot", "mohawk", "cropped", "ponytail"), "e": ("long", "braid", "wavy", "ponytail")}  # without a word
 
 
@@ -104,7 +129,11 @@ def face_of(words, body, seed):
     for key in words.split():
         for name, much in WORDS[key].sets.items() if key in WORDS else ():
             asked[name] = asked.get(name, 0) + much
-    return varied(Face(**usual), seed, 0.85, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
+    woman = body[1] == "f"
+    for name, much in SORTS[(seed * 5 + 7 * woman + 3 * [*PEOPLES].index(body[2] if body[2] in PEOPLES else "h")) % len(SORTS)].items():  # twelve in a row are twelve sorts
+        usual[name] = usual.get(name, 0) + much * (0.5 if woman and name in GENTLE else 0.95)
+    usual = marks(random.Random(f"marks {body} {seed}"), woman) | {name: max(-1.2, min(1.2, much)) for name, much in usual.items()}
+    return varied(Face(**usual), f"{body} {seed}", 0.4, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})
 
 
 def hair_for(body, seed):

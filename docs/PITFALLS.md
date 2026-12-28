@@ -637,6 +637,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"Every face looks the same", although no measure is** (`libraries/bodies/facewords.py`: `SORTS`, `marks`): each face got seven strong measures by chance. Added up, they were as far apart as those
+  of today (9.4 and 9.7), so that sum says nothing about likeness. One remembers somebody as "the gaunt one with the hawk nose": measures that belong together. Now each face is one of twelve sorts
+  first, differs from it a little, and may have stubble, freckles or lines. The number of a face also gave man and woman the same face: the body is part of the chance now. A woman's mouth sat too high
+  above a long chin: compare the distances from eye to nose, mouth and chin with a head of the game. `test_twelve_in_a_row_are_twelve_sorts_and_nobody_has_a_twin`.
 - **A braided beard was gone below the chin** (`bodies/hairforms.py`): it hung straight down, and the collar of the armor stands further forward than the neck. It hangs 0.03 m before it now. A beard
   is looked at on a body with a collar, not on the head alone.
 - **White hair was a white blot, whatever was carved into it** (`colors.py`, `HAIR`): row 16 of the game's palette for hair is nothing but white from half of its shades on. Row 17 is white with
