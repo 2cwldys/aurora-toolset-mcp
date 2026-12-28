@@ -3643,6 +3643,8 @@ hakbox.after.append(lambda path: ledger.look_again())
 def after_hak(path):
     more, new = "".join(f"\n{one}" for one in followed), guests.waiting(path.stem)
     if path.stem in [h.lower() for h in module_haks()]:
+        if (editor := windowless()) and editor.in_one_go:  # our own toolset reads it anew by itself. A game on paper does as the one of Aurora
+            return more + (f"\nadd_haks([{path.stem!r}]) brings its new blueprints into the module." if new else "")
         return more + "\nThe toolset still shows the old version: close_toolset, then open_module, to see the change." + (f" Then add_haks([{path.stem!r}]) for the new blueprints." if new else "")
     return more + f"\nThe module doesn't use it yet: add_haks([{path.stem!r}]). With on_top=True it wins over the haks the module has." + (" Its new blueprints go into the module itself then." if new else "")
 

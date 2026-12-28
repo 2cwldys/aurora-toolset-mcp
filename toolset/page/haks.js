@@ -7,8 +7,8 @@ const MOST = 120; // rows of the folder that are shown at once. The search finds
 
 const megabytes = (size) => (size === null ? '' : size < 0.1 ? 'less than 0.1 MB' : `${size < 10 ? size : Math.round(size)} MB`);
 
-/** does(tool, given, hand): one step in the module -> whether it was done. tables: what looks into a hak and shows the tables of the game. again(their names): all that they hold is read anew */
-export async function haks(does, tables, again) {
+/** does(tool, given, hand): one step in the module -> whether it was done. tables: what shows the tables of the game. own: what looks into a hak and makes one. again(their names): all that they hold is read anew */
+export async function haks(does, tables, own, again) {
   const { rows, others, folder, tlk, tlks } = await read('choices', 'haks');
   const known = new Map([...rows.map((row) => [row[0], row]), ...others.map(([name, size]) => [name, [name, size, '', []]])]);
   let mine = rows.map(([name]) => name);
@@ -33,7 +33,7 @@ export async function haks(does, tables, again) {
   function draw() {
     list.replaceChildren(...mine.map((name, n) => {
       const [, size, said, areas] = known.get(name), needed = areas.length ? `. ${areas.slice(0, 3).join(', ')}${areas.length > 3 ? ' and others' : ''} ${areas.length > 1 ? 'stand' : 'stands'} on its ground` : '';
-      return row(name, [megabytes(size), said].filter(Boolean).join(' \u00b7 ') + needed, small('Look', `What lies in ${name}`, () => into(() => tables.look(name)), size === null), small('\u2191', `${name} further up: it wins over those below it`, () => move(n, -1), !n), small('\u2193', `${name} further down`, () => move(n, 1), n === mine.length - 1),
+      return row(name, [megabytes(size), said].filter(Boolean).join(' \u00b7 ') + needed, small('Look', `What lies in ${name}`, () => into(() => own.look(name)), size === null), small('\u2191', `${name} further up: it wins over those below it`, () => move(n, -1), !n), small('\u2193', `${name} further down`, () => move(n, 1), n === mine.length - 1),
         small('\u00d7', needed ? `${name} can't go while an area stands on its ground` : `Without ${name}`, () => { mine = mine.filter((one) => one !== name); draw(); }, Boolean(needed)));
     }), ...(mine.length ? [] : [element('p', 'None yet. This module only uses what the game has.', { className: 'note' })]));
     const asked = find.value.trim().toLowerCase(), those = [...known.keys()].filter((name) => !mine.includes(name) && name.toLowerCase().includes(asked));
@@ -49,5 +49,5 @@ export async function haks(does, tables, again) {
     if (Object.keys(values).length) does('set_properties', { what: 'module', values }, `Haks: ${mine.join(', ') || 'none'}`);
   };
   show('Haks of this module', [element('p', 'A hak brings new looks, creatures, things, sounds or whole tilesets. If two have the same file, the upper one wins.', { className: 'word' }), list, label,
-    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it. After you have put a newer file over an old one: "Read again".`, { className: 'note' })], [['All files', () => allFiles(tables.go, tables.back).catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Tilesets', () => tables.sets().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Read again', () => again(rows.map(([name]) => name).join(', '))], ['Cancel', null], ['Take these', take, true]]);
+    element('h3', 'In your hak folder'), find, rest, element('p', `One from somebody else? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it. After you have put a newer file over an old one: "Read again".`, { className: 'note' })], [['New hak', () => own.fresh().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['All files', () => allFiles(tables.go, tables.back).catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Tilesets', () => tables.sets().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Read again', () => again(rows.map(([name]) => name).join(', '))], ['Cancel', null], ['Take these', take, true]]);
 }

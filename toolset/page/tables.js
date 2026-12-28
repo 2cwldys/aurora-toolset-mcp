@@ -1,4 +1,4 @@
-// The tables of the game (.2da) and what lies in a hak. A table stands in the middle like a sheet: a cell is changed where it stands, and at the right stands what its row means. What is changed goes into a
+// The tables of the game (.2da) and of its tilesets. A table stands in the middle like a sheet: a cell is changed where it stands, and at the right stands what its row means. What is changed goes into a
 // hak of one's own (aurora_mcp/tablebook.py says which), never into those of others. Only the rows that are in sight are drawn, for some tables have thousands
 import { face, forget } from './faces.js';
 import { $, element, during, notice, quieten, read } from './small.js';
@@ -69,15 +69,6 @@ export class Tables {
     const { rows } = await during('Looking for tilesets', read('choices', 'tilesets'));
     listed('Tilesets', 'A tileset is what the ground, the walls and the houses of an area are made of. Here you see and change what its file says of each piece. What you change goes into a hak of your own.',
       rows.map(([code, name, where]) => [code, name, `${code} \u00b7 ${where}`]), 'Find a tileset', (code) => () => this.go(`table:${code} tiles`), [['Back', this.back], ['Close', null]]);
-  }
-
-  /** What lies in a hak. A table opens with a click, if it is the one that counts */
-  async look(hak) {
-    const { rows, many, ours, there, size } = await during(`Looking into ${hak}`, read('choices', `hak ${hak}`));
-    const both = rows.filter(([, , said]) => said.startsWith("doesn't count")).length;
-    listed(hak, `${many} ${many === 1 ? 'file' : 'files'}, ${size < 0.1 ? 'less than 0.1' : size} MB, made ${ours ? 'here' : 'by somebody else'}.${both ? ` ${both} of them ${both === 1 ? "doesn't" : "don't"} count, for a hak above has the same.` : ''}`,
-      rows.map(([file, kind, said]) => [file, file, [kind, said].filter(Boolean).join(' \u00b7 ')]), 'Find a file', (file) => (file.endsWith('.2da') && there && !rows.find((row) => row[0] === file)[2].startsWith("doesn't count") ? () => this.go(`table:${file.slice(0, -4)}`) : null),
-      [['Back', this.back], ['Close', null]]);
   }
 
   // ---- one of them ------------------------------------------------------------------------------------

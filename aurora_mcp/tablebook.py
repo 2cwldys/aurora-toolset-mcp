@@ -22,7 +22,7 @@ def listed(haks):
 def into(name, haks, module=""):
     """The hak that a change of this table is written into -> (its name, whether the module has it already). The first one that was made here, unless one of somebody else above it has the table, too: then
     the change would never count. A new one goes above all others"""
-    name = name if name.endswith(".set") else table_name(name)
+    name = name if not name or name.endswith(".set") else table_name(name)  # without one: any file
     for hak in haks:
         path = hakbox.hak_path(hak)
         if path.is_file() and hakbox.ours(path):
@@ -63,7 +63,7 @@ def row(name, number, haks):
     return {"lines": rulebook.about_row(rulebook.Shelf(haks), name, int(number)).split("\n")}
 
 
-def inside(hak, haks):
+def inside(hak, haks, module=""):
     """{"rows": [[file, what it is, what there is to know of it]], "many", "ours", "there": whether the module has it, "size"} of a hak: which files of the game it stands for, and which ones another hak of the module has as well"""
     path = hakbox.hak_path(hak)
     names = sorted({name.lower() for name in hakbox.files_of(path)})
@@ -80,4 +80,4 @@ def inside(hak, haks):
         return "instead of the game's" if name in game else ""
     rows = [[name, KINDS.get(name.rpartition(".")[2], name.rpartition(".")[2]), said(name)] for name in names]
     rows.sort(key=lambda row: (not row[2].startswith(("doesn't", "counts", "as in")), not row[0].endswith(".2da"), row[1], row[0]))
-    return {"rows": rows[:MOST], "many": len(rows), "ours": hakbox.ours(path), "there": mine is not None, "size": round(path.stat().st_size / 1e6, 1)}
+    return {"rows": rows[:MOST], "many": len(rows), "ours": hakbox.ours(path), "there": mine is not None, "size": round(path.stat().st_size / 1e6, 1), "into": into("", haks, module)}
