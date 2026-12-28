@@ -13,6 +13,7 @@ from nwn import environ, erf
 from nwn.res import extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
+import colortext
 import footprint
 import terrain
 from hakfile import Hak
@@ -32,7 +33,7 @@ after = Hook("hakbox.after")  # called with the path of every hak that was writt
 class Table:
     """A 2da table. An empty cell is None. Lines are kept as they are read: some tables in use are a little out of shape."""
     def __init__(self, data):
-        lines = [line for line in data.decode("cp1252", "replace").replace("\r", "").split("\n") if line.strip()]
+        lines = [line for line in data.decode(colortext.WHOLE).replace("\r", "").split("\n") if line.strip()]
         if not lines or not lines[0].strip().upper().startswith("2DA V2"):
             raise ValueError("That is not a 2da table")
         self.default = lines.pop(1).strip() if len(lines) > 1 and lines[1].upper().lstrip().startswith("DEFAULT:") else None
@@ -57,7 +58,7 @@ class Table:
         grid = [["", *self.columns]] + [[str(n), *map(say, row)] for n, row in enumerate(self.rows)]
         across = [max(len(row[i]) for row in grid if i < len(row)) if len(grid) < 3000 else 0 for i in range(max(map(len, grid)))]  # 15000 rows: no padding
         lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
-        return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode("cp1252")
+        return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode(colortext.WHOLE)
 
     def copy(self):
         """One that may be changed"""
@@ -235,7 +236,7 @@ def change_table(table, changes):
             raise ValueError(f"Row {which}: set says what to change, such as {{\"{table.columns[0]}\": \"...\"}}")
         before = list(table.rows[int(which)])
         for at, value in cells.items():
-            value = None if value is None or str(value).strip() in ("", "****") else str(value).strip()
+            value = None if value is None or str(value).strip() in ("", "****") else colortext.writable(str(value).strip())
             if value and ('"' in value or "\n" in value):
                 raise ValueError(f"A cell can't hold quotation marks or line breaks: {value!r}")
             table.rows[int(which)][at] = value

@@ -6,6 +6,7 @@ import re
 from nwn import gff
 from nwn.types import FileMagic
 
+import colortext
 import gfftree
 import hakbox
 import palette
@@ -50,12 +51,12 @@ def meant(table):
 
 def sections(data):
     """[[name, its lines]] in the order of the file. The first one is what stands above them. A name is found as terrain.Tileset finds it: what stands behind it is a comment, and gets a line of its own"""
-    parts = re.split(r"(?m)^\[(.+)\]([^\n]*)(?:\n|\Z)", (data if isinstance(data, str) else data.decode("cp1252", "replace")).replace("\r\n", "\n").replace("\r", "\n"))
+    parts = re.split(r"(?m)^\[(.+)\]([^\n]*)(?:\n|\Z)", (data if isinstance(data, str) else data.decode(colortext.WHOLE)).replace("\r\n", "\n").replace("\r", "\n"))
     return [["", parts[0]], *([name, (f"; {more.strip().lstrip(';# ')}\n" if more.strip() else "") + body] for name, more, body in zip(parts[1::3], parts[2::3], parts[3::3]))]
 
 
 def joined(parts):
-    return "".join(f"[{name}]\n{body}" if name else body for name, body in parts).replace("\n", "\r\n").encode("cp1252", "replace")
+    return "".join(f"[{name}]\n{body}" if name else body for name, body in parts).replace("\n", "\r\n").encode(colortext.WHOLE, "replace")
 
 
 def entry(name, resref):
@@ -199,7 +200,7 @@ class Book:
 
     @staticmethod
     def cell(value):
-        value = "" if value is None else str(value).strip()
+        value = "" if value is None else colortext.writable(str(value).strip())
         if re.search(r"[\n\r\[\]=]", value):
             raise ValueError(f"A line of a tileset can't hold brackets, = or line breaks: {value!r}. Nothing was changed.")
         return value or None

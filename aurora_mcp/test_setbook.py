@@ -3,6 +3,7 @@ import re
 import unittest
 
 import test_harness as base  # noqa: F401  (first: it keeps the tests away from the user's own files)
+import colortext
 import gfftree
 import hakbox
 import setbook
@@ -187,6 +188,19 @@ class Tables(unittest.TestCase):
         for touched, why in (({"Rows": 2}, "take 4 tiles, not 1"), ({"Tiles": "0 412"}, "no tile 412")):
             with self.subTest(touched), self.assertRaisesRegex(ValueError, why):
                 book("groups", odd.encode()).change([{"row": 0, "set": touched}], THERE.__contains__)
+
+    def test_letters_that_the_game_has_not_are_refused(self):
+        """"Łódź" stood in the file as "?ód?", and the answer said Łódź. In a table it was "'charmap' codec can't encode character" """
+        with self.assertRaisesRegex(ValueError, "no letters Ł, ź, so 'Łódź' can't be written like that. Nothing was changed"):
+            self.done("groups", {"row": 0, "set": {"Name": "Łódź"}})
+        table = hakbox.Table("2DA V2.0\n\nLabel Name\n0 One Gr\x81n\n".encode(colortext.WHOLE))  # a letter that only some tables of others have
+        with self.assertRaisesRegex(ValueError, "no letters Ł, ź"):
+            hakbox.change_table(table, [{"row": 0, "set": {"Label": "Łódź"}}])
+        hakbox.change_table(table, [{"row": 0, "set": {"Label": "Größe"}}])
+        self.assertIn("Größe Gr".encode("cp1252") + b"\x81n", table.data().replace(b"  ", b" "))
+        its = RAW.replace("Name=House", "Name=H\x81user").replace("\n", "\r\n").encode(colortext.WHOLE)
+        self.assertEqual(book("groups", its).data(), its)
+        self.assertIn("Name=Häuser".encode("cp1252"), self.done("groups", {"row": 0, "set": {"Name": "Häuser"}}))
 
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))
