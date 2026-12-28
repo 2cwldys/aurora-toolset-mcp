@@ -2377,6 +2377,7 @@ class Jobs:
                 self.notes += told
             _, variables, left = hanging.taken("module", values)
             if variables:  # its file is written anew with each save, so it is read right before
+                self.notes += hanging.slips(variables)
                 self.saved()
                 root, form = load_gff(self.drv.check.files()["module.ifo"])
                 told = hanging.hang(root, {}, variables)
@@ -2417,6 +2418,7 @@ class Jobs:
                     self.notes += told
             _, variables, left = hanging.taken("area", values)
             if variables:
+                self.notes += hanging.slips(variables)
                 told = self.hang(area, None, {}, variables)
                 if not (values := left):
                     return told
@@ -2487,7 +2489,7 @@ class Jobs:
                 return done
             counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             fields, variables, left = hanging.taken(kind, values)
-            self.notes += self.missing(hanging.scripts_in(fields))
+            self.notes += self.missing(hanging.scripts_in(fields)) + hanging.slips(variables)
             if by_file := self.by_file(fields, variables, area, [listed, counted or tag, spot]):  # then all that hangs on it comes in one piece
                 if not (values := left) and not wears:
                     return self.hang(area, [listed, counted or tag, spot], fields, variables)

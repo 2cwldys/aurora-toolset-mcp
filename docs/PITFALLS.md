@@ -143,6 +143,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_so_do_those_of_an_area_and_of_the_module, test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it
 - **"nDoor = none" wrote the text "none" instead of taking the variable away** (`hanging.py`, `meant`): so it did at a blueprint, and at a thing that stands in an area, an area and the module it became a
   text. All of them take it away now, and `'none'` in quotes is the text. Test: test_variables_keep_their_kind
+- **"sCode = 3" was a text at a blueprint and a number at the same thing in an area** (`hanging.py: meant`, `fieldbook.py: variables`): two places read the same words, one by the first letter of the name and
+  one by the value. Both ask `hanging.meant` now: a bare number is a number, in quotes it is a text, and the answer names a number whose name begins as those of texts do. Test:
+  test_variables_have_the_kind_that_their_value_has, test_with_variables_all_that_hangs_on_it_is_written_and_no_window_opens
 - **The settings of a chest didn't open any more** (`bychance.py`, `now`): one of the variables of its things by chance held a text, written by hand, and that was read as a whole number. They are read as the
   script reads them: what isn't of the right kind isn't there. Test: test_a_variable_that_holds_something_else_hides_no_chest
 - **Two numbers typed quickly one after the other, and only the second stayed** (`toolset/page/chances.js`): with the Tab key the next field was changed before the first was written, and its sentence was made

@@ -184,10 +184,11 @@ class Named(OnTables):
         self.assertEqual([(page.struct_id, [(str(one["InventoryRes"]), one.get("Infinite")) for one in page.get("ItemList", ())]) for page in shop["StoreList"]], [(0, []), (1, []), (2, []), (3, []), (4, [("blade", None)] * 2 + [("quilted", 1)])])
 
     def test_variables_have_the_kind_that_their_value_has(self):
-        chest = self.made("placeable", {"Variables": "nForm = 1, sTreasure = 'Chief, the great', fHigh = 2, sCode = 12"})
-        self.assertEqual({str(one["Name"]): (int(one["Type"]), one["Value"]) for one in chest["VarTable"]}, {"nForm": (1, 1), "sTreasure": (3, "Chief, the great"), "fHigh": (2, 2.0), "sCode": (3, "12")})
+        chest = self.made("placeable", {"Variables": "nForm = 1, sTreasure = 'Chief, the great', fHigh = 2, sCode = 12, sRoom = '12'"})
+        self.assertEqual({str(one["Name"]): (int(one["Type"]), one["Value"]) for one in chest["VarTable"]}, {"nForm": (1, 1), "sTreasure": (3, "Chief, the great"), "fHigh": (2, 2.0), "sCode": (1, 12), "sRoom": (3, "12")})
+        self.assertEqual([one for one in self.on.notes if "begins with s" in one], ["LOOK: sCode begins with s as texts do, and holds a number now. In quotes it is a text: sCode = '12'"])
         fieldbook.set_in("placeable", chest, {"Variables": "nForm = none"}, self.on)
-        self.assertEqual([str(one["Name"]) for one in chest["VarTable"]], ["sTreasure", "fHigh", "sCode"])
+        self.assertEqual([str(one["Name"]) for one in chest["VarTable"]], ["sTreasure", "fHigh", "sCode", "sRoom"])
 
 
 class Closed(OnTables):

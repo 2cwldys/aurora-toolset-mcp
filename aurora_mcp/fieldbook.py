@@ -18,6 +18,7 @@ from nwn.gff import Byte, Dword, Float, Int, Short, Word
 import colortext
 import creatures
 import hakbox
+import hanging
 import module_check
 import moods
 import palette
@@ -305,23 +306,14 @@ def linked(said, on, fields, field):
 
 
 def variables(said, on, fields, field):
-    """"nForm = 1, sTreasure = 'Chief', nOld = none": these are set or taken away, and the others stay. A name with s, such as sCode, is a text, and one with f a number with a point"""
+    """"nForm = 1, sTreasure = 'Chief', nOld = none": these are set or taken away, and the others stay. What each of them is: hanging.meant, as for a thing that stands in an area"""
     values = {}
     for part in re.findall(r"(?:'[^']*'|\"[^\"]*\"|[^,;\n'\"]|(?<=\w)'(?=\w))+", str(said)):
         name, sign, value = (one.strip() for one in part.partition("="))
         if not sign or not re.fullmatch(r"[^\s=]{1,32}", name):
             raise ValueError(f"{part.strip()!r} is no variable. Write nDoor = 1, sName = 'Bob', fPrice = 1.5, nOld = none")
-        bare = value[1:-1] if len(value) > 1 and value[0] in "'\"" and value[-1] == value[0] else None
-        if bare is not None or re.match(r"s[A-Z_]", name):
-            values[name] = None if bare is None and value.lower() in NOTHING[1:3] else value if bare is None else bare
-        elif value.lower() in NOTHING[:3]:
-            values[name] = None
-        elif re.fullmatch(r"-?\d+", value) and not re.match(r"f[A-Z_]", name):
-            values[name] = int(value)
-        elif re.fullmatch(r"-?\d*\.?\d+", value):
-            values[name] = float(value)
-        else:
-            values[name] = value
+        values[name] = hanging.meant(value, name)
+    on.notes += hanging.slips(values)
     new = gff.Struct(0, **fields)
     module_check.with_variables(new, values)
     return Fields(VarTable=new.get("VarTable"))
