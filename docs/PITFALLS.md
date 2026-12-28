@@ -916,6 +916,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"The guard" is a creature and also a conversation** (`uses.py`): blueprint `guard.utc` and talk `guard.dlg` have the same name, and whoever looked for that name alone found both. In a file the
+  field says which kind is meant. A script and a variable don't say it, so those lines are told for each.
 - **Other words for an entry of the journal took its translations away**: the text was written anew instead of changed. Whoever writes a name or a text says it with `tongues.say(what is there, the
   words)`, never with `creatures.text(the words)`, which is for what is new.
 - **"Welcome, <UNRECOGNIZED TOKEN>!"** The names that the game fills into a text are a table of its own, stringtokens.2da, with 57 rows. `<sir/madam>` is one of them and `<sir/lady>` is not, and small

@@ -48,6 +48,7 @@ import tilebook
 import tokens
 import tongues
 import unused
+import uses
 import walk
 import wardrobe
 import ways
@@ -575,6 +576,8 @@ def choices(name, session, haks):
         return gitfolder.look(session.module, files)
     if name.startswith("folder ") and session:  # another one than that of the last time
         return gitfolder.look(session.module, files, name.removeprefix("folder "))
+    if name.startswith("uses of ") and session:  # who names it elsewhere in the module
+        return uses.used(files, name.removeprefix("uses of "))
     if name.startswith("raw ") and session:  # each value as it stands in the file
         given = json.loads(name.removeprefix("raw "))
         return rawfields.seen(files, given["key"], given.get("open", ()), given.get("most"))

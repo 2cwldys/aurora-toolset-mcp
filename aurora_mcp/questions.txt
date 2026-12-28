@@ -538,6 +538,7 @@ about furnish: library full of books; the room looks naked; bar with stools; car
 about furnish: the king needs a throne; rich bedroom; poor hut; barrels in the cellar; make it look lived in; dinner table for eight
 about inspect_module: what is in my module; list of my areas; who stands in the village; which scripts do I have; what has changed; tag of the chest; what is he wearing; overview
 about inspect_module: show me everything I have; how many areas are there; which people live in the village; what is in this room; where is the merchant; is there already a tavern; who is this
+about inspect_module: where is this used; who uses the script; can I delete this; who has the key
 about inspect_module: what is the name of the area; list all npcs; what did you change; where did I put the key; which conversations are there
 about inspect_monsters: how strong are the monsters there; which creatures are in the area; challenge rating; what do the enemies carry
 about install_custom_content: install a pack; I downloaded something; put a hak into the right folder; install cep; unzip; import an erf; use a prefab

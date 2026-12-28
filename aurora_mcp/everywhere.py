@@ -43,7 +43,7 @@ def _read(name, data):
     return tuple((way, text) for _, _, text, way in _texts(load_gff(data)[0]) if text)
 
 
-def _place(name, way, lines):
+def place_of(name, way, lines):
     """(key of what has it in our window, what it is there)"""
     code, _, end = name.rpartition(".")
     if "VarTable" in way:
@@ -61,7 +61,7 @@ def _place(name, way, lines):
     return (f"blueprint:{name}" if end in PRINTS else "module"), word
 
 
-def _lines(name, data):
+def lines_of(name, data):
     """How our window calls what has only a number in its file: {(list, number) of a line: the way to it} of a talk, {number: tag} of the quests"""
     if name.endswith(".dlg"):
         return talkbook.Talk(data).first()
@@ -85,10 +85,10 @@ def found(files, text):
     for name in sorted((one for one in files if one.rpartition(".")[2] in TREES | {"nss"}), key=lambda one: (one.endswith(".nss"), one)):
         hits = [(way, said) for way, said in _read(name, files[name]) if asked in said.lower()]
         many += len(hits)
-        lines = _lines(name, files[name]) if hits and len(out) < MOST else {}
+        lines = lines_of(name, files[name]) if hits and len(out) < MOST else {}
         for way, said in hits[:max(0, MOST - len(out))]:
             shown = colortext.plain(said)
-            out.append([*_place(name, way, lines), _cut(shown, max(0, shown.lower().find(asked)), len(asked)), name])
+            out.append([*place_of(name, way, lines), _cut(shown, max(0, shown.lower().find(asked)), len(asked)), name])
     return out, many
 
 

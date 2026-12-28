@@ -47,6 +47,7 @@ Here you say nothing, you click. This is what is there today:
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
+| See where something is used | Choose it, and open the tab [Used](#where-is-it-used) |
 | Change a value that no tab shows | Choose the thing, and open the tab [Raw](#every-value-of-a-thing) |
 | Let them say a player's name | In a line of a conversation, choose it from **Names** above the box |
 | Hear a conversation through | Choose it and press **Play** |
@@ -699,6 +700,20 @@ Your agent reads the same after `write_conversation`, line by line, and which li
 - **Cast a spell at it.** Type a part of its name, such as `fire`. Your own spells are there like those of the game. You read what it does to exactly this one, and "What if?" asks for the level of whoever casts it, the save, and what the dice show.
 
 What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
+
+## Where is it used?
+
+May this key go? Who says this conversation? Choose it, and open the tab **Used**. There stands who carries it, sells it or says it, which door leads there, which script names it, and in which line.
+
+<div align="center">
+<img src="../../docs/images/toolset_used.webp" alt="The blueprint of the innkeeper Marta Reed is chosen, and the tab Used is open. She stands in the Copper Kettle, the encounter A late patrol sends her out, and the script closing_time names her in line 3" width="360">
+</div>
+
+- **A click goes there.** A script opens at that very line.
+- It works for areas, things, blueprints, quests, factions and conversations. For a script the same stands below its text.
+- **"Nothing names it" is no permission to delete.** A script can put a name together out of parts, and a hak or a server may know it. So look twice, and remember that **Undo** brings it back.
+
+**For an agent** the same is `inspect_module("uses of guard.utc")`, also with an area, the tag of a quest or somebody's name. `inspect_module("unused")` lists all that nothing names.
 
 ## Every value of a thing
 

@@ -135,6 +135,7 @@ import tilesense
 import tryout
 import turns
 import unused
+import uses
 import viewpoint
 import walk
 import wardrobe
@@ -1864,7 +1865,7 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
-    """QUICKEST way to change settings: finds them, fills them in, saves. what is "module", an area such as "millbrook", or a placed object as "millbrook
+    """QUICKEST way to change settings, saved at once. what is "module", an area such as "millbrook", or a placed object as "millbrook
     > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
     label changes nothing and lists all labels. Placed objects are also moved, turned and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
@@ -3213,12 +3214,17 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """Read the saved module. No name: areas, scripts, what the last save changed. An area's name: what stands
-    there, in meters. Somebody's name: what they wear. A resource, 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "round trip": is a save safe?"""
+    there. Somebody's name: what they wear. A resource, 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc": where. "round trip": is a save safe?"""
     check = now().check
     if name == "round trip":
         return roundtrip.told(roundtrip.around(now().module, today=True))
     if name == "unused":
         return unused.told(check.files())
+    if name and (asked := re.fullmatch(r"uses of (.+)", name.strip(), re.I)):
+        try:
+            return uses.told(check.files(), asked[1])
+        except ValueError as err:
+            raise ToolError(str(err)) from err
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():
         return f"{viewpoint.told(viewpoint.standing(load_gff(check.files()[git])[0]))}\n{check.inspect(git)}"
     return name and "." not in name and gameplay.gear(name, check.files(), tuple(module_haks())) or check.inspect(name)

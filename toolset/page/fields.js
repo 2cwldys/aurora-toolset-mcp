@@ -6,6 +6,7 @@ import { about, bunched } from './many.js';
 import { Raw } from './raw.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
+import { uses } from './uses.js';
 import { $, element, read, sign, TONGUES, WOMEN } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
@@ -53,6 +54,7 @@ export class Fields {
     const about = await read('settings', key);
     if (this.key !== key) return; // something else was chosen in the meantime
     if (/^thing:/.test(key) && about.tabs.length) about.tabs.push({ name: 'Try', fields: [] });
+    if (/^(area|thing|blueprint|quest|faction|talk):/.test(key) && about.tabs.length) about.tabs.push({ name: 'Used', fields: [] });
     if (/^(module$|(area|thing|blueprint|quest|faction|talk):)/.test(key) && about.tabs.length) about.tabs.push({ name: 'Raw', fields: [] });
     const had = this.about?.kind === about.kind ? this.place.querySelector('.fields')?.scrollTop : 0;
     const held = this.held(key);
@@ -86,7 +88,7 @@ export class Fields {
       body.scrollTop = had ?? 0;
       if (held) this.hold(body.querySelector(`[data-label="${CSS.escape(held.label)}"]`), held);
     };
-    if (this.open === 'Raw') await this.raw; // it is read by itself, for few people ever look at it
+    if (['Raw', 'Used'].includes(this.open)) await this.late; // it is read by itself, for few people ever look at it
     if (this.key === key) back();
   }
 
@@ -118,10 +120,14 @@ export class Fields {
     const body = this.place.querySelector('.fields');
     body.replaceChildren();
     if (name === 'Try') { body.append(tries({ ...this.about, key: this.key })); return; }
+    if (name === 'Used') {
+      this.late = uses(this.key, this.goes).catch((err) => element('p', err.message, { className: 'note' })).then((box) => { if (this.open === name) body.replaceChildren(box); });
+      return;
+    }
     if (name === 'Raw') {
       const raw = new Raw(this.key, (what, field, values) => this.change({ title: this.about.title, tool: 'set_properties', given: { what } }, field.hand ? { hand: `${this.about.title}: ${field.hand}` } : field, values));
       body.append(raw.box);
-      this.raw = raw.show().catch((err) => raw.box.replaceChildren(element('p', err.message, { className: 'note' })));
+      this.late = raw.show().catch((err) => raw.box.replaceChildren(element('p', err.message, { className: 'note' })));
       return;
     }
     const those = this.about.tabs.find((one) => one.name === name).fields;

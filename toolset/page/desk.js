@@ -48,7 +48,7 @@ const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), 
 const itsHaks = () => during('Looking into your hak folder', haks(more, tables, reread)).catch(wrong);
 const tables = new Tables($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks });
 const script = new Script($('read'), { does: (...step) => does(...step) });
-Object.assign(fields, { go: (key, hang, asks) => (key.startsWith('script:') && !has(key) ? elsewhere(key.slice(7, -4), hang, asks) : choose(key, true)).catch(wrong), has, begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
+Object.assign(fields, { goes: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), go: (key, hang, asks) => (key.startsWith('script:') && !has(key) ? elsewhere(key.slice(7, -4), hang, asks) : choose(key, true)).catch(wrong), has, begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
 /** The row at the left that a key belongs to: a line has none of its own */
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };

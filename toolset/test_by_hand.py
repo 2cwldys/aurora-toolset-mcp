@@ -1144,6 +1144,16 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
         self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
 
+    def test_where_it_is_used_and_a_click_goes_there(self):
+        finds = b'void main()\r\n{\r\n    object oAda = GetObjectByTag("ADA");\r\n    SpeakString("Ada");\r\n}\r\n'
+        saw, _ = self.seen("with_used.mjs", before=lambda files: {**files, "finds.nss": finds})
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["tag"], [["finds", 'line 3: object oAda = GetObjectByTag("ADA");']])  # what somebody says is no name
+        self.assertEqual(saw["line"], 'object oAda = GetObjectByTag("ADA");')  # the script is open there
+        self.assertIn(["Ada", "says it, in Hall"], saw["talk"])
+        self.assertRegex(saw["there"], "^(thing:hall/creature/0|blueprint:ada.utc)$")
+        self.assertIn("Nothing else in the module names it", saw["quest"])
+
     def test_every_value_stands_in_the_tab_raw(self):
         """What no other tab has a place for: it is read by itself, keeps its kind, and what is open stays open"""
         saw, folder = self.seen("with_raw.mjs")
