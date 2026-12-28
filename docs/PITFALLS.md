@@ -1001,6 +1001,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **To understand "the cook stands at the stove" took as long as to build the stove** (`life/doing.py: understood`): its patterns held the names of all that stands in the area, so after each new thing
+  they were others and were built anew, 40 ms each. Only names whose words are in the sentence go into them now, and Python keeps the pattern. A pattern that is made from what is there is never kept:
+  put in only what can match.
 - **"Clear the Old Crypt of its skeletons" asked players to fetch some skeletons from there** (`campaigns/questwords.py`, `CLEAR`): what is to go stands behind "of", and the place comes first. The
   same with "rid Fort Elm of the wolves"; "rid us of the wolves" names nobody's place.
 - **"Three store fronts" became a room** (`aurora_mcp/libraries/rooms/sites.py: first_place`): a library had heard the whole sentence as a rule, and the rooms looked for a place in it all the same.

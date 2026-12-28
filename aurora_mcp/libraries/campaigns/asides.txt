@@ -1,0 +1,2 @@
+# make_quest
+\s?Other words: "the quest .+"\.$

@@ -1,0 +1,2 @@
+# every tool
+\s?new_area\(inside_of=\.\.\.\) builds what is behind, link_areas joins two; both unlock them\.$

@@ -167,7 +167,9 @@ def understood(sentence, names=(), speech=True, here=()):
             text = f"{text[:hit.start()].rstrip(' ,')}{', ' if re.match(rf'{LINK}[a-z]', text[hit.end():]) and hit.start() else ' '}{text[hit.end():].lstrip(' ,')}"
     if hit := re.search(TOGETHER, covered(text), re.I):
         huddle, text = True, text[:hit.start()].rstrip(" ,") + " " + text[hit.end():]
-    place, acts = named(names), []  # [(do, how, what, to, stations, time)]
+    # only what the sentence can mean: with the names of all that stands in the area the patterns were others after each thing, and to build them took most of the time
+    low = text.lower()
+    place, acts = named([name for name in names if all(word in low for word in str(name).lower().split())]), []  # [(do, how, what, to, stations, time)]
     adjective = re.match(rf"((?:[^:]*:)?\W*(?:(?:an?|the|some|\w+)\s+){{0,3}}?)({BEFORE_NOUN})\s+(?!(?:{WHERE}|with|to|and|for|the|an?|his|her|from|between|about|together|there)\b)(?=[a-z])", covered(text), re.I)
     if adjective and not re.search(r"\b(?:is|are|who|and|with|in)\s+$", adjective[1], re.I):
         acts.append((next((do for do, said in VERBS.items() if re.fullmatch(said, adjective[2], re.I)), "sway") if adjective[2].lower() not in ("working", "reading") else adjective[2].lower().removesuffix("ing"), "", "", "", (), ""))

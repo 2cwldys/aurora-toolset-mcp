@@ -245,6 +245,18 @@ passage, as they are written there. Without them all of that place is meant. A t
 - A question of `aurora_mcp/test_questions.txt` never stands there. That file has some hundred real ones and where each is answered, and all of them are asked before each push. Write yours there, too.
 - `aurora_mcp/synonyms.txt` has words that mean the same for everybody, `lookup.ALIKE` those of one library.
 
+### What is only an aside
+Three and more tools in one `do_steps` answer in short: the numbers of tiles, how a thing is changed later and what else one could say are left out, for with ten things it is the same ten times over, and a small model
+has no room for it. **`asides.txt`** in the folder of the library that says such a sentence (the engine has one of its own) names it, below the tool in whose answer it stands, or below `# every tool`:
+
+```text
+# make_lamp
+To change it: make_lamp again with name='[^']*'\. ?
+```
+
+Each line is a pattern for a sentence or a whole line. What nobody named stays, so a new answer is never cut, and a line with a warning in it (LOOK, NOT, MISSING …) is never touched. Called by itself the tool says all of it.
+Name nothing that somebody needs for the next step, such as where a room is or what was not understood. `test_asides.py` has the sentences word by word: write yours there, too.
+
 **`lookup.Steady`** is for a library that knows much. Its passages are read once and kept for all servers of this computer, until something changes that they were made of:
 
 ```python

@@ -41,6 +41,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `slips.py` | Calls that were refused, and what worked instead: the other half of that logbook |
 | `lookup.py` | One question through all that is known here, then the wiki, the forum and the issue list: which passage answers it, what may go out, and what is kept of what comes back |
 | `catalog.py` | All that is known here, ready to be searched, and which passage answers a question best. What it read lies in one file for all servers, `agent_data\known.db`: it goes by what a guide says and not by its age, and can be thrown away |
+| `asides.py` | What is left out when many tools answer at once: only the lines that the `asides.txt` of the engine and of each library name |
 | `plainwords.py` | What people say, and what it is called here: forms of a word, slips of the finger, names in their parts, and words that mean the same (`synonyms.txt`) |
 | `health.py` | How much memory the toolset has left, which programs sit in it, and how it ended |
 | `newmodule.py` | A new, empty module, as the toolset's own wizard makes it |

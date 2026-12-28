@@ -1,0 +1,3 @@
+# new_area
+\s?Give your own if the user wants another\.$
+Another one: the same words with "plan \d+"\. ?

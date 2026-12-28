@@ -48,6 +48,7 @@ import allfiles
 import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
+import asides
 import asking
 import barelooks
 import brief
@@ -2175,9 +2176,17 @@ def do_steps(steps: list[dict[str, Any]]):
         if why := wants_windows(step["action"]):
             raise ToolError(f"Step {number}: {why}")
     steps, halls = with_halls(steps)
-    n, last, text, pictures, missed = 0, 0, [], [], {}
+    n, last, text, pictures, missed, cut = 0, 0, [], [], {}, []
+
+    def briefly(tool, said):
+        if themselves or sum("tool" in step for step in steps) < asides.LEAST:
+            return said
+        said, less = asides.short(tool, said)
+        cut.extend([tool] * less)
+        return said
 
     def ends(line):
+        line += " Left out here: numbers of tiles, and how each thing is changed later." * bool(cut)
         return shown("\n".join([*text, line])) if last else ["\n".join([*text, line]), *pictures[-1:]]
     while n < len(steps):
         try:
@@ -2186,7 +2195,7 @@ def do_steps(steps: list[dict[str, Any]]):
                 text.append(f"Step {n + 1}: NOT DONE: {why}")
             elif "tool" in steps[n]:
                 many, said = tools_done([call_in(step) for step in itertools.takewhile(lambda step: "tool" in step, steps[n:])])
-                text += [f"Step {k}: " + "\n".join(one for one in (*part, halls.get(k)) if isinstance(one, str)) for k, part in enumerate(said, n + 1)]
+                text += [f"Step {k}: " + briefly(steps[k - 1]["tool"], "\n".join(one for one in (*part, halls.get(k)) if isinstance(one, str))) for k, part in enumerate(said, n + 1)]
                 pictures += [one for part in said for one in part if not isinstance(one, str)]
             else:
                 many, last = 1, now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})

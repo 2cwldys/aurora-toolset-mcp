@@ -1,0 +1,8 @@
+# every tool
+, for which the module was saved, closed and opened again\. New things are in the palette under Custom(?=\.)
+# new_area
+^[^.:]+ at tile \(\d+, \d+\), turned \dx$
+^Doors: in \d+ doorways$
+^Lights of \d+ tiles, \d+ of them lit$
+# make_item
+To give it to somebody: edit_blueprint or set_properties with wears=\[[^\]]*\]\. ?

@@ -1,0 +1,4 @@
+# make_thing
+To change it: make_thing again with name=(?:'[^']*'|"[^"]*")\. ?
+To go on by hand in Blender: .+\.glb, then make_placeable\. ?
+To give it to somebody: edit_blueprint or set_properties with wears=\[[^\]]*\]\. ?

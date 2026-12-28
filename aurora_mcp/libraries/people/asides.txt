@@ -1,0 +1,2 @@
+# make_person
+^new item \w+ \(.+\), put together from pieces of the game$
