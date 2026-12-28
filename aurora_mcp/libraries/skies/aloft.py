@@ -7,7 +7,7 @@ import moods
 from demands import MISSING, THERE, Demand
 
 # what stands before a moon or a sky and says more about it
-PLAIN = "|".join(sorted({*heaven.COLORS, *heaven.AIR, *heaven.SIZES, *heaven.COUNTS, *heaven.PHASES, *heaven.CLOUDS, *heaven.LARGER, *heaven.LIGHTS, "blood", "very", "quite", "the", "beautiful", "wide", "strange", "magic", "alien"} - {"light"}, key=len, reverse=True))
+PLAIN = "|".join(sorted({*heaven.COLORS, *heaven.AIR, *heaven.SIZES, *heaven.COUNTS, *heaven.PHASES, *heaven.CLOUDS, *heaven.LARGER, *heaven.LIGHTS, "blood", "very", "quite", "the", "beautiful", "wide", "strange", "magic", "alien"} - {"light"}, key=lambda one: (len(one), one), reverse=True))
 TIMES = "|".join(heaven.TIME.values())
 ADJ = rf"(?:(?:{PLAIN}|{TIMES}|stars?|storm)[ ,-]+(?:and )?){{0,6}}"
 NAMED = r"northern lights?|polar lights?|southern lights?|aurora(?: borealis)?|milky way|band of stars|(?:shooting|falling) stars?|meteors?(?: showers?)?|(?:solar |total )?eclipse|rain ?bows?"
@@ -20,7 +20,7 @@ ABOUT = re.compile(rf"\b(?:{ADJ}(?:{HANGS}|{SKY})(?:{MORE})*|{ADJ}(?:{TIMES})\b(
 # what no sky of the game has: more than one moon, a moon that isn't as usual, a planet .., a sky in a color that the day doesn't have, and an hour of the morning or the evening that stays (a day of the game goes on)
 USUAL = r"blue|azure|black|gray|grey|white|pale|silver|silvery"
 STRANGE = "|".join(word for word in heaven.COLORS if word not in USUAL.split("|"))
-UNUSUAL = "|".join({*heaven.COLORS, *heaven.SIZES, *(word for word in heaven.PHASES if word != "full"), "blood", "ringed"})
+UNUSUAL = "|".join(sorted({*heaven.COLORS, *heaven.SIZES, *(word for word in heaven.PHASES if word != "full"), "blood", "ringed"}, key=lambda one: (len(one), one), reverse=True))
 TIMED = "|".join(heaven.TIME[time] for time in ("dawn", "dusk"))
 OWN = re.compile(rf"\bmoons\b|\b(?:{UNUSUAL})[ ,-]+(?:\w+ )?(?:moon|sun)\b|\b(?:planets?|comets?|suns|{NAMED})\b|\b(?:{STRANGE})\b(?=[^.;]*\b(?:sky|skies|heavens|clouds?)\b)|\b(?:sky|skies)\b[^.;]*\b(?:{STRANGE})\b|\bon the horizon\b|\b(?:sky|skies) of (?:its|their|my|our) own\b"
                  rf"|\b(?:{TIMED})[ ,-]+(?:\w+ )?(?:sky|skies)\b|\b(?:sky|skies) (?:at|in) (?:the )?(?:{TIMED})\b"

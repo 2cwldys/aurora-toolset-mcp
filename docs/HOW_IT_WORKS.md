@@ -90,7 +90,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
 | `hakfile.py` | A large hak looked into: its list of files is read once, and it is open only while something is taken out |
 | `store.py` | An index of what other modules, haks, .erf, .2da and .tlk hold, by words, and followed from a door to its script and its variable. It only reads them |
-| `patterns.py` | About 4700 search patterns that Python has to translate at each start: kept once translated, for this computer |
+| `patterns.py` | About 4700 search patterns that Python has to translate at each start: kept once translated, for this computer, in a file of 40 MB at most |
 | `gfftree.py` | What the files of a module say, read once and kept by their contents |
 | `filenames.py` | The names that files of a module speak of, and other names where one is taken |
 | `guests.py` | Blueprints that only wait in a hak until it is in a module: with `add_haks` they go into the module itself, and the hak lets go of them. A second module with that hak is told what lives in the first, and gets it with one call |

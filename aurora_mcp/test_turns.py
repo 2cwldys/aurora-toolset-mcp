@@ -137,6 +137,13 @@ class Tests(unittest.TestCase):
         self.assertLess(float(used), 1)  # without a limit about 2
         self.assertFalse(turns.cap(None, 0))
 
+    def test_what_has_a_limit_is_not_started_at_low_priority_too(self):
+        """Such a program waited 42 seconds for its first tenth of one, while half of the processor stood idle"""
+        with mock.patch.object(turns, "NO_WINDOW", 0x8000000):
+            self.assertEqual((turns.beside(25), turns.beside(0), turns.beside(None)), (0x8000000, 0x8004000, 0x8004000))
+        with mock.patch.object(turns, "NO_WINDOW", 0):  # Linux knows no such number
+            self.assertEqual((turns.beside(25), turns.beside(0)), (0, 0))
+
     def test_a_limit_within_another_one_is_no_part_of_it(self):
         """The checks run in their turn, with a quarter of the processor, and set the same limit once more. That was a sixteenth: all of it took four times as long"""
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import turns\nwhole = turns.limited() or 100\n"

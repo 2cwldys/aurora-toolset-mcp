@@ -483,6 +483,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have
   about 4700. What comes of it is kept in `agent_data/patterns.bin`, for this very Python only: 0.08 s instead of 1.8 s. A pattern with new words in it is simply a new one:
   `test_a_kept_pattern_finds_what_the_translated_one_finds`.
+- **Every program reads 750 MB when it starts, and writes them again when it ends** (`patterns.py`): the file with the translated search patterns had a limit by their number only. Some of them carry the
+  names of all that stands in an area, 300 KB each, and nobody asks for them again. Now it holds 40 MB at most, and eight large ones of each line of code. Nobody writes for a few new ones, or within a minute
+  after somebody else. Tests: `test_patterns_with_the_names_of_a_module_do_not_fill_the_file` and the three below it.
+- **No program found its own search pattern again** (`skies/aloft.py`, `life/doing.py` and 11 other places): `"|".join(sorted({...}, key=len))` leaves words of one length as they come out of the set, and that is
+  another order at each start. The same pattern was translated anew each time, and was in the file up to 1000 times. Sort them with `key=lambda one: (len(one), one)`. Test:
+  `test_words_from_a_set_stand_in_the_same_order_in_each_program`.
 - **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
@@ -805,6 +811,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
+  alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
   gets quotation marks before anything reads the sentence, for every tool with `who` or `what`. "With Ranger Boots.glb" says by its last word what it is. Test:
   `test_a_file_name_makes_nobody_and_decides_nothing`.

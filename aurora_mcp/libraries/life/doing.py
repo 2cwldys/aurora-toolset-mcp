@@ -135,7 +135,7 @@ def places():
 
 def named(names):
     """The same with what stands in the area, by name"""
-    own = [f"{re.escape(name)}(?:e?s)?" for name in sorted({str(name).lower() for name in names}, key=len, reverse=True) if len(name) > 2 and not re.fullmatch(r"\W*", name)]
+    own = [f"{re.escape(name)}(?:e?s)?" for name in sorted({str(name).lower() for name in names}, key=lambda one: (len(one), one), reverse=True) if len(name) > 2 and not re.fullmatch(r"\W*", name)]
     return f"(?:{'|'.join([*own, places()])})"
 
 
