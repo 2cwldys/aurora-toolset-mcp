@@ -4,6 +4,7 @@ import unittest
 
 import test_harness as base  # noqa: F401  (first: it keeps the tests away from the user's own files)
 import gfftree
+import hakbox
 import setbook
 from module_check import load_gff
 from nwn import gff
@@ -122,6 +123,20 @@ class Tables(unittest.TestCase):
                                   ("general", {"row": border, "set": {"Value": "Moss"}}, "one of Grass, Water"), ("general", {"row": 0, "set": {"Value": "OTHER"}}, "belongs to the file"), ("general", {"row": "new", "set": {"Value": "1"}}, "none can be added")):
             with self.subTest(change), self.assertRaisesRegex(ValueError, why):
                 self.done(part, change)
+
+    def test_a_word_in_the_place_of_a_number_is_refused(self):
+        """A step of "high" meters was taken, and after that no area on this ground could be read any more"""
+        rows = {row[1]: n for n, row in enumerate(book("general").rows)}
+        for part, change, why in (("general", {"row": rows["Transition"], "set": {"Value": "high"}}, "Transition is a number of meters"), ("general", {"row": rows["Transition"], "set": {"Value": "0"}}, "above 0"),
+                                  ("general", {"row": rows["DisplayName"], "set": {"Value": "Tiny Town"}}, "UnlocalizedName"), ("groups", {"row": 0, "set": {"StrRef": "Hut"}}, "goes into Name"),
+                                  ("tiles", {"row": "first", "set": {"PathNode": "C"}}, "row takes the number of a row, or \"new\", not 'first'"), ("tiles", {"copy_of": "House"}, "copy_of takes the number of a row, not")):
+            with self.subTest(change), self.assertRaisesRegex(ValueError, why):
+                self.done(part, change)
+        with self.assertRaisesRegex(ValueError, "row takes the number of a row"):
+            hakbox.change_table(hakbox.Table(b"2DA V2.0\n\nLabel\n0 One\n"), [{"row": "last", "set": {"Label": "Two"}}])
+        for change in ({"row": rows["Transition"], "set": {"Value": "2.5"}}, {"row": rows["DisplayName"], "set": {"Value": 1605}}):
+            self.done("general", change)
+        self.done("groups", {"row": 0, "set": {"StrRef": None}})
 
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))

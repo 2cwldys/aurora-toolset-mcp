@@ -12,6 +12,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
   number became right, and with it a file was "changed" in twenty places that nobody had touched. Only what was touched is written, and a test compares the file letter for letter (`setbook.py:
   write`).
+- **A word in the place of a number, and no area on that ground could be read any more** (`setbook.py: fits`): *Transition* took "high", for only the settings with a 0 or a 1 were checked, and whoever
+  reads a tileset turns it into meters. A setting that is a number takes nothing else, and the number of a text says where a name in words goes. A row is named by its number, too: "first" gave
+  Python's own words (`hakbox.py: row_number`). Test: `test_a_word_in_the_place_of_a_number_is_refused`.
 - **A chest from another module holds nothing** (`module_check.py: NAMES`): what lies in it by chance stands in a variable, and whoever asked what a thing needs only looked into its fields. So the items
   stayed behind, and one could be taken away without a word. A variable that names files says so in `NAMES`, and the script that another one keeps there counts by itself. Sets, areas for another module,
   *Used* and *Remove* all ask `named_in`. Test: `test_what_may_lie_in_it_belongs_to_it`.

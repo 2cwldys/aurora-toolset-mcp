@@ -211,12 +211,19 @@ def new_row(table):
     return len(table.rows) - 1
 
 
+def row_number(said, what="row"):
+    """"new", None or a number as it stands in a change. A word there is none of ours"""
+    if said in ("new", None) or re.fullmatch(r"-?\d+", str(said).strip()):
+        return said
+    raise ValueError(f"{what} takes the number of a row{'' if what != 'row' else ', or \"new\"'}, not {said!r}. Nothing was changed.")
+
+
 def change_table(table, changes):
     """Changes rows and adds new ones. -> what was done, in words"""
     done = []
     for change in changes:
         cells = {table.column(name): value for name, value in (change.get("set") or {}).items()}
-        which, like = change.get("row", "new"), change.get("copy_of")
+        which, like = row_number(change.get("row", "new")), row_number(change.get("copy_of"), "copy_of")
         if which == "new":
             if like is not None and not 0 <= int(like) < len(table.rows):
                 raise ValueError(f"copy_of: there is no row {like}")

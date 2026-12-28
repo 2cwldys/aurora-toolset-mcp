@@ -39,6 +39,7 @@ SETTINGS = {"Interior": "1 for rooms, 0 for the open", "HasHeightTransition": "1
 KINDS = {"terrain": ("TERRAIN TYPES", "TERRAIN"), "crosser": ("CROSSER TYPES", "CROSSER"), "primary": ("PRIMARY RULES", "PRIMARY RULE"), "secondary": ("SECONDARY RULES", "SECONDARY RULE")}
 OWN = {"tiles": ("TILES", "TILE"), "groups": ("GROUPS", "GROUP")}
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+MEASURED = re.compile(r"Transition|SelectorHeight|Density|Height|(?:Ambient|Diffuse)(?:Red|Green|Blue)")  # settings that are a number: with a word in one of them nobody can read the file any more
 
 
 def meant(table):
@@ -172,7 +173,8 @@ class Book:
         """changes: as change_2da takes them. exists(file): whether the module's haks or the game have it -> [what was done]"""
         said = []
         for one in changes:
-            which, like, cells = one.get("row", "new"), one.get("copy_of"), {self.column(name): self.cell(value) for name, value in (one.get("set") or {}).items()}
+            which, like = hakbox.row_number(one.get("row", "new")), hakbox.row_number(one.get("copy_of"), "copy_of")
+            cells = {self.column(name): self.cell(value) for name, value in (one.get("set") or {}).items()}
             if which == "new":
                 if self.part == "general":
                     raise ValueError("Here every line has its place, and none can be added. Nothing was changed.")
@@ -215,6 +217,8 @@ class Book:
         def whole(column, low=0, high=10 ** 9):
             if column in touched and column in its and not (re.fullmatch(r"-?\d+", its[column]) and low <= int(its[column]) <= high):
                 raise no(f"{column} takes a whole number{f' from {low} to {high}' if high < 10 ** 9 else ''}, not {its[column] or 'nothing'}")
+        if "StrRef" in touched and not re.fullmatch(r"-1|\d*", its.get("StrRef", "")):
+            raise no(f"StrRef is the number of a text, or -1, not {its['StrRef']}. A name in words goes into Name")
         if self.part == "tiles":
             if "Model" in touched and not (its["Model"] and exists(f"{its['Model'].lower()}.mdl")):
                 raise no(f"there is no model {its['Model'] or 'without a name'} in the module's haks or the game. A tile without one breaks every area that has it. Put the model into your hak first" if its["Model"] else "a tile needs a model, and none can go: areas name tiles by their number")
@@ -255,6 +259,10 @@ class Book:
             raise no(f"{its['Setting']} is one of {', '.join(grounds.values())}")
         elif its["Setting"] in ("Interior", "HasHeightTransition", "Grass") and its["Value"] not in ("0", "1"):
             raise no(f"{its['Setting']} is 0 or 1")
+        elif MEASURED.fullmatch(its["Setting"]) and not (NUMBER.fullmatch(its["Value"]) and (its["Setting"] != "Transition" or float(its["Value"]) > 0)):
+            raise no(f"{its['Setting']} is a number{' of meters above 0' if its['Setting'] == 'Transition' else ''}, such as {'5' if its['Setting'] == 'Transition' else '0.5'}, not {its['Value'] or 'nothing'}")
+        elif its["Setting"] == "DisplayName" and not re.fullmatch(r"-1|\d+", its["Value"]):
+            raise no(f"DisplayName is the number of a text, or -1. A name in words goes into UnlocalizedName, not {its['Value'] or 'nothing'}")
         elif its["Setting"] in ("Name", "Type", "Version"):
             raise no(f"{its['Setting']} belongs to the file itself")
 
