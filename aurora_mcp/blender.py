@@ -29,6 +29,7 @@ TRIES = 3  # to start it: the bridge sometimes looks for its line to Blender a m
 OLDEST = 4, 2  # the first Blender that the bridge can work in
 IDLE = 120  # seconds without work after which it ends. It starts within two
 START = 120
+HELLO = 60  # for its bridge to answer at all. While a virus scanner takes most of the processor, 20 weren't enough
 MISSING = "Nothing was changed. Simple things need no Blender: make_thing makes them from a sentence."
 HOW = {"Blender": "Blender isn't installed on this computer. Ask the user to install it from blender.org, or to set BLENDER_PATH to its blender.exe, and then try again. ",
        "bridge": "The bridge to Blender, rust-blender-mcp, isn't installed on this computer. Ask the user to run these two once, and then try again: npm install -g @el4cteo/rust-blender-mcp   and   "
@@ -113,12 +114,13 @@ class Blender:
     def __init__(self, command, env=None):
         """command: the bridge, which speaks MCP over its input and output"""
         self.asked, self.lines, self.used, self.why, self.pid, self.busy = 0, queue.Queue(), time.monotonic(), "", None, False
-        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, creationflags=turns.NO_WINDOW | (turns.LATER if turns.NO_WINDOW else 0))
+        percent = turns.limits(turns.BIG).percent
+        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, creationflags=turns.beside(percent))
         self.end_all = bound(self.process)
-        turns.cap(self.process, turns.limits(turns.BIG).percent)
+        turns.cap(self.process, percent)
         threading.Thread(target=self.listen, daemon=True).start()
         try:
-            self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "aurora", "version": "1"}}, 20)
+            self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "aurora", "version": "1"}}, HELLO)
             self.tell("notifications/initialized", {})
             said = self.call("session", START, action="launch", headless=True, factory_startup=True)[0]
             found = re.search(r"pid\D{0,4}(\d+)", said)

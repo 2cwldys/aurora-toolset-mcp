@@ -791,6 +791,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   them, for a wall of the game is only seen from its room. The walls of our made-up keep faced the rock, so it looked through them: `test_each_tile_is_seen_and_walked_on`.
 
 ## Models from Blender
+- **Blender "doesn't start", although the computer has room** (`turns.beside`): it was started at low priority and with a limit. Windows puts what has a low priority on the small cores of a processor
+  alone. A virus scanner had filled those, and the large ones stood idle: its bridge needed 42 seconds for a hello that takes a tenth of one. What has a limit gets no low priority any more.
 - **"A guard with boots from Ranger Boots.glb" are two people** (`filenames.py`: `as_one`): the words of a file name were read like all others, and "Ranger" is a trade. A name of a file with spaces
   gets quotation marks before anything reads the sentence, for every tool with `who` or `what`. "With Ranger Boots.glb" says by its last word what it is. Test:
   `test_a_file_name_makes_nobody_and_decides_nothing`.

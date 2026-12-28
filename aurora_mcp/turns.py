@@ -260,6 +260,12 @@ def cap(process, percent):
     return bool(good)
 
 
+def beside(percent):
+    """How a program is started that shall not be in the user's way: within its limit, or at low priority if it has none. Both together starve it: Windows puts what has a low priority on the small cores
+    alone, and waits there for whoever fills them, however idle the large ones are"""
+    return NO_WINDOW | (LATER if NO_WINDOW and not percent else 0)
+
+
 def inside(env=None):
     """The environment for what is started within a turn"""
     return {**(os.environ if env is None else env), WITHIN: "1"}
@@ -271,7 +277,7 @@ def run(command, who, timeout=900, folder=None, kind=BIG, patience=600):
     with turn(kind, who, patience=patience) as waited:
         progress.say(who)
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                              creationflags=NO_WINDOW | (LATER if NO_WINDOW else 0), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}), cwd=folder) as process:
+                              creationflags=beside(percent), env=inside() | ({LIMITED: f"{min(percent, limited() or percent):g}"} if percent else {}), cwd=folder) as process:
             cap(process, percent)
             try:
                 out, err = process.communicate(timeout=timeout)

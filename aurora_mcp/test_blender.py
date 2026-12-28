@@ -63,7 +63,7 @@ def runs(pid):
     return waits
 
 
-def soon(check, seconds=8):
+def soon(check, seconds=60):
     until = time.monotonic() + seconds
     while time.monotonic() < until and not check():
         time.sleep(0.05)
