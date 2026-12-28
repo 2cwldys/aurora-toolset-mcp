@@ -42,7 +42,7 @@ faulthandler.enable(stands)  # where it died
 def looks():  # and where it stands. The timer of faulthandler doesn't wait until the others stand still, and that alone killed two of three programs in a trial
     while True:
         time.sleep(20)
-        stands.write(f"\\n\\nLooked after {time.perf_counter():.0f} s\\n" + "\\n".join("".join(traceback.format_stack(one)[-6:]) for one in sys._current_frames().values()))
+        stands.write(f"\\n\\nLooked after {time.perf_counter():.0f} s\\n" + "\\n".join("".join(traceback.format_stack(one)[-6:]) for who, one in sys._current_frames().items() if who != threading.get_ident()))  # not this one: its own line holds the words by which the last look is found, and all before it was cut off
         stands.flush()
 threading.Thread(target=looks, daemon=True).start()
 from unittest import mock
@@ -129,6 +129,8 @@ class ByHand(unittest.TestCase):
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"})  # each single answer has 45 s, so this is only for a page that goes in circles
+        if os.environ.get("AURORA_WAITS"):  # AURORA_WAITS=1: what it waited for longest, also when all is well
+            print(f"{script}: {got.stderr.rpartition('The longest of ')[2]}", file=sys.stderr)
         return got, folder
 
     def test_a_browser_that_got_stuck_gets_a_second_try_with_everything_new(self):
@@ -380,6 +382,10 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["folded"], {"part": "left", "fewer": True, "again": True})
             self.assertEqual((saw["thing"]["part"], saw["thing"]["names"]), ("middle", ["On Paper", "Hall", saw["thing"]["title"]]))
             self.assertEqual(saw["module"], "right")  # there is nothing of it to look at
+        with self.subTest("the picture is drawn only while one sees it, and a slow one leaves half of the time to the page"):
+            self.assertEqual(saw["unseen"], 0)
+            self.assertGreater(saw["seen"], 0)
+            self.assertTrue(saw["slow"][0] and saw["slow"][1] < 0.65, saw["slow"])
         with self.subTest("a tap shows it there, and nothing is written before the button"):
             self.assertEqual((saw["held"]["part"], saw["held"]["buttons"], saw["held"]["ready"]), ("middle", ["Put it here", "Turn left", "Turn right", "Many", "Stop"], False))
             self.assertEqual(saw["held"]["hint"], "Tap where plc_chest1 shall stand.")

@@ -457,6 +457,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Eight questions "no longer find their place", and beside the wiki all of them did** (`test_questions.py`): the jobs of GitHub leave the study pages out, and a question about a page that is missing
   was still asked of the guide named after it. The first place of a line in `test_questions.txt` is what was meant: if it is missing and nothing else answers, the question is left out. To see what
   GitHub sees: `workflow_harness/as_github.py . windows aurora_mcp/test_questions.py`.
+- **"The engine stood idle", and it didn't** (`toolset/test_by_hand.py: GAME`): the report of where its threads stand is cut at the words that begin the last look, and the line of code that writes
+  them stood in the report as well, for the watcher was one of the threads. All before it was lost, the one that hung among them. The watcher leaves itself out.
+- **A new function with a name that its file already has takes the place of the old one without a word.** `waits_for` was a list of open questions, 1600 lines below a new function got the same name,
+  and nobody could take a picture on the page any more. The files are long: `grep -n "NAME"` before you name something. `Names` in `workflow_harness/test_engine_rule.py` finds every double.
 - **A kept script suddenly didn't compile, and nobody had touched it** (`weapons/test_properties.py`, `world`): the made-up game had learned two calls that this world adds to it as well. Said twice in
   nwscript.nss, none of the calls after them is understood, and the message names a line that is right. It adds only those that are missing now.
 - **After the game was closed a check went on as slowly as beside it, and two browser tests were cut off** (`workflow_harness/harness.py`): the check capped itself when a game began, and Windows never
@@ -2584,6 +2588,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## The toolset's windows
 - **A click test took the first list of a row, and that was another one by now** (`with_colors.mjs`): the list of languages stands before that of the colors. Name a control by what only it has
   (`.colors > select`, its `aria-label`), and after each addition to a row, a menu or a hint run what names it: `grep -ln "colors\|Lock it" toolset/*.mjs toolset/test_*.py`.
+- **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between
+  waited for a whole picture. A step has twenty of them. After a slow picture the page gets as long for everything else.
+- **The whole computer is busy, and nobody sees why** (`toolset/page/middle.js: unseen`): on a phone the tree or the settings fill the screen, and the picture behind them was drawn all the time.
+  `checkVisibility()` alone doesn't know what is only `visibility: hidden`: ask with `visibilityProperty`.
+- **A message was read after it had gone** (`toolset/page/small.js: notice`): it stays for five seconds, and a computer of GitHub looked later than that. In a test of the page messages stay thirty
+  times as long (`window.patience`, set by `at_hand.mjs`). Whoever writes a page test of their own sets it, too.
 - **Nothing of somebody who has a conversation could be saved any more** (`popwords.py: put`): the window gives every field back as it showed it, and the empty "Popup Text" was answered with "that is
   more than one sentence". Empty words where none float are no change, whatever else is there. `test_what_is_shown_can_be_given_back_as_it_is` finds such a field, so run `test_panels.py` after each
   new one.

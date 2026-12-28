@@ -3,11 +3,21 @@
 import { goes, sleep, tells } from '../aurora_mcp/phone_browser.mjs';
 
 export function atHand({ call, run, shot }, name) {
-  const [go, says] = [goes(call), tells(run)];
+  const [go, says, waited] = [goes(call), tells(run), []];
+  /** How long a wait was. If it was long, with what: the page at work itself, or the slowest requests in it */
+  const kept = async (ms, what) => {
+    const why = ms < 5000 ? '' : await run(`const from = performance.now() - ${ms}, its = (window.was ?? []).filter(([, to]) => to > from).map(([began, to, one]) => [(to - Math.max(began, from)) / 1000, one]);
+      const asked = its.filter(([, one]) => one).sort(([a], [b]) => b - a), own = its.filter(([, one]) => !one).reduce((all, [much]) => all + much, 0);
+      return 'the page itself ' + own.toFixed(1) + ' s, ' + asked.length + ' requests: ' + asked.slice(0, 5).map(([much, one]) => much.toFixed(1) + ' s ' + one.slice(0, 70)).join(' | ');`);
+    waited.push([ms, waited.length + 1, `${what.slice(0, 90)}${why && `\n    ${why}`}`]);
+  };
+  const longest = () => [...waited].sort(([a], [b]) => b - a).slice(0, 6).map(([ms, n, what]) => `${(ms / 1000).toFixed(1)} s for wait ${n}: ${what}`).join('\n');
+  if (process.env.AURORA_WAITS) process.on('exit', () => process.stderr.write(`The longest of ${waited.length} waits:\n${longest()}\n`));
   const until = async (what, seconds = Number(process.env.STUCK_AFTER ?? (process.env.CI ? 120 : 60))) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
+    const began = Date.now();
+    for (; Date.now() < began + seconds * 1000; await sleep(50)) if (await run(`return Boolean(${what})`)) { await kept(Date.now() - began, what); return; }
     await shot(`${name}_stuck`);
-    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo', 'ask')}. No answer so far to: ${await run("return [...window.asks ?? []].join(', ') || 'nothing'")}${run.trouble?.() ?? ''}`);
+    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo', 'ask')}. No answer so far to: ${await run("return [...window.asks ?? []].join(', ') || 'nothing'")}${run.trouble?.() ?? ''}\nThe longest waits before it, ${waited.length} in all:\n${longest()}`);
   };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
   /** Does something that sets the page to work, and waits until that is done */
@@ -44,8 +54,9 @@ export function atHand({ call, run, shot }, name) {
     await screen(phone);
     await go(url);
     await until('document.documentElement?.dataset.ready');
-    await run("const real = window.fetch; window.asks = new Set(); window.fetch = async (what, ...more) => { const one = Object(`${what} ${String(more[0]?.body ?? '').slice(0, 120)}`); asks.add(one); try { return await real(what, ...more); } finally { asks.delete(one); } }"); // whoever gets stuck says what it waits for
-    await run("window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
+    await run("const real = window.fetch; window.asks = new Set(); window.was = []; window.fetch = async (what, ...more) => { const one = Object(`${what} ${String(more[0]?.body ?? '').slice(0, 120)}`), began = performance.now(); asks.add(one); try { return await real(what, ...more); } finally { asks.delete(one); was.push([began, performance.now(), String(one)]); } }"); // whoever gets stuck says what it waits for
+    await run("new PerformanceObserver((all) => { for (const { startTime, duration } of all.getEntries()) was.push([startTime, startTime + duration, '']); }).observe({ entryTypes: ['longtask'] })");
+    await run("window.patience = 30; window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
     await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
     await until("document.documentElement?.dataset.shown === 'area:hall'");
     await calm();
