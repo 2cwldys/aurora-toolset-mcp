@@ -11,6 +11,7 @@ import gfftree
 import hakbox
 import palette
 import tablebook
+import tilebook
 from module_check import load_gff
 from terrain import found_file
 
@@ -94,6 +95,57 @@ def palette_with(data, new, hide):
     out = io.BytesIO()
     gfftree.write(out, root, FileMagic(b"ITP "))
     return out.getvalue()
+
+
+def leaves(rows):
+    """What can be placed in a palette, in the order of tilebook.walked"""
+    for row in rows:
+        if "RESREF" in row:
+            yield row
+        yield from leaves(row.get("LIST", ()))
+
+
+def faces(data):
+    """[(its row, what people call it, the model of its first tile or "")] of each group"""
+    groups, out = Book(data, "groups"), []
+    for one in groups.rows:
+        its = dict(zip(groups.columns, one))
+        first = next((tile for tile in (its["Tiles"] or "").split() if tile != "-1"), "")
+        out.append((its, called(its), next((value.lower() for key, value in groups.body(f"TILE{first}").items() if key.lower() == "model"), "")))
+    return out
+
+
+def gone_along(name, haks, was, now, data):
+    """A palette finds a building by the model of its first tile, and has a name of its own for it. was, now: the tileset before and after a change -> (its palette after it, what was done there)"""
+    before, after, said = faces(was), faces(now), []
+    other = [n for n, (old, new) in enumerate(zip(before, after)) if old[1:] != new[1:]]
+    said += [f"people still see \"{new[1]}\", which is the text with the number {new[0]['StrRef']}. Without a StrRef its Name counts" for n, (old, new) in enumerate(zip(before, after)) if n not in other and old[0]["Name"] != new[0]["Name"]]
+    if not other:
+        return data, said
+    tileset, (root, _), places = tilebook.read(name, haks, {f"{name}.set": was, f"{name}palstd.itp": data}), load_gff(data), {}
+    rest = [*tileset.entries]
+    for row, (path, model) in zip(leaves(root["MAIN"]), tilebook.walked(root["MAIN"], [])):
+        if rest and rest[0]["path"] == path and model in {tileset.models.get(tile) for tile in tileset.group_tiles[rest[0]["group"]]}:
+            places.setdefault(rest.pop(0)["group"], []).append(row)
+    for n in other:
+        (_, had, _), (its, title, model) = before[n], after[n]
+        if not model:
+            said.append(f"LOOK: {title} has no tile any more, so nobody can place it")
+        elif n not in places:
+            said.append(f"{title} has no entry in the palette, so nothing was changed there")
+        else:
+            for row in places[n]:
+                row["RESREF"] = gff.ResRef(model)
+                if title != had:
+                    number = its["StrRef"] or ""
+                    new = {"STRREF": gff.Dword(int(number))} if number.isdigit() and palette.text_of(int(number)) else {"NAME": gff.CExoString(title)}
+                    for key in ("NAME", "STRREF"):
+                        row.pop(key, None)
+                    row |= new
+            said.append(f"its entry in the palette goes along: {title}")
+    out = io.BytesIO()
+    gfftree.write(out, root, FileMagic(b"ITP "))
+    return out.getvalue(), said
 
 
 def values(body):
@@ -436,24 +488,20 @@ def changed(name, part, changes, hak, haks):
             return wanted in mine or bool(found_file(wanted, haks))
         except (ValueError, OSError):
             return False
-    had = len(book.rows)
+    had, was = len(book.rows), book.data()
     said = book.change(changes, exists)
     files = {file: book.data()}
+    if part not in ("tiles", "groups"):
+        return files, said
+    pal = f"{name}palstd.itp"
+    try:
+        old = mine[pal] if pal in mine and not used else found_file(pal, haks)[0]
+    except (ValueError, OSError):
+        return files, said
+    data, more = gone_along(name, haks, was, files[file], old)
     if part == "groups" and len(book.rows) > had:  # else nobody could place it
-        pal = f"{name}palstd.itp"
-        try:
-            old = mine[pal] if pal in mine and not used else found_file(pal, haks)[0]
-        except (ValueError, OSError):
-            return files, said
-        rows, models = [dict(zip(book.columns, one)) for one in book.rows[had:]], opened_in(files[file])
-        new = [("Groups" if len(one["Tiles"].split()) > 1 else "Features", called(one), models[int(next(tile for tile in one["Tiles"].split() if tile != "-1"))]) for one in rows if {*one["Tiles"].split()} - {"-1"}]
-        files[pal] = palette_with(old, new, ())
-        said += [f"{title} stands in the palette below {folder} or Added" for folder, title, _ in new]
-    return files, said
-
-
-def opened_in(data):
-    """[the model of each tile]"""
-    book = Book(data, "tiles")
-    at = book.column("Model")
-    return [(one[at] or "").lower() for one in book.rows]
+        rows = faces(files[file])[had:]
+        new = [("Groups" if len(its["Tiles"].split()) > 1 else "Features", title, model) for its, title, model in rows if model]
+        data = palette_with(data, new, ()) if new else data
+        more += [f"{title} stands in the palette below {folder} or Added" for folder, title, _ in new] + [f"LOOK: {title} has no tile that is there, so nobody can place it" for _, title, model in rows if not model]
+    return files | ({pal: data} if data != old else {}), said + more

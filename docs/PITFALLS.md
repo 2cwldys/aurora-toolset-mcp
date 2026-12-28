@@ -12,6 +12,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
   number became right, and with it a file was "changed" in twenty places that nobody had touched. Only what was touched is written, and a test compares the file letter for letter (`setbook.py:
   write`).
+- **A house got another first tile, and was gone from the palette** (`setbook.py: gone_along`): the palette finds a building by the model of its first tile and has a name of its own for it, and only new
+  buildings were written there. In the City Exterior of the game 88 of 89 were left, and a new name was seen nowhere. The entry goes along with its building now, also when a tile gets another model,
+  and the answer says if there is none. Test: `test_the_palette_goes_along_with_its_building`.
 - **"Łódź" in the answer, "?ód?" in the file** (`colortext.py: writable`): the game writes one byte for a letter and has no Ł. A tileset put a question mark there without a word, and a table gave
   Python's own "'charmap' codec can't encode character". Both refuse it now and name the letters. They also read all 256 bytes: five of them are no letter for Python, and a table of somebody else
   that had one could not be changed at all. Test: `test_letters_that_the_game_has_not_are_refused`.

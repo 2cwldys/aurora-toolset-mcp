@@ -1,4 +1,5 @@
 """Tests of the tables of a tileset: what they show, what a change writes into its file, and what is refused because the game or the toolset would trip over it."""
+import io
 import re
 import unittest
 
@@ -204,7 +205,6 @@ class Tables(unittest.TestCase):
 
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))
-        import io
         out = io.BytesIO()
         gfftree.write(out, root, FileMagic(b"ITP "))
         files = {"tiny.set": RAW.encode(), "tinypalstd.itp": out.getvalue(), **{name: b"" for name in THERE}}
@@ -223,6 +223,37 @@ class Tables(unittest.TestCase):
             self.assertIn("Tiny (tiny.set), tiles: 2 rows.", shown)
             self.assertIn("1 | tiny_1 | 0.0, -5.0, 0.0, 180.0, 0", shown)
             self.assertIn("Part of House.", setbook.row("tiny", "tiles", 1, ())["lines"])
+
+    def test_the_palette_goes_along_with_its_building(self):
+        """A house with another first tile was gone from the palette, for that finds it by the model of this tile. And with another name it still had the old one there"""
+        leaf = lambda name, model: gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(model))
+        folder = lambda name, n, *rows: gff.Struct(0, NAME=gff.CExoString(name), ID=gff.Byte(n), LIST=gff.List(rows))
+        out = io.BytesIO()
+        gfftree.write(out, gff.Struct(0xFFFFFFFF, MAIN=gff.List([folder("Terrain", 0, leaf("Meadow", "grass")), folder("Features", 1, leaf("Old House", "tiny_1")), folder("Groups", 2)])), FileMagic(b"ITP "))
+        files = {"tiny.set": (RAW + "\n[GROUP1]\nName=Hidden\nStrRef=-1\nRows=1\nColumns=1\nTile0=0\n").replace("[GROUPS]\nCount=1", "[GROUPS]\nCount=2").encode(), "tinypalstd.itp": out.getvalue(), **{name: b"" for name in THERE}}
+
+        def found(name, haks=()):
+            if name not in files:
+                raise ValueError(name)
+            return files[name], "a hak"
+
+        def done(part, *changes):
+            new, said = setbook.changed("tiny", part, [*changes], "no_such_hak_here", ())
+            rows = load_gff(new["tinypalstd.itp"])[0]["MAIN"] if "tinypalstd.itp" in new else ()
+            return [(str(one.get("NAME", "")), one.get("STRREF"), str(one["RESREF"])) for row in rows for one in row["LIST"]], " ".join(said[len(changes):])
+        meadow = ("Meadow", None, "grass")
+        with base.mock.patch.object(setbook, "found_file", found), base.mock.patch.object(setbook.palette, "text_of", lambda number: {77: "Cottage"}.get(number, "")):
+            self.assertEqual(done("groups", {"row": 0, "set": {"Tiles": "0"}}), ([meadow, ("Old House", None, "tiny_0")], "its entry in the palette goes along: House"))
+            self.assertEqual(done("tiles", {"row": 1, "set": {"Model": "tiny_2"}})[0], [meadow, ("Old House", None, "tiny_2")])
+            self.assertEqual(done("groups", {"row": 0, "set": {"Name": "Hut"}})[0], [meadow, ("Hut", None, "tiny_1")])
+            self.assertEqual(done("groups", {"row": 0, "set": {"StrRef": 77}})[0], [meadow, ("", 77, "tiny_1")])
+            self.assertEqual(done("groups", {"row": 1, "set": {"Name": "Shed"}}), ([], "Shed has no entry in the palette, so nothing was changed there"))
+            self.assertIn("LOOK: House has no tile any more", done("groups", {"row": 0, "set": {"Tiles": "-1"}})[1])
+            self.assertEqual(done("groups", {"row": 0, "set": {"Rows": "1"}}), ([], ""))
+            self.assertEqual(done("tiles", {"row": 1, "set": {"PathNode": "C"}}), ([], ""))
+            files["tiny.set"] = files["tiny.set"].replace(b"Name=House\nStrRef=-1", b"Name=House\nStrRef=77").replace(b"Tile0=0", b"Tile0=412")
+            self.assertEqual(done("groups", {"row": 0, "set": {"Name": "Hut"}}), ([], 'people still see "Cottage", which is the text with the number 77. Without a StrRef its Name counts'))
+            self.assertIn("LOOK: Ruin has no tile that is there", done("groups", {"row": "new", "copy_of": 1, "set": {"Name": "Ruin"}})[1])
 
     def test_every_tileset_of_the_game_comes_back_as_it_was(self):
         try:
