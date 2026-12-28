@@ -1,18 +1,22 @@
 # Haks and 2da tables
 A .hak is a box of files: tilesets, models, pictures, tables. A .2da is a table of the game's rules: appearances, placeables, spells, feats, items.
+
 **How do others do it?** `store("add", "Chapter1")` puts a module, hak, .erf, .tlk or .2da into an index, by its name, file or folder, without opening it: a large one takes seconds.
 `store("look", "lever opens door")` finds scripts, doors, conversations, tables and areas by words, and `store("look", "1148")` opens one by its number: a door names its scripts, what they
 do, and where each of their variables is set and read. `store("clear", "everything")` when the user wants it empty; the files themselves stay.
+
 **Taking over:** `store("take", "Chapter1 > Old Mill")` brings areas, people, things or scripts, also several ("Chapter1 > Old Mill, Bob") or a number, with all they need: blueprints, scripts and
 what they include, conversations. It is shown first, as anything new, and says whose it is, which names are taken here and get new ones, and what stays behind: doors into other areas, variables
 that others set, quests. Tell the user all of that before they say yes, whose it is above all: before they publish the module, they ask its maker. What you place or link next joins the same preview.
 Taking from somebody else's work needs one yes for each source, also in fast mode; it is kept until that is cleared from the store. A tileset that is missing is named: `add_haks` first. What was
 taken before is only named: `keep=true` brings it once more, as a second one, if the user wants that. `store("give", "Old Mill")` keeps an area of this module in the store for the next one.
+
 **A hak of your own in a second module:** the shapes and pictures are there, and the blueprints aren't: they live in the module that each was made for. `add_haks` names them with the call that brings
 them: `store("take", "my_things > Small Tower")`, or `"my_things > everything"`. What somebody changed in its own module since (magic, a price) comes from there, and the answer says how.
+
 **Which version counts:** the highest hak of the module that has the file, then the module itself, then the game's own. So a blueprint, a script or a conversation that
 a hak has, too, is changed in vain in the module: the toolset shows it, and the game looks into the hak first. `check_haks()` and `edit_blueprint` say LOOK then. A table is always taken whole: two haks that
-both have `appearance.2da` don't add up, the lower one is simply ignored. That is the usual reason for missing or wrong looking things. `merge_2da` fixes it.
+both have the same 2da, such as `appearance.2da`, don't add up, the lower one is simply ignored. That is the usual reason for missing or wrong looking things. `merge_2da` makes one merged table of both.
 
 ## Find out
 - `list_custom_content`: installed haks, and which the module uses, in which order.

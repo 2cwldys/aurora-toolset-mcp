@@ -518,6 +518,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A guide that grew answered worse** (`guides/haks.md`): paragraphs were set below each other without an empty line, so `look_up` took all of them for one passage, showed its beginning, and no
+  longer named `merge_2da`. Each thing that somebody may ask for is a paragraph of its own, and the tool that solves it stands in the same one as the trouble.
 - **A step that was broken looked like a fast one** (`trips.py`, docs/SPEED.md): the page of trips was measured while a call ended in a TypeError, so it opened nothing, saved nothing and got the best
   numbers of all. The page only fell over once the fault was mended. A call that breaks is no cheap one: `trips.py write` names it now and writes nothing. A refusal in words is an answer and may be
   measured.
