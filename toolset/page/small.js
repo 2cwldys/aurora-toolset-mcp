@@ -43,11 +43,14 @@ export function sign(name, className = 'sign') {
 export const KINDS = { start: ['Players begin', 'Players begin'], creature: ['Creature', 'Creatures'], placeable: ['Placeable', 'Placeables'], door: ['Door', 'Doors'], waypoint: ['Waypoint', 'Waypoints'], store: ['Merchant', 'Merchants'], merchant: ['Merchant', 'Merchants'],
   sound: ['Sound', 'Sounds'], trigger: ['Trigger', 'Triggers'], encounter: ['Encounter', 'Encounters'], item: ['Item', 'Items'], area: ['Area', 'Areas'], ground: ['Ground', 'Ground'], set: ['Your sets', 'Your sets'] };
 
+export const sayings = []; // [when, words, whether something went wrong], the newest first, as long as the window is open
 let quiet;
 /** A line at the bottom for some seconds */
 export function notice(words, { bad = false, long = 5000 } = {}) {
   $('notice').textContent = words;
   $('notice').classList.toggle('bad', bad);
+  sayings.unshift([new Date(), words, bad]);
+  sayings.splice(300);
   $('notice').classList.add('on');
   clearTimeout(quiet);
   quiet = setTimeout(quieten, long);

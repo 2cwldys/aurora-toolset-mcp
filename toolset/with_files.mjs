@@ -63,6 +63,11 @@ drive(async ({ call, run, shot }) => {
   out.round = await run("return $('ask').innerText");
   await shot('with_files_round');
   await button('Good');
+  await run("const { notice } = await import('./page/small.js'); notice('The mill is closed.'); notice('It has no door.', { bad: true })");
+  await file('What was said');
+  await until("$('ask').querySelector('.pick button')");
+  out.sayings = await run("return [...document.querySelectorAll('#ask .pick button')].slice(0, 2).map((one) => one.innerText.replace(/\\s+/g, ' '))");
+  await button('Close');
   await file('Pack it for players');
   out.pack = await run("return [...document.querySelectorAll('#ask .takes')].map((one) => one.innerText.trim())");
   await run("document.querySelector('#ask input').value = '0.9'; document.querySelector('#ask textarea').value = 'For two bold ones.'");

@@ -2,6 +2,7 @@
 import { Acts } from './acts.js';
 import { Ahead } from './ahead.js';
 import { Everywhere } from './everywhere.js';
+import { RightClick } from './rightclick.js';
 import { roomy, sides } from './sides.js';
 import { Layers } from './layers.js';
 import { Check } from './check.js';
@@ -482,6 +483,7 @@ async function enter(at = '') {
   ahead.clear();
   if (!hands) {
     hands = new Hands(middle, does);
+    new RightClick({ middle, hands, fields, choose: alone, chosen: () => (middle.many.length ? middle.many : bunch.length ? bunch : [chosen]), has, talk: talking, wrong });
     steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();

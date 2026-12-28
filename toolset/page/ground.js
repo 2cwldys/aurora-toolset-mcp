@@ -37,10 +37,11 @@ export class Ground {
     this.grid();
   }
 
-  /** Where the tiles lie. It follows the hills, and in a cave it shows the rock that isn't drawn */
+  /** Where the tiles lie, with something for the ground in the hand or as long as somebody wants to see it (always()). It follows the hills, and in a cave it shows the rock that isn't drawn */
   grid() {
+    for (const one of this.lines.children) one.geometry.dispose();
     this.lines.clear();
-    if (!this.one) return;
+    if (!this.one && !this.always?.()) return;
     const [w, h] = this.size();
     const at = (x, y) => new THREE.Vector3(x * TILE, this.high(x * TILE + 0.3, -y * TILE - 0.3) + 0.15, -y * TILE);
     const spots = [];

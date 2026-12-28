@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 88 %.** 220 of 266 things, 31 partly, 15 not yet. Of what the Aurora toolset has it is 90 %, and of what Moonglow has 89 %.
+**By hand: 89 %.** 227 of 266 things, 24 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 90 %.
 
 **By an agent: 94 %.** 211 of 233 things, 18 partly, 4 not yet.
 
@@ -24,8 +24,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
-| Looking at an area | 18 | 86 % | 85 % |
-| What stands in an area | 35 | 88 % | 94 % |
+| Looking at an area | 18 | 91 % | 85 % |
+| What stands in an area | 35 | 94 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 96 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
@@ -34,7 +34,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Journal, factions and plots | 9 | 94 % | 94 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
-| The window itself | 8 | 81 % | 100 % |
+| The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -76,8 +76,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|---|---|
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
-| A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
-| Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| A grid on the ground | Environment > Display Grid | Overlays > Grid | yes | - | `layers.js: draw`, `ground.js: grid` |
+| Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | yes | - | `layers.js: tick`, `middle.js: bright` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | yes | - | `steer.js: key`, `middle.js: home`, `middle.js: near` |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | yes | - | `layers.js: lid` |
 | A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
@@ -100,10 +100,10 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
 | Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
-| What lies in it | right click > Edit Inventory | Inventory | partly | yes | `fields.js: things`, `set_properties` |
-| Its conversation | right click > Edit Conversation | Conversation | partly | yes | chosen in a list, read by a click in the tree: `middle.js: page`, `write_conversation` |
-| Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | partly | yes | `settings: placeable/Advanced`, `set_properties` |
-| A sound on and off | right click > Mute, Turn On | Audio | partly | yes | `settings: sound/Advanced`, `set_properties` |
+| What lies in it | right click > Edit Inventory | Inventory | yes | yes | `rightclick.js: rows`, `fields.js: things`, `set_properties` |
+| Its conversation | right click > Edit Conversation | Conversation | yes | yes | `rightclick.js: rows`, `middle.js: page`, `write_conversation` |
+| Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | yes | yes | `rightclick.js: rows`, `settings: placeable/Advanced`, `set_properties` |
+| A sound on and off | right click > Mute, Turn On | Audio | yes | yes | `rightclick.js: rows`, `settings: sound/Advanced`, `set_properties` |
 | Paint many placeables | - | Painting placeables | yes | yes | with Shift, each turned another way: `scatter.js: drag`, `furnish` |
 | Many static placeables at once | - | Static placeables | yes | partly | several chosen, and one tick: `fields.js: bunch`, `do_steps` |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | yes | yes | `settings: placeable/Tilt and Shift`, `set_properties` |
@@ -361,9 +361,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs, the fields and the camera: `tree.js: typed`, `steer.js: key`; what is put into an area needs the mouse |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Messages of what happened | View > Interface Panels > Message Log | Log | yes | - | `files.js: messages`, `small.js: notice` |
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | yes | - | all at once: `sides.js: roomy` |
 | A list of all commands | - | Command Palette | yes | - | Ctrl+K: `commands.js: commands` |
 | Make panels wider | drag | drag | yes | - | `sides.js: sides` |

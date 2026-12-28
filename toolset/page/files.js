@@ -1,5 +1,5 @@
 // The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
-import { call, during, element, notice, read } from './small.js';
+import { call, during, element, notice, read, sayings } from './small.js';
 import { folder } from './gitfolder.js';
 import { show } from './handover.js';
 import { options } from './options.js';
@@ -46,6 +46,7 @@ export const WAYS = [
   ['Compile all scripts', 'As after a change in one that others take in'],
   ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
   ['Does it survive a save?', 'Every value is written anew in a copy, and compared'],
+  ['What was said', 'Every message so far, if one was gone too soon'],
   ['Options', 'What the program does by itself, and when it asks'],
   ['Another module', 'All modules of your game, and a new one']];
 
@@ -54,7 +55,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, () => folder(on, home), compiled, idle, round, () => options(home), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, () => folder(on, home), compiled, idle, round, messages, () => options(home), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];
@@ -137,6 +138,13 @@ export function files(on, at = '') {
     const go = ([key], _, drawn) => { if (!drawn) { document.getElementById('ask').close(); on.go(key); } };
     show('What nobody uses', [element('p', rows.length ? `${rows.length === 1 ? 'One thing' : `${rows.length} things`} that nothing else in this module names. A click goes there, and Delete takes it away.` : 'Everything here is used by something else.', { className: 'word' }),
       ...(rows.length ? listed(rows, go, 'Search in them', '') : []), rows.length ? note('A name that a script puts together, or that a hak or a server uses, can\'t be known here.') : null], [['Back', home], ['Close', null]]);
+  }
+
+  /** The messages at the lower edge go after some seconds. Here all of them stay */
+  function messages() {
+    const rows = sayings.map(([when, words, bad], n) => [n, words, `${when.toTimeString().slice(0, 5)}${bad ? ', it went wrong' : ''}`]);
+    const copied = ([, words], one, drawn) => { if (drawn) one.title = 'A click copies it'; else navigator.clipboard?.writeText(words).then(() => { one.lastChild.textContent = 'copied'; }, () => {}); };
+    show('What was said', [...listed(rows, copied, 'Search in it', 'Nothing yet. What the program says stands at the lower edge for some seconds, and then here.')], [['Back', home], ['Close', null]]);
   }
 
   /** A copy is taken apart, written anew and compared with the module. What didn't come through would get lost with the first change of that thing */

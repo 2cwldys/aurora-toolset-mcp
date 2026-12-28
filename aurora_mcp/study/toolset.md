@@ -28,6 +28,7 @@ Here you say nothing, you click. This is what is there today:
 | Use a hak | *Haks* at the right end of the bar |
 | Lay a trigger or an encounter | *Triggers* or *Encounters* in the bar, then a click for each corner |
 | Make a new area | The + beside *Areas*, or Ctrl+Alt+A. A name is enough. Your own words, a mood, a tileset and a size are up to you |
+| See all that you can do with it | **The right mouse button** on it, in the picture or at the left. [More of it](#the-right-mouse-button) |
 | Move it | Click it, and drag it with the mouse |
 | Turn it | The keys , and . turn it by 15 degrees, or the two buttons below the picture |
 | Tilt it, sink it into the ground, or shift only its picture | *Tilt and Shift* at the right. What one bumps into stays where it was |
@@ -114,6 +115,26 @@ The arrow keys go through the list, and Esc shuts it. *File > All that you can d
 
 **For an agent** moving something into another area is one call: `do_steps([{"tool": "set_properties", "what": "Inn > Chest", "values": {"Copy To": "Attic at 12, 8"}}, {"tool": "set_properties", "what": "Inn > Chest", "values": {"Remove": true}}])`.
 
+## The right mouse button
+
+A click with it on somebody or something chooses it, and what you can do stands at your mouse:
+
+<div align="center">
+<img src="../../docs/images/toolset_rightclick.webp" alt="A chest with a yellow frame, and at the mouse a list: What lies in it, Lock it, then As usual, Open, Closed, Broken, On and Off side by side, then Turn left, Turn right, Copy, Take away and Into the palette" width="80%">
+</div>
+
+| On | First of all |
+|---|---|
+| Somebody | *Its conversation*, or *Write a conversation* if they have none. *What they carry* |
+| A chest, a lamp, a lever | *What lies in it*, *Lock it*, and how it stands there: open, closed, broken, on or off |
+| A door | *Lock it* or *Unlock it*, closed, open, or open the other way |
+| A shop | *What is for sale* |
+| A sound, an encounter | *Switch it off*, and on again |
+| Several that are chosen | Turn, copy, line up or take away all of them |
+| The bare ground | *Paste*, the settings of the area, all of it, only the picture |
+
+Hold the button and move the mouse, and it moves the camera, as before. The key for the menu, or Shift+F10, opens the same list for what is chosen, and the arrow keys go through it. A chest that is *Static* is only a picture for the game, so it can't be locked or opened.
+
 ## The File menu
 
 Each step in the window is saved at once, so there is no button for that. **File**, beside the name of the module, has the rest:
@@ -129,6 +150,7 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **What nobody uses** lists scripts that nothing runs, talks that nobody says, blueprints that stand nowhere and areas to which no way leads. A click goes there, and Delete takes it away. Nothing goes by itself, for a server or a hak may still use it.
 - **Does it survive a save?** writes all of your module anew in a copy and compares every value with what you have. If anything would get lost, you read what and where before it happens. Your module is only read. Try it with an old module, or with one that another program made.
+- **What was said** keeps every message of the lower edge, with the time, also what went wrong. A click copies one, to show it to somebody.
 - **Another module** leads to all modules of your game.
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")`, `inspect_module("round trip")` and `make_hak("mill.erf", files=["The Old Mill"])`.
@@ -313,6 +335,8 @@ Forty barrels stand in front of the trigger you are looking for. **Show**, at th
 </div>
 
 - **Take the tick away**, and that kind can neither be seen nor clicked, and no frame catches it. Nothing changes in your module. As long as something is hidden, the button says so.
+- **Shadows** and **Fog** are there as players see them, in *Day*, *Dusk* and *Night*. Take the tick away to see through. *Bright* has neither.
+- **Tile edges** draws the grid of the tiles over the ground, ten meters each way.
 - **Move in steps of** 1 m or 5 m, and rows of tables and fences stand straight. *Free* lets go of the grid.
 - **Turn in steps of** 90°, and `,` and `.` make a quarter turn each time.
 - **Where players begin** takes you to the spot where somebody enters your world first.

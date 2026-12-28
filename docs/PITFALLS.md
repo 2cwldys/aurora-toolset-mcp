@@ -2459,6 +2459,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **The menu of the right mouse button opens each time somebody moves the camera with it, or puts away what is in the hand** (`toolset/page/rightclick.js`): the browser sends `contextmenu` after both.
+  Remember where the button went down and whether something was in the hand then, and open only if the mouse stayed there. With the key for the menu there is no mouse at all, and `button` is 0.
 - **What somebody types is lost, because the page is made anew under their hands** (`raw.js`): after each change the settings are read again. A box needs `data-label` and `was`, then `held()` of
   `fields.js` brings back where they were and what they had typed. What is read later has to be there first: the page waits for it.
 - **What a tool will refuse is said at the field, while the answers still stand there.** The form for a quest took any name for whoever asks, and `make_quest` refused somebody whom nobody knows: ten

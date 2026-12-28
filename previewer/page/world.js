@@ -442,7 +442,7 @@ export class World {
     this.around.color.set(now.around);
     this.sun.color.set(now.sun);
     this.sun.visible = now.sun !== '#000000';
-    this.mist = this.about?.eye ? now.fog ?? null : null;
+    this.mist = this.about?.eye && !this.fogless ? now.fog ?? null : null; // fogless: somebody wants to see through it
     this.misted = this.within();
     if (this.about?.tiles && !this.about.inside && !this.misted && !base.torch) this.around.color.setRGB(...moonlit(this.around.color.toArray(), this.sun.color.toArray())); // who walks there has it as dark as it is
     const fog = this.misted ? this.mist : null;

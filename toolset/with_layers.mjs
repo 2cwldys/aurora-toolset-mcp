@@ -69,6 +69,28 @@ drive(async ({ call, run, shot }) => {
   await run('window.full = 0; document.documentElement.requestFullscreen = async () => { window.full += 1; };'); // a browser without a window grants none
   await click(await spotOf(button('Full screen')));
   out.full = await run('return window.full === 1');
+  // the edges of the tiles, and shadows and fog as players have them: what of the picture is other then
+  await run("$('home').click(); if ($('layers').hidden) $('layered').click()");
+  const tick = (kind) => run(`document.querySelector('#layers [data-kind=${kind}]').click()`);
+  const seen = () => run("return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const small = document.createElement('canvas'); small.width = 320; small.height = 200; const pen = small.getContext('2d'); pen.drawImage($('view'), 0, 0, 320, 200); const now = pen.getImageData(0, 0, 320, 200).data, was = window.before ?? now; window.before = now; let many = 0; for (let n = 0; n < now.length; n += 4) many += Math.abs(now[n] - was[n]) + Math.abs(now[n + 1] - was[n + 1]) + Math.abs(now[n + 2] - was[n + 2]) > 6; done(many); })))");
+  out.even = await run("return ['shadows', 'fog'].map((one) => document.querySelector(`#layers [data-kind=${one}]`).disabled)");
+  await sleep(300);
+  await seen();
+  out.other = [await seen()];
+  await tick('tiles');
+  out.other.push(await seen());
+  await tick('tiles');
+  await run("document.querySelector('#tools [data-light=day]').click(); $('layered').click(); $('layered').click()");
+  await sleep(200);
+  await seen();
+  await tick('shadows');
+  await shot('with_layers_day');
+  await tick('fog');
+  await run("$('layered').click(); $('layered').click()");
+  out.day = await run("return ['tiles', 'shadows', 'fog'].map((one) => { const box = document.querySelector(`#layers [data-kind=${one}]`); return [box.checked, box.disabled]; })");
+  await tick('shadows');
+  await tick('fog');
+  await run("document.querySelector('#tools [data-light=work]').click()");
   // walls that end at a meter: behind them lies the floor, and what is cut off is no ground for the mouse
   await run("$('home').click(); if ($('layers').hidden) $('layered').click()");
   const cut = (words) => run(`[...document.querySelectorAll('#layers [aria-label^="Cut off"] button')].find((one) => one.innerText === '${words}').click()`);
@@ -126,5 +148,20 @@ drive(async ({ call, run, shot }) => {
   out.map = await run(`const it = document.querySelector('#ask img.plan'), page = document.createElement('canvas'); [page.width, page.height] = [it.naturalWidth, it.naturalHeight]; const pen = page.getContext('2d'); pen.drawImage(it, 0, 0);
     const { data } = pen.getImageData(0, 0, page.width, page.height); let lit = 0; for (let n = 0; n < data.length; n += 4) lit += data[n] + data[n + 1] + data[n + 2] > 40; return [page.width, page.height, lit / (data.length / 4), document.querySelector('#ask h2').innerText]`);
   await run("[...document.querySelectorAll('#ask .answers button')].find((one) => one.innerText === 'Close').click()");
+  // in the open there is a sun, and with it shadows
+  await run("document.querySelector('#sides [data-side=tree]').click(); document.querySelector('#tree [data-key=\"area:hall\"]').click()");
+  await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Advanced') && $('right').dataset.of === 'area:hall'");
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Advanced').click()");
+  await worked(() => run("[...document.querySelectorAll('.fields button')].find((one) => one.innerText === 'Exterior').click()"));
+  await run("document.querySelector('#tools [data-light=day]').click(); $('home').click()");
+  await until(still);
+  await run("if ($('layers').hidden) $('layered').click()");
+  await sleep(300);
+  await seen();
+  out.other.push(await seen());
+  await tick('shadows');
+  await sleep(200);
+  out.other.push(await seen());
+  await shot('with_layers_sun');
   return out;
 });

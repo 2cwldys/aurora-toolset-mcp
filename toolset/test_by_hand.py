@@ -938,6 +938,7 @@ class ByHand(unittest.TestCase):
         self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
+        self.assertRegex(" | ".join(saw["sayings"]), r"^It has no door\. \d\d:\d\d, it went wrong \| The mill is closed\. \d\d:\d\d$")
         self.assertRegex(saw["round"], r"^Does it survive a save\?\s+Yes\. All \d+ files of this module were written anew in a copy, and nothing in them was lost or changed\.(?s:.*)Your module was only read\.")
         with self.subTest("packed for players, with its hak and a text"):
             self.assertEqual(saw["pack"], ["oak.hak, less than 0.1 MB"])
@@ -1008,7 +1009,14 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
     def test_kinds_are_hidden_and_the_mouse_goes_by_steps(self):
-        saw, _ = self.seen("with_layers.mjs")
+        def sunny(files):
+            root, form = load_gff(files["hall.are"])[:2]
+            for name, value in {"SunDiffuseColor": 0xFFFFFF, "SunAmbientColor": 0x503030}.items():
+                root[name] = gff.Dword(value)
+            root["SunShadows"], root["DayNightCycle"] = gff.Byte(1), gff.Byte(1)
+            return files | {"hall.are": packed(root, form)}
+
+        saw, _ = self.seen("with_layers.mjs", before=sunny)
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         with self.subTest("what is hidden is neither seen nor chosen, and the button says so"):
             self.assertIn("Placeables 2", saw["kinds"])
@@ -1033,6 +1041,12 @@ class ByHand(unittest.TestCase):
             self.assertRegex(third, r"^\d+\.\d m, all of it \d+\.\d m\. Running: ")
             self.assertGreater(float(third.split("all of it ")[1].split(" m")[0]), end[0])
             self.assertEqual((saw["after"], len(start)), (["", True, True], 2))  # nothing is held, written or chosen by it
+        with self.subTest("the edges of the tiles, shadows and fog come and go"):
+            still, tiles, calm, shadows = saw["other"]
+            self.assertLess(max(still, calm), 150, saw["other"])
+            self.assertGreater(tiles, still + 200, saw["other"])
+            self.assertGreater(shadows, calm + 200, saw["other"])
+            self.assertEqual((saw["even"], saw["day"]), ([True, True], [[False, False]] * 3))  # in the light to work in there is neither, and then it says so
         with self.subTest("walls that are cut off give no black tops, and all is back with one click"):
             before, less, some, after, none = saw["cut"]
             self.assertGreater(before, 500)
@@ -1146,6 +1160,28 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["hung"], saw["entered"]), (["OnEnter steps_in"], ["Over the player floats: The floor creaks."]))
         self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
         self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
+
+    def test_the_right_mouse_button_says_what_one_can_do(self):
+        saw, folder = self.seen("with_rightclick.mjs")
+        self.assertEqual(saw["errors"], [])
+        with self.subTest("what belongs to its kind comes first, then what the buttons do"):
+            self.assertEqual(saw["ada"][:3], ["Its conversation talk", "What they carry", "Turn left ,"])
+            self.assertIn("Open a shop", saw["ada"])
+            self.assertEqual(saw["chest"][:4], ["What lies in it", "Lock it", "As usual*", "Open"])
+            self.assertIn("Take away Delete", saw["chest"])
+            self.assertEqual(saw["fixed"][:2], ["What lies in it", "Turn left ,"])
+            self.assertIn("Switch it off", saw["sound"])
+        with self.subTest("a click there does it"):
+            self.assertEqual(saw["does"], ["Undo: Chest, Initial State: Open (Ctrl+Z)", ["As usual", "Open*"], "Undo: Chest, Locked: yes (Ctrl+Z)", "Unlock it"])
+            self.assertEqual(saw["bag"], ["Add Items", "Add"])
+            self.assertEqual(saw["talks"], "talk:talk.dlg")
+        with self.subTest("at the left, with keys alone, and it goes away again"):
+            self.assertIn("Copy Ctrl+D", saw["left"])
+            self.assertEqual(saw["keys"], ["Turn left ,", False, "view"])
+            self.assertEqual(saw["moved"], [False, False])  # the camera was moved with that button, or something was in the hand
+        with self.subTest("on the bare ground"):
+            self.assertEqual(saw["bare"][0], "Paste Chest Ctrl+V")
+            self.assertEqual(saw["held"], "thing:hall/placeable/0")
 
     def test_the_camera_goes_with_keys_alone(self):
         saw, _ = self.seen("with_steer.mjs")

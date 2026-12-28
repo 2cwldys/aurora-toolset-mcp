@@ -264,7 +264,7 @@ export class Middle {
     const work = name === 'work';
     lit(work ? 'day' : name);
     world.light = name;
-    world.sun.castShadow = !work;
+    world.sun.castShadow = !work && !this.shadeless;
     this.lamp.visible = work;
     if (!work) return;
     Object.assign(world, { mist: null, misted: false });

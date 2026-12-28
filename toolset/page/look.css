@@ -475,10 +475,18 @@ dialog p + p { margin-top: 8px; }
 .field.mixed :is(select, .choose) { color: var(--faint); font-style: italic; }
 .field.mixed ::placeholder { font-style: italic; }
 #layered.some { color: var(--light); }
-#layers { position: absolute; z-index: 4; max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: thin; right: 0; bottom: calc(100% + 8px); width: 250px; padding: 10px 12px 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); }
+#can { position: fixed; z-index: 9; min-width: 190px; max-width: 300px; max-height: calc(100vh - 12px); overflow: auto; padding: 5px; background: var(--ground); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 45%); outline: none; }
+#can[hidden] { display: none; }
+#can > button { display: flex; justify-content: space-between; gap: 20px; width: 100%; padding: 5px 10px; border: 0; text-align: left; }
+#can kbd { font: inherit; font-size: 12px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
+#can > div { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; padding: 5px 6px; border-block: 1px solid var(--line); }
+#can > div button { padding: 3px 9px; font-size: 13px; }
+#can > div button[aria-checked=true] { background: var(--press); color: var(--light); }
+#layers { position: absolute; z-index: 4; max-height: calc(100vh - 180px); overflow: auto; scrollbar-width: thin; right: 0; bottom: calc(100% + 8px); width: 318px; padding: 10px 12px 12px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px); }
 #layers[hidden] { display: none; }
 #layers h3 { margin: 10px 0 5px; font: 500 12.5px/1.2 inherit; color: var(--soft); }
 #layers h3:first-child { margin-top: 0; }
+#layers .kinds { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
 #layers .kinds label { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13.5px; cursor: pointer; }
 #layers .kinds .sign { width: 16px; height: 16px; color: var(--soft); }
 #layers .kinds i { all: unset; margin-left: auto; color: var(--faint); font-size: 12.5px; }
@@ -499,7 +507,9 @@ dialog p + p { margin-top: 8px; }
 .wide:is(:hover, :focus-visible) { outline: none; background: linear-gradient(90deg, transparent 3px, var(--gold) 3px 6px, transparent 6px); }
 .arrange { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 16px 10px; }
 .arrange button { border-color: var(--line); }
-#layers label.walk { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 13.5px; cursor: pointer; }
+#layers .ticks { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 9px; }
+#layers label.walk { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; }
+#layers label.walk:has(:disabled) { color: var(--faint); cursor: default; }
 #layers .key { white-space: normal; margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--faint); }
 #tools { z-index: 2; }
 

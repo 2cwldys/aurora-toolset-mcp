@@ -11,10 +11,15 @@ const CUTS = [[0, 'Nothing'], [1, '1 m'], [2, '2 m'], [3, '3 m'], [6, '6 m']];
 export class Layers {
   /** start(): goes to where players begin */
   constructor(middle, hands, start) {
-    Object.assign(this, { middle, hands, start, walks: false, high: 0, cut: null });
+    Object.assign(this, { middle, hands, start, walks: false, tiled: false, high: 0, cut: null });
     this.ground = new THREE.Group();
     middle.world.scene.add(this.ground);
-    middle.drawn = () => { this.lid(); return this.walk(); };
+    hands.ground.always = () => {
+      if (!this.tiled || !middle.area) return false;
+      hands.ground.size = () => hands.size(middle.area);
+      return true;
+    };
+    middle.drawn = () => { this.lid(); hands.ground.grid(); return this.walk(); };
     this.box = element('div', undefined, { id: 'layers', hidden: true });
     this.box.setAttribute('role', 'group');
     this.box.setAttribute('aria-label', 'What the picture shows');
@@ -46,15 +51,26 @@ export class Layers {
     if (!kinds.length) list.append(element('p', 'Nothing stands here yet.'));
     const both = element('div', undefined, { className: 'both' });
     for (const [words, those] of [['Show all', []], ['Hide all', kinds]]) both.append(this.button(words, () => { this.hide(those); this.draw(); }));
-    const walk = element('label', undefined, { className: 'walk' }), box = element('input', undefined, { type: 'checkbox', checked: this.walks });
-    box.dataset.kind = 'walk';
-    box.addEventListener('change', () => { this.walks = box.checked; this.walk(); this.draw(); });
-    walk.append(box, element('span', 'Where one can walk'));
-    this.box.replaceChildren(element('h3', 'Show'), list, both, walk, ...(this.walks ? [element('p', 'Green: people get there from where they come in. Red: they could stand there, but no way leads to it. Furniture isn\'t counted.', { className: 'key' })] : []),
+    const walk = this.tick('walk', 'Where one can walk', this.walks, (on) => { this.walks = on; this.walk(); this.draw(); }), { world } = middle, even = world.light === 'work';
+    const lit = (what) => (on) => { Object.assign(what === 'fog' ? world : middle, { [what === 'fog' ? 'fogless' : 'shadeless']: !on }); world.lit(world.light); };
+    const more = [this.tick('tiles', 'Tile edges', this.tiled, (on) => { this.tiled = on; hands.ground.grid(); }),
+      ...[['shadows', 'Shadows', !middle.shadeless], ['fog', 'Fog', !world.fogless]].map(([what, words, on]) => this.tick(what, words, !even && on, lit(what), even && 'Bright has none. Choose Day, Dusk or Night below'))];
+    const ticks = element('div', undefined, { className: 'ticks' }); // two in a row, for on a small screen all of the panel shall be seen
+    ticks.append(more[1], more[2], more[0], walk);
+    this.box.replaceChildren(element('h3', 'Show'), list, both, ticks, ...(this.walks ? [element('p', 'Green: people get there from where they come in. Red: they could stand there, but no way leads to it. Furniture isn\'t counted.', { className: 'key' })] : []),
       ...this.choice('Cut off what is higher than', CUTS, this.high, (value) => { this.high = value; this.lid(); this.told(); }),
       ...this.choice('Move in steps of', GRIDS, hands.grid, (value) => { hands.grid = value; }), ...this.choice('Turn in steps of', ANGLES.map((one) => [one, `${one}\u00b0`]), hands.step, (value) => { hands.step = value; }),
       this.pair(this.button('Measure a way', () => { this.open(false); this.hands.take({ key: 'ruler', kind: 'ruler', title: 'Measure' }); }), this.button('Full screen', () => { this.open(false); this.full(); })),
       this.pair(this.button('Where players begin', () => { this.open(false); this.start(); }), this.button('Map', () => { this.open(false); plan(this.middle, this.hands.size(this.middle.area)); }, 'All of it from above, as a picture to keep')));
+  }
+
+  /** off: why it can't be chosen now */
+  tick(kind, words, now, does, off = '') {
+    const row = element('label', undefined, { className: 'walk', title: off || '' }), box = element('input', undefined, { type: 'checkbox', checked: now, disabled: Boolean(off) });
+    box.dataset.kind = kind;
+    box.addEventListener('change', () => does(box.checked));
+    row.append(box, element('span', words));
+    return row;
   }
 
   /** Two of them side by side: on a small screen the panel has to end above its button */
