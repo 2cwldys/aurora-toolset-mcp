@@ -15,7 +15,7 @@ Finished updates reach you sooner. The last bundle of 26 waited for a second rou
 - GitHub's machines have a list of three such servers. Before, each new try went to the same one.
 - **Local agents** nothing changes for them.
 - **Pitfalls** one new one: asking the same server three times is one try.
-- **Wiki** small: no page tells about it, for only the checks at GitHub are other ones
+- **Wiki** none: no page tells about it, for only the checks at GitHub are other ones
 
 ## Commits in it
 
