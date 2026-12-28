@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 91 %.** 236 of 266 things, 15 partly, 15 not yet. Of what the Aurora toolset has it is 94 %, and of what Moonglow has 92 %.
+**By hand: 91 %.** 237 of 266 things, 14 partly, 15 not yet. Of what the Aurora toolset has it is 94 %, and of what Moonglow has 92 %.
 
 **By an agent: 94 %.** 212 of 233 things, 17 partly, 4 not yet.
 
@@ -25,7 +25,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
 | Looking at an area | 18 | 91 % | 85 % |
-| What stands in an area | 35 | 94 % | 94 % |
+| What stands in an area | 35 | 95 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 97 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
@@ -99,7 +99,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|---|---|
 | Words that float over it | right click > Add Popup Text | - | not yet | partly | `write_conversation` |
 | Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
-| Raise or lower it | Alt and drag | drag | partly | yes | by a number: `settings: placeable/Location`, `set_properties` |
+| Raise or lower it | Alt and drag | drag | yes | yes | with Alt and the mouse, two buttons or keys: `heights.js: drag`, or by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | yes | yes | `rightclick.js: rows`, `fields.js: things`, `set_properties` |
 | Its conversation | right click > Edit Conversation | Conversation | yes | yes | `rightclick.js: rows`, `middle.js: page`, `write_conversation` |
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | yes | yes | `rightclick.js: rows`, `settings: placeable/Advanced`, `set_properties` |

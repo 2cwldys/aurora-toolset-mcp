@@ -2500,6 +2500,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **Alt and the mouse do something in the page, and then the next key goes to the browser's menu** (`heights.js`): on Windows a browser goes there when Alt is let go. The page has to take both, Alt
+  pressed and Alt let go, for itself, and only while it has a use for it. On many a Linux Alt and the mouse move the whole window, so what is done with it has buttons and keys as well.
 - **A picture vanishes from the list as soon as it is shown somewhere else, too** (`toolset/page/faces.js: face`): a drawn canvas is one element, and an element stands in one place of a page only.
   Whoever wants it twice draws it into a second canvas.
 - **"Mend it" mends something else than the line it stands in** (`toolset/page/check.js: within`): the engine knows a fault by its number in the whole list. A list that shows only a part of them, for

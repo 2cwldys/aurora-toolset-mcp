@@ -226,7 +226,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["nowhere"], "There is no ground")
         with self.subTest("two quick clicks put two there, and the last one is chosen"):
             self.assertEqual((saw["put"]["chests"], saw["put"]["at"], saw["put"]["undo"]), (begins + 2, f"thing:hall/placeable/{begins + 1}", "Undo: plc_chest1 put there (Ctrl+Z)"))
-            self.assertEqual((saw["put"]["hint"], saw["put"]["does"]), ("", ["Turn left", "Turn right", "Copy", "Take away"]))
+            self.assertEqual((saw["put"]["hint"], saw["put"]["does"]), ("", ["Turn left", "Turn right", "Higher", "Lower", "Copy", "Take away"]))
         with self.subTest("it goes where the mouse lets go of it"):
             x, y = number("stands")
             self.assertRegex(saw["moved"]["undo"], rf"^Undo: .* moved to {x:g}, {y:g} \(Ctrl\+Z\)$")
@@ -1022,6 +1022,28 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
+    def test_a_chest_is_raised_with_the_mouse_and_settles_on_the_ground(self):
+        saw, _ = self.seen("with_heights.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["buttons"], ["Turn left", "Turn right", "Higher", "Lower", "Copy", "Take away"])
+        with self.subTest("with Alt and the mouse"):
+            self.assertEqual(saw["first"], 0)
+            self.assertGreater(saw["up"], 0.2)
+            self.assertEqual(saw["says"], f"Chest: {saw['up']:.2f} m above the ground")
+            self.assertEqual(saw["undo"], f"Undo: {saw['says'].replace(':', '')} (Ctrl+Z)")
+        with self.subTest("with the buttons and the keys"):
+            self.assertAlmostEqual(saw["pressed"], saw["up"] + 0.3, places=2)
+            self.assertAlmostEqual(saw["keys"], saw["up"] + 0.1, places=2)
+        with self.subTest("near the ground it settles there"):
+            self.assertEqual((saw["down"], saw["ground"], saw["settled"]), ("Chest: on the ground", 0, "Undo: Chest on the ground (Ctrl+Z)"))
+        with self.subTest("two at once, as one step"):
+            for got in saw["both"]:
+                self.assertAlmostEqual(got, 0.5, places=2)
+            self.assertEqual(saw["together"], "Undo: 2 placeables higher by 0.50 m (Ctrl+Z)")
+        with self.subTest("somebody who walks can't be raised"):
+            self.assertEqual(saw["hers"], ["Turn left", "Turn right", "Copy", "Take away"])
+            self.assertIn("Only placeables and items", saw["said"])
+
     def test_a_door_leads_to_another_one_and_back(self):
         saw, folder = self.seen("with_leads.mjs")
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
@@ -1154,7 +1176,7 @@ class ByHand(unittest.TestCase):
         self.assertEqual(saw["errors"], [])
         with self.subTest("a click with Ctrl adds one, and the right side says who they are"):
             self.assertEqual((saw["two"]["head"], saw["two"]["chosen"]), ("2 chosen Hall \u00b7 2 placeables", ["thing:hall/placeable/0", "thing:hall/placeable/1"]))
-            self.assertEqual(saw["two"]["does"], ["Turn left", "Turn right", "Copy", "Take away"])
+            self.assertEqual(saw["two"]["does"], ["Turn left", "Turn right", "Higher", "Lower", "Copy", "Take away"])
         with self.subTest("dragged by one of them, both go the same way, in one step"):
             ways = [[now - was for now, was in zip(saw["moved"]["at"][n], here["at"][n])] for n in (0, 1)]
             for one, other in zip(*ways):

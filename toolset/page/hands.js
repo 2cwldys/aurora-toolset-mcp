@@ -4,6 +4,7 @@ import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
+import { Heights } from './heights.js';
 import { Many } from './many.js';
 import { HINT, Ruler } from './ruler.js';
 import { MOST, Scatter } from './scatter.js';
@@ -30,6 +31,7 @@ export class Hands {
     this.scatter = new Scatter(middle.world);
     this.ray = new THREE.Raycaster();
     this.many = new Many(this);
+    this.heights = new Heights(this);
     const stage = $('stage');
     stage.addEventListener('pointerdown', (event) => this.down(event), true); // before the camera hears of it
     stage.addEventListener('pointermove', (event) => { this.last = event; this.over(event); }, true);
@@ -279,6 +281,12 @@ export class Hands {
     const under = this.many.on && (event.target === $('view') ? this.middle.thingAt(event) : this.middle.signs.find(({ button }) => button === event.target.closest('button')))?.key;
     const one = this.middle.many.includes(under) ? this.part(under) : this.chosen(); // each of them takes the others along
     const on = one?.mark ? event.target.closest('button') === one.mark.button : one && event.target === $('view') && this.middle.thingAt(event)?.key === one.key;
+    if (on && event.altKey) {
+      if (!this.heights.begin(event, one.key)) return;
+      this.middle.world.controls.enabled = false;
+      event.target.setPointerCapture?.(event.pointerId);
+      return;
+    }
     const spot = on && this.spot(event);
     if (!spot || one.key.split('/')[1] === 'door') return; // a door stays in its doorway
     const at = one.mark ? one.mark.at : one.root.position;
@@ -295,6 +303,7 @@ export class Hands {
 
   over(event) {
     if (this.many.first) { this.many.drag(event); event.stopPropagation(); return; }
+    if (this.heights.from) { this.heights.drag(event); event.stopPropagation(); return; }
     if (this.held?.kind === 'ground') {
       const spot = (!event.buttons || this.ground.first) && this.land(event);
       if (event.buttons && !this.ground.first) return; // they turn the picture
@@ -357,6 +366,7 @@ export class Hands {
       return;
     }
     if (this.scatter.on) { await this.scattered(); return; }
+    if (this.heights.from) { this.middle.world.controls.enabled = true; await this.heights.end(); return; }
     const stays = this.from && still(event, this.from);
     if (this.held) {
       const spot = stays && !event.target.closest('#tools, #does, #fingers') && this.snapped(this.spot(event));
@@ -441,6 +451,7 @@ export class Hands {
   /** Writes what was turned by now */
   async flush() {
     clearTimeout(this.later);
+    if (this.heights.parts && !this.heights.from) { await this.heights.end(); return; }
     if (this.many.turns) { await this.many.flush(); return; }
     const { turns } = this;
     this.turns = null;
@@ -456,7 +467,7 @@ export class Hands {
   key(event) {
     if (event.key === 'Escape') {
       if (this.many.first) { this.many.end(); this.middle.world.controls.enabled = true; } else if (this.scatter.on) { this.scatter.stop(); this.middle.world.controls.enabled = true; } else if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
-      else if (this.drag) { this.back(this.drag); this.stop(); } else if (this.many.on) this.gathered([]); else return false;
+      else if (this.heights.parts) { this.heights.back(); this.middle.world.controls.enabled = true; } else if (this.drag) { this.back(this.drag); this.stop(); } else if (this.many.on) this.gathered([]); else return false;
       return true;
     }
     if (this.ruler.on) { if (event.key !== 'Backspace') return false; this.ruler.back(); return true; }
@@ -467,6 +478,8 @@ export class Hands {
     if (event.ctrlKey && event.key.toLowerCase() === 'v' && this.kept) { this.copy(this.kept); return true; }
     if (event.ctrlKey && event.key.toLowerCase() === 'a' && this.middle.area && $('read').hidden) { this.gathered([...this.middle.things, ...this.middle.signs].map(({ key }) => key).filter((key) => this.middle.shows(key)).filter((key) => key.split('/')[1] !== 'start')); return true; }
     const one = this.chosen();
+    if (event.key === 'Alt') return !this.held && this.heights.of().length > 0; // it is for the mouse, and the browser would go to its menu
+    if (event.altKey && ['PageUp', 'PageDown'].includes(event.key) && one && !this.held) { this.heights.press(event.key === 'PageUp' ? 1 : -1); return true; }
     if (!one || one.key.split('/')[1] === 'start') return false; // nobody takes it away or has it twice
     if (event.key === 'Delete') { this.away(); return true; }
     const held = event.ctrlKey && event.key.toLowerCase();
@@ -515,7 +528,7 @@ export class Hands {
   /** The row of buttons for what is chosen */
   buttons() {
     const row = $('does');
-    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(this.step)], ['right', 'Turn right', '.', () => this.turn(-this.step)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['around', 'Turn around', 'its other side comes to the front', () => this.around().catch((err) => notice(err.message, { bad: true }))], ['away', 'Take away', 'Delete', () => this.away()]]) {
+    for (const [name, words, title, run] of [['left', 'Turn left', ',', () => this.turn(this.step)], ['right', 'Turn right', '.', () => this.turn(-this.step)], ['higher', 'Higher', 'Alt and drag, or Alt+Page Up', () => this.heights.press(1)], ['lower', 'Lower', 'Alt and drag, or Alt+Page Down', () => this.heights.press(-1)], ['copy', 'Copy', 'Ctrl+D', () => this.copy()], ['anew', 'Draw it anew', 'its corners', () => this.anew()], ['around', 'Turn around', 'its other side comes to the front', () => this.around().catch((err) => notice(err.message, { bad: true }))], ['away', 'Take away', 'Delete', () => this.away()]]) {
       const button = document.createElement('button');
       Object.assign(button, { type: 'button', textContent: words, title: `${words} (${title})` });
       button.dataset.does = name;

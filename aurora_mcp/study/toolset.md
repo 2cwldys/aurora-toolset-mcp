@@ -372,6 +372,24 @@ Nothing of either is written into your module.
 
 **For an agent** `area_map` tells ways and distances, and draws the area in letters.
 
+## A barrel on top of the crate
+
+Things stand on the ground when you put them somewhere. A candle belongs on the table, a shield on the wall and the second barrel onto the first:
+
+<div align="center">
+<img src="../../docs/images/toolset_raised.webp" alt="A tavern with a barrel in a golden frame that hangs in the air above a crate. A line goes from it down to the floor, and beside it stands Barrel: 1.17 m above the ground. Below are the buttons Turn left, Turn right, Higher, Lower, Copy and Take away" width="80%">
+</div>
+
+1. Choose it, hold **Alt**, and drag it up. A line goes down to the ground, and at the mouse stands how high it is.
+2. Let go, and it stays there. It is one step for **Undo**.
+3. Drag it down again, and near the ground it settles by itself.
+
+*Higher* and *Lower* below the picture do the same by 10 cm for each press, and so do **Alt+Page Up** and **Alt+Page Down**. They are there for a finger, and for a Linux on which Alt and the mouse move the whole window. Several that are chosen go up together, each as far as the others.
+
+Who moves the thing over the ground later keeps its height. Below the ground works as well: a rock that is half in the earth looks as if it had always been there. People, monsters and doors aren't raised, for the game puts them where they can walk.
+
+**For an agent** it is `set_properties("The Copper Kettle > Barrel", {"Z": 1.1})`, in meters above the ground.
+
 ## Lock ten chests with one click
 
 <div align="center">
