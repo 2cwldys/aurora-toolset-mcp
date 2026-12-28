@@ -3222,11 +3222,16 @@ class Tests(WithToolset):
         self.assertEqual([(int(c["Class"]), int(c["ClassLevel"])) for c in made["ClassList"]], [(0, 1)])  # the Levelup Wizard goes on from there
         _, left = creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "lord", {"Template": "Vampire", "Alignment": "Neutral Evil"}, None, {}, items, there)
         self.assertEqual(left, {"Template": "Vampire", "Alignment": "Neutral Evil"})
+        made = module_check.load_gff(creatures.written(module_check.load_gff(self.game["nw_commale.utc"])[0], kind, "x", {"Gender": "Woman", "Strength": 18.0, "Hide": "5"}, None, {}, items, there)[0])[0]
+        self.assertEqual((int(made["Gender"]), int(made["Str"])), (1, 18))
         homes = [{"PaletteID": gff.Byte(folder), "Race": gff.Byte(race)} for folder, race in ((44, 5), (43, 6), (44, 30), (3, 0))]
         for one in homes:  # among their own people in the palette, those of a new race under Other, and a monster stays where it is
             creatures.at_home(one)
         self.assertEqual([int(one["PaletteID"]) for one in homes], [43, 44, 45, 3])
         for values, words in (({"Faction": "Pirates"}, "no faction 'Pirates'"), ({"Faction": "pc"}, "faction PC is for the players .* Defender"), ({"Race": "Ent"}, "no race 'Ent'"), ({"Portrait": "xy"}, "no portrait 'xy'"), ({"Sound Set": "Human, Male, Cook"}, "no voice .*Similar: Human, Male, Guard, Gruff"),
+                              ({"Gender": "odd"}, "no gender 'odd', only male, female, both, other, none. Nothing was changed"), ({"Strength": "strong"}, "Strength = 'strong': it takes a whole number from 0 to 255. Nothing"),
+                              ({"Strength": 18.5}, "Strength = 18.5: it takes"), ({"Dexterity": 900}, "Dexterity = 900: it takes"), ({"Hide": "none"}, "Hide = 'none': it takes"), ({"Head": 70000}, "from 0 to 65535"),
+                              ({"Conversation": "a name that is too long"}, "16 letters at most.* has 23. Nothing was changed"),
                               ({"Alignment": "odd"}, "no alignment 'odd'"), ({"Appearance": "Kraken"}, "no 'kraken'"),
                               ({"Right Hand": "a black axe"}, r'shape of this part of the body, a number. What somebody holds or wears goes into wears: \["Right Hand: a black axe"\]')):
             with self.assertRaisesRegex(ValueError, words):

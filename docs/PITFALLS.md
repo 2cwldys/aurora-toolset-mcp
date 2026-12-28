@@ -1911,6 +1911,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   only names out of the talk table counted. Reading and writing take the same name now. Test: test_what_is_shown_can_be_given_back_as_it_is
 - **"Portrait": "none" was refused, and most doors have just that** (`creatures.py`): the first row of portraits.2da names no picture, and whatever has none points to it. So what one had read could
   not be written back. "none" and 0 mean that row now. Test: test_what_is_shown_can_be_given_back_as_it_is
+- **"'woman' is not in list", "BYTE value out of bounds: 900"** (`creatures.py: written`): a wrong gender, or a text or too large a number for an ability, a skill or a part of the body, came back in the words
+  of Python, and 18.5 became 18 without a word. The answer names the setting and what it takes now, and man and woman are understood. Test: test_creatures_are_written
 - **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
   each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
   only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
