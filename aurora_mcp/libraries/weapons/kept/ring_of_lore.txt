@@ -1,0 +1,42 @@
+# Rings, belts and boots with powers in the sentence are items that somebody wears, with their magic and their price, and no scenery
+world: installed
+call: make_thing(what="a ring that gives +4 to Lore\nred boots with spurs that give +10 to Move Silently\na leather belt with fire resistance 10", hak="my_things")
+shows: weapons shelf.MAKERS 2
+accepted: after update 561, 2026-12-28, c267febe: the first one
+---
+said 1
+  - Made 'Ring of Lore', blueprint ring_lore: it looks like Silver Ring. Its magic: Skill Bonus : Lore [+4].
+  - Made 'Red Boots with Spurs', blueprint redboot_spurs: boots, red, with spurs. Its magic: Skill Bonus : Move Silently [+10].
+  - Made 'Leather Belt of Fire', blueprint belt_fire: it looks like Swordsman’s Belt. Not used: leather. Its magic: Damage Resistance : Fire [Resist 10 / -].
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - To give it to somebody: edit_blueprint or set_properties with wears=['ring_lore']. To change it: make_thing again with name='Ring of Lore'.
+  picture: 136 x 136
+    | #333845 #44362d #42352d #333743
+    | #343947 #60221c #54231f #3b2d35
+    | #343a48 #512523 #4f2d2d #36303a
+    | #48333b #5d2e2a #5b2b28 #3a3841
+module
+  belt_fire.uti: BaseItem 21, Cost 563, Identified 1, LocalizedName "Leather Belt of Fire", ModelPart1 9, PaletteID 16, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 7, CostValue 2, Param1 255, PropertyName 23, Subtype 10
+  module.ifo
+    Mod_HakList: my_things
+  redboot_spurs.uti: BaseItem 26, Cost 1440, DescIdentified "Red Boots with Spurs.", Description "Red Boots with Spurs.", Identified 1, LocalizedName "Red Boots with Spurs", ModelPart1 51, ModelPart2 51, ModelPart3 51, PaletteID 15, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 25, CostValue 10, Param1 255, PropertyName 52, Subtype 8
+  ring_lore.uti: AddCost 123, BaseItem 52, Cost 411, Identified 1, LocalizedName "Ring of Lore", ModelPart1 11, PaletteID 22, StackSize 1
+    PropertiesList 1: ChanceAppear 100, CostTable 25, CostValue 4, Param1 255, PropertyName 52, Subtype 7
+hak my_things
+  iit_boots_b_051.tga: 64 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+  iit_boots_m_051.tga: 64 x 64, ~47 % see-through
+    | #332219 #4e321d #4a321c #331c16
+    | #171717 #64211a #5a1f18 #491a16
+    | #000000 #571f17 #5c221b #421515
+    | #74261f #692a1f #662920 #4e2b25
+  iit_boots_t_051.tga: 64 x 64, ~100 % see-through
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
+    | #000000 #000000 #000000 #000000
