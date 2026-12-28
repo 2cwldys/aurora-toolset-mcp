@@ -37,16 +37,16 @@ def wakes(kind, fields, one_line=False):
     if not script:
         how[event] = gff.ResRef(own[0] if one_line else own[-1])
     elif script not in own:
-        notes.append(f"LOOK: a click runs its script {script} already. Players read this only if that script begins the talk. Without it, {{\"{event}\": \"{own[0] if one_line else own[-1]}\"}} does")
+        notes.append(f"LOOK: a click runs its script {script} already. Players read this only if that script begins the talk. Without it, set {event} to {own[0] if one_line else own[-1]}")
     if kind == "placeable":
         if fields.get("Static"):
             how["Static"] = gff.Byte(0)
         if not fields.get("Useable"):
             how["Useable"] = gff.Byte(1)
         if fields.get("HasInventory"):
-            notes.append('LOOK: a click opens what lies in it, and nobody reads the words. {"Has Inventory": false} changes that')
+            notes.append('LOOK: a click opens what lies in it, and nobody reads the words. Set Has Inventory to false, and they are read')
     elif not fields.get("Locked"):
-        notes.append('LOOK: a door says it when somebody can\'t open it, and this one isn\'t locked. {"Locked": true} locks it')
+        notes.append('LOOK: a door says it when somebody can\'t open it, and this one isn\'t locked. Set Locked to true')
     return how, notes
 
 
@@ -57,7 +57,7 @@ def put(files, kind, fields, title, words):
     old, words = str(fields.get("Conversation", "")).lower(), str(words or "").strip()
     now, alone = said(files, fields), old and f"{old}.dlg" in files and has(files, old) == 1
     if old and f"{old}.dlg" in files and not now:
-        raise ValueError(f'{title} has the conversation {old}, and that is more than one sentence. {{"Conversation": ""}} takes it off, and then words can float over it. Nothing was changed.')
+        raise ValueError(f'{title} has the conversation {old}, and that is more than one sentence. Empty its field Conversation, and then words can float over it. Nothing was changed.')
     if not words:
         if not now:
             return {}, {}, [f"No words float over {title}"]
