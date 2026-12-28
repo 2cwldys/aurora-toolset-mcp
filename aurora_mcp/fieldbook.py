@@ -597,8 +597,9 @@ asked(map_note, "text", words.asks.now, colors=True)
 asked(always_again, "tick", lambda fields, *_: int(fields.get("Respawns", 0)) == -1)
 asked(movie, "text", its_words, most=16)
 asked(talk_table, "text", its_words)
-asked(beasts, "things", lambda fields, field, on: [[code, names[code], 1, ["single"] if int(one.get("SingleSpawn", 0)) else []] for one in fields.get(field, ()) for code in (code_in(one) or str(one["ResRef"]).lower(),)
-                                                  for names in (by_name([code], "creature", on),)], table="creature", marks=["single"], whole=True)
+asked(beasts, "things", lambda fields, field, on: [[code, names.get(code) or code, 1, ["single"] if int(one.get("SingleSpawn", 0)) else []]
+                                                  for names in ({row["resref"].lower(): row["path"][-1] for row in palette.rows("creature", on.files, on.haks)},)  # not by_name: five of them are called Goblin, and the file is sent back
+                                                  for one in fields.get(field, ()) for code in (code_in(one) or str(one["ResRef"]).lower(),)], table="creature", marks=["single"], whole=True)
 asked(heard, "long", lambda fields, field, _: ", ".join(str(one["Sound"]) for one in fields.get(field, ())))
 asked(hours, "text", its_hours)
 asked(difficulty, "list", whole_number, rows=lambda on: on.rows("encdifficulty", "STRREF", "LABEL"))

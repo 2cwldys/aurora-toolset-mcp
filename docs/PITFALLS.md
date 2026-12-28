@@ -2302,6 +2302,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Those of an ambush looked past the players** (`waves.py`): the way of a spawn point in an encounter is counted from the north, as BioWare's document says, while waypoints and creatures have a
   cosine and a sine from the east. Written as the mathematics counts it, everybody who came out of an encounter stood a quarter of a turn aside. Now `from_north` turns it. Test:
   `test_whoever_comes_looks_to_the_players`
+- **An encounter of goblins listed "Goblin", nw_goblinb and nw_goblinc** (`fieldbook.py`, `beasts`): a name was only shown if it leads back to the same file, and several creatures of the game are called Goblin. The
+  page sends the file and shows the name beside it, so the name needs to lead nowhere. The file is in the hint under the mouse. Test: test_whoever_comes_is_called_by_name
 - **Two guards who were never made** (`reacting.py`, `groups.py`): "Berta, a baker, and two guards. Whoever steals from her is attacked by the guards" made only Berta ("Not used: 'two'"), and then
   nobody was there to be called. "She" went away with the words of the reaction, so the sign for it stood behind "two guards", which then were a part of Berta's own words. "She" stays now if several
   were told of before, and who tells people apart knows whom it means. In "a king and a queen. She .." it is the queen, though she stands last: a line with two people isn't about one of them alone.

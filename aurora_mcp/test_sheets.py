@@ -168,6 +168,15 @@ class Named(OnTables):
         self.assertLessEqual(max(map(len, thighs)), 16)
         self.assertEqual(self.made("item", {"cbTorso": "Part 003"}), {"ArmorPart_Torso": 3, "xArmorPart_Torso"[:16]: 3})  # as the toolset's list has it, and change_armor with it
 
+    def test_whoever_comes_is_called_by_name(self):
+        """Several creatures of the game are called Goblin. All but the first stood there as nw_goblinb"""
+        rows = [{"resref": code, "path": ["Humanoids", name], "tab": "Standard"} for code, name in (("nw_goblina", "Goblin"), ("nw_goblinb", "Goblin"), ("NW_WOLF", "Wolf, gray"))]
+        its = {"CreatureList": [{"ResRef": "nw_goblina"}, {"ResRef": "nw_goblinb", "SingleSpawn": 1}, {"ResRef": "nw_wolf"}, {"ResRef": "nobody_has_it"}]}
+        with mock.patch.object(fieldbook.palette, "rows", lambda *_: rows):
+            ask = fieldbook.beasts.asks
+            self.assertEqual(ask.now(its, "CreatureList", fieldbook.On({})), [["nw_goblina", "Goblin", 1, []], ["nw_goblinb", "Goblin", 1, ["single"]], ["nw_wolf", "Wolf, gray", 1, []],
+                                                                                                    ["nobody_has_it", "nobody_has_it", 1, []]])
+
     def test_things_lie_beside_each_other_in_a_bag(self):
         """A shape is one square wide and two high here. Ten of them fill the first row"""
         chest = self.made("placeable", {"Has Inventory": "11 blade, quilted (drops)"})
