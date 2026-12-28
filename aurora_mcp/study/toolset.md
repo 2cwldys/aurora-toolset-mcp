@@ -686,6 +686,9 @@ The script grows at the right as you choose, with a line of explanation above ea
 <img src="../../docs/images/toolset_marks.webp" alt="A script in which the numbers of lines 7 and 12 are marked in gold" width="60%">
 </div>
 
+**Where does that function come from?** Put the cursor on its name and press **F12**, or click it with Ctrl. You land where it is written: in this script, or in one that it takes in, however deep. **Alt+Left** brings you back. If it is one of the game's own, you read what it does. On a line with `#include`, F12 opens that file.
+**Shift+F12** looks for the name in all scripts and texts of your module.
+
 **Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.

@@ -14,13 +14,16 @@ export function ownName(name, taken) {
 }
 
 /** taken(name): whether the module has a script that is called so. begin(name): nobody has written it. copy(its new name, the code) */
-export async function foreign(name, { taken, begin, copy }) {
+export async function foreign(name, { taken, begin, copy }, line = 0) {
   const [its, known] = await during(`Reading ${name}`, Promise.all([read('choices', `code of ${name}.nss`), functions()]));
   if (!its.from) return begin(name);
   const said = (words) => element('p', words, { className: 'word' });
   if (its.code === null) return show(name, [said(`This script is from ${its.from}, and only compiled: it runs as it is, but its code isn't there.`)], [['Good', null, true]]);
   const code = element('pre');
-  code.append(...painted(its.code, known));
+  if (line) { // one line of it is meant
+    const all = its.code.split('\n'), before = all.slice(0, line - 1).join('\n');
+    code.append(...painted(before + (before && '\n'), known), element('mark', all[line - 1]), ...painted(`\n${all.slice(line).join('\n')}`, known));
+  } else code.append(...painted(its.code, known));
   const own = async () => {
     const given = await filled('My own copy', 'Make it', field('Its name: up to 16 letters, digits and _', 'name', { required: true, maxLength: 16, pattern: '[A-Za-z0-9_]+', value: ownName(name, taken) }));
     if (!given) return;
@@ -29,4 +32,5 @@ export async function foreign(name, { taken, begin, copy }) {
   };
   show(name, [said(`From ${its.from}, where it stays as it is. To change it, make a copy of your own, which takes its place here.`), code], [['Close', null], ['Make my own copy', own, true]]);
   document.getElementById('ask').classList.add('broad', 'foreign');
+  code.querySelector('mark')?.scrollIntoView({ block: 'center' });
 }

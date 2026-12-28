@@ -23,6 +23,38 @@ drive(async ({ call, run, shot }) => {
   const out = {};
 
   await begin(url);
+  // F12: to where a name comes from, in this script, in one that it takes in, and in one that this one takes in. And back
+  await run("document.querySelector('#tree [data-key=scripts]').click()");
+  await run("document.querySelector('#tree [data-key=\"script:tower.nss\"]').click()");
+  await until(`document.documentElement.dataset.shown === 'script:tower.nss' && ${box}`);
+  await calm();
+  const place = () => run(`return document.documentElement.dataset.shown.slice(7) + ' ' + ${box}.value.slice(0, ${box}.selectionStart).split('\\n').length`);
+  const from = async (words, more = 0) => { await run(`const at = ${box}.value.lastIndexOf('${words}') + 1; ${box}.focus(); ${box}.setSelectionRange(at, at)`); await keys('F12', more); };
+  await from('Bells(');
+  out.leads = [await place()];
+  await from('nBells);');
+  out.leads.push(await place());
+  await from('Ring(');
+  await until("document.documentElement.dataset.shown === 'script:inc_bell.nss'");
+  await calm();
+  await until(`${box}.selectionStart !== ${box}.selectionEnd`);
+  out.leads.push(await place());
+  await keys('ArrowLeft', 1);
+  await until("document.documentElement.dataset.shown === 'script:tower.nss'");
+  await calm();
+  out.leads.push(await place());
+  await from('Deep(');
+  await until("document.documentElement.dataset.shown === 'script:inc_deep.nss'");
+  await calm();
+  out.leads.push(await place());
+  await from('SpeakString');
+  await until("$('notice').classList.contains('on')");
+  out.leads.push(await run("return $('notice').innerText"));
+  await from('Deep', 8);
+  await until("$('search').value === 'Deep' && document.querySelectorAll('#tree .row').length > 1");
+  out.leads.push(await run("return document.querySelector('#tree').innerText.includes('tower')"));
+  await run("$('search').value = ''; $('search').dispatchEvent(new Event('input'))");
+  await until("document.querySelector('#tree [data-key=scripts] .add')");
   await run("document.querySelector('#tree [data-key=scripts] .add').click()");
   await begun('Ring_Bell', 0);
   await until(`document.documentElement.dataset.shown === 'script:ring_bell.nss' && ${box}`);

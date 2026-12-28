@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 89 %.** 227 of 266 things, 24 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 90 %.
+**By hand: 90 %.** 228 of 266 things, 23 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 90 %.
 
 **By an agent: 94 %.** 211 of 233 things, 18 partly, 4 not yet.
 
@@ -30,7 +30,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings windows | 76 | 96 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
-| Scripts | 16 | 84 % | 91 % |
+| Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 94 % | 94 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
@@ -293,7 +293,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 |---|---|---|---|---|---|
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
-| Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
+| Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | yes | - | `script.js: names`, `script.js: leads` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | yes | yes | names are offered as one types: `fields.js: hints`; read, copied or begun: `foreign.js: foreign`, `set_properties` |
 | Script wizard | Script Wizard | Script Wizard | yes | yes | chosen from a list, and it grows beside it: `scriptwizard.js: scriptWizard`, `make_script` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark` |

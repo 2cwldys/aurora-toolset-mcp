@@ -50,7 +50,9 @@ tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, que
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
 const itsHaks = () => during('Looking into your hak folder', haks(more, tables, reread)).catch(wrong);
 const tables = new Tables($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks });
-const script = new Script($('read'), { does: (...step) => does(...step) });
+const script = new Script($('read'), { does: (...step) => does(...step),
+  opens: (name, line) => (has(`script:${name}.nss`) ? choose(`script:${name}.nss`, true).then(() => script.go(line)) : elsewhere(name, null, false, line)),
+  finds: (word) => { if (word) side('tree').then(() => { $('search').value = word; $('search').dispatchEvent(new Event('input')); }).catch(wrong); } });
 Object.assign(fields, { goes: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), go: (key, hang, asks) => (key.startsWith('script:') && !has(key) ? elsewhere(key.slice(7, -4), hang, asks) : choose(key, true)).catch(wrong), has, begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
 /** The row at the left that a key belongs to: a line has none of its own */
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
@@ -319,15 +321,15 @@ async function talking() {
   if (given) await does('write_conversation', given, `New conversation ${given.name}`, true);
 }
 
-/** A script that isn't the module's own, see foreign.js. hang(name): it takes the place of the one that hangs there, and only then it is shown. asks: it answers yes or no, for a line of a talk */
-async function elsewhere(name, hang, asks = false) {
+/** A script that isn't the module's own, see foreign.js. hang(name): it takes the place of the one that hangs there, and only then it is shown. asks: it answers yes or no, for a line of a talk. line: which one of it is meant */
+async function elsewhere(name, hang, asks = false, line = 0) {
   if ($('ask').open) return;
   const shown = async (its) => { await hang?.(its); await choose(`script:${its}.nss`, true); };
   await foreign(name, {
     taken: (one) => has(`script:${one}.nss`),
     begin: async () => { const given = await scripting(asks, false, name); if (given) await shown(given.name); },
     copy: async (its, code) => { if (await does('make_script', { name: its, code }, `Own copy of ${name}: ${its}`)) await shown(its); },
-  });
+  }, line);
 }
 
 /** go: it is shown at once. called: a name that fits -> {name, code} */

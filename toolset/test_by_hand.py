@@ -641,7 +641,16 @@ class ByHand(unittest.TestCase):
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
     def test_a_script_is_written_compiled_and_mended(self):
-        saw, folder = self.seen("with_scripts.mjs")
+        def tower(files):
+            code = {"tower": '#include "inc_bell"\n\nint Bells();\n\nvoid main()\n{\n    int nBells = Bells();\n    // Ring() is said here\n    Ring(nBells);\n    Deep();\n}\n\nint Bells()\n{\n    return 3;\n}\n',
+                    "inc_bell": '#include "inc_deep"\n\nvoid Ring(int nTimes);\n\nvoid Ring(int nTimes)\n{\n    SpeakString("Ding");\n}\n', "inc_deep": 'void Deep()\n{\n    SpeakString("Dong");\n}\n'}
+            return files | {f"{name}.nss": text.replace("\n", "\r\n").encode() for name, text in code.items()}
+
+        saw, folder = self.seen("with_scripts.mjs", before=tower)
+        with self.subTest("F12 goes to where a name comes from, also through the scripts that are taken in, and back"):
+            self.assertEqual(saw["leads"][:5], ["tower.nss 13", "tower.nss 7", "inc_bell.nss 5", "tower.nss 9", "inc_deep.nss 1"])
+            self.assertRegex(saw["leads"][5], r"^The game itself has it: void SpeakString\(string ")
+            self.assertTrue(saw["leads"][6])
         with self.subTest("it begins with what every such script has"):
             self.assertEqual(saw["errors"], [])
             self.assertEqual((saw["begun"]["code"], saw["begun"]["faults"]), ("void main()\n{\n    \n}\n", []))

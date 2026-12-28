@@ -79,10 +79,24 @@ export function moved(marks, before, after) {
   return [...new Set(marks.map((line) => (line <= from ? line : line > before.length - end ? line + by : Math.min(line, Math.max(1, after.length - end)))))].sort((a, b) => a - b);
 }
 
+/** The line in which a name begins to be: its function with what it does, else where it is told beforehand, else the last value of that name before a line. 0: nowhere here */
+export function definedIn(code, name, before = Infinity) {
+  const plain = code.replace(/\/\/.*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"/g, (one) => one.replace(/[^\n]/g, ' ')); // what is only said there doesn't count, and each line stays where it is
+  const lines = { does: [], told: [], value: [] };
+  for (const one of plain.matchAll(new RegExp(`\\b(\\w+)\\s+(${name})\\s*(\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)\\s*(\\{)?|[=;,)])`, 'g'))) {
+    if (['return', 'else', 'case', 'new'].includes(one[1])) continue;
+    lines[one[4] ? 'does' : one[3][0] === '(' ? 'told' : 'value'].push(plain.slice(0, one.index + one[0].indexOf(name, one[1].length)).split('\n').length);
+  }
+  return lines.does[0] ?? lines.told[0] ?? lines.value.findLast((line) => line <= before) ?? lines.value[0] ?? 0;
+}
+
+const taken = (code) => [...code.matchAll(/^\s*#include\s+"(\w+)"/gm)].map(([, name]) => name.toLowerCase());
+
 export class Script {
   /** does(tool, given, hand, next): one step in the module, next hears what the engine said */
-  constructor(place, { does }) {
-    Object.assign(this, { place, does, file: '', was: '', faults: [], known: new Map() });
+  /** opens(name, line): another script, at that line. finds(word): where else it stands */
+  constructor(place, { does, opens, finds }) {
+    Object.assign(this, { place, does, opens, finds, from: [], file: '', was: '', faults: [], known: new Map() });
     addEventListener('beforeunload', (event) => { if (this.open()) event.preventDefault(); });
     document.addEventListener('insert', ({ detail }) => { if (this.box?.isConnected) this.insert(detail); });
     addEventListener('beforeprint', () => this.paper());
@@ -137,6 +151,7 @@ export class Script {
     this.list = element('div', undefined, { className: 'faults', hidden: true });
     this.box.addEventListener('input', () => { this.draw(); this.names(); });
     this.box.addEventListener('keydown', (event) => this.typed(event));
+    this.box.addEventListener('click', (event) => { if (event.ctrlKey) this.leads(); });
     for (const when of ['keyup', 'click']) this.box.addEventListener(when, () => this.tell());
     this.box.addEventListener('blur', () => { this.offer.hidden = true; this.tab = false; });
     this.trial = new Trial(element('section'), () => this.box.focus());
@@ -341,6 +356,30 @@ export class Script {
     return this.box.selectionStart === this.box.selectionEnd ? this.box.value.slice(0, this.box.selectionStart).match(/[A-Za-z_]\w*$/)?.[0] ?? '' : '';
   }
 
+  /** To where the name at the caret comes from: in this script, in one that it takes in, or in one that those take in. What the game itself has says what it does */
+  async leads() {
+    const { value, selectionStart: at } = this.box, name = value.slice(0, at).match(/\w*$/)[0] + value.slice(at).match(/^\w*/)[0], here = this.line(), was = [this.name, here];
+    if (!/^[A-Za-z_]/.test(name)) return;
+    const asked = value.split('\n')[here - 1].match(/^\s*#include\s+"(\w+)"/)?.[1].toLowerCase();
+    const line = !asked && definedIn(value, name, here);
+    if (line) { if (line !== here) { this.from.push(was); this.go(line); } return; }
+    const rest = asked ? [asked] : taken(value), seen = new Set(rest);
+    for (const one of rest) {
+      const { code } = asked ? {} : await read('choices', `code of ${one}.nss`), there = asked ? 1 : definedIn(code ?? '', name);
+      if (there) { this.from.push(was); await this.opens(one, there); return; }
+      for (const more of taken(code ?? '')) if (!seen.has(more)) { seen.add(more); rest.push(more); }
+    }
+    const [, call, does] = this.known.get(name) ?? [];
+    notice(call ? `The game itself has it: ${call}. ${does ?? ''}` : `${name} begins neither here nor in what this script takes in.`, { long: 9000 });
+  }
+
+  /** Back to where F12 was pressed */
+  async back() {
+    const [name, line] = this.from.pop() ?? [];
+    if (!name) return;
+    if (name === this.name) this.go(line); else await this.opens(name, line);
+  }
+
   /** The names that begin like the word before the caret, those of this script first */
   names() {
     const word = this.word(), low = word.toLowerCase();
@@ -378,6 +417,8 @@ export class Script {
     else if (event.key === 'F9') this.tries();
     else if (event.ctrlKey && ['f', 'h'].includes(event.key.toLowerCase())) this.seek(true);
     else if (event.key === 'F2') { if (event.ctrlKey) this.mark(); else this.leap(event.shiftKey ? -1 : 1); }
+    else if (event.key === 'F12') { if (event.shiftKey) this.finds(this.box.value.slice(0, this.box.selectionStart).match(/\w*$/)[0] + this.box.value.slice(this.box.selectionStart).match(/^\w*/)[0]); else this.leads().catch((err) => notice(err.message, { bad: true })); }
+    else if (event.altKey && event.key === 'ArrowLeft') this.back();
     else if (event.key === 'F3') { if (this.find.value) this.next(event.shiftKey ? -1 : 1, false); else this.seek(true); }
     else if (event.ctrlKey && event.key === '/') this.remark();
     else if (offered && step) {
