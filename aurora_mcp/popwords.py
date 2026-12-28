@@ -56,11 +56,11 @@ def put(files, kind, fields, title, words):
         raise ValueError(f"Words float over people, placeables and doors, not over a {kind}. Nothing was changed.")
     old, words = str(fields.get("Conversation", "")).lower(), str(words or "").strip()
     now, alone = said(files, fields), old and f"{old}.dlg" in files and has(files, old) == 1
+    if not words and not now:  # also beside a whole conversation: a window gives back the empty field as it showed it
+        return {}, {}, [f"No words float over {title}"]
     if old and f"{old}.dlg" in files and not now:
         raise ValueError(f'{title} has the conversation {old}, and that is more than one sentence. Empty its field Conversation, and then words can float over it. Nothing was changed.')
     if not words:
-        if not now:
-            return {}, {}, [f"No words float over {title}"]
         event, own = BEGIN.get(kind, ("", ()))
         off = {event: gff.ResRef("")} if event and str(fields.get(event, "")).lower() in own else {}
         return {f"{old}.dlg": None} if alone else {}, {"Conversation": gff.ResRef(""), **off}, [f"No words float over {title} any more"]

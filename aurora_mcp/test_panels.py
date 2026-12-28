@@ -238,9 +238,9 @@ class Shown(Window):
         self.assertTrue(long and not any("rows" in field for field in long.values()), long)
         for label, field in long.items():
             rows = reads(aurora_mcp.its_choices, field["from"])["rows"]
-            self.assertGreater(len(rows), asking.FEW, label)
+            self.assertTrue(len(rows) > asking.FEW or field.get("pictured"), label)  # a short one is by itself only if its pictures are to be seen
             self.assertEqual([row for row in rows if row[1] != row[1].strip()], [], label)
-        self.assertEqual(self.fields("thing:hall/creature/0")[1]["Portrait"]["rows"][0][:2], [0, "None"])
+        self.assertEqual(reads(aurora_mcp.its_choices, self.fields("thing:hall/creature/0")[1]["Portrait"]["from"])["rows"][0][:2], [0, "None"])
         self.assertEqual([[row[0] for row in self.fields(key)[1][label]["rows"]][:2] for key, label in (("thing:hall/creature/0", "Faction"), ("thing:hall/placeable/0", "Belongs To Faction"))],
                          [["Hostile", "Commoner"], ["PC", "Hostile"]])  # a chest may be the players', somebody who is made may not
         self.assertIn("There is no list of nothing", reads(aurora_mcp.its_choices, "of nothing")["trouble"])
