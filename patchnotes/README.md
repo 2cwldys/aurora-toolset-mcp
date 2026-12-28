@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 544 | 2026-12-28 | [A script opens in the editor that you like](0544-a-script-opens-in-the-editor-that-you-like.md) |
 | 543 | 2026-12-28 | [A single tile gets its own light](0543-a-single-tile-gets-its-own-light.md) |
 | 542 | 2026-12-28 | [Delete pressed twice takes only one thing away](0542-delete-pressed-twice-takes-only-one-thing-away.md) |
 | 541 | 2026-12-28 | [Pictures are part of the one fast call](0541-pictures-are-part-of-the-one-fast-call.md) |
