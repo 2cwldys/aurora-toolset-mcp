@@ -123,10 +123,17 @@ def steps_of(file, text):
     return out
 
 
-def with_a_push(text):
+def events(text):
     value, more = part(text.splitlines(), "on") or ("", [])
     names = re.findall(r"[\w-]+", value) or [hit[1] for line in more if (hit := re.match(r"\s*(?:- )?[\"']?([\w-]+)", line)) and deep(line) == deep(next(one for one in more if one.strip() and one.lstrip()[0] != "#"))]
-    return bool({"push", "pull_request"} & {*names})
+    return {*names}
+
+
+def with_a_push(text, job=()):
+    """Whether a push or a pull request starts it. A job may say itself that it is not for one of them: "if: github.event_name != 'push'" """
+    own = bare((part(job, "if") or ("",))[0])
+    not_for = {*re.findall(r"github\.event_name\s*!=\s*'(\w+)'", own)} if "||" not in own else set()
+    return bool({"push", "pull_request"} & events(text) - not_for)
 
 
 def only_reads(text, job):
@@ -197,7 +204,7 @@ def found(folder, known, tests=(), base="origin/main"):
                     those = [one for one in those if tail(one) not in had and tail(one)[0] not in tests]
                     if no or those:
                         why.append(no) if no else here.append((step, those))
-            if (here or why) and not with_a_push(text):
+            if (here or why) and not with_a_push(text, lines):
                 here, why = [], ["it doesn't run with a push"]
             elif here and not only_reads(text, lines):
                 here, why = [], [*why, "it doesn't say \"permissions: contents: read\" and nothing else, so it may publish something"]

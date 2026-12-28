@@ -2490,6 +2490,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A push that changed the docs was red here, because the wiki didn't say the same yet** (`workflow_harness/every_workflow.py`): the wiki is published after the push, so before one it always lags
+  behind. The comparison is for the calendar, but its workflow had got a push as a second start, for the search page, and the harness didn't read the `if:` of the job. It does now. Whoever gives a
+  workflow another start looks at each of its jobs.
 - **A computer of GitHub can stand still for a whole minute.** A page server that had just started gave no answer for 60 seconds, once in many hundred runs. A longer wait is no cure: a test that only
   reads asks a second time, says so in its output, and calls it a fault when that isn't answered either.
 - **The ruler said nothing at its second corner, only on GitHub.** The browser test had waited 120 ms after each click. After something that the page draws, wait until its words are others than before
