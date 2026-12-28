@@ -21,7 +21,10 @@ drive(async ({ call, run, shot }) => {
   const wide = (all) => Math.max(...all.map(([x]) => x)) - Math.min(...all.map(([x]) => x));
   const held = async (code, letter, more) => {
     const before = await signs();
+    // the page itself lets go of it after so many pictures: on a busy computer the word to let go came seconds later, and the camera was far behind all that is measured here
+    await run("addEventListener('keydown', ({ code }) => { const began = performance.now(); let n = 0; const next = () => { n += 1; if (n < 5 || performance.now() - began < 350) requestAnimationFrame(next); else dispatchEvent(new KeyboardEvent('keyup', { code })); }; requestAnimationFrame(next); }, { once: true, capture: true })");
     await key('keyDown', code, letter, more);
+    await until("!document.documentElement.hasAttribute('data-flies')");
     await sleep(350);
     await key('keyUp', code, letter);
     const after = await signs();
