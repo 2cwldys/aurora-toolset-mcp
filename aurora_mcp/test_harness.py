@@ -1610,6 +1610,11 @@ class Tests(WithToolset):
             chosen, without = tilesense.choose(ground)
             self.assertEqual(([chosen[t] for t in ((0, 0), (1, 1))], without), ([{1}, {1}], {"a dragon": [(0, 4)]}))
             self.assertFalse([t for t in chosen if t[0] >= 2 and chosen[t] == chosen.get((t[0] + 1, t[1]))])
+            # one certain tile on all of a box, as Shift and a drag do it by hand. It says where its edges don't fit
+            ground = field(6, 6, grass)
+            ground.plan([{"do": "look", "what": "tile 2", "box": [0, 0, 2, 2]}, {"do": "look", "what": "tile 3", "box": [3, 3, 4, 4]}, {"do": "look", "what": "tile 99", "tiles": [[5, 5]]}])
+            chosen, without = tilesense.choose(ground)
+            self.assertEqual((chosen, without), ({**{(x, y): {2} for x in (0, 1) for y in (0, 1)}, (3, 3): {3}}, {"tile 99": [(5, 5)]}))
             # one after the other, in the order of the tileset. It says where only one fits
             ground = field(6, 6, grass)
             ground.plan([{"do": "look", "what": "another", "tiles": [[0, 0]]}])

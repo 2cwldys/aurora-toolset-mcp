@@ -18,15 +18,15 @@ What your agent shows you appears in the window, too: the same preview page as i
 <!-- counted by toolset/parity.py -->
 **By hand: 98 %.** 259 of 267 things, 6 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
 
-**By an agent: 97 %.** 225 of 234 things, 7 partly, 2 not yet.
+**By an agent: 98 %.** 227 of 234 things, 5 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
 | Looking at an area | 18 | 97 % | 85 % |
-| What stands in an area | 35 | 100 % | 98 % |
-| The ground | 17 | 100 % | 97 % |
+| What stands in an area | 35 | 100 % | 100 % |
+| The ground | 17 | 100 % | 100 % |
 | Settings windows | 77 | 99 % | 99 % |
 | Palettes, blueprints and wizards | 21 | 97 % | 100 % |
 | Conversations | 18 | 97 % | 96 % |
@@ -105,7 +105,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Open and close it, break it | right click > Animate: Opened Forward, Opened Backward, Closed, Open, Destroyed, Activated, Deactivated | Animate | yes | yes | `rightclick.js: rows`, `settings: placeable/Advanced`, `set_properties` |
 | A sound on and off | right click > Mute, Turn On | Audio | yes | yes | `rightclick.js: rows`, `settings: sound/Advanced`, `set_properties` |
 | Paint many placeables | - | Painting placeables | yes | yes | with Shift, each turned another way: `scatter.js: drag`, `furnish` |
-| Many static placeables at once | - | Static placeables | yes | partly | several chosen, and one tick: `fields.js: bunch`, `do_steps` |
+| Many static placeables at once | - | Static placeables | yes | yes | several chosen, and one tick: `fields.js: bunch`, `set_properties` with "all placeables" |
 | Tilt it, or shift only its picture | right click > Adjust Location > Visual Transforms | Visuals | yes | yes | `settings: placeable/Tilt and Shift`, `set_properties` |
 | Make a blueprint of what stands there | right click > Add to Palette | Add to Palette | yes | yes | with all that was changed in it since: `acts.js: print`, `edit_blueprint` |
 | Copy, cut and paste | Edit > Copy, Cut, Paste, right click > Create Copy | Copy, Cut, Paste | yes | yes | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+D: `hands.js: cut`, `hands.js: copy`, `set_properties` |
@@ -151,7 +151,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Roads, streams and walls | palette | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
 | Features and buildings | palette | Terrain | yes | yes | red where it has no room: `ground.js: fits`, `place` |
 | Rub it out | palette, Eraser | Terrain | yes | yes | `ground.js: Ground`, `shape_terrain` |
-| Fill many tiles at once | - | Edit > Fill Selected Tiles | yes | partly | with Shift: `ground.js: drag`, `shape_terrain` |
+| Fill many tiles at once | - | Edit > Fill Selected Tiles | yes | yes | with Shift: `ground.js: drag`, `shape_terrain` with "tile 214" |
 | A new area | Wizards > Area Wizard, Ctrl+Alt+A | Wizards > Area | yes | yes | `newarea.js: newArea`, `desk.js: another`, `new_area` |
 | Make it larger or smaller | Edit > Resize Area | Edit > Resize Area | yes | yes | `settings: area/Basic`, `set_properties` |
 

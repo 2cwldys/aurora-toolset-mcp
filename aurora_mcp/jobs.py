@@ -15,6 +15,7 @@ import time
 from nwn import erf, gff
 from nwn.types import FileMagic
 
+import allof
 import barelooks
 import books
 import castables
@@ -2398,6 +2399,8 @@ class Jobs:
     # ---- properties ------------------------------------------------------------
     def properties(self, what, values, wears=()):
         """what: 'module', 'area NAME', or an object as 'AREA > TAG', or by its tag or name alone if only one area has it."""
+        if (many := self.meant(what)) is not None:
+            return self.every_one(what, many, values, wears)
         if (each := lining.several(what)) and (each[0].lower() not in BOOKS or each[0].lower() in self.drv.areas()):
             return self.together(self.area(each[0]), each[1], values, wears)
         what = self.in_full(what)
@@ -2668,6 +2671,50 @@ class Jobs:
             raise
         return said[::-1] + stay
 
+    def meant(self, what):
+        """{area: ["placeable/3", ..]} for "Hall > every chest" or "everywhere > all doors", see allof.py. None if what names one thing, or each of several"""
+        area, words = allof.asked(what) or ("", "")
+        if not words or area.lower() in BOOKS and area.lower() not in self.drv.areas():
+            return None
+        out, files = {}, self.drv.check.files()
+        for one in self.several(area):
+            root = load_gff(files[f"{one}.git"])[0]
+            things = [(kind, n, entry) for name, kind in LISTS.items() for n, entry in enumerate(root.get(name, []))]
+            if any(words.lower() in (str(entry.get("Tag", "")).lower(), *names_of(entry)) for _, _, entry in things):
+                return None  # somebody called their shop "Everything for a Copper"
+            try:
+                out[one] = [f"{kind}/{n}" for kind, n in allof.found(words, things, names_of, spot_of, lambda one=one: self.rooms_in(one), TILE)]
+            except ValueError as err:
+                raise ValueError(f"{self.shown(one)}: {err}. Nothing was changed.") from err
+        if not any(out.values()):
+            raise ValueError(f"Nothing there is meant by {words!r}. " + " ".join(f"{self.who_is_there(one)}." for one in [*out][:3]) + " Nothing was changed.")
+        return {one: those for one, those in out.items() if those}
+
+    def every_one(self, what, many, values, wears):
+        """The same settings for all that are meant, area by area. What is fixed in place stays, and so does what players use if the others become static. All of it is done or nothing"""
+        before, said, stay = dict(self.drv.check.files()), [], {}
+        still = any(plain(name) == "static" and hanging.is_on(value) for name, value in values.items())
+        for area, those in many.items():
+            for one in [*those]:
+                entry = self.one_of(area, one)[2]
+                why = "are fixed in place" if fixed.refused(entry, "", {plain(name): value for name, value in values.items()}) else "are used by players, or do something themselves" if still and allof.in_use(entry) else ""
+                if why:
+                    those.remove(one)
+                    stay.setdefault(why, []).append(creatures.called(entry) or str(entry.get("Tag", "")))
+        kept = [f"{len(names)} {why} and stay as they are: {allof.counted(names)}" for why, names in stay.items()]
+        if not any(many.values()):
+            raise ValueError(f"{'; '.join(kept)}. Nothing was changed.")
+        try:
+            for area, those in many.items():
+                those.sort(key=lambda one: -int(one.partition("/")[2]))  # the highest number first: if they go, the others keep theirs
+                size = len(those) if any(plain(name) in lining.CALLED for name in values) else lining.MOST  # a row is one row, or refused for its length
+                for n in range(0, len(those), size or 1):
+                    said += self.together(area, those[n:n + size], values, wears)
+        except Exception:
+            self.put_back(before)
+            raise
+        return allof.in_short(said) + kept
+
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
         if ">" in what or what.strip().lower() in BOOKS or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
@@ -2680,6 +2727,9 @@ class Jobs:
 
     def fields_of(self, what):
         """The saved fields of a placed object, {} for the module or an area. Of several those of the first"""
+        if many := self.meant(what):
+            area = next(iter(many))
+            return self.one_of(area, many[area][0])[2]
         if each := lining.several(what):
             what = f"{each[0]} > {each[1][0]}"
         area, _, tag = self.in_full(what).partition(">")

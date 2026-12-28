@@ -550,6 +550,18 @@ Choose them as above. Below their names stands **what all of them have**: a lock
 - Where they stand, what lies in them and what somebody wears are matters of each one. Click its name to see it alone.
 - Chests and people together show only what both have, such as their scripts.
 
+**An agent** doesn't choose them one by one. You say *"lock every chest in the cellar, but not the old one"*, and it says the same to the module, without looking up a single tag:
+
+```python
+set_properties("Cellar > every chest but the old one", {"Locked": True, "Open Lock DC": 20})
+set_properties("Hall > all creatures in room 3", {"Plot": True})
+set_properties("Hall > everything within 8 m of the well", {"Remove": True})
+set_properties("everywhere > all placeables", {"Static": True})
+```
+
+The words are looked for in names, tags and blueprints, and a room can be said by its number or by what it is: *in the kitchen*. The last line makes a large module lighter for the computers of your players. Whatever they open, use or talk to is left
+out by itself, and the answer names it. If one of them can't be changed, none is.
+
 ## Give somebody a sword, a feat or a trick
 
 Ada guards the gate now. She needs a sword, she should strike twice, and once a day she may breathe acid.
