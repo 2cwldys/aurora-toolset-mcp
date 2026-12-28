@@ -6,24 +6,23 @@ from pathlib import Path
 
 from nwn import gff
 
-import dialogs
 import living
-import meant
 import module_check
 import questing
-import questtalk
+import shared
 from jobs import spot_of
 from module_check import variables_of, with_variables
 from pitwords import ALL, Rule, size_name
+from shared import says
 from terrain import TILE
 
 SCRIPT, IF, FILE = "au_pit", "au_pit_if", "module.ifo"
 SCRIPTS = Path(__file__).with_name("scripts")
-KEEPS = "AU_NEXT_PIT"  # the variable with the script that stood there before
+KEEPS, TALK = "AU_NEXT_PIT", "AU_PIT_TALK"  # the variables with the script and the conversation that were there before
 MIDDLE, OUT, AROUND = "AU_PIT_MIDDLE", "AU_PIT_OUT", tuple(f"AU_PIT_{n}" for n in range(1, 9))
 ROOMS = (10, 8, 6, 5, 4)  # meters from the middle to the edge, the best first
-FULL_PVP, STAKE, BET, NOW = 2, "<CUSTOM47121>", "<CUSTOM47122>", "<CUSTOM47120>"
-GREETS, ASKS = "Good day.", "What about the fights in the pit?"
+STAKE, BET, NOW = "<CUSTOM47121>", "<CUSTOM47122>", "<CUSTOM47120>"
+ASKS = "What about the fights in the pit?"
 NEW = "a scarred man in a leather apron"
 STANDS = "Nothing was changed."
 
@@ -68,7 +67,7 @@ def around(x, y, far, many=8):
     return [(round(x + far * math.sin(math.radians(360 / many * n)), 2), round(y + far * math.cos(math.radians(360 / many * n)), 2)) for n in range(many)]
 
 
-def ring(module, area):
+def ring(module, area, rooms=ROOMS):
     """-> (x, y, how far the edge is) of the largest open floor, nearest to the middle of the area"""
     ground = module.plan.ground(area)
     wide, high = ground.width * TILE, ground.height * TILE
@@ -81,7 +80,7 @@ def ring(module, area):
         return level[spot]
 
     spots = sorted(((x, y) for x in range(4, int(wide) - 3) for y in range(4, int(high) - 3)), key=lambda one: (math.dist(one, (wide / 2, high / 2)), one))
-    for room in ROOMS:
+    for room in rooms:
         for x, y in spots:
             if (here := up(x, y)) is None:
                 continue
@@ -106,10 +105,6 @@ def middle_of(module, area):
 
 
 # ---- the talk --------------------------------------------------------------------------------------------------------------------
-def says(text, *replies, **more):
-    return {"text": text, "replies": [*replies], **more}
-
-
 def when(what, n=None):
     return {"if": IF, "if_values": {"is": what} | ({} if n is None else {"n": str(n)})}
 
@@ -131,53 +126,6 @@ def talk(rule):
                 says(f"{NOW} Who else?", *joins, *bets, leaves, says("I look on."), **when("open")),
                 says(f"Nobody has signed up. Each fighter puts in {STAKE} gold, and the winners share all of it. Who dies in there is only beaten. How do you want to fight?", *opens, says(f"I don't have {STAKE} gold.", says("Then come back when you do."), **when("poor")),
                      says("Not now."), **when("idle")))
-
-
-def is_ours(link, _lines=()):
-    return str(link.get("Active", "")).lower() == IF
-
-
-def talk_of(module, entry):
-    """-> (the file name of their conversation or "", its content or None)"""
-    name = str(entry.get("Conversation") or "").lower()
-    had = module.files.get(f"{name}.dlg") if name else None
-    if name and had is None:
-        try:
-            had = questing.found_file(f"{name}.dlg", module.haks)[0]
-        except ValueError:
-            pass  # nobody can say what it was, and in the game it is silence
-    return name, had
-
-
-def root_line(data):
-    """The numbers of the lines that lead to the pit: what players ask has no condition of its own, so it goes by what follows on it"""
-    root = module_check.load_gff(data)[0]
-    return {n for n, one in enumerate(root.get("ReplyList") or ()) if any(is_ours(link) for link in one.get("EntriesList") or ())}
-
-
-def silent(data):
-    """The conversation without the pit, or None if there was nothing of it"""
-    ours = root_line(data)
-    if not ours:
-        return None
-    root, kind = module_check.load_gff(data)
-    for one in root["EntryList"]:
-        one["RepliesList"] = questtalk.numbered(link for link in one.get("RepliesList") or () if int(link["Index"]) not in ours)
-    left = module_check.packed(root, kind)
-    return questtalk.without(left, lambda link, lines: is_ours(link)) or left
-
-
-def speaks(module, at, rule):
-    module.git(at[0], changes=True)
-    entry = entry_of(module, at)
-    name, had = talk_of(module, entry)
-    before = str(variables_of(entry).get("AU_PIT_TALK", name))
-    data = had and (silent(had) or had) or dialogs.written([{"text": GREETS, "replies": []}])
-    others = had and sum(str(one.get("Conversation") or "").lower() == name for area in module.titles for one in module.those(area)) > 1
-    file = name if had and not others and f"{name}.dlg" in module.files else meant.file_name(f"{questing.name_of(entry)} pit", {one[:-4] for one in module.files if one.endswith(".dlg")})
-    module.new[f"{file}.dlg"] = questtalk.answered(data, [dialogs.line_of(talk(rule), 1)])
-    questing.speaks(module, entry, file)
-    with_variables(entry, {"AU_PIT_TALK": before})
 
 
 # ---- what is written -------------------------------------------------------------------------------------------------------------
@@ -210,7 +158,7 @@ def unmarked(git):
 def laid(module, at, rule, moved=False):
     """Whoever it is runs a pit from now on, by these rules. moved: the pit gets a new place"""
     area, entry = at[0], entry_of(module, at)
-    root, had = module.root(f"{area}.are"), variables_of(entry)
+    had = variables_of(entry)
     if moved or not middle_of(module, area):
         x, y, room = ring(module, area)
         marks(module, area, x, y, room)
@@ -218,14 +166,13 @@ def laid(module, at, rule, moved=False):
         room = int(had.get("AU_PIT_ROOM", ROOMS[0]))
     module.git(area, changes=True)
     if "AU_PIT_WAS" not in had:
-        with_variables(entry, {"AU_PIT_WAS": f"Plot={int(entry.get('Plot', 0))} PvP={int(root.get('PlayerVsPlayer', 3))}"})
+        with_variables(entry, {"AU_PIT_WAS": f"Plot={int(entry.get('Plot', 0))}"})
     entry["Plot"] = gff.Byte(1)  # a stray arrow would end all of it
-    root["PlayerVsPlayer"] = gff.Byte(FULL_PVP)
-    module.changed.add(f"{area}.are")
+    shared.players_fight(module, area, "pit")
     with_variables(entry, {"AU_PIT": 1, "AU_PIT_ROOM": room} | {f"AU_PIT_{field.upper()}": value for field, value in rule._asdict().items()})
     entry.setdefault("ScriptHeartbeat", gff.ResRef(""))
     module_check.in_front(entry, "ScriptHeartbeat", SCRIPT)
-    speaks(module, at, rule)
+    shared.speaks(module, at, talk(rule), IF, TALK, "pit")
     in_front(module)
 
 
@@ -235,18 +182,12 @@ def off(module, at):
     entry = entry_of(module, at)
     had = variables_of(entry)
     was = dict(part.split("=") for part in str(had.get("AU_PIT_WAS", "")).split())
-    name, data = talk_of(module, entry)
-    if data and (left := silent(data)):
-        if (old := str(had.get("AU_PIT_TALK", ""))) != name and dialogs.lines_in(left) == dialogs.lines_in(module.files.get(f"{old}.dlg") or dialogs.written([{"text": GREETS, "replies": []}])):
-            questing.speaks(module, entry, old)
-        else:
-            module.new[f"{name}.dlg"] = left
+    shared.speaks_no_more(module, entry, IF, TALK)
     module_check.taken_out(entry, "ScriptHeartbeat", SCRIPT)
     entry["Plot"] = gff.Byte(int(was.get("Plot", 0)))
     with_variables(entry, {}, lambda name: re.fullmatch(r"AU_PIT(?:_\w+)?", name) is not None)
     if not any(area == at[0] for area, _ in pits(module)):
-        module.root(f"{at[0]}.are")["PlayerVsPlayer"] = gff.Byte(int(was.get("PvP", 3)))
-        module.changed.add(f"{at[0]}.are")
+        shared.players_fight(module, at[0], "pit", False)
         its = module.git(at[0])
         its["WaypointList"] = gff.List(unmarked(its))
     in_front(module)

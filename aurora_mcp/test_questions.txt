@@ -514,3 +514,7 @@ i want gladiator fights where players battle and the crowd puts money on them | 
 how do two players duel without losing their stuff | guide pits | lesson pits
 a player logged off during the arena fight, who gets the money | guide pits | lesson pits
 can players hurt each other only inside the arena | guide pits | lesson pits
+my players want to fight over castles as two teams | guide war | lesson war | about make_system
+whoever stands at the flag for a while owns the area | guide war | lesson war | about make_system
+does a conquered land stay ours when the server restarts | guide war | lesson war
+how do i stop everybody from joining the winning team | guide war | lesson war

@@ -28,3 +28,17 @@ lesson pits: duels; arena; gladiators; pvp; betting on fights
 
 about make_system: players duel each other; a gladiator pit with bets; pvp arena; fighting pit in the hall; one against one for gold; the stake is higher now; no more bets in the arena
 about make_system: take the arena fights away; how is the pit; all against all; duel ring; pit master
+
+guide war ~ One call: faction war; territory control; realm versus realm; two teams fight over land; pvp war between guilds
+guide war ~ The sides: name of the two factions; colors of the teams; flags of both sides
+guide war ~ The territories: which areas are fought over; add a capture point; remove an area from the war
+guide war ~ The herald: join a faction; choose a side; who signs players up
+guide war ~ How one takes a territory: stand at a flag to own the land; hold the hill; how long to capture a flag; capture timer; cooldown after a capture
+guide war ~ What it brings: reward for a capture; gold for taking a flag; experience for the attackers
+guide war ~ The end: prize for the winning faction; victory of a side
+guide war ~ How it goes: contested capture point; balance of the teams; too many players join one team; warning that a territory is attacked; cease-fire
+guide war ~ What it is made of: conquered land after a server restart; who holds a castle after the server restarts; variables of the war; reset the war; who owns which territory in the database
+lesson war: territories; factions at war; capture points; king of the hill
+
+about make_system: two sides fight over territories; faction war; capture the hill; each area gets a flag; players join a faction; war between two guilds
+about make_system: take the war away; how is the war; one more territory; reward for a captured flag; the herald of the war

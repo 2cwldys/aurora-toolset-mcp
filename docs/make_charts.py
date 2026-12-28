@@ -57,6 +57,7 @@ RARE = {"open": ("🧰", "A chest", "somebody opens it"), "luck": ("🎲", "Is t
 DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("⏳", "They wait", "as long as you said"), "wake": ("🌅", "They wake up", "where you said, and pay"),
          "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
 PIT = {"sign": ("✋", "Two sign up", "on Red and on Blue"), "bet": ("🪙", "Others bet", "on one of them"), "begin": ("⏳", "It begins", "now they all pay"), "fight": ("⚔️", "The fight", "until one side stands"), "pay": ("🏆", "The winners", "share all of it")}
+WAR = {"join": ("📯", "The herald", "which side is yours"), "stand": ("🚩", "At the flag", "for a minute"), "taken": ("🎨", "It is yours", "red or blue"), "safe": ("🛡️", "It is safe", "for five minutes"), "all": ("👑", "All of them", "the war is won")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
@@ -218,6 +219,12 @@ CHARTS = {
             ("sign.r", "bet.l", "", "over"), ("bet.r", "begin.l", "", "over"), ("begin.r", "fight.l", "", "over"), ("fight.r", "pay.l", "", "over"), ("fight.b", "sign.b", "who dies is only beaten, and can sign up again", (370, 196, "middle"))]),
         "tall": ((360, 660), {"sign": (146, 62, 176, 80), "bet": (146, 190, 170, 80), "begin": (146, 318, 170, 80), "fight": (146, 446, 184, 80), "pay": (146, 580, 170, 80)}, [
             ("sign.b", "bet.t", "", "right"), ("bet.b", "begin.t", "", "right"), ("begin.b", "fight.t", "", "right"), ("fight.b", "pay.t", "", "right"), ("fight.r", "sign.r", "who dies|is only|beaten", (288, 240, "start"))])}),
+    "war": (WAR, "A player tells the herald for which side they fight. They stand beside a flag for a minute, with nobody of the other side there, and the flag changes its color. It is safe for five minutes, and then the others can take it back. "
+            "The side that holds all of them has won, and it begins anew", {
+        "": ((930, 220), {"join": (98, 82, 172, 88), "stand": (288, 82, 152, 88), "taken": (468, 82, 152, 88), "safe": (652, 82, 160, 88), "all": (836, 82, 156, 88)}, [
+            ("join.r", "stand.l", "", "over"), ("stand.r", "taken.l", "", "over"), ("taken.r", "safe.l", "", "over"), ("safe.r", "all.l", "", "over"), ("safe.b", "stand.b", "the others take it back", (470, 196, "middle"))]),
+        "tall": ((360, 660), {"join": (146, 62, 186, 80), "stand": (146, 190, 170, 80), "taken": (146, 318, 170, 80), "safe": (146, 446, 176, 80), "all": (146, 580, 170, 80)}, [
+            ("join.b", "stand.t", "", "right"), ("stand.b", "taken.t", "", "right"), ("taken.b", "safe.t", "", "right"), ("safe.b", "all.t", "", "right"), ("safe.r", "stand.r", "the others|take it|back", (284, 306, "start"))])}),
     "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
         "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),

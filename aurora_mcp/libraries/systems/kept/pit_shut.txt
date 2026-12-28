@@ -6,6 +6,7 @@ call: set_properties(what="oldarena", values={"Player vs. Player": "No PvP"})
 call: review_area(area="Old Arena")
 shows: systems tilesense.REMARKS
 accepted: after update 506, 2026-12-28, 363bf07a: the first one
+accepted: after update 506, 2026-12-28, c2f1bccf: Pit and war share the area in which players can hurt each other: it says for which of them it is so
 ---
 said 1
   - Made and saved: oldarena (Old Arena), Keep, 12 x 12 tiles
@@ -67,7 +68,7 @@ module
     lights: a is 4 14 3 3
   oldarena.git
     creature pit_master: at 34.0 32.0, 93°, Plot 1, ScriptHeartbeat au_pit
-      VarTable: AU_PIT 1, AU_PIT_BET 0, AU_PIT_LAST 10, AU_PIT_ROOM 10, AU_PIT_SIZE 9, AU_PIT_STAKE 50, AU_PIT_TALK 0, AU_PIT_WAIT 60, AU_PIT_WAS "Plot=0 PvP=3"
+      VarTable: AU_PIT 1, AU_PIT_BET 0, AU_PIT_LAST 10, AU_PIT_ROOM 10, AU_PIT_SIZE 9, AU_PIT_STAKE 50, AU_PIT_TALK 0, AU_PIT_WAIT 60, AU_PIT_WAS "Plot=0"
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
     placeable dd_pl_paint1: at 5.7 56.0, 270°

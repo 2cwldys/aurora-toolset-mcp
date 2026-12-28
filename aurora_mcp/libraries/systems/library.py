@@ -1,5 +1,5 @@
 """Systems for a whole module, each from a sentence, each on or off by itself. What happens when a player has died: deathwords.py understands the words, dying.py puts it into the module, and scripts/au_death.nss does it in the game.
-Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss"""
+Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss"""
 import re
 
 import deathwords
@@ -13,12 +13,15 @@ import pitwords
 import questing
 import shelf
 import tilesense
+import warheard
+import wars
+import warwords
 from shelf import Library, bench
 
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.1", "systems for a whole module: what happens when a player dies, and pits where players fight",
+here = Library(__file__, "1.2", "systems for a whole module: what happens when a player dies, pits where players fight, and a war over territories",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns"),
@@ -27,14 +30,17 @@ here = Library(__file__, "1.1", "systems for a whole module: what happens when a
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])
 
 
-@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
+@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_system(what: str) -> str:
-    """Players' death, duel pits.
+    """Players' death, duel pits, war.
 
     Death: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
-    costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away"."""
+    costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away". War: "a war
+    between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
+    if about_a_war(module, what):
+        return war(work, haks, module, what)
     if about_a_pit(module, what):
         return pit(work, haks, module, what)
     old = dying.rule_of(module)
@@ -99,9 +105,59 @@ def pit(work, haks, module, what):
     return "\n".join([*lines, *brought(work, module, pits.script_files())])
 
 
+def about_a_war(module, what):
+    """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
+    if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
+        return False
+    return bool(warwords.ABOUT.search(what) or wars.rule_of(module) and re.search(rf"\b(?:{warwords.HERALD}|{warwords.SIDES}|flags?|winners?|whoever\s+takes)\b", what, re.I) and not re.search(r"\b(?:pits?|stakes?|bets?)\b", what, re.I))
+
+
+def war(work, haks, module, what):
+    """make_system, for a war"""
+    old, at = wars.rule_of(module), wars.herald(module)
+    if questing.ASKS.search(what):
+        return "\n".join(wars.told(module)) if old else "No war is there yet. make_system(\"a war between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle\") makes one."
+    if warwords.AWAY.search(what):
+        if not old:
+            raise ValueError(f"There is no war. {wars.STANDS}")
+        name = questing.name_of(module.those(at[0])[at[1]]) if at else ""
+        wars.off(module)
+        return "\n".join([f"The war is gone, and with it all flags.{f' {name} stays.' if name else ''} Players can hurt each other there only as before.", *brought(work, module, {})])
+    rule, order = warwords.read(what, old, module.titles.values())
+    if old and rule == old and order.lost and order == warwords.Order(lost=order.lost):
+        raise ValueError(f"This says nothing about the war that can be made: {'; '.join(order.lost)}. {wars.STANDS}")
+    code_of = {title: code for code, title in module.titles.items()}
+    stands = code_of.get(order.stands, "")
+    found = questing.those_called(module, order.herald, stands) if order.herald else [] if stands and at and at[0] != stands else [at] if at else questing.those_called(module, "herald", stands)
+    if not stands:
+        stands = found[0][0] if found else str(module.root(wars.FILE).get("Mod_Entry_Area") or "").lower()
+    stands = stands if stands in module.titles else next(iter(module.titles), "")
+    areas, lines = wars.fought_over(module, order, wars.lands(module), stands), []
+    if not found:
+        x, y = module.plan.ground(stands).somewhere(1, 1.0)[0]
+        named = order.herald and questing.is_name(order.herald)
+        lines.append(bench.first("make_person", who=f"{order.herald}: {wars.NEW}" if named else order.herald or f"Herald of the War: {wars.NEW}", area=module.titles[stands], x=x, y=y))
+        module = questing.opened(work, haks)
+        found = [(stands, len(module.those(stands)) - 1)]
+    wars.laid(module, found[0], rule, areas)
+    return "\n".join([*lines, *wars.told(module), *(wars.not_done(module, one) for one in order.lost), *brought(work, module, wars.script_files() | wars.blueprints())])
+
+
 def pit_faults(files):
     """[(where, what)]. A plan or a story may hand on some files of a module, without the one that has its variables: then nothing is known of them"""
     return pits.looked_over(pitheard.Files(files)) if files.get(pits.FILE) and any(b"AU_PIT_ROOM" in data for name, data in files.items() if name.endswith(".git")) else []
+
+
+def war_faults(files):
+    return wars.looked_over(pitheard.Files(files)) if b"AU_WAR_LANDS" in files.get(wars.FILE, b"") else []
+
+
+def war_remarks(files, haks, area, wish):
+    return [(3, what) for where, what in war_faults(files) if where == area]
+
+
+def war_loose(files):
+    return [what for _, what in war_faults(files)]
 
 
 def pit_remarks(files, haks, area, wish):
@@ -126,7 +182,10 @@ demands.WHOLE.append(dyingheard.hears)
 demands.CHECKS.append(dyingheard.checks)
 demands.WHOLE.append(pitheard.hears)
 demands.CHECKS.append(pitheard.checks)
-tilesense.REMARKS.append(pit_remarks)
-shelf.LOOSE.append(pit_loose)
+demands.WHOLE.append(warheard.hears)
+demands.CHECKS.append(warheard.checks)
+tilesense.REMARKS.extend((pit_remarks, war_remarks))
+shelf.LOOSE.extend((pit_loose, war_loose))
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
+module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
