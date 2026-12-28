@@ -47,6 +47,7 @@ Here you say nothing, you click. This is what is there today:
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
+| Change a value that no tab shows | Choose the thing, and open the tab [Raw](#every-value-of-a-thing) |
 | Let them say a player's name | In a line of a conversation, choose it from **Names** above the box |
 | Hear a conversation through | Choose it and press **Play** |
 | Find a button by what it does | **Ctrl+K**, and type a word such as "night" or "compile". Enter does it |
@@ -698,6 +699,26 @@ Your agent reads the same after `write_conversation`, line by line, and which li
 - **Cast a spell at it.** Type a part of its name, such as `fire`. Your own spells are there like those of the game. You read what it does to exactly this one, and "What if?" asks for the level of whoever casts it, the save, and what the dice show.
 
 What it can't show is how it looks: movements, fights and light are only named. For that, the game is there.
+
+## Every value of a thing
+
+The tabs show what people need. A file holds more: values for which no window has a place, and those that another program has written there. The last tab, **Raw**, shows all of them under the names that they have in the file.
+
+<div align="center">
+<img src="../../docs/images/toolset_raw.webp" alt="The innkeeper Marta Reed is chosen, and the tab Raw is open. Each value has its name, its kind and a box, such as where she stands. The list VarTable with her two variables is open, and in it the variable beds_left with its name, its type and its value, 4" width="360">
+</div>
+
+1. **Choose something:** the module, an area, somebody in it, a blueprint, a quest, a faction or a conversation. Open **Raw**.
+2. **Write another value.** It is in the module at once. If it doesn't fit there, you read what would: *it is a byte, so it goes from 0 to 255*.
+3. **Open a list** with a click, such as `VarTable`, which holds the variables. **Another** puts one more like it at the end, and the × takes one away.
+4. **A new field** at the end of each part asks for its name, its kind and what it says.
+
+> [!WARNING]
+> Here nobody holds your hand. A wrong value can make a creature that the game doesn't show. **Undo** takes it back, and **Check** finds much of it.
+
+What would break the whole module is refused: a faction or a tile can't go out of the middle of its list, for everything else counts on its number.
+
+**For an agent** it is `read_fields("hall.git", "Creature List/0")` to look, and `set_properties("file > hall.git > Creature List/0", {"HitPoints": 12})` to change. `{"New": "int: 5"}` makes a field, `{"Remove": "New"}` takes it away, `{"Copy": "VarTable/0"}` adds one more of a list. First look whether a setting with a name of its own does it: those check more.
 
 ## In your own words
 

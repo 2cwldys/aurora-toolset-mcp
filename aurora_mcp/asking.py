@@ -34,6 +34,7 @@ import modelbox
 import ownsets
 import palette
 import plans
+import rawfields
 import reading
 import reckoning
 import roundtrip
@@ -574,6 +575,9 @@ def choices(name, session, haks):
         return gitfolder.look(session.module, files)
     if name.startswith("folder ") and session:  # another one than that of the last time
         return gitfolder.look(session.module, files, name.removeprefix("folder "))
+    if name.startswith("raw ") and session:  # each value as it stands in the file
+        given = json.loads(name.removeprefix("raw "))
+        return rawfields.seen(files, given["key"], given.get("open", ()), given.get("most"))
     if name == "packs":  # the .erf files, and what is in one
         return filelist.packs()
     if name.startswith("inside "):

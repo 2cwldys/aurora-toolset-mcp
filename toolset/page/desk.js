@@ -251,7 +251,7 @@ async function done(tool, given, hand, fresh) {
     worked = false;
   }
   if (worked && typeof fresh === 'function') chosen = fresh(said) ?? chosen;
-  else if (worked && (given.steps?.[0] ?? given).values?.Remove && chosen.startsWith('thing:') && (given.steps?.[0] ?? given).what?.includes(' > ')) { chosen = `area:${(given.steps?.[0] ?? given).what.split(' > ')[0]}`; middle.many = []; } // the next one has its number now
+  else if (worked && (given.steps?.[0] ?? given).values?.Remove && chosen.startsWith('thing:') && (given.steps?.[0] ?? given).what?.includes(' > ') && !given.what?.startsWith('file > ')) { chosen = `area:${(given.steps?.[0] ?? given).what.split(' > ')[0]}`; middle.many = []; } // the next one has its number now
   await renew().catch(wrong);
   if (theirs) await light(had).catch(wrong);
   else if (fresh === true && worked && given.steps) await gather(tree.keys().filter((key) => !had.has(key))).catch(wrong);

@@ -1144,6 +1144,19 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
         self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
 
+    def test_every_value_stands_in_the_tab_raw(self):
+        """What no other tab has a place for: it is read by itself, keeps its kind, and what is open stays open"""
+        saw, folder = self.seen("with_raw.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["kind"], saw["open"], saw["chosen"]), (["Tag", "cexostring"], "Raw", "thing:hall/creature/0"))
+        self.assertIn("Tag: ADA_RAW", saw["undo"])
+        self.assertIn("whole number", saw["wrong"])
+        self.assertEqual((saw["stays"], saw["files"], saw["deep"]), ("7", ["hall.are", "hall.git"], "ADA_RAW"))
+        self.assertTrue(saw["first"].startswith("0: "), saw["first"])
+        modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+        its = load_gff(read_module(modules / "yard_agent.mod")["hall.git"])[0]["Creature List"][0]
+        self.assertEqual((str(its["Tag"]), "Brave" in its), ("ADA_RAW", False))
+
     def test_things_of_ones_own_come_from_a_few_questions(self):
         """The wizards of Aurora: a button in the palette asks, what is made hangs at the mouse, a trigger is drawn, and somebody who stands there opens a shop"""
         ask = {"door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},

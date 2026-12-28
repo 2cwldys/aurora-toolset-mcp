@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **The comment about one thing belongs to another one** after an entry was taken out of an area's `.git` by its number (`rawfields.py`): the comments lie in the `.gic`, one for each entry, and have
+  no name on them. Whoever writes a `.git` lets `whole.in_step` bring the `.gic` along.
 - **The toolset writes the same area in other bytes each time.** For git that looks as if somebody had worked on it. Compare what the fields say with what lies there, and leave the file alone if it
   says the same. A script that was only compiled again is no change of the user either.
 - **What survives a restart is what a script writes, and not what it reads.** A page about somebody's module said that hunger is saved under the player. It was only kept in a variable on the
@@ -1571,6 +1573,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"Always this folder" stood for a whole drive.** The user was asked about a folder that nobody had made yet, such as `D:\inn`, and their "always" was noted for the next one above it that exists:
+  `D:\`. Now it counts for that folder alone (`allow(whole=True)` in `allowed.py`). And a folder in the middle of a sentence was refused without a question, because only fields that hold nothing but a
+  path were looked at: a tool says with `places` where else one can stand.
 - **A comment is work.** When two versions of an area became one, the comment on it was left out of the comparison, for the line of this project stands in it. That line is taken out when a file is
   read, so what was lost was only what people had written. Leave a field out of a comparison only if nobody can have written it.
 - **Undo takes back what others did, and the notes about it must go back, too.** Somebody took in a friend's work from the folder for git, pressed Undo, and saved. The notes still said "the module has
@@ -2447,6 +2452,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **What somebody types is lost, because the page is made anew under their hands** (`raw.js`): after each change the settings are read again. A box needs `data-label` and `was`, then `held()` of
+  `fields.js` brings back where they were and what they had typed. What is read later has to be there first: the page waits for it.
 - **What a tool will refuse is said at the field, while the answers still stand there.** The form for a quest took any name for whoever asks, and `make_quest` refused somebody whom nobody knows: ten
   answers were gone. A form checks what it can check before it closes, and says it with `setCustomValidity` at the field. If that field is folded away, `invalid` unfolds it, for the browser shows
   nothing of a wrong field that nobody sees.

@@ -1880,6 +1880,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     A trigger or an encounter: {"Corners": "10, 10; 20, 10; 10, 16"} draws its outline anew, {"Spawns": "30, 30; 12, 32"} says where the creatures of an encounter appear.
     A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
     A word in the whole module, scripts too: "everywhere", {"Old Mill": "New Mill"}. look_up(where="module") finds it.
+    A value no window has, as read_fields names it: "file > hall.git > Creature List/0", {"HitPoints": 12, "Remove": "Comment", "New": "int: 5"}.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
     if not values and not wears:
         raise ToolError("Give values, or wears for a creature")

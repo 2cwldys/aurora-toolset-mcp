@@ -43,6 +43,7 @@ import pieces
 import placed
 import popups
 import progress
+import rawfields
 import reckoning
 import roomsense
 import shelf
@@ -129,7 +130,7 @@ OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # wha
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
-BOOKS = ("journal", "faction", "conversation", "script")  # what set_properties calls "journal > RATS", and is in no area
+BOOKS = ("journal", "faction", "conversation", "script", "file")  # what set_properties calls "journal > RATS", and is in no area
 TALKS = Hook("jobs.TALKS")  # what libraries still do once somebody has another conversation: talks(the Jobs, its name) -> [what is told]
 LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
@@ -2375,6 +2376,9 @@ class Jobs:
                 new, told, gone = talkbook.changed(self.drv.check.files(), what.partition(">")[2], values, self.haks())
             elif book == "script":
                 new, told, gone = pieces.script_changed(self.drv.check.files(), what.partition(">")[2], values)
+            elif book == "file":  # each value as it stands there
+                self.saved()
+                [new, told], gone = rawfields.changed(self.drv.check.files(), what.partition(">")[2], values), ()
             else:
                 [new, told], gone = books.changed(book, what.partition(">")[2], values, self.drv.check.files()), ()
             self.while_closed(new, gone)

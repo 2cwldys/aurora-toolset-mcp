@@ -602,7 +602,7 @@ about preview: show me first; how will it look; let me see it before you build i
 about preview: not yet, show me; let me look; is that how it will be; picture from the side; show the whole village; what does the sword look like; let me walk through it; see him from behind
 about preview: open the page again; other light in the preview
 about read_2da: show a table; which row is the troll; look up a value; read baseitems
-about read_fields: read a value from a file; look into module.ifo; raw data
+about read_fields: read a value from a file; look into module.ifo; raw data; every field of a file
 about read_form: read the settings in the open window
 about read_lists: what is in the palette; list of areas in the tree
 about read_script: show me a script; what does this script do; read the code; look into nw_c2_default7; what is in this script; explain the script; open the script; how does the door script work
