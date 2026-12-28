@@ -449,6 +449,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new function with a name that its file already has takes the place of the old one without a word.** `waits_for` was a list of open questions, 1600 lines below a new function got the same name,
+  and nobody could take a picture on the page any more. The files are long: `grep -n "NAME"` before you name something. `Names` in `workflow_harness/test_engine_rule.py` finds every double.
 - **A kept script suddenly didn't compile, and nobody had touched it** (`weapons/test_properties.py`, `world`): the made-up game had learned two calls that this world adds to it as well. Said twice in
   nwscript.nss, none of the calls after them is understood, and the message names a line that is right. It adds only those that are missing now.
 - **After the game was closed a check went on as slowly as beside it, and two browser tests were cut off** (`workflow_harness/harness.py`): the check capped itself when a game began, and Windows never

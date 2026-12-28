@@ -2190,7 +2190,7 @@ def do_steps(steps: list[dict[str, Any]]):
         return shown("\n".join([*text, line])) if last else ["\n".join([*text, line]), *pictures[-1:]]
     while n < len(steps):
         try:
-            if "tool" in steps[n] and (why := waits_for(steps, n, missed)):
+            if "tool" in steps[n] and (why := leans_on(steps, n, missed)):
                 many, missed[n] = 1, why
                 text.append(f"Step {n + 1}: NOT DONE: {why}")
             elif "tool" in steps[n]:
@@ -2253,7 +2253,7 @@ def takes_away(given):
     return isinstance(given, (list, tuple)) and any(map(takes_away, given))
 
 
-def waits_for(steps, n, missed):
+def leans_on(steps, n, missed):
     """Why a step must not be done after what failed before it. Its area isn't there: one that names none would land in another. It takes something away: moving a chest is a copy there and then a
     remove here, and without the copy the chest would be lost. It goes on with the same thing: the name is given before the look"""
     tool, before = steps[n]["tool"], lambda k: f"step {k + 1}, which was not done"
