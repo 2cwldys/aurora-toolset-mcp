@@ -451,6 +451,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 ## On paper, kept results and tests
 - **"It stands still" by the clock.** A test looked twice within 100 ms, saw the same place, and took the camera for still. But a slow picture lets the page rest, and for that long nothing moves.
   Count the pictures that were drawn (`$('view').pictures`), not the time.
+- **A test counted the dark points of the picture and found none, only at GitHub** (`toolset/with_layers.mjs`): without a graphics card the view rests between two pictures, and whoever asks the browser
+  for the picture in between gets an empty one. The signs over things wait for the next picture, too. `atHand()` has `looked(wide, high, words)`, which looks in the moment of drawing, and `drawn()`,
+  which waits for one more picture. To see such a fault here, let the view rest each time: `this.rests = now + 400` in `world.js`, and don't commit that. Test: test_the_picture_is_looked_at_while_it_is_drawn
 - **A test of the preview was red at GitHub and green here nine times out of ten** (`test_preview.py: reader`): what stood for a browser went on listening after it had "ended", and drew the picture of
   the one after it, if that took a third of a second to come. Whatever stands for a program in a test does nothing any more once it has ended, and a test about who comes first lets the second one come
   late on purpose (`begins=0.3`): then it is red each time, and not now and then.

@@ -61,7 +61,20 @@ export function atHand({ call, run, shot }, name) {
     await until("document.documentElement?.dataset.shown === 'area:hall'");
     await calm();
   };
-  return { until, calm, worked, tab, opens, press, mouse, begin, screen };
+  /** Until the picture was drawn once more: the signs over things go by it, and a slow view rests in between */
+  const drawn = async () => until(`$('view').pictures > ${await run("return $('view').pictures")}`);
+  /** Looks at the points of the picture in the moment in which it is drawn: a slow view rests between two pictures, and then a browser hands out an empty one. words: what done(...) gets of all, four numbers for each point */
+  const looked = async (wide, high, words) => {
+    await until("!('flies' in document.documentElement.dataset)");
+    return run(`const had = $('view').pictures; return new Promise((done) => { const next = () => {
+      if ($('view').pictures === had) { requestAnimationFrame(next); return; }
+      const pen = Object.assign(document.createElement('canvas'), { width: ${wide}, height: ${high} }).getContext('2d');
+      pen.drawImage($('view'), 0, 0, ${wide}, ${high});
+      const all = pen.getImageData(0, 0, ${wide}, ${high}).data;
+      ${words}
+    }; requestAnimationFrame(next); })`);
+  };
+  return { until, calm, worked, tab, opens, press, mouse, begin, screen, drawn, looked };
 }
 
 /** The same with fingers, and a look at each page: whether they meet every button of it */
