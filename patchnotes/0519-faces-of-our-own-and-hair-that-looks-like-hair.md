@@ -29,3 +29,4 @@ The twentieth villager is not the third one with another name, and the people of
 - Each face of one's own is one of twelve sorts of people first
 - Parted, long and wavy hair shows its parting
 - Somebody gaunt is a gaunt sort of person, and nobody gets the same face twice
+- A new head takes a quarter of the time, and a person keeps their face at any weight
