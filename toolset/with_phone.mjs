@@ -129,6 +129,27 @@ drive(async ({ call, run, shot }) => {
   await tap('#home');
   await sleep(700);
 
+  const chests = () => run("const { read } = await import('./page/small.js'); return (await read('module')).areas.find(({ code }) => code === 'hall').things.filter(([kind]) => kind === 'placeable').length");
+  const had = await chests();
+  await take('chest', 'put:placeable/plc_chest1');
+  await tap('#fingers [data-does=whole]');
+  await fingers('touchStart', at(0.3, 0.52));
+  for (let n = 1; n <= 4; n += 1) await fingers('touchMove', line(at(0.3, 0.52), at(0.6, 0.48), n));
+  await fingers('touchStart', at(0.45, 0.5), at(0.7, 0.4));
+  await fingers('touchEnd');
+  await sleep(700);
+  await calm();
+  out.strewn = { second: await chests() - had };
+  await tap('#home'); // two fingers have turned it
+  await sleep(700);
+  await touch(at(0.4, 0.5));
+  await sleep(300);
+  out.strewn.tap = { more: await chests() - had, ...await state() };
+  await worked(() => swipe([[at(0.3, 0.52), at(0.6, 0.47)]], async () => { out.strewn.said = await run("await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return $('there').innerText"); await shot('with_phone_strewn'); }));
+  Object.assign(out.strewn, { many: await chests() - had, undo: await undo(), there: (await state()).there });
+  await worked(() => tap('#undo'));
+  await tap('#fingers [data-does=stop]');
+
   await take('water', 'put:ground/');
   out.brush = await state();
   await fingers('touchStart', at(0.4, 0.5));

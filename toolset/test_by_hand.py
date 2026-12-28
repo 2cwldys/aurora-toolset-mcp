@@ -359,7 +359,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["thing"]["part"], saw["thing"]["names"]), ("middle", ["On Paper", "Hall", saw["thing"]["title"]]))
             self.assertEqual(saw["module"], "right")  # there is nothing of it to look at
         with self.subTest("a tap shows it there, and nothing is written before the button"):
-            self.assertEqual((saw["held"]["part"], saw["held"]["buttons"], saw["held"]["ready"]), ("middle", ["Put it here", "Turn left", "Turn right", "Stop"], False))
+            self.assertEqual((saw["held"]["part"], saw["held"]["buttons"], saw["held"]["ready"]), ("middle", ["Put it here", "Turn left", "Turn right", "Many", "Stop"], False))
             self.assertEqual(saw["held"]["hint"], "Tap where plc_chest1 shall stand.")
             self.assertRegex(saw["shown"]["there"], r"^plc_chest1: -?\d+\.\d, -?\d+\.\d$")
             self.assertEqual((saw["shown"]["ready"], saw["shown"]["undo"]), (True, ""))
@@ -375,6 +375,12 @@ class ByHand(unittest.TestCase):
         with self.subTest("a finger moves what is chosen, and with a second one it stays where it was"):
             self.assertRegex(saw["moved"], "^Undo: .* moved to ")
             self.assertEqual((saw["second"]["undo"], saw["second"]["at"]), (saw["moved"], saw["second"]["was"]))
+        with self.subTest("many stand along the way of a finger, but not with a second one, and a tap shows one as before"):
+            self.assertEqual((saw["strewn"]["second"], saw["strewn"]["tap"]["more"], saw["strewn"]["tap"]["ready"]), (0, 0, True))
+            self.assertRegex(saw["strewn"]["tap"]["there"], r"^plc_chest1: -?\d")
+            self.assertGreater(saw["strewn"]["many"], 3)
+            self.assertEqual((saw["strewn"]["said"], saw["strewn"]["there"]), (f"plc_chest1: {saw['strewn']['many']}", ""))
+            self.assertRegex(saw["strewn"]["undo"], "^Undo: .* scattered")
         with self.subTest("the ground is painted with one finger, and all between with a button instead of Shift"):
             self.assertEqual(saw["brush"]["buttons"], ["All between", "Stop"])
             self.assertEqual(saw["brush"]["hint"], "Tap or drag. Two fingers turn the picture.")
@@ -393,7 +399,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
         with self.subTest("a wide window has nothing of it"):
             self.assertEqual(saw["wide"], {"left": [0, 104, 296, 696], "middle": [296, 104, 636, 696], "right": [932, 104, 348, 696], "bar": [0, 0, 1280, 46], "parts": False, "fingers": False,
-                                           "hint": "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it."})
+                                           "hint": "Click where plc_chest1 shall stand. The keys , and . turn it. With Shift, drag to scatter many. Esc ends it."})
 
     def test_a_phone_has_the_bar_the_windows_and_the_sets(self):
         """What came later into the wide window alone: a bar that is cut at the edge, windows over all of it, and several things at once, for which a finger has no Ctrl"""
@@ -401,7 +407,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("a finger meets every button, and no window is wider than the screen"):
             self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
             self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
-            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "bunch", "several", "many", "keep", "sets"})
+            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "pack", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "bunch", "several", "many", "keep", "sets"})
         with self.subTest("the bar goes sideways under the finger, and a kind leads to its palette"):
             self.assertEqual((saw["bar"]["goes"], saw["bar"]["went"]), (True, True))
             self.assertLess(saw["bar"]["high"], 66)  # the picture needs the room

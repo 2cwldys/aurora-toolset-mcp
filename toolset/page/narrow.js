@@ -57,13 +57,13 @@ export class Narrow {
     const { hints } = hands;
     let last = null;
     hands.hints = (words) => {
-      if (last !== hands.held) { last = hands.held; this.forget(); } // something else waits for a tap of its own
+      if (last !== hands.held) { last = hands.held; hands.whole = false; this.forget(); } // something else waits for a tap of its own
       this.needs = { turn: words.includes('[,]'), done: words.includes('[Enter]'), whole: words.includes('Shift') }; // the buttons are those of the keys that it names
       hints.call(hands, small.matches ? forFingers(words) : words);
       this.row();
     };
     const { says } = hands;
-    hands.says = (event, words) => { if (small.matches && hands.ruler.on) this.measures(); else says.call(hands, event, words); }; // at the finger one couldn't read it
+    hands.says = (event, words) => { if (small.matches && hands.ruler.on) this.measures(); else if (small.matches && hands.scatter.on) this.says(words); else says.call(hands, event, words); }; // at the finger one couldn't read it
     const { news } = hands.ground;
     hands.ground.news = (words) => { news(words); this.says(words); };
     new MutationObserver(() => {
@@ -95,6 +95,7 @@ export class Narrow {
     const [put, whole] = ['put', 'whole'].map((name) => $('fingers').querySelector(`[data-does=${name}]`));
     put.disabled = !this.spot;
     whole.setAttribute('aria-pressed', Boolean(hands.whole));
+    whole.textContent = hands.held?.kind === 'ground' ? 'All between' : 'Many'; // what Shift is for a mouse: from here to there, or one beside the other along the way of the finger
   }
 
   says(words) {
@@ -148,7 +149,7 @@ export class Narrow {
     const { hands, middle, fingers } = this, { controls } = middle.world;
     const on = (type, run) => addEventListener(type, (event) => { if (small.matches && event.pointerType === 'touch') run(event); }, true);
     /** What the first finger has begun isn't done -> whether there was something */
-    const undone = () => (hands.drag || hands.ground.first) && hands.key({ key: 'Escape' });
+    const undone = () => (hands.drag || hands.ground.first || hands.scatter.on) && hands.key({ key: 'Escape' });
     on('pointerdown', (event) => {
       if (!event.target.closest('#view, #signs')) return;
       const [first] = fingers.values();
@@ -167,8 +168,10 @@ export class Narrow {
       fingers.delete(event.pointerId);
       if (!fingers.size) this.many = false;
       if (!many && !this.waits()) return;
+      const strewn = hands.scatter.on && !many;
+      if (strewn && !still(event, one.at)) { this.forget(); return; } // many of them lie along its way by now
       event.stopPropagation();
-      controls._onPointerUp(event);
+      if (strewn) undone(); else controls._onPointerUp(event); // it was only a tap, and shows one as without the button
       if (!many && still(event, one.at)) this.show(event);
     });
     on('pointercancel', (event) => { // the phone itself has taken the finger, for a call or its own bar

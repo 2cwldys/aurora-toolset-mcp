@@ -261,7 +261,7 @@ export class Hands {
       event.target.setPointerCapture?.(event.pointerId);
       return;
     }
-    if (event.shiftKey && Scatter.can(this.held) && this.ghost.children.length) {
+    if ((event.shiftKey || this.whole) && Scatter.can(this.held) && this.ghost.children.length) {
       const spot = this.spot(event);
       if (!spot) return;
       const { things, world } = this.middle;
