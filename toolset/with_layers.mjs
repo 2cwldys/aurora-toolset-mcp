@@ -3,14 +3,14 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, mouse, begin } = atHand({ call, run, shot }, 'with_layers');
+  const { until, calm, worked, tab, press, mouse, begin, drawn, looked } = atHand({ call, run, shot }, 'with_layers');
   const out = {};
   await begin(process.argv[5]);
   const spotOf = (what) => run(`const at = ${what}.getBoundingClientRect(); return [at.left + at.width / 2, at.top + at.height / 2]`);
   const click = async (at) => { await mouse('mouseMoved', at); await mouse('mousePressed', at); await mouse('mouseReleased', at); await sleep(80); };
   const button = (words) => `[...document.querySelectorAll('#layers button')].find((one) => one.innerText === '${words}')`;
   const kind = (name) => `document.querySelector('#layers [data-kind="${name}"]')`;
-  const signs = () => run("return [...document.querySelectorAll('#signs button')].filter((one) => one.checkVisibility()).map((one) => one.title.split(':')[0]).sort()");
+  const signs = async () => (await drawn(), run("return [...document.querySelectorAll('#signs button')].filter((one) => one.checkVisibility()).map((one) => one.title.split(':')[0]).sort()"));
   const all = async () => { // what Ctrl+A chooses is what one sees
     await run("$('view').focus()");
     for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: 'a', modifiers: 2 });
@@ -72,7 +72,7 @@ drive(async ({ call, run, shot }) => {
   // the edges of the tiles, and shadows and fog as players have them: what of the picture is other then
   await run("$('home').click(); if ($('layers').hidden) $('layered').click()");
   const tick = (kind) => run(`document.querySelector('#layers [data-kind=${kind}]').click()`);
-  const seen = () => run("return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const small = document.createElement('canvas'); small.width = 320; small.height = 200; const pen = small.getContext('2d'); pen.drawImage($('view'), 0, 0, 320, 200); const now = pen.getImageData(0, 0, 320, 200).data, was = window.before ?? now; window.before = now; let many = 0; for (let n = 0; n < now.length; n += 4) many += Math.abs(now[n] - was[n]) + Math.abs(now[n + 1] - was[n + 1]) + Math.abs(now[n + 2] - was[n + 2]) > 6; done(many); })))");
+  const seen = () => looked(320, 200, 'const was = window.before ?? all; window.before = all; let many = 0; for (let n = 0; n < all.length; n += 4) many += Math.abs(all[n] - was[n]) + Math.abs(all[n + 1] - was[n + 1]) + Math.abs(all[n + 2] - was[n + 2]) > 6; done(many);');
   out.even = await run("return ['shadows', 'fog'].map((one) => document.querySelector(`#layers [data-kind=${one}]`).disabled)");
   await sleep(300);
   await seen();
@@ -94,7 +94,7 @@ drive(async ({ call, run, shot }) => {
   // walls that end at a meter: behind them lies the floor, and what is cut off is no ground for the mouse
   await run("$('home').click(); if ($('layers').hidden) $('layered').click()");
   const cut = (words) => run(`[...document.querySelectorAll('#layers [aria-label^="Cut off"] button')].find((one) => one.innerText === '${words}').click()`);
-  const dark = () => run("const at = $('view'), small = document.createElement('canvas'); small.width = 160; small.height = 100; return new Promise((done) => requestAnimationFrame(() => { const pen = small.getContext('2d'); pen.drawImage(at, 0, 0, 160, 100); const all = pen.getImageData(0, 0, 160, 100).data; let many = 0; for (let n = 0; n < all.length; n += 4) many += all[n] + all[n + 1] + all[n + 2] < 12 && all[n + 3] > 200; done(many); }))");
+  const dark = () => looked(160, 100, 'let many = 0; for (let n = 0; n < all.length; n += 4) many += all[n] + all[n + 1] + all[n + 2] < 12 && all[n + 3] > 200; done(many);');
   out.cut = [await dark()];
   await cut('1 m');
   await sleep(200);
@@ -150,8 +150,8 @@ drive(async ({ call, run, shot }) => {
   await run("[...document.querySelectorAll('#ask .answers button')].find((one) => one.innerText === 'Close').click()");
   // in the open there is a sun, and with it shadows
   await run("document.querySelector('#sides [data-side=tree]').click(); document.querySelector('#tree [data-key=\"area:hall\"]').click()");
-  await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Advanced') && $('right').dataset.of === 'area:hall'");
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Advanced').click()");
+  await until("$('right').dataset.of === 'area:hall'");
+  await tab('Advanced');
   await worked(() => run("[...document.querySelectorAll('.fields button')].find((one) => one.innerText === 'Exterior').click()"));
   await run("document.querySelector('#tools [data-light=day]').click(); $('home').click()");
   await until(still);

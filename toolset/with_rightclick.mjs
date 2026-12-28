@@ -3,7 +3,7 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, mouse, press, begin } = atHand({ call, run, shot }, 'with_rightclick');
+  const { until, calm, worked, mouse, press, begin, drawn } = atHand({ call, run, shot }, 'with_rightclick');
   const out = {}, right = { button: 'right', buttons: 2 };
   await begin(process.argv[5]);
   const open = () => run("return !document.querySelector('#can').hidden");
@@ -19,7 +19,7 @@ drive(async ({ call, run, shot }) => {
     await run(`document.querySelector('#tree [data-key="thing:hall/${key}"]').click()`);
     await until("!document.documentElement.hasAttribute('data-flies')");
     await calm();
-    await sleep(200);
+    await drawn(); // what is under the mouse goes by the last picture
     await until("!document.documentElement.hasAttribute('data-flies')");
     const [left, top, wide, high] = await run("const { left, top, width, height } = $('view').getBoundingClientRect(); return [left, top, width, height]");
     for (let n = 0; n < 60; n += 1) { // the bars below take some of the height, so it isn't exactly in the middle. Where its name appears at the mouse, there it is
@@ -51,6 +51,7 @@ drive(async ({ call, run, shot }) => {
   await run("[...document.querySelectorAll('#can button')].find((one) => one.innerText === 'What lies in it').click()");
   out.bag = await run("const at = document.activeElement; return [at.closest('[data-label]')?.dataset.label, at.innerText]");
 
+  await drawn();
   const sound = await run("const { left, top, width, height } = document.querySelector('#signs [title^=Sound]').getBoundingClientRect(); return [left + width / 2, top + height / 2]");
   out.sound = await menu(sound);
   await press('Escape');

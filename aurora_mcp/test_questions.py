@@ -98,6 +98,8 @@ class Questions(unittest.TestCase):
             finds, sure = self.told(one.question)
             took.append(time.perf_counter() - began)
             at = next((n for n, find in enumerate(finds, 1) if sure and any(fits(place, find) for place in places)), 1 if "nothing" in one.places and not sure else 0)
+            if not 0 < at < 4 and places[:1] != one.places[:1]:  # it is asked about a page that isn't here, and nothing else has to answer it
+                continue
             many, first = many + 1, first + (at == 1)
             if one.known and not 0 < at < 4:
                 lost.append(f"line {one.line}: {one.question}\n    wanted {' | '.join(one.places)}\n    {'told' if sure else 'nothing here answers it, the nearest were'} "

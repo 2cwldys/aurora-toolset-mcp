@@ -233,6 +233,10 @@ class Page(unittest.TestCase):
                     hasty.append(f"{path.name}: {found[1]}")
         self.assertEqual(hasty, [], "atHand() has tab(name) for it")
 
+    def test_the_picture_is_looked_at_while_it_is_drawn(self):
+        """Without a graphics card the view rests between two pictures, and whoever looked in between got an empty one: a push had to wait for it"""
+        self.assertEqual([path.name for path in HERE.glob("with_*.mjs") if re.search(r"drawImage\((?:\$\('view'\)|at)\b", path.read_text("utf-8"))], [], "atHand() has looked(wide, high, words) for it")
+
     def test_each_part_that_the_page_looks_for_is_there(self):
         """A button without its place in the page stops all of it"""
         page = (HERE / "page" / "index.html").read_text("utf-8")

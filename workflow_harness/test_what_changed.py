@@ -281,7 +281,8 @@ class Workflows(unittest.TestCase):
                             yield one.name
                         seen.add(one.name)
         self.assertEqual([*twice("class A:\n def card(self): pass\n def card(self, more): pass\n @property\n def x(self): pass\n @x.setter\n def x(self, its): pass\ndef a(): pass\nclass a: pass")], ["a", "card"])
-        self.assertEqual({path: names for path in self.files() if path.endswith(".py") and (ROOT / path).is_file() and (names := [*twice((ROOT / path).read_text("utf-8"))])}, {})
+        # the programs of the pages and of the tile maker belong to no job that runs this: whoever changes them would wait for all the others
+        self.assertEqual({path: names for path in self.files() if path.endswith(".py") and not path.startswith(("docs/", "nwntilemaker/")) and (ROOT / path).is_file() and (names := [*twice((ROOT / path).read_text("utf-8"))])}, {})
 
     def test_each_file_of_the_project_is_somebody_s(self):
         """Else a change to it takes everything, every time"""

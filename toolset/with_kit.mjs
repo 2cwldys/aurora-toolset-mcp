@@ -3,7 +3,7 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, mouse, begin } = atHand({ call, run, shot }, 'with_kit');
+  const { until, calm, worked, press, mouse, begin, drawn } = atHand({ call, run, shot }, 'with_kit');
   const out = { opened: {} };
   const lit = () => run("return [...document.querySelectorAll('#kit button')].filter((one) => getComputedStyle(one).backgroundColor !== 'rgba(0, 0, 0, 0)').map((one) => one.innerText)");
   const click = async (at) => { await mouse('mouseMoved', at); await sleep(120); await mouse('mousePressed', at); await mouse('mouseReleased', at); };
@@ -40,7 +40,7 @@ drive(async ({ call, run, shot }) => {
   await until("document.documentElement.dataset.inhand === 'put:start'");
   await worked(() => click(at(0.4, 0.6)));
   out.starts.push(await begins());
-  const flag = () => run("const { left, top, width, height } = document.querySelector('#signs [title^=\"Players begin\"]').getBoundingClientRect(); return [left + width / 2, top + height / 2].map(Math.round)");
+  const flag = async () => (await drawn(), run("const { left, top, width, height } = document.querySelector('#signs [title^=\"Players begin\"]').getBoundingClientRect(); return [left + width / 2, top + height / 2].map(Math.round)"));
   const from = await flag();
   await click(from);
   await until("document.querySelector('#does').dataset.kind === 'start'");

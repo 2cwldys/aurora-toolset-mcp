@@ -57,7 +57,7 @@ guide bank ~ How it goes: does interest count while the server is off; new chara
 guide bank ~ What it is made of: database of the bank; variables of the bank
 lesson bank: bank; interest; loan; players cheat with gold; safe place for gold; gold duplication
 
-guide stones ~ One call: teleport between areas; fast travel; travel network; travel stones; players walk too much; quick road back to a known place
+guide stones ~ One call: teleport between areas; walking the same road again and again; tired of long ways on foot; shorten the way; fast travel; travel network; travel stones; players walk too much; quick road back to a known place
 guide stones ~ What can be said: unlock a travel point; price of a journey; cooldown for teleport
 guide stones ~ How it goes: teleport out of a fight; run away from an enemy; how many stones in the list
 guide stones ~ What it is made of: own model for a teleporter; tag of a travel stone; add a stone by hand

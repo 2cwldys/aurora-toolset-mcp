@@ -672,7 +672,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["shown"], [colortext.shown(text) for text in texts])
         with self.subTest("only what players read has colors, in one line beside its name"):
             self.assertEqual((saw["plain"]["seen"], saw["buttons"]["lines"], saw["buttons"]["tag"]), (None, 1, False))
-            self.assertEqual(saw["buttons"]["names"], ["red", "orange", "gold", "green", "blue", "purple", "pink", "gray", "More colors and styles", "No color"])
+            self.assertEqual(saw["buttons"]["names"], ["Language of the text", "red", "orange", "gold", "green", "blue", "purple", "pink", "gray", "More colors and styles", "No color"])
         with self.subTest("a marked word gets a color, and then another one"):
             self.assertEqual(saw["word"], {"box": "The <blue>iron</blue> chest", "marked": "iron", "there": True, "seen": [["The ", ""], ["iron", "rgb(112, 164, 254)"], [" chest", ""]]})
             self.assertEqual((saw["again"]["box"], saw["again"]["marked"]), ("The <gold>iron</gold> chest", "iron"))
@@ -683,7 +683,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("without a color again"):
             self.assertEqual((saw["off"]["box"], saw["off"]["seen"], saw["bare"]), ("The iron chest", None, "The iron chest"))
         with self.subTest("the journal"):
-            self.assertEqual(saw["entry"][0], [10, "Kill the <green>rats</green>.", False])
+            self.assertEqual(saw["entry"][0], [10, "Kill the <green>rats</green>.", False, {"in": {}}])
         with self.subTest("the module has the game's own signs"):
             chest = load_gff(read_module(next(Path((folder / "data" / "where.txt").read_text("utf-8")).glob("yard_agent.mod")))["hall.git"])[0]["Placeable List"][0]
             self.assertIn(colortext.sign(colortext.STYLES["warning"]) + "Do not open it!</c>", str(next(iter(chest["Description"].entries.values()))))
@@ -1388,9 +1388,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("what belongs to its kind comes first, then what the buttons do"):
             self.assertEqual(saw["ada"][:3], ["Its conversation talk", "What they carry", "Turn left ,"])
             self.assertIn("Open a shop", saw["ada"])
-            self.assertEqual(saw["chest"][:4], ["What lies in it", "Lock it", "As usual*", "Open"])
+            self.assertEqual(saw["chest"][:5], ["Words over it", "What lies in it", "Lock it", "As usual*", "Open"])
             self.assertIn("Take away Delete", saw["chest"])
-            self.assertEqual(saw["fixed"][:2], ["What lies in it", "Turn left ,"])
+            self.assertEqual(saw["fixed"][:3], ["Words over it", "What lies in it", "Turn left ,"])
             self.assertIn("Switch it off", saw["sound"])
         with self.subTest("a click there does it"):
             self.assertEqual(saw["does"], ["Undo: Chest, Initial State: Open (Ctrl+Z)", ["As usual", "Open*"], "Undo: Chest, Locked: yes (Ctrl+Z)", "Unlock it"])

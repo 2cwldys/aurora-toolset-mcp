@@ -457,6 +457,19 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   files only into the folder that the test hands over, and look into the real one afterwards.
 - **A field that is missing without a word.** `filled` leaves out a field whose table the game lacks. In the made-up game that was `crtemplates.2da`, and the new list never appeared. Look first
   whether the made-up game has the table (`test_sheets.GAME`).
+- **"It stands still" by the clock.** A test looked twice within 100 ms, saw the same place, and took the camera for still. But a slow picture lets the page rest, and for that long nothing moves.
+  Count the pictures that were drawn (`$('view').pictures`), not the time.
+- **A test counted the dark points of the picture and found none, only at GitHub** (`toolset/with_layers.mjs`): without a graphics card the view rests between two pictures, and whoever asks the browser
+  for the picture in between gets an empty one. The signs over things wait for the next picture, too. `atHand()` has `looked(wide, high, words)`, which looks in the moment of drawing, and `drawn()`,
+  which waits for one more picture: a click on a sign, or on what the camera has just flown to, needs that before it. And a key that is held for five pictures carries the camera too far. To see such a fault here, let the view rest each time: `this.rests = now + 400` in `world.js`, and don't commit that. Test: test_the_picture_is_looked_at_while_it_is_drawn
+- **A test of the preview was red at GitHub and green here nine times out of ten** (`test_preview.py: reader`): what stood for a browser went on listening after it had "ended", and drew the picture of
+  the one after it, if that took a third of a second to come. Whatever stands for a program in a test does nothing any more once it has ended, and a test about who comes first lets the second one come
+  late on purpose (`begins=0.3`): then it is red each time, and not now and then.
+- **A new kept result, and `test_trips.py` is red** (`docs/SPEED.md`): each kept result has its row there. `trips.py write` counts them all anew, which takes eight minutes, so do it in the background
+  as soon as the result is accepted, not when the push is waiting.
+- **Eight questions "no longer find their place", and beside the wiki all of them did** (`test_questions.py`): the jobs of GitHub leave the study pages out, and a question about a page that is missing
+  was still asked of the guide named after it. The first place of a line in `test_questions.txt` is what was meant: if it is missing and nothing else answers, the question is left out. To see what
+  GitHub sees: `workflow_harness/as_github.py . windows aurora_mcp/test_questions.py`.
 - **"The engine stood idle", and it didn't** (`toolset/test_by_hand.py: GAME`): the report of where its threads stand is cut at the words that begin the last look, and the line of code that writes
   them stood in the report as well, for the watcher was one of the threads. All before it was lost, the one that hung among them. The watcher leaves itself out.
 - **A new function with a name that its file already has takes the place of the old one without a word.** `waits_for` was a list of open questions, 1600 lines below a new function got the same name,
@@ -2635,6 +2648,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   person: the page shows it without those three words (`desk.js: forUser`).
 - **After "Keep it" a person read "To place: make_person(...)"** (`toolset/page/desk.js: done`): what an answer tells an agent has to be left out for people. Who has seen something before they took it
   hears only what was left out: `fresh: 'seen'`.
+- **A click test took the first list of a row, and that was another one by now** (`with_colors.mjs`): the list of languages stands before that of the colors. Name a control by what only it has
+  (`.colors > select`, its `aria-label`), and after each addition to a row, a menu or a hint run what names it: `grep -ln "colors\|Lock it" toolset/*.mjs toolset/test_*.py`.
 - **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between
   waited for a whole picture. A step has twenty of them. After a slow picture the page gets as long for everything else.
 - **The whole computer is busy, and nobody sees why** (`toolset/page/middle.js: unseen`): on a phone the tree or the settings fill the screen, and the picture behind them was drawn all the time.
@@ -2809,6 +2824,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through
   `all_tests.py FILE`: then each test that failed stands on the public page of the run, with its reason.
+- **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
+  seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the
   second one and says nothing. `test_what_changed.py` goes through every file for names that stand twice.
 - **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try

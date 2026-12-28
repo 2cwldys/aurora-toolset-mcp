@@ -125,11 +125,12 @@ export class World {
     this.lit('day');
     addEventListener('resize', () => this.fit());
     this.fit();
-    this.rests = 0;
+    [this.rests, canvas.pictures] = [0, 0];
     this.renderer.setAnimationLoop(() => {
       const began = performance.now();
       if (began < this.rests) return;
       this.frame();
+      canvas.pictures += 1; // whoever wants to know whether something still moves counts these, for the clock goes on while nothing is drawn
       const now = performance.now();
       this.rests = now - began > SLOW ? now + Math.min(now - began, 1000) : 0; // without a graphics card a picture takes half a second. All else on the page gets as long as that, or nobody could click
     });

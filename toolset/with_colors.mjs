@@ -33,7 +33,7 @@ drive(async ({ call, run, shot }) => {
   out.shown = await run(`const [{ shown }, { read }] = [await import('./page/paint.js'), await import('./page/small.js')];
     const known = Object.fromEntries((await read('choices', 'text colors')).rows); return ${JSON.stringify(texts)}.map((text) => shown(text, known))`);
   out.buttons = await run(`const all = [...document.querySelectorAll('${row('Name')} .colors > *')]; const lines = new Set(all.map((one) => { const at = one.getBoundingClientRect(); return Math.round(at.top + at.height / 2); }));
-    return { names: all.map((one) => one.getAttribute('aria-label')), lines: lines.size, tag: Boolean(document.querySelector('${row('Tag')} .colors')) }`);
+    return { names: all.map((one) => (one.matches('.tongue') ? one.querySelector('select') : one).getAttribute('aria-label')), lines: lines.size, tag: Boolean(document.querySelector('${row('Tag')} .colors')) }`);
   await run(`const one = document.querySelector('${box('Name')}'); one.focus(); one.value = 'The iron chest'; one.setSelectionRange(4, 8)`);
   await click(`${row('Name')} .colors [data-color=blue]`);
   out.word = await looks('Name');
@@ -45,7 +45,7 @@ drive(async ({ call, run, shot }) => {
 
   await tab('Description');
   await run(`const one = document.querySelector('${box('Description')}'); one.focus(); one.value = 'It hums. Do not open it!'; one.setSelectionRange(9, 24)`);
-  await run(`const one = document.querySelector('${row('Description')} .colors select'); one.value = 'warning'; one.dispatchEvent(new Event('change'))`);
+  await run(`const one = document.querySelector('${row('Description')} .colors > select'); one.value = 'warning'; one.dispatchEvent(new Event('change'))`);
   out.warning = await looks('Description');
   await shot('with_colors_text');
   await worked(() => run('document.activeElement.blur()'));

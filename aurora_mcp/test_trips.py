@@ -45,6 +45,13 @@ class Counted(unittest.TestCase):
         self.assertEqual(trips.others({"inn/c": found["inn/b"]}, page), ["inn/c isn't on the page yet"])
 
 
+    def test_an_import_more_for_an_opening_less_is_none_too_many(self):
+        row = lambda **ways: {way: ways.get(way, "") for way, _ in trips.WAYS}
+        page = {"nowhere/a": row(opened="2 / 1 / 1", **{"import": "2 / 2 / 3"}), "nowhere/b": row(opened="1 / 1 / 1", **{"import": "2 / 2 / 3"})}
+        with mock.patch.object(trips, "of_case", lambda name, how: Counter()), mock.patch.object(trips, "calls_of", lambda name: []):
+            self.assertEqual(trips.too_many("nowhere", page), ["nowhere/b: imports 3 in one do_steps, and only 2 in the usual way"])
+
+
 class InOneDoSteps(unittest.TestCase):
     """do_steps with whole tools: in fast mode all of it comes into the module in one go"""
     def steps(self, *steps, fast=True, world=None):

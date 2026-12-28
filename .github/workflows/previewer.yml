@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false  # what the others find is wanted, too
       matrix:
-        part: ["1/3", "2/3", "3/3"]  # as many as harness.PARTS says. In one row they needed more than the ten minutes
+        part: ["1/4", "2/4", "3/4", "4/4"]  # as many as harness.PARTS says. In one row they needed more than the ten minutes, and here each part has 300 s
     env:
       AURORA_NEEDS_BROWSER: "1"
     steps:

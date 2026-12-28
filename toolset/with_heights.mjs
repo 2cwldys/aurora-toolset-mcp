@@ -5,7 +5,7 @@ import { atHand } from './at_hand.mjs';
 const ALT = 1; // what the browser calls it
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, opens, mouse, begin } = atHand({ call, run, shot }, 'with_heights');
+  const { until, calm, worked, opens, mouse, begin, drawn } = atHand({ call, run, shot }, 'with_heights');
   const out = {};
   await begin(process.argv[5]);
   const high = (key) => run(`return import('./page/small.js').then(async ({ read }) => (await read('settings', '${key}')).tabs.flatMap(({ fields }) => fields).find(({ label }) => label === 'Z').now)`);
@@ -16,7 +16,8 @@ drive(async ({ call, run, shot }) => {
   const over = async (name = 'Chest') => {
     await run("document.activeElement?.blur()");
     await run("$('view').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }))");
-    await sleep(900);
+    await until("!('flies' in document.documentElement.dataset)");
+    await drawn();
     const [x, y] = await run("const { left, top, width, height } = $('view').getBoundingClientRect(); return [Math.round(left + width / 2), Math.round(top + height / 2)]");
     for (let far = 0; far < 120; far += 12) for (const [a, b] of [[0, far], [0, -far], [far, 0], [-far, 0]]) {
       await mouse('mouseMoved', [x + a, y + b]);
