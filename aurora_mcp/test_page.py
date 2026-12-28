@@ -1,5 +1,6 @@
 """A real browser without a window draws the real page of the previews, with things of a made-up game, so it works on any computer and on GitHub. All else about the page is tested in test_preview.py,
 where nothing is drawn. The workflow previewer.yml sets AURORA_NEEDS_BROWSER: there a missing browser is a fault, and nothing is skipped."""
+import array
 import json
 import os
 import shutil
@@ -26,6 +27,7 @@ import scenes
 import settings
 import shelf
 import test_smallgame
+import wavebox
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
 import pretend_hex  # noqa: E402
@@ -296,6 +298,17 @@ class Drawn(unittest.TestCase):
         self.assertEqual([row[:2] for row in saw["painted"]], [["Lampkeeper", "#b880fe"], ["The Missing Scale", "#70a4fe"], ["Hawkflight", "#f6f1e4"], ["Hollowcrest", "#f6f1e4"]])
         tall = sorted(row[2] for row in saw["painted"])
         self.assertTrue(min(b - a for a, b in zip(tall, tall[1:])) >= 32 and tall[-1] <= 850, tall)  # none lies over another, though there is no room below
+
+    def test_all_of_an_area_is_heard_at_once(self):
+        """With a key or the button, by day and by night. A scene without a sound has no such button"""
+        on, about = scenes.Stage(self.page.folder), self.page.about(self.scene)
+        file = on.sound(wavebox.written(wavebox.Sound(8000, array.array("h", (((n % 40) - 20) * 500 for n in range(4000))))), packed=True)
+        times = {"day": {"music": ["A tune", file], "around": None, "loud": 0}, "night": {"music": None, "around": ["Wind", file], "loud": 0.8}}
+        (self.page.folder / "scenes" / "keep-96.json").write_text(json.dumps({name: value for name, value in about.items() if name != "earshot"} | {"id": "keep-96", "earshot": {**times, "wait": 1, "placed": []}}), "utf-8")
+        self.page.start()
+        self.page.tell(show="keep-96")
+        saw = self.used("page_ears.mjs")
+        self.assertEqual((saw["errors"], saw["before"], saw["day"], saw["night"], saw["off"]), ([], "", "A tune", "Wind", ["", "false"]))
 
     def test_a_scene_is_played_again_and_again(self):
         """Somebody casts a spell: each thing comes and goes in its time, flies from here to there, and after the last one it begins anew"""

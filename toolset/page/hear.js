@@ -19,6 +19,8 @@ export function quiet() {
   at = null;
 }
 
+addEventListener('hearsall', quiet);
+
 /** Plays these files one after the other */
 function play(files, button, its) {
   const [file, ...more] = files;
@@ -39,6 +41,7 @@ function button(words, title, files) {
     event.stopPropagation();
     if (at === one) { quiet(); return; }
     quiet();
+    dispatchEvent(new Event('hearsone')); // all of the area is quiet then, see view/earshot.js
     const its = round;
     at = one;
     one.setAttribute('aria-pressed', 'true');

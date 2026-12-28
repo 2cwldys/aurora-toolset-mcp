@@ -2147,6 +2147,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Hearing an area took four seconds before it began** (`earshot.py`, `scenes.py: sound`): the long background sounds of the game are packed (IMA ADPCM), and Python unpacked 25 s of rain number by
+  number. The page does that itself now (`earshot.js: unpacked`), and a test holds both to the same numbers.
 - **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it
   to all that follow names: unused things, where something is used, handing over a part, taking over, new names, releases, words in the whole module. A new kind of file has to be told there first.
 - **A window of one's own had its last row cut off** (`windowbook.py: changed`): it was measured anew when the window was changed, not when a part was put in. Now it grows with each part, as long as
@@ -2816,6 +2818,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A test heard nothing, though everything played** (`with_ears.mjs`): a browser keeps all sound back until somebody has really clicked, and `button.click()` from a script is no such click. Press
+  with `Input.dispatchMouseEvent`, and look at `context.state`.
 - **Models were made ready, and the window said nothing** (`desk.js: done`): what `make_hak` answers was kept from the person, for they see the files themselves. What became of a model can't be seen
   in a list. When a tool learns something new, look at which of its words a person gets. The click test `with_ownhak` reads the message now.
 - **Everything in a new part of the page was gray** (`ownwindow.css`): its class was called `tries`, and `look.css` had one of that name for something else. Classes of a drawn window begin with

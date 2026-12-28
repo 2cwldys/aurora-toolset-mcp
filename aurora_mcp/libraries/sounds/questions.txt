@@ -5,6 +5,7 @@ guide sounds ~ where="online": sound from the internet; free sounds; freesound; 
 guide sounds ~ prefer("sounds": which sounds do I like better
 guide sounds ~ crows now and then: birds; wind in the trees; waterfall; crowd in the market; crackling fire; rats; whispering; owls at night; waves of the sea; sound for the forest; dripping water
 guide sounds ~ crows now and then: place a sound; ambient sound; bells of the church
+guide sounds ~ All of it together: hear the whole area; listen to an area with its music; how does my tavern sound; what does a player hear here
 guide sounds ~ How it goes: sound plays again and again; only sometimes; how often; loop
 guide sounds ~ Where:** everywhere: how far can one hear it; hear it only at the well; sound of the whole area
 guide sounds ~ How loud: too loud; too quiet; louder; volume; silent

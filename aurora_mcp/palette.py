@@ -32,6 +32,16 @@ def text_of(number):
     return "" if number == 0xFFFFFFFF else (own(number) if own else "") if number >= 0x1000000 else game_text(number)
 
 
+def palette_name(entry):
+    """What people see: its name, else its tag"""
+    for field in ("FirstName", "LocName", "LocalizedName"):
+        if (value := entry.get(field)) is not None:
+            own = next(iter(getattr(value, "entries", {}).values()), "") or text_of(int(getattr(value, "strref", -1)))
+            if own:
+                return str(own)
+    return str(entry.get("Tag") or entry.get("TemplateResRef") or "")
+
+
 @functools.lru_cache(1)
 def all_texts(table):
     """The file with the game's texts, about 13 MB: a palette alone asks for three thousand of them, and the file was opened for each"""

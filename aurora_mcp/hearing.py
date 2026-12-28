@@ -1,12 +1,14 @@
 """What one can listen to in the window of our own toolset before taking it: aurora://heard/KEY gives [[what it is, [its files for the page]]].
 
     row:soundset/12, row:ambientmusic/3, row:ambientsound/7   a row of a table that says how something sounds, as a long list has it
+    area:harbor                                       all of an area at once, see earshot.py: not a list, but what a page needs to play it
     blueprint:nw_bell.uts                                     a blueprint, of the module, its haks or the game
     file:as_an_wolf.wav                               any sound that there is
     thing:harbor/sound/0, thing:harbor/creature/2             what stands in an area
 A thing without a sound gives nothing. Nothing is changed. Engine."""
 import re
 
+import earshot
 import gamesounds
 from asking import ROWS
 from module_check import load_gff
@@ -51,6 +53,9 @@ def of(key, on):
     if hit := re.fullmatch(r"blueprint:(\w+)\.(uts|utc|utp)", key):
         if fields := on.fields(f"{hit[1]}.{hit[2]}"):
             return of_fields(on, fields, {"uts": "sound", "utc": "creature", "utp": "placeable"}[hit[2]])
+    if (hit := re.fullmatch(r"area:(\w+)", key)) and (git := on.own.get(f"{hit[1]}.git")):
+        are = on.own.get(f"{hit[1]}.are")
+        return earshot.of_area(on, load_gff(git)[0], load_gff(are)[0] if are else None) or {}
     if (hit := re.fullmatch(r"thing:(\w+)/(sound|creature|placeable)/(\d+)", key)) and (git := on.own.get(f"{hit[1]}.git")):
         those = load_gff(git)[0].get(ROWS[hit[2]], ())
         if int(hit[3]) < len(those):

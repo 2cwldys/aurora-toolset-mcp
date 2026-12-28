@@ -13,11 +13,14 @@ function stop() {
   playing = null;
 }
 
+addEventListener('hearsall', stop);
+
 /** Plays a file, or a part of it [from, to] in seconds. moved: hears how far it is, from 0 to 1 of the whole */
 function play(button, file, { part, loop = false, moved } = {}) {
   const again = playing?.button === button;
   stop();
   if (again) return;
+  dispatchEvent(new Event('hearsone')); // all of an area is quiet then, see earshot.js
   const audio = new Audio(file);
   audio.loop = loop && !part;
   playing = { audio, button, moved, until: part?.[1] ?? Infinity };

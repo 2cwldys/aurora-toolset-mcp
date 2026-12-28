@@ -66,6 +66,7 @@ import demands
 import dialogs
 import dictation
 import drafts
+import earshot
 import editors
 import everywhere
 import gameplay
@@ -3279,7 +3280,8 @@ def review_area(area: str, wish: str = ""):
                 rest = rest[:one.start] + " " * len(one.words) + rest[one.end:]
         calls = [f"IMPORTANT: {one.words!r}: {one.why}. {demands.way(one).replace('AREA', name[:-4])}" for one in asked if one.how and one.state in (demands.MISSING, demands.WRONG) and any(one.start == other.start for other in apart)]
         said = "\n".join((*filter(None, [demands.told(asked, 6, {jobs().shown(other): words for other, words in beside.items()})]), *calls, *lacking(rest, name[:-4], jobs()), *filter(None, [said])))
-    return [f"{said or 'Nothing stands out.'}\n{share}", picture(tilesense.draw_area(files[name], git, tileset))]
+    heard = earshot.told(earshot.of_area(scenes.Stage(DATA / "stage", module_haks(), None, files), load_gff(git)[0] if git else {}, load_gff(files[name])[0]))
+    return [f"{said or 'Nothing stands out.'}\n{share}\n{heard}", picture(tilesense.draw_area(files[name], git, tileset))]
 
 
 @tool
