@@ -1,0 +1,172 @@
+# a settlement that players run, then changed by a sentence
+world: test_settlements.small_world
+call: new_area(name="Millbrook", tileset="tvill", rooms="a hall")
+call: new_area(name="Old Road", tileset="tvill", rooms="a hall")
+call: use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts for 50 gold a week")
+call: use_ready_part(what="a council of three leads it, the tax is 15 %, no storage, a market for goods")
+shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, persistent use_ready_part, rooms shelf.PLANNERS
+accepted: after update 506, 2026-12-28, a1428db7: the first one
+---
+said 1
+  - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Millbrook at 5.2, 75.0, looking south
+  - 1 door in Millbrook leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Made and saved: oldroad (Old Road), Keep, 12 x 12 tiles
+  - Nobody named its size, so it was chosen to fit. Give your own if the user wants another.
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 5, y 75, to 2
+  - 2: Hall, about 5 x 6 tiles, middle at x 25, y 30, to 1
+  - Exit 1 at tile (0, 7), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - 1 door in Old Road leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (5.0, 79.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 3
+  - Made 'Town Clerk', blueprint town_clerk: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Gray Coat and White Shirt. 'town' is only in its name. What it looks like and wears, say in other words. Not used: 'good'.
+  - In millbrook and saved, nothing more to do:
+  - Town Clerk: read in the open, (36.4, 46.6)
+  - new item dark_gray_coat (Dark Gray Coat and White Shirt), put together from pieces of the game
+  - Millbrook is a settlement now: Millbrook.
+  - Whoever is banished finds themselves in Old Road, at the waypoint AU_OUT_MILLBROOK. Move it where you like.
+  - Town Clerk is the clerk: in their conversation players can say "About the town."
+  - Store Front at 38, 38 m in Millbrook.
+  - Store Front at 28, 49 m in Millbrook.
+  - Storage at 41, 50 m in Millbrook.
+  - Notice Board at 41, 46 m in Millbrook.
+  - Millbrook is a settlement that players run. It has Millbrook.
+  - - The office: Town Clerk in Millbrook.
+  - - One leader, called Mayor, chosen by the citizens: a vote lasts 3 real days, and they are in office for 30.
+  - - To become a citizen costs 100 gold. Of each sale the town gets 10 %. The treasury begins with 1000 gold, and at most 1000 can be taken out in a day.
+  - - 3 can be banished, and one more for each ten citizens.
+  - - 2 store fronts, 50 gold for each real week.
+  - - Also storage and a bank and a notice board.
+  - Tell the user: nobody said a vote lasts 3 days, somebody is in office for 30 days, it costs 100 gold to become a citizen, the treasury begins with 1000 gold, at most 1000 gold can be taken out of it in a day, at most 3 can be banished, and one more for each ten citizens. A sentence changes each of them.
+  - Tell the user: nobody has tried it in the game yet. Join, rent and buy once with a character before others do.
+said 4
+  - 1 of 1 taken away: storage. Tell the user: what players had put there is still theirs. Any other storage of any settlement gives it back.
+  - Market for Goods at 31, 38 m in Millbrook.
+  - Millbrook is a settlement that players run. It has Millbrook.
+  - - The office: Town Clerk in Millbrook.
+  - - 3 leaders, each called Councilor, chosen by the citizens: a vote lasts 3 real days, and they are in office for 30. More than half of them have to sign what they decide.
+  - - To become a citizen costs 100 gold. Of each sale the town gets 15 %. The treasury begins with 1000 gold, and at most 1000 can be taken out in a day.
+  - - 3 can be banished, and one more for each ten citizens.
+  - - 2 store fronts, 50 gold for each real week.
+  - - Also a notice board and a market for goods.
+  - - Each real week it uses up 200 gold worth of food, wood, cloth, metal and stone. It buys them for 50 % of their worth and sells them for 150 %. What is missing it buys for gold, and if there is none it decays.
+module
+  au_barred.nss: as in libraries/life/scripts
+  au_life.nss: as in libraries/life/scripts
+  au_t_board.utp
+    fields: Appearance 88, Conversation au_town, CurrentHP 15, Description "Who leads the town, and what is new.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Notice Board", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_home.utp
+    fields: Appearance 142, Conversation au_town, CurrentHP 15, Description "Click on it to rent this home.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Home for Rent", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_market.utp
+    fields: Appearance 525, Conversation au_town, CurrentHP 15, Description "The town buys food, wood, cloth, metal and stone here, and sells what it has.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Market for Goods", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_stall.utp
+    fields: Appearance 525, Conversation au_town, CurrentHP 15, Description "Click on it to see what is sold here, or to rent it.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Store Front", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_t_vault.utp
+    fields: Appearance 8, Conversation au_town, CurrentHP 15, Description "What you put in here is kept for you alone.", Faction 1, HP 15, Hardness 5, Interruptable 1, LocName "Storage", OnUsed au_town, PaletteID 9, Plot 1, Useable 1
+  au_town.dlg
+    | <CUSTOM47199><CUSTOM47200> (if au_town_if begins=1)
+    |   you: <CUSTOM47201> (if au_town_if answer=0, do au_town answer=0)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47202> (if au_town_if answer=1, do au_town answer=1)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47203> (if au_town_if answer=2, do au_town answer=2)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47204> (if au_town_if answer=3, do au_town answer=3)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47205> (if au_town_if answer=4, do au_town answer=4)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47206> (if au_town_if answer=5, do au_town answer=5)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47207> (if au_town_if answer=6, do au_town answer=6)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47208> (if au_town_if answer=7, do au_town answer=7)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47209> (if au_town_if answer=8, do au_town answer=8)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47210> (if au_town_if answer=9, do au_town answer=9)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47211> (if au_town_if answer=10, do au_town answer=10)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: <CUSTOM47212> (if au_town_if answer=11, do au_town answer=11)
+    |     <CUSTOM47199><CUSTOM47200> (if au_town_if)
+    |   you: Goodbye.
+  au_town.nss and its like: 3 files, as in libraries/persistent/scripts
+    each: town, town_if, town_inc
+  dark_gray_coat.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 3, Identified 1, Leather1Color 45, Leather2Color 166, LocalizedName "Dark Gray Coat and White Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 9, LThigh 4, Neck 1, Pelvis 26, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 9, RThigh 4, Robe 20, Torso 50
+  millbrook.are: "Millbrook", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, OnEnter au_town, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/1 0/0 0/2 0/0 0/1 0/0 0/1 0/2 0/1 0/3 0/3 0/1
+      | 0/0 0/1 0/0 0/3 0/1 0/0 0/2 0/0 0/0 0/3 0/0 0/3
+      | 0/3 0/1 0/0 0/3 0/1 0/3 0/0 0/2 0/0 0/0 0/1 0/0
+      | 0/2 0/3 0/1 0/1 0/1 0/3 0/1 0/3 0/1 0/1 0/3 0/0
+      | 39/2 0/1 0/0 0/3 0/2 0/2 0/1 0/3 0/1 0/0 0/1 0/2
+      | 3/0 0/2 0/3 0/1 0/2 0/2 0/2 0/2 0/1 0/2 0/2 0/0
+      | 8/1 14/0 14/0 14/0 6/0 0/0 0/3 0/0 0/2 0/2 0/2 0/2
+      | 14/1 33/3 33/2 33/1 14/3 0/0 0/1 0/3 0/1 0/0 0/2 0/2
+      | 14/1 33/2 33/1 33/0 14/3 0/1 0/1 0/2 0/0 0/3 0/3 0/0
+      | 14/1 33/1 33/0 33/3 14/3 0/1 0/3 0/0 0/1 0/1 0/3 0/3
+      | 14/1 33/0 33/3 33/2 14/3 0/1 0/1 0/2 0/0 0/2 0/3 0/0
+      | 6/2 14/2 14/2 14/2 6/3 0/3 0/2 0/3 0/1 0/3 0/3 0/3
+    lights: a is 0 0 0 0
+  millbrook.git
+    creature town_clerk: at 36.4 46.6, 297°, ScriptHeartbeat au_life
+      VarTable: AU_DO read, AU_TOWN MILLBROOK
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    placeable au_t_board: at 40.8 45.6, 0°, Tag MILLBROOK_B1
+      VarTable: AU_FRONT board, AU_FRONT_KEY MILLBROOK_B1, AU_TOWN MILLBROOK
+    placeable au_t_market: at 31.2 38.4, 0°, Tag MILLBROOK_M1
+      VarTable: AU_FRONT market, AU_FRONT_KEY MILLBROOK_M1, AU_TOWN MILLBROOK
+    placeable au_t_stall: at 27.6 49.2, 0°, LocName "Store Front 2", Tag MILLBROOK_S2
+      VarTable: AU_FRONT stall, AU_FRONT_KEY MILLBROOK_S2, AU_RENT 50, AU_TOWN MILLBROOK
+    placeable au_t_stall: at 38.4 38.4, 0°, LocName "Store Front 1", Tag MILLBROOK_S1
+      VarTable: AU_FRONT stall, AU_FRONT_KEY MILLBROOK_S1, AU_RENT 50, AU_TOWN MILLBROOK
+  module.ifo: Mod_Entry_Area millbrook, Mod_Entry_Dir_X 0.38, Mod_Entry_Dir_Y -0.93, Mod_Entry_X 5.20, Mod_Entry_Y 75.05, Mod_OnClientEntr au_town, Mod_OnClientLeav au_town, Mod_OnModLoad au_town, Mod_OnPlrTarget au_town
+    VarTable: AU_GOODS_CLOTH "cloth hide pelt leather wool silk linen fur skin", AU_GOODS_FOOD "food bread meat fish cheese apple berry berries grain flour corn egg milk honey vegetable fruit mushroom ale wine", AU_GOODS_METAL "metal ore iron copper tin silver gold steel ingot bar mithral adamant", AU_GOODS_STONE "stone marble granite clay sand brick coal rock", AU_GOODS_WOOD "wood timber lumber plank log beam branch board", AU_NEXT_TOWN_IN x3_mod_def_enter, AU_NEXT_TOWN_LOAD x2_mod_def_load, AU_TOWNS MILLBROOK, AU_TOWN_MILLBROOK Millbrook, AU_TOWN_MILLBROOK_BANS 3, AU_TOWN_MILLBROOK_BUYS 50, AU_TOWN_MILLBROOK_DAYS 3, AU_TOWN_MILLBROOK_DISGUISE 0, AU_TOWN_MILLBROOK_FEE 100, AU_TOWN_MILLBROOK_GOLD 1000, AU_TOWN_MILLBROOK_LEADER Councilor, AU_TOWN_MILLBROOK_LIMIT 1000, AU_TOWN_MILLBROOK_NEED 200, AU_TOWN_MILLBROOK_OWN 0, AU_TOWN_MILLBROOK_SEATS 3, AU_TOWN_MILLBROOK_SELLS 150, AU_TOWN_MILLBROOK_TAX 15, AU_TOWN_MILLBROOK_TERM 30, AU_TOWN_MILLBROOK_VOTES 1
+  oldroad.are: "Old Road", tileset tvill, 12 x 12 tiles, DayNightCycle 1, Flags 4, MoonDiffuseColor xc86464, SunAmbientColor x643232, SunDiffuseColor xffffff
+    buildings
+      Exit 1: at 0 7, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/1 0/2 0/2 0/3 0/1 0/3 0/1 0/2 0/3 0/3 0/3
+      | 0/0 0/2 0/0 0/2 0/1 0/1 0/2 0/2 0/3 0/0 0/2 0/2
+      | 0/0 0/3 0/2 0/1 0/3 0/0 0/0 0/2 0/3 0/2 0/0 0/3
+      | 0/0 0/0 0/0 0/1 0/1 0/2 0/2 0/3 0/2 0/2 0/1 0/2
+      | 39/2 0/3 0/3 0/2 0/2 0/3 0/1 0/2 0/2 0/3 0/2 0/3
+      | 3/0 0/1 0/2 0/3 0/3 0/2 0/2 0/3 0/1 0/1 0/1 0/2
+      | 8/1 14/0 14/0 14/0 6/0 0/0 0/1 0/1 0/2 0/3 0/3 0/1
+      | 14/1 33/3 33/2 33/1 14/3 0/2 0/2 0/0 0/0 0/3 0/0 0/3
+      | 14/1 33/2 33/1 33/0 14/3 0/0 0/2 0/3 0/2 0/1 0/1 0/0
+      | 14/1 33/1 33/0 33/3 14/3 0/2 0/3 0/0 0/3 0/0 0/0 0/1
+      | 14/1 33/0 33/3 33/2 14/3 0/0 0/2 0/3 0/1 0/0 0/0 0/3
+      | 6/2 14/2 14/2 14/2 6/3 0/1 0/2 0/3 0/0 0/3 0/1 0/3
+    lights: a is 0 0 0 0
+  oldroad.git
+    door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+    waypoint nw_waypoint001: at 40.8 50.4, 180°, Appearance 1, LocalizedName "Whoever is banished from Millbrook finds themselves here", Tag AU_OUT_MILLBROOK
+      VarTable: AU_MADE 1
+  town_clerk.utc
+    fields: Appearance_Head 23, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation town_clerk_offic, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Town Clerk", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 2, Race 6, SoundSetFile 1, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 23, Skin 1, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: dark_gray_coat
+    FeatList: 0
+    SkillList
+  town_clerk_offic.dlg
+    | Good day. What can I do for you?
+    |   you: About the town. (do au_town opens=1)

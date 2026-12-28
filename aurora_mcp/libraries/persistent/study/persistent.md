@@ -51,7 +51,7 @@ The scripts of your module say what a number is for: one that is taken from the 
 
 For a module that is built with Gigaschatten there is more, see [Gigaschatten](../../gigaschatten/study/gigaschatten.md).
 
-**Towns that players run,** with votes, taxes from store fronts and goods for the winter: the settlement library, see [Settlements](settlements.md) and [Inside a settlement](settlements_inside.md).
+**Towns that players run,** with votes, taxes from store fronts, homes and goods, from one sentence: the settlement library, see [Settlements](settlements.md) and [Inside a settlement](settlements_inside.md).
 
 ## Step by step
 

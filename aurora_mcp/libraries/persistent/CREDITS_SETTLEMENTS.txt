@@ -14,10 +14,12 @@ Also thanks to
     https://neverwintervault.org/project/nwn1/script/persistent-house-building
 
 What this is about
-    guides/settlements.md
+    guides/towns.md
     study/settlements.md
     study/settlements_inside.md
+    townwords.py, towns.py, townasked.py
+    scripts/au_town_inc.nss, scripts/au_town.nss, scripts/au_town_if.nss
 
-None of their files are in here. The pages are written anew. They name scripts, tables and variables,
-so that you find them in your own copy. None of those named here had a part in this library, and they
+None of their files are in here. The pages and the scripts are written anew: the ideas are learned, the code
+is our own. The pages name scripts, tables and variables, so that you find them in your own copy. None of those named here had a part in this library, and they
 don't answer for it. Please leave this file with the library when you pass it on.

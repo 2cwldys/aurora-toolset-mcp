@@ -70,7 +70,9 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | people/ghost | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 94 / 94 / 94 | 345 / 320 / 289 |
 | people/guard_of_level_6 | new_area, make_person |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |  |  | 185 / 185 / 185 | 290 / 255 / 256 |
 | people/king_and_his_servants | new_area, make_person x 4 |  | 1 / 1 / 1 | 1 / 4 / 1 | 1 / 3 / 1 |  |  | 549 / 575 / 549 | 1988 / 1888 / 1678 |
-| persistent/harbor | new_area x 3, use_ready_part x 8, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 2558 / 1335 / 1013 |
+| persistent/harbor | new_area x 3, use_ready_part x 8, review_area |  | 1 / 1 / 1 | 1 / 3 / 1 |  | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 2568 / 1345 / 1023 |
+| persistent/no_way_out | new_area, use_ready_part, review_area |  | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 187 / 92 / 186 | 1106 / 613 / 981 |
+| persistent/village | new_area x 2, use_ready_part x 2 |  | 1 / 1 / 1 | 3 / 4 / 3 | 1 / 1 / 1 |  |  | 190 / 94 / 188 | 1646 / 914 / 1331 |
 | pictures/hammer | imagine x 2 |  |  |  |  |  | 2 / 1 / 1 |  | 1 / 0 / 0 |
 | pictures/sword_after_its_picture | imagine x 3, make_thing | 1 / 1 / 1 | 2 / 2 / 2 |  |  | 1 / 1 / 1 | 3 / 1 / 1 | 2 / 2 / 2 | 38 / 33 / 33 |
 | portraits/king_and_cook | new_area, make_person x 2, portrait | 1 / 3 / 1 | 2 / 4 / 2 | 1 / 3 / 1 | 1 / 1 / 1 | 6 / 6 / 6 | 1 / 1 / 1 | 127 / 130 / 127 | 562 / 606 / 440 |
@@ -121,7 +123,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | make_monster | monsters | 1 | 1 | 1 |  | 1 |  | 3 | 35 | monsters/green_wolf |
 | make_music | music | 1 | 1 |  |  |  |  | 2 | 71 | music/first |
 | nwnx_server | nwnx |  | 1 |  |  |  |  |  | 3 | nwnx/old_harbor |
-| use_ready_part | persistent |  |  |  |  |  |  |  | 143 | persistent/harbor |
+| use_ready_part | persistent |  |  | 2 | 1 |  |  | 91 | 536 | persistent/village |
 | imagine | pictures |  |  |  |  |  | 1 |  |  | pictures/hammer |
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 3 | 89 | portraits/king_and_cook |
 | make_finds | rarities |  |  | 1 |  |  |  | 367 | 85 | rarities/fort_elm |

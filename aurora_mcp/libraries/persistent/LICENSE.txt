@@ -1,3 +1,6 @@
 All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
 
 The settlement part is learned from the work of Mithreas. All credits for it: CREDITS_SETTLEMENTS.txt.
+
+scripts/au_town.ncs and scripts/au_town_if.ncs are no files of the game: they were compiled from au_town.nss and au_town_if.nss beside them (both take in au_town_inc.nss), which were written for this program.
+scripts/compiled.txt says from which text each one was made. Nothing of them was taken from the scripts of Mithreas or of anybody else.
