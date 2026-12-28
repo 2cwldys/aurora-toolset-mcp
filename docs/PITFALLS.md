@@ -518,6 +518,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new test took the file of an old one** (`toolset/with_together.mjs`): "play it together" and "chosen together" had the same name, and the older script was gone without a red test until all of
+  them ran. Look with `git ls-files` whether a name is taken, for scripts of the browser as well. Each belongs to exactly one test now. Test: `test_each_script_belongs_to_one_test`
 - **The settings of whoever runs the tests are not the tests' business.** A shared folder that stood in `settings.txt` after a trial made a check of the local agent red. Whatever asks `settings.of` in
   a test gets a file of its own, or the answer is put in its place
 - **What is full by itself can't be filled by a wish, and a bare refusal leaves nobody a way.** The levels of a mage take every place for spells with what the game recommends, so "Fireball 2" would

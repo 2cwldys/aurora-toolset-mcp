@@ -324,7 +324,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
 
     def test_a_module_is_made_ready_for_friends_and_for_a_server(self):
-        saw, folder = self.seen("with_together.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak*": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})
+        saw, folder = self.seen("with_friends.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak*": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})
         self.assertEqual(saw["errors"], [])
         workspace = Path((folder / "data" / "where.txt").read_text("utf-8")).parent / "workspace"
         with self.subTest("without an address it says where that goes"):

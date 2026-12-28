@@ -260,6 +260,11 @@ class Page(unittest.TestCase):
                 got = subprocess.run([NODE, "--check", str(path)], capture_output=True, text=True, creationflags=NO_WINDOW)
                 self.assertEqual(got.returncode, 0, got.stderr)
 
+    def test_each_script_belongs_to_one_test(self):
+        """Two had one name, "with_together", and the newer one stood in the older one's file. Its test had nothing to run any more, and that was only seen by running all of them"""
+        run = re.findall(r"\"(with_\w+\.mjs)\"", (HERE / "test_by_hand.py").read_text("utf-8"))
+        self.assertEqual((sorted(name for name in {*run} if run.count(name) > 1), {path.name for path in HERE.glob("with_*.mjs")} ^ {*run}), ([], set()))
+
     def test_a_tab_is_waited_for_before_it_is_clicked(self):
         """Right after a click in the tree the page of what was chosen before still stands there. On a quick computer a test looked for its tab too soon, and a push had to wait for it"""
         hasty = []
