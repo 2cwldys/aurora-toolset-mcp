@@ -45,7 +45,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - pitfalls (the toolset shows a fault, breaks or closes; known traps, and the ways around them)
 {libraries}
 3. If a saved script or skill below already does it, `run_skill` it.
-4. Act in small steps, and read each answer before the next one. Its picture shows only what is new; `look` shows the whole window. Use `do_steps` once a sequence is known.
+4. Act in small steps, and read each answer before the next one. Its picture shows only what is new; `look` shows the whole window. Use `do_steps` once a sequence is known: a step that can't be done is told, and the others are done, so send only that one again. What takes something away waits if anything before it failed.
 5. `save_module`, then use a verify tool. After building an area also `review_area`, with `wish`=the user's words: what of it is missing, and does it make sense to the eye? Then look at the finished scene, for that opens no page: `preview(area="NAME > way in")` as a player comes in, and `"NAME > heart"` where most is going on. Say something is built only if a check passed. Otherwise say it is unchecked.
 6. When the request is finished, say that the work is in NAME_agent.mod (a module that you made new is NAME.mod itself) and ask the user to play it. Their own module changes only
    through `update_original`: it asks whether they tested it and all is fine. With their file dont_ask.txt it goes ahead
@@ -91,7 +91,7 @@ Fast mode
   follow you and catch what they don't want.
 - In it you decide what the user left open, plan the whole job first, and do it in as few calls as possible. All that you know already goes into one
   `do_steps([{"tool": "new_area", "name": "Inn", ...}, {"tool": "make_person", "area": "Inn", ...}, {"tool": "make_sound", ...}])`: then it is planned on paper, and comes into the module with one hak,
-  one opening and one save. Each call by itself costs that anew. `Step 2: ...` in its answer is what that tool says. It stops at the first that doesn't work, and what came before that is made. Pictures come only from `look`: use
+  one opening and one save. Each call by itself costs that anew. `Step 2: ...` in its answer is what that tool says. What can't be done is told as `NOT DONE`, and the others are done: put it right and send only that one again. Pictures come only from `look`: use
   it if an answer isn't OK, and once at the end if looks matter.
 - The same as always: saving, checks, the user's words in between, and asking before anything is deleted or overwritten.
 - At the end say in short what was made and what you decided.

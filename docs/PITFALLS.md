@@ -2323,6 +2323,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **One step that failed cost an agent all the others** (`do_steps`): it stopped there, and nine more had to be sent again. What fails is told as `NOT DONE` now, the others are done, and only that one
+  is sent again. Three sorts of steps wait: what takes something away (a move is a copy there and a remove here, and without the copy the chest would be lost), what goes on with the same thing, and
+  what belongs into an area that did not come. By hand, and with clicks and keys, it still stops at once. Test: `test_trips.py: InOneDoSteps`.
 - **One broken connection isn't a missing program.** Our local agent said "Run install_agent first" although Ollama was running, because the connection had been cut once while it asked a small
   question. What only asks is asked again after a cut, at most twice, and somebody who isn't there at all is named at once (`agent.py: Model.ask`).
 - **The same script failed to compile the same way again, and the answer brought nothing new** (`slips.py`, `aurora_mcp.py`, `about_compiler`): only refusals counted as going wrong, and an answer that begins with

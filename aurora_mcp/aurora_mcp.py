@@ -2133,6 +2133,9 @@ def wait(seconds: float):
     return act("wait", seconds=seconds)
 
 
+LATER = {"set_properties", "edit_blueprint", "make_it"}  # what they change is there already
+
+
 STEP_KEYS = {"click": {"x", "y"}, "drag": {"x", "y", "x2", "y2"}, "scroll": {"x", "y", "direction", "amount"},
              "type": {"text"}, "key": {"keys"}, "wait": {"seconds"},
              "menu": {"command"}, "popup": {"command"}, "tab": {"tab"}, "field": {"id", "value"},
@@ -2147,7 +2150,7 @@ BY_HAND = 300  # how many things somebody can move at once in the window of our 
 
 @tool
 def do_steps(steps: list[dict[str, Any]]):
-    """Several steps at once. Stops at a failure or a word of the user. Whole tools, in fast mode made in one go: [{"tool":"new_area","name":"Inn"},{"tool":"make_person",...}].
+    """Several steps at once. What fails is told, the others are done. Whole tools, in fast mode made in one go: [{"tool":"new_area","name":"Inn"},{"tool":"make_person",...}].
     Or "action" (click, drag, scroll, type, key, wait, menu, popup, choose, tab, button, cell, field, camera) and its fields, with one picture at the end:
     [{"action":"click","x":40,"y":60},{"action":"key","keys":"enter"}].
 
@@ -2171,25 +2174,93 @@ def do_steps(steps: list[dict[str, Any]]):
             raise ToolError(f"Step {number} is incomplete or unknown: {step}. Nothing was done.")
         if why := wants_windows(step["action"]):
             raise ToolError(f"Step {number}: {why}")
-    n, last, text, pictures = 0, 0, [], []
+    steps, halls = with_halls(steps)
+    n, last, text, pictures, missed = 0, 0, [], [], {}
 
     def ends(line):
         return shown("\n".join([*text, line])) if last else ["\n".join([*text, line]), *pictures[-1:]]
     while n < len(steps):
         try:
-            if "tool" in steps[n]:
+            if "tool" in steps[n] and (why := waits_for(steps, n, missed)):
+                many, missed[n] = 1, why
+                text.append(f"Step {n + 1}: NOT DONE: {why}")
+            elif "tool" in steps[n]:
                 many, said = tools_done([call_in(step) for step in itertools.takewhile(lambda step: "tool" in step, steps[n:])])
-                text += [f"Step {k}: " + "\n".join(one for one in part if isinstance(one, str)) for k, part in enumerate(said, n + 1)]
+                text += [f"Step {k}: " + "\n".join(one for one in (*part, halls.get(k)) if isinstance(one, str)) for k, part in enumerate(said, n + 1)]
                 pictures += [one for part in said for one in part if not isinstance(one, str)]
             else:
                 many, last = 1, now().act(steps[n]["action"], {k: v for k, v in steps[n].items() if k != "action"})
                 time.sleep(0.25)
         except Exception as err:
-            return ends(f"STOPPED at step {n + 1} of {len(steps)}: {err}")
+            if n + 1 == len(steps) and not missed or not goes_on_after(err, steps[n]):
+                return ends(f"STOPPED at step {n + 1} of {len(steps)}: {err}")
+            many, missed[n] = 1, str(err)
+            text.append(f"Step {n + 1}: NOT DONE: {err}")
         n += many
         if n < len(steps) and (on_the_page or any(inbox.waiting(folder) for folder in (DATA / "inbox", PAGE_SAID) if folder)):
             return ends(f"PAUSED after step {n} of {len(steps)}: the user has something to say. The rest was not done.")
+    if missed:
+        several = len(missed) > 1
+        return ends(f"{len(steps) - len(missed)} of {len(steps)} steps done. NOT DONE: step{'s' * several} {', '.join(str(k + 1) for k in missed)}. Put {'them' if several else 'it'} right and send only {'those' if several else 'that one'} again.")
     return ends(f"All {len(steps)} steps done" + ("." if text else f" (actions {last - len(steps) + 1} to {last})."))
+
+
+def with_halls(steps):
+    """-> (the same steps, {number of a step: what to say}): a new area inside of which nobody named the rooms is all wall, and takes nothing of what another step puts into it. So it gets a hall"""
+    out, told = [*steps], {}
+    for n, step in enumerate(steps):
+        if step.get("tool") != "new_area" or not step.get("tileset") or step.get("rooms") or step.get("inside_of"):
+            continue
+        name = str(step.get("name") or "").lower()
+        those = [other for other in steps[n + 1:] if name and str(other.get("area") or "").lower() in (name, area_code(name)) or name and name in str(other.get("what") or "").lower()]
+        try:
+            inside = bool(those) and not any(other.get("tool") == "shape_terrain" for other in those) and tileset_by(step["tileset"]).interior
+        except ToolError:  # the step itself says what is wrong
+            continue
+        if inside:
+            out[n] = step | {"rooms": "an empty hall"}
+            told[n + 1] = "Nobody named its rooms, and something comes into it, so it got an empty hall."
+    return out, told
+
+
+def area_code(name):
+    """The file name that a new area of this name gets, see Plan.new_area"""
+    return re.sub(r"\W", "", palette.plain(name).lower())[:16]
+
+
+def goes_on_after(err, step):
+    """Whether the other steps can still be done after this one failed: it was a whole tool that has changed nothing, and nobody waits for an answer"""
+    return "tool" in step and not themselves and not isinstance(err, Halted) and isinstance(err, (ToolError, ValueError)) and "A WINDOW IS WAITING" not in str(err) and bool(
+        windowless() or re.search(r"Nothing was (?:changed|placed|done|made)", str(err)))
+
+
+TAKES = re.compile(r"(?:remove|delete|erase|clear|take_?\s?away|replace)", re.I)
+
+
+def takes_away(given):
+    """Whether something in what a tool is called with takes away what is there, however deep it stands: {"values": {"Remove": True}}, {"steps": [{"do": "erase"}]}"""
+    if isinstance(given, dict):
+        return any(value not in (None, False, "", [], {}) and (TAKES.match(str(key)) or key == "do" and TAKES.match(str(value)) or takes_away(value)) for key, value in given.items())
+    return isinstance(given, (list, tuple)) and any(map(takes_away, given))
+
+
+def waits_for(steps, n, missed):
+    """Why a step must not be done after what failed before it. Its area isn't there: one that names none would land in another. It takes something away: moving a chest is a copy there and then a
+    remove here, and without the copy the chest would be lost. It goes on with the same thing: the name is given before the look"""
+    tool, before = steps[n]["tool"], lambda k: f"step {k + 1}, which was not done"
+    if missed and (takes_away(call_in(steps[n])[1]) or TAKES.search(tool)):
+        return f"it takes something away, and that waits for {before(max(missed))}"
+    same = next((k for k in missed if (what := steps[n].get("what")) and tool in LATER and (steps[k].get("what"), steps[k].get("area")) == (what, steps[n].get("area"))), None)
+    if same is not None:
+        return f"it goes on with the same thing as {before(same)}"
+    newest = next((k for k in range(n - 1, -1, -1) if steps[k].get("tool") == "new_area"), None)
+    if newest is None or tool == "new_area":
+        return ""
+    area = str(steps[n].get("area") or "").lower()
+    if not area and newest in missed and "area" in mcp._tool_manager.get_tool(tool).fn_metadata.arg_model.model_fields:
+        return f"it belongs into the area of {before(newest)}"
+    lost = next((k for k in missed if area and steps[k].get("tool") == "new_area" and area in (name := str(steps[k].get("name") or "").lower(), area_code(name))), None)
+    return f"its area is that of {before(lost)}" if lost is not None else ""
 
 
 def by_itself(name):

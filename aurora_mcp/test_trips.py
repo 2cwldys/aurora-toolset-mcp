@@ -61,12 +61,45 @@ class InOneDoSteps(unittest.TestCase):
     AREA = {"tool": "new_area", "name": "Green", "tileset": "tmead", "width": 3, "height": 2}
     WELL = {"tool": "place", "area": "Green", "things": [{"kind": "placeable", "what": "Well", "x": 15, "y": 10}]}
 
-    def test_what_works_is_made_and_it_stops_at_what_does_not(self):
+    def test_what_works_is_made_and_what_does_not_is_told(self):
+        """It stopped at the first step that couldn't be done, and an agent had to send all the others again"""
         dragon = {"tool": "place", "area": "Green", "things": [{"kind": "placeable", "what": "Dragon", "x": 5, "y": 5}]}
-        (text,), _, _ = self.steps([self.AREA, self.WELL, dragon, self.WELL])
-        self.assertRegex(text, r"(?s)^Step 1: .*\nStep 2: .*Well.*\nSTOPPED at step 3 of 4: .*Dragon")
+        other = {"tool": "place", "area": "Green", "things": [{"kind": "placeable", "what": "Well", "x": 5, "y": 5}]}
+        (text,), _, _ = self.steps([self.AREA, self.WELL, dragon, other])
+        self.assertRegex(text, r"(?s)^Step 1: .*\nStep 2: .*Well.*\nStep 3: NOT DONE: .*Dragon.*\nStep 4: .*Well.*\n3 of 4 steps done\. NOT DONE: step 3\. Put it right and send only that one again\.$")
         self.assertEqual(self.areas, ["green.are"])
-        self.assertEqual(len(module_check.load_gff(self.git["green.git"])[0]["Placeable List"]), 1)
+        self.assertEqual(len(module_check.load_gff(self.git["green.git"])[0]["Placeable List"]), 2)
+
+    def test_what_belongs_into_an_area_that_is_not_there_waits(self):
+        """Without a word about its area it would have landed in the one before"""
+        wrong, there = self.AREA | {"name": "Swamp", "tileset": "no such ground"}, {"tool": "area_map", "area": "Green"}
+        well = lambda **more: {"tool": "furnish", "what": "a well", **more}
+        (text,), _, _ = self.steps([self.AREA, wrong, well(area="Swamp"), {"tool": "make_person", "who": "a farmer"}, there])
+        self.assertRegex(text, r"(?s)Step 2: NOT DONE: .*\nStep 3: NOT DONE: its area is that of step 2, which was not done\nStep 4: NOT DONE: it belongs into the area of step 2, which was not done\nStep 5: .*2 of 5 steps done\. NOT DONE: steps 2, 3, 4\.")
+        self.assertEqual(len(module_check.load_gff(self.git["green.git"])[0]["Creature List"]), 0)
+
+    def test_nothing_is_taken_away_after_a_step_that_failed(self):
+        """Moving a chest is a copy there and a remove here. Without the copy it would have been lost"""
+        change = lambda what, **values: {"tool": "set_properties", "what": what, "values": {key.replace("_", " "): value for key, value in values.items()}}
+        for gone in (change("Green > Well", Remove=True), {"tool": "shape_terrain", "area": "Green", "steps": [{"do": "remove", "tiles": [[0, 0]]}]}):
+            (text,), _, _ = self.steps([self.AREA, self.WELL, change("Green > Well", Copy_To="Nowhere at 5, 5"), gone, change("Green > Well", Name="Old Well")])
+            self.assertRegex(text, r"(?s)Step 3: NOT DONE: .*\nStep 4: NOT DONE: it takes something away, and that waits for step 3, which was not done\nStep 5: NOT DONE: it goes on with the same thing as step 3, which was not done\n2 of 5 ")
+            self.assertEqual(len(module_check.load_gff(self.git["green.git"])[0]["Placeable List"]), 1)
+        (text,), _, _ = self.steps([self.AREA, self.WELL, change("Green > Well", Copy_To="Green at 5, 5"), change("Green > Well at 15, 10", Remove=True)])
+        self.assertIn("All 4 steps done", text)
+        self.assertEqual([one["X"] for one in module_check.load_gff(self.git["green.git"])[0]["Placeable List"]], [5.0])
+        for given, takes in (({"values": {"Remove": True}}, True), ({"values": {"Remove": False}}, False), ({"remove": ["a.mdl"]}, True), ({"steps": [{"do": "paint"}, {"do": "clear"}]}, True), ({"what": "remove the old well"}, False),
+                             ({"values": {"Name": "Remove"}}, False)):
+            self.assertEqual(aurora_mcp.takes_away(given), takes, given)
+
+    def test_an_area_that_is_all_wall_gets_a_hall_if_something_comes_into_it(self):
+        crypt, stool = {"tool": "new_area", "name": "Old Crypt", "tileset": "tkeep", "width": 4, "height": 4}, {"tool": "make_thing", "what": "a wooden stool", "area": "Old Crypt"}
+        (text,), _, _ = self.steps([crypt, stool], world=test_smallgame.world())
+        self.assertRegex(text, r"(?s)^Step 1: .*\nNobody named its rooms, and something comes into it, so it got an empty hall\.\nStep 2: .*All 2 steps done\.$")
+        self.assertEqual(len(module_check.load_gff(self.git["oldcrypt.git"])[0]["Placeable List"]), 1)
+        for steps in ([crypt], [crypt, {"tool": "shape_terrain", "area": "oldcrypt", "steps": [{"do": "rooms", "what": "an empty hall"}]}, stool], [self.AREA, self.WELL]):  # nothing comes, they make their own, or it is outside
+            (text,), _, _ = self.steps(steps, world=test_smallgame.world() if steps[0] is crypt else None)
+            self.assertNotIn("Nobody named", text)
 
     def test_what_only_looks_sees_what_came_before_it(self):
         (text,), counts, _ = self.steps([self.AREA, {"tool": "area_map", "area": "Green"}, self.WELL])
@@ -79,7 +112,7 @@ class InOneDoSteps(unittest.TestCase):
         hall, stands = {"tool": "new_area", "name": "Hall", "tileset": "tkeep", "width": 4, "height": 4, "rooms": "an empty hall"}, {"tool": "place", "area": "Hall", "things": [{"kind": "placeable", "what": "Small Tower", "x": 15, "y": 25}]}
         for haks, trip in ((["my_things"], (1, 2, 1)), (["others"], (1, 2, 1))):
             (text,), counts, _ = self.steps([hall, tower, {"tool": "add_haks", "haks": haks, "on_top": True}, stands], world=test_smallgame.world())
-            self.assertRegex(text, r"(?s)Step 3: Nothing to do: that hak comes into the module with these steps\.\nStep 4: .*All 4 steps done" if haks == ["my_things"] else r"(?s)STOPPED at step 3 of 4: .*Not in the game's hak folder: others")
+            self.assertRegex(text, r"(?s)Step 3: Nothing to do: that hak comes into the module with these steps\.\nStep 4: .*All 4 steps done" if haks == ["my_things"] else r"(?s)Step 3: NOT DONE: .*Not in the game's hak folder: others.*\nStep 4: OK.*3 of 4 steps done")
             self.assertEqual(tuple(counts[way] for way in ("hak", "opened", "import")), trip)
 
     def test_in_the_usual_way_it_is_one_wish_that_waits_for_a_yes(self):

@@ -298,6 +298,7 @@ class Tests(unittest.TestCase):
         done = "Step 1: OK: the hall\nStep 2: Made 'Cook'\nwith a hat\n"
         for wish, says, did in (("quickly: a hall with a cook and a well", done + "Step 3: OK: a well\nAll 3 steps done.", ["do_steps"]),
                                 ("quickly: a hall with a cook and a well", done + "STOPPED at step 3 of 3: there is no well", ["do_steps"]),
+                                ("quickly: a hall with a cook and a well", "Step 1: OK: the hall\nStep 2: NOT DONE: there is no cook\nStep 3: OK: a well\n2 of 3 steps done. NOT DONE: step 2. Put it right and send only that one again.", ["do_steps"]),
                                 ("quickly: a hall with a cook and a well", "Step 1: OK: the hall\nPAUSED after step 1 of 3: the user has something to say. The rest was not done.", ["do_steps", "do_steps"]),
                                 ("a hall with a cook and a well", "", ["new_area", "make_person", "place"])):
             it = self.make([[three], [words("Done.")]], more=("new_area", "make_person", "place", "do_steps", "fast_mode"))
@@ -308,7 +309,8 @@ class Tests(unittest.TestCase):
             answers = [one["content"] for one in it.messages if one["role"] == "tool"][:3]
             if says and "PAUSED" not in says:
                 self.assertEqual(calls[0][1], {"steps": [{"tool": "new_area", "what": "a hall"}, {"tool": "make_person", "what": "a cook"}, {"tool": "place", "what": "a well"}]})
-                self.assertEqual([answer.split("\n")[0] for answer in answers], ["OK: the hall", "Made 'Cook'", "OK: a well" if "All" in says else "there is no well"])
+                self.assertEqual([answer.split("\n")[0] for answer in answers], ["OK: the hall", "there is no cook" if "no cook" in says else "Made 'Cook'", "there is no well" if "no well" in says else "OK: a well"])
+                self.assertNotIn("steps done", answers[2])  # that is about all of them, and no part of the last
             elif says:  # what it didn't come to is called again, without what is there already
                 self.assertEqual([step["tool"] for step in calls[1][1]["steps"]], ["make_person", "place"])
 

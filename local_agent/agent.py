@@ -105,7 +105,7 @@ FAST = re.compile(r"\b(fast mode|fast-mode|autopilot|auto pilot|quickly|as fast 
 NOT_FAST = re.compile(r"\b(no|not|without|stop|end|leave|disable|off|don'?t)\b[^.,;!?]{0,20}\b(fast|autopilot|auto pilot|quickly)\b"
                       r"|\b(fast mode|autopilot)\b[^.,;!?]{0,6}\boff\b|\b(slow down|slower|slowly|normal pace)\b", re.I)
 FAST_NOTE = "\n(Fast mode for this request: decide yourself what I left open, put everything into as few calls as possible, and give all calls that you know already in one answer: they are done together. One short sentence at the end.)"
-ONE_STEP = re.compile(r"(?m)^Step (\d+): ([\s\S]*?)(?=^Step \d+: |^(?:STOPPED at|PAUSED after) step |^All \d+ steps done|\Z)")  # in the answer of do_steps
+ONE_STEP = re.compile(r"(?m)^Step (\d+): ([\s\S]*?)(?=^Step \d+: |^(?:STOPPED at|PAUSED after) step |^All \d+ steps done|^\d+ of \d+ steps done|\Z)")  # in the answer of do_steps
 BY_ITSELF = {"open_module", "make_it", "save_module", "make_release", "update_original", "install_custom_content"}  # what comes after these waits for their answer, or the user is asked first
 AWAY = re.compile(r"\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?(?:away|leaving now|on (?:my|the) (?:phone|mobile|bus|train|road))\b|\baway from (?:the|my) (?:pc|computer|desk|keyboard)\b", re.I)
 BACK = re.compile(r"\bmobile mode\b[^.,;!?]{0,6}\boff\b|\b(?:no|not|stop|end|leave|disable|off|without)\b[^.,;!?]{0,20}\bmobile mode\b|\b(?:i['’]?m|i am) (?:now |just )?back\b|\bback (?:at|on) (?:the|my) (?:pc|computer|desk)\b", re.I)
@@ -907,7 +907,7 @@ class Agent:
         self.asks = popup.read(text)
         said = {int(hit[1]): hit[2].strip() for hit in ONE_STEP.finditer(text)}
         stopped = re.search(r"(?m)^STOPPED at step (\d+) of \d+: ([\s\S]*)", text)
-        out = {id(call): (said[n], [], True) for n, call in enumerate(those, 1) if n in said}
+        out = {id(call): (said[n].removeprefix("NOT DONE: "), [], not said[n].startswith("NOT DONE: ")) for n, call in enumerate(those, 1) if n in said}
         if stopped and (n := int(stopped[1])) <= len(those):
             out[id(those[n - 1])] = stopped[2].strip(), [], False
         return out  # what came after that is called by itself
