@@ -93,7 +93,7 @@ def alignment(fields, _, on):
 
 
 def classes(fields, _, on):
-    return ", ".join(f"{palette.text_of(int(rules(on.haks).rows('classes')[int(one['Class'])]['Name']))} {int(one['ClassLevel'])}" for one in fields.get("ClassList", ()))
+    return ", ".join(f"{rules(on.haks).name(int(one['Class']))} {int(one['ClassLevel'])}" for one in fields.get("ClassList", ()))  # one of a hak may have no text, only its label
 
 
 def feats(fields, on):
@@ -605,6 +605,10 @@ def choices(name, session, haks):
         return {"rows": filelist.parts(files)}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
+    if name == "classes":  # what somebody can be, first what players can be, too
+        book = rules(haks)
+        every = [(n, book.name(n), row.get("PlayerClass") == "1") for n, row in enumerate(book.rows("classes")) if row.get("Label") and row.get("Name")]
+        return {"rows": [[title, title, "Also for players" if players else "Only for creatures"] for _, title, players in sorted(every, key=lambda one: (not one[2], one[1]))]}
     if name == "text colors":  # for what players read
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "text names":  # what the game fills in, such as <FirstName>

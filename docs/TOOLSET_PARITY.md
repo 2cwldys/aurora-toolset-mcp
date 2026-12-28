@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 92 %.** 238 of 266 things, 14 partly, 14 not yet. Of what the Aurora toolset has it is 94 %, and of what Moonglow has 92 %.
+**By hand: 92 %.** 240 of 266 things, 12 partly, 14 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 92 %.
 
 **By an agent: 94 %.** 213 of 233 things, 16 partly, 4 not yet.
 
@@ -28,7 +28,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What stands in an area | 35 | 98 % | 95 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 97 % | 98 % |
-| Palettes, blueprints and wizards | 21 | 85 % | 95 % |
+| Palettes, blueprints and wizards | 21 | 90 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
@@ -243,10 +243,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Items by chance | Item Generator Editor | - | not yet | partly | `make_script` |
-| Make a new one | Palette > New | New | partly | yes | people, placeables, weapons and clothes in words: `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
-| Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | partly | yes | what one wears or holds, in words: `desk.js: say`, `make_thing`, `make_item` |
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
 | Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Make a new one | Palette > New | New | yes | yes | from a few questions or in words: `wizards.js: wizard`, `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
+| Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | yes | yes | from a few questions, or in words what one wears or holds: `wizards.js: wizard`, `desk.js: say`, `make_thing`, `make_item` |
 | Several blueprints together | - | Several blueprints together | yes | yes | `desk.js: bundle`, `do_steps` |
 | Encounter wizard | Wizards > Encounter Wizard | Wizards > Encounter | yes | yes | drawn, and in the palette from then on, or in words: `wizards.js: wizard`, `edit_blueprint`, `make_encounter` |
 | Trigger wizard | Wizards > Trigger Wizard | Wizards > Trigger | yes | yes | `wizards.js: wizard`, `edit_blueprint`, `place` |
@@ -257,8 +257,8 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Merchant wizard | Wizards > Merchant Wizard | Wizards > Store | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
 | Sound wizard | Wizards > Sound Wizard | Wizards > Sound | yes | yes | `wizards.js: wizard`, `make_sound` |
 | Waypoint wizard | Wizards > Waypoint Wizard | Wizards > Waypoint | yes | yes | `wizards.js: wizard`, `edit_blueprint` |
-| Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | yes | yes | in words: `desk.js: say`, `make_person`, `make_monster` |
-| Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | yes | yes | in words: `desk.js: say`, `make_thing`, `make_placeable` |
+| Creature wizard | Wizards > Creature Wizard, Ctrl+Alt+C | Wizards > Creature | yes | yes | from a few questions, or in words: `wizards.js: wizard`, `desk.js: say`, `make_person`, `make_monster` |
+| Placeable wizard | Wizards > Placeable Wizard | Wizards > Placeable | yes | yes | from a few questions, or in words: `wizards.js: wizard`, `desk.js: say`, `make_thing`, `make_placeable` |
 | Blueprints of the game | View > Interface Panels > Palette, standard | Palette, standard | yes | yes | `palette.js: nodes`, `find_blueprints` |
 | Find one | Palette > Find Text, Ctrl+F, Find Next, F3 | Palette, search | yes | yes | `tree.js: search`, `find_blueprints` |
 | Blueprints of the module | View > Interface Panels > Palette, custom | Palette, custom | yes | yes | `tree.js: nodes`, `find_blueprints` |

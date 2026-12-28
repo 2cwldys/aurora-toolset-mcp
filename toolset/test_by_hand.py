@@ -1302,19 +1302,36 @@ class ByHand(unittest.TestCase):
 
     def test_things_of_ones_own_come_from_a_few_questions(self):
         """The wizards of Aurora: a button in the palette asks, what is made hangs at the mouse, a trigger is drawn, and somebody who stands there opens a shop"""
-        ask = {"door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},
+        ask = {"creature": {"name": "Berta", "last": "Millwright", "gender": "Female", "job": "Fighter", "level": "3", "side": "Commoner"},
+               "item": {"name": "Lantern of the Deep", "about": "It never went out.", "secret": True, "before": "An old lantern.", "dearer": "250", "plot": True},
+               "placeable": {"name": "The iron chest", "use": "click", "script": "greet", "about": "A name is scratched into the lid.", "hard": "15"},
+               "door": {"name": "The iron door", "lock": "pick", "hard": "25"}, "waypoint": {"name": "By the old well", "tag": "WP_OLD", "note": "The old well"}, "merchant": {"name": "The Copper Kettle", "gold": "500"},
                "sound": {"name": "The brook", "what": "a bell"}}
         prints = paper.prints("waypoint", {"way": "Waypoint"}) | paper.prints("merchant", {"empty": "Empty shop"}) | paper.prints("trigger", {"plain": "Plain"}) | paper.prints("encounter", {"pack": "Pack"})
         own = {name.replace("palstd", "palcus"): data for name, data in prints.items()}  # as blueprints of this module
         saw, _ = self.seen("with_wizards.mjs", json.dumps(ask), before=lambda files: {**files, **own})
         self.assertEqual(saw["errors"], [])
-        for kind, title in (("door", "A new door"), ("waypoint", "A new waypoint"), ("merchant", "A new shop"), ("sound", "A new sound"), ("trigger", "A new trigger"), ("encounter", "A new encounter")):
+        for kind, its in {"creature": {"First Name": "Berta", "Last Name": "Millwright", "Tag": "BERTA", "Gender": "Female", "Classes": "Fighter 3", "Faction": "Commoner"},
+                          "item": {"Item Name": "Lantern of the Deep", "Tag": "LANTERN_OF_THE_DEEP", "Identified": False, "Identified Description": "It never went out.", "Unidentified Description": "An old lantern.", "Additional Cost": 250, "Plot Item": True},
+                          "placeable": {"Name": "The iron chest", "Tag": "THE_IRON_CHEST", "Static": False, "Useable": True, "Has Inventory": False, "OnUsed": "greet", "Description": "A name is scratched into the lid.", "Locked": True, "Open Lock DC": 15}}.items():
+            with self.subTest(f"what was answered about the new {kind}"):
+                self.assertEqual({label: saw["its"][kind].get(label) for label in its}, its)
+        with self.subTest("a long list has a search, what has a look is seen, and the next one begins as what was chosen in the palette"):
+            nothing, sword, all_ = (saw["found"][words] for words in ("nothing like it", "sword", ""))
+            self.assertEqual((nothing[0], nothing[2], nothing[5]), ("", False, "Nothing is called so."))
+            self.assertIn("sword", sword[5].lower())
+            self.assertEqual((sword[2], sword[4], sword[1]), (True, 0, min(4, sword[3])))
+            self.assertEqual((all_[0], all_[1], all_[2]), (sword[0], 1, True))  # what was found stays chosen in the whole list
+            self.assertTrue(all_[3] > 12 and all_[4] and saw["seen"], all_)
+            self.assertEqual(saw["next"], "lantern_of_the_d")  # a file of the game has 16 letters at most
+        for kind, title in (("creature", "A new creature"), ("item", "A new item"), ("placeable", "A new placeable"), ("door", "A new door"), ("waypoint", "A new waypoint"), ("merchant", "A new shop"), ("sound", "A new sound"), ("trigger", "A new trigger"), ("encounter", "A new encounter")):
             self.assertEqual(saw["asks"][kind][:2], [f"{title} of your own", title])
         for kind, given in ask.items():
             with self.subTest(kind):
                 self.assertIn(given["name"], saw["made"][kind])
                 self.assertEqual(saw["lies"][kind], "put:door/the_iron_door" if kind == "door" else f"Undo: {given['name']} put there (Ctrl+Z)")  # the only doorway of the hall has its door already
         count = lambda kind: saw["last"].get(kind, 0) - saw["first"].get(kind, 0)
+        self.assertEqual([count(kind) for kind in ("creature", "item", "placeable")], [1, 1, 1])
         self.assertEqual([count(kind) for kind in ("door", "waypoint", "store", "sound", "trigger", "encounter")], [0, 1, 1, 1, 1, 0])
         self.assertEqual(saw["trap"][:2], ["Undo: At the altar drawn (Ctrl+Z)", "At the altar"])
         self.assertEqual([sorted(some) for some in saw["words"]], [["At the altar", "Plain"], ["By the road", "Pack"]])  # both are in the palette from now on

@@ -1,11 +1,11 @@
-// Somebody makes a door, a waypoint, a shop, a sound, a trap and an encounter of their own from a few questions, puts them into the hall, and lets Ada open a shop. In a real browser without a window, see
+// Somebody makes a person, an item, a placeable, a door, a waypoint, a shop, a sound, a trap and an encounter of their own from a few questions, puts them into the hall, and lets Ada open a shop. In a real browser without a window, see
 // test_by_hand.py
 import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
   const { until, calm, worked, mouse, begin } = atHand({ call, run, shot }, 'with_wizards');
-  const out = { asks: {}, made: {}, lies: {} };
+  const out = { asks: {}, made: {}, lies: {}, its: {} };
   await begin(process.argv[5]);
   const [left, top, wide, high] = await run("const at = $('view').getBoundingClientRect(); return [at.left, at.top, at.width, at.height]");
   const at = (u, v) => [Math.round(left + wide * u), Math.round(top + high * v)];
@@ -27,15 +27,31 @@ drive(async ({ call, run, shot }) => {
   const escape = async () => { await run("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); await until("!document.documentElement.dataset.held"); };
   const send = () => run("document.querySelector('#ask .answers .first').click()");
   out.first = await many();
-  const spots = { waypoint: at(0.42, 0.52), merchant: at(0.56, 0.52), sound: at(0.48, 0.58) };
+  const spots = { creature: at(0.36, 0.5), item: at(0.5, 0.48), placeable: at(0.62, 0.5), waypoint: at(0.42, 0.52), merchant: at(0.56, 0.52), sound: at(0.48, 0.58) };
   for (const [kind, given] of Object.entries(JSON.parse(process.argv[6]))) {
     await asked(kind);
+    if (kind === 'item') {
+      out.found = {};
+      for (const words of ['nothing like it', 'sword', '']) {
+        await run(`const find = document.querySelector('#ask form [type=search]'); find.value = '${words}'; find.dispatchEvent(new Event('input'));`);
+        out.found[words] = await run("const { like } = document.querySelector('#ask form').elements; return [like.value, like.size, like.checkValidity(), like.options.length, like.querySelectorAll('optgroup').length, like.selectedOptions[0].innerText]");
+        if (words === 'sword') { await until("document.querySelector('#ask .likeness canvas')"); out.seen = await run("const { width, height } = document.querySelector('#ask .likeness canvas').getBoundingClientRect(); return width > 40 && width === height"); }
+      }
+    }
     await fill(given);
     await shot(`with_wizards_${kind}`);
     await worked(send);
     out.made[kind] = await undo();
     await until("document.documentElement.dataset.inhand?.startsWith('put:')");
     out.lies[kind] = await run('return document.documentElement.dataset.inhand');
+    if (['creature', 'item', 'placeable'].includes(kind)) out.its[kind] = await run(`return import('./page/small.js').then(({ read }) => read('settings', 'blueprint:' + document.documentElement.dataset.inhand.split('/')[1] + '${{ creature: '.utc', item: '.uti', placeable: '.utp' }[kind]}')).then(({ tabs }) => Object.fromEntries(tabs.flatMap(({ fields }) => fields).filter(({ now }) => typeof now !== 'object').map(({ label, now }) => [label, now])))`);
+    if (kind === 'item') { // it hangs at the mouse, and a second one shall begin as this one
+      await run("document.getElementById('own').click()");
+      await until("$('ask').open && document.querySelector('#ask form')");
+      out.next = await run("return document.querySelector('#ask form').elements.like.value");
+      await run("document.querySelector('#ask .answers button').click()");
+      await until("!$('ask').open");
+    }
     if (spots[kind]) {
       await worked(() => click(spots[kind]));
       out.lies[kind] = await undo();

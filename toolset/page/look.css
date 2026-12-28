@@ -393,6 +393,13 @@ dialog.form .size { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 dialog.form .tick { display: flex; align-items: center; gap: 9px; }
 dialog.form .tick > span { margin: 0; color: var(--ink); font-size: 14px; }
 dialog.form .answers { margin-top: 6px; }
+dialog.form label > [type=search] { width: 100%; margin: 0 0 6px; }
+dialog.form select[size]:not([size="1"]) option { padding: 3px 6px; border-radius: 5px; }
+dialog.form select[size]:not([size="1"]) option:checked { background: var(--gold) linear-gradient(var(--gold), var(--gold)); color: #15161c; }
+.begins { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: end; }
+.begins > .likeness { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 8px; background: var(--over); color: var(--soft); }
+.begins > .likeness > .small { width: 84px; height: 84px; }
+.begins > .likeness > .sign { width: 28px; height: 28px; }
 .further summary { cursor: pointer; color: var(--soft); font-size: 13.5px; }
 .further > div { display: grid; gap: 12px; margin-top: 10px; } /* what few people fill in */
 #ask.form label > select { width: 100%; max-width: 100%; margin: 0; }

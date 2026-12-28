@@ -2457,6 +2457,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve
+  rows get a search, the best hits stand on top, names that come nineteen times get their file name beside them, and what has a look is shown.
+- **The new sword had the tag of the old one** (`wizards.js`): the page said "Without one it gets its own", and a copy keeps the tag of what it was copied from. A script that looks for that tag finds
+  both then. A form that promises something is looked at in the module it makes, and not only on the page.
 - **A sign had its words, and nobody ever read them** (`jobs.py`, `popwords.py`): "Conversation" on a placeable or a door was only written into the file. With people the game begins it by itself, with
   things only a script does: `nw_g0_convplac` on OnUsed, and the thing has to be Useable and not Static; a locked door has `nw_od_feedback1` for one sentence and `nw_g0_convdoor` for a whole talk on
   OnFailToOpen. Both are hung in now, unless another script is there already: then the answer says LOOK. Test: test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it
@@ -2714,6 +2718,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **" 3" stood where "Fighter 3" belongs** (`asking.py: classes`): a class of a hak, or of a small table, has no line in the game's texts. Names of table rows always come from `levels.Rules.name`,
+  that falls back on the label of the row.
 - **A fault that was read, but whose cause nobody knows yet, ended in an error of our own** (`aurora_mcp.py`): `look_up` was given the words of the toolset, found their kind and no known cause, and
   went on as if there was one. Now it says what kind of fault it is and what helps against that kind. Test: `test_a_fault_whose_cause_nobody_knows_yet_is_told_all_the_same`.
 - **A box is grey until something else is ticked** (`jobs.py`): the tag of a key was refused if it was named before "Key required". Grey boxes are filled in last now, and a refusal names the others on

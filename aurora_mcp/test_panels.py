@@ -244,6 +244,9 @@ class Shown(Window):
         self.assertEqual([[row[0] for row in self.fields(key)[1][label]["rows"]][:2] for key, label in (("thing:hall/creature/0", "Faction"), ("thing:hall/placeable/0", "Belongs To Faction"))],
                          [["Hostile", "Commoner"], ["PC", "Hostile"]])  # a chest may be the players', somebody who is made may not
         self.assertIn("There is no list of nothing", reads(aurora_mcp.its_choices, "of nothing")["trouble"])
+        classes = reads(aurora_mcp.its_choices, "classes")["rows"]
+        self.assertIn(["Fighter", "Fighter", "Also for players"], classes)
+        self.assertEqual(classes[-1], ["Commoner", "Commoner", "Only for creatures"])
         self.assertEqual(len(reads(aurora_mcp.its_choices, "colors of Hair")["colors"]), 176)
 
     def test_what_is_gone_says_so(self):

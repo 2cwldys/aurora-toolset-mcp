@@ -365,7 +365,7 @@ async function siding() {
 async function own(kind) {
   if ($('ask').open) return;
   await into();
-  const said = await wizard(kind, middle.area, module);
+  const said = await wizard(kind, middle.area, module, hands?.held?.kind === kind ? hands.held.code : '');
   if (!said) return;
   const { name, given } = said;
   const there = given[0] === 'make_encounter'; // in words: it is no blueprint, and lies in the area at once

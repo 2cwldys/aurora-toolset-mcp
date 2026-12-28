@@ -445,10 +445,10 @@ You dressed Ada, gave her a sword and a scar, and you want five more like her in
 
 It is as she stands there now, with all that you changed since she was placed. If she wears a coat in a color that no other coat has, the coat becomes a blueprint of its own, too. She herself stays as she is. A trap or an encounter goes into the palette the same way, without its outline: you draw it anew at the next place.
 
-## Make a door, a shop or a trap of your own
+## Make somebody, a sword, a chest or a door of your own
 
-You want the iron door to the vault, and none in the palette is it. Each palette of doors, shops, waypoints, sounds, triggers and encounters has a button below its list that makes one of your own from a few questions, like the
-wizards of the Aurora toolset:
+You want the iron door to the vault, and none in the palette is it. Each palette of creatures, items, placeables, doors, shops, waypoints, sounds, triggers and encounters has a button below its list that makes one of your own from a few
+questions, like the wizards of the Aurora toolset:
 
 1. Press **Doors** in the bar, and below the list **A new door of your own**.
 2. Its name is `The iron door`. Choose which door it looks like.
@@ -457,10 +457,18 @@ wizards of the Aurora toolset:
 
 <img src="../../docs/images/toolset_own.webp" alt="The window asks about a new door: its name, The iron door, what it looks like, that it is locked and can be picked, how hard the lock is, and the tag of its key" width="100%">
 
-What the others ask:
+The three that you need most ask for a little more. **It begins as** has a search, for the game alone brings 2755 items, and the small picture shows what you get. If something from the palette hangs at your mouse when you press the
+button, the new one begins as that:
+
+<img src="../../docs/images/toolset_newones.webp" alt="Three windows beside each other. A new creature: Berta Millwright, begins as a commoner woman, of level 3. A new item: Ring of the drowned king, with a search for ring that found four and more, what one reads about it, and what one reads before one knows it. A new placeable: The iron chest, with a picture of the chest, that players open it, and how hard its lock is" width="100%">
+
+What each of them asks:
 
 | | They ask | And then |
 |---|---|---|
+| **Creature** | who it begins as, for looks, clothes and voice; woman or man; class and level; whose side they are on | they hang at the mouse. Hit points, skills, feats and spells follow the class and the level |
+| **Item** | what it begins as; what one reads about it, before and after somebody has found out what it is; what it costs more | it hangs at the mouse |
+| **Placeable** | what it looks like; whether players look at it, open it, or click it and a script runs; how hard its lock is | it hangs at the mouse |
 | **Shop** | whose wares it begins with, its prices, its gold, whether it buys stolen goods | it hangs at the mouse |
 | **Waypoint** | its tag, and what players read there on their map | it hangs at the mouse |
 | **Sound** | what one hears, how often, when, how loud and how far | it hangs at the mouse |
