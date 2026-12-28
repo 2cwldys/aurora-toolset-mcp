@@ -487,6 +487,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test looked at the best moment of a scene, and on a slow computer that moment was over** (`page_acting.mjs`): the thing is seen for half a second after it, and from the moment the page was ready
+  until time was stopped more than that went by. With 0.9 s of waiting put in, it was red here, too. Time is stopped first now, and then the scene begins once more. Test:
+  `test_a_scene_is_played_again_and_again`.
 - **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
   had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
 - **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
