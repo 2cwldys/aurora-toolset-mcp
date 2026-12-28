@@ -34,6 +34,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   takes all of it for new. `roundtrip.around(…, today=True)` therefore saves like one that had been saved before.
 - **A module writes down what its haks bring.** The names of their blueprints stand in its own palette files, so a hak that was replaced on the disk went on under its old names, however fresh the hak
   itself was read. *Read again* in the list of haks, or `set_properties("module", {"Haks": "the same ones"})`, lists what lies in them now.
+- **"Nothing was changed", and half of it is in the file** (`jobs.py: put_back`): three things were to get the same setting, the third refused it, and the first two were taken back only in memory. Each
+  part of a step is saved by itself, so whoever takes back a step saves once more. What was done and taken back in one call is no step for *Undo* either. Test:
+  `test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk`.
 - **Two windows opened one module in the same second, and one of them got "the file is in use"** (`aurora_mcp/copies.py: laid`): both wrote the backup of that second, under the same name. A copy is
   written beside its place now and put there in one go, and a file that another program has open is tried again for five seconds. So nobody finds half a backup either. Test:
   `test_nextdoor.Together.test_a_module_is_opened_while_another_program_writes_the_same_backup`.
