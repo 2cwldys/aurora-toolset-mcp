@@ -26,7 +26,7 @@ const MOST = 6 * 1024 * 1024;
 
 const pages = new Set();
 const cameras = new Set(); // hidden pages that only take pictures
-const unseen = new Set(); // hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
+const unseen = new Set(); // hidden ones that draw what the agent sees. No open pages: their line stays for seconds after their browser was ended
 let shown = null;
 let drawn = null; // what a page has drawn since it was to be shown. The first picture counts: an agent reads it while another page draws the same
 let asked = null; // the question that lies over each page until the user answers it
@@ -163,6 +163,8 @@ const server = createServer(async (req, res) => {
     } else if (place === 'flags' && scene) {
       const flags = JSON.parse(data.toString('utf8'));
       say({ flags: Array.isArray(flags) ? flags.slice(0, 40) : [], scene });
+    } else if (place === 'came') { // a hidden page has heard of the next picture
+      say({ came: true });
     } else if (place === 'trouble') {
       say({ trouble: data.toString('utf8').slice(0, 1500), scene });
     } else {

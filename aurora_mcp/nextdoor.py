@@ -12,6 +12,7 @@ import json
 import os
 import random
 import re
+import socket
 import time
 from pathlib import Path
 
@@ -86,6 +87,19 @@ def left(data, module, since, now):
 
 
 # ---- the window ------------------------------------------------------------------------------
+def nobody(port):
+    """Whether nobody is at this port of our own computer. Windows lets a caller wait for a second before it says so, but whoever gets the port for themselves knows it at once. It is given back, and nothing listens there meanwhile"""
+    if not (alone_there := getattr(socket, "SO_EXCLUSIVEADDRUSE", None)):
+        return False  # elsewhere a caller hears it at once
+    with socket.socket() as place:
+        try:
+            place.setsockopt(socket.SOL_SOCKET, alone_there, 1)
+            place.bind(("127.0.0.1", port))
+        except (OSError, OverflowError):
+            return False
+    return True
+
+
 class Window:
     """folder() -> the folder for what is known on this computer"""
     def __init__(self, folder):
@@ -102,6 +116,9 @@ class Window:
         except (OSError, ValueError, KeyError, TypeError):
             return {}
         if address == self.gone or not (found := ADDRESS.fullmatch(address)):
+            return {}
+        if nobody(int(found[2])):
+            self.gone = address
             return {}
         line = http.client.HTTPConnection("127.0.0.1", int(found[2]), timeout=SOON)
         try:

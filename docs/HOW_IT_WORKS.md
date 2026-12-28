@@ -388,7 +388,7 @@ The tools that make something for a hak run as always, but what they would write
 
 After each step the server looks at the time stamp of the module's file. Is it another one and a page is open, `following.py` compares the area files with those of the last look. `changes.py`
 finds what is different in one that changed, and leaves out what the toolset only adds when it saves. The new picture is drawn in a thread of its own, so no tool waits for it, and when more is
-saved meanwhile only the newest state is drawn. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
+saved meanwhile only the newest state is drawn. It begins once no tool is at work any more, or after three seconds: both run in one program, and there only one thread computes at once. The file itself is read between two steps, never in that thread, so the toolset never finds it in use. On the page `news.js` casts rays from
 twelve sides at the new things, and the camera takes the nearest side without a wall in between.
 
 **What somebody has with them.** A library may lay it out as a plan (`scenes.PLANS`): places with a size, a picture, a name and what there is to tell of each. The engine doesn't know the word helmet. `plan.js` draws the
@@ -427,8 +427,9 @@ The Aurora toolset knows no lock. If it has the module open for an agent and the
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
-so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws one picture for the agent opens the page with `?unseen` and is ended after it. Neither of them
-counts as an open page.
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws the pictures for the agent while nobody has the page open comes with `?unseen`. To start one takes longer than all
+else in a preview, so it stays for two minutes after each picture (`Browser.waits`), and draws nothing meanwhile. It ends with the server, once somebody opens the page, and when memory is short.
+Neither of them counts as an open page.
 
 After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
 seconds for it at most; a later picture comes with the next one.

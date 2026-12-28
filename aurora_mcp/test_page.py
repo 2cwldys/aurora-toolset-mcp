@@ -90,6 +90,35 @@ class Drawn(unittest.TestCase):
             one.join()
         self.assertEqual(took, [True] * 6)
 
+    def test_one_that_waited_draws_as_one_that_was_just_started(self):
+        """A browser stays for the next picture. What it has drawn before may not be seen in that: neither the camera, nor the light, nor who stood there"""
+        on = scenes.Stage(self.page.folder)
+        near = self.page.about(self.scene)
+        near |= {"id": "keep-95", "inside": False, "eye": [*near["things"][0]["at"], 0, 35, 9]}  # the same room from another place
+        (self.page.folder / "scenes" / "keep-95.json").write_text(json.dumps(near), "utf-8")
+        every = self.scene, on.together("tom", "Tom", [on.somebody()]), "keep-95"
+
+        def drawn(name):
+            shot, said = self.page.show(name, 90, how="off")
+            self.assertEqual(said, "")
+            with Image.open(shot) as page:
+                return page.convert("RGB")
+        alone = {}
+        for name in every:
+            self.page.leaves()
+            alone[name] = drawn(name)
+        if not self.page.waiting:
+            self.assertNotEqual(os.name, "nt")
+            self.skipTest("only on Windows a browser stays")
+        self.page.leaves()
+        first = drawn(every[0]) and self.page.waiting
+        for name in (*every, *reversed(every)):
+            seen = drawn(name)
+            self.assertIs(self.page.waiting, first)
+            self.assertEqual(seen.size, alone[name].size)
+            self.assertLess(max(ImageStat.Stat(ImageChops.difference(seen, alone[name])).mean), 0.5, name)
+        self.assertEqual(self.page.show(every[0], 90, how="address", picture=False)[0], None)
+
     def used(self, script, *more):
         """Somebody uses the page in a real browser -> what they saw"""
         program = browser.on_windows()

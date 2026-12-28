@@ -31,7 +31,11 @@ OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 SMALLS = 3000  # small pictures of what a module has, see switcher.py
-FOLDERS = 4  # so many browsers without a window can draw at once: each needs a folder of its own
+STAYING, IDLE = 3, 120  # so many browsers without a window, of all agents together, may wait for their next picture, and so many seconds. To start one takes three seconds
+FOLDERS = 4 + STAYING  # so many can be there at once, for each needs a folder of its own: four can draw while others wait
+ROOM = 4 * 2**30  # bytes of memory that have to be free for it, for such a browser has 600 MB
+LOOKS = 2  # so often it looks whether it is still wanted, in seconds
+HEARS = 5  # seconds in which one that waited has to say that it has heard of the next picture
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -58,37 +62,109 @@ def in_the_way():
         return ""
 
 
+class Memory(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_uint32), ("used", ctypes.c_uint32), *((name, ctypes.c_uint64) for name in ("all", "free", "all_paged", "free_paged", "all_virtual", "free_virtual", "more"))]
+
+
+def roomy():
+    """Whether so much memory is free that a browser may wait in it, also beside a game"""
+    now = Memory(length=ctypes.sizeof(Memory))
+    try:
+        return bool(ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(now))) and now.free >= ROOM
+    except (AttributeError, OSError):  # not Windows
+        return False
+
+
+def seen_in(folder):
+    """{name: when it was written and how large it is} of the files in a folder. Windows tells that along with the names, so none of them is opened"""
+    out = {}
+    with contextlib.suppress(FileNotFoundError), os.scandir(folder) as there:
+        for one in there:
+            with contextlib.suppress(FileNotFoundError):  # another server tidies, too
+                out |= {one.name: one.stat()} if one.is_file() else {}
+    return out
+
+
+class Named:
+    """What each scene and each model names, so that nobody opens a thousand files to find out what is still needed: that took longer than to draw a preview. It is read once for each state of a file"""
+    def __init__(self, folder):
+        self.folder, self.path, self.used = folder, folder / "named.json", {}
+        try:
+            self.known = {name: row for name, row in json.loads(self.path.read_text("utf-8")).items()}
+        except (OSError, ValueError, AttributeError):
+            self.known = {}
+
+    def of(self, name, about, read):
+        """name: scenes/NAME or models/NAME, about: of seen_in, read: gives a list of lists, or None for what may not be kept"""
+        mark = [about.st_mtime_ns, about.st_size]
+        if (row := self.known.get(name)) and row[0] == mark:
+            self.used[name] = row
+            return row[1]
+        said = read(self.folder / name)
+        if said is not None:
+            self.used[name] = [mark, said]
+        return said
+
+    def scene(self, name, about):
+        """-> [pictures of tags, pictures, sounds, models]"""
+        rows = []
+
+        def read(path):
+            data = path.read_bytes()
+            rows[:] = [[one.decode() for one in dict.fromkeys(re.findall(what, data))] for what in (rb'"shot": "([\w-]+)"', rb'(?:pictures/|"card": ")(\w+\.\w+)', rb"sounds/(\w+\.\w+)", rb"models/(\w+)\.glb")]
+            return None if rows[0] else rows  # the user may set other tags, and neither its time nor its size has to be another then
+        return self.of(f"scenes/{name}", about, read) or rows
+
+    def model(self, name, about):
+        """-> the pictures that it needs"""
+        return self.of(f"models/{name}", about, lambda path: None if (names := stage.named_in(path)) is None else sorted(names)) or []
+
+    def keep(self):
+        if self.used != self.known:
+            with contextlib.suppress(OSError):  # then they are read once more
+                stage.keep(self.path, json.dumps(self.used), same=False)
+
+
 def tidy(folder, old=OLD, most=MOST):
     """Takes away the scenes nobody looked at for two weeks, the oldest beyond a limit, and every model and picture that no scene needs any more"""
-    now, size, used, age = time.time(), 0, set(), lambda path: now - path.stat().st_mtime
-    for scene in sorted((folder / "scenes").glob("*.json"), key=age):
-        if age(scene) > old or size > most:
-            scene.unlink(missing_ok=True)
+    there = {name: seen_in(folder / name) for name in ("scenes", "models", "pictures", "shots", "sounds", "things", "albums", "switch")}
+    now, size, used, named = time.time(), 0, set(), Named(folder)
+
+    def goes(path, fresh=-1):
+        with contextlib.suppress(OSError):  # somebody reads it, or another server was quicker
+            if now - path.stat().st_mtime > fresh:  # else somebody has taken it for a new scene just now
+                path.unlink()
+
+    def takes(kind, names):
+        nonlocal size
+        for name in {*names} - used:
+            used.add(name)
+            size += there[kind][name].st_size if name in there[kind] else 0
+    for scene, about in sorted(((name, about) for name, about in there["scenes"].items() if name.endswith(".json")), key=lambda one: -one[1].st_mtime):
+        if now - about.st_mtime > old or size > most:
+            goes(folder / "scenes" / scene)
             continue
-        used |= {f"{scene.stem}.jpg", *(f"{shot.decode()}.jpg" for shot in re.findall(rb'"shot": "([\w-]+)"', scene.read_bytes()))}
-        for picture in {name.decode() for name in re.findall(rb'(?:pictures/|"card": ")(\w+\.\w+)', scene.read_bytes())} - used:  # a portrait, or something that has only a picture
-            used.add(picture)
-            size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
-        for sound in {name.decode() for name in re.findall(rb"sounds/(\w+\.\w+)", scene.read_bytes())} - used:
-            used.add(sound)
-            size += (folder / "sounds" / sound).stat().st_size if (folder / "sounds" / sound).is_file() else 0
-        for model in set(re.findall(rb"models/(\w+)\.glb", scene.read_bytes())):
-            path = folder / "models" / f"{model.decode()}.glb"
-            if path.name in used or not path.is_file():
+        shots, pictures, sounds, models = named.scene(scene, about)
+        used |= {f"{name}.jpg" for name in (scene.removesuffix(".json"), *shots)}
+        takes("pictures", pictures)  # a portrait, or something that has only a picture
+        takes("sounds", sounds)
+        for model in models:
+            if (file := f"{model}.glb") in used or file not in there["models"]:
                 continue
-            used |= {path.name, f"{path.stem}.json"}
-            size += path.stat().st_size
-            for picture in (stage.named_in(path) or set()) - used:
-                used.add(picture)
-                size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
-    for path in sorted((folder / "switch").glob("*.jpg"), key=age)[SMALLS:]:
-        path.unlink(missing_ok=True)
-    for path in (folder / "models").glob("*.glb"):
-        if path.name not in used and age(path) <= FRESH:
-            used |= stage.named_in(path) or set()
-    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things", "albums") for p in (folder / name).glob("*") if p.is_file())]:
-        if path.name not in used and age(path) > FRESH:
-            path.unlink(missing_ok=True)
+            used |= {file, f"{model}.json"}
+            size += there["models"][file].st_size
+            takes("pictures", named.model(file, there["models"][file]))
+    for name, _ in sorted(((name, about) for name, about in there["switch"].items() if name.endswith(".jpg")), key=lambda one: -one[1].st_mtime)[SMALLS:]:
+        goes(folder / "switch" / name)
+    for name, about in there["models"].items():
+        if name.endswith(".glb") and name not in used and now - about.st_mtime <= FRESH:
+            used |= {*named.model(name, about)}
+    named.keep()
+    used |= {f"{name.split('.')[0].removesuffix('_m')}.json" for name in used & there["pictures"].keys()}  # what is known of a picture, see stage.Pictures. Without that the picture is made anew
+    for kind in ("scenes", "models", "pictures", "shots", "sounds", "things", "albums"):
+        for name, about in there[kind].items():
+            if name not in used and now - about.st_mtime > FRESH and (kind != "scenes" or name.endswith(".partial")):
+                goes(folder / kind / name, FRESH)
 
 
 def opened(url):
@@ -124,9 +200,14 @@ def tied(process):
         return job
 
 
+def folders(folder):
+    """Those for browsers without a window"""
+    return [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+
+
 def free(folder):
     """The folder for a browser without a window: the first that no other one has. The browser of another agent may be drawing just now"""
-    every = [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+    every = folders(folder)
     for one in every:
         try:
             (one / "lockfile").unlink(missing_ok=True)  # Chrome and Edge keep it open for as long as they run, and so Windows doesn't let it go
@@ -149,6 +230,7 @@ def hidden(url, folder, gently=False):
         return outside.Program(call, most=120)
     program = subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
     program.job = tied(program)  # one left behind by a server that broke off would keep its folder for good
+    program.stays = bool(program.job) and not gently and own in folders(folder)[:STAYING]  # whether it may wait for the next picture
     return program
 
 
@@ -173,6 +255,7 @@ class Browser:
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.came = False  # whether the browser without a window that draws just now has reached the page
+        self.waiting, self.used = None, 0.0  # the one that has drawn a picture and stays for the next, and since when
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -204,6 +287,7 @@ class Browser:
     def start(self):
         if self.server and self.server.poll() is None:
             return
+        self.leaves()  # its page belongs to the server that has ended
         self.folder.mkdir(parents=True, exist_ok=True)
         tidy(self.folder)
         self.url, self.pages = "", 0
@@ -286,9 +370,12 @@ class Browser:
             self.said.get_nowait()
         self.since = self.since if self.scene == scene else float("inf")
         self.scene, said, why, unseen = scene, "", "", None
-        self.tell(show=scene)
+        flat, self.came = self.as_it_is(scene) if picture else None, False
+        if self.waiting and (self.pages or self.waiting.poll() is not None):
+            self.leaves()
+        there = self.waiting if picture and not flat and how else None
+        self.tell(show=scene, **({"seen": True} if self.waiting and not there else {}))  # seen: nobody needs a picture of it
         self.showing()
-        flat = self.as_it_is(scene) if picture else None
 
         def begin():
             self.came = False
@@ -297,8 +384,11 @@ class Browser:
             self.in_toolset(how)
         else:
             why, said = self.comes(how)
+            if why and there:  # it draws with the graphics card
+                self.leaves()
+                there = None
             if picture and not flat and (said or how == "off"):
-                unseen = begin()
+                unseen = there or begin()
             if not unseen and (said or how in ("off", "")):
                 return flat, said
         if flat or not picture:
@@ -357,10 +447,37 @@ class Browser:
         stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
         return shots / f"{scene}-all.jpg"
 
+    def leaves(self):
+        """The browser that waits for the next picture ends"""
+        waiting, self.waiting = self.waiting, None
+        if waiting:
+            gone(waiting)
+
+    def waits(self, unseen):
+        """The browser that has just drawn stays for a while: most of what a preview took was to start one. Its page draws nothing meanwhile, so it stays beside a game, too: in a minute it needs half a second of the processor, and to start one takes three to six"""
+        self.used = time.monotonic()
+        if self.waiting is unseen:
+            return
+        self.waiting = unseen
+        needless = lambda: self.pages or time.monotonic() - self.used > IDLE or not roomy()
+
+        def watch():
+            while self.waiting is unseen:
+                time.sleep(LOOKS)
+                if needless() and self.turn.acquire(blocking=False):  # else it draws just now
+                    try:
+                        over = self.waiting is unseen and needless()
+                        self.waiting = None if over else self.waiting
+                    finally:
+                        self.turn.release()
+                    if over:
+                        gone(unseen)  # nobody waits for that: the next one has another folder
+        threading.Thread(target=watch, daemon=True).start()
+
     def drawn(self, scene, seconds, begin, unseen=None):
         """Waits for the page's picture -> (its file or None, what went wrong). unseen: the browser that nobody sees and that draws it, begin: starts one. This happens here once nobody draws it any
         more: the user closed the page meanwhile, the browser ended at once, as that of another agent took the same folder in the same moment, or it runs and never comes to the page"""
-        begun = time.time()
+        begun, shot = time.time(), None
         until, seen, more = begun + seconds, 0, 3  # seen: when a page was open last
         try:
             while (now := time.time()) < until:
@@ -369,20 +486,26 @@ class Browser:
                 try:
                     what = self.said.get(timeout=min(until - now, 0.2))
                 except queue.Empty:
-                    stuck = unseen and not alone and more and not self.came and now - begun > COMING  # one that came is only slow: it keeps its time
+                    stuck = unseen and not alone and more and not self.came and now - begun > (HEARS if unseen is self.waiting else COMING)  # one that came is only slow: it keeps its time
                     if stuck:
                         gone(unseen)
+                    if (alone or stuck) and unseen and unseen is self.waiting:
+                        self.waiting = None
                     if alone or stuck:
                         unseen, more, begun = more and begin(), more - 1, time.time()
                         if not unseen:
                             break
                     continue
                 if what.get("scene") == scene and "picture" in what:
-                    return Path(what["picture"]), ""
+                    shot = Path(what["picture"])
+                    return shot, ""
                 if what.get("scene") == scene and "trouble" in what:
                     return None, f"The page can't show it: {what['trouble'][:300]}"
         finally:
-            if unseen:
+            if unseen and shot and getattr(unseen, "stays", False) is True:
+                self.waits(unseen)
+            elif unseen:
+                self.waiting = None if unseen is self.waiting else self.waiting
                 gone(unseen)
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
 
@@ -437,6 +560,7 @@ class Browser:
         return None
 
     def close(self):
+        self.leaves()
         if self.server and self.server.poll() is None:
             try:
                 self.server.stdin.close()  # that ends it

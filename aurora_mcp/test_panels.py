@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from nwn.types import FileMagic  # noqa: E402
 
 import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
+import browser  # noqa: E402
 import byfiles  # noqa: E402
 import checkup  # noqa: E402
 import colortext  # noqa: E402
@@ -653,6 +655,29 @@ class Files(Window):
         self.change("area:hall", {"Name": "Great Hall"})
         called("install_custom_content", by_hand("x"), source="hall.erf", into_module=True)
         self.assertEqual({row[1] for row in self.asked("parts")["rows"] if row[2] == "area"}, {"Hall", "Great Hall"})
+
+
+class LookedAt(Window):
+    def test_who_looks_changes_nothing_in_the_module(self):
+        """The same steps while nobody is there, and while a page is open that draws the area and lists all there is after each of them"""
+        page, follower, drawn = aurora_mcp.page, aurora_mcp.follower, []
+
+        def built(name):
+            (self.home / "modules" / f"{name}.mod").write_bytes(yard())
+            OPEN(name)
+            for n in range(4):
+                called("place", area="Hall", things=[{"kind": "placeable", "what": "Chest", "x": 21 + n, "y": 32, "tag": f"NEW_{n}"}])
+            called("do_steps", steps=[{"tool": "set_properties", "what": f"Hall > NEW_{n}", "values": {"Name": f"Chest {n}", "Facing": 90 * n}} for n in range(4)])
+            called("make_script", name="late", code="void main()\n{\n    SpeakString(\"Late\");\n}\n")
+            return read_module(aurora_mcp.session.module)
+        alone = built("quiet")
+        with mock.patch.multiple(browser.Browser, runs=True, is_open=True), mock.patch.multiple(page, tell=lambda **what: None, follow=drawn.append, switch=lambda: None):
+            seen = built("looked")
+            until = time.monotonic() + 60
+            while (follower.wanted or follower.busy or not drawn) and time.monotonic() < until:
+                time.sleep(0.05)
+        self.assertEqual((len(drawn) > 0, follower.trouble), (True, ""))
+        self.assertEqual({name for name in {*alone, *seen} if alone.get(name) != seen.get(name)}, set())
 
 
 class Sets(Window):

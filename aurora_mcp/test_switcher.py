@@ -19,6 +19,7 @@ import aurora_mcp
 import browser
 import dialogs
 import flags
+import following
 import module_check
 import phone
 import phonetags
@@ -167,6 +168,45 @@ class Lists(pages.Follows):
         self.recipes.note(3, made=True)
         self.list()
         self.assertEqual([(row[0], row[2], row[3]) for row in self.all["rows"] if self.all["tabs"][row[1]][0] == "Previews"], [(f"scene:{second}", "Tower", "Preview 2"), (f"scene:{first}", "Hut", "Preview 1")])
+
+    def test_a_scene_is_read_once_for_the_tab_of_previews(self):
+        """After each step the list read every scene of the last sixty previews, and the step after it had to share the time with that"""
+        on, read, read_text = self.stage(), [], Path.read_text
+        for n, title in enumerate(("Hut", "Gate"), 1):
+            self.recipes.add(n, on.written(title, {"title": title, "state": "preview"}), title, [["place", {}]])
+        scenes_ = [one["scene"] for one in self.recipes.all()]
+        waits = lambda: self.list() and self.titles("Previews")
+        with mock.patch.object(Path, "read_text", lambda path, *given, **more: read.append(path.stem) or read_text(path, *given, **more)):
+            self.assertEqual(waits(), ["Gate", "Hut"])
+            self.assertEqual(sorted(one for one in read if one in scenes_), sorted(scenes_))
+            read.clear()
+            self.assertEqual((waits(), [one for one in read if one in scenes_]), (["Gate", "Hut"], []))
+            flags.changed(self.folder, scenes_[1], state="made")
+            read.clear()
+            self.assertEqual((waits(), [one for one in read if one in scenes_]), (["Hut"], [scenes_[1]]))
+            (self.folder / "scenes" / f"{scenes_[0]}.json").unlink()
+            self.assertEqual(waits(), [])
+
+    def test_the_list_lets_the_next_step_go_first_and_a_click_does_not_wait(self):
+        did, self.hand.thread = [], None
+        self.page.watched = False  # no small pictures here
+        with mock.patch.object(self.hand, "list", lambda: did.append("list")), mock.patch.object(self.hand, "draw", lambda key, ask: did.append(key)), mock.patch.object(following, "LATEST", 60):
+            until = lambda what, seconds=20: any(what() or time.sleep(0.01) for _ in range(seconds * 100))
+            self.busy = True
+            for _ in range(3):
+                self.saves += 1
+                self.hand.after(self.driver)
+                time.sleep(0.05)
+            self.assertEqual(did, [])
+            self.hand.wanted({"draw": "area:mill", "ask": "me"})
+            self.assertTrue(until(lambda: did))
+            self.assertEqual(did, ["area:mill"])
+            self.hand.wanted({"list": True})  # the page was just opened
+            self.assertTrue(until(lambda: len(did) > 1))
+            self.busy = False
+            self.assertTrue(until(lambda: not self.hand.wants))
+            time.sleep(0.2)
+            self.assertEqual((did[0], {*did[1:]}, len(did) < 4), ("area:mill", {"list"}, True))
 
     def test_a_preview_that_was_shown_anew_waits_no_more(self):
         on = self.stage()
@@ -470,7 +510,8 @@ class Lists(pages.Follows):
         self.assertTrue(self.list()["Anna"][5])
 
     def until(self, done):
-        for _ in range(1000):
+        end = time.monotonic() + 60  # it takes three seconds, and four times as long beside other work
+        while time.monotonic() < end:
             if done():
                 return
             time.sleep(0.01)

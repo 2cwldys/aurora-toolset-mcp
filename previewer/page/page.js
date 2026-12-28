@@ -46,6 +46,8 @@ let quiet;
 /** act: [the words of a button, what it does] */
 /** In the window of our own toolset somebody can make things without any agent. Then nothing is told of one */
 const alone = new URLSearchParams(location.search).has('alone');
+const unseen = new URLSearchParams(location.search).has('unseen'); // it only draws what the agent sees, one picture after the other, each as on a page that was just opened, and nothing in between
+if (unseen) world.renderer.setAnimationLoop(null);
 const spoken = (words) => (alone ? words.replace(/\s*(?:Your agent|If (?:your agent|it) has stopped)[^.]*\./g, '').trim() || 'It goes on.' : words);
 if (alone) $('words').placeholder = spoken($('words').placeholder);
 function notice(words, long = 3200, act = null) {
@@ -87,7 +89,7 @@ async function show(id, again = false, live = false, key = '') {
   if (!read.ok) throw new Error(`The scene ${id} is missing`);
   const wanted = await read.json();
   if (last !== id) return;
-  const same = scene && scene.name === wanted.name && !again;
+  const same = scene && scene.name === wanted.name && !again && !unseen;
   const inside = Boolean(scene?.eye);
   await world.show(wanted);
   if (last !== id) return;
@@ -105,6 +107,7 @@ async function show(id, again = false, live = false, key = '') {
   world.fit();
   if (!same || inside || wanted.eye) world.view(); // from within one sees it from another place than from outside
   await world.scale($('person').getAttribute('aria-pressed') === 'true');
+  if (unseen) world.frame(0); // some pictures are only asked for once somebody draws
   await settled();
   if (last !== id) return;
   if (scene.magic) world.begin(); // a spell may be over before all of its pictures are here
@@ -112,7 +115,7 @@ async function show(id, again = false, live = false, key = '') {
   messages.show(scene.shows);
   const page = scene.sounds ? cover(scene.sounds) : world.picture();
   if (!again || (key && !scene.read)) page.toBlob((blob) => send('picture', blob, id), 'image/jpeg', 0.86);
-  if (!again) {
+  if (!again && !unseen) {
     remember(page.toDataURL('image/jpeg', 0.7));
     told(scene.news);
     if (scene.shows?.length && scene.state === 'preview') messages.play(scene.shows.at(-1)); // the one that was just asked for
@@ -615,7 +618,10 @@ if (hand) heard.addEventListener('message', (event) => {
     before = '';
     newest = what.show;
     show(id, true, false, key).catch(() => show(what.show).catch(trouble));
-  } else if (what.show) show(what.show, false, what.live).catch(trouble);
+  } else if (what.show && !(unseen && what.seen)) {
+    if (unseen) deliver('came', '', '');
+    show(what.show, false, what.live).catch(trouble);
+  }
   if (what.tags && what.tags === scene?.id) fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { flags.show(now.flags); tagged(); }).catch(() => {}); // the user set them on the phone
   if (what.asked) {
     fetch(`scenes/${what.asked}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { counts.set(what.asked, now.asked); if (scene?.id === what.asked) asks(); }).catch(() => {});

@@ -1,7 +1,9 @@
 """Tests of two servers at work on one module (nextdoor.py): the window of our own toolset and an agent. No save of either may be lost, and one row of undo holds what both did. None of them needs the game"""
+import http.server
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -214,6 +216,51 @@ class Window(test_panels.Window):
         with self.assertRaisesRegex(aurora_mcp.ToolError, "Only the first part of this step"):
             aurora_mcp.in_whole(step)
         self.assertEqual(quests(self.file), ["FIRST", "RATS", "WELL"])
+
+
+class Fallen(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.window = nextdoor.Window(lambda: self.folder)
+
+    def there(self, port):
+        self.window.file.write_text(json.dumps({"address": f"http://127.0.0.1:{port}/a-secret-word/"}), "utf-8")
+
+    @unittest.skipUnless(hasattr(socket, "SO_EXCLUSIVEADDRUSE"), "only Windows lets a caller wait at a port where nobody is")
+    def test_nobody_waits_for_a_window_that_fell(self):
+        """It has left its address behind. Each new engine waited nearly a second for it, in the middle of the first open_module"""
+        with socket.socket() as place:
+            place.bind(("127.0.0.1", 0))
+            port = place.getsockname()[1]
+        self.there(port)
+        with mock.patch.object(nextdoor.http.client, "HTTPConnection", side_effect=AssertionError("asked")):
+            self.assertEqual((self.window.asked("there"), self.window.has("yard.mod"), self.window.shows("http://127.0.0.1:1/x/", self.fail)), ({}, False, False))
+        self.assertTrue(self.window.file.exists())  # it is the window's own, and one that opens writes over it
+        with socket.socket() as place:  # whoever tried the port has given it back
+            place.bind(("127.0.0.1", port))
+
+    def test_a_window_that_is_there_is_still_asked(self):
+        said = []
+
+        class Answers(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                said.append(self.path)
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"module": "yard_agent.mod"}')
+
+            def log_message(self, *given):
+                pass
+        server = http.server.HTTPServer(("127.0.0.1", 0), Answers)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.there(server.server_address[1])
+        with mock.patch.object(nextdoor, "SOON", 10):
+            self.assertTrue(self.window.has("yard.mod"))
+        self.assertFalse(nextdoor.nobody(server.server_address[1]))
+        self.assertEqual(said, ["/a-secret-word/there"])
 
 
 if __name__ == "__main__":

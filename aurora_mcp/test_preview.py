@@ -1075,7 +1075,9 @@ class Pages(Tried):
                 line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
                 while text := news.readline():
-                    if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
+                    if text.startswith(b"data: ") and (scene := (what := json.loads(text[6:])).get("show")) and not (how and what.get("seen")):
+                        if how:
+                            self.ask(port, f"/{secret}/came/", "POST", b"", Origin=f"http://127.0.0.1:{port}")
                         time.sleep(waits)
                         place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
                         self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
@@ -1127,6 +1129,101 @@ class Pages(Tried):
             for name in ("a-1", "a-2"):
                 self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
         self.assertEqual(did, ["starts", "ends", "is gone"] * 2)
+
+    def staying(self, page, **more):
+        """Browsers without a window that may wait for the next picture -> [what became of them]. more: how each of them reads, by its number, else it draws"""
+        did = []
+
+        def hidden(url, folder, gently):
+            n = len([one for one in did if one[1] == "starts"])
+            one = self.UNSEEN(kill=lambda: (did.append((n, "ends")), setattr(one.poll, "return_value", 1)), stays=not gently)
+            did.append((n, "starts"))
+            self.reader(url, **more.get(f"n{n}", {}))
+            return one
+        self.enterContext(mock.patch.object(browser, "hidden", hidden))
+        self.enterContext(mock.patch.object(browser, "roomy", lambda: True))
+        return did
+
+    def seen_to(self, what, seconds=20):
+        until = time.time() + seconds
+        while not what() and time.time() < until:
+            time.sleep(0.02)
+        self.assertTrue(what())
+
+    def test_the_browser_that_nobody_sees_stays_for_the_next_picture(self):
+        """Each picture of a preview took three seconds, and all but a tenth of a second of that was a new browser that started"""
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        did, told = self.staying(page), []
+        tell = page.tell
+        page.tell = lambda **what: told.append(what) or tell(**what)
+        for name, how in (("a-1", "off"), ("a-2", "address"), ("a-3", "off")):
+            self.assertEqual(page.show(name, 20, how=how)[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual((did, page.is_open), ([(0, "starts")], False))
+        self.assertEqual((page.show("a-4", 20, how="address", picture=False)[0], page.show("a-5", 20, how="")[0]), (None, None))  # nobody needs those, so nobody draws them
+        self.assertEqual(told[-2:], [{"show": "a-4", "seen": True}, {"show": "a-5", "seen": True}])
+        self.assertEqual(page.show("a-6", 20, how="off")[0].read_bytes(), b"drawn a-6")
+        self.assertEqual(sorted(one.name for one in (self.folder / "shots").iterdir()), ["a-1.jpg", "a-2.jpg", "a-3.jpg", "a-6.jpg"])
+        page.close()
+        self.assertEqual(did, [(0, "starts"), (0, "ends")])
+
+    def test_the_browser_that_waits_ends_when_it_is_not_wanted(self):
+        """After a while, once somebody has the page open, and when other programs need the memory. Beside a game it stays, for to start one costs that game more. The next picture is there in any case"""
+        page, way = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        did = self.staying(page)
+        with mock.patch.object(browser, "LOOKS", 0.05), mock.patch.object(browser, "in_the_way", lambda: "".join(way)):
+            draws = lambda name, how="off": self.assertEqual(page.show(name, 20, how=how)[0].read_bytes(), b"drawn " + name.encode())
+            draws("a-1")
+            with mock.patch.object(browser, "IDLE", 0):
+                self.seen_to(lambda: did[-1] == (0, "ends"))
+            draws("a-2")
+            way.append("a game is running")
+            time.sleep(0.5)
+            draws("a-3")
+            self.assertEqual(did[-1], (1, "starts"))
+            draws("a-3-1", "browser")  # with little of the graphics card, so neither that one is taken nor this one stays
+            self.assertEqual(did[-3:], [(1, "ends"), (2, "starts"), (2, "ends")])
+            way.clear()
+            draws("a-4")
+            self.assertEqual(did[-1], (3, "starts"))
+            with mock.patch.object(browser, "roomy", lambda: False):  # other programs need the memory
+                self.seen_to(lambda: did[-1] == (3, "ends"))
+            draws("a-5")
+            self.reader(page.url)
+            self.seen_to(lambda: did[-1] == (4, "ends"))
+            draws("a-6")
+            self.assertEqual((did[-1], page.pages), ((4, "ends"), 1))
+
+    def test_one_that_waited_and_hears_nothing_any_more_is_replaced(self):
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        did, waiting = self.staying(page), lambda: page.waiting
+        self.assertEqual(page.show("a-1", 20, how="off")[0].read_bytes(), b"drawn a-1")
+        waiting().poll.return_value = 1  # it has ended by itself
+        self.assertEqual(page.show("a-2", 20, how="off")[0].read_bytes(), b"drawn a-2")
+        self.assertEqual([one for _, one in did], ["starts", "ends", "starts"])
+        tell = page.tell
+        page.tell = lambda **what: tell(**what, **({"seen": True} if what == {"show": "a-3"} else {}))  # it doesn't draw, and says nothing
+        with mock.patch.object(browser, "HEARS", 0.5), mock.patch.object(browser, "COMING", 60):
+            begun = time.time()
+            self.assertEqual(page.show("a-3", 60, how="off")[0].read_bytes(), b"drawn a-3")
+        self.assertLess(time.time() - begun, 40)
+        self.assertEqual(did[-2:], [(1, "ends"), (2, "starts")])
+        page.start = lambda: self.fail("still there")
+        page.close()
+
+    def test_only_some_browsers_wait_so_that_others_can_draw(self):
+        """Each has a folder of its own, and there are only so many of them"""
+        self.assertGreaterEqual(browser.FOLDERS - browser.STAYING, 4)
+        started, job = [], object()
+        for one, tied, gently, stays in ((0, job, False, True), (browser.STAYING - 1, job, False, True), (browser.STAYING, job, False, False), (0, None, False, False), (0, job, True, False)):  # nobody would end one that isn't tied to its server
+            with mock.patch.object(browser, "on_windows", lambda: "edge"), mock.patch.object(browser, "free", lambda folder, one=one: browser.folders(folder)[one]), mock.patch.object(browser, "tied", lambda program, tied=tied: tied), \
+                    mock.patch.object(browser.subprocess, "Popen", lambda call, **more: started.append(call) or mock.Mock(spec=["pid"])):
+                self.assertIs(browser.hidden("http://x", self.folder, gently=gently).stays, stays)
+        self.assertEqual(len(started), 5)
+        if os.name == "nt":
+            with mock.patch.object(browser, "ROOM", 1):
+                self.assertTrue(browser.roomy())
+            with mock.patch.object(browser, "ROOM", 2**60):
+                self.assertFalse(browser.roomy())
 
     def test_nobody_waits_for_a_browser_that_has_ended(self):
         page, came, begun = self.browser(opens=lambda url: self.fail("it opened a window")), [], time.time()
@@ -1342,10 +1439,81 @@ class Pages(Tried):
         fresh = self.folder / "models" / "m3.glb"  # its scene is only just being written, and it shares a picture with an old model
         fresh.write_bytes((self.folder / "models" / "m2.glb").read_bytes())
         browser.tidy(self.folder)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["face_p1.jpg", "just_made.glb", "m1.glb", "m1.json", "m3.glb", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["face_p1.jpg", "just_made.glb", "m1.glb", "m1.json", "m3.glb", "named.json", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
         fresh.unlink()
         browser.tidy(self.folder, most=-1)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "named.json"])
+
+    def test_what_is_known_of_a_picture_stays_as_long_as_the_picture(self):
+        """It went after an hour, and the first preview of the next agent made each picture of an area anew: twenty seconds"""
+        for name in ("scenes", "models"):
+            (self.folder / name).mkdir(parents=True)
+        files = {}
+        for name, alpha in (("wall", 255), ("lost", 255), ("shield", 90)):
+            Image.new("RGBA", (16, 16), (90, 20 + len(files), 9, alpha)).save(there := io.BytesIO(), "TGA")
+            files[f"{name}.tga"] = there.getvalue()
+        made, usual = [], stage.Pictures._written
+        with mock.patch.object(stage.Pictures, "_written", lambda pictures, code, name, *given: made.append(name) or usual(pictures, code, name, *given)):
+            looks = lambda *names: [stage.Pictures(self.folder / "pictures", files).look(name, mirrors="wall" if name == "shield" else "") for name in names]
+            wall, shield, lost = looks("wall", "shield", "lost")
+            (self.folder / "scenes" / "a-1.json").write_text(json.dumps({"things": [{"picture": f"pictures/{one}"} for one in (wall.file, shield.file, shield.mirror)]}))
+            for path in (self.folder / "pictures").iterdir():
+                os.utime(path, (time.time() - 7200,) * 2)
+            browser.tidy(self.folder)
+            self.assertEqual({path.stem.removesuffix("_m") for path in (self.folder / "pictures").iterdir()}, {Path(wall.file).stem, Path(shield.file).stem})
+            made.clear()
+            self.assertEqual(looks("wall", "shield"), [wall, shield])
+            self.assertEqual(made, [])
+            looks("lost")
+            self.assertEqual(made, ["lost"])
+
+    def test_tidying_opens_only_what_is_new(self):
+        """It read each scene and each model that there was, before the first picture of each day: a second or two, and ten on a busy computer"""
+        for name in ("scenes", "models", "pictures", "shots"):
+            (self.folder / name).mkdir(parents=True)
+        long_ago = time.time() - 7200
+
+        def there(name, data, when=long_ago):
+            (self.folder / name).write_bytes(data)
+            os.utime(self.folder / name, (when, when))
+
+        def model(name, *pictures):
+            text = json.dumps({"images": [{"uri": f"../pictures/{one}"} for one in pictures]}).encode()
+            there(f"models/{name}.glb", raw_bytes.pack("<4sIII4s", b"glTF", 2, 20 + len(text), len(text), b"JSON") + text)
+        for n in range(6):
+            model(f"m{n}", f"p{n}.jpg", "all.jpg")
+            there(f"scenes/a-{n}.json", json.dumps({"things": [{"model": f"models/m{n}.glb"}], "facts": [["", "", "", f"pictures/face{n}.jpg"]]}).encode())
+        tagged = lambda shot: json.dumps({"things": [], "flags": [{"shot": shot}]}).encode()
+        there("scenes/b-1.json", tagged("b-1-1"))
+        for name in ("all.jpg", *(f"{kind}{n}.jpg" for kind in ("p", "face", "lost") for n in range(6))):
+            there(f"pictures/{name}", b"x" * 1000)
+        for name in ("a-1", "b-1-1", "b-1-2", "lost"):
+            there(f"shots/{name}.jpg", b"x")
+        opened, read_bytes, named_in = [], Path.read_bytes, stage.named_in
+
+        def tidies(**more):
+            opened.clear()
+            with mock.patch.object(Path, "read_bytes", lambda path: opened.append(path.name) or read_bytes(path)), mock.patch.object(stage, "named_in", lambda path: opened.append(path.name) or named_in(path)):
+                browser.tidy(self.folder, **more)
+            return sorted(opened), sorted(path.name for name in ("models", "pictures", "scenes", "shots") for path in (self.folder / name).iterdir())
+        every, left = tidies()
+        self.assertEqual(every, sorted([*(f"a-{n}.json" for n in range(6)), "b-1.json", *(f"m{n}.glb" for n in range(6))]))
+        self.assertEqual(left, sorted([*(f"m{n}.glb" for n in range(6)), *(f"{kind}{n}.jpg" for kind in ("p", "face") for n in range(6)), "all.jpg", *(f"a-{n}.json" for n in range(6)), "b-1.json", "a-1.jpg", "b-1-1.jpg"]))
+        self.assertEqual(tidies(), (["b-1.json"], left))  # its tags may be others, though neither its time nor its size is
+        there("shots/b-1-2.jpg", b"x")
+        there("scenes/b-1.json", tagged("b-1-2"))
+        self.assertEqual(tidies(), (["b-1.json"], sorted({*left, "b-1-2.jpg"} - {"b-1-1.jpg"})))
+        there("scenes/a-0.json", b'{"things": [{"model": "models/m1.glb"}]}')  # another picture under the same name
+        self.assertEqual(tidies(), (["a-0.json", "b-1.json"], sorted({*left, "b-1-2.jpg"} - {"b-1-1.jpg", "m0.glb", "p0.jpg", "face0.jpg"})))
+        there("models/m1.glb", b"glTF, cut off")
+        opened_now, left = tidies()
+        self.assertEqual((opened_now, "p1.jpg" in left, "all.jpg" in left), (["b-1.json", "m1.glb"], False, True))
+        (self.folder / "named.json").write_text("[1]")
+        self.assertEqual(tidies()[1], left)  # a list that is broken is made anew
+        for n in range(1, 6):
+            os.utime(self.folder / "scenes" / f"a-{n}.json", (long_ago - n, long_ago - n))
+        size = sum((self.folder / name).stat().st_size for name in ("models/m1.glb", "models/m2.glb", "pictures/p2.jpg", "pictures/all.jpg", "pictures/face1.jpg", "pictures/face2.jpg"))
+        self.assertEqual([name for name in tidies(most=size - 1)[1] if name.startswith("a-")], ["a-0.json", "a-1.jpg", "a-1.json", "a-2.json"])  # the oldest go first beyond a limit
 
     def test_node_is_taken_if_it_is_new_enough(self):
         answers = mock.Mock(stdout="v20.1.0\n")
@@ -1573,6 +1741,38 @@ class Follows(Planned):
         self.assertEqual(len(list((self.folder / "scenes").glob("*.json"))), following.KEPT)
         self.follower.after(self.driver)
         self.assertEqual(len(self.shown), 3)
+
+    def test_of_ten_steps_in_a_row_only_the_last_state_is_drawn(self):
+        """It drew each of them while the next one was made, and in one program only one thread computes at once: ten steps with an open page took three times as long as without one"""
+        work = []
+        self.follower.at_work = lambda: bool(work)
+        self.saved(scenes_=0)
+        work.append(1)
+        for n in range(3):
+            self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 5 + 5 * n, "y": 5}])
+            self.saves += 1
+            self.follower.after(self.driver, "Old Mill")
+            time.sleep(0.15)
+        self.assertEqual((self.shown, bool(self.follower.wanted)), ([], True))
+        work.clear()
+        self.saves -= 1
+        self.assertEqual(self.saved("Old Mill")["news"]["words"], "New: 3 × Barrel")
+        work.append(1)  # a call that takes longer: who looks sees something of it
+        self.keg(0)
+        with mock.patch.object(following, "LATEST", 0.2):
+            self.assertEqual(self.saved("Old Mill", scenes_=2)["said"], "Gone: Barrel")
+
+    def test_the_first_steps_with_a_page_that_was_open_before_are_seen_too(self):
+        """Another module is opened, and the first look at it comes after three steps in a row. What the later ones brought is new nevertheless"""
+        work = [1]
+        self.follower.at_work = lambda: bool(work)
+        for n in range(3):
+            self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 5 + 5 * n, "y": 5}])
+            self.saves += 1
+            self.follower.after(self.driver, "Old Mill")
+        work.clear()
+        self.saves -= 1
+        self.assertEqual(self.saved("Old Mill")["said"], "New: 2 × Barrel")
 
     def test_the_area_the_step_was_in_goes_first(self):
         other = self.plan.new_area("Barn", self.set, 3, 3)
