@@ -248,17 +248,31 @@ class Here(unittest.TestCase):
                 self.assertEqual(json.loads(part[1]), [f"{n + 1}/{harness.PARTS[file]}" for n in range(harness.PARTS[file])])
 
     def test_as_soon_as_a_game_runs_the_rest_goes_slowly(self):
-        """Half of the processor is for a check that somebody waits for, and not for one beside a game that began meanwhile"""
-        said, asked, code = [], [], "import os; print(os.environ.get('AURORA_PERCENT'))"
-        every = [harness.Check(f"n{n}", [sys.executable, "-c", code], self.dir) for n in range(3)]
+        """Half of the processor is for a check that somebody waits for, and not for one beside a game that began meanwhile. After the game a check of an hour stayed as slow as beside it"""
+        said, asked, code = [], [], "import os, sys; sys.exit(os.environ.get('AURORA_PERCENT') or 'none')"
+        every, playing = [harness.Check(f"n{n}", [sys.executable, "-c", code], self.dir) for n in range(4)], [""]
 
         def capped(process, percent):
-            asked.append(percent)
-            os.environ[harness.turns.LIMITED] = f"{percent:g}"
-        with mock.patch.dict(os.environ, {harness.turns.LIMITED: "50"}), mock.patch.object(harness.turns, "cap", capped), mock.patch.object(harness.turns, "game", side_effect=["", *["nwmain.exe"] * 99]):
-            self.assertEqual(harness.run_all(every, 1, said.append), [])
-        self.assertEqual((asked, [line for line in said if "slowly" in line]), ([harness.LITTLE], ["nwmain.exe runs. From here on this goes slowly, beside it"]))
+            asked.append((process is not None, percent))  # never this program itself: it couldn't take more again
+
+        def say(line):
+            said.append(line)
+            if "n0" in line:
+                playing[0] = "nwmain.exe"
+            elif "n2" in line:
+                playing[0] = ""
+        with mock.patch.dict(os.environ, {harness.turns.LIMITED: "50"}), mock.patch.object(harness.turns, "cap", capped), mock.patch.object(harness.turns, "game", lambda: playing[0]):
+            shares = [text.split()[0] for _, text in harness.run_all(every, 1, say)]
+        self.assertEqual(shares, ["50", f"{harness.LITTLE}", f"{harness.LITTLE}", "50"])
+        self.assertEqual(asked, [(True, harness.LITTLE)] * 2)
+        self.assertEqual([line for line in said if "From here on" in line], ["nwmain.exe runs. From here on this goes slowly, beside it", "The game is over. From here on this goes as fast as it may again"])
         self.assertEqual(harness.turns.limits(harness.turns.PUSH).percent, 50)
+
+    def test_what_draws_may_take_longer(self):
+        """Beside the tests of another project two browser tests were cut off after five minutes, and nothing was wrong with them"""
+        every = [harness.Check(name, [sys.executable, "-c", "import time; time.sleep(1.5)"], self.dir, draws=draws) for name, draws in (("page", True), ("table", False))]
+        with mock.patch.object(harness, "MOST", 1), mock.patch.object(harness.turns, "game", lambda: ""), mock.patch.object(harness.turns, "limited", lambda: 0):
+            self.assertEqual([one.name for one, _ in harness.run_all(every, 2, lambda line: None)], ["table"])
 
     def test_beside_a_game_a_check_may_take_longer(self):
         """With 5 % of the processor three sound tests were stopped after 300 seconds, and nothing could go out"""

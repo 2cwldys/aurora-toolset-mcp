@@ -259,32 +259,35 @@ took = {}  # {name of a check: seconds} of all that run_all() has seen to its en
 def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
     """[(check, what it said)] of those that failed. The long ones first, a few at the same time. longest: seconds for one of them. ended: a list that gets each one: (check, whether it was green, [its tests
     that wait until no game runs]). browsers: how many of those that draw may run at the same time"""
-    longest, gives_way = longest or patience(), False
+    longest, usual, gives_way = longest or patience(), most, False
+    until = {}  # {the file with what it says: seconds that it may take}
     waiting, running, bad, number = sorted(every, key=lambda one: (not (one.draws and browsers == 1), not one.name.startswith(("test_harness", "test_kept", "kept results")))), {}, [], itertools.count()
     with tempfile.TemporaryDirectory(prefix="harness_", ignore_cleanup_errors=True) as notes:
         may = lambda one: (not one.game or sum(other.game for other, *_ in running.values()) < 2) and (not one.draws or sum(other.draws for other, *_ in running.values()) < browsers)
         while waiting or running:
-            if not gives_way and turns.game():  # somebody began to play: what starts from now on takes a little of the processor only, and what runs already ends soon
-                gives_way, most = True, min(most, 2)
-                turns.cap(None, LITTLE)
-                longest = max(longest, patience())
-                say(f"{turns.game()} runs. From here on this goes slowly, beside it")
-            env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"}
+            if waiting and gives_way != bool(game := turns.game()):  # somebody began to play: what starts from now on takes a little of the processor only, and what runs already ends soon. Or they stopped
+                gives_way, most = bool(game), min(usual, 2) if game else usual
+                say(f"{game} runs. From here on this goes slowly, beside it" if game else "The game is over. From here on this goes as fast as it may again")
+            env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"} | ({turns.LIMITED: f"{LITTLE}"} if gives_way else {})
             while len(running) < most and (one := next((one for one in waiting if may(one)), None)):
                 waiting.remove(one)
                 path = Path(notes) / f"{next(number)}.txt"
                 with path.open("wb") as file:
                     running[path] = one, subprocess.Popen(one.command, cwd=one.folder, stdout=file, stderr=file, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW, env=env), time.time()
+                if gives_way:  # each by itself, and not this program: what is capped once never gets more again
+                    turns.cap(running[path][1], LITTLE / most)
+                # a page that draws has to share the graphics card, too, and on a full computer five minutes were too few twice. GitHub gives fifteen
+                until[path] = max(longest, MOST * 4 if gives_way else 0, MOST * 3 if one.draws and longest >= MOST else 0)
             time.sleep(0.1)
             for path, (one, process, began) in [*running.items()]:
-                late = process.poll() is None and time.time() - began > longest
+                late = process.poll() is None and time.time() - began > until[path]
                 if late:
                     process.kill()
                     process.wait()
                 if process.poll() is None:
                     continue
                 del running[path]
-                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {longest} seconds" if late else "")
+                text = path.read_text("utf-8", "replace") + (f"\ntimed out after {until[path]} seconds" if late else "")
                 if process.returncode:
                     bad.append((one, text))
                 took[one.name] = round(time.time() - began)

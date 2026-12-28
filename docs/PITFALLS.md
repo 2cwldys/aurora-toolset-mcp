@@ -443,6 +443,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **After the game was closed a check went on as slowly as beside it, and two browser tests were cut off** (`workflow_harness/harness.py`): the check capped itself when a game began, and Windows never
+  gives a program more again than it was capped to. Now each test that starts beside a game is capped by itself, and the check looks again before each one. What draws has fifteen minutes, as on
+  GitHub, because the graphics card is shared, too. Tests: test_as_soon_as_a_game_runs_the_rest_goes_slowly, test_what_draws_may_take_longer
 - **A test lost a line of its own log** (`workflow_harness/test_workflow_harness.py`): two programs had opened one file to add to it. On Windows each writes where the end was when it looked, so one
   wrote over the line of the other, once in many runs. Programs that run side by side each get a file of their own.
 - **Words that stand everywhere take answers away from other questions.** Tables with "placeable" in each of their rows, and a guide full of "account", "delete" and "class", were found by questions
