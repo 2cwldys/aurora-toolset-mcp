@@ -628,8 +628,10 @@ def choices(name, session, haks):
         return tablebook.one(name.removeprefix("table "), haks, session.module.stem if session else "")
     if asked := re.fullmatch(r"row (\d+) of (\w+)", name):
         return tablebook.row(asked[2], asked[1], haks)
+    if name == "own hak":
+        return {"into": tablebook.into("", haks, session.module.stem if session else "")[0]}
     if name.startswith("hak "):  # what lies in it
-        return tablebook.inside(name.removeprefix("hak "), haks)
+        return tablebook.inside(name.removeprefix("hak "), haks, session.module.stem if session else "")
     if name == "earlier" and session:  # how the module was, and with a moment behind it what has changed since then
         return {"rows": filelist.earlier(session.module, session.data / "backups")}
     if name.startswith("since ") and session:

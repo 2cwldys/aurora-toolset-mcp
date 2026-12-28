@@ -48,7 +48,7 @@ def looks():  # and where it stands. The timer of faulthandler doesn't wait unti
 threading.Thread(target=looks, daemon=True).start()
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
-import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset, turns
+import find_game, allowed, test_panels, test_smallgame, aurora_mcp, paper, toolset, turns
 from nwn import gff
 data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
@@ -61,6 +61,8 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
         setattr(aurora_mcp, name, do)  # and what a person does with their own hand is not
     paper.MAY += [data.parent, *([Path(os.environ["AURORA_ALSO_IN"])] if os.environ.get("AURORA_ALSO_IN") else [])]
     aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
+    may, brought = allowed.may, allowed.real(data / "brought")
+    allowed.may = lambda path, write=False: allowed.inside(allowed.real(path), brought) or may(path, write)  # else its data lies in its own project, and nobody is asked for that
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
     if (data / "where.txt").exists():  # the engine before this one died. On a real computer the modules are still there then
         for one in Path((data / "where.txt").read_text("utf-8")).glob("yard*"):
@@ -970,6 +972,25 @@ class ByHand(unittest.TestCase):
         self.assertIn("Text 1 is used: racialtypes, row 1 (Name)", saw["kept"][0])
         self.assertTrue(saw["kept"][1].startswith("Tin folk"), "what was taken away stands there again")
         self.assertEqual((saw["there"][1], saw["back"]), (f"1|Tin|{number}", rows))
+
+    def test_a_hak_of_ones_own_is_filled_and_emptied(self):
+        """Files fall into it from the computer. What the game can't read stays out, and a hak of others is only copied from"""
+        def with_oak(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+        lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n"
+        saw, folder = self.seen("with_ownhak.mjs", before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
+        self.assertEqual((saw["errors"], saw["first"]), ([], ["yard_own", True]))
+        self.assertEqual(saw["dropped"][:2], ["MyLamp.2da", "hello.nss"])
+        self.assertIn("a name that the game can't read", saw["dropped"][2])
+        self.assertIn("unpack it first", saw["dropped"][3])
+        self.assertEqual(saw["made"], ["yard_own", ["mylamp.2da table", "hello.nss script"], ["yard_own", "oak"]])
+        self.assertEqual((saw["less"], saw["others"]), (["mylamp.2da table"], [["Copy into a hak of my own", True]]))
+        self.assertEqual((saw["asks"], saw["both"][0], saw["both"][2]), ("yard_own", "yard_own", ["yard_own", "oak"]))
+        self.assertNotIn("close_toolset", saw["said"], "that is for an agent of the Aurora toolset")
+        haks = Path((folder / "data" / "where.txt").read_text("utf-8")).parent / "hak"
+        self.assertEqual({*hakbox.contents(haks / "yard_own.hak")}, {"mylamp.2da", "lamps.2da"})
+        self.assertEqual({*hakbox.contents(haks / "oak.hak")}, {"lamps.2da", "oak.mdl"})
+        self.assertFalse((folder / "data" / "brought").exists(), "what was brought is in the hak now")
 
     def test_a_tileset_is_changed_tile_by_tile(self):
         saw, folder = self.seen("with_setbook.mjs")

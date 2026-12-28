@@ -23,6 +23,7 @@ from shelf import bench
 SETTING, UPDATES, NET = "image help", "image updates", "painter"
 PAINTER = fetching.Fetched("pictures", NET, UPDATES)
 ROUNDS = []  # what was painted since this program began
+READY = {}  # {(what, place): its files}: painted before its turn came, see ahead
 MANY, MOST, KEPT = 3, 4, 60   # pictures for one wish, at most so many, and so many of those that were taken are kept
 GROWN, SHORT, LONG = "times as large, times as long", 0.6, 1.5  # what a picture's file says of the thing on it, see keep, and the limits for both: a hand has to hold it
 AT_ONCE, STRONGER = 12, 1.6  # so many rounds within one call. Who says "bigger", and not "twice as big", sees it twice: as usual, and so much stronger
@@ -222,14 +223,34 @@ def painted(what, like, place, different, many):
         found[0].save(home() / "like.jpg", quality=95)
         by = [home() / "like.jpg"]
     shutil.rmtree(folder, ignore_errors=True)
+    early, words = READY.pop((what, place), ()) if (many, by, different) == (1, [], "") else (), ""
+    if early and all(file.is_file() for file in early):
+        folder.mkdir(parents=True, exist_ok=True)
+        files = [Path(shutil.move(file, folder / file.name)) for file in early]
+    else:
+        files, words = strokes(what, place, different, by, many, folder)
+    return kept_round(what, files, words=words, like=like, place=place)
+
+
+def strokes(what, place, different, by, many, folder):
+    """The painter at work -> (the files in this folder, what it was told)"""
     ground = ground_of(f"{what} {different}", what)
     words = wording.asked_for(what, place, different, bool(by), backdrop.WORDS.format(ground.name) if ground else "")
     progress.say(f"Paints {many} picture{'s' * (many != 1)} of {what}")
     files = finished(PAINTER.it.paint(words, folder, many=many, like=by, shape=wording.kind_of(what).shape, repeats=wording.is_surface(what)), ground)
     if not files:
         raise ValueError("The painter gave only empty pictures. Say it in other words, or go on without a picture.")
-    laid(files, what)
-    return kept_round(what, files, words=words, like=like, place=place)
+    return laid(files, what), words
+
+
+def ahead(what="", like="", place="", different="", take=0, **_):
+    """In fast mode one picture is painted while the steps before it are done. Not after something in the module, for that may only come there with one of these steps"""
+    what = " ".join(what.split())
+    if not what or like or different or take or settings.of(SETTING) != "on" or not PAINTER.it.installed() or turns.game() or wording.refused(what):
+        return
+    folder = home() / "ahead"
+    shutil.rmtree(folder, ignore_errors=True)
+    READY[what, place] = strokes(what, place, "", [], 1, folder)[0]
 
 
 def changed(base, what, different, many, changes=()):

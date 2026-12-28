@@ -190,6 +190,24 @@ The cross takes a hak out again, and **Undo** does it, too. If an area stands on
 
 **What is in it?** *Look*, beside a hak of the module, lists its files. It says which of them stand for one of the game's, and which don't count because a hak above has the same file. Both matter when a look of one pack disappears after you add another.
 
+### One that you fill yourself
+
+You have a model from Blender, a picture, a sound or a table, and the module shall use it:
+
+<div align="center">
+<img src="../../docs/images/toolset_ownhak.webp" alt="The window A hak of your own: a field for its name, below it a frame with the words Drop files or a whole folder here. Four files were dropped. Two go in, and beside the other two stands why they stay out: a name that is too long, and a packed file. The button says Put 2 files in" width="62%">
+</div>
+
+1. **Haks**, and then **New hak**. Give it a name, or keep the one that stands there.
+2. **Drop your files into the frame**, or a whole folder, or press *Choose files*. What the game can't read stays out, and you are told why: a name has up to 16 letters, digits and underscores.
+3. **Put them in.** The hak is made, and this module gets it above the others.
+
+Later, *Look* beside it has *Put files in* for more, and a file with the same name takes the place of the old one. Tick files, and *Take out* removes them. Each time a copy of the hak as it was stays among the backups.
+
+**Something out of somebody else's hak?** *Look* into it, tick what you want, and *Copy into a hak of my own*. Their hak stays as it is. Ask them first whether you may pass it on.
+
+**For an agent:** `make_hak("my_things", files=["C:/models/lamp.mdl", "oak > lamps.2da"])`, `make_hak("my_things", remove=["old.tga"])`, and `look_in_hak("oak")`.
+
 **Nothing new in the palette?** Then the hak only brings looks, and nobody made a creature or a thing from them. Put any placeable somewhere, and choose the new look under *Appearance Type* at the right.
 
 [Haks, your own and others'](haks.md) tells how to look into one, find out what is broken in it, and make your own.

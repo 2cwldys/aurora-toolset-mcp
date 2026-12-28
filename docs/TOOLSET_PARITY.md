@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** haks made by hand, and after that models made ready for the game.
+**What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 95 %.** 250 of 267 things, 11 partly, 6 not yet. Of what the Aurora toolset has it is 97 %, and of what Moonglow has 95 %.
+**By hand: 95 %.** 251 of 267 things, 10 partly, 6 not yet. Of what the Aurora toolset has it is 97 %, and of what Moonglow has 96 %.
 
 **By an agent: 96 %.** 221 of 234 things, 11 partly, 2 not yet.
 
@@ -32,7 +32,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 79 % | 95 % |
+| Haks, tables and other content | 12 | 83 % | 95 % |
 | Check, build and play | 13 | 80 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
@@ -329,7 +329,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 |---|---|---|---|---|---|
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
-| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
+| Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | yes | yes | files are dropped into it: `ownhak.js: look`, `ownhak.js: bring`, `ownhak.js: copy`, `look_in_hak`, `make_hak` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | yes | yes | its file as five tables, and one of your own: `tables.js: sets`, `tables.js: twinSet`, `read_2da`, `change_2da`, `make_tileset`, `change_tileset` |
 | Texts of the module's own talk table | - | Tools > Talk Table | yes | yes | `tables.js: freshText`, `read_2da`, `change_2da` |
 | Whose area is whose | - | Edit > Builder Code, Claims Table | yes | yes | with names in the tree and no lock: `crew.js: whoWorks`, `share_work` |
@@ -337,7 +337,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | yes | yes | from a list with the pictures: `faces.js: shown`, `loading_screen` |
 | All files, and where each is from | - | Tools > Resource Browser | yes | yes | its picture, model, sound or text beside it: `allfiles.js: allFiles`, `look_in_hak` |
 | Changed haks count without opening the module anew | - | Reload Resources | yes | yes | *Read again* in the list of haks: `desk.js: reread`, `show_in_game` |
-| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
+| Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `ownhak.js: look`, `check_haks`, `look_in_hak` |
 | Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |
 
 ## Check, build and play

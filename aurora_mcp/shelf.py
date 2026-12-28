@@ -124,6 +124,8 @@ class Tool(NamedTuple):
     goes_by: Callable | None = None  # goes_by(given) -> what it goes by besides its words, such as the voice that speaks here. The same words are a new wish once that is another one, else they are the step that is shown already
 
     places: Callable | None = None  # places(given) -> [(path, whether it writes there)] that its words name in the middle of a sentence: the user is asked for them if they lie outside. A path alone as an argument is found without
+    ahead: Callable | None = None  # ahead(given): what takes long in a tool that works beside the others. With it that tool may be a step of do_steps in fast mode, and this is called in a thread of its own while
+    # the steps before it are done. What it makes lies ready when the turn of its tool comes. What goes wrong here the tool finds out itself
 
 
 class Sliders(NamedTuple):
@@ -363,9 +365,9 @@ class Library:
         for pattern in (words, *(said for _, said, *_ in self.parts)):
             re.compile(pattern)
 
-    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None, places=None):
+    def tool(self, asks=(), always=False, tags=False, whole=False, doing="", less=(), sees=None, means=None, in_hak=False, looks=False, beside=False, without="", takes=None, adds=False, instead=False, onward=None, goes_by=None, places=None, ahead=None):
         def add(fn):
-            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by, places))
+            self.tools.append(Tool(fn, asks, always, tags, whole, doing, tuple(less), sees, means, in_hak, looks, beside, without, takes, adds, instead, onward, goes_by, places, ahead))
             return fn
         return add
 

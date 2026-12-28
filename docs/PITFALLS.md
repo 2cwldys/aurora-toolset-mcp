@@ -2392,6 +2392,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **Two pictures in one call, and both weapons looked like the second.** That would come of painting all of them first: which picture counts is one file for all, the one taken last. So only the
+  painting goes ahead, into a folder of its own, and it is taken when its step is there. The next picture begins after that (`painting.py: ahead`).
+- **What takes long and needs another part of the computer goes on beside the rest.** A picture of 13 seconds had to be asked for in a call of its own, before the one call with all the rest, and the
+  user waited for both. The graphics card paints while the processor lays the ground, so the painter begins with the first step of `do_steps` and is only waited for when its turn comes
+  (`aurora_mcp.py: Ahead`). Not if it goes by something of the module: that may only come there with a step before it.
+- **Advice for one editor is wrong in the other.** After each change of a hak every agent heard `close_toolset, then open_module`, also in our own toolset, where nothing has to be opened anew, and so
+  it did both for nothing. What is said about windows asks the editor first (`aurora_mcp.py: after_hak`), and not `windowless()` alone: a game on paper has no windows either, and stands for Aurora.
 - **One step that failed cost an agent all the others** (`do_steps`): it stopped there, and nine more had to be sent again. What fails is told as `NOT DONE` now, the others are done, and only that one
   is sent again. Three sorts of steps wait: what takes something away (a move is a copy there and a remove here, and without the copy the chest would be lost), what goes on with the same thing, and
   what belongs into an area that did not come. By hand, and with clicks and keys, it still stops at once. Test: `test_trips.py: InOneDoSteps`.
@@ -2649,6 +2656,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A file that falls beside its place opens in the browser, and the toolset is gone.** The whole window catches `dragover` and `drop` of files, not only the frame for them (`ownhak.js`).
+- **What is dropped is forgotten after the first wait.** A page may read `dataTransfer` only while the event runs. Whoever goes through the files of a drop with `await` has the first one and nothing
+  more: take all entries and files at once, and wait then (`ownhak.js: dropped`). And for a file without a folder `webkitGetAsEntry` can give nothing at all: `getAsFile` has it.
 - **The window gave back the tileset that it had shown, and the engine refused it: "hall has this tileset already".** A new setting that is more than a value, such as another tileset, a size or a
   mood, is refused when nothing changes, and then all the other settings in the same call are lost. What is there already is no fault: leave it out and go on.
   `test_what_is_shown_can_be_given_back_as_it_is` finds it, so run all of test_panels.py after each new field, not only the new test.

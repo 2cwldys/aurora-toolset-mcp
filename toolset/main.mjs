@@ -26,6 +26,10 @@ const ALONE = Number(process.env.TOOLSET_ALONE ?? 30); // seconds without any pa
 const FIRST = Number(process.env.TOOLSET_FIRST ?? 180); // and before the first one came: a browser can take its time on a busy computer
 const LOOKS = Number(process.env.TOOLSET_LOOKS ?? 4); // and so often it looks whether an agent's preview is still there
 const MOST = 1024 * 1024; // bytes that a page may send at once
+const LARGE = 512 * MOST; // and a file of the person's for a hak of theirs
+const BROUGHT = join(DATA, 'brought'); // where such files lie until the engine has put them into it
+const NAMED = /^\w{1,16}\.[a-z0-9]{2,3}$/i; // as the game takes a file
+const PILE = /^[a-z0-9]{8,24}$/; // those that come together
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
 const DRAWN = join(DATA, 'stage'); // where the engine puts what it draws, the same as for the preview page
@@ -84,6 +88,22 @@ async function body(req) {
     parts.push(part);
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8'));
+}
+
+/** A file for a hak, as it is. -> the folder in which it lies with the others that came with it */
+async function brought(req, pile, name) {
+  if (!PILE.test(pile) || !NAMED.test(name)) throw new Error(`${name} is no name for a file of the game: up to 16 letters, digits and _, and an ending`);
+  const folder = join(BROUGHT, pile);
+  let size = 0;
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, name.toLowerCase()), (async function* parts() {
+    for await (const part of req) {
+      size += part.length;
+      if (size > LARGE) throw new Error(`${name} is too large`);
+      yield part;
+    }
+  }()));
+  return { folder };
 }
 
 async function front(res) {
@@ -174,6 +194,7 @@ async function called({ tool, given = {}, said = '', hand = '', first = false })
     await writeFile(KEPT, JSON.stringify({ last }));
   }
   if (tool === 'close_toolset' && !got.wrong) opened = '';
+  if (tool === 'make_hak') await rm(BROUGHT, { recursive: true, force: true }).catch(() => {}); // they are in it now, or were refused
   return got;
 }
 
@@ -196,6 +217,7 @@ const server = createServer(async (req, res) => {
       return answer(res, 200, what === 'modules' ? { ...got, last, opened } : got);
     }
     if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no', 'text/plain');
+    if (place === 'put') return answer(res, 200, await brought(req, rest[0] ?? '', rest[1] ?? ''));
     const what = await body(req);
     if (place === 'call') return answer(res, 200, await called(what));
     if (place === 'there') return answer(res, 200, { module: opened });

@@ -127,6 +127,22 @@ class Page(unittest.TestCase):
             self.assertEqual(self.ask(f"/{self.word}/call", b"x" * (1 << 20) + b"x")[:1], (200,))
             self.assertIn("too large", json.loads(self.ask(f"/{self.word}/call", b"x" * ((1 << 20) + 1))[1])["trouble"])
 
+    def test_files_for_a_hak_lie_in_a_folder_of_their_own_until_they_are_in_it(self):
+        with self.running():
+            put = lambda path, body=b"x", **headers: self.ask(f"/{self.word}/put/{path}", body, **headers)
+            code, said, _ = put("abcdef1234/MyLamp.2DA", b"\x00\xff" * 700_000)  # larger than anything else that a page may send
+            folder = Path(json.loads(said)["folder"])
+            self.assertEqual((code, folder), (200, self.data / "brought" / "abcdef1234"))
+            self.assertEqual({one.name: one.stat().st_size for one in folder.iterdir()}, {"mylamp.2da": 1_400_000})
+            for path in ("abcdef1234/..%2f..%2fsecret.json", "abcdef1234/a_name_that_is_too_long.tga", "abcdef1234/x", "abcdef1234/", "..%2f..%2fdata/x.tga", "short/x.tga", "ABCDEF1234/x.tga", "abcdef1234/a%20b.tga", "abcdef1234/x.tga%00.exe"):
+                self.assertIn("no name for a file of the game", json.loads(put(path)[1])["trouble"], path)
+            self.assertEqual(put("abcdef1234/x.tga", Origin="http://evil.example")[0], 403)
+            self.assertEqual([one.name for one in folder.iterdir()], ["mylamp.2da"])
+            self.call("place")
+            self.assertTrue(folder.exists())
+            self.call("make_hak", given={"hak": "mine", "files": [str(folder)]})
+            self.assertFalse((self.data / "brought").exists())
+
     def test_what_a_person_does_is_said_so_to_an_engine_of_its_own(self):
         with self.running():
             got = self.call("set_properties", given={"what": "hall > placeable/0"}, hand="Chest, Name: Old")

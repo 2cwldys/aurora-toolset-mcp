@@ -661,6 +661,15 @@ dialog p + p { margin-top: 8px; }
 #ask .pick.long { max-height: 52vh; }
 #ask .word + [type=search] { margin-top: 4px; }
 #ask .haks.pick.long button span { flex: 0 1 60%; text-align: right; }
+#ask .held > div { padding: 0 0 0 12px; }
+#ask .held > div:has(:checked) { background: var(--press); }
+#ask .held > div input { flex: none; width: auto; margin: 0 4px 0 0; }
+#ask .haks.pick.held button { flex: 1; width: auto; min-width: 0; border-bottom: 0; }
+#ask .haks span.broken { color: #ffb3a1; }
+#ask .drop { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 22px 18px; border: 2px dashed var(--edge); border-radius: 11px; }
+#ask .drop p { flex: 1; margin: 0; }
+#ask .drop button, .broad .acts button { flex: none; border-color: var(--edge); }
+#ask .drop.over { border-color: var(--gold); background: var(--press); }
 #ask .haks.pick.long button:disabled { opacity: 1; cursor: default; }
 dialog.hand.broad { width: min(1040px, 94vw); }
 dialog.foreign pre mark { background: var(--press); color: inherit; outline: 1px solid var(--gold); }

@@ -101,4 +101,6 @@ export async function call(tool, given = {}, more = {}) {
   if (wrong) throw new Error(text.replace(/^Error executing tool \w+: (?:\w+Error: )?/, ''));
   return text;
 }
+/** A file of this computer goes to the engine as it is, with others of the same pile -> {folder: where they lie} */
+export const put = async (pile, file) => got(await fetch(`put/${pile}/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(lost));
 export const reply = (number, answer) => fetch('answer', { method: 'POST', body: JSON.stringify({ number, answer }) });
