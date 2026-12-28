@@ -11,6 +11,14 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 557 | 2026-12-28 | [What can't work is said before your yes](0557-what-can-t-work-is-said-before-your-yes.md) |
+| 556 | 2026-12-28 | [A sentence is taken as you mean it](0556-a-sentence-is-taken-as-you-mean-it.md) |
+| 555 | 2026-12-28 | [A ring that gives +4 to Lore is a ring for a finger](0555-a-ring-that-gives-4-to-lore-is-a-ring-for-a-finger.md) |
+| 554 | 2026-12-28 | [GitHub hands out the project in 18 minutes? Then the checkout begins anew](0554-github-hands-out-the-project-in-18-minutes-then-th.md) |
+| 553 | 2026-12-28 | [Speak to your local agent](0553-speak-to-your-local-agent.md) |
+| 552 | 2026-12-28 | [Speak instead of typing](0552-speak-instead-of-typing.md) |
+| 551 | 2026-12-28 | [Hex can be fetched, and writes down what you say](0551-hex-can-be-fetched-and-writes-down-what-you-say.md) |
+| 550 | 2026-12-28 | [You choose the spells of a mage yourself](0550-you-choose-the-spells-of-a-mage-yourself.md) |
 | 549 | 2026-12-28 | [Play it with others, from our own toolset](0549-play-it-with-others-from-our-own-toolset.md) |
 | 548 | 2026-12-28 | [What you can make, in pictures](0548-what-you-can-make-in-pictures.md) |
 | 547 | 2026-12-28 | [A step isn't lost while a file is just being changed](0547-a-step-isnt-lost-while-a-file-is-just-being-changed.md) |
