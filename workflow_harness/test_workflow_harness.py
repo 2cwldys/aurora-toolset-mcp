@@ -722,6 +722,15 @@ class EveryWorkflow(unittest.TestCase):
             self.assertTrue(harness.check_now(False, 1, "main", told.append, "HEAD", True))
         self.assertIn("lamps.yml, all of it", "\n".join(told))
 
+    def test_a_job_that_is_not_for_a_push_is_not_tried_before_one(self):
+        """The wiki is compared with the docs each Monday. Before a push it always lags behind them, and that is no fault"""
+        for on, own, runs in (("on: push\n", "github.event_name != 'push'", False), ("on: push\n", "github.event_name != 'workflow_run' && github.event_name != 'push'", False),
+                              ("on: [push, pull_request]\n", "github.event_name != 'push'", True), ("on: push\n", "github.event_name != 'schedule'", True),
+                              ("on: push\n", "github.event_name != 'push' || github.actor == 'smith'", True)):
+            with self.subTest(own, on=on):
+                text = self.step("python3 tools/lamps.py", on=on).replace("    runs-on:", f"    if: {own}\n    runs-on:")
+                self.assertEqual([said[-1] for _, *said in self.of(text)], ["tools/lamps.py" if runs else "it doesn't run with a push"])
+
     def test_nothing_is_done_twice(self):
         """What the harness has a line for, whatever Python runs it and whatever it is compared with, each file with tests, and what only gets GitHub's computer ready"""
         for run in ('python3 tools/lamps.py check --base "$BASE"', "runtime\\python.exe aurora_mcp\\test_lamps.py", "call setup.cmd --quiet", "npm ci --no-audit", "python3 workflow_harness/what_changed.py github"):

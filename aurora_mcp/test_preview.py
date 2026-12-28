@@ -770,6 +770,25 @@ class Pages(Tried):
             server.stdout.close()
 
     def ask(self, port, path, method="GET", body=None, **headers):
+        """A computer of GitHub stood still for a whole minute while a page was asked for (2026-12-27). So what only reads is asked once more, as somebody would who presses F5. A server that hangs fails that, too"""
+        try:
+            return self.once(port, path, method, body, **headers)
+        except TimeoutError:
+            if method != "GET":
+                raise
+            print(f"{path[-40:]}: no answer for a minute, asked once more", file=sys.stderr)
+            return self.once(port, path, method, body, **headers)
+
+    def test_a_page_is_asked_for_twice_and_no_more(self):
+        for answers, method, many, good in (((TimeoutError, "page"), "GET", 2, True), ((TimeoutError, TimeoutError), "GET", 2, False), ((TimeoutError, "page"), "POST", 1, False)):
+            with self.subTest(method, many=many), mock.patch.object(self, "once", side_effect=answers) as once, contextlib.redirect_stderr(io.StringIO()):
+                if good:
+                    self.assertEqual(self.ask(1, "/x"), "page")
+                else:
+                    self.assertRaises(TimeoutError, self.ask, 1, "/x", method)
+                self.assertEqual(once.call_count, many)
+
+    def once(self, port, path, method="GET", body=None, **headers):
         """As it is written, for a browser tidies up what is not nice"""
         line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
         try:

@@ -42,7 +42,7 @@ Double-click **`toolset.cmd`**. It needs no agent. If Node.js isn't on your comp
 The first thing you see is **your modules**, the one that you changed last at the top, and below *A new module*: a name, and a few words for its first place. Click one, and it stands there as a tree at the left, in 3D in the middle, and the settings of what you choose at the right.
 
 <div align="center">
-<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. At the left everything in the module as a tree. In the middle a village in 3D, with a guard in a ring of light. At the right the guard's settings. Above: Undo, Redo, Check and Hand over" width="100%">
+<img src="../../docs/images/toolset_guard.webp" alt="The window of the toolset. Across the top a bar with big buttons, at the left everything in the module as a tree. In the middle a harbor village: a guard in chainmail and a red cloak stands in a golden ring beside a house, an old fisherman behind them. At the right are the guard's settings: name, tag, race, gender, faction, and buttons to hear their voice" width="100%">
 </div>
 
 **Stuck?** Press **Help** at the top and type a word, such as `tavern`. The pages that fit are named while you type. In the preview page the same button is called **Search**.

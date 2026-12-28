@@ -6,6 +6,7 @@ import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
 import { Many } from './many.js';
 import { HINT, Ruler } from './ruler.js';
+import { MOST, Scatter } from './scatter.js';
 import { $, element, lookOf, notice, quieten, read, still } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
@@ -26,6 +27,7 @@ export class Hands {
     this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
     this.corners = new Corners(middle.world);
     this.ruler = new Ruler(middle.world);
+    this.scatter = new Scatter(middle.world);
     this.ray = new THREE.Raycaster();
     this.many = new Many(this);
     const stage = $('stage');
@@ -107,7 +109,7 @@ export class Hands {
     if (one.kind === 'ground') { await this.brush(one); return; }
     if (one.kind === 'ruler') { this.ruler.take(true); this.hints(HINT); document.documentElement.dataset.held = document.documentElement.dataset.inhand = one.key; return; }
     if (one.kind in EDGE && !one.key.startsWith('thing:') || one.anew) { this.outline(one); return; }
-    this.hints(one.kind === 'start' ? 'Click where players shall begin. The keys [,] and [.] turn them. Esc ends it.' : one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ` The keys [,] and [.] turn ${one.parts ? 'them' : 'it'}.`} Esc ends it.`);
+    this.hints(one.kind === 'start' ? 'Click where players shall begin. The keys [,] and [.] turn them. Esc ends it.' : one.kind === 'wish' ? 'Click where that shall be. Esc ends it.' : `Click where ${one.title} shall ${one.kind === 'sound' ? 'be heard' : one.kind in EDGE ? 'lie' : 'stand'}.${one.kind === 'door' ? ' It goes into the nearest doorway.' : FLAT.includes(one.kind) ? '' : ` The keys [,] and [.] turn ${one.parts ? 'them' : 'it'}.`}${Scatter.can(one) ? ' With [Shift], drag to scatter many.' : ''} Esc ends it.`);
     document.documentElement.dataset.held = one.key;
     const things = one.things ?? await lookOf(one.kind, one.code).catch(() => []); // then only the ring shows where it will be
     if (this.held !== one) return;
@@ -198,6 +200,7 @@ export class Hands {
     this.ground.clear();
     this.corners.take(null);
     this.ruler.take(false);
+    this.scatter.stop();
     this.middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
     this.middle.world.controls.enabled = true;
     $('hint').hidden = $('name').hidden = true;
@@ -258,6 +261,15 @@ export class Hands {
       event.target.setPointerCapture?.(event.pointerId);
       return;
     }
+    if (event.shiftKey && Scatter.can(this.held) && this.ghost.children.length) {
+      const spot = this.spot(event);
+      if (!spot) return;
+      const { things, world } = this.middle;
+      this.scatter.begin(this.ghost, this.looks, things.map((one) => world.models[one.at].root.position), spot);
+      world.controls.enabled = false;
+      event.target.setPointerCapture?.(event.pointerId);
+      return;
+    }
     if (this.held) return;
     if (event.shiftKey && event.target === $('view')) {
       this.many.begin(event);
@@ -295,6 +307,13 @@ export class Hands {
       }
       if (this.ground.first) this.ground.drag(spot, event.shiftKey || this.whole);
       this.says(event, this.ground.over(spot));
+    } else if (this.scatter.on) {
+      const spot = this.spot(event);
+      event.stopPropagation();
+      this.ghost.visible = false;
+      if (spot) this.scatter.drag(spot, (at) => this.floor(at));
+      const many = this.scatter.things.length;
+      this.says(event, `${this.held.title}: ${many}${many === MOST ? ', and no more in one stroke' : ''}`);
     } else if (this.held) {
       if (event.buttons) return;
       const spot = this.snapped(this.spot(event));
@@ -338,6 +357,7 @@ export class Hands {
       if (keys) this.gathered([...new Set([...this.middle.many, ...(this.many.on || !this.chosen() ? [] : [this.middle.picked]), ...keys])]);
       return;
     }
+    if (this.scatter.on) { await this.scattered(); return; }
     const stays = this.from && still(event, this.from);
     if (this.held) {
       const spot = stays && !event.target.closest('#tools, #does, #fingers') && this.snapped(this.spot(event));
@@ -359,6 +379,17 @@ export class Hands {
     const at = drag.mark ? drag.mark.at : drag.root.position;
     const done = drag.key.split('/')[1] === 'start' ? await this.begin(round(at.x), round(-at.z), this.begins) : await this.does('set_properties', { what: this.middle.said(drag.key), values: { X: round(at.x), Y: round(-at.z) } }, `${drag.name} moved to ${round(at.x)}, ${round(-at.z)}`);
     if (!done) this.back(drag);
+  }
+
+  /** Shift was held, and the button is let go. What was no stroke but a click puts one there, as without Shift */
+  async scattered() {
+    const { held, middle } = this, things = this.scatter.end();
+    middle.world.controls.enabled = true;
+    this.ghost.visible = Boolean(this.at);
+    try {
+      if (!things.length && this.at) await this.put(this.at);
+      else if (things.length) await this.does('place', { area: middle.area, things: things.map((one) => ({ kind: held.kind, what: held.code, ...one })) }, `${things.length} × ${held.title} scattered`);
+    } finally { if (!this.scatter.on) this.scatter.stop(); }
   }
 
   async painted() {
@@ -425,7 +456,7 @@ export class Hands {
   /** Whether the key was for what is in the hand or chosen */
   key(event) {
     if (event.key === 'Escape') {
-      if (this.many.first) { this.many.end(); this.middle.world.controls.enabled = true; } else if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
+      if (this.many.first) { this.many.end(); this.middle.world.controls.enabled = true; } else if (this.scatter.on) { this.scatter.stop(); this.middle.world.controls.enabled = true; } else if (this.ground.first) { this.ground.stop(); this.middle.world.controls.enabled = true; } else if (this.corners.points.length) this.outline(this.held); else if (this.held) this.free(); // half an outline goes first
       else if (this.drag) { this.back(this.drag); this.stop(); } else if (this.many.on) this.gathered([]); else return false;
       return true;
     }

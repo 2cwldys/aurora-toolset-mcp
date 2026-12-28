@@ -1,4 +1,6 @@
 // Somebody adds two haks, puts the lower one on top, finds what they brought in the palette, and takes all of it back. In a real browser without a window, see test_by_hand.py
+import { copyFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
@@ -24,7 +26,7 @@ drive(async ({ call, run, shot }) => {
     await until("!$('palette').hidden");
     await calm();
     await run("$('search').value = 'chest'; $('search').dispatchEvent(new Event('input'))");
-    return run("return [...document.querySelectorAll('#palette .row span:not(.fold)')].map((one) => one.innerText).filter((one) => /^(Oak|Ash) Chest$/.test(one))");
+    return run("return [...document.querySelectorAll('#palette .row span:not(.fold)')].map((one) => one.innerText).filter((one) => /^(Oak|Ash|Elm) Chest$/.test(one))");
   };
   out.oak = await chests();
   await shot('with_haks_2');
@@ -33,7 +35,12 @@ drive(async ({ call, run, shot }) => {
   await button('ash further up');
   await worked(() => button('Take these'));
   out.ash = await chests();
-  for (let n = 0; n < 2; n += 1) await worked(() => run("$('undo').click()"));
+  const folder = join(readFileSync(join(process.argv[3], 'data', 'where.txt'), 'utf-8'), '..', 'hak');
+  copyFileSync(join(folder, 'elm.hak'), join(folder, 'ash.hak')); // its author has sent a newer one
+  await open();
+  await worked(() => button('Read again'));
+  out.newer = await chests();
+  for (let n = 0; n < 3; n += 1) await worked(() => run("$('undo').click()"));
   out.none = await chests();
   out.said = await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''");
   await open();

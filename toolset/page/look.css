@@ -418,6 +418,9 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .since { max-height: 22vh; overflow-y: auto; margin: 0 0 8px; }
 #ask .since p { margin: 4px 0; }
 #ask .named { display: grid; gap: 5px; margin: 12px 0 16px; }
+#ask .takes { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
+#ask .takes input { width: auto; }
+#ask .packed p { margin: 9px 0; }
 #ask h3 { margin-top: 14px; font-size: 16px; }
 #ask select { width: auto; margin-left: 4px; }
 .field.worn .row > span { flex: none; width: 82px; font-size: 13px; color: var(--soft); }

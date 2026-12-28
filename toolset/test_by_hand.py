@@ -196,7 +196,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("the palettes are there, and what one takes hangs at the mouse"):
             self.assertEqual(saw["errors"], [])
             self.assertEqual(saw["kinds"], ["Ground", "Creatures", "Placeables", "Doors", "Items", "Waypoints", "Merchants", "Sounds", "Triggers", "Encounters"])
-            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. Esc ends it.")
+            self.assertEqual(saw["held"]["hint"], "Click where plc_chest1 shall stand. The keys , and . turn it. With Shift, drag to scatter many. Esc ends it.")
             self.assertEqual((saw["held"]["chests"], saw["held"]["undo"], saw["held"]["does"]), (begins, "", []))
             self.assertEqual(saw["marked"], "put:placeable/plc_chest1")
         with self.subTest("a small picture shows all of it, and files tell apart what is called the same"):
@@ -292,6 +292,25 @@ class ByHand(unittest.TestCase):
             self.assertEqual((tiles["alone"], saw["alone"]["undo"]), (tiles["four"], saw["four"]["undo"]))
         with self.subTest("plain ones are those without the stone"):
             self.assertEqual(tiles["plain"], {(1, 2), (2, 2)})
+
+    def test_many_of_a_thing_are_scattered_with_one_stroke(self):
+        saw, folder = self.seen("with_scatter.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertIn("With Shift, drag to scatter many.", saw["hint"])
+        many = saw["stroke"][0]
+        with self.subTest("Esc before it is let go"):
+            self.assertEqual(saw["stopped"], [0, "", "put:placeable/plc_chest1"])
+        with self.subTest("one stroke is one step"):
+            self.assertGreater(many, 12)  # from where the button went down
+            self.assertTrue(saw["said"].endswith(f": {many}"), saw["said"])
+            self.assertEqual(saw["stroke"][1:], [f"Undo: {many} \u00d7 plc_chest1 scattered (Ctrl+Z)", ""])
+        with self.subTest("each looks somewhere else, and none stands in another one"):
+            there = load_gff(read_module(folder / "strewn.mod")["hall.git"])[0]["Placeable List"][-many:]
+            self.assertGreater(len({round(float(one["Bearing"]), 2) for one in there}), many // 2)
+            self.assertGreater(min(math.dist((a["X"], a["Y"]), (b["X"], b["Y"])) for n, a in enumerate(there) for b in there[:n]), 0.79)
+        with self.subTest("it stays in the hand, and a click puts one there as before"):
+            self.assertEqual((saw["held"], saw["click"], saw["quiet"]), ("put:placeable/plc_chest1", [1, "Undo: plc_chest1 put there (Ctrl+Z)"], [1, "Undo: plc_chest1 put there (Ctrl+Z)"]))
+            self.assertEqual(saw["undone"], [0, ""])
 
     def test_triggers_and_encounters_are_drawn_corner_by_corner(self):
         saw, folder = self.seen("with_corners.mjs")
@@ -701,17 +720,19 @@ class ByHand(unittest.TestCase):
 
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""
-        saw, _ = self.seen("with_haks.mjs", haks={name.lower(): {"oak_chest.utp": test_haklist.chest(f"{name} Chest")} for name in ("Oak", "Ash")})
+        saw, _ = self.seen("with_haks.mjs", haks={name.lower(): {"oak_chest.utp": test_haklist.chest(f"{name} Chest")} for name in ("Oak", "Ash", "Elm")})
         self.assertEqual(saw["errors"], [])
-        self.assertEqual([len(one) for one in saw["empty"]], [0, 2])
+        self.assertEqual([len(one) for one in saw["empty"]], [0, 3])
         self.assertEqual([[one.split()[0] for one in saw[when]] for when in ("added", "order", "now")], [["ash", "oak"], ["oak", "ash"], ["oak", "ash"]])
         self.assertIn("1 blueprint", saw["now"][0])
         self.assertEqual((saw["undo"], saw["said"]), ("Undo: Haks: oak, ash (Ctrl+Z)", ""))
         self.assertEqual((saw["oak"], saw["ash"], saw["none"], saw["back"]), (["Oak Chest"], ["Ash Chest"], [], []))
+        self.assertEqual(saw["newer"], ["Elm Chest"])  # another file lies there now, and nobody has opened the module anew
 
     def test_the_file_window_goes_back_and_gives_away_and_saves_under_another_name(self):
         """All with clicks: what has changed since an earlier state, that state again, an area as an .erf, and a second module"""
-        saw, _ = self.seen("with_files.mjs", before=lambda files: {**files, "old_idea.nss": b"void main()\n{\n}\n"})
+        saw, _ = self.seen("with_files.mjs", haks={"oak": {"oak_chest.utp": test_haklist.chest("Oak Chest")}},
+                           before=lambda files: {**files, "module.ifo": test_haklist.with_haks(files["module.ifo"], "oak"), "old_idea.nss": b"void main()\n{\n}\n"})
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         self.assertEqual((saw["since"], saw["back"][0]), (["Great Hall: called Hall before"], "Hall"))
         self.assertIn("is back to how it was at", saw["back"][1])
@@ -720,6 +741,11 @@ class ByHand(unittest.TestCase):
         self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
+        with self.subTest("packed for players, with its hak and a text"):
+            self.assertEqual(saw["pack"], ["oak.hak, less than 0.1 MB"])
+            for words in ("yard 0.9.zip", "modules/yard.mod", "hak/oak.hak", "Somebody else made oak?"):
+                self.assertIn(words, saw["packed"])
+            self.assertNotRegex(saw["packed"], "leave_out|the user|an agent")
         self.assertIn("1 area: Hall", saw["holds"])
         self.assertLessEqual({"yard", "Yard by night"}, {*saw["modules"]})
 

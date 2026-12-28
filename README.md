@@ -59,6 +59,8 @@
 
 <br>
 
+<a href="https://2cwldys.github.io/aurora-toolset-mcp/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/search_wiki_dark.svg"><img src="docs/images/search_wiki_light.svg" alt="Search the wiki: a field with a magnifying glass" title="Search the wiki: it answers while you type" width="260"></picture></a>
+
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/wiki"><img src="docs/images/wiki_book.webp" alt="Wiki: a giant book with a ruby of twenty sides, a golden goblet with rubies, scrolls, ink and quill, and coins" title="Open the wiki" width="300"></a>
 
 <br>
@@ -394,7 +396,7 @@ You can also look at what the game already has: *"Show me the troll and the ogre
 
 ### Or change it with your own hands
 
-<img src="docs/images/toolset_guard.webp" alt="The window of our own toolset. At the left everything in the module as a tree. In the middle a village in 3D, where a guard stands in a ring of light. At the right the guard's settings. Above: Undo, Redo, Check and Hand over" width="100%">
+<img src="docs/images/toolset_guard.webp" alt="The window of the toolset. Across the top a bar with big buttons, at the left everything in the module as a tree. In the middle a harbor village: a guard in chainmail and a red cloak stands in a golden ring beside a house, an old fisherman behind them. At the right are the guard's settings: name, tag, race, gender, faction, and buttons to hear their voice" width="100%">
 
 **`toolset.cmd`** opens a toolset of our own.<br>
 Your module stands there as a tree, its areas in 3D, and beside them every setting of what you click on.<br>
@@ -1118,10 +1120,6 @@ All of it, with the agent's guides and a list of all tools, is in the **[wiki](h
 <img src="docs/images/divider.svg" alt="" width="100%">
 
 <div align="center">
-
-**Thanks to [Gigaschatten](https://neverwintervault.org/project/nwn1/script/gigaschattens-pw-engine-v4-arelith-edition),** the original creator of the module and tools that taught this project about persistent worlds,<br>
-to **Mithreas**, who added to them and mended them, and to **Arelith**, which has shown for many years what such a world can be.<br>
-<sub>Nothing of the module is in this project, and none of the three had a part in it.</sub>
 
 **[License](LICENSE.md)**
 

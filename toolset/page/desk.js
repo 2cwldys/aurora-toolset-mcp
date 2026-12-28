@@ -40,7 +40,7 @@ const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
-const itsHaks = () => during('Looking into your hak folder', haks(more, tables)).catch(wrong);
+const itsHaks = () => during('Looking into your hak folder', haks(more, tables, reread)).catch(wrong);
 const tables = new Tables($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks });
 const script = new Script($('read'), { does: (...step) => does(...step) });
 Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
@@ -525,6 +525,13 @@ async function keepSet() {
 palette.dropped = (code, title) => show(`Take the set ${title} away?`, [element('p', 'It is gone for all modules, and Undo doesn\'t bring it back. What was placed from it stays.')], [['No', null], ['Yes, take it away', async () => {
   try { await call('store', { do: 'clear', what: `set ${code}` }); hands?.free(); await palette.show(module.blueprints); } catch (err) { wrong(err); }
 }, true]]);
+/** Somebody has put a newer hak over the old one while this window was open */
+async function reread(haks) {
+  if (haks) await does('set_properties', { what: 'module', values: { Haks: haks } }, 'Haks read again'); else await renew().catch(wrong);
+  palette.anew();
+  if (!$('palette').hidden) await palette.show(module.blueprints);
+  notice('The haks are read again.', { long: 4000 });
+}
 /** Other haks: other palettes, other ground, other looks */
 async function more(...step) {
   if (!await does(...step)) return false;

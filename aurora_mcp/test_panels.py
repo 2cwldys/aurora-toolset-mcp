@@ -175,6 +175,7 @@ class Shown(Window):
         self.assertFalse({"X", "Facing", "Category", "Add Items"} & {*fields}, "each has a place and things of its own")
         self.change("thing:hall/placeable/0", {"Locked": True})
         self.assertEqual([self.fields("things:hall/placeable/0.1")[1]["Locked"][name] for name in ("now", "mixed")], [False, True])
+        self.assertIn("Static", fields)  # a whole wood costs the players' computers less as part of the scenery
         about, fields = self.fields("things:hall/placeable/0.1+creature/0")
         self.assertEqual(about["title"], "2 placeables and 1 creature")
         self.assertIn("OnDeath", fields)
