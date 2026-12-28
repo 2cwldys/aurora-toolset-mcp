@@ -1,18 +1,22 @@
 """What make_thing does with a sentence once maker.py has understood it: names, the light it gives, all files for the hak, and a picture beside a person."""
+import contextlib
 import functools
 import json
 import math
+import re
 from collections import namedtuple
 
 from PIL import Image, ImageDraw
 
 import colortext
 import footprint
+import furniture
 import glb
 import hakbox
 import maker
 import modelbox
 import naming
+import palette
 from mender import across
 from module_check import load_gff
 from naming import each_of
@@ -160,6 +164,18 @@ def told_of(made, short=False):
     return " ".join([head, *(f"{line[0].upper()}{line[1:]}." for line in lines), *([] if short else made.said)])
 
 
+def ready_made(made, own, haks):
+    """A line if the game has such a thing of its own and nobody said how this one shall look, or "". A camp of ours and one of the game side by side look like two games"""
+    said = re.sub(r"^(?:an?|the|some|new) ", "", maker.words(naming.how_many(made.sentence, maker.spread)[1]))
+    if not made.fresh or not made.told or not made.told[0][1] or not made.told[0][1].words.fullmatch(said):
+        return ""
+    with contextlib.suppress(ValueError):
+        if its := furniture.ready_made(said, palette.rows("placeable", own, tuple(haks))):
+            return (f" LOOK: The game has such a thing of its own, and nothing was said of how this one shall look. furnish(area=..., what=\"{its}\", where=\"x, y\") takes that one. Keep this one only if the user "
+                    "wants another.")
+    return ""
+
+
 # ---- for the shelf -------------------------------------------------------------------------------------------
 def claims(name, sentence, own):
     try:
@@ -173,8 +189,8 @@ def all_made(rows, tools):
     what, name = (rows[0][1], rows[0][0]) if len(rows) == 1 else ("\n".join(f"{name}: {sentence}" if name else sentence for name, sentence in rows), "")
     files, out = built(what, name, tools.hak, tools.haks, tools.table, bench.data / "for_blender" / "things", parts=tools.parts, own=tools.own, **tools.look)
     prints = {file: files.pop(file) for file in [*files] if file.endswith(".utp")}  # they live in the module, where they can be opened and changed
-    short = tools.trying or len(out) > 3
-    return files, prints, [Thing(n, one.code, one.title, one.fresh, told_of(one, short), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
+    short, plain = tools.trying or len(out) > 3, not tools.parts and not any(tools.look.values())
+    return files, prints, [Thing(n, one.code, one.title, one.fresh, told_of(one, short) + (ready_made(one, tools.own, tools.haks) if plain else ""), picture_of(out) if not n and tools.pictures else None, one.many, "placeable", max(one.size[:2]) / 2 + 0.1, one.film,
                              f"To change it: make_thing again with name={one.title!r}. To go on by hand in Blender: {one.file}, then make_placeable.") for n, one in enumerate(out)]
 
 

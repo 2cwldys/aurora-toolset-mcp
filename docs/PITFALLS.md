@@ -143,6 +143,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_so_do_those_of_an_area_and_of_the_module, test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it
 - **"nDoor = none" wrote the text "none" instead of taking the variable away** (`hanging.py`, `meant`): so it did at a blueprint, and at a thing that stands in an area, an area and the module it became a
   text. All of them take it away now, and `'none'` in quotes is the text. Test: test_variables_keep_their_kind
+- **"sCode = 3" was a text at a blueprint and a number at the same thing in an area** (`hanging.py: meant`, `fieldbook.py: variables`): two places read the same words, one by the first letter of the name and
+  one by the value. Both ask `hanging.meant` now: a bare number is a number, in quotes it is a text, and the answer names a number whose name begins as those of texts do. Test:
+  test_variables_have_the_kind_that_their_value_has, test_with_variables_all_that_hangs_on_it_is_written_and_no_window_opens
 - **The settings of a chest didn't open any more** (`bychance.py`, `now`): one of the variables of its things by chance held a text, written by hand, and that was read as a whole number. They are read as the
   script reads them: what isn't of the right kind isn't there. Test: test_a_variable_that_holds_something_else_hides_no_chest
 - **Two numbers typed quickly one after the other, and only the second stayed** (`toolset/page/chances.js`): with the Tab key the next field was changed before the first was written, and its sentence was made
@@ -172,6 +175,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A conversation that writes into the journal got stuck half made** (`dialogs.py`, `books.py`): the number in such a line was taken for something that only the toolset knows, so the whole
   conversation was clicked together, and a quest that wasn't there yet left the editor open. A line holds the tag of the quest and the ID of the entry, not its place in the list. Both are written into
   the file now, and what is missing in the journal is said before anything changes. Test: `test_a_line_of_a_conversation_names_an_entry`.
+- **A quest got another tag, and the people who gave it wrote nothing into the journal any more** (`books.py`, `followed`): lines only went along when an entry was moved, and a tag is what they find the quest
+  by. Now a new tag goes into every line that has the old one, and the scripts that still say the old one are named. Test: test_the_lines_that_write_an_entry_go_along_and_scripts_are_named
 - **A hak said it was made on the day on which the server was started** (`modfile.py`): the package nwn asks for the day once, when it is loaded, and a server runs for days. Test:
   test_the_day_in_a_file_is_the_one_on_which_it_was_made
 - **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
@@ -339,6 +344,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
   or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,
   test_hit_points_of_a_preview_are_not_counted_twice
+- **A misspelled setting was only refused after the yes, and everything behind it stayed undone** (`rehearsal.py`, `plans.py`: `has_them`): what a preview can't show it leaves for after the yes, and it took "Strenght" and
+  "Lokced" for such settings. The names are looked up while the thing is only shown now. Test: test_a_wrong_name_of_a_setting_is_refused_before_the_yes
+- **In an area whose tileset is in no hak that is there, nothing could be moved and no variable set** (`jobs.py`: `on_ground`, `start_in_wall`; `life/living.py`: `doors`): the change was made, and then the look at the ground, for
+  the height, for doors that lead nowhere and for the wall where players begin, threw all of it away. Without the tileset these are left out, what is moved keeps its height, and the answer says so. Test: class WithoutItsTileset
 - **A moved ambush comes out of its old bushes, and a crate that was made larger is as small as before in the game** (`plans.py`): only the editor for files took the spots along where the creatures of
   an encounter appear, and took "static" from what gets another size. The stage, on which a call is played first, had a copy of that function without both. There is one for all now, `plans.moved`.
   Test: test_what_belongs_to_a_place_goes_along_at_each_pace
@@ -967,6 +976,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A part of a body is silver in the toolset** (`modelbox.py`): its picture has another name than its model. See the guide.
 - **The golden head of a staff stays gray, though the answer says golden** (`smithy.py`): the color went to the material "main", and the head of many a staff and club is only fittings. Whatever is
   there takes the color; `test_the_head_of_a_staff_looks_as_it_was_said`.
+- **"A campfire" became a new one of dark stone, beside those that the game has** (`things/workshop.py`, `ready_made`): make_thing only spoke of the game's own things when it had no shape for a word, so for
+  a tent, a table or a chest nobody learned of them. If a sentence says nothing of the look, the answer now names the call of furnish that takes the game's. Test: test_what_the_game_has_of_its_own_is_said
+- **"A ring that gives +4 to Lore" lay in the meadow, 1 m wide and of stone** (`weapons/trinkets.py`): only weapons and shields got the powers of their sentence, armory.py knew a ring by its look alone, and
+  so the library of things took the ring as a shape. Rings, amulets, belts, boots, gloves and bracers with powers are items now, and one that the palette has by that name is named. Test: class Trinkets in test_magic.py
 - **A tag on the phone is on the thing beside the one that was touched** (`scan.js`, `album.js`): the page knows only a grid, a cell of it is as wide as a fingertip. The exact look later keeps to the name that the page
   has said, if that thing or piece is right beside the point (`Album.touched`). Else the user reads "left thigh" and the agent hears "pelvis".
 - **A quick finger's tap is lost** (`phone/index.html`): a browser sends no click for a tap that comes right after a swipe. The page takes the finger's `pointerup`, and swallows the click that may
@@ -1931,6 +1944,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A guard of level 6 is as weak as a commoner in the game, and brings as little experience** (`creatures.py`, `reckoning.py`): hit points and challenge are worked out by the toolset's window for
   somebody, and it isn't opened if nothing else is left to be done there. Whoever is made without it gets both from the same rules now. Test:
   `test_hit_points_and_the_challenge_come_from_all_that_is_set`.
+- **"With strength 18" was not used, and as a setting it ended above 18** (`people.py`, `jobs.py: drafted`): no word of a sentence was an ability, and what was set was written before the levels, which put
+  theirs on it. "Strength 18", "an intelligence of 16" and "8 charisma" are understood, and what is said stands there in the end, after levels and a template. Test:
+  test_an_ability_that_is_said_is_what_stands_there_in_the_end, test_people_are_brought_in_and_finished
 - **The challenge of a creature comes out one or two off** (`ratings.py`): BioWare's description of the file leaves out what the toolset does otherwise. Exactly a half goes down, not up. What somebody
   can do like a spell counts twice. Only what is worn counts, not what lies in the bag. A `CRValue` with a point counts as the whole number below it. And the sum is held with seven digits. Epic
   Toughness isn't in the hit points that are saved, for the game adds it itself. The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) found this out; held against all 1582 creatures
@@ -1956,6 +1972,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the new shirt has feet of its own. New clothes get the pieces for the boots, gloves and belt that are kept, and no model is made again: `once_more`, `test_another_shirt_keeps_the_boots`.
 - **"Two daggers" are those that a henchman of the game wants back** (`wardrobe.py`): the palette of the game has two things with the name "Dagger", and the first one lies under "Plot Item", so nobody
   can sell it. What such a henchman looks for (`nw_hen_...`) is only taken if nothing else has that name: `wardrobe.found`, `test_a_dagger_is_no_henchmans`.
+- **Whoever should wear the "Robe" of the module got the robe of a conjurer** (`wardrobe.py: found`): plain words such as robe, sword and shield were turned into the name of the game's item before anybody
+  looked whether the module has one with exactly that name. Its own comes first now. Test: test_an_item_of_the_module_comes_before_what_its_name_means_elsewhere
 - **"Black instead" for the boots of one changes the armor of two** (`equipment/outfits.py`): both had "Boots with Spurs", and a name that means several things was taken for the name of a whole set. A
   thing gets the name of its wearer in front now if that name is there already, and several of one name are changed one by one: `test_the_boots_of_two_are_told_apart`.
 - **"White gloves" are not used, or worn and nobody sees them** (`equipment/dressing.py`): the game shows boots, gloves, bracers and a belt only as pieces of what somebody wears on the body, and that
@@ -2291,6 +2309,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Those of an ambush looked past the players** (`waves.py`): the way of a spawn point in an encounter is counted from the north, as BioWare's document says, while waypoints and creatures have a
   cosine and a sine from the east. Written as the mathematics counts it, everybody who came out of an encounter stood a quarter of a turn aside. Now `from_north` turns it. Test:
   `test_whoever_comes_looks_to_the_players`
+- **An encounter of goblins listed "Goblin", nw_goblinb and nw_goblinc** (`fieldbook.py`, `beasts`): a name was only shown if it leads back to the same file, and several creatures of the game are called Goblin. The
+  page sends the file and shows the name beside it, so the name needs to lead nowhere. The file is in the hint under the mouse. Test: test_whoever_comes_is_called_by_name
 - **Two guards who were never made** (`reacting.py`, `groups.py`): "Berta, a baker, and two guards. Whoever steals from her is attacked by the guards" made only Berta ("Not used: 'two'"), and then
   nobody was there to be called. "She" went away with the words of the reaction, so the sign for it stood behind "two guards", which then were a part of Berta's own words. "She" stays now if several
   were told of before, and who tells people apart knows whom it means. In "a king and a queen. She .." it is the queen, though she stands last: a line with two people isn't about one of them alone.
@@ -2392,6 +2412,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   palette. Test: `test_what_furnish_calls_a_thing_finds_it`.
 - **A keep with six chambers has a seventh, called "entrance hall"** (`rooms/housing.py`): a wish with many parts gets open ground, "a large clearing", and only the game's own insides were left out.
   The castle of a hak is one, too: the tileset itself says whether it has a roof. Test: `test_a_place_under_a_roof_gets_no_clearing`.
+- **"A chest, a rug, a bed in room 2 and a table in room 3" stood the chest and the rug into the hall** (`rooms/housing.py`, `in_rooms`): without an "and" before its last thing, a list was cut at its last comma,
+  and what stood before it lost its room. "A table in room 1, two chairs" forgot the room for all of it. Only a kind of room before the comma is a wish of its own now. Test: test_a_list_stays_together_without_an_and
 - **A level below is much larger than its few rooms** (`plans.py`): since it grows with its rooms it was measured anew each time, with air around them. It keeps its usual size now wherever they fit,
   and is measured only where they don't. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
 - **"A road to the gate" lies in a corner of the wood, and the gate stands in the grass** (`villages/hamlet.py`): the road took the largest piece of open ground, and a gate the first spot where it

@@ -168,6 +168,15 @@ class Named(OnTables):
         self.assertLessEqual(max(map(len, thighs)), 16)
         self.assertEqual(self.made("item", {"cbTorso": "Part 003"}), {"ArmorPart_Torso": 3, "xArmorPart_Torso"[:16]: 3})  # as the toolset's list has it, and change_armor with it
 
+    def test_whoever_comes_is_called_by_name(self):
+        """Several creatures of the game are called Goblin. All but the first stood there as nw_goblinb"""
+        rows = [{"resref": code, "path": ["Humanoids", name], "tab": "Standard"} for code, name in (("nw_goblina", "Goblin"), ("nw_goblinb", "Goblin"), ("NW_WOLF", "Wolf, gray"))]
+        its = {"CreatureList": [{"ResRef": "nw_goblina"}, {"ResRef": "nw_goblinb", "SingleSpawn": 1}, {"ResRef": "nw_wolf"}, {"ResRef": "nobody_has_it"}]}
+        with mock.patch.object(fieldbook.palette, "rows", lambda *_: rows):
+            ask = fieldbook.beasts.asks
+            self.assertEqual(ask.now(its, "CreatureList", fieldbook.On({})), [["nw_goblina", "Goblin", 1, []], ["nw_goblinb", "Goblin", 1, ["single"]], ["nw_wolf", "Wolf, gray", 1, []],
+                                                                                                    ["nobody_has_it", "nobody_has_it", 1, []]])
+
     def test_things_lie_beside_each_other_in_a_bag(self):
         """A shape is one square wide and two high here. Ten of them fill the first row"""
         chest = self.made("placeable", {"Has Inventory": "11 blade, quilted (drops)"})
@@ -184,10 +193,11 @@ class Named(OnTables):
         self.assertEqual([(page.struct_id, [(str(one["InventoryRes"]), one.get("Infinite")) for one in page.get("ItemList", ())]) for page in shop["StoreList"]], [(0, []), (1, []), (2, []), (3, []), (4, [("blade", None)] * 2 + [("quilted", 1)])])
 
     def test_variables_have_the_kind_that_their_value_has(self):
-        chest = self.made("placeable", {"Variables": "nForm = 1, sTreasure = 'Chief, the great', fHigh = 2, sCode = 12"})
-        self.assertEqual({str(one["Name"]): (int(one["Type"]), one["Value"]) for one in chest["VarTable"]}, {"nForm": (1, 1), "sTreasure": (3, "Chief, the great"), "fHigh": (2, 2.0), "sCode": (3, "12")})
+        chest = self.made("placeable", {"Variables": "nForm = 1, sTreasure = 'Chief, the great', fHigh = 2, sCode = 12, sRoom = '12'"})
+        self.assertEqual({str(one["Name"]): (int(one["Type"]), one["Value"]) for one in chest["VarTable"]}, {"nForm": (1, 1), "sTreasure": (3, "Chief, the great"), "fHigh": (2, 2.0), "sCode": (1, 12), "sRoom": (3, "12")})
+        self.assertEqual([one for one in self.on.notes if "begins with s" in one], ["LOOK: sCode begins with s as texts do, and holds a number now. In quotes it is a text: sCode = '12'"])
         fieldbook.set_in("placeable", chest, {"Variables": "nForm = none"}, self.on)
-        self.assertEqual([str(one["Name"]) for one in chest["VarTable"]], ["sTreasure", "fHigh", "sCode"])
+        self.assertEqual([str(one["Name"]) for one in chest["VarTable"]], ["sTreasure", "fHigh", "sCode", "sRoom"])
 
 
 class Closed(OnTables):

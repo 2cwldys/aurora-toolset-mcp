@@ -30,10 +30,11 @@ def plain(name):
 NAMES = {kind: {plain(name): field for label, field in events.items() for name in (field, label)} for kind, events in EVENTS.items()}  # some know the one, some the other
 
 
-def meant(value):
-    """A whole number, a number with a point, or a text: a script asks for each of them in another way, so "3" is a number, and "'3'" is a text. None: it shall go. So say the words none and nothing, too"""
+def meant(value, name=""):
+    """A whole number, a number with a point, or a text: a script asks for each of them in another way, so "3" is a number, and "'3'" is a text. None: it shall go. So say the words none and nothing, too. name: of the variable. 2 in fHigh is 2.0, for a script
+    that asks for a number with a point finds no whole one"""
     if not isinstance(value, str):
-        return int(value) if isinstance(value, bool) else value
+        return float(value) if type(value) is int and re.match(r"f[A-Z_]", name) else int(value) if isinstance(value, bool) else value
     text = value.strip()
     if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
         return text[1:-1]
@@ -42,16 +43,22 @@ def meant(value):
     if text.lower() in ("true", "false"):
         return int(text.lower() == "true")
     if re.fullmatch(r"-?\d+", text) and -MOST <= int(text) < MOST:
-        return int(text)
-    return float(text) if re.fullmatch(r"-?\d+\.\d+", text) else text or None
+        return float(text) if re.match(r"f[A-Z_]", name) else int(text)
+    return float(text) if re.fullmatch(r"-?\d*\.\d+", text) else text or None
+
+
+def slips(variables):
+    """[What to say] of numbers in variables that are called as texts are, such as sCode = 3: that is taken as it is written, and may be a slip"""
+    odd = [name for name, value in variables.items() if re.match(r"s[A-Z_]", name) and isinstance(value, (int, float))]
+    return [f"LOOK: {', '.join(odd)} begins with s as texts do, and holds a number now. In quotes it is a text: {odd[0]} = '{variables[odd[0]]}'"] if odd else []
 
 
 def several(text):
     """{name: value} from "Destination = WP_CELLAR, Count = 3" """
     with contextlib.suppress(ValueError):
         if isinstance(said := json.loads(text), dict):
-            return {name: meant(value) for name, value in said.items()}
-    if not (found := {hit[1]: meant(hit[2]) for hit in ONE.finditer(text)}) or ONE.sub("", text).strip(" ,;\n"):
+            return {name: meant(value, name) for name, value in said.items()}
+    if not (found := {hit[1]: meant(hit[2], hit[1]) for hit in ONE.finditer(text)}) or ONE.sub("", text).strip(" ,;\n"):
         raise ValueError(f"The variables {text!r} say nothing to me. One: {{\"Variable Destination\": \"WP_CELLAR\"}}. Several: {{\"Variables\": \"Destination = WP_CELLAR, Count = 3\"}}. Nothing was changed.")
     return found
 
@@ -65,7 +72,7 @@ def taken(kind, values):
     fields, variables, left = {}, {}, {}
     for name, value in values.items():
         if its := VARIABLE.fullmatch(name):
-            variables |= {its[1]: meant(value)} if its[1] else several(str(value))
+            variables |= {its[1]: meant(value, its[1])} if its[1] else several(str(value))
         elif field := NAMES.get(kind, {}).get(plain(name)):
             fields[field] = gff.ResRef(str(value).strip().lower().removesuffix(".nss"))
         elif kind == "placeable" and plain(name) in ("useable", "usable"):

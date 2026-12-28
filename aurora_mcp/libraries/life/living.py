@@ -660,7 +660,11 @@ def doors(plan, area, before=None):
         return [], []
     goals = collections.Counter(str(one.get("LinkedTo") or "") for name, data in kept.items() if name.endswith(".git") for key in ("Door List", "TriggerList") for one in load_gff(data)[0].get(key, ()) if int(one.get("LinkedToFlags", 0)) == 1)
     old = [spot_of(door) for door in load_gff(before[f"{area}.git"])[0].get("Door List", ())] if before and f"{area}.git" in before else []
-    ground, barred, free = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks()), [], []
+    barred, free = [], []
+    try:
+        ground = walk.Walk(kept[f"{area}.are"], plan.tileset(area), plan.haks())
+    except (ValueError, OSError):  # its tileset is in no hak that is there, so nobody can tell what lies behind a door: none is locked for it, and the change itself goes on
+        ground = None
     for door in root["Door List"]:
         tag, had = str(door.get("Tag", "")), variables_of(door)
         linked = bool(str(door.get("LinkedTo") or "")) or goals[tag] > 0 and sum(str(other.get("Tag", "")) == tag for other in root["Door List"]) == 1
@@ -672,7 +676,7 @@ def doors(plan, area, before=None):
                 free.append((tag, *spot_of(door)))
             continue
         own = any(str(door.get(name) or "") for name in ("Conversation", "OnClick", "OnOpen", "OnFailToOpen", "OnUnlock", "KeyName"))
-        if linked or own or int(door.get("Locked", 0)) or any(math.dist(spot_of(door), spot) < 0.3 for spot in old) or leads_on(ground, door):
+        if not ground or linked or own or int(door.get("Locked", 0)) or any(math.dist(spot_of(door), spot) < 0.3 for spot in old) or leads_on(ground, door):
             continue
         with_variables(door, {"AU_BARRED": 1, "AU_WAS": ",".join(str(int(door.get(name, 0))) for name in ("Locked", "KeyRequired", "Plot")), "AU_TEXT": BARRED})
         door["Locked"] = door["KeyRequired"] = door["Plot"] = gff.Byte(1)

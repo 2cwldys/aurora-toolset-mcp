@@ -491,6 +491,7 @@ class Staged(Jobs):
                     if any(value != was.get(name) for name, value in now.items() if not name.startswith(seen)):
                         unseen.extend(name for name in wishes if name not in left)  # a feat, their strength, their side: written() has them, and here they would be lost
                 entry |= {name: value for name, value in load_gff(data)[0].items() if name.startswith(seen) or puts and name == "FeatList"}  # whoever gets a sword can hold it
+            plans.has_them(LISTS.get(path[1], ""), left)
             if climb:
                 ratings.risen(entry, [(number, level) for _, number, level in climb.levels], ratings.of(haks, files))
         self.rewritten(path, changed)

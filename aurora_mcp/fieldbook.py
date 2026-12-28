@@ -18,6 +18,7 @@ from nwn.gff import Byte, Dword, Float, Int, Short, Word
 import colortext
 import creatures
 import hakbox
+import hanging
 import module_check
 import moods
 import palette
@@ -305,23 +306,14 @@ def linked(said, on, fields, field):
 
 
 def variables(said, on, fields, field):
-    """"nForm = 1, sTreasure = 'Chief', nOld = none": these are set or taken away, and the others stay. A name with s, such as sCode, is a text, and one with f a number with a point"""
+    """"nForm = 1, sTreasure = 'Chief', nOld = none": these are set or taken away, and the others stay. What each of them is: hanging.meant, as for a thing that stands in an area"""
     values = {}
     for part in re.findall(r"(?:'[^']*'|\"[^\"]*\"|[^,;\n'\"]|(?<=\w)'(?=\w))+", str(said)):
         name, sign, value = (one.strip() for one in part.partition("="))
         if not sign or not re.fullmatch(r"[^\s=]{1,32}", name):
             raise ValueError(f"{part.strip()!r} is no variable. Write nDoor = 1, sName = 'Bob', fPrice = 1.5, nOld = none")
-        bare = value[1:-1] if len(value) > 1 and value[0] in "'\"" and value[-1] == value[0] else None
-        if bare is not None or re.match(r"s[A-Z_]", name):
-            values[name] = None if bare is None and value.lower() in NOTHING[1:3] else value if bare is None else bare
-        elif value.lower() in NOTHING[:3]:
-            values[name] = None
-        elif re.fullmatch(r"-?\d+", value) and not re.match(r"f[A-Z_]", name):
-            values[name] = int(value)
-        elif re.fullmatch(r"-?\d*\.?\d+", value):
-            values[name] = float(value)
-        else:
-            values[name] = value
+        values[name] = hanging.meant(value, name)
+    on.notes += hanging.slips(values)
     new = gff.Struct(0, **fields)
     module_check.with_variables(new, values)
     return Fields(VarTable=new.get("VarTable"))
@@ -605,8 +597,9 @@ asked(map_note, "text", words.asks.now, colors=True)
 asked(always_again, "tick", lambda fields, *_: int(fields.get("Respawns", 0)) == -1)
 asked(movie, "text", its_words, most=16)
 asked(talk_table, "text", its_words)
-asked(beasts, "things", lambda fields, field, on: [[code, names[code], 1, ["single"] if int(one.get("SingleSpawn", 0)) else []] for one in fields.get(field, ()) for code in (code_in(one) or str(one["ResRef"]).lower(),)
-                                                  for names in (by_name([code], "creature", on),)], table="creature", marks=["single"], whole=True)
+asked(beasts, "things", lambda fields, field, on: [[code, names.get(code) or code, 1, ["single"] if int(one.get("SingleSpawn", 0)) else []]
+                                                  for names in ({row["resref"].lower(): row["path"][-1] for row in palette.rows("creature", on.files, on.haks)},)  # not by_name: five of them are called Goblin, and the file is sent back
+                                                  for one in fields.get(field, ()) for code in (code_in(one) or str(one["ResRef"]).lower(),)], table="creature", marks=["single"], whole=True)
 asked(heard, "long", lambda fields, field, _: ", ".join(str(one["Sound"]) for one in fields.get(field, ())))
 asked(hours, "text", its_hours)
 asked(difficulty, "list", whole_number, rows=lambda on: on.rows("encdifficulty", "STRREF", "LABEL"))
@@ -877,11 +870,16 @@ def now(kind, fields, on):
     return out
 
 
+def refuse(kind, names):
+    """A ValueError if one of these is no setting of such a thing"""
+    if lost := [name for name in names if not setting(kind, name)]:
+        raise ValueError(f"No setting called {', '.join(map(repr, lost))}. Nothing was changed. There are: {listed(kind)}")
+
+
 def set_in(kind, fields, values, on):
     """Sets all of this in the fields of a thing -> [what was set]. If one of them is wrong nothing is, and a ValueError says why and what there is"""
+    refuse(kind, values)
     those = {name: setting(kind, name) for name in values}
-    if lost := [name for name, one in those.items() if not one]:
-        raise ValueError(f"No setting called {', '.join(map(repr, lost))}. Nothing was changed. There are: {listed(kind)}")
     new, told = gff.Struct(getattr(fields, "struct_id", NOBODY), **fields), []
     for name, value in sorted(values.items(), key=lambda pair: getattr(those[pair[0]].how, "turn", int(those[pair[0]].how not in FIRST))):
         one = those[name]

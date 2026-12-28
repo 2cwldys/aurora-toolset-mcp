@@ -440,6 +440,8 @@ class Jobs:
             ready[f"{code}.utc"], left = creatures.written(fields, kind, code, rest, climb, {slot: row and row["resref"] for slot, row in puts.items() if not (turned and slot in wardrobe.NATURAL)},
                                                            lambda name: wardrobe.blueprint(name, self.files(), haks), self.files(), haks)
             dyes, _ = colors.numbers(rest, haks, colors.BODY)
+            if climb or "Template" in left:  # both raise abilities on their way. What somebody said is what stands there in the end
+                left |= {name: value for name, value in rest.items() if creatures.plain(name) in creatures.SCORES}
             if climb and climb.alignment and "Template" in left:
                 left["Alignment"] = climb.alignment
             plain_one = lambda fields: {k: v for k, v in fields.items() if k != "Comment"}
@@ -1732,8 +1734,14 @@ class Jobs:
         return round(land.high_at(min(max(x, 0), size[0]), min(max(y, 0), size[1])) * land.set.step, 2)
 
     def on_ground(self, area, x, y):
-        """How high the ground is at a spot: by the walk map there, or else from the corners of the tile"""
-        up = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks()).up(x, y)
+        """How high the ground is at a spot: by the walk map there, or else from the corners of the tile. 0 if its tileset is in no hak that is there: then what is moved stays as high as it was"""
+        try:
+            its = self.tileset(area)
+        except ValueError as err:
+            if (line := f"LOOK: {str(err).rstrip('.')}, so nobody knows how high the ground is there") not in self.notes:
+                self.notes.append(line)
+            return 0.0
+        up = walk.Walk(self.drv.check.files()[f"{area}.are"], its, self.haks()).up(x, y)
         return round(self.meters_up(self.land(area), x, y) if up is None else up, 2)
 
     def site(self, area, what, near=""):
@@ -1992,8 +2000,10 @@ class Jobs:
             return float(own["Mod_Entry_X"]), float(own["Mod_Entry_Y"]), math.degrees(math.atan2(-float(own["Mod_Entry_Dir_X"]), float(own["Mod_Entry_Dir_Y"]))) % 360
 
     def start_in_wall(self, area):
-        """Whether players begin in this area, and it is all wall: it was made before its rooms, and no spot in it was any better"""
-        return bool(self.start_in(area)) and self.ground(area).bare()
+        """Whether players begin in this area, and it is all wall: it was made before its rooms, and no spot in it was any better. Without its tileset nobody can tell"""
+        with contextlib.suppress(ValueError):
+            return bool(self.start_in(area)) and self.ground(area).bare()
+        return False
 
     def start_moved(self, there):
         """They begin on its floor now that it has one. there: what Plan.entry says -> [what to say]"""
@@ -2377,6 +2387,7 @@ class Jobs:
                 self.notes += told
             _, variables, left = hanging.taken("module", values)
             if variables:  # its file is written anew with each save, so it is read right before
+                self.notes += hanging.slips(variables)
                 self.saved()
                 root, form = load_gff(self.drv.check.files()["module.ifo"])
                 told = hanging.hang(root, {}, variables)
@@ -2417,6 +2428,7 @@ class Jobs:
                     self.notes += told
             _, variables, left = hanging.taken("area", values)
             if variables:
+                self.notes += hanging.slips(variables)
                 told = self.hang(area, None, {}, variables)
                 if not (values := left):
                     return told
@@ -2487,7 +2499,7 @@ class Jobs:
                 return done
             counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             fields, variables, left = hanging.taken(kind, values)
-            self.notes += self.missing(hanging.scripts_in(fields))
+            self.notes += self.missing(hanging.scripts_in(fields)) + hanging.slips(variables)
             if by_file := self.by_file(fields, variables, area, [listed, counted or tag, spot]):  # then all that hangs on it comes in one piece
                 if not (values := left) and not wears:
                     return self.hang(area, [listed, counted or tag, spot], fields, variables)

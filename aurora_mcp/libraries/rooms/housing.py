@@ -149,11 +149,15 @@ def in_rooms(words, meant, named=False):
     out = []
     for part in re.split(r"(?<=\d)\s*(?:[,;]\s*(?:and\s+)?|\band\s+)(?=[^\W\d])", said):
         if not (hit := re.search(rf"(?P<lies>\s*\b(?:in|inside|into|within|at|on|along|by|near|against)\s+(?:(?!\b(?:in|at|on|along|by|near|against)\s)[^,.;])*?)?(?P<room>\broom \d+(?:[+&]\d+)*)", part)):
-            return []
+            if not out or not out[-1][1] or interiors.recipe_of(part):
+                return []
+            out[-1] = f"{out[-1][0]}, {part.strip()}", out[-1][1]  # "a table in room 1, two chairs, a barrel": the room was said once for all of them
+            continue
         lies = (hit["lies"] or "").strip()
         what, (front, comma, last) = f"{part[:hit.start()]}{part[hit.end():]}".strip(), part[:hit.start()].rpartition(",")
         is_, its = interiors.recipe_of(front) if comma else None, interiors.recipe_of(said_as.get(hit["room"].replace("&", "+"), ""))
-        if comma and (is_ and its and is_ is not its or len(set(re.findall(r"\broom \d+(?:[+&]\d+)*", said))) > 1 and not re.search(r"\band\b", last)):  # a list ends with "and": what comes after the comma is a new wish
+        # "a chest, a rug, a bed in room 2, a table in room 3" is one list and a table. Only a room before the comma is a wish of its own: "a tavern with a bar, beds in the guest rooms"
+        if is_ and (its and is_ is not its or len(set(re.findall(r"\broom \d+(?:[+&]\d+)*", said))) > 1 and not re.search(r"\band\b", last)):
             out.append((front.strip(), ""))
             what = f"{last}{part[hit.end():]}".strip()
         out.append((what, hit["room"] if re.fullmatch(r"(?:in|inside|into|within|at)?", lies) else f"{lies} {hit['room']}"))

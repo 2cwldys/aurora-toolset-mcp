@@ -87,7 +87,7 @@ def quest(name, values, files):
         told.append(f"new quest {one['Tag']}")
     entries = {int(entry["ID"]): entry for entry in one.get("EntryList", ())}
     in_order = [*entries] == sorted(entries)
-    gone = {}  # entries that stand elsewhere now
+    gone, was = {}, str(one["Tag"])  # entries that stand elsewhere now, and the tag that lines and scripts know
     for key, value in sorted(values.items(), key=lambda pair: tongues.asked(pair[0])[1] is not None):  # "Name in German" comes after "Name"
         whole_key, (key, tongue) = key, tongues.asked(key)
         short, said = plain(key), str(value).strip()
@@ -102,7 +102,7 @@ def quest(name, values, files):
             entry = gff.Struct(0, **{**entries[n], "ID": gff.Dword(new)})
             if moves:
                 del entries[n]
-                gone[str(one["Tag"]).lower(), n] = str(to["Tag"]), new
+                gone[was.lower(), n] = str(to["Tag"]), new
             if to is one:
                 entries[new] = entry
             else:
@@ -146,11 +146,16 @@ def quest(name, values, files):
                              "and {\"Copy To\": \"its name\"} makes another quest like it.")
     one["EntryList"] = numbered(entries[n] for n in (sorted(entries) if in_order else entries))
     root["Categories"] = numbered(rows)
-    lines, many = followed(gone, files)
+    now = str(one["Tag"])
+    if now.lower() != was.lower():
+        gone = {spot: (now if tag == was else tag, n) for spot, (tag, n) in gone.items()}
+    lines, many = followed(gone, files, {was.lower(): now} if now != was else {})
     if many:
         told.append(f"{many} line{'s of conversations write' if many > 1 else ' of a conversation writes'} it there now")
-    if gone and (scripts := sorted(name for name, data in files.items() if name.endswith(".nss") and any(tag.lower() == str(one["Tag"]).lower() for tag in WRITES.findall(data.decode("cp1252", "replace"))))):
-        told.append(f"LOOK: {', '.join(scripts)} {'write' if len(scripts) > 1 else 'writes'} into {one['Tag']}, too, and no script was changed. See whether the number in it is still right.")
+    if now.lower() != was.lower() and (scripts := sorted(name for name, data in files.items() if name.endswith(".nss") and re.search(rf'"(?:NW_JOURNAL_ENTRY)?{re.escape(was)}"', data.decode("cp1252", "replace"), re.I))):
+        told.append(f"LOOK: {', '.join(scripts)} still {'say' if len(scripts) > 1 else 'says'} {was}, and no script was changed. Put {now} there, or the quest stays where it is.")
+    if gone and (scripts := sorted(name for name, data in files.items() if name.endswith(".nss") and any(tag.lower() == was.lower() for tag in WRITES.findall(data.decode("cp1252", "replace"))))):
+        told.append(f"LOOK: {', '.join(scripts)} {'write' if len(scripts) > 1 else 'writes'} into {was}, too, and no script was changed. See whether the number in it is still right.")
     return {"module.jrl": packed(root, kind), **lines}, told
 
 
@@ -183,14 +188,15 @@ def place_of(said, n, one, rows, files):
     return to, to_number
 
 
-def followed(gone, files):
-    """The lines of conversations that write an entry which stands elsewhere now: they go along. gone: {(tag in small letters, number): (tag, number)} -> ({file: bytes}, how many lines)"""
+def followed(gone, files, tags={}):
+    """The lines of conversations that write an entry which stands elsewhere now: they go along. gone: {(tag in small letters, number): (tag, number)} -> ({file: bytes}, how many lines)
+    tags: {tag in small letters: its new one}, for a quest that is called otherwise now"""
     new, many = {}, 0
-    for name in sorted(name for name in files if name.endswith(".dlg") and any(tag.encode() in files[name].lower() for tag, _ in gone)):
+    for name in sorted(name for name in files if name.endswith(".dlg") and any(tag.encode() in files[name].lower() for tag in [*tags, *(tag for tag, _ in gone)])):
         root, kind = load_gff(files[name])
-        its = [line for part in ("EntryList", "ReplyList") for line in root.get(part, ()) if (str(line.get("Quest", "")).lower(), int(line.get("QuestEntry", 0))) in gone]
-        for line in its:
-            tag, number = gone[str(line["Quest"]).lower(), int(line.get("QuestEntry", 0))]
+        its = [(line, *to) for part in ("EntryList", "ReplyList") for line in root.get(part, ()) for tag, n in [(str(line.get("Quest", "")).lower(), int(line.get("QuestEntry", 0)))]
+               if (to := gone.get((tag, n)) or tag in tags and (tags[tag], n))]
+        for line, tag, number in its:
             line["Quest"], line["QuestEntry"] = gff.CExoString(tag), gff.Dword(number)
         if its:
             new[name], many = packed(root, kind), many + len(its)

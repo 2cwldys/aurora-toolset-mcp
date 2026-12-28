@@ -16,6 +16,7 @@ import dialogs  # noqa: E402
 import crowds  # noqa: E402
 import groups  # noqa: E402
 import hakbox  # noqa: E402
+import levels  # noqa: E402
 import module_check  # noqa: E402
 import palette  # noqa: E402
 import paper  # noqa: E402
@@ -475,6 +476,18 @@ class People(base.WithToolset):
             said = aurora_mcp.make_person(who, **more)
         self.tool_files = plan.drv.check.files()
         return "\n".join(str(getattr(one, "text", one)) for one in said), {name: module_check.load_gff(data)[0] for name, data in plan.drv.check.files().items()}
+
+    def test_an_ability_that_is_said_is_what_stands_there_in_the_end(self):
+        """"Not used: 'strength 18'", and the levels ended at 19. As a setting it was written first, and then the levels put theirs on it"""
+        who = self.society()
+        for said, able in (("strength 18", {"Strength": 18}), ("an intelligence of 16 and 8 charisma", {"Intelligence": 16, "Charisma": 8}), ("Wisdom: 14, dexterity score 12", {"Wisdom": 14, "Dexterity": 12})):
+            one = who(f"Ragna, a fighter of level 8, {said}")
+            self.assertEqual(({name: value for name, value in one.values.items() if name in levels.SCORES.values()}, one.unused, one.values["Classes"], one.many), (able, [], "Fighter 8", 1), said)
+        self.assertNotIn("Strength", who("Ragna, a fighter in a belt of strength 4").values)
+        said, files = self.tool("Ragna: a fighter of level 8 with strength 18 and 15 dexterity")
+        self.assertIn("strength 18; dexterity 15", said)
+        ragna = files["ragna.utc"]
+        self.assertEqual((int(ragna["Str"]), int(ragna["Dex"]), int(ragna["ClassList"][0]["ClassLevel"])), (18, 15, 8))
 
     def test_make_person_makes_two(self):
         said, files = self.tool("Grim: an old dwarf guard with a red beard, level 5\na woman in a blue robe")

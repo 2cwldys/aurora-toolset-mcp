@@ -12,6 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from nwn import gff
 from test_guests import hall
 
+import aurora_mcp
 import hanging
 import module_check
 import paper
@@ -53,6 +54,7 @@ class Words(unittest.TestCase):
             "Count": (int, 3), "Speed": (float, 1.5), "Where To": (str, "WP_CELLAR"), "Room": (str, "12"), "Open": (int, 1), "Says": (str, "Hello, you"), "Lit": (int, 1), "Deep": (int, -2), "Old": (type(None), None), "Gone": (type(None), None)})
         self.assertEqual(hanging.taken("area", {"Variables": '{"A": 1, "B": "x"}'})[1], {"A": 1, "B": "x"})
         self.assertEqual(hanging.taken("door", {"Variable A": "none", "Variables": "nDoor = none, sSays = 'none', Old = Nothing, sWho = None"})[1], {"A": None, "nDoor": None, "sSays": "none", "Old": None, "sWho": None})
+        self.assertEqual(hanging.taken("door", {"Variable fHigh": 2, "Variables": "fDeep = 3, sCode = 12, sRoom = '12'"})[1], {"fHigh": 2.0, "fDeep": 3.0, "sCode": 12, "sRoom": "12"})
         self.assertEqual(hanging.meant("99999999999"), "99999999999")  # no number of the game is so large
         for wrong in ("WP_CELLAR", "A = 1, what", ""):
             with self.assertRaisesRegex(ValueError, "say nothing to me.*Nothing was changed"):
@@ -84,6 +86,21 @@ class Played(unittest.TestCase):
                     module.yes()
                 made = next(one for one in load_gff(module.files()["hall.git"])[0]["Placeable List"] if one["Tag"] == "LID")
                 self.assertEqual((made["OnUsed"], made["Useable"], made["Static"], variables_of(made)), ("my_lid", 1, 0, {"Destination": "WP_CELLAR", "Count": 3}))
+
+    def test_a_wrong_name_of_a_setting_is_refused_before_the_yes(self):
+        """It was taken as something that no picture shows, and after the yes it stopped all that was to come behind it"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            chest(module, 5)
+            steps = len(aurora_mcp.wish.steps)
+            with self.assertRaisesRegex(Exception, "No setting called 'Lokced'. Nothing was changed"):
+                module.call("set_properties", what="Hall > LID", values={"Lokced": True})
+            self.assertEqual(len(aurora_mcp.wish.steps), steps)
+            self.assertIn("it is done after the yes", words_of(module.call("set_properties", what="Hall > LID", values={"Locked": True})))
+        for names in (["Fortitude Bonus", "Natural AC", "Name", "Template", "Strength", "Category"], []):
+            plans.has_them("creature", names)
+        with self.assertRaisesRegex(ValueError, "No setting called 'Strenght'"):
+            plans.has_them("creature", ["Strength", "Strenght"])
 
     def test_a_script_that_nobody_has_is_told(self):
         with paper.opened(test_smallgame.world(), looks_first=True) as module:
@@ -128,6 +145,9 @@ class InTheOpenModule(unittest.TestCase):
         self.assertEqual((self.lids(), self.windows, len(self.brought)), ([("", {}), ("my_lid", {"Count": 3})], [], 1))
         self.assertEqual(said, ["OnUsed = my_lid", "Useable = 1", "Static = 0", "variable Count = 3 (whole number)"])
         self.assertIn("no compiled script called my_lid", self.work.notes[0])
+        self.assertIn("variable sCode = 3 (whole number)", self.work.properties("Hall > LID at 8, 15", {"Variables": "sCode = 3, sRoom = '3', sGone = none"}))
+        self.assertEqual((self.work.notes[-1], self.lids()[1][1]), ("LOOK: sCode begins with s as texts do, and holds a number now. In quotes it is a text: sCode = '3'", {"Count": 3, "sCode": 3, "sRoom": "3"}))
+        self.work.properties("Hall > LID at 8, 15", {"Variables": "sCode = none, sRoom = none"})
         self.assertIn("OnUsed = other (was my_lid)", self.work.properties("Hall > LID at 8, 15", {"OnUsed": "other", "Variables": "Count = "}))
         self.assertEqual(self.lids()[1], ("other", {}))
 

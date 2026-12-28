@@ -3257,6 +3257,10 @@ class Tests(WithToolset):
             steps.clear()
             work.people([("guard", {"Hair": "red"}, "", ["cloak: blue"])])  # its cloak is a new one, for others may wear the red one
             self.assertEqual(steps[0], ("in", ["blue_cloak.uti", "guard.utc"]))
+            steps.clear()
+            strong = who("Ragna, a fighter of level 8 with strength 18")
+            work.people([(strong.code, strong.values, strong.base, [])])
+            self.assertIn(("fill", ["Strength"], [("Fighter", 8)]), steps)  # once more after the levels, for those raise it
             trouble.append(True)
             was = files["guard.utc"]
             with self.assertRaisesRegex(ValueError, "There is no way. Still as before: guard. Not finished, but in the palette: cook. make_person"):
