@@ -440,6 +440,8 @@ class Jobs:
             ready[f"{code}.utc"], left = creatures.written(fields, kind, code, rest, climb, {slot: row and row["resref"] for slot, row in puts.items() if not (turned and slot in wardrobe.NATURAL)},
                                                            lambda name: wardrobe.blueprint(name, self.files(), haks), self.files(), haks)
             dyes, _ = colors.numbers(rest, haks, colors.BODY)
+            if climb or "Template" in left:  # both raise abilities on their way. What somebody said is what stands there in the end
+                left |= {name: value for name, value in rest.items() if creatures.plain(name) in creatures.SCORES}
             if climb and climb.alignment and "Template" in left:
                 left["Alignment"] = climb.alignment
             plain_one = lambda fields: {k: v for k, v in fields.items() if k != "Comment"}

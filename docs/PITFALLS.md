@@ -1931,6 +1931,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A guard of level 6 is as weak as a commoner in the game, and brings as little experience** (`creatures.py`, `reckoning.py`): hit points and challenge are worked out by the toolset's window for
   somebody, and it isn't opened if nothing else is left to be done there. Whoever is made without it gets both from the same rules now. Test:
   `test_hit_points_and_the_challenge_come_from_all_that_is_set`.
+- **"With strength 18" was not used, and as a setting it ended above 18** (`people.py`, `jobs.py: drafted`): no word of a sentence was an ability, and what was set was written before the levels, which put
+  theirs on it. "Strength 18", "an intelligence of 16" and "8 charisma" are understood, and what is said stands there in the end, after levels and a template. Test:
+  test_an_ability_that_is_said_is_what_stands_there_in_the_end, test_people_are_brought_in_and_finished
 - **The challenge of a creature comes out one or two off** (`ratings.py`): BioWare's description of the file leaves out what the toolset does otherwise. Exactly a half goes down, not up. What somebody
   can do like a spell counts twice. Only what is worn counts, not what lies in the bag. A `CRValue` with a point counts as the whole number below it. And the sum is held with seven digits. Epic
   Toughness isn't in the hit points that are saved, for the game adds it itself. The makers of [Moonglow](https://github.com/jadzziaa/moonglow-toolset) found this out; held against all 1582 creatures

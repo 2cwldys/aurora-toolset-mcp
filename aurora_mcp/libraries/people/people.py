@@ -201,6 +201,8 @@ GODS = ("Lolth|Tyr|Torm|Helm|Lathander|Mystra|Selune|Shar|Bane|Cyric|Bhaal|Myrku
 SOFT = {"town", "city", "village", "local", "common", "ordinary", "normal", "simple"}  # words that make no other people of guards
 JOINTS = {"wear": "wearing ", "have": "with ", "carr": "with ", "are": "", "look": ""}  # "guards carry halberds": somebody with halberds
 MARK = "make_person: "  # stands in the comment of somebody made here, before the sentence
+ABILITIES = "|".join(levels.SCORES.values()).lower()
+ABLE = re.compile(rf"(?<![\w+«-])(?<!of )(?<!giant )(?:an? )?(?:({ABILITIES})(?: score)?(?: of| is| at|:|=)? ?(\d{{1,3}})|(\d{{1,3}}) ({ABILITIES}))(?![\w%-])")  # "strength 18", "a constitution of 16", "18 strength", and no belt of strength
 WHOLE = 3  # the level somebody gets who has a class and of whom nobody says one
 DEVOUT = 10  # the same for a class that needs others before it
 
@@ -741,7 +743,7 @@ class Sentence:
         if given and self.many > 1 and re.search(rf"(?<!\w){re.escape(given.split()[-1])}(?!\w)", self.text, re.I):
             given = each_of(given, self.many)
         self.name, self.told, self.seed, self.heads = given or name, [self.guess] if self.guess else [], self.text, ""  # heads: the words that say who it is
-        self.beyond = []  # what they do, and where they are
+        self.beyond, self.able = [], {}  # what they do, and where they are; {"Strength": 18}
         self.code = self.known_as(self.name) or self.known_as(spoken(sentence))
         self.old = self.there.get(self.code)
         if self.old and not given and self.is_another(name, text):
@@ -777,6 +779,8 @@ class Sentence:
 
     def pieces(self):
         read = self.read
+        self.able = {(hit[1] or hit[4]).title(): int(hit[2] or hit[3]) for hit in ABLE.finditer(self.text)}
+        self.text = ABLE.sub(" ", self.text)
         if foe := FOE.search(self.text):  # what stands behind "who" is cut off, for it is a deed
             read.side, self.text = "Hostile", f"{self.text[:foe.start()]} {self.text[foe.end():]}"
         for joint, piece in cut(self.text):
@@ -887,6 +891,7 @@ class Sentence:
         templated = read.kind in TEMPLATES
         if people and (fresh or kind or read.race):
             values |= {"Race": self.race, "Appearance": self.race}
+        values |= self.able  # what is said counts, whatever the class would give
         if templated:
             values |= {"Template": f"Half-Dragon, {self.scales()}" if read.kind == "Half-Dragon" else read.kind}
             values.pop("Race", None)
@@ -1706,6 +1711,7 @@ def told_of(person, fields, files, haks=(), first=""):
            ", ".join(f"{rules.name(int(c['Class']))} {c['ClassLevel']}" for c in fields["ClassList"]), side]
     look = [f"{name.lower()} {values[name]}" for name in ("Head", "Skin", "Hair", "Tattoo", "Wings", "Tail", "Faction", "Portrait", "Sound Set") if name in values]
     lines = [f"{first or ('Made' if person.base else 'There already:' if person.ready else 'Changed')} {person.title!r}{'' if first else f', blueprint {person.code}'}: {', '.join(filter(None, who))}."]
+    look += [f"{name.lower()} {values[name]}" for name in levels.SCORES.values() if name in values]
     lines += [f"Chosen or said: {'; '.join(look)}."] if look else []
     worn = [wardrobe.blueprint(str(i.get("EquippedRes") or i.get("TemplateResRef")).lower(), files, haks) for i in fields.get("Equip_ItemList", []) if i.struct_id < 1 << 14]
     names = [called({"FirstName": item.get("LocalizedName")}) for item in worn if item]
