@@ -7,6 +7,7 @@
 - **A preview while nobody has the page open comes three to four seconds sooner.** The browser that draws it unseen was started anew for each picture. Now it stays for the next one.
 - **An area that was shown an hour ago is shown again at once.** All that was known of its pictures was thrown away after an hour, and the next preview took twenty seconds.
 - **Many steps in a row are no longer held back** by the open page. What you click there still goes first.
+- **On a computer without a graphics card the page answers again.** Each click waited there until a whole picture was drawn. Our own toolset on a phone draws nothing any more while the tree or the settings fill the screen, which spares its battery, too.
 - **The first preview and `open_module` wait for less:** no tidying of all files, and no search for a window that was killed.
 
 ## What it does for you
