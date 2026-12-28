@@ -636,6 +636,25 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
+    def test_a_script_is_chosen_from_a_list_instead_of_written(self):
+        saw, folder = self.seen("with_wizard.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual([one.partition(":")[0] for one in saw["kinds"]], ["I choose from a list", "I write it myself"])
+        with self.subTest("it says what is still missing, and can't be made before"):
+            self.assertEqual(saw["empty"], ["The script grows here, as you choose.", True])
+            self.assertEqual(saw["lacks"], '"opens a shop" lacks an answer: Its tag')
+        with self.subTest("it grows beside the choices"):
+            for line in ("GiveXPToCreature(oPC, 75);", 'SpeakString("Well done!");', "(GetGold(oPC) >= 100)", "&& (GetIsNight())"):
+                self.assertIn(line, saw["both"])
+            self.assertTrue(saw["joined"] and saw["colored"] >= 5)
+        with self.subTest("it stands in the module, compiled and without a fault"):
+            code, faults = saw["reward"]
+            self.assertEqual((faults, saw["may"][1]), ([], []))
+            for line in ("object oPC = GetLastUsedBy();", "|| (GetIsNight())", "// Only once for each player", "// Gives the player 75 experience"):
+                self.assertIn(line, code)
+            self.assertRegex(saw["may"][0], r"return !\(GetLevelByClass\(\d+, oPC\) >= 1\);")
+            self.assertLessEqual({"reward.nss", "reward.ncs", "may_enter.ncs"}, {*read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")})
+
     def test_any_file_of_the_module_its_haks_and_the_game_is_found_and_seen(self):
         """A script is read, a model and a picture are drawn, a sound can be heard, and a table opens from there"""
         saw, _ = self.seen("with_allfiles.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")},

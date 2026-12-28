@@ -284,7 +284,7 @@ def sounds():
 # ---- its scripts --------------------------------------------------------------------------------
 # What scripts can call, by the kind of what they get for it, each with the kinds of what it takes. What has a = can be left out
 FUNCTIONS = {
-    "void": "ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
+    "void": "ActionCloseDoor(object,int=FALSE) SetCommandable(int,object=OBJECT_SELF) ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
         "ApplyEffectAtLocation(int,effect,location,float=0.0f) ApplyEffectToObject(int,effect,object,float=0.0f) AssignCommand(object,action) ClearAllActions(int=FALSE,object=OBJECT_SELF) "
         "DelayCommand(float,action) DeleteLocalInt(object,string) DestroyObject(object,float=0.0f) ExecuteScript(string,object=OBJECT_SELF) FloatingTextStringOnCreature(string,object,int=TRUE,int=TRUE) "
         "JumpToLocation(location) JumpToObject(object,int=1) PlaySound(string) PlayVoiceChat(int,object=OBJECT_SELF) RemoveEffect(object,effect) SetFacing(float,object=OBJECT_SELF) "
@@ -299,7 +299,7 @@ FUNCTIONS = {
         "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
         "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
         "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
-    "int": "GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
+    "int": "GetAbilityScore(object,int,int=FALSE) GetIsSkillSuccessful(object,int,int) GetSkillRank(int,object=OBJECT_SELF,int=FALSE) d100(int=1) GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
         "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCalendarMonth() GetCalendarYear() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
@@ -311,7 +311,7 @@ FUNCTIONS = {
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
         "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
         "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
-    "object": "GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
+    "object": "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
         "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
@@ -374,7 +374,9 @@ NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DOD
            "FADE_SPEED_SLOW=0.003f EVENT_SCRIPT_CREATURE_ON_BLOCKED_BY_DOOR=5012 EVENT_SCRIPT_MODULE_ON_ACQUIRE_ITEM=3007 EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER=3004 "
            "EFFECT_TYPE_ABILITY_DECREASE=39 EFFECT_TYPE_CURSE=33 EFFECT_TYPE_DISEASE=32 EFFECT_TYPE_NEGATIVELEVEL=61 EFFECT_TYPE_POISON=31 EVENT_SCRIPT_MODULE_ON_ACTIVATE_ITEM=3006 "
            "EVENT_SCRIPT_MODULE_ON_CLIENT_EXIT=3005 EVENT_SCRIPT_MODULE_ON_LOSE_ITEM=3008 EVENT_SCRIPT_MODULE_ON_PLAYER_DEATH=3009 EVENT_SCRIPT_MODULE_ON_RESPAWN_BUTTON_PRESSED=3011 "
-           "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90")
+           "EVENT_SCRIPT_PLACEABLE_ON_SPELLCASTAT=9009 SPELL_RAISE_DEAD=142 SPELL_RESURRECTION=153 VFX_DUR_CUTSCENE_INVISIBILITY=355 VFX_IMP_RAISE_DEAD=90 "
+           "ABILITY_CONSTITUTION=2 ABILITY_DEXTERITY=1 ABILITY_INTELLIGENCE=3 ABILITY_STRENGTH=0 ABILITY_WISDOM=4 ALIGNMENT_NEUTRAL=1 VFX_FNF_FIREBALL=22 VFX_FNF_LOS_EVIL_10=185 VFX_FNF_SCREEN_SHAKE=286 "
+           "VFX_FNF_STRIKE_HOLY=184 VFX_FNF_SUMMON_MONSTER_1=33 VFX_IMP_HEALING_M=68 VFX_IMP_LIGHTNING_M=74 VFX_IMP_MAGBLUE=76")
 
 CHAIR = """// Whoever uses this chair sits down on it
 void main()

@@ -116,6 +116,7 @@ import roomsense
 import release
 import rulebook
 import scenes
+import scriptwizard
 import seen
 import settings
 import skills
@@ -2570,6 +2571,8 @@ def make_script(name: str, code: str):
     drv, script = now(), name.lower().removesuffix(".nss")
     if not re.fullmatch(r"\w{1,16}", script):
         raise ToolError("The name has 1 to 16 letters, digits and _")
+    if code.lstrip().startswith("{"):  # chosen from the list of the script wizard, see guide("scripts")
+        code = scriptwizard.chosen(script, code, module_haks())
     open_script(script)
     write_script(script, code)
     told = compile_script(script)

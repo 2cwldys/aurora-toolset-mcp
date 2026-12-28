@@ -10,6 +10,8 @@ import test_harness  # noqa: E402,F401  first: it keeps the tests away from the 
 
 import aurora_mcp  # noqa: E402,F401  it opens the shelf
 import enacting  # noqa: E402
+import scriptwizard  # noqa: E402
+import test_smallgame  # noqa: E402
 from creatures import text as in_words  # noqa: E402
 from module_check import packed  # noqa: E402
 from nwn import gff  # noqa: E402
@@ -174,6 +176,39 @@ class Played(unittest.TestCase):
         files = {path.name.lower(): path.read_bytes() for path in Path(aurora_mcp.__file__).resolve().parent.rglob("*.ncs") if "agent_data" not in path.parts}
         wrong = {name: done["wrong"] for name in files if (done := enacting.played(name[:-4], files, lambda one: files.get(one) or found_or_none(one)))["wrong"]}
         self.assertEqual((wrong, len(files) > 9), ({}, True))
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class Chosen(unittest.TestCase):
+    """Scripts that somebody has put together from the list of the script wizard do what the list says"""
+    def play(self, answers=None, **given):
+        files = {**hall(), **test_smallgame.functions(), "zz_potion.uti": gff_of(b"UTI ", LocalizedName=in_words("Healing draught"), Tag=gff.CExoString("DRAUGHT")), "t.nss": scriptwizard.code("t", given).encode()}
+        files["t.ncs"] = comp.Compiler(files.get, debug_info=False).compile("t")[0]
+        done = enacting.played("t", files, files.get, answers)
+        self.assertEqual(done["wrong"], "")
+        return done, [words for _, words, _ in done["lines"]]
+
+    def test_what_was_chosen_happens_from_top_to_bottom(self):
+        does = [{"is": "pay", "many": 20}, {"is": "give", "file": "zz_potion", "many": 1}, {"is": "xp", "many": 50}, {"is": "say", "text": 'He said "no"'}]
+        self.assertEqual(self.play(kind="does", does=does)[1], ["The player loses 20 gold", 'The player gets the item "Healing draught"', "The player gets 50 experience", 'Whoever has this script says: He said "no"'])
+
+    def test_it_only_happens_if_the_conditions_are_true(self):
+        given = {"kind": "does", "only": [{"is": "gold", "many": 50}, {"is": "night", "not": True}], "does": [{"is": "heal"}]}
+        done, said = self.play(**given)
+        self.assertIn("healed", said[0])
+        gold = next(one["key"] for one in done["asked"] if "gold" in one["words"])
+        self.assertEqual(self.play({gold: 49}, **given)[1], [])
+        self.assertIn("healed", self.play({gold: 49}, **given | {"all": False})[1][0])
+
+    def test_a_line_may_be_said_or_not(self):
+        given = {"kind": "asks", "only": [{"is": "gold", "many": 100}]}
+        done, _ = self.play(**given)
+        self.assertEqual((done["says"], self.play({done["asked"][0]["key"]: 99}, **given)[0]["says"]), (1, 0))
+
+    def test_what_happens_once_is_remembered(self):
+        done, said = self.play(kind="does", once="player", does=[{"is": "gold", "many": 5}])
+        self.assertIn("The player gets 5 gold", said)
+        self.assertEqual(self.play({next(one["key"] for one in done["asked"] if "once_t" in one["words"]): 1}, kind="does", once="player", does=[{"is": "gold", "many": 5}])[1], [])
 
 
 if __name__ == "__main__":

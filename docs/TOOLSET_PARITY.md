@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 82 %.** 203 of 266 things, 35 partly, 28 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
+**By hand: 83 %.** 204 of 266 things, 35 partly, 27 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 84 %.
 
 **By an agent: 91 %.** 202 of 233 things, 24 partly, 7 not yet.
 
@@ -30,7 +30,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 83 % | 92 % |
-| Scripts | 16 | 75 % | 91 % |
+| Scripts | 16 | 81 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 61 % | 77 % |
@@ -291,11 +291,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Script wizard | Script Wizard | Script Wizard | yes | yes | chosen from a list, and it grows beside it: `scriptwizard.js: scriptWizard`, `make_script` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark` |
 | Print it | Print | - | yes | - | `script.js: paper` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |

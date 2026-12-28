@@ -477,6 +477,24 @@ stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well
 
 The list is the game's own, with what a hak of yours adds to it. What it doesn't have, players read as `<UNRECOGNIZED TOKEN>`. So your agent hears of it at once: *the game knows no `<sir/lady>`, `<sir/madam>` is one*.
 
+## Let a list write your script
+
+You want a lever that gives 50 experience, but only once for each player? You need no line of code for that.
+
+1. **The + beside *Scripts***, a name, and then *Something shall happen* below *I choose from a list*. For a line of a talk that is only said sometimes, take the other one.
+2. **When?** In a conversation, when somebody uses a thing, steps into a trigger, opens or unlocks a chest, or when a creature dies. And each time, or only once.
+3. **Add what happens:** give or take an item, gold or experience, write into the journal, open a shop or a door, bring the player somewhere, let a creature appear, heal, attack, and more. It happens from top to bottom.
+4. **But only if:** the player has an item, enough gold, a level, a class or a race, is good at a skill, has come so far in a quest, or it is night. All of these, or one of them. A tick turns one around.
+5. **Make it.** The script opens in the editor, already compiled. Press **Try it** to read what it does.
+
+<div align="center">
+<img src="../../docs/images/toolset_wizard.webp" alt="The window What shall happen. At the left the chosen parts: says Well done, but only if the player has 100 gold or it is night. At the right the finished script in colors, with a line of explanation above each part" width="100%">
+</div>
+
+The script grows at the right as you choose, with a line of explanation above each part. So it is also a good way to learn: change it afterwards as you like. Tags of your quests, shops, waypoints and doors are offered as you type.
+
+**For an agent** the same goes with `make_script`: a choice in braces instead of code. `guide("scripts")` has the list. So a small model on your own computer doesn't have to write code for it.
+
 ## Write a script
 
 1. **Begin one** with the + beside *Scripts*, or with *New* beside the field that shall run it. Say what it is for: an event, a condition of a talk, or a file of functions for others.

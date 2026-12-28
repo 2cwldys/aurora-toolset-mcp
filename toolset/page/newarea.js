@@ -1,5 +1,6 @@
 // What begins with a question: a new area, a conversation, a quest. The name is enough for an area, and whoever wants more says it in their own words
 import { $, element, read } from './small.js';
+import { scriptWizard } from './scriptwizard.js';
 
 const LEAST = 2; // tiles each way, as the game allows them
 const MOST = 32;
@@ -52,12 +53,20 @@ const KINDS = [ // what a script is for, and how it begins
   ['A line of a talk asks whether it may be said', 'int StartingConditional()\n{\n    object oPC = GetPCSpeaker();\n    return TRUE;\n}\n'],
   ['Functions that several scripts take in', '// Taken in with #include\n\n']];
 
+const WIZARD = [['Something shall happen', 'does'], ['A line of a talk may be said only sometimes', 'asks']]; // see scriptwizard.js
+
 /** -> what make_script is told, or null. asks: it is for the condition of a line, and not for something that happens */
 export async function newScript(asks = false) {
-  const kinds = field('What it is for', 'kind', {}, 'select');
-  kinds.querySelector('select').append(...KINDS.map(([words], n) => element('option', words, { value: n, selected: n === Number(asks) })));
+  const kinds = field('What it is for', 'kind', {}, 'select'), [chosen, written] = [WIZARD, KINDS].map((those, n) => {
+    const group = element('optgroup', undefined, { label: n ? 'I write it myself' : 'I choose from a list' });
+    group.append(...those.map(([words, value], k) => element('option', words, { value: n ? k : value, selected: n === 1 && k === Number(asks) })));
+    return group;
+  });
+  kinds.querySelector('select').append(chosen, written);
   const said = await filled('A new script', 'Begin it', field('Its name: up to 16 letters, digits and _', 'name', { required: true, maxLength: 16, pattern: '[A-Za-z0-9_]+', placeholder: 'open_the_gate' }), kinds);
-  return said && { name: said.name.toLowerCase(), code: KINDS[said.kind][1] };
+  if (!said) return null;
+  const name = said.name.toLowerCase();
+  return KINDS[said.kind] ? { name, code: KINDS[said.kind][1] } : scriptWizard(name, said.kind === 'asks');
 }
 
 /** -> [its name, what its first entry says] or null */
