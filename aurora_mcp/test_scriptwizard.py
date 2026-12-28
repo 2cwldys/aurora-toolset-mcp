@@ -104,6 +104,10 @@ class Offered(unittest.TestCase):
         does("new_area", name="Shop", tileset="tkeep", width=2, height=2)
         does("set_properties", what="journal > RATS", values={"10": "The cellar is full of rats."})
         asked = lambda name: json.loads(json.dumps(asking.choices(name, aurora_mcp.session, aurora_mcp.module_haks())))
+        with self.subTest("what the user likes is a list, too"):
+            rows = {row["name"]: row for row in asked("options")["rows"]}
+            self.assertEqual((rows["web"]["now"], rows["web"]["by"], [one for one, _ in rows["web"]["choices"]]), ("ask", "", ["ask", "offline"]))
+            self.assertIn("Only by hand", rows["game folder"]["by"])
         its = asked("wizard")
         self.assertIn("RATS", dict(its["lists"]["quest"]))
         for name in ("class", "skill", "race"):

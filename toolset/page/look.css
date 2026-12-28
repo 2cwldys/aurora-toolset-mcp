@@ -548,6 +548,13 @@ dialog.hand.broad { width: min(1040px, 94vw); }
 #ask a.button { display: inline-block; padding: 6px 12px; border: 1px solid var(--gold); border-radius: 8px; color: inherit; text-decoration: none; }
 #ask a.button:hover { background: var(--over); }
 #ask .asitis { max-height: 36vh; margin: 0; padding: 10px 12px; overflow: auto; border-radius: 9px; background: var(--well); font: 12.5px/1.5 Consolas, "DejaVu Sans Mono", monospace; }
+.options { max-height: 56vh; margin: 10px 0 0; padding-right: 8px; overflow-y: auto; }
+.options label { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px 18px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.options label:last-child { border: 0; }
+.options label > span { grid-row: span 2; }
+.options b { display: block; font-weight: 600; }
+.options span span, .options small { color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+#ask .options :is(select, input) { width: 100%; margin: 0; }
 .onefile { height: 54vh; margin-top: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .onefile h3 { margin: 0 0 2px; }
 .onefile canvas { display: block; width: auto; height: 41vh; max-width: 100%; aspect-ratio: 1; margin: 0 auto; object-fit: contain; border-radius: 9px; background: repeating-conic-gradient(#1a1e28 0 25%, #222734 0 50%) 0 0 / 24px 24px; }

@@ -16,13 +16,13 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 83 %.** 205 of 266 things, 35 partly, 26 not yet. Of what the Aurora toolset has it is 87 %, and of what Moonglow has 84 %.
+**By hand: 84 %.** 206 of 266 things, 35 partly, 25 not yet. Of what the Aurora toolset has it is 87 %, and of what Moonglow has 85 %.
 
 **By an agent: 91 %.** 202 of 233 things, 24 partly, 7 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
-| The module and its file | 14 | 78 % | 91 % |
+| The module and its file | 14 | 85 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 88 % | 94 % |
@@ -43,7 +43,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|---|---|
 | Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
 | Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
-| Say what the program shall do by itself | Tools > Options | Tools > Options | not yet | yes | `prefer` |
+| Say what the program shall do by itself | Tools > Options | Tools > Options | yes | yes | `options.js: options`, `prefer` |
 | Save it under another name | File > Save As | File > Save As | yes | yes | `files.js: another`, `save_module` |
 | Go back to how it was earlier | - | recovery copies, .bak | yes | yes | `files.js: earlier`, `open_module` |
 | Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | yes | yes | `files.js: bring`, `install_custom_content`, `store` |

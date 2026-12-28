@@ -39,6 +39,7 @@ import tablebook
 import talkbook
 import terrain
 import scriptwizard
+import settings as prefer  # settings() is something else here
 import tilebook
 import tokens
 import unused
@@ -539,6 +540,8 @@ def choices(name, session, haks):
         return allfiles.found(asked[1], asked[2], files, haks)
     if name.startswith("file "):  # one of them: where it is from, and what is in it
         return allfiles.one(name.removeprefix("file "), files, haks, finder(session, files, haks))
+    if name == "options":  # what the user likes, for all modules
+        return {"rows": prefer.listed()}
     if name == "wizard":  # a script out of pieces that are chosen from a list
         return scriptwizard.asked(files, haks)
     if asked := re.fullmatch(r"wizard code (\w+) (\{.*\})", name, re.S):

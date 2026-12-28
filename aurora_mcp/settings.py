@@ -99,6 +99,16 @@ def of(name):
     return "browser" if name == "preview" and choice == "off" and of("yes") == "button" else choice  # without a page there would be no button
 
 
+def listed():
+    """All that there is to choose, for a window: {"name", "about", "now", "choices": [[choice, what it means]], "by": why only the user's own hand in the file changes it, or ""}"""
+    there, out = said(), []
+    for name, (choices, about) in KNOWN.items():
+        now = there.get(name) or usual(choices)
+        by = f"Only by hand, in {FILE.name} beside the README" if name in BY_HAND else f"Only you take that back, by hand in {FILE.name} beside the README" if HOLDS.get(name) == now else ""
+        out.append({"name": name, "about": about.replace("here in this file", f"in {FILE.name}"), "now": now, "choices": [] if isinstance(choices, str) else [*map(list, choices.items())], "by": by})
+    return out
+
+
 def usual(choices):
     return "" if isinstance(choices, str) else next(iter(choices))
 

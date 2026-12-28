@@ -127,6 +127,17 @@ Each step in the window is saved at once, so there is no button for that. **File
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")` and `make_hak("mill.erf", files=["The Old Mill"])`.
 
+## The options
+
+Shall the preview page open by itself? Do natural voices read your talks? May your agent look something up on the web? **File**, and then **Options** has all of these in one list, each with what your choice means.
+
+<div align="center">
+<img src="../../docs/images/toolset_options.webp" alt="The window Options. For each line, such as Preview, Yes, Development and Web, a list to choose from, and below it what the choice means" width="86%">
+</div>
+
+- **It counts at once**, in all your modules, and for your agent, too. The agent keeps the same list with `prefer`.
+- **Some things only you change**, with your own hand in the file `settings.txt` beside the README: where your game lies, and that only your own click counts as a yes once you have chosen so. No agent can take that back.
+
 ## Your own haks
 
 A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:

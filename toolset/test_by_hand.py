@@ -636,6 +636,19 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
+    def test_how_the_program_behaves_is_chosen_in_the_window(self):
+        saw, folder = self.seen("with_options.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertGreater(saw["many"], 12)  # those of the libraries, too
+        self.assertEqual((saw["before"][0], saw["after"]), ("ask", ["offline", False, "it never looks on the web, and doesn't ask"]))
+        self.assertEqual(saw["again"][0], saw["after"])
+        with self.subTest("what only the user's own hand in the file changes stands fast"):
+            self.assertTrue(saw["folder"][1] and saw["again"][1][:2] == ["button", True])
+            self.assertIn("by hand in settings.txt", saw["again"][1][2])
+        with self.subTest("what can't be is said, and what was before still counts"):
+            self.assertIn("has to be a page", saw["wrong"][0])
+            self.assertEqual(saw["wrong"][1], "browser")
+
     def test_a_conversation_goes_out_as_a_text_and_comes_in_again(self):
         saw, folder = self.seen("with_textpage.mjs")
         self.assertEqual(saw["errors"], [])
