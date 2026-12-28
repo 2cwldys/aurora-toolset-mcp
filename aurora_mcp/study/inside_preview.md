@@ -75,7 +75,7 @@ There are two servers that do the same. With Node.js 18 or newer it is `previewe
 | The page | What you want from the list of all there is | `switcher.py` |
 | The page | That it could not draw something | the agent, in words |
 
-**If no page is open,** a browser without a window (Edge or Chrome) draws the picture for the agent. On Windows, no window is opened over a game, a presentation or anything that fills the screen: you get the address.
+**If no page is open,** a browser without a window (Edge or Chrome) draws the picture for the agent. The first one takes four to five seconds, for the browser has to start. Then it stays for the next picture, and that one is there after 0.2 to 1.3 seconds. It ends by itself after two minutes without a picture, once you open the page, or when less than 4 GB of memory are free. On Windows, no window is opened over a game, a presentation or anything that fills the screen: you get the address.
 
 **A question stays.** While you have not answered what is shown, news of what is being built does not push it away.
 
