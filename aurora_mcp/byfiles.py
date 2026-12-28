@@ -34,6 +34,7 @@ import pitfalls
 import plans
 import sheets
 import skills
+import stage
 import terrain
 import tilebook
 import walk
@@ -427,7 +428,7 @@ class Open(plans.Still):
                 return False, f"{len(wrong)} files didn't come out as they are in here: {', '.join(wrong[:8])}. {name} is as it was at the last save"
             self.coming = state_of(new)
             nextdoor.leave(self.data, self.module, self.state, self.coming, words)
-            os.replace(new, self.module)
+            stage.patient(lambda: os.replace(new, self.module))
             self.state = self.coming
         except (OSError, RuntimeError, ValueError) as err:
             return False, f"{name} couldn't be written: {err}. It is as it was at the last save"
@@ -623,9 +624,7 @@ def half_made(module):
     return module.with_name(f"{module.stem}.new.mod")
 
 
-def state_of(path):
-    """Another one as soon as somebody has written the file"""
-    return (about.st_mtime_ns, about.st_size) if (about := path.stat() if path.exists() else None) else None
+state_of = nextdoor.state_of
 
 
 @contextlib.contextmanager

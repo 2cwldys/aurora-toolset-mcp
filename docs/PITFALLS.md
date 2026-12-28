@@ -2479,6 +2479,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Two of us work on one module, and now and then a step isn't saved, though nobody held the file for long** (`nextdoor.py: told, state_of`, `byfiles.py: put_in_place`): in the moment in which
+  Windows puts a new file in the place of the old one, whoever reads it is refused or hears that there is none, and nobody can change what another program just reads. One look in twenty met that
+  moment, and then the change of the other one was taken for that of a stranger. Reads and swaps wait for it now, see `stage.patient`. A job for Wine on GitHub found it: 19 of 20 steps saved. Test:
+  `test_nextdoor.Together.test_who_saved_is_heard_also_while_the_file_and_its_words_are_changed`
 - **A sign had its words, and nobody ever read them** (`jobs.py`, `popwords.py`): "Conversation" on a placeable or a door was only written into the file. With people the game begins it by itself, with
   things only a script does: `nw_g0_convplac` on OnUsed, and the thing has to be Useable and not Static; a locked door has `nw_od_feedback1` for one sentence and `nw_g0_convdoor` for a whole talk on
   OnFailToOpen. Both are hung in now, unless another script is there already: then the answer says LOOK. Test: test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it
