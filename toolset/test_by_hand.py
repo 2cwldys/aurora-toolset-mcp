@@ -108,7 +108,7 @@ class ByHand(unittest.TestCase):
         return json.loads(got.stdout), folder
 
     def tried(self, script, *more, before=None, haks=None):
-        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game"""
+        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game, with a star behind the name for one that was made with this tool"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
         (folder / "agent.py").write_text(AGENT, "utf-8")
@@ -129,7 +129,7 @@ class ByHand(unittest.TestCase):
             own = Path(where.read_text("utf-8")) / "yard.mod"
             modfile.write(own, before(read_module(own)) if before else read_module(own))
             for name, files in (haks or {}).items():
-                test_haklist.hak(own.parent.parent, name, files)
+                test_haklist.hak(own.parent.parent, name.removesuffix("*"), files, ours=name.endswith("*"))
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
                              capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"})  # each single answer has 45 s, so this is only for a page that goes in circles
         if os.environ.get("AURORA_WAITS"):  # AURORA_WAITS=1: what it waited for longest, also when all is well
@@ -309,6 +309,33 @@ class ByHand(unittest.TestCase):
                 self.assertIn('"Haks"', saw[what][1])  # and what helps
         with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
+
+    def test_a_module_is_made_ready_for_friends_and_for_a_server(self):
+        saw, folder = self.seen("with_together.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak*": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})
+        self.assertEqual(saw["errors"], [])
+        workspace = Path((folder / "data" / "where.txt").read_text("utf-8")).parent / "workspace"
+        with self.subTest("without an address it says where that goes"):
+            self.assertIn("Write it down above", saw["without"]["steps"][0])
+            self.assertIn("-nwsyncurl ADDRESS -nwsynchash", saw["without"]["lines"][0])
+        with self.subTest("NWSync: the folder is there, and the line for the server can be copied alone"):
+            self.assertEqual(len(saw["nwsync"]["steps"]), 4)
+            self.assertRegex(saw["nwsync"]["lines"][0], r'^nwserver -module "\w+" -nwsyncurl https://files\.example\.org/yard -nwsynchash [0-9a-f]{40} -reloadwhenempty 0$')
+            self.assertIn("What is left to do", saw["nwsync"]["heads"])
+            self.assertIn("is whole: every file", saw["looked"]["all"])
+            self.assertIn("There is nothing old in", saw["tidy"]["all"])
+        with self.subTest("DeltaPatcher"):
+            self.assertEqual([line.split(" ")[0] for line in saw["patcher"]["lines"]], ["deltapatcher"] * 4)
+            self.assertTrue(all("(" not in line for line in saw["patcher"]["lines"]), saw["patcher"]["lines"])
+            self.assertEqual(saw["patcher"]["links"], ["https://github.com/2cwldys/deltapatcher/releases/latest"])
+        with self.subTest("a server"):
+            self.assertEqual([line.split(" ")[0] for line in saw["server"]["lines"]], ["scp", "ssh", "cd"])
+            for words in ("30 players", '"Old Harbor"', "5122/udp"):
+                self.assertIn(words, saw["server"]["all"])
+            self.assertIn("The script greet calls NWNX_Rename_SetPCNameOverride", saw["log"]["all"])
+        with self.subTest("nothing in it is meant for an agent, and nothing is cut off on a phone"):
+            for name in ("without", "nwsync", "looked", "patcher", "server", "log"):
+                self.assertNotRegex(saw[name]["all"], r"\w+_\w+\(|the user|ADDRESS\b.*ADDRESS\b.*Ask")
+            self.assertTrue(saw["phone"])
 
     def test_all_that_can_be_made_is_seen_in_pictures_with_what_one_says(self):
         pages = Path(self.enterContext(tempfile.TemporaryDirectory()))

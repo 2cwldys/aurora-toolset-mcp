@@ -172,6 +172,7 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Bring in an .erf** shows first what is in the file. Nothing of yours is replaced: what has the same name but is something else gets a free one. *Undo* takes all of it out again.
 - **Give away as an .erf** packs what you click on, with all of your module that belongs to it: who stands in the area, what they carry, their talks and scripts. If haks are needed too, it names them.
 - **Pack it for players** makes a folder and a .zip with the module, its haks, texts and music, each where a player's game looks for it, and a text that tells players what to do. It says what is missing or broken. Take the tick away from haks that players get elsewhere, or that you may not pass on.
+- **Play it with others** gets it ready for friends on your server, or for a server of its own. [More about it](#play-it-with-others).
 - **A folder for git** makes a text file of each thing in your module, and brings back what others did there. [More about it](#work-with-git).
 - **Compile all scripts** sends every script through the compiler, as after you brought in others or changed what they share. Those that don't compile are named with the line, and a click opens them. What worked before goes on working.
 - **What nobody uses** lists scripts that nothing runs, talks that nobody says, blueprints that stand nowhere and areas to which no way leads. A click goes there, and Delete takes it away. Nothing goes by itself, for a server or a hak may still use it.
@@ -181,6 +182,25 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **Another module** leads to all modules of your game. Below them stand the version of this program and its wiki.
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")`, `inspect_module("round trip")` and `make_hak("mill.erf", files=["The Old Mill"])`.
+
+## Play it with others
+
+*File > Play it with others* gets a module ready for whoever plays along. Nothing goes online by itself, and no server is started:
+
+<div align="center">
+<img src="../../docs/images/toolset_together.webp" alt="The window Friends get your haks by themselves: a field with the address of the web space, the buttons Get it ready, It doesn't work and Clean it up, and below them what was made and four numbered steps. The line that starts the server has a button Copy" width="100%">
+</div>
+
+| Way | What you get |
+|---|---|
+| **With NWSync** | A folder for your web space. Friends join your server, and their game gets your haks by itself. The best way |
+| **With DeltaPatcher** | The files of your haks for a program that brings friends each change, if NWSync is too much |
+| **A server of your own on Linux** | A folder with your module, its haks and all settings, with [NWNX](../libraries/nwnx/study/nwnx.md) in it. Put the lines of its log in, and you read what is wrong |
+| **Each plays alone** | A folder and a `.zip` for players, as below *Pack it for players* |
+
+What is missing or broken stands on top. Then come the steps that are left for you, one by one, and what has to be typed elsewhere has a button *Copy*. *It doesn't work* looks over the folder and says what to try, *Clean it up* takes away what only older lists needed.
+
+**For an agent** the same is `play_with_friends("let my friends play this, my address is https://...")` and `nwnx_server("run my module for 20 players")`. All about it: [Play it with friends](friends.md).
 
 ## The options
 

@@ -3,6 +3,7 @@ import { call, during, element, notice, read, sayings } from './small.js';
 import { whoWorks } from './crew.js';
 import { gallery } from './gallery.js';
 import { folder } from './gitfolder.js';
+import { together } from './together.js';
 import { show } from './handover.js';
 import { options } from './options.js';
 
@@ -44,6 +45,7 @@ export const WAYS = [
   ['Bring in an .erf', 'Areas, people, things and scripts that somebody packed'],
   ['Give away as an .erf', 'What you pick, with all that belongs to it'],
   ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
+  ['Play it with others', 'Friends on your server get your haks by themselves, or a server of its own on Linux'],
   ['A folder for git', 'Every part of it as text: who has changed what, and several people on one module'],
   ['Who works where', 'Which area is whose for now, if several of you build on it'],
   ['Compile all scripts', 'As after a change in one that others take in'],
@@ -59,7 +61,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), () => gallery(home, on.wish), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, () => together(home, pack), () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), () => gallery(home, on.wish), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];

@@ -8,7 +8,7 @@ The Aurora toolset is a program full of windows, and for a long time everything 
 Your game itself is still needed. Its tiles, creatures, sounds and scripts lie in it.
 
 > [!NOTE]
-> The real toolset has opened a module that was made like this, built it without an error and saved it without a loss. But nobody has played such a module yet.
+> The real toolset has opened a module that was made like this, built it without an error and saved it without a loss. Walk through it once in the game, as you would with any new module.
 
 ## Say it like this
 
@@ -131,4 +131,4 @@ set_properties("faction > Smugglers", {"Parent": "Hostile", "Merchant": "neutral
 
 4. An unknown name changes nothing, and the answer lists those that there are. Don't guess twice.
 5. Don't call tools for windows (`click`, `read_form`, `choose_menu`, `set_field`). They are refused, and each refusal names the tool that does it. `look` draws the map of the area here.
-6. Check it with `inspect_module("bram.utc")`, `verify_transitions()` and `review_area(area, wish="the user's words")`. Say what was checked, and that nobody has played it yet.
+6. Check it with `inspect_module("bram.utc")`, `verify_transitions()` and `review_area(area, wish="the user's words")`. Say what was checked, and ask the user to walk through it once in the game.

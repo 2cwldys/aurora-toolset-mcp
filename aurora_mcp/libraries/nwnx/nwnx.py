@@ -16,6 +16,7 @@ import release
 from module_check import without_comments
 from outside import here as on_linux
 from outside import name_of as as_linux
+from shelf import for_whom
 
 SOURCE = allowed.HOME / "submodules" / "nwnx"
 VERSION = "8193.37.17"  # the build of the game that the submodule is for; with the submodule its own word counts
@@ -632,10 +633,11 @@ def native(folder, *words, wait=100):
 
 def to_do(folder):
     """What the user does with the folder if this computer isn't the server"""
-    return ("Give the user these three commands, with their own server's name (Docker must be on it, see server.sh for the way without):\n"
+    return (for_whom("Give the user these three commands, with their own server's name (Docker must be on it, see server.sh for the way without):\n",
+                     "THREE COMMANDS START IT, with your own server's name in them. Docker must be on it, and server.sh says how it goes without:\n") +
             f"  scp -r \"{folder}\" you@your-server:{folder.name}\n  ssh you@your-server\n  cd {folder.name} && bash server.sh start\n"
-            f"Players outside of their network reach it only if port {read_settings(folder / 'server.env')[0].get('NWN_PORT', '5121')}/udp is open in the server's firewall and router. "
-            "Afterwards \"bash server.sh log\" writes logs/nwnx.txt: copied into the workspace, nwnx_server(\"what went wrong in nwnx.txt\") reads it.")
+            f"Players outside of {for_whom('their', 'your')} network reach it only if port {read_settings(folder / 'server.env')[0].get('NWN_PORT', '5121')}/udp is open in the server's firewall and router. "
+            "Afterwards \"bash server.sh log\" writes logs/nwnx.txt: " + for_whom("copied into the workspace, nwnx_server(\"what went wrong in nwnx.txt\") reads it.", "put its lines in here if something is wrong."))
 
 
 def operate(folder, how):
@@ -752,6 +754,10 @@ def log_text(folder, words=""):
     return "\n".join(map(read, paths)), ", ".join(f"{path.name} of {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_mtime))}" for path in paths)
 
 
+BUTTONS = {"run my module": "Get it ready", "get the includes": "Get the includes"}  # what does the same in the window of our own toolset
+BUTTON = re.compile(rf"nwnx_server\(\"({'|'.join(BUTTONS)})\"\)")
+
+
 def looked_at(folder, words=""):
     if len(words) > 300 or words.count("\n") > 2:
         text, where = words, "what you gave"
@@ -759,7 +765,8 @@ def looked_at(folder, words=""):
         if on_linux() and (folder / "server.sh").is_file() and not re.search(r"\.(?:txt|log)\b", words):
             native(folder, "log", wait=30)
         text, where = log_text(folder, words)
-    return f"From {where}:\n" + (told_of(text) or "No fault in it.\nIts last lines:\n" + "\n".join(line[:200] for line in text.strip().split("\n")[-8:]))
+    found = told_of(text)
+    return f"From {where}:\n" + (for_whom(found, BUTTON.sub(lambda hit: f"\"{BUTTONS[hit[1]]}\"", found)) or "No fault in it.\nIts last lines:\n" + "\n".join(line[:200] for line in text.strip().split("\n")[-8:]))
 
 
 # ---- one sentence ---------------------------------------------------------------------------

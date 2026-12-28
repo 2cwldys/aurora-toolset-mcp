@@ -25,6 +25,7 @@ import ast
 import functools
 import importlib.util
 import inspect
+import os
 import re
 import sys
 from pathlib import Path
@@ -46,6 +47,11 @@ FOLDER = Path(__file__).resolve().parent / "libraries"
 bench = SimpleNamespace(data=FOLDER.parent / "agent_data", hurried=lambda: False)
 SHELF = {}   # name -> Library
 HOOKS = {}   # name -> Hook
+
+
+def for_whom(agent, person):
+    """What an answer says to whoever asked for it: an agent, who tells its user, or the person themselves at the window of our own toolset"""
+    return person if os.environ.get("AURORA_HAND") == "1" else agent
 
 
 class Hook(list):

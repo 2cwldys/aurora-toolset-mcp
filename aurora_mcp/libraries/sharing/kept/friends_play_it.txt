@@ -6,6 +6,7 @@ call: play_with_friends(what="let my friends play this, my address is https://fi
 call: play_with_friends(what="my friend can't join")
 shows: sharing play_with_friends
 accepted: after update 392, 2026-12-27, 226faa47: the first one
+accepted: after update 548, 2026-12-28, 1cc2d833: it says what to do, one friend before all of them, and no longer that nobody has tried it
 ---
 said 1
   - Made HOME/hak/inn_top.hak, placeables.2da starting from the base game:
@@ -16,7 +17,7 @@ said 2
 said 3
   - Ready: HOME/workspace/nwsync/on_paper
   - It holds 1 file of inn_top.hak: 19 KB, packed 3 KB, 1 of them new. Each was read back and is right. The module itself isn't in it, it stays on the server.
-  - NOT TRIED: this folder was written and read back by our own code only. No server and no game has used one yet. Tell the user, and let one friend try it before all of them.
+  - Let one friend try it before all of them come.
   - WHAT IS LEFT FOR THE USER, tell them each step:
   - 1. Everything in that folder goes to the web space, as it is: first data, then manifests, and latest at the end. Then https://files.example.org/inn/latest shows 9b893cdfde807b4981423124f65c0230038d8ad9 in a browser.
   - 2. The server has the module and its haks in its own folders, as always, and is started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 9b893cdfde807b4981423124f65c0230038d8ad9 -reloadwhenempty 0
@@ -34,7 +35,6 @@ said 4
   - 3. The server was started with: nwserver -module "on_paper" -nwsyncurl https://files.example.org/inn -nwsynchash 9b893cdfde807b4981423124f65c0230038d8ad9 -reloadwhenempty 0
   - 4. It works for the first friend and not for one who comes alone later: that is the reload when empty, so -reloadwhenempty 0 is missing.
   - 5. Nobody even sees the server: that isn't NWSync. Port 5121/udp has to be open in the router.
-  - NOT TRIED: this folder was written and read back by our own code only. No server and no game has used one yet. Tell the user, and let one friend try it before all of them.
   - If they prefer not to use NWSync or can't get it to work: DeltaPatcher brings friends the files of your haks instead, play_with_friends("with DeltaPatcher").
 module
   module.ifo

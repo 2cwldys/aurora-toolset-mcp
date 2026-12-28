@@ -113,9 +113,11 @@
   .broad :is(.chosen, .onefile) { max-height: none; padding: 0; overflow: visible; }
   #ask.broad .haks.long { max-height: 30dvh; }
   .broad .grows { min-height: 60px; }
-  .broad :is(.gallery, .says) { height: auto; max-height: none; padding: 0; overflow: visible; }
+  .broad :is(.gallery, .says, .told) { height: auto; max-height: none; padding: 0; overflow: visible; }
   .gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
   .gallery img { height: 92px; }
+  #ask .three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #ask .three > :first-child { grid-column: 1 / -1; }
   .says li { grid-template-columns: minmax(0, 1fr) auto; }
   .says :is(q, span) { grid-row: auto; grid-column: 1 / -1; }
   #ask .says button { grid-row: auto; justify-self: start; }

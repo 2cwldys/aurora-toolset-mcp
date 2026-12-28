@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 97 %.** 255 of 267 things, 8 partly, 4 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 97 %.
+**By hand: 97 %.** 257 of 267 things, 8 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
 
-**By an agent: 97 %.** 222 of 234 things, 10 partly, 2 not yet.
+**By an agent: 97 %.** 223 of 234 things, 9 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -33,7 +33,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Scripts | 16 | 93 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 91 % | 95 % |
-| Check, build and play | 13 | 80 % | 86 % |
+| Check, build and play | 13 | 96 % | 90 % |
 | The window itself | 8 | 93 % | 100 % |
 <!-- /counted -->
 
@@ -344,9 +344,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
-| Content for players over NWSync | - | Build > Publish to NWSync | not yet | partly | `play_with_friends` writes the folder and reads it back; sending it, and cleaning it up, is left to the user |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| A server with NWNX | - | Test Module with NWNX | yes | yes | `together.js: together`, `nwnx_server` |
+| Content for players over NWSync | - | Build > Publish to NWSync | yes | yes | `together.js: together`, `play_with_friends` |
 | In one area | Build > Verify Area | Build > Verify Module | yes | yes | `check.js: within`, `review_area` |
 | Things in walls and out of reach | Inaccessable Objects | Verify Module | yes | yes | `check.js: look`, `review_area` |
 | Numbers about an area | Build > Area Statistics | Build > Area Statistics | yes | yes | `check.js: lines`, `inspect_module`, `review_area` |

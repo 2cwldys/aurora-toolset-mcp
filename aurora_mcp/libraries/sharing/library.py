@@ -49,7 +49,7 @@ def play_with_friends(what: str):
     what, in the user's words: "let my friends play this", "my address is https://files.example.org/inn".
 
     Writes the folder for the web space, reads it back, and says step by step what is left for the user: where it goes, and how the server is started. It starts and sends nothing. Save first.
-    "It doesn't work": looks the folder over and says what to try. "with DeltaPatcher", for those who don't want NWSync or can't get it to work: prepares that way instead.
+    "It doesn't work": looks the folder over and says what to try. "Clean it up": what only older lists named goes. "with DeltaPatcher", for those who don't want NWSync or can't get it to work: prepares that way instead.
     To play alone they need no server: make_release packs a .zip."""
     return friends.answer(what, bench.saved_one(""))
 

@@ -93,7 +93,7 @@ Say the whole sentence again under the same name. A spell may be told only what 
 - **A feat that asks for three feats.** The game has room for two, and for one "this or that". What didn't fit is named before you say yes: *Darkvision is NOT*.
 - **A class can't find the new skill.** The answer says who can learn it. *"for druids"* means nobody else; add *"two points for all others"*.
 - **A skill does nothing.** Nothing asks for it yet, see step 4.
-- **Characters that exist already.** What they see of a new skill in the running game was not tried here. Test with one of them before players do.
+- **Characters that exist already.** They were made before the skill was there. Enter with one of them before players do, and look at its skills.
 - **Players don't have the body yet.** The script gives it when they enter, rest or gain a level. Until then they look like a human.
 - **Somebody else in the game lacks the rows.** Everybody who plays needs the hak and its `.tlk`. `make_release` packs both.
 - **A new spell is not there in the running game.** It appears when the module is loaded again.

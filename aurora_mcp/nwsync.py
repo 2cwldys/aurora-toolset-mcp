@@ -198,6 +198,22 @@ def faults(folder):
     return out
 
 
+def tidy(folder, notes):
+    """Takes away the lists before the newest one, and the files that only those named -> ([what is gone, as it is called in the folder], bytes). Whatever else lies there stays"""
+    name = newest(folder)
+    if not release.remembered(notes).get(str(folder), {}).get("ours"):
+        raise ValueError(f"{folder} wasn't made by this tool. Nothing was taken away.")
+    if wrong := faults(folder):
+        raise ValueError(f"The newest list isn't whole ({'; '.join(wrong[:3])}), so nothing was taken away. Make the folder anew first.")
+    needed = {place_of(digest) for digest, _ in read_list((folder / "manifests" / name).read_bytes()).values()}
+    old = [path for path in (folder / "manifests").iterdir() if re.fullmatch(r"[0-9a-f]{40}(?:\.json)?", path.name) and path.name[:40] != name]
+    old += [path for path in (folder / "data" / "sha1").rglob("*") if re.fullmatch(r"[0-9a-f]{40}", path.name) and path.is_file() and path.relative_to(folder).as_posix() not in needed]
+    much = sum(path.stat().st_size for path in old)
+    for path in old:
+        path.unlink()
+    return sorted(path.relative_to(folder).as_posix() for path in old), much
+
+
 def behind(parcel, folder):
     """The files that are different now: haks or texts were changed since the folder was made"""
     there, now = read_list((folder / "manifests" / newest(folder)).read_bytes()), {name: (sha1(data).digest(), len(data)) for name, data, _ in contents(parcel)}

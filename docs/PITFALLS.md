@@ -2449,6 +2449,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **A person reads words that were meant for an agent: "ask the user", "call play_with_friends(...)"** (`shelf.py: for_whom`, `friends.py`, `nwnx.py`): since our own toolset calls the same tools,
+  their answers have two readers. `for_whom(agent, person)` gives each their own words, and the click test looks for names of tools in all that a person reads. Test:
+  `test_friends.Friends.test_a_person_at_the_window_reads_words_for_a_person`
 - **A longsword after the picture of a dagger.** What was painted ahead lay in one folder for all wishes. The user stopped the call, wished for something else, and the second picture lay where the
   first was looked for. Each wish has its own folder and its own promise (`painting.py: READY`, a Future): whoever asks for the same waits for just that one, and what went wrong with it is said at its
   own turn.
@@ -2947,6 +2950,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A folder for NWSync only ever grows** (`nwsync.py: tidy`): each change of a hak leaves its old list and old files there, because a server that still runs names them. They can't just be deleted
+  together: first the server is started with the new number, then the old ones go. Only what has the form of such a file and that the newest list doesn't name is taken away, and only if that list is
+  whole. Test: `test_friends.Friends.test_what_only_older_lists_named_goes`
 - **Asking the same server three times is one try.** A push of 26 updates was held because GitHub's own server for packages didn't answer one job, and each further try went to the same one. Its
   machines have a list of servers in `/etc/apt/apt-mirrors.txt`: after a failed try the first one is struck out, and the next try goes to the next one (`checks.yml`, Install Wine).
 - **A rule that only GitHub's list knew.** Tests with a browser may take 900 seconds, but only `all_tests.py` marked them. The check before a push stopped two of them after 300, on a computer that was

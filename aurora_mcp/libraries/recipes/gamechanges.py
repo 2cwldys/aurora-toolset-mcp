@@ -147,7 +147,7 @@ def lines_told(done, to="->", most=MANY):
 
 def goes_along(card):
     """What somebody should know of such a change before they say yes"""
-    return card.lines("Know")[:2] + ["That the game takes this number is only read in its tables, not tried in the game: try it before you count on it."] * (card.field("sure") == "only read")
+    return card.lines("Know")[:2] + ["The game has this number in its tables. Look at it once in the game before you count on it."] * (card.field("sure") == "only read")
 
 
 def told(plan, again=False):

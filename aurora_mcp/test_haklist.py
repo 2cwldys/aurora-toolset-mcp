@@ -8,10 +8,11 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import erf, gff  # noqa: E402
-from nwn.types import FileMagic  # noqa: E402
+from nwn.types import FileMagic, Gender, GenderedLanguage, Language  # noqa: E402
 
 import asking  # noqa: E402
 import aurora_mcp  # noqa: E402
+import hakbox  # noqa: E402
 import haklist  # noqa: E402
 import paper  # noqa: E402
 import test_smallgame  # noqa: E402
@@ -22,8 +23,11 @@ from module_check import load_gff, packed  # noqa: E402
 OPEN = aurora_mcp.open_module
 
 
-def hak(home, name, files):
+def hak(home, name, files, ours=False):
+    """ours: made with this tool, as its description says"""
     with (home / "hak" / f"{name}.hak").open("wb") as out, erf.Writer(out, FileMagic(b"HAK ")) as archive:
+        if ours:
+            archive.add_localized_string(GenderedLanguage(Language.ENGLISH, Gender.MALE), hakbox.MARK)
         for file, data in files.items():
             archive.add_file_data(file, data)
 
