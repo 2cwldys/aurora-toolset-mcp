@@ -9,6 +9,7 @@ What is called are the calls of the kept results (kept.py) that need no installe
 import contextlib
 import functools
 import itertools
+import re
 import sys
 import time
 from collections import Counter
@@ -21,6 +22,7 @@ BEGINS, ENDS = "<!-- made by trips.py -->", "<!-- until here -->"
 # what is counted: (its name, what the table calls it). The first four take seconds in the toolset, the others take the computer's time
 WAYS = (("hak", "haks written"), ("opened", "module opened anew"), ("import", "imports"), ("save", "saves"), ("drawn", "pictures drawn"), ("shown", "pictures in answers"), ("table", "tables read"), ("file", "files taken apart"))
 SLOW = ("hak", "opened", "import", "save")
+FAULT = re.compile(r"\b(?:Type|Attribute|Name|Key|Index|Assertion|UnboundLocal|ZeroDivision|Recursion)Error\b")  # a call that broke says that, and one that was refused says why
 
 
 class Went(NamedTuple):
@@ -121,6 +123,11 @@ def measured(names=(), say=lambda *_: None):
     return out
 
 
+def broken(all_of_it):
+    """Calls that broke, and weren't refused with words: they made few trips because they did nothing, and no page may take those for their price -> [lines]"""
+    return [f"{name}: {one.tool} broke: {one.refused}" for name, went in all_of_it.items() for some in went for one in some if FAULT.search(one.refused)]
+
+
 def in_short(counts):
     return " ".join(f"{way} {counts[way]}" for way, _ in WAYS if counts[way]) or "nothing"
 
@@ -177,8 +184,9 @@ def too_many(library, page=None):
             weigh[name] = sum(number(its[way], 2) for way in SLOW)  # all of them together: one import more is none too many if the module is opened once less for it
             out += [] if weigh[name] <= sum(number(its[way], 0) for way in SLOW) or more and answers(calls_of(name)) else more
     for name in sorted(weigh, key=weigh.get, reverse=True)[:2]:
-        now = together(of_case(name, AT_ONCE))
-        out += [f"{name}: {says} {now[way]} in one do_steps, the page says {number(page[name][way], 2)}. Find out why, or if it has to be: trips.py write" for way, says in WAYS if way in SLOW and now[way] > number(page[name][way], 2)]
+        went = of_case(name, AT_ONCE)
+        now = together(went)
+        out += [*broken({name: (went,)}), *[f"{name}: {says} {now[way]} in one do_steps, the page says {number(page[name][way], 2)}. Find out why, or if it has to be: trips.py write" for way, says in WAYS if way in SLOW and now[way] > number(page[name][way], 2)]]
     return out
 
 
@@ -209,6 +217,9 @@ def main(given):
     found = measured(names, print)
     lines = [*rows(found), "", *by_tool(found, {one.do.__name__: name for name, library in shelf.SHELF.items() for one in library.tools})]
     print("\n".join([*lines, "", *(others(found, on_page()) or ["The page says the same."])]))
+    if faults := broken(found):
+        print("\n".join(["", *faults, "Nothing was written: mend that first." if write else ""]))
+        return 1
     if write and not names:  # a few of them are no table
         text = PAGE.read_text("utf-8")
         PAGE.write_text(f"{text.partition(BEGINS)[0]}{BEGINS}\n" + "\n".join(lines) + f"\n{ENDS}{text.partition(ENDS)[2]}", "utf-8", newline="\n")

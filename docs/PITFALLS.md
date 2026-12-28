@@ -518,6 +518,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A step that was broken looked like a fast one** (`trips.py`, docs/SPEED.md): the page of trips was measured while a call ended in a TypeError, so it opened nothing, saved nothing and got the best
+  numbers of all. The page only fell over once the fault was mended. A call that breaks is no cheap one: `trips.py write` names it now and writes nothing. A refusal in words is an answer and may be
+  measured.
 - **The compiler knew none of the functions after one line** (`test_smallgame.py: FUNCTIONS`): the made-up game's list of functions held `GetScriptParam` twice. The compiler stops reading there and
   says "UNDEFINED IDENTIFIER" for everything that comes later, which points at the wrong place. `functions()` refuses a list with the same name twice.
 - **A new method had the name of an old one, and all that stands "next to" something fell over** (`jobs.py: all_those`). The second `meant` of the class silently took the place of the first, and the

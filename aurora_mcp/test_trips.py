@@ -152,6 +152,18 @@ class ThePage(unittest.TestCase):
         with mock.patch.object(trips, "of_case", lambda name, how: [trips.Went("do_steps", Counter({"import": 3}), 0, "")]):
             self.assertEqual([one.split(".")[0] for one in trips.too_many("inn", page)], ["inn/a: imports 2 in one do_steps, and only 1 in the usual way", "inn/a: imports 3 in one do_steps, the page says 2"])
 
+    def test_a_call_that_breaks_is_no_cheap_one(self):
+        """It made no trip because it did nothing, and the page once took that for its price"""
+        page = {"inn/a": {way: "" for way, _ in trips.WAYS}}
+        for refused, told in (("TypeError: Jobs.meant() takes 2 positional arguments but 3 were given", 1), ("There is no area Green. Nothing was changed.", 0), ("", 0)):
+            went = [trips.Went("new_area", Counter(), 0, refused)]
+            with self.subTest(refused), mock.patch.object(trips, "of_case", lambda name, how, went=went: went):
+                self.assertEqual(len(trips.too_many("inn", page)), told)
+        said = []
+        with mock.patch.multiple(trips, measured=lambda names, say: {"inn/a": ([trips.Went("new_area", Counter(), 0, "KeyError: 'x'")],) * 3}, on_page=lambda: page, PAGE=None), mock.patch("builtins.print", lambda *words: said.append(str(words))):
+            self.assertEqual(trips.main(["write"]), 1)
+        self.assertIn("Nothing was written", said[-1])
+
     def test_an_answer_of_the_user_is_a_trip_of_its_own(self):
         """What asks the user something is only shown in the usual way, and the call with their answer takes its place"""
         own = SimpleNamespace(instead=lambda given: given["what"].split(":")[0])
