@@ -35,6 +35,7 @@ import palette
 import plans
 import reading
 import reckoning
+import roundtrip
 import tablebook
 import talkbook
 import terrain
@@ -560,6 +561,9 @@ def choices(name, session, haks):
         return {"rows": filelist.earlier(session.module, session.data / "backups")}
     if name.startswith("since ") and session:
         return {"lines": filelist.since(name.removeprefix("since "), session.module, session.data / "backups", files)}
+    if name == "round trip" and session:  # does all of it come through when it is written anew? The module itself is only read
+        result = roundtrip.around(session.module, today=True)
+        return {"fine": result.fine, "files": result.before, "older": len(result.allowed) + len(result.unconfirmed), "said": result.verdict, "lines": [one.removeprefix("- ") for one in roundtrip.lines(result.left, roundtrip.MOST)]}
     if name == "unused" and session:  # what nothing else in the module names
         return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
     if name == "packs":  # the .erf files, and what is in one

@@ -755,6 +755,7 @@ class ByHand(unittest.TestCase):
         self.assertFalse(saw["lone"])  # one click, and it is open
         self.assertEqual(saw["called"], "hall")
         self.assertRegex(saw["written"], r"hall\.erf$")
+        self.assertRegex(saw["round"], r"^Does it survive a save\?\s+Yes\. All \d+ files of this module were written anew in a copy, and nothing in them was lost or changed\.(?s:.*)Your module was only read\.")
         with self.subTest("packed for players, with its hak and a text"):
             self.assertEqual(saw["pack"], ["oak.hak, less than 0.1 MB"])
             for words in ("yard 0.9.zip", "modules/yard.mod", "hak/oak.hak", "Somebody else made oak?"):

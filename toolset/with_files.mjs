@@ -58,6 +58,11 @@ drive(async ({ call, run, shot }) => {
   out.written = await run("return $('ask').querySelector('.word').innerText");
   await button('Good');
 
+  await file('Does it survive a save?');
+  await until("$('ask').querySelector('.word')");
+  out.round = await run("return $('ask').innerText");
+  await shot('with_files_round');
+  await button('Good');
   await file('Pack it for players');
   out.pack = await run("return [...document.querySelectorAll('#ask .takes')].map((one) => one.innerText.trim())");
   await run("document.querySelector('#ask input').value = '0.9'; document.querySelector('#ask textarea').value = 'For two bold ones.'");

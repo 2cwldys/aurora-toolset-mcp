@@ -62,6 +62,19 @@ MAY = {
     "moonglow": [],  # nobody has seen it save one of ours yet
     "any": [],  # whoever saved it
 }
+FORM = "aurora_mcp/whole.py: field by field as the toolset itself saves it"
+OURS = [  # what our own editor brings into the form of today when it writes an area of an older module, beside what the Aurora toolset does then. No value of anybody's gets lost by it
+    ("*.git", "**/Wings", "field gone", "there are more than 255 wings by now, so the number stands in Wings_New", FORM, "the newer one says it"),
+    ("*.git", "**/Tail", "field gone", "there are more than 255 tails by now, so the number stands in Tail_New", FORM, "the newer one says it"),
+    ("*.git", "**/GenericType", "field gone", "there are more than 255 doors by now, so the number stands in GenericType_New", FORM, "the newer one says it"),
+    *(("*.git", f"**/{name}_New", "field new", f"there are more than 255 {many} by now, so the number stands here", FORM, "the older one said it") for name, many in (("Wings", "wings"), ("Tail", "tails"), ("GenericType", "doors"))),
+    ("*.git", "**/SkillList[*]", "entry new", "a rank for each skill that came into the game since", FORM, "a rank of 0"),
+    ("*.git", "*[*]/Comment", "field gone", "what its maker wrote about a thing stands in the .gic beside it", FORM, "it was empty"),
+    ("*.gic", "Encounter List[*]/Comment", "field gone", "nobody can write anything about an encounter that stands in an area", FORM, "it was empty"),
+    ("*.are", "FogClipDist", "field new", "fields that older toolsets didn't have, as a new area has them", FORM, "as in a new one"),
+    *(("*.git", f"**/{name}", "field new", "fields that older toolsets didn't have, as a new thing has them", FORM, "as in a new one") for name in ("Cursed", "ArmorPart_Robe", "IdentifyPrice", "MaxBuyPrice", "StoreGold", "TrapDetectable")),
+]
+USUAL = {"FogClipDist": 45, "Cursed": 0, "ArmorPart_Robe": 0, "IdentifyPrice": 100, "MaxBuyPrice": -1, "StoreGold": -1, "TrapDetectable": 1}
 # What is no difference, for nobody who opens the file can tell: what it is, and why. So it is no finding. Of an archive it is only named, and a file with nothing else in it counts as "written anew".
 NOTHING = {
     # of an archive
@@ -87,6 +100,9 @@ ONLY = {  # (what is stored in the field afterwards, what is stored in the one b
     "the same without x": lambda its, other, one: its[0] in SIZES and other[0] in SIZES and its[1] == other[1],
     "a rank of 0": lambda its, other, one: str(one.after) == "Rank 0",
     "the newer one says it": lambda its, other, one: other[0] in SIZES and other[1] == one.before,
+    "the older one said it": lambda its, other, one: True,  # and if it said something else, that one is told as gone
+    "it was empty": lambda its, other, one: one.before == "",
+    "as in a new one": lambda its, other, one: one.after == USUAL[one.path.rpartition("/")[2]],
 }
 STUCK, LOST, CHANGED, NEW, ORDER = "stuck", "lost", "changed", "new", "order"
 HEADINGS = {STUCK: "DIDN'T GO ROUND", LOST: "LOST", CHANGED: "CHANGED", NEW: "NEW", ORDER: "IN ANOTHER ORDER"}
@@ -861,9 +877,11 @@ def repacked(session):
     return stuck
 
 
-def around(module, doing=repacked):
+def around(module, doing=repacked, today=False):
     """The same module after it went round here, without any toolset -> Result. A copy of it is opened as files alone (byfiles.Open), doing(session) works on what is open, and it is saved. The module itself is
-    only read. Our own editor may change nothing, so no rule of a toolset holds. doing: something else to be done there. What it gives back is told as what didn't go round: [(file, why)], or None"""
+    only read. Our own editor may change nothing, so no rule of a toolset holds. doing: something else to be done there. What it gives back is told as what didn't go round: [(file, why)], or None.
+    today: an old module may be brought into the form of today, as the Aurora toolset does it, too. See OURS. And it is saved like
+    one that had been saved before, so whoever stood in a wall stays there, as with everybody who works on it"""
     import byfiles  # only here: all jobs come along with it, and whoever compares two files needs none of them
     try:
         many = len(side(module, {}).files)
@@ -877,13 +895,13 @@ def around(module, doing=repacked):
             session = byfiles.Open(copy, Path(folder, "data"))
             step = "changed"
             stuck = doing(session) or []
-            step, session.on_disk = "saved", {}  # else there may be nothing to save, and then it writes nothing
+            step, session.on_disk = "saved", {name: data + b"\0" for name, data in session.on_disk.items()} if today else {}  # else there may be nothing to save, and then it writes nothing
             passed, said_of = session.save()
         except Exception as err:  # noqa: BLE001  whatever it is: that is what somebody would get who works on this module
             passed, said_of = False, f"{type(err).__name__}: {err}"
         if not passed:
             return Result([Finding(ARCHIVE, "", "stuck", note=f"can't be {step} as files: {said_of.replace(str(copy), copy.name)}")], "", many, 0, 0, 0)
-        result = compared(module, copy)
+        result = compared(module, copy, *(("aurora", OURS) if today else ()))
         return result._replace(findings=[*(Finding(name, "", "stuck", note=why) for name, why in stuck), *result.findings])
 
 

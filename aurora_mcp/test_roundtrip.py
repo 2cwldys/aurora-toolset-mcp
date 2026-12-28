@@ -29,6 +29,7 @@ import byfiles
 import newmodule
 import paper
 import roundtrip
+import whole
 import shelf
 import test_smallgame
 from module_check import packed
@@ -747,9 +748,9 @@ class Around(unittest.TestCase):
         self.assertTrue(session.save()[0])
         return self.file.read_bytes()
 
-    def around(self, data, doing=roundtrip.repacked):
+    def around(self, data, doing=roundtrip.repacked, **more):
         self.file.write_bytes(data)
-        result = roundtrip.around(self.file, doing)
+        result = roundtrip.around(self.file, doing, **more)
         self.assertEqual((self.file.read_bytes(), [*self.file.parent.glob("guard_room*")]), (data, [self.file]))  # only a copy was opened
         return result
 
@@ -776,6 +777,39 @@ class Around(unittest.TestCase):
             session.check.kept["module.ifo"] = packed(fields, kind)
         result = self.around(self.ours(guard_room()), doing)
         self.assertEqual([(one.file, one.path, one.kind, one.after) for one in result.findings], [("module.ifo", "Mod_DawnHour", "value", 9)])
+
+    def test_an_older_module_gets_the_form_of_today_and_nobody_is_moved(self):
+        """Of the modules of the game five were told as "98 things are lost", which was only the older form of the same, and somebody who had always stood in a wall had moved"""
+        files = guard_room()
+        name = next(one for one in files if one.endswith(".git"))
+        root, kind = gff.read(io.BytesIO(files[name]))
+        guard = root["Creature List"][0]
+        for one in ("Wings_New", "Tail_New", "IsImmortal", "DecayTime"):
+            guard.pop(one, None)
+        guard |= {"Wings": gff.Byte(3), "Tail": gff.Byte(0)}
+        gate = gff.Struct(8, **{one: value for one, value in whole.KINDS["Door List"].items() if value is not None and one != "GenericType_New"}, LocName=whole.words("Gate"), Description=whole.words(), GenericType=gff.Byte(7))
+        root["Door List"] = gff.List([gate])
+        notes, magic = gff.read(io.BytesIO(files[f"{name[:-4]}.gic"]))
+        notes["Door List"] = gff.List([gff.Struct(8, Comment=gff.CExoString(""))])
+        root["TriggerList"], root["Encounter List"] = gff.List([gff.Struct(1, Tag=gff.CExoString("ARCH"))]), gff.List([gff.Struct(7, Tag=gff.CExoString("RATS"))])
+        notes["TriggerList"], notes["Encounter List"] = gff.List([gff.Struct(1, Comment=gff.CExoString(""))]), gff.List([gff.Struct(7, Comment=gff.CExoString(""))])
+        files = {**files, f"{name[:-4]}.gic": packed(notes, magic)}
+        old = by_hand({**files, name: packed(root, kind)})
+        with mock.patch("walk.Walk.stuck", return_value=True):  # wherever they stand, it is in a wall
+            strict, result = self.around(old), self.around(old, today=True)
+        self.assertGreater(len(strict.left), 0)
+        self.assertEqual([one for one in result.left if one.file[-4:] in (".git", ".gic")], [], roundtrip.told(result))
+        self.assertLessEqual({"Creature List[0]/Wings", "Door List[0]/GenericType", "Door List[0]/GenericType_New", "TriggerList[0]/TrapDetectable", "Encounter List[0]/Comment"}, {one.path for one in result.allowed})
+        with self.subTest("what is really lost isn't let pass"):
+            def loses(session):
+                fields, magic = gff.read(io.BytesIO(session.check.kept[name]))
+                fields["Creature List"][0]["Wings_New"], fields["Creature List"][0]["Wings"] = gff.Dword(4), gff.Byte(3)
+                session.check.kept[name] = packed(fields, magic)
+            self.assertFalse(self.around(old, loses, today=True).fine)
+        with self.subTest("words about an encounter aren't let pass either"):
+            notes["Encounter List"][0]["Comment"] = gff.CExoString("only at night")
+            told = self.around(by_hand({**files, name: packed(root, kind), f"{name[:-4]}.gic": packed(notes, magic)}), today=True)
+            self.assertEqual([(one.path, one.before) for one in told.left if one.file.endswith(".gic")], [("Encounter List[0]/Comment", "only at night")])
 
     def test_a_file_that_no_job_could_change_is_told(self):
         """In all modules of the game there is none. These two end after their first words"""

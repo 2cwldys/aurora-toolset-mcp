@@ -113,6 +113,7 @@ import reading
 import reference
 import rehearsal
 import roomsense
+import roundtrip
 import release
 import rulebook
 import scenes
@@ -3203,10 +3204,11 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """Read the saved module. No name: areas, scripts, what the latest save changed. An area's name: what stands
-    there, in meters. Somebody's name: what they wear, place by place. A resource, 'guard.utc' or 'area001.are': its contents. Scripts:
-    read_script. "unused": what nothing names."""
+    """Read the saved module. No name: areas, scripts, what the last save changed. An area's name: what stands
+    there, in meters. Somebody's name: what they wear. A resource, 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "round trip": is a save safe?"""
     check = now().check
+    if name == "round trip":
+        return roundtrip.told(roundtrip.around(now().module, today=True))
     if name == "unused":
         return unused.told(check.files())
     if name and "." not in name and (git := f"{area_file(name).lower()}.git") in check.files():

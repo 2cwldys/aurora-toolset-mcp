@@ -43,6 +43,7 @@ export const WAYS = [
   ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
   ['Compile all scripts', 'As after a change in one that others take in'],
   ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
+  ['Does it survive a save?', 'Every value is written anew in a copy, and compared'],
   ['Options', 'What the program does by itself, and when it asks'],
   ['Another module', 'All modules of your game, and a new one']];
 
@@ -51,7 +52,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, compiled, idle, () => options(home), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, compiled, idle, round, () => options(home), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];
@@ -134,6 +135,15 @@ export function files(on, at = '') {
     const go = ([key], _, drawn) => { if (!drawn) { document.getElementById('ask').close(); on.go(key); } };
     show('What nobody uses', [element('p', rows.length ? `${rows.length === 1 ? 'One thing' : `${rows.length} things`} that nothing else in this module names. A click goes there, and Delete takes it away.` : 'Everything here is used by something else.', { className: 'word' }),
       ...(rows.length ? listed(rows, go, 'Search in them', '') : []), rows.length ? note('A name that a script puts together, or that a hak or a server uses, can\'t be known here.') : null], [['Back', home], ['Close', null]]);
+  }
+
+  /** A copy is taken apart, written anew and compared with the module. What didn't come through would get lost with the first change of that thing */
+  async function round() {
+    const { fine, files: many, older, said, lines } = await during('Writing a copy of all of it anew', read('choices', 'round trip'));
+    const all = many.toLocaleString('en');
+    show('Does it survive a save?', [element('p', fine ? `Yes. All ${all} files of this module were written anew in a copy, and nothing in them was lost or changed.` : said, { className: 'word' }),
+      older ? element('p', `${older.toLocaleString('en')} places in it are written as older toolsets did it. They get the form of today as soon as something changes there. Aurora does the same, and nobody sees a difference.`) : null,
+      ...lines.map((line) => element('p', line)), note(fine ? 'Your module was only read.' : 'Your module was only read, and nothing in it has changed. Before you change one of these things, keep a copy of the module.')], [['Back', home], ['Good', null, true]]);
   }
 
   async function earlier() {
