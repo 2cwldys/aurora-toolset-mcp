@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 562 | 2026-12-28 | [Models made ready for the game](0562-models-made-ready-for-the-game.md) |
 | 561 | 2026-12-28 | [Folders of your own in the palette](0561-folders-of-your-own-in-the-palette.md) |
 | 560 | 2026-12-28 | [A server that does not answer holds nothing back](0560-a-server-that-does-not-answer-holds-nothing-back.md) |
 | 559 | 2026-12-28 | [Every chest in the cellar but the old one, in one call](0559-every-chest-in-the-cellar-but-the-old-one-in-one-c.md) |
