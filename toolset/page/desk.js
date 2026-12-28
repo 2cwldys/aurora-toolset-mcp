@@ -301,6 +301,9 @@ async function into() {
   if (!middle.area || !middle.key.startsWith('area:')) await alone(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
 }
 
+/** The same for whoever looks into a palette or makes something for it. An area that can't be drawn, because its hak isn't here, says so and keeps nobody from that */
+const nearly = () => into().catch((problem) => { if (!module.areas.length) throw problem; wrong(problem); });
+
 /** What was chosen in the palette hangs at the mouse, over an area */
 async function hold(one) {
   await into();
@@ -364,7 +367,7 @@ async function siding() {
 /** Something of their own, from a few questions. It hangs at the mouse then, or is drawn if it lies on the ground. An encounter in words is there at once */
 async function own(kind) {
   if ($('ask').open) return;
-  await into();
+  await nearly();
   const said = await wizard(kind, middle.area, module, hands?.held?.kind === kind ? hands.held.code : '');
   if (!said) return;
   const { name, given } = said;
@@ -373,7 +376,7 @@ async function own(kind) {
   if (!await (kind === 'sound' ? more : does)(...given, `${WIZARDS[kind].title}: ${name}`, there) || there) return; // a sound may bring a hak with it
   const [file] = (module.blueprints[kind === 'merchant' ? 'store' : kind] ?? []).find(([one]) => !had.has(one)) ?? [];
   await side('palette', kind);
-  if (file) await hold({ key: `put:${kind}/${file.replace(/\.\w+$/, '')}`, kind, code: file.replace(/\.\w+$/, ''), title: name });
+  if (file && middle.area) await hold({ key: `put:${kind}/${file.replace(/\.\w+$/, '')}`, kind, code: file.replace(/\.\w+$/, ''), title: name });
 }
 
 /** Somebody who stands there sells something from now on */
@@ -396,7 +399,7 @@ async function side(name, kind = '') {
   texts.search('');
   tree.search('');
   palette.tree.search('');
-  if (name === 'palette') { palette.area = middle.area; await palette.show(module.blueprints); } else hands?.free();
+  if (name === 'palette') { palette.area = middle.area || (/^area:(.*)/.exec(chosen)?.[1] ?? ''); await palette.show(module.blueprints); } else hands?.free();
 }
 
 let row = Promise.resolve();
@@ -586,7 +589,7 @@ async function more(...step) {
 }
 /** One of the buttons above the area: its palette is open at the left, and an area is there to put it into */
 async function placing(kind) {
-  await into();
+  await nearly();
   narrow.to('left');
   await side('palette', kind);
 }

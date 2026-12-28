@@ -290,6 +290,21 @@ class ByHand(unittest.TestCase):
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
+    def test_a_module_whose_tileset_is_not_here_still_gets_people_and_things(self):
+        def without_its_hak(files):
+            hall = load_gff(files["hall.are"])[0]
+            hall["Tileset"] = gff.ResRef("lostcity")
+            return files | {"hall.are": packed(hall, b"ARE ")}
+        saw, _ = self.seen("with_lost_hak.mjs", before=without_its_hak)
+        self.assertTrue(saw["creatures"] and saw["again"] and saw["own"], saw)
+        for what in ("ground", "buildings"):
+            with self.subTest(what):
+                self.assertEqual(saw[what][0], 0)
+                self.assertIn("lostcity.set wasn't found", saw[what][1])
+                self.assertIn('"Haks"', saw[what][1])  # and what helps
+        with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
+            self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
+
     def test_a_tile_gets_another_look_with_a_click(self):
         def with_stones(files):
             return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "stones")}

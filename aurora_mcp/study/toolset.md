@@ -480,6 +480,9 @@ What each of them asks:
 <img src="../../docs/images/toolset_encounter.webp" alt="The window asks about a new encounter: Where they come, I say it in words; who comes, three bandits; where, at the bar; when; and after how many minutes they come again" width="100%">
 </div>
 
+**A place is empty and gray, and the page says that a tileset wasn't found?** Its hak isn't in the folder of your game. The palettes open all the same, and you can make things for them. **Haks**, above, puts the missing one in, and then
+the place is there to build in.
+
 **Somebody who stands there shall sell something?** Choose them and press **Open a shop** at the right. Say what they sell, `weapons, armor and ten healing potions`, for which level, how dear, and when it is open. The wares, the
 prices and the words of the shopkeeper are made for you.
 

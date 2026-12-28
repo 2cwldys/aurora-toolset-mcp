@@ -92,7 +92,7 @@ export class Palette {
     const all = [...this.land ?? [], ...this.lists], one = this.kind && [...this.parts ?? [], ...this.lists].find(({ key }) => key === `put:${this.kind}`);
     const below = this.kind ? one?.below ?? [] : all;
     if (one && one.many <= FEW) for (const each of below) this.tree.open.add(each.key); // nobody has to unfold three folders for ten things
-    this.tree.none = !this.kind || below.length ? 'Nothing in the palettes is called so.' : { ground: 'This area has no ground that one can paint.', building: 'The tileset of this area has no buildings.' }[this.kind] ?? 'Neither the game nor this module nor its haks have any.';
+    this.tree.none = !this.kind || below.length ? 'Nothing in the palettes is called so.' : { ground: this.lacking || 'This area has no ground that one can paint.', building: this.lacking || 'The tileset of this area has no buildings.' }[this.kind] ?? 'Neither the game nor this module nor its haks have any.';
     this.tree.fill(below);
   }
 
@@ -111,12 +111,13 @@ export class Palette {
     const same = this.land && this.area === area;
     this.area = area;
     if (same || !this.lists) return;
-    const { rows, tileset } = area ? await during('Reading the palettes', read('choices', `ground of ${area}`)) : { rows: [] };
+    // An area whose tileset isn't there still has people and things to be placed: only its ground is lacking, and its list says why
+    const { rows, tileset, lacking } = area ? await during('Reading the palettes', read('choices', `ground of ${area}`)).catch((problem) => ({ rows: [], lacking: `${problem.message.replace(/\.$/, '')}. With "Haks", above, this module gets the one that has it.` })) : { rows: [] };
     if (this.area !== area) return; // they went on to another one meanwhile
     const those = rows.map(([what, name, title, where, columns, deep]) => [`${what}/${name}`, title, where, {
       do: what, what: name, columns, rows: deep, size: columns * deep > 1 && !/\dx\d/.test(title) ? `${columns} x ${deep}` : '', look: ['paint', 'path', 'building'].includes(what) ? `${tileset}/${what}/${name}` : '' }]);
     if (tileset !== this.tileset) this.pictures.forget(those.map(([code]) => `put:ground/${code}`)); // its water looks different
-    this.tileset = tileset;
+    Object.assign(this, { tileset, lacking });
     this.land = those.length ? [nodes('ground', those)] : [];
     this.parts = [['ground', false], ['building', true]].map(([key, built]) => ({ ...nodes('ground', those.filter(([, , , { do: what }]) => (what === 'building') === built)), key: `put:${key}` }));
     this.fill();

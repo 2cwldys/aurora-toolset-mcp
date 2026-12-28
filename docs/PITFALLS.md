@@ -2457,6 +2457,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A module without its hak locked all palettes** (`desk.js: nearly`, `palette.js: ground`): the area couldn't be drawn, and creatures and items were behind the same `await`. What fails for one thing
+  says so and takes nothing else with it, above all where somebody has just opened a module of somebody else and doesn't have all of its haks yet.
 - **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve
   rows get a search, the best hits stand on top, names that come nineteen times get their file name beside them, and what has a look is shown.
 - **The new sword had the tag of the old one** (`wizards.js`): the page said "Without one it gets its own", and a copy keeps the tag of what it was copied from. A script that looks for that tag finds

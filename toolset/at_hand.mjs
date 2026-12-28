@@ -39,15 +39,15 @@ export function atHand({ call, run, shot }, name) {
     await call('Emulation.setTouchEmulationEnabled', { enabled: phone });
     await call('Emulation.setDeviceMetricsOverride', phone ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true } : { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   };
-  /** The window of the module "yard", with its hall in the picture */
-  const begin = async (url, phone = false) => {
+  /** The window of the module "yard", with its hall in the picture. till: what is waited for if there can't be one */
+  const begin = async (url, phone = false, till = "document.documentElement?.dataset.shown === 'area:hall'") => {
     await screen(phone);
     await go(url);
     await until('document.documentElement?.dataset.ready');
     await run("const real = window.fetch; window.asks = new Set(); window.fetch = async (what, ...more) => { const one = Object(`${what} ${String(more[0]?.body ?? '').slice(0, 120)}`); asks.add(one); try { return await real(what, ...more); } finally { asks.delete(one); } }"); // whoever gets stuck says what it waits for
     await run("window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
     await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
-    await until("document.documentElement?.dataset.shown === 'area:hall'");
+    await until(till);
     await calm();
   };
   return { until, calm, worked, tab, opens, press, mouse, begin, screen };
