@@ -2653,6 +2653,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   more adds it in the workflow, too: `test_the_computers_that_share_the_tests_do_all_of_them`.
 - **One of two computers had 6 minutes to do and the other 14** (`all_tests.py`): the files were given out by their size, and a large file isn't a slow one. On a slow day the second was cut off, with
   no test that failed. They are given out by the seconds that `harness.py check` measured, in `SECONDS`. A new file that takes more than half a minute gets its line there. Test: the same.
+- **The browser tests ran twice at GitHub, and the second time nobody there got an answer any more** (`all_tests.py: APART`): each third of them has a computer for itself, and was green there. The same
+  tests stood in the list of all tests as well, beside the two longest other files, on a computer without a graphics card. In three runs it was by far the slowest: once a page never answered, once it was
+  still at work when all others were done, and once all three files were cut off after 900 seconds. It looked like chance, for each time something else was red. What has a job of its own is left out of the list now, and a test looks whether that job really is there, with all of its parts.
+  When the same computer is red again, look at what else it does before you look at the test.
 - **A job waits for ever for somebody else's server** (`checks.yml`): the packages of Wine never came, and the whole job stood still for its 25 minutes. A step that loads something has a limit of its
   own and a second and third try, and `harness.py look` names the step at which a job was stopped.
 - **A tool began to read a page of docs, and no job knew** (`checks.yml`): `look_up` opens docs/PITFALLS.md, but the jobs that test it named only docs/ENGINE.md. GitHub would have skipped them when
