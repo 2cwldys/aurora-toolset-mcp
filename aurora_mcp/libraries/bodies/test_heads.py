@@ -19,7 +19,9 @@ import library
 import limbs
 import modelbox
 import modeltext
+import skins
 import stage
+import visages
 from PIL import Image
 
 GAME = bool(modelbox.game())
@@ -376,6 +378,21 @@ class Making(unittest.TestCase):
         self.dressed("a scar over the left eye", who | {"Appearance_Head": 203})
         self.assertEqual({*made(204)}, {"scar", "face"})  # and stays so
         self.assertEqual(self.dressed("a ponytail", who | {"Appearance_Head": 204}, Head=28)[0], {"Head": 205})
+
+    def test_a_painted_skin_lies_in_the_hak_and_stays_with_other_hair(self):
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5}
+        paler = ([[200.0] * visages.SIDE for _ in range(visages.SIDE)], [[0] * visages.SIDE for _ in range(visages.SIDE)])
+        with mock.patch.object(skins, "painting", return_value=("a picture", "painted by the painter of this computer")) as painted, mock.patch.object(skins, "laid", return_value=paler):
+            _, told = self.dressed("a gaunt face, bald", who)
+            self.assertIn("painted by the painter", told[0])
+            skin, = (file for file in self.one.files if file.startswith("skin_pmh001_"))
+            self.assertEqual(self.one.files["pmh0_head200.plt"], self.one.files[skin])
+            _, told = self.dressed("a mohawk", who | {"Appearance_Head": 200})
+            self.assertNotIn("painter", told[0])  # it was there
+            self.dressed("full lips", who | {"Appearance_Head": 201})  # other words are another picture
+            self.assertEqual(painted.call_count, 2)
+        _, told = self.dressed("a gaunt face, bald", who | {"Appearance_Head": 28})
+        self.assertNotIn("paint", told[0])
 
     def test_a_face_of_its_own_gets_hair_and_a_dwarf_a_beard(self):
         """Such a head has none of its own. Without a word everybody would be bald"""

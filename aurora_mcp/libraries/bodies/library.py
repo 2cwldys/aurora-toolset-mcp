@@ -6,6 +6,7 @@ import growths
 import heads
 import races
 import shelf
+import skins
 from shelf import Giver, Library, Shape
 
 here = Library(__file__, "1.0", "tails, wings, horns and crowns for people, in the colors of their skin and hair, with movements of their own",
@@ -114,5 +115,6 @@ def told(wishes):
     return ""
 
 
+shelf.HELPED.append(("image help", skins.fits, skins.then))
 shelf.SHAPES.append(Shape(races.heard, shaped))
 shelf.GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], told, growths.given_to, before))

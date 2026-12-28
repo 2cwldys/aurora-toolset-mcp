@@ -642,6 +642,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"Fuller lips" gave somebody another jaw, chin and brows** (`visages.py: varied`): chance was only asked for what nobody had wished for, so one word more moved all that came after it. Chance
+  decides about everything first, and the wish is laid over it.
+- **A dark smudge at each jaw** (`skins.py: within`, `laid`): a painter puts its shadow at the edge of a head, and often a neck below it, although it was told not to. What lies near the edge of our
+  own outline is not used, and the side of the head goes on as light as the painted cheek is there. A test picture for this needs skin with its color: gray skin counts as background.
+- **White hair, black brows** (`skins.py: brows`): a painted face brings brows of its own, brown on everybody. The first search took all that is dark above the eye, and somebody had white eyelids. It
+  goes down from the forehead now, column by column, and what it meets first is the brow. Only its dark part is colored: skin shows between the hairs.
+- **The painter keeps the shape only if it is told so and sees our head.** "Exactly the same head shape, width, size, position and front view" stands in `skins.asked`, our own head goes along as the
+  picture, and `skins.alike` measures the outline afterwards: a head of another shape would have its eyes beside ours. After two of those our own paint stays.
+- **A painter puts ears where a head from the front has them, and there a head seen from the side has its cheek.** The painted part ends at 0.85 of half the face and goes over into our own paint
+  before that. The edge between the two is blurred only inwards: blurred both ways it showed as a thin arc across the temple.
+- **A painted face goes onto the head by its tones, not by one color of skin.** Matched to one row of the palette, an old man with dark lines became dark and grainy all over, because his lines pulled
+  the middle down. `skins.toned` gives so many of 100 dots each lightness as the heads of the game have it.
 - **A man with long hair and a full beard took twelve seconds** (`libraries/bodies/limbs.py`: `slices`, `one_ray`): `seen_from` sorts all surfaces around a place, which is worth it for thousands of
   rays from the middle of the head. A beard looks from 966 places with one ray each. Those are level or upright, so the head is cut into slices once. And the skin was painted for the slim and for the
   heavy body, which had two different faces since the build counted for the chance: `face_of` leaves the build out. Found by timing what ten steps of an agent take: measure with the real sizes, for
@@ -1672,6 +1684,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **What was painted once has to lie in the hak.** A painter never paints the same person twice, so with new hair somebody would have had a new skin, and on another computer none. The skin lies there
+  as `skin_...plt`, and whoever changes hair or a beard gets it from there.
 - **A white beard was one bright white area beside gray strands of hair** (`libraries/bodies/hairforms.py`, `heads.py`): new hair was painted from 82 to 137 of 255 light. The game's own hair has 20 to
   105 and 44 in the middle, and its white has no shades left from 90 on: all of it came out as pure white. In other colors new hair was too light, too, only nobody saw it. New hair takes the light and
   the dark of the hair on the same head now (`hairforms.as_light_as`), of a bald one that of the game (`USUAL`). Whoever paints something that takes a player's color measures first how light the game

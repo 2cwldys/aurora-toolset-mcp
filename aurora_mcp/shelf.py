@@ -94,6 +94,7 @@ TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
+HELPED = Hook("shelf.HELPED", tools=False)  # (setting, fits, then) of a library whose own things get better with the Offer of another one, as faces do with a painter. fits and then as in Offer
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
 

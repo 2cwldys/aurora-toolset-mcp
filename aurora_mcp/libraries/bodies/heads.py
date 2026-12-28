@@ -65,7 +65,8 @@ def heard(text, sizes, shade):
             used.append(piece)
             out[what] = Wish(form, shade(piece) if what == "paint" else side if what in ("scar", "eye") else "flat" if what in ("hair", "beard") and re.search(FLAT, piece) else "", "", round(much, 2))
     if face := facewords.heard(text):
-        out["face"], used = Wish(face[0]), [*used, *(piece for piece in face[1] if piece not in used)]
+        number = next((key.partition("=")[2] for key in face[0].split() if key.startswith("number=")), "")
+        out["face"], used = Wish(" ".join(key for key in face[0].split() if not key.startswith("number=")), str(max(1, int(number))) if number else ""), [*used, *(piece for piece in face[1] if piece not in used)]
         for what, forms in (("nose", ("hooked", "big")), ("ears", ("pointed", "long"))):  # a face of its own has them from the beginning
             if what in out and out[what].form in forms:
                 del out[what]

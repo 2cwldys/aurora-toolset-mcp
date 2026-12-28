@@ -24,7 +24,7 @@ def card(tool, given):
         if settings.of(one.setting) != ASK or one.setting in asked:
             continue
         try:
-            text = one.fits(tool, given)
+            text = one.fits(tool, given) or next(filter(None, (fits(tool, given) for setting, fits, _ in shelf.HELPED if setting == one.setting)), "")
         except Exception as err:  # the card comes at the end of an answer, and what was just made must not be lost for it
             text, asked[one.setting] = "", (tool, given)
             print(f"{one.title} can't be offered: {type(err).__name__}: {err}", file=sys.stderr)
@@ -44,4 +44,5 @@ def answered(setting, answer):
     asked.setdefault(setting, ("", {}))  # whoever has used the switch needs no card any more
     if answer != LATER:
         settings.put(setting, answer)
-    return one.then(*asked[setting]) if answer == ON else f"{one.title}: off. Go on without it, and don't ask for it again." if answer == OFF else ""
+    then = next((then for its, fits, then in shelf.HELPED if its == setting and asked[setting][0] and fits(*asked[setting])), one.then)  # the card was about that
+    return then(*asked[setting]) if answer == ON else f"{one.title}: off. Go on without it, and don't ask for it again." if answer == OFF else ""

@@ -14,6 +14,8 @@ The game has a few dozen heads for each race, and after ten villagers your playe
 | Hair | *"a clerk with red hair combed back"*, *"a maid with long blonde hair and bangs"* |
 | A beard | *"a dwarf with a braided red beard"* |
 | To change one thing | *"give Marta fuller lips"* |
+| To say how much | *"jaw +70%, nose -30%"* |
+| Real skin | *"a guard with a realistic face"* |
 | Somebody else | *"give the guard another face"* |
 
 ## Step by step
@@ -65,6 +67,26 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 
 > [!NOTE]
 > A new head goes into your own hak, and your players need that hak. There is room for 55 new heads for each race and sex.
+
+## A face with real skin
+
+Our own paint is simple. If you turn **image help** on, the painter of your computer (Stable Diffusion) paints the skin of each new face: pores, wrinkles, lips and eyes that look at you.
+
+<img src="../../../../docs/images/faces_painted.webp" alt="Eight people of all peoples with painted faces, each from the front and from the side: a man with red hair, women, an elf, an old man with a white beard, a dwarf, a half-orc, a halfling" width="100%">
+
+- **Turn it on** with the switch *Image help* on the preview page. The first time it fetches the painter, see [A picture first](../../pictures/study/pictures.md). A graphics card with 4 GB of memory of its own is needed.
+- **It takes 13 to 25 seconds** for each new face. In fast mode your agent only does it if you say *"a realistic face"*.
+- **The face stays.** Its skin lies in your hak, so somebody keeps it with other hair, and your friends see it without a painter.
+- **Nobody real is painted.** The painter never hears your own words, only ours: *a dwarven man of about fifty, grim, with a broad nose*.
+
+<details><summary><b>How a painting gets onto a head</b></summary>
+
+1. **The painter sees our head from the front,** with the nose, eyes and mouth where they are, and paints a person over it. If its head has another shape, it has to try again.
+2. **Each dot of the painting goes back to the place on the head that it shows.** The painted part ends before the ears and before the jaw, for there a painter puts the shadow, and likes to add a neck.
+3. **Light and dark become those of the game's heads:** so many of a hundred dots are as dark, as gray and as light as on them. So the face goes with the neck and with every color of skin.
+4. **The eyebrows get the color of the hair.** They are looked for from the forehead down, because the lids are just as dark.
+
+</details>
 
 ## How a face comes about
 

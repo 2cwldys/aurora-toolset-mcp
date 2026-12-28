@@ -474,12 +474,11 @@ def settled(z, eye):
 
 
 # ---- the files ---------------------------------------------------------------------------------------------------------
-def files(face, name, like):
-    """{file: bytes} of a head that sits on the neck of the head like (a hairforms.Skull of a head of the game for that body), as large as that, so that hair, helmets and armor fit"""
+def files(face, name, like, paint=None):
+    """{file: bytes} of a head that sits on the neck of the head like (a hairforms.Skull of a head of the game for that body), as large as that, so that hair, helmets and armor fit. paint: (light, dye) of skins.py instead of ours"""
     import glb
     import hairforms
     import modelbox
-    from PIL import Image
     spots, laid, faces = net(Surface(face))
     high = like.top - like.chin
     above = [p for one in like.faces for p in one if p[2] > like.eyes]
@@ -488,13 +487,18 @@ def files(face, name, like):
     deep, middle = min(1.08, max(0.86, (front - back) / high / ours)) * high, (front + back) / 2 + 0.016 * high
     eye = Surface(face).eye
     placed = [(x * high * WIDER, middle + y * deep, like.chin + settled(z, eye) * high) for x, y, z in spots]
-    light, dye = painted(face)
-    sheets = [Image.new("L", (SIDE, SIDE)) for _ in range(2)]
-    sheets[0].putdata([round(v) for row in reversed(light) for v in row])
-    sheets[1].putdata([modelbox.DYES.index("hair") if v else modelbox.DYES.index("skin") for row in reversed(dye) for v in row] if isinstance(modelbox.DYES, (list, tuple)) else
-                      [next(n for n, one in modelbox.DYES.items() if one == ("hair" if v else "skin")) for row in reversed(dye) for v in row])
     part = glb.Part(glb.Material(name, (1, 1, 1, 1), None, False), placed, hairforms.normals(placed, faces), laid, faces)
-    return {f"{name}.mdl": modelbox.model(name, [modelbox.mesh(part, f"{name}g", name, name)]), f"{name}.plt": modelbox.plt(*sheets)}
+    return {f"{name}.mdl": modelbox.model(name, [modelbox.mesh(part, f"{name}g", name, name)]), f"{name}.plt": sheet(*(paint or painted(face)))}
+
+
+def sheet(light, dye):
+    """The paint of a face as a picture that takes the colors of skin and hair"""
+    import modelbox
+    from PIL import Image
+    pages = [Image.new("L", (SIDE, SIDE)) for _ in range(2)]
+    pages[0].putdata([round(v) for row in reversed(light) for v in row])
+    pages[1].putdata([modelbox.DYES.index("hair" if v else "skin") for row in reversed(dye) for v in row])
+    return modelbox.plt(*pages)
 
 
 TRAITS = ("wide", "long", "forehead", "slope", "brow", "deep", "eyes", "apart", "slant", "bones", "hollow", "nose", "bridge", "nostrils", "lips", "mouth", "jaw", "chin", "square", "ears", "brows", "frown", "open", "smile", "lower")
@@ -504,7 +508,7 @@ def varied(face, seed, much=1.0, asked=()):
     """The same kind of person as somebody of their own. One remembers a face by a few things that stand out, so seven of them are strong, and the rest differs a little. asked: {measure: how much}, which stay as they are"""
     chance = random.Random(f"face {seed}")
     asked = dict(asked)
-    free, gentle = [name for name in TRAITS if name not in asked], {"jaw", "brow", "square", "nose", "nostrils", "chin", "slope", "frown", "deep"}
-    strong = set(chance.sample(free, min(7, len(free))))
-    by = {name: round((chance.choice((-1, 1)) * chance.uniform(0.65, 1.0) if name in strong else chance.uniform(-0.25, 0.25)) * much * (1 - 0.6 * face.woman if name in gentle else 1), 2) for name in free}
+    gentle = {"jaw", "brow", "square", "nose", "nostrils", "chin", "slope", "frown", "deep"}
+    strong = set(chance.sample(TRAITS, 7))  # drawn for all, also for what is asked for: else other lips would bring another jaw along
+    by = {name: round((chance.choice((-1, 1)) * chance.uniform(0.65, 1.0) if name in strong else chance.uniform(-0.25, 0.25)) * much * (1 - 0.6 * face.woman if name in gentle else 1), 2) for name in TRAITS}
     return face._replace(**{name: round(max(-1.2, min(1.2, getattr(face, name) + much)), 2) for name, much in by.items()} | asked)

@@ -17,6 +17,8 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 - **A face of its own:** `make_person("a guard with a gaunt face, a hooked nose and thin lips")`. As soon as the words describe a face, somebody gets one that nobody else has, for every race and both sexes; "with a face of his own" is
   enough. Two people with the same words are two people. `make_person("give Marta fuller lips")` changes only her lips, "another face" makes somebody else of her. Hair, beards, scars, tusks, horns and crowns grow on it as on any other head.
   If nothing is said about hair it gets some, and a dwarf a beard; "bald" and "clean-shaven" say otherwise. A mood alone, such as "a grim guard", keeps a head of the game.
+- **A painted skin:** with image help on (guide pictures) the painter of this computer paints the skin of each new face: pores, wrinkles, real eyes. It takes about 20 seconds, the answer says "painted" or why not, and the
+  skin lies in the hak, so that it stays with other hair and on other computers. In fast mode the face has our own simple paint unless the words say "a realistic face". Without image help all else works the same.
 - **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
 - **Light and dark:** new hair and new beards take over the strands of the hair on the same head, so that both look like one person's. On a bald head they get those of the game's own hair, and a full beard thins out into stubble before the ear. Whoever wants one bright even
   color says so: "a flat white beard", "a bright white beard", "a ponytail without shading".

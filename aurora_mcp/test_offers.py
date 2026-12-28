@@ -55,6 +55,18 @@ class Offers(base.WithToolset):
             settings.put(LIGHT, choice)
             self.assertIsNone(offers.card("make_thing", {"what": "a table"}), choice)
 
+    def test_a_library_whose_things_get_better_with_it_offers_it_too(self):
+        """Faces with a painter: the switch is the one of the library with the pictures, and what is said is about the face"""
+        helped = (LIGHT, lambda tool, given: "Light on this face." if tool == "make_person" else "", lambda tool, given: f"Show {given['who']} in the light.")
+        with mock.patch.object(shelf, "HELPED", [("something else", lambda tool, given: "never", None), helped]):
+            for tool, given, text, then in (("make_person", {"who": "Marta"}, "Light on this face.", "Show Marta in the light."), ("make_thing", {"what": "a table"}, "A lamp could stand beside a table.", "Now make a lamp for a table.")):
+                offers.asked.clear()
+                settings.put(LIGHT, "ask")
+                self.assertEqual(offers.card(tool, given)["text"], text)
+                self.assertEqual(offers.answered(LIGHT, "on"), then)
+            offers.asked.clear()
+            self.assertEqual(offers.answered(LIGHT, "on"), "Make lamps from now on.")  # with the switch, and nothing was asked
+
     def test_what_they_press_is_kept_and_their_agent_hears_it(self):
         for answer, kept, told in (("later", "ask", ""), ("on", "on", "Now make a lamp for a table."), ("off", "off", "Lamp help: off. Go on without it, and don't ask for it again.")):
             with self.subTest(answer):

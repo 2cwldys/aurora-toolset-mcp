@@ -19,12 +19,12 @@ class Words(unittest.TestCase):
     def test_each_is_found_by_its_words(self):
         for said, wanted in {"a guard with a gaunt face, a hooked nose and thin lips": "gaunt hookednose thinlips", "a woman with a heart-shaped face and full lips": "heart fulllips", "a square-jawed knight": "strongjaw",
                              "an old man with a wrinkled face": "old wrinkled", "an elf with high cheekbones and almond-shaped eyes": "cheekbones slantedeyes", "a man with a friendly round face": "smiling round",
-                             "a dwarf with deep-set eyes, bushy brows and freckles": "deepeyes thickbrows freckles", "a guard with a face of his own": "own", "a face that nobody has ever seen": "own", "fuller lips": "fulllips"}.items():
+                             "a dwarf with deep-set eyes, bushy brows and freckles": "deepeyes thickbrows freckles", "a guard with a face of his own": "own", "a face that nobody has ever seen": "own", "a guard with a realistic face": "realistic", "a queen with lifelike features": "realistic", "fuller lips": "fulllips"}.items():
             self.assertEqual(self.keys(said), set(wanted.split()), said)
 
     def test_a_mood_or_a_person_is_no_face(self):
         """Else every grim guard had a new head, and the game has fine ones"""
-        for said in ("a grim guard", "a gaunt old man with glowing red eyes", "a kind innkeeper", "a warm cave with a friendly bear", "a man with a long black coat and a broad belt", "a guard with a scar across the face", "a weathered statue",
+        for said in ("a realistic guard", "a grim guard", "a gaunt old man with glowing red eyes", "a kind innkeeper", "a warm cave with a friendly bear", "a man with a long black coat and a broad belt", "a guard with a scar across the face", "a weathered statue",
                      "blue war paint across his face", "a rugged sailor with a short beard", "a big ear of corn", "an eye patch over the right eye"):
             self.assertIsNone(facewords.heard(said), said)
 
@@ -43,6 +43,29 @@ class Words(unittest.TestCase):
         self.assertEqual(facewords.joined("gaunt thinlips", "own"), ("gaunt thinlips", False))
         one, other = (facewords.face_of(words, "pmh0", 3) for words in ("gaunt thinlips", "gaunt fulllips"))
         self.assertEqual({name for name in Face._fields if getattr(one, name) != getattr(other, name)}, {"lips"})
+
+    def test_each_measure_can_be_said_in_percent(self):
+        for said, wanted in {"a guard with a gaunt face, jaw +70%, nose -30%": "gaunt jaw=70 nose=-30", "a nose width of 40 %, a chin of 20 percent and lips at -50%": "nostrils=40 chin=20 lips=-50",
+                             "eye size 300%, freckles -20%": "eyes=120 freckles=0", "cheekbones 60%": "bones=60"}.items():
+            self.assertEqual(self.keys(said), set(wanted.split()), said)
+        for said in ("a shop with a 50% discount", "a sword that does 20% more damage", "he pays 30% of the nose"):
+            self.assertIsNone(facewords.heard(said), said)
+        self.assertEqual({*facewords.MEASURES}, {*Face._fields} - {"woman"})
+        for name, (*_, words) in facewords.MEASURES.items():  # its own words mean it and no other one
+            for one in words.replace(" ?", " ").replace("?", "").split("|"):
+                self.assertEqual(self.keys(f"{one} 40%"), {f"{name}=40"}, one)
+        self.assertEqual(facewords.joined("gaunt jaw=70 nose=-30", "strongjaw"), ("gaunt nose=-30 strongjaw", True))
+        self.assertEqual(facewords.joined("strongjaw nose=-30", "nose=10 jaw=20"), ("strongjaw nose=10 jaw=20", True))
+        self.assertEqual(facewords.face_of("strongjaw jaw=20", "pmh0", 3).jaw, 0.2)
+        self.assertEqual(facewords.told_of("gaunt jaw=70 nose=-30"), "a gaunt face of its own with jaw +70 % and length of the nose -30 %")
+
+    def test_one_wish_changes_one_thing(self):
+        """Chance was drawn only for what nobody had asked for, so fuller lips brought another jaw and other brows along"""
+        for body, seed in itertools.product(("pmh0", "pfe0", "pmd0"), range(1, 6)):
+            before = facewords.face_of("", body, seed)
+            for words, those in (("fulllips", {"lips"}), ("jaw=70", {"jaw"}), ("gaunt", {"wide", "hollow", "soft"})):
+                after = facewords.face_of(words, body, seed)
+                self.assertLessEqual({name for name, a, b in zip(Face._fields, before, after) if a != b}, those, (words, body, seed))
 
     def test_the_answer_tells_it_in_words(self):
         self.assertEqual(facewords.told_of("gaunt hookednose thinlips"), "a gaunt face of its own with a hooked nose and thin lips")

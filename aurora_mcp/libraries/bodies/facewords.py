@@ -15,6 +15,7 @@ class Word(NamedTuple):
 
 EYES, NOSE, FACE = r"(?: \w+)? eyes?(?:d)?", r"(?: \w+)? nose[ds]?", r"(?: \w+)? (?:faced?|features)"
 WORDS = {
+    "realistic": Word(rf"(?:realistic|lifelike|life like|true to life)(?: \w+){{0,2}}? (?:faced?|features|skin)", {}, "realistic"),
     "gaunt": Word(r"gaunt|haggard|bony|emaciated", {"hollow": 1, "soft": -0.4, "wide": -0.5}, "gaunt", False),
     "hollowcheeks": Word(r"(?:hollow|sunken) cheek(?:s|ed)", {"hollow": 1}, "hollow cheeks"),
     "narrow": Word(rf"(?:narrow|thin|slim|slender|lean){FACE}", {"wide": -0.9}, "narrow"),
@@ -65,6 +66,30 @@ WORDS = {
     "old": Word(r"old|aged|elderly|ancient|grandmother|grandfather|crone|hag", {"age": 0.9}, "", False),
     "young": Word(r"young|youthful|boyish|girlish", {"age": 0, "rough": 0}, "", False),
 }
+# Each measure by itself, for whoever wants to say how much: {measure of a Face: (its name, what it is at one end, at the other, the part of the face, words for it)}. In percent, 0 is in the middle
+MEASURES = {
+    "wide": ("width of the head", "narrow", "broad", "Head", r"head width|face width|width"), "long": ("length of the face", "short", "long", "Head", r"head length|face length|length"),
+    "soft": ("roundness", "bony", "soft", "Head", r"roundness|softness"), "age": ("age", "young", "old", "Head", r"age"),
+    "forehead": ("forehead", "low", "high", "Head", r"forehead"), "slope": ("slope of the forehead", "upright", "sloping", "Head", r"forehead slope|slope"),
+    "eyes": ("size of the eyes", "small", "big", "Eyes", r"eye size|eyes"), "open": ("opening of the eyes", "narrow", "wide open", "Eyes", r"eye opening|eyelids"),
+    "apart": ("distance of the eyes", "close together", "far apart", "Eyes", r"eye distance"), "slant": ("slant of the eyes", "hanging", "slanted up", "Eyes", r"eye slant|slant"),
+    "deep": ("depth of the eyes", "shallow", "deep-set", "Eyes", r"eye depth"), "brow": ("ridge of the brow", "flat", "heavy", "Eyes", r"brow ridge|brow"),
+    "brows": ("eyebrows", "thin", "bushy", "Eyes", r"eyebrows|brows"), "frown": ("tilt of the eyebrows", "worried", "frowning", "Eyes", r"brow tilt|frown"),
+    "nose": ("length of the nose", "short", "long", "Nose", r"nose length|nose"), "bridge": ("bridge of the nose", "turned up", "hooked", "Nose", r"nose bridge|bridge"),
+    "nostrils": ("width of the nose", "narrow", "broad", "Nose", r"nose width|nostrils"), "muzzle": ("snout", "none", "a muzzle", "Nose", r"snout|muzzle"),
+    "mouth": ("width of the mouth", "small", "wide", "Mouth", r"mouth width|mouth"), "lips": ("lips", "thin", "full", "Mouth", r"lips"), "smile": ("corners of the mouth", "down", "up", "Mouth", r"mouth corners|smile"),
+    "jaw": ("jaw", "narrow", "wide", "Jaw and cheeks", r"jaw width|jaw"), "square": ("shape of the chin", "pointed", "square", "Jaw and cheeks", r"chin shape"),
+    "chin": ("chin", "receding", "jutting", "Jaw and cheeks", r"chin"), "lower": ("height of the chin", "short", "long", "Jaw and cheeks", r"chin height"),
+    "bones": ("cheekbones", "flat", "high", "Jaw and cheeks", r"cheek ?bones"), "hollow": ("cheeks", "full", "hollow", "Jaw and cheeks", r"cheeks"),
+    "ears": ("size of the ears", "small", "big", "Ears", r"ear size|ears"), "point": ("tips of the ears", "round", "pointed", "Ears", r"ear tips?"),
+    "freckles": ("freckles", "none", "many", "Skin", r"freckles"), "rough": ("weathered skin", "smooth", "weathered", "Skin", r"roughness|weathering"),
+    "stubble": ("stubble", "shaven", "three days", "Skin", r"stubble"), "dark": ("painted eyes and lips", "none", "strong", "Skin", r"make ?up"),
+}
+ONLY_MORE = {"age", "freckles", "rough", "stubble", "dark", "point", "muzzle"}  # these begin at nothing: 0 is none of it
+EXACT = re.compile(r"([a-z]+)=(-?\d+)")                                          # as it stands among the words of a head: "gaunt jaw=70"
+AMOUNT = r"(?: \w+)?? ?(?:=|at|of|to|by)? ?([+-]?\d{1,3}) ?(?:%|percent)"        # "jaw +70%", "a nose of -30 percent"
+NUMBER = r"\bface (?:number|no\.?|nr\.?) ?(\d{1,3})\b"
+MOST = 120                                                                       # percent. Beyond that no face holds together
 OTHER = r"(?:own|new|another|different|unique|other)(?: \w+)? face|face of (?:his|her|its|their|\w+) own|face (?:that )?(?:nobody|no one)(?: \w+){0,3} seen|face like (?:nobody|no one)"  # another one, whatever it is like
 SPLIT = r"\s*[,;.:]\s*|\s+(?:and|with|but|wearing|who)\s+"
 # what is usual for a people. The rest differs from one to the other
@@ -97,7 +122,7 @@ def measures(words):
     for key in words.split():
         for name, much in WORDS[key].sets.items() if key in WORDS else ():
             out[name] = out.get(name, 0) + much
-    return out
+    return out | {hit[1]: int(hit[2]) / 100 for key in words.split() if (hit := EXACT.fullmatch(key)) and hit[1] in MEASURES}  # who says how much means just that
 
 
 def number_for(words, body, taken):
@@ -120,26 +145,40 @@ HAIR = {"m": ("cropped", "cropped", "long", "ponytail", "cropped", "wavy"), "f":
 
 def heard(text):
     """-> (the keys of WORDS as one text, the pieces they were in), or None if nothing is said that only a face of one's own can have. "own": another one than before"""
-    pieces = re.split(SPLIT, text.lower().replace("-", " "))
+    pieces = re.split(SPLIT, re.sub(r"-(?!\d)", " ", text.lower()))
     found, used, sure = [], [], False
     for piece in pieces:
-        face = re.search(r"\b(?:faced?|features)\b", piece)
+        face, whole = re.search(r"\b(?:faced?|features)\b", piece), piece
+        exact = [f"{hit[0]}={max(0 if hit[0] in ONLY_MORE else -MOST, min(MOST, int(hit[1])))}" for hit in amounts(piece)]
+        if exact:
+            piece, sure = re.sub(rf"\w+{AMOUNT}", " ", piece), True
         its = [key for key, word in WORDS.items() if re.search(rf"\b(?:{word.says})\b", piece)]
         if other := re.search(rf"\b(?:{OTHER})\b", piece):
             its.append("own")
+        if number := re.search(NUMBER, piece):  # one certain person, whom somebody has seen elsewhere
+            its, sure = [*its, f"number={number[1]}"], True
+        its += exact
         if not its:
             continue
-        sure = sure or bool(other) or any(WORDS[key].alone or face and key != "old" for key in its if key != "own")
+        sure = sure or bool(other) or any(WORDS[key].alone or face and key != "old" for key in its if key in WORDS)
         found += [key for key in its if key not in found]
-        used.append(piece)
+        used.append(whole)
     return (" ".join(found), used) if sure else None
+
+
+def amounts(piece):
+    """[(measure, percent)] in "jaw +70%". The longest name counts: "nose width 40%" is not the nose"""
+    names = sorted(((says, name) for name, (*_, words) in MEASURES.items() for says in words.split("|")), key=lambda one: -len(one[0]))
+    hit = re.search("|".join(rf"\b(?:{says}){AMOUNT}" for says, _ in names), piece)
+    return [(names[hit.lastindex - 1][1], hit[hit.lastindex])] if hit else []
 
 
 def joined(old, new):
     """The words for somebody who has such a face already and gets other lips: -> (words, whether it stays the same person)"""
     new_ones = new.split()
-    changed = {name for key in new_ones if key != "own" for name in WORDS[key].sets}
-    kept = [key for key in old.split() if key in WORDS and key not in new_ones and not changed & set(WORDS[key].sets)]
+    changed = {name for key in new_ones if key in WORDS for name in WORDS[key].sets}
+    exact = {hit[1] for key in new_ones if (hit := EXACT.fullmatch(key))}
+    kept = [key for key in old.split() if key in WORDS and key not in new_ones and not changed & set(WORDS[key].sets) or (hit := EXACT.fullmatch(key)) and hit[1] in MEASURES and hit[1] not in changed | exact]
     return " ".join([*kept, *(key for key in new_ones if key != "own")]), "own" not in new_ones
 
 
@@ -164,4 +203,5 @@ def told_of(words):
     its = [WORDS[key].title for key in words.split() if key in WORDS and WORDS[key].title]
     nouns = [one for key, one in ((key, WORDS[key].title) for key in words.split() if key in WORDS) if re.match(r"an? ", one) or key[-1] == "s" and one != "gaunt" or key in ("stubble", "makeup", "wideset", "closeset")]
     how = [one for one in its if one not in nouns]
+    nouns += [f"{MEASURES[hit[1]][0]} {int(hit[2]):+} %" for key in words.split() if (hit := EXACT.fullmatch(key)) and hit[1] in MEASURES]
     return f"a {', '.join([*how, ''])[:-2] + ' ' if how else ''}face of its own" + (f" with {', '.join(nouns[:-1])}{' and ' if nouns[1:] else ''}{nouns[-1]}" if nouns else "")
