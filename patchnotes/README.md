@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 512 | 2026-12-28 | [Your agent gets its previews seconds sooner](0512-your-agent-gets-its-previews-seconds-sooner.md) |
 | 511 | 2026-12-28 | [The server starts sooner, and its store of search patterns stays small](0511-the-server-starts-sooner-and-its-store-of-search-p.md) |
 | 510 | 2026-12-28 | [A town that your players run, from one sentence](0510-a-town-that-your-players-run-from-one-sentence.md) |
 | 509 | 2026-12-28 | [Choose by the picture, and look closely at one area](0509-choose-by-the-picture-and-look-closely-at-one-area.md) |
