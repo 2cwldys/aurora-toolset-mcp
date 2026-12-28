@@ -487,6 +487,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A file was taken away before it was written** (`page_speak.mjs`): the page says "no microphone" to the engine and doesn't wait for the answer, as nobody else would. The test removed `settings.txt`
+  as soon as there was one, and that was the one of the step before. It waits for what stands in the file now, and not for the file.
 - **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
   had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
 - **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
@@ -2560,6 +2562,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The button was red, and nobody was heard yet** (`speak.js`): the browser asks first whether the page may hear them, and that can take as long as they read. Whoever began to speak lost the
+  beginning. What shows that something listens is only lit once the recorder runs, and before that it says what it waits for. Test:
+  `test_page.Drawn.test_somebody_speaks_instead_of_typing`.
+- **What the microphone said stood behind the question** (`speak.js`): a `dialog` that is open lies over all of the page, also over the line at the top in which the page speaks to the user, whatever
+  its `z-index` is. Somebody spoke into a question and never learned that nobody had heard them. Inside a question the words stand below its own box. Test:
+  `test_by_hand.ByHand.test_somebody_speaks_instead_of_typing`.
 - **A module without its hak locked all palettes** (`desk.js: nearly`, `palette.js: ground`): the area couldn't be drawn, and creatures and items were behind the same `await`. What fails for one thing
   says so and takes nothing else with it, above all where somebody has just opened a module of somebody else and doesn't have all of its haks yet.
 - **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve

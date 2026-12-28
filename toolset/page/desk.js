@@ -32,6 +32,7 @@ import { Steer } from './steer.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
 import { quest, shortly } from './questform.js';
+import './speaking.js';
 import { WIZARDS, opensShop, wizard } from './wizards.js';
 
 try { sessionStorage.removeItem('tries'); } catch { /* see index.html */ }

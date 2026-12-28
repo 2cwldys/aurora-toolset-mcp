@@ -292,7 +292,8 @@ class Browser:
         tidy(self.folder)
         self.url, self.pages = "", 0
         findindex.write(Path(self.folder) / "find")  # for the search bar of the page
-        self.server = subprocess.Popen(server(self.folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        self.server = subprocess.Popen(server(self.folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW,
+                                       env=os.environ | {"AURORA_PYTHON": sys.executable})  # with it the page of Node.js asks dictation.py
         ready = threading.Event()
         threading.Thread(target=self.listen, args=(self.server, ready), daemon=True).start()
         if not ready.wait(15):

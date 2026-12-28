@@ -470,6 +470,7 @@ lesson control: stop; undo; pause; who decides; say yes or no; back; it does som
 lesson driving: how does it control the toolset; clicks in the background; why do I not see the mouse move
 lesson engine: how is this program built; add a library; plugin; extend it
 lesson extras: optional downloads; what can be installed besides; updates; moonglow; install more; uninstall
+lesson speak: speak instead of typing; talk to it; microphone; voice input; dictate; speech to text; I can't type; hex
 lesson from_change_to_page: patch notes; what is new; updates; new version
 lesson haks: own hak; merge haks; installed packs; conflicts; missing files
 lesson inn: my first module; step by step example; tutorial for beginners; first steps; build a tavern; I have never done this; what do I do first; show me an example; where do I begin

@@ -1,0 +1,27 @@
+/* The microphone beside a box, and what it says before Hex is there: speak.js. The same on all pages, in their own colors: they only say where it stands. Its rules count more than those for a button of a page */
+button.speak { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 36px; min-height: 34px; margin: 0; padding: 4px 7px; color: var(--ink, #ece9e1); background: none; border: 1px solid transparent; border-radius: 9px; cursor: pointer; }
+button.speak[hidden], [hidden] + button.speak { display: none; }
+.speak:hover { background: rgb(140 140 150 / 20%); }
+.speak:focus-visible { outline: 2px solid var(--gold, #dcb767); outline-offset: 1px; }
+.speak svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.speak time { display: none; font: 600 12.5px/1 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.speak[data-does=hears] { color: #fff; background: #b3261e; border-color: #ff8a80; box-shadow: 0 0 0 calc(2px + 9px * var(--loud, 0)) rgb(255 82 72 / 38%); }
+.speak[data-does=hears] time { display: inline; }
+.speak[data-does=hears] svg { fill: rgb(255 255 255 / 30%); }
+.speak:is([data-does=asks], [data-does=writes], [data-does=comes]) { color: var(--gold, #dcb767); }
+.speak:is([data-does=asks], [data-does=writes], [data-does=comes]) svg { animation: speak-waits 1.1s ease-in-out infinite alternate; }
+@keyframes speak-waits { from { opacity: 1; } to { opacity: .3; } }
+.speaksaid { display: block; margin-top: 4px; color: var(--gold, #dcb767); font-size: 12.5px; }
+.speaksaid.trouble { color: var(--bad, #f0a08e); }
+.speakoffer { position: fixed; z-index: 60; left: 0; top: 0; box-sizing: border-box; width: min(410px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; margin: 0; padding: 15px 17px 14px; color: var(--ink, #ece9e1); background: var(--card, #1b1f2a); border: 1px solid var(--gold, #dcb767); border-radius: 13px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 60%); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; text-align: left; }
+.speakoffer h3 { margin: 0 0 7px; font-size: 17px; font-weight: 600; color: var(--gold, #dcb767); }
+.speakoffer p { margin: 0 0 9px; }
+.speakoffer .trouble { color: var(--bad, #f0a08e); }
+.speakoffer .does { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.speakoffer button { width: auto; min-height: 36px; margin: 0; padding: 6px 12px; font: inherit; color: inherit; background: rgb(140 140 150 / 14%); border: 1px solid rgb(140 140 150 / 40%); border-radius: 9px; cursor: pointer; }
+.speakoffer button:hover { background: rgb(140 140 150 / 28%); }
+.speakoffer button:focus-visible { outline: 2px solid var(--gold, #dcb767); outline-offset: 2px; }
+.speakoffer .first { color: var(--dark, #241b07); background: var(--gold, #dcb767); border-color: var(--gold, #dcb767); font-weight: 600; }
+.speakoffer .first:hover { background: var(--gold, #dcb767); filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .speak svg { animation: none !important; } }

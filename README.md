@@ -144,6 +144,7 @@ An **orange frame** around the toolset shows that the agent is in control.
 | 🌈&nbsp;**Text&nbsp;in&nbsp;color** | [Gestures, warnings and names in color](aurora_mcp/study/colors.md), written in words, in every text that players read |
 | 💬&nbsp;**Texts&nbsp;on&nbsp;the&nbsp;screen** | [A line that appears and goes](aurora_mcp/libraries/messages/study/screen_texts.md): on entering, over a head, on black |
 | ✋&nbsp;**By&nbsp;hand,&nbsp;too** | [`toolset.cmd`](#or-change-it-with-your-own-hands): look, place, move and change it yourself, with your agent beside you or without one |
+| 🎙️&nbsp;**Or&nbsp;say&nbsp;it** | [Press the microphone](docs/USING.md#speak-instead-of-typing) beside the box, and what you say stands there as text, also while your agent works. You read it and send it yourself |
 | 🔢&nbsp;**The&nbsp;game's&nbsp;numbers** | [*"Arrows stack to 500"*](aurora_mcp/libraries/recipes/study/tweaks.md): changed in a hak of your own |
 | 🧙&nbsp;**People** | [From one sentence](#-people-clothes-and-colors), or step by step: classes, skills, feats, spells, portraits, factions |
 | 🐺&nbsp;**Encounters** | [Ambushes, nests and waves](docs/USING.md#ambushes-and-waves): where all have to pass, and out of the dark |
@@ -1081,7 +1082,7 @@ Its clicks and keys go to the toolset only, not through your real mouse. More in
 
 - **Your answers are kept** in `permissions.txt`, which only you write.
 - **Rather not be asked before your module is replaced?** Put an empty file `dont_ask.txt` beside `setup.cmd`.
-- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on.
+- **It goes online for five things only,** and after your yes: free sounds, known faults of the toolset, a question about building that nothing here answers, and the painter, natural voices and real instruments if you turn those on. [Hex](docs/USING.md#speak-instead-of-typing), with which you speak instead of typing, only you can fetch.
 - **Only the words it looks for go out.** Claude still sees the text and pictures it is shown.
 - **With the local agent,** even those stay on your computer.
 - **The limits** are in [Safety](docs/SAFETY.md).

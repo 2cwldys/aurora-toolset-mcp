@@ -53,6 +53,9 @@ import walk
 import wardrobe
 import whereto
 
+sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
+import pretend_hex
+
 HERE = Path(__file__).resolve().parents[1] / "previewer"
 FLOOR = """beginwalkmeshgeom t
   position 0 0 0
@@ -888,6 +891,24 @@ class Pages(Tried):
                     while self.front(url)[2] != who and time.monotonic() < until:
                         time.sleep(0.02)
                     self.assertEqual(self.front(url)[1:], ("DENY" if who == "'none'" else None, who))
+
+    def test_what_is_said_becomes_text_and_is_kept_nowhere(self):
+        """Both servers hand a recording to aurora_mcp/dictation.py. The words go back to the page, and nobody else hears of them: the agent only gets what the user sends"""
+        voice = b"\x1aE\xdf\xa3 a recording"
+        self.folder.mkdir(parents=True, exist_ok=True)
+        there = pretend_hex.command(self.folder / "answers.json", says="Build a small inn. Grüße!")
+        for command in self.servers():
+            with self.subTest(command[-1][-12:]), self.running(command, AURORA_HEX=there, AURORA_VOICE_INPUT="ask", AURORA_PYTHON=sys.executable) as (server, url, lines):
+                port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
+                own = {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "audio/webm;codecs=opus"}
+                asks = lambda path, method="GET", body=None: json.loads(self.ask(port, f"/{secret}/speak{path}", method, body, **own if body is not None else {})[1])
+                self.assertEqual({key: asks("?anew")[key] for key in ("here", "choice", "offer")}, {"here": True, "choice": "ask", "offer": ""})
+                self.assertEqual(asks("", "POST", voice), {"text": "Build a small inn. Grüße!"})
+                self.assertEqual(pretend_hex.asked(self.folder / "answers.json")[-1], ["transcribe", len(voice), voice[:4].hex()])
+                self.assertIn("no recording", asks("", "POST", b"")["trouble"])
+                self.assertIn(self.ask(port, f"/{secret}/speak", "POST", voice, **{"Content-Type": "audio/webm", "Origin": "http://evil.example"})[0], (403, 404))  # no other page can have something written down
+                asks("/off", "POST", b"")
+                self.assertEqual({key: value for key, value in json.loads(next(lines)).items() if value}, {"ask": "offer voice input", "answer": "off"})  # the first word that the agent's server hears
 
     def test_the_page_may_lie_in_another_folder(self):
         other = self.dir / "other_page"

@@ -10,6 +10,7 @@ import { Plan } from './plan.js';
 import { read as leaf } from './reading.js';
 import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
+import * as speak from './speak.js';
 import { Switcher } from './switcher.js';
 import { World, onceItDraws } from './world.js';
 import { bare, put } from './colored.js';
@@ -619,12 +620,16 @@ const search = new URLSearchParams(location.search);
 const heard = new EventSource(search.has('camera') ? 'news?camera' : search.has('unseen') ? 'news?unseen' : 'news');
 if (search.has('camera')) camera(search.has('small'));
 else heard.addEventListener('open', () => hand.hears());
+if (hand && !unseen) {
+  speak.start({ tell: (words, bad) => notice(words, bad ? 9000 : 5000), back: 'The switch Voice input at the top of this page brings it back.' });
+  for (const box of [$('words'), $('note').elements.about, $('ask').elements.words]) speak.beside(box);
+}
 if (hand) heard.addEventListener('message', (event) => {
   const what = JSON.parse(event.data);
   hand.heard(what);
   if (what.lost && what.ask === hand.me) notice(what.lost, 6000);
   if ('ask' in what && (what.ask === null || what.ask.answers)) ask(what.ask);
-  if (what.switches) switches(what.switches);
+  if (what.switches) { switches(what.switches); speak.fresh(); }
   if (what.show && before) { // after a reload the user is where they were
     const [id, key] = JSON.parse(before);
     before = '';

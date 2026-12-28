@@ -30,6 +30,8 @@ import paper  # noqa: E402
 import pieces  # noqa: E402
 import test_haklist  # noqa: E402
 import test_smallgame  # noqa: E402
+sys.path.append(str(HERE.parent / "tools"))
+import pretend_hex  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
 
 NODE = shutil.which("node")
@@ -107,15 +109,17 @@ class ByHand(unittest.TestCase):
         self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\n{stood(folder / 'data')}")
         return json.loads(got.stdout), folder
 
-    def tried(self, script, *more, before=None, haks=None):
-        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game"""
+    def tried(self, script, *more, before=None, haks=None, around=lambda folder: {}):
+        """What the script in the browser tells. The window works on a module of the made-up game. before: changes the files of that module while nobody has it open. haks: {name: its files} for the folder of that game.
+        around(folder) -> what the window and the browser find in their environment besides"""
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()
         (folder / "engine.py").write_text(GAME, "utf-8")
         (folder / "agent.py").write_text(AGENT, "utf-8")
         (folder / "data").mkdir(exist_ok=True)
+        around = around(folder)
         window = subprocess.Popen([NODE, str(HERE / "main.mjs")], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env=os.environ | {
-            "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"),
-            "TOOLSET_ENGINE": json.dumps([sys.executable, "-X", "utf8", str(folder / "engine.py"), str(ENGINE), str(folder / "data")])})
+            "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"), "AURORA_HEX": "[]", "AURORA_HEX_HOME": str(folder / "none"),
+            "TOOLSET_ENGINE": json.dumps([sys.executable, "-X", "utf8", str(folder / "engine.py"), str(ENGINE), str(folder / "data")])} | around)
         self.addCleanup(window.stdout.close)
         self.addCleanup(window.wait, 60)
         self.addCleanup(window.terminate)
@@ -131,7 +135,7 @@ class ByHand(unittest.TestCase):
             for name, files in (haks or {}).items():
                 test_haklist.hak(own.parent.parent, name, files)
         got = subprocess.run([NODE, str(HERE / script), browser.on_windows(), str(folder), os.environ.get("AURORA_CARD_PICTURES", ""), url, *(one.replace("FOLDER", folder.as_posix()) for one in more)],
-                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"})  # each single answer has 45 s, so this is only for a page that goes in circles
+                             capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW, timeout=560, env=os.environ | {"AURORA_ONE_BROWSER": "480"} | around)  # each single answer has 45 s, so this is only for a page that goes in circles
         if os.environ.get("AURORA_WAITS"):  # AURORA_WAITS=1: what it waited for longest, also when all is well
             print(f"{script}: {got.stderr.rpartition('The longest of ')[2]}", file=sys.stderr)
         return got, folder
@@ -185,6 +189,15 @@ class ByHand(unittest.TestCase):
             names = lambda file: [creatures.called(one) for one in load_gff(read_module(file)["hall.git"])[0]["Placeable List"]]
             self.assertEqual(names(modules / "yard.mod")[0], "The iron chest")
             self.assertEqual([names(file)[0] for file in modules.glob("yard_before_*.BackupMod")], ["Chest"])
+
+    def test_somebody_speaks_instead_of_typing(self):
+        """The microphone is that of the preview page, see test_page.py. Here it stands beside the wish in the palette and beside each question that is answered in words"""
+        saw, _ = self.seen("../aurora_mcp/page_speak.mjs", "toolset", "FOLDER", around=lambda folder: pretend_hex.servers(folder) | {"AURORA_MADE_UP_MICROPHONE": "1"})
+        pretend_hex.holds(self, saw)
+        self.assertEqual(saw["question"][:2], [["rooms", "What is there, in your words"], ["mood", "Its mood"]])  # and not beside its name
+        self.assertEqual(saw["question"][2], ["It listens. Press the microphone once more when you are done. Esc forgets it.", True])  # in the question itself: the line of the page is behind it
+        self.assertEqual(saw["question"][3:], ["a mill by the river", True, 0])  # Esc left the question open
+        self.assertIn("The options bring it back: voice input.", saw["no"]["notice"])
 
     def test_what_an_agent_shows_and_makes_appears_there(self):
         saw, folder = self.seen("with_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt")

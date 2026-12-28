@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "tools")]
 import extras  # it knows where the others lie
 import outside
+import pretend_hex
 import start
 
 NODE = shutil.which("node")
@@ -199,6 +200,26 @@ class Page(unittest.TestCase):
                 self.ask(f"/{self.word}/answer", json.dumps({"number": question["number"], "answer": answer}).encode())
                 thread.join(60)
                 self.assertEqual(said[0]["answer"], told)
+
+    def test_one_can_speak_while_the_engine_is_at_work(self):
+        """The engine does one thing after the other, and here it waits for an answer. What is said doesn't go through it"""
+        voice = b"\x1aE\xdf\xa3 a recording"
+        pretend_hex.command(self.folder / "answers.json", says="Und ein Brunnen davor, gr\u00fcn.")
+        with self.running(**pretend_hex.servers(self.folder)):
+            found, hears = self.news("ask")
+            works = threading.Thread(target=self.call, args=("ask",), daemon=True)
+            works.start()
+            hears.join(60)
+            speak = lambda way="", body=None, **headers: json.loads(self.ask(f"/{self.word}/speak{way}", body, **headers)[1])
+            self.assertEqual({key: speak()[key] for key in ("choice", "here")}, {"choice": "ask", "here": True})
+            self.assertEqual(speak(body=voice, **{"Content-Type": "audio/webm;codecs=opus"}), {"text": "Und ein Brunnen davor, gr\u00fcn."})
+            self.assertIn("no recording", speak(body=b"<p>", **{"Content-Type": "text/html"})["trouble"])
+            self.assertTrue(works.is_alive())  # all of that while it still works
+            self.assertEqual((speak("/off", b"")["choice"], speak()["choice"]), ("off", "off"))
+            self.assertEqual(self.ask(f"/{self.word}/speak", voice, Origin="http://evil.example", **{"Content-Type": "audio/webm"})[0], 403)
+            self.ask(f"/{self.word}/answer", json.dumps({"number": next(one["ask"]["number"] for one in found if "ask" in one), "answer": "Yes"}).encode())
+            works.join(60)
+            self.assertFalse(works.is_alive())
 
     def test_a_preview_that_is_slow_to_answer_stays_and_one_that_ended_goes(self):
         """On a slow computer the page of a preview didn't answer for three seconds, and the window took it away while somebody looked at it"""

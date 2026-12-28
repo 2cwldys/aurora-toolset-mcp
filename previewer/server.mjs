@@ -8,6 +8,7 @@ import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import * as dictation from './dictation.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FOLDER = resolve(process.argv[2] ?? 'scenes');
@@ -120,6 +121,7 @@ const server = createServer(async (req, res) => {
     if (!own.includes(req.headers.host) || word !== WORD) return answer(res, 404, 'not here');
     if (req.method === 'GET') {
       if (place === '') return await front(res);
+      if (place === 'speak') return answer(res, 200, JSON.stringify(await dictation.state(req.url.endsWith('?anew'))), { 'Content-Type': KINDS['.json'] });
       if (place === 'news') return listen(req, res, req.url.endsWith('?camera') ? cameras : req.url.endsWith('?unseen') ? unseen : pages);
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       return answer(res, 404, 'not here');
@@ -160,6 +162,9 @@ const server = createServer(async (req, res) => {
     } else if (place === 'said') {
       const { words = '', yes = false, ask = '', answer: pressed = '' } = JSON.parse(data.toString('utf8'));
       say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene, ...(pressed ? { ask: String(ask).slice(0, 40), answer: String(pressed).slice(0, 40) } : {}) });
+    } else if (place === 'speak') { // a recording, which only becomes text in the box where it was spoken. Or a button about it: Python keeps that, as it does with the switch at the top
+      if (['on', 'off'].includes(rest[0])) say({ said: '', yes: false, scene: '', ask: 'offer voice input', answer: rest[0] });
+      return answer(res, 200, JSON.stringify(rest[0] ? {} : await dictation.heard(data, req.headers['content-type'] ?? '')), { 'Content-Type': KINDS['.json'] });
     } else if (place === 'flags' && scene) {
       const flags = JSON.parse(data.toString('utf8'));
       say({ flags: Array.isArray(flags) ? flags.slice(0, 40) : [], scene });

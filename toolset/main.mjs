@@ -6,12 +6,12 @@
 //   TOOLSET_DATA=folder       where it keeps what it remembers, and where the engine draws. For tests, as is
 //   TOOLSET_ENGINE=[...]      another engine: a program and what it is told, in JSON
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as dictation from '../previewer/dictation.mjs';
 import { Engine } from './engine.mjs';
 import { show } from './window.mjs';
 
@@ -38,9 +38,7 @@ const PLACES = { page: join(HERE, 'page'), view: join(ROOT, 'previewer', 'page')
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
 const PANELS = /^(modules|module|now|handover|(heard|page|check|ready)\/[^/]{1,300}|(look|settings|choices)\/[^/]{1,6000})$/; // what of the engine a page may read, see aurora_mcp/panels.py
 
-const own = join(ROOT, 'runtime', 'python.exe');
-const python = process.env.AURORA_PYTHON ? [process.env.AURORA_PYTHON] : !existsSync(own) ? ['python3'] : process.platform === 'win32' ? [own] : [process.env.WINE || 'wine', own];
-const engine = new Engine(process.env.TOOLSET_ENGINE ? JSON.parse(process.env.TOOLSET_ENGINE) : [...python, '-X', 'utf8', 'aurora_mcp/aurora_mcp.py'], {
+const engine = new Engine(process.env.TOOLSET_ENGINE ? JSON.parse(process.env.TOOLSET_ENGINE) : [...dictation.python(), '-X', 'utf8', 'aurora_mcp/aurora_mcp.py'], {
   cwd: ROOT,
   env: { AURORA_EDITOR: 'files', AURORA_PREVIEW: 'address', AURORA_HAND: '1' }, // the module is changed in its files. What a person does with their own hand here is made at once, and what they say in words is shown first, in this window
   asks: ask,
@@ -79,16 +77,17 @@ function answer(res, code, what, kind = 'application/json; charset=utf-8', more 
   res.end(typeof what === 'string' || Buffer.isBuffer(what) ? what : JSON.stringify(what));
 }
 
-async function body(req) {
+async function sent(req, most) {
   const parts = [];
   let size = 0;
   for await (const part of req) {
     size += part.length;
-    if (size > MOST) throw new Error('too large');
+    if (size > most) throw new Error('too large');
     parts.push(part);
   }
-  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+  return Buffer.concat(parts);
 }
+const body = async (req) => JSON.parse((await sent(req, MOST)).toString('utf8'));
 
 /** A file for a hak, as it is. -> the folder in which it lies with the others that came with it */
 async function brought(req, pile, name) {
@@ -210,6 +209,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (place === '') return await front(res);
       if (place === 'news') return listen(req, res);
+      if (place === 'speak') return answer(res, 200, await dictation.state(req.url.endsWith('?anew')));
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       const what = [rest[0], ...(rest.length > 1 ? [encodeURIComponent(rest.slice(1).join('/'))] : [])].join('/');
       if (place !== 'read' || !PANELS.test(what)) return answer(res, 404, 'not here', 'text/plain');
@@ -218,6 +218,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no', 'text/plain');
     if (place === 'put') return answer(res, 200, await brought(req, rest[0] ?? '', rest[1] ?? ''));
+    if (place === 'speak') { // a recording, which only becomes text in the box where it was spoken, or a button about it. The engine has no part in it: it may be at work
+      const said = await sent(req, dictation.MOST);
+      return answer(res, 200, ['on', 'off'].includes(rest[0]) ? await dictation.chosen(rest[0]) : await dictation.heard(said, req.headers['content-type'] ?? ''));
+    }
     const what = await body(req);
     if (place === 'call') return answer(res, 200, await called(what));
     if (place === 'there') return answer(res, 200, { module: opened });

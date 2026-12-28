@@ -1,13 +1,14 @@
 <!-- study: feature | 🧰 | Things to fetch besides | A painter, natural voices, a band of real instruments and a second toolset: work of other people, each one yes away | none | extras_window.webp -->
 # Things to fetch besides
 
-You need none of this. The Aurora toolset MCP works as it is. But four things of other people make it better at something, and each of them is one yes away.
+You need none of this. The Aurora toolset MCP works as it is. But five things of other people make it better at something, and each of them is one yes away.
 
 | | What it does for you | Download | Whose it is |
 |---|---|---|---|
 | 🎨 **The painter** | Paints pictures from your words before something is modeled: [Pictures before models](../libraries/pictures/study/pictures.md) | 7.2 GB, or 5.3 GB for a smaller graphics card | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT) with the model FLUX.2 klein 4B (Apache 2.0) |
 | 🗣️ **Natural voices** | Everybody in your module speaks with a voice of their own: [Conversations and voices](talk.md#plain-or-natural) | 6.4 GB for a graphics card of NVIDIA with 6 GB or more, else 379 MB | [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) (Apache 2.0) with PyTorch (BSD). The smaller ones: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0) with onnxruntime (MIT), numpy (BSD) and espeak-ng (GPLv3) |
 | 🎻 **Real instruments** | Music from your words is played by recorded instruments, and not by computed ones: [Music of its own](../libraries/music/study/music.md) | 32 MB | [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by [S. Christian Collins](http://www.schristiancollins.com) (his own licence: free for any music, private or commercial) |
+| 🎙️ **Hex** | You speak, and it stands in the box as text: [Speak instead of typing](speak.md). It is the only one of these that goes into Windows | 35 MB, and its speech model, 731 MB for English | [Hex](https://github.com/anomalyco/hex) by anomalyco (MIT) |
 | 🌙 **Moonglow** | A second toolset looks over a module and names what is missing or can't be right. Its window stays closed | 63 MB | [Moonglow toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help (GPLv3) |
 
 ## Say it like this
@@ -75,7 +76,7 @@ hung on five bones, and the game has room for four. Since then no model leaves t
 
 ## What happens to your computer
 
-- **All of it stays in one folder:** `tools\pictures`, `tools\actors`, `tools\voices`, `tools\instruments` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone.
+- **All of it stays in one folder:** `tools\pictures`, `tools\actors`, `tools\voices`, `tools\instruments` or `tools\moonglow`. Nothing is installed into Windows. Delete the folder, and it is gone. Only Hex is different: [its own page](speak.md) says why.
 - **Nothing that you say, write or build leaves your computer.** They need no account, and once they are here no internet either.
 - **You get exactly the files that were tried here.** The size and the checksum of each stand beside the script, and a file that differs is thrown away.
 - **They are heavy only when it is their turn.** All that is heavy stands in one line, so your computer stays quick. Beside a game nothing is painted.
@@ -111,6 +112,7 @@ Moonglow comes twice: as this program, and as its source in `submodules/moonglow
 | Painter | `prefer("image help", "on")` | `imagine("a dwarven war hammer with glowing runes")`, `guide("pictures")` |
 | Voices | `prefer("natural voices", "on")` | `give_voice("the innkeeper")`, `guide("speech")` |
 | Instruments | `prefer("real instruments", "on")` | `make_music("a merry dance with a fiddle")`, `guide("music")` |
+| Hex | Only the user fetches it: they press the microphone beside a box | What they say comes to you as if they had typed it, see [Speak instead of typing](speak.md#for-agents) |
 | Moonglow | The user starts `tools\install_moonglow.cmd` | `triage()` asks it by itself and says what it finds, see [Something is broken](broken.md#a-second-opinion). A fault is one; a hint may be the game's own |
 
 - **You never start a script for them.** The first call fetches what is missing and says how far it is. Go on with something else, and call it again after a few minutes. Never wait in a loop.
