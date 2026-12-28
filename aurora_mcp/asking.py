@@ -59,6 +59,7 @@ import setbook
 import settings as prefer  # settings() is something else here
 import sliding
 import tilebook
+import tilelook
 import tokens
 import tongues
 import unused
@@ -438,6 +439,8 @@ def settings(key, session, haks):
         tabs["Basic"].append({"label": "Turn", "kind": "list", "now": "", "title": "Turn all of it", "rows": [["", ""], ["left", "a quarter to the left"], ["right", "a quarter to the right"], ["around", "around"]], "note": "Its ground, with all that stands on it."})
         tabs = with_mood(tabs)
         return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs) | {"levels": hilly(ground, haks)}
+    if kind == "tile":  # "hall/3,4", or "hall/3,4-6,5"
+        return ground_of(*code.split("/"), files, haks)
     if kind == "things":
         return together(code, files, on)
     if kind in ("areas", "blueprints"):
@@ -541,6 +544,7 @@ def ground(tileset):
     rows += [["erase", "", between, "Take away", 1, 1]] * bool(crossing) + [["remove", "", "Features and buildings", "Take away", 1, 1]] * bool(tileset.entries)
     if any(len({n for n, _ in looks}) > 1 for looks in tileset.shapes.values()):
         rows += [["look", "another", "Another tile that fits", "The look of a tile", 1, 1], ["look", "varied", "Mixed, not twice beside each other", "The look of a tile", 1, 1], ["clear", "", "Plain, without rocks and bushes", "The look of a tile", 1, 1]]
+    rows.append(["light", "", "Light and movement", "The look of a tile", 1, 1])  # what comes of it stands at the right, see tilelook.py
     for entry in tileset.entries:
         size = tileset.groups[entry["group"]]
         again = f" #{entry['number']}" if entry["number"] else ""
@@ -587,6 +591,24 @@ def found_or_none(name, haks=()):
         return None
 
 
+def ground_of(area, spots, files, haks):
+    """The lights and movements of one tile, or of some beside each other"""
+    gone, its = ValueError(f"tile:{area}/{spots} isn't in the module any more"), tilelook.box(f"tiles {spots.replace('-', ' to ')}")
+    if f"{area}.are" not in files or not its:
+        raise gone
+    try:
+        rows, about = tilelook.now(load_gff(files[f"{area}.are"])[0], its, haks)
+    except tilelook.Outside:  # the area has become smaller
+        raise gone from None
+    tabs = {"Light": [], "Movement": []}
+    for name, value, mixed in rows:
+        moves = name in tilelook.MOVES
+        field = {"label": name, "title": tilelook.spoken(name).capitalize(), "now": value, **({"mixed": True} if mixed else {}), **({"kind": "tick"} if moves else {"kind": "dye", "from": "lights of lamps" if name in tilelook.SMALL else "lights"})}
+        tabs["Movement" if moves else "Light"].append(field)
+    notes = [about] + ([] if rows else ["Nothing in it shines or moves by itself."])
+    return sheet(tilelook.called(its).capitalize(), "tile", "set_properties", {"what": f"{area} > {tilelook.called(its)}"}, tabs, notes)
+
+
 def finder(session, files, haks):
     """find(name) -> bytes or None: of the module, its haks or the game"""
     return session.finds if hasattr(session, "finds") else lambda one: files.get(one) or found_or_none(one, haks)
@@ -597,6 +619,9 @@ def choices(name, session, haks):
     files, haks = session.check.files() if session else {}, tuple(haks)
     if name.startswith("colors of ") and (layer := name.removeprefix("colors of ")) in colors.LAYERS:
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
+    if name in ("lights", "lights of lamps"):  # of tiles: each color from dark to bright below the other
+        shades, names = (tilelook.chart if name == "lights" else tilelook.small)(haks)
+        return {"colors": shades, "names": names, "deep": 4 if name == "lights" else 2}
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
     if asked := re.fullmatch(r"files of ([\w ]*?) ?with (.*)", name):  # of the module, its haks and the game

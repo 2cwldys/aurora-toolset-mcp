@@ -417,6 +417,7 @@ dialog.wide header button { border-color: var(--edge); }
 .face[data-shape=wide] { width: 100px; height: auto; aspect-ratio: 25 / 8; }
 .chart { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; overflow: auto; }
 .chart button { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 4px; border: 1px solid rgb(0 0 0 / 40%); }
+.chart.named { grid-auto-flow: column; grid-template: repeat(var(--deep), auto) / none; grid-auto-columns: 1fr; }
 .chart button[aria-pressed=true] { outline: 3px solid var(--gold); outline-offset: 1px; }
 dialog p { white-space: pre-line; overflow-wrap: anywhere; }
 dialog.form { width: min(520px, 92vw); }

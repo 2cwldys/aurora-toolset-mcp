@@ -32,8 +32,8 @@ Interior: set Interior, usually Always Day or Night, no sky, rain or snow. Caves
 Exterior: Cycle Day and Night, light fog, a skybox, which `new_area` chooses by the ground and the weather ("no sky" in `mood` leaves it out; `preview(area="NAME > sky")` looks up at it). The flags change hearing through walls, map reveal and some feats.
 Night areas and dungeons need light: per tile lights (Tile_MainLight1/2, source lights) or light placeables.
 Avoid area heartbeat scripts. Note old values before changing them.
-Lights of one tile: `press_button` "Select Terrain", right-click the tile > Tile Properties, `set_field` a light. It has 32 fixed
-colors; a wrong one gives an error that lists them.
+Lights of one tile: `set_properties("Old Mine > tile 3, 4", {"Main Light 1": "dim red"})`, of many `"Old Mine > tiles 3, 4 to 6, 5"`. Main Light 1 and 2, Source Light 1 and 2 (its lamps and fires), Loop 1 to 3 (what moves, true or false).
+A tile has only what its model has. A wrong color gives an error that lists all.
 
 ## Larger or smaller
 `set_properties("Millbrook", {"Turn": "left"})` turns a finished area by a quarter, also "right" or "around": its ground, every lamp, and all that stands, lies and leads there, with the spot where

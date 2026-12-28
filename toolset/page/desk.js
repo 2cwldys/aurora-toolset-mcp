@@ -45,7 +45,7 @@ let steer = null;
 let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
-const has = (key) => tree.way(key).length > 0;
+const has = (key) => tree.way(key.startsWith('tile:') ? rowOf(key) : key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
@@ -109,7 +109,7 @@ const QUIET = { hold: ['hold', 'free'], free: ['free'], choose: ['choose', 'chos
 const tell = (what) => { if (!QUIET[other]?.some((name) => name in what)) (upward ?? beside.tell)(what); };
 
 /** The row at the left that a key belongs to: a line has none of its own */
-const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
+const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key.startsWith('tile:') ? `area:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
 const texts = new Everywhere(tree, { go: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), named: (key) => tree.way(rowOf(key)).at(-1)?.title ?? '', does: (...step) => does(...step) });
 const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (tiles.length) { hands.ground.shown(tiles); middle.over(tiles); } }).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
@@ -121,7 +121,7 @@ const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (
 /** What the middle shows for a key: [how, of what] */
 function shownFor(key) {
   const [kind, code = ''] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  if (kind === 'thing') return ['look', `area:${code.split('/')[0]}`];
+  if (['thing', 'tile'].includes(kind)) return ['look', `area:${code.split('/')[0]}`];
   if (kind === 'area') return ['look', key];
   if (kind === 'blueprint') return LOOKS.has(code.slice(-3)) ? ['look', key] : READS.has(code.slice(-3)) ? ['page', key] : [];
   if (['talk', 'line'].includes(kind)) return ['talk', rowOf(key)];
@@ -174,7 +174,7 @@ function showFields(key) {
 }
 
 /** On a narrow screen one is led to what was chosen. Who picks several stays where the next one is */
-const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length ? 'middle' : 'right'); };
+const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length && !key.startsWith('tile:') ? 'middle' : 'right'); }; // of a tile only its settings are of use
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
@@ -298,7 +298,7 @@ async function renewal() {
   if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
   if (how === 'look' && beside.has(what) && middle.area && middle.area !== beside.area) await middle.show(`area:${middle.area}`); else if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
-  await showFields(chosen);
+  try { await showFields(chosen); } catch (err) { if (!chosen.startsWith('tile:') || !err.message.includes("isn't in the module any more")) throw err; await choose(rowOf(chosen)); } // the area is smaller now
 }
 
 const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : String(value).length > 60 ? `${String(value).slice(0, 57)}...` : String(value));
@@ -586,7 +586,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     new RightClick({ middle, hands, fields, choose: alone, chosen: () => (middle.many.length ? middle.many : bunch.length ? bunch : [chosen]), has, talk: talking, wrong });
     steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
-    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
+    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), pointed: (key) => alone(key, small.matches).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
     narrow.holds(hands, middle, tree);
     sides();

@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { Card, Model } from '../view/model.js';
 import { placed } from '../view/world.js';
 import { Corners, EDGE } from './corners.js';
-import { Ground } from './ground.js';
+import { Ground, TILE } from './ground.js';
 import { Heights } from './heights.js';
 import { Many } from './many.js';
 import { once } from './once.js';
 import { HINT, Ruler } from './ruler.js';
 import { MOST, Scatter } from './scatter.js';
-import { $, element, lookOf, notice, quieten, read, still } from './small.js';
+import { $, element, lookOf, notice, quieten, read, still, tilesOf } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
 const LATER = 700; // milliseconds after the last of them, until all together are one step
@@ -26,6 +26,7 @@ export class Hands {
     this.ghost.visible = false;
     middle.world.scene.add(this.ghost);
     this.ground = new Ground(middle.world);
+    middle.framing = (tiles) => this.ground.frame(tiles);
     this.ground.news = (words) => { if (!$('name').hidden) this.says(this.mouse, words); };
     this.corners = new Corners(middle.world);
     this.ruler = new Ruler(middle.world);
@@ -72,6 +73,12 @@ export class Hands {
     this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
     const hits = this.ray.intersectObject(world.ground, true).filter(({ face, point }) => face && !world.renderer.clippingPlanes.some((plane) => plane.distanceToPoint(point) < 0)); // what is cut off is no ground
     return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;
+  }
+
+  /** The tile below the mouse, [from the west, from the south], or null beside the area */
+  tile(event) {
+    const spot = this.land(event), [wide, high] = this.size(this.middle.area);
+    return spot && [[spot.x, wide], [-spot.z, high]].map(([at, most]) => Math.min(most - 1, Math.max(0, Math.floor(at / TILE))));
   }
 
   /** The next spot of the grid, if there is one, on the ground that is there */
@@ -150,7 +157,7 @@ export class Hands {
   async brush(one) {
     const { ground, middle } = this;
     ground.take(one, () => this.size(middle.area), async () => new Set((await read('choices', `room in ${middle.area} for ${one.what}`)).rows.map(String)));
-    const how = { building: 'Click where it shall stand. The keys [,] and [.] turn it.', remove: 'Click on what shall go.', erase: 'Click or drag over what shall go.', path: 'Drag the way it shall go.', look: 'Click on a tile, as often as you like. With Shift it is all between.' }[one.do] ?? 'Click or drag. With Shift it is all between.';
+    const how = { building: 'Click where it shall stand. The keys [,] and [.] turn it.', remove: 'Click on what shall go.', erase: 'Click or drag over what shall go.', path: 'Drag the way it shall go.', light: 'Click on a tile, or drag over several. Its light and what moves in it stand with the settings.', look: 'Click on a tile, as often as you like. With Shift it is all between.' }[one.do] ?? 'Click or drag. With Shift it is all between.';
     this.hints(`${how} The right button turns the picture, Esc ends it.`);
     middle.world.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
     document.documentElement.dataset.held = one.key;
@@ -420,6 +427,7 @@ export class Hands {
   async painted() {
     this.middle.world.controls.enabled = true;
     if (!this.ground.first) return;
+    if (this.held.do === 'light') { this.pointed(tilesOf(this.middle.area, ...this.ground.pointed())); return; }
     try { await this.does(...this.ground.end(this.middle.area)); } finally { this.ground.faded(); }
   }
 

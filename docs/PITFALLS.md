@@ -2555,6 +2555,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **The tileset says that each tile has every light and every movement** (`tilelook.py`): `MainLight1=1`, `SourceLight2=1` and `AnimLoop3=1` stand in the .set for all of them, also for a bare wall. A
+  window that believes it has seven settings that do nothing. What a tile has is in its model: parts that end in ml1, ml2, sl1 and sl2, and the movements animloop01 to 03. Test:
+  `test_the_window_shows_what_this_tile_has_and_what_it_shows_can_be_given_back`.
 - **A module without its hak locked all palettes** (`desk.js: nearly`, `palette.js: ground`): the area couldn't be drawn, and creatures and items were behind the same `await`. What fails for one thing
   says so and takes nothing else with it, above all where somebody has just opened a module of somebody else and doesn't have all of its haks yet.
 - **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve
@@ -2687,6 +2690,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A click in a test hit the row and not the button in it**: the row of a setting carries its kind as a class, so `.dye` was both. No error, the board just never opened. A test names the element,
+  too: `button.dye`. Test: `with_tile.mjs`.
+- **A tile became red, and the picture looked as before** (`middle.js: choose`): *Bright* lights everything as far as it goes, and a lamp can't add to full light. As long as a tile is chosen the
+  picture has the light that players see, and it goes back to *Bright* with the next other choice. Whoever wants it bright all the same presses that button. Test:
+  `test_a_tile_gets_its_light_and_movement_with_the_mouse`.
 - **A file that falls beside its place opens in the browser, and the toolset is gone.** The whole window catches `dragover` and `drop` of files, not only the frame for them (`ownhak.js`).
 - **What is dropped is forgotten after the first wait.** A page may read `dataTransfer` only while the event runs. Whoever goes through the files of a drop with `await` has the first one and nothing
   more: take all entries and files at once, and wait then (`ownhak.js: dropped`). And for a file without a folder `webkitGetAsEntry` can give nothing at all: `getAsFile` has it.

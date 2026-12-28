@@ -26,6 +26,7 @@ Here you say nothing, you click. This is what is there today:
 | Make a vampire, a lich or a half-dragon of somebody | Choose them, *Classes > Made into*. It comes on top of what they are, with other ability scores, hit points, feats and a hide. *Undo* brings back who they were |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
+| Give one tile its own light | *Light and movement* at *Ground*, and a click on the tile. [More of it](#light-for-a-single-tile) |
 | Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
 | Use a hak | *Haks* at the right end of the bar |
 | Lay a trigger or an encounter | *Triggers* or *Encounters* in the bar, then a click for each corner |
@@ -137,7 +138,7 @@ A click with it on somebody or something chooses it, and what you can do stands 
 | A shop | *What is for sale* |
 | A sound, an encounter | *Switch it off*, and on again |
 | Several that are chosen | Turn, copy, line up or take away all of them |
-| The bare ground | *Paste*, the settings of the area, all of it, only the picture |
+| The bare ground | *Paste*, the light and movement of the tile there, the settings of the area, all of it, only the picture |
 
 Hold the button and move the mouse, and it moves the camera, as before. The key for the menu, or Shift+F10, opens the same list for what is chosen, and the arrow keys go through it. A chest that is *Static* is only a picture for the game, so it can't be locked or opened.
 
@@ -705,6 +706,26 @@ A module is one large file, and git can't look into it. **File > A folder for gi
 - **Undo** takes back all that came in, in one step.
 
 **For an agent** the same is `share_work("save as a folder for git")` and `share_work("take in the folder")`. How several people share a module without git stands in [Build together](../libraries/sharing/study/together.md).
+
+## Light for a single tile
+
+A passage glows red, and nobody knows yet why. Each tile has lights of its own: two large ones for all of it, and small ones for the lamps and fires in it.
+
+<div align="center">
+<img src="../../docs/images/toolset_tile_light.webp" alt="A cave in the toolset, dark, with yellow light in two chambers. The tile of the passage between them has a gold frame and lies in red light. At the right stand its settings: First main light red, Second main light none, First light for lamps or fires none" width="100%">
+</div>
+
+1. Click the ground with the **right mouse button** and choose *Light and movement of this tile*. Or take the brush of that name from *Ground* in the palette, and click one tile after the other.
+2. Click a color at the right. The board has eight hues, each from dark to bright below each other, and *none*.
+3. **Several at once:** drag with the brush, or choose one tile and click another one with the right button: *The same for all from the chosen one to here*.
+4. ***Movement*** has a tick for each thing that moves by itself, such as the sails of a windmill or the water of a fountain. Without the tick it stands still in the game. In the picture here tiles always do.
+
+As long as a tile is chosen, the picture shows the light as players see it. *Bright* would swallow it.
+
+Not every tile has all of this: a lamp belongs to the tile it was drawn into. You see only what yours has, and of many tiles only those change that have it. For a whole room or cave a ***Mood*** at *Visual* is quicker, such as "torchlight".
+
+**For an agent:** `set_properties("Smugglers Cave > tile 2, 1", {"Main Light 1": "red"})`, or `"Smugglers Cave > tiles 2, 1 to 4, 3"` for all between them. The settings are Main Light 1 and 2, Source Light 1 and 2 for lamps, and Loop 1 to 3 for what moves. A color is a name from the
+board, or words such as "dim blue" and "torchlight". Tiles count from 0 in the southwest, as in `shape_terrain`.
 
 ## Heights as numbers
 

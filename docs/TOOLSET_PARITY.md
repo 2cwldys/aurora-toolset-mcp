@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 95 %.** 251 of 267 things, 10 partly, 6 not yet. Of what the Aurora toolset has it is 97 %, and of what Moonglow has 96 %.
+**By hand: 96 %.** 252 of 267 things, 9 partly, 6 not yet. Of what the Aurora toolset has it is 97 %, and of what Moonglow has 96 %.
 
-**By an agent: 96 %.** 221 of 234 things, 11 partly, 2 not yet.
+**By an agent: 97 %.** 222 of 234 things, 10 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -26,7 +26,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 100 % | 100 % |
 | Looking at an area | 18 | 97 % | 85 % |
 | What stands in an area | 35 | 100 % | 98 % |
-| The ground | 17 | 97 % | 94 % |
+| The ground | 17 | 100 % | 97 % |
 | Settings windows | 77 | 98 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 95 % | 97 % |
 | Conversations | 18 | 97 % | 96 % |
@@ -137,7 +137,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Lights and movements of a tile | right click > Tile Properties | Tile Properties | yes | yes | of one or of many at once, and whole rooms get their light from words, at "Mood": `ground.js: pointed`, `rightclick.js: bare`, `settings: area/Visual`, `set_properties` |
 | Another tileset under it | - | Edit > Change Tileset | yes | yes | those in which most of it stays come first, and all that stands there stays: `settings: area/Basic`, `set_properties`, `shape_terrain` |
 | Heights of tiles in a table | - | Edit > Tile Heights | yes | yes | a number for each corner, and what is too steep is marked: `levels.js: levels`, `shape_terrain` |
 | Another tile that fits there, too | click again | Shift and right click | yes | yes | in the palette at Ground, also mixed or plain, and with Shift for many: `ground.js: end`, `shape_terrain` |

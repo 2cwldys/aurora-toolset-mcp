@@ -2,7 +2,7 @@
 // Terrain and heights belong to the corners of the tiles, everything else to the tiles themselves: the same numbers that an agent gives to shape_terrain and place, see docs of these tools
 import * as THREE from 'three';
 
-const TILE = 10;
+export const TILE = 10;
 const CORNERS = new Set(['paint', 'raise', 'lower', 'level']);
 const DONE = { raise: 'Ground raised', lower: 'Ground lowered', level: 'Ground made flat', erase: 'Roads and walls taken away', remove: 'Buildings taken away', look: 'Another look of the tile', clear: 'Tiles made plain' };
 const [GOLD, RED] = [0xe8b84f, 0xe0553c];
@@ -155,7 +155,7 @@ export class Ground {
   drag(spot, whole) {
     const at = this.cell(spot);
     if (this.one.do === 'building') { this.begin(spot); return; }
-    if (whole) {
+    if (whole || this.one.do === 'light') {
       const [[x1, y1], [x2, y2]] = [this.first, at];
       this.cells = new Map();
       for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x += 1) for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y += 1) this.cells.set(`${x},${y}`, [x, y]);
@@ -176,6 +176,13 @@ export class Ground {
     if (one.do === 'building') return ['place', { area, things: [{ kind: 'building', what: one.what, x, y, turns, prepare: true }] }, `${one.title} put there`];
     const step = { do: one.do, ...(one.what ? { what: one.what } : {}), [CORNERS.has(one.do) ? 'corners' : 'tiles']: cells };
     return ['shape_terrain', { area, steps: [step] }, DONE[one.do] ?? `${one.title} ${one.do === 'path' ? 'drawn' : 'painted'}`];
+  }
+
+  /** The tiles that were only pointed at, from the southwest one to the northeast one. Nothing is changed by that */
+  pointed() {
+    const cells = [...this.cells.values()], [xs, ys] = [0, 1].map((n) => cells.map((cell) => cell[n]));
+    this.stop();
+    return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
   }
 
   /** The first of what was let go is done, or was refused. The ground is another one now, so it is asked anew where there is room, also for a mouse that stays where it is */
@@ -207,6 +214,17 @@ export class Ground {
       this.asked.high.set(key, (ground ? this.ray.intersectObject(ground, true) : []).at(-1)?.point.y ?? 0);
     }
     return this.asked.high.get(key);
+  }
+
+  /** A frame around these tiles, which follows the hills, as a surface that a graphics card can draw */
+  frame([[x1, y1], [x2, y2]]) {
+    const spots = [], wide = 0.35;
+    const at = (x, y, dx, dy) => new THREE.Vector3(x * TILE + dx * wide, this.high(x * TILE + (dx || 0.3), -y * TILE - (dy || 0.3)) + 0.14, -(y * TILE + dy * wide));
+    /** One side of one tile, with its inner edge: in and by are the directions to the inside at both ends */
+    const side = (a, b, [ax, ay], [bx, by]) => { const [p, q, r, s] = [at(...a, 0, 0), at(...b, 0, 0), at(...b, bx, by), at(...a, ax, ay)]; spots.push(p, q, r, p, r, s); };
+    for (let x = x1; x <= x2; x += 1) for (const [y, dy] of [[y1, 1], [y2 + 1, -1]]) side([x, y], [x + 1, y], [x === x1 ? 1 : 0, dy], [x === x2 ? -1 : 0, dy]);
+    for (let y = y1; y <= y2; y += 1) for (const [x, dx] of [[x1, 1], [x2 + 1, -1]]) side([x, y], [x, y + 1], [dx, y === y1 ? 1 : 0], [dx, y === y2 ? -1 : 0]);
+    return new THREE.BufferGeometry().setFromPoints(spots);
   }
 
   draw(cells) {

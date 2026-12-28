@@ -132,6 +132,19 @@ def littered():
     return {name: data for name, data in now.items() if usual.get(name) != data}
 
 
+def lit():
+    """{name: bytes} for a hak: the same tileset, but where it has floor all over a tile has two main lights, a lamp and a wheel that turns, and light has its colors"""
+    parts = [f"node light {{0}}{end}\n  parent keep\n  position {x} 0 {z}\n  radius {radius}\n  color 0 0 0\nendnode" for end, x, z, radius in (("ml1", -2, 3, 14), ("ml2", 2, 3, 14), ("sl1", 3, 1.5, 7))]
+    turns = "newanim animloop01 {0}\n  length 2\n  transtime 0.25\n  animroot keep\n  node dummy keep\n    parent NULL\n  endnode\ndoneanim animloop01 {0}"
+    out = {"lightcolor.2da": light_colors(), "fx_flame01.mdl": model("fx_flame01", mesh("flame", box(0.1, 0.1, 0.3), "keep_wood"))}
+    for n, (corners, edges, _, _) in enumerate(tiles()):
+        if set(corners) == {"Floor"} and not any(edges):
+            name = f"tkeep_{n}"
+            text = tileset()[f"{name}.mdl"].decode()
+            out[f"{name}.mdl"] = text.replace(f"endmodelgeom {name}", "\n".join([*(part.format(name) for part in parts), f"endmodelgeom {name}", turns.format(name)])).encode()
+    return out
+
+
 def tileset(more=()):
     """{name: bytes} of the tileset tkeep: its list, and each tile as it is seen and as one walks on it. more: tiles that stand behind the usual ones, each with a block of stone on it"""
     usual, files = tiles(), {}
@@ -637,13 +650,18 @@ def world():
                        beside={"submodules/NWNEEGameData/nwscript/game/keep_chair.nss": CHAIR.encode(), "workspace/tower.glb": tower()})
 
 
-def with_lids():
-    """The same, and a lid can be heard, and the lights have colors and names, four of each hue as in the game"""
+def light_colors():
+    """lightcolor.2da: the lights have colors and names, four of each hue as in the game"""
     hues = ("White", 1, 1, 1), ("Yellow", 1, 1, 0), ("Green", 0, 1, 0), ("Aqua", 0, 1, 1), ("Blue", 0, 0, 1), ("Purple", 1, 0, 1), ("Red", 1, 0, 0), ("Orange", 1, 0.5, 0)
     lights = [(f"{kind}{hue}", *(f"{much * max(one, pale):g}" for one in color)) for hue, *color in hues for kind, much, pale in (("PaleDark", 1, 0.5), ("Dark", 1, 0), ("Pale", 2, 0.5), ("", 2, 0))]
+    return table("LABEL RED GREEN BLUE TOOLSETRED TOOLSETGREEN TOOLSETBLUE", *(" ".join([*one, *(f"{float(much) / 2:g}" for much in one[1:])]) for one in lights))
+
+
+def with_lids():
+    """The same, and a lid can be heard, and the lights have colors and names"""
     return world().with_files({
         "placeableobjsnds.2da": table("Label Opened Closed Destroyed Used Locked ArmorType", "none **** **** **** **** **** wood", "chest_large a b c **** d wood", "lever a b c d **** wood"),
-        "lightcolor.2da": table("LABEL RED GREEN BLUE TOOLSETRED TOOLSETGREEN TOOLSETBLUE", *(" ".join(one + one[1:]) for one in lights))})
+        "lightcolor.2da": light_colors()})
 
 
 def with_castles():

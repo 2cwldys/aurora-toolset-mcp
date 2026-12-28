@@ -94,7 +94,7 @@
   .colors :is(button, button.off) { background-clip: content-box; }
   .colors select { width: 44px; }
   .tongue { display: grid; place-items: center; min-width: 46px; min-height: 46px; } /* its border is not touched */
-  .chart { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .chart:not(.named) { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
 
   #first { padding: 18px 14px 30px; }
   #first p { overflow-wrap: anywhere; } /* a folder has no spaces */

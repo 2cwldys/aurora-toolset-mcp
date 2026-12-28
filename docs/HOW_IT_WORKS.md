@@ -88,6 +88,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `whole.py`, `handover.py` | Writes a planned area as the toolset would, with all that people wear and chests hold, and hands it over to the open toolset. Puts back what that leaves out of what it saves |
 | `tilebook.py` | What an existing tileset holds, with the names of its palette, its pictures and the original areas made with it |
 | `surfaces.py` | Makes a picture go on at its edges, so that floors, walls and roads can be laid of it, and measures whether one sees where it begins anew |
+| `tilelook.py` | The lights and movements of single tiles, read in their models, and written for one or many |
 | `tilesense.py` | What each tile shows, drawings of tiles, plans and areas, and the look over a finished area |
 | `hakbox.py` | Reads haks and 2da tables, and writes haks of our own |
 | `hakfile.py` | A large hak looked into: its list of files is read once, and it is open only while something is taken out |

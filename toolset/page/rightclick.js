@@ -1,6 +1,6 @@
 // The right mouse button on a thing, in the picture or at the left: it is chosen, and all that one can do with it stands at the mouse. What belongs to its kind is read off its settings (their names are those of
 // fieldbook.py), and the rest off the buttons below the picture and at the right. So a new button is in here from its first day, as with Ctrl+K (commands.js)
-import { $, element, still } from './small.js';
+import { $, element, still, tilesIn, tilesOf } from './small.js';
 
 const BAG = { creature: 'What they carry', placeable: 'What lies in it', merchant: 'What is for sale' };
 const STANDS = { Open: 'Open', Opened: 'Open', Closed: 'Closed', 'Open the other way': 'Other way', Destroyed: 'Broken', Activated: 'On', Deactivated: 'Off', Default: 'As usual' };
@@ -48,12 +48,15 @@ export class RightClick {
       if (key && !this.chosen().includes(key)) await this.choose(key);
       for (const end = Date.now() + 5000; key && this.fields.place.dataset.of !== this.fields.key && Date.now() < end;) await new Promise(requestAnimationFrame); // its settings are on their way
     } catch (err) { this.wrong(err); return; }
-    if (turn === this.turn) this.open(key ? this.rows(key) : this.bare(), spot);
+    if (turn === this.turn) this.open(key ? this.rows(key) : this.bare(spot), spot);
   }
 
-  bare() {
-    const { kept } = this.hands, { area } = this.middle;
-    return [...(kept ? [[`Paste ${kept.title ?? kept.name ?? 'it'}`, 'Ctrl+V', () => this.hands.copy(kept)]] : []), ...(area ? [['The settings of this area', '', () => this.choose(`area:${area}`)]] : []), ...this.pressed($('tools'), '#home, #roomy, #layered')];
+  /** spot: where the mouse is. Of the ground below it one sees the tile */
+  bare([clientX, clientY]) {
+    const { kept } = this.hands, { area } = this.middle, tile = area && this.hands.tile({ clientX, clientY }), from = area && tilesIn(this.chosen()[0] ?? '', area);
+    const all = tile && from && [0, 1].map((n) => [Math.min(from[0][n], tile[n]), Math.max(from[1][n], tile[n])]), ends = all && [0, 1].map((side) => all.map((one) => one[side]));
+    const tiles = tile ? [['Light and movement of this tile', tile.join(', '), () => this.choose(tilesOf(area, tile), true)], ...(ends && String(ends) !== String(from) ? [['The same for all from the chosen one to here', '', () => this.choose(tilesOf(area, ...ends), true)]] : [])] : [];
+    return [...(kept ? [[`Paste ${kept.title ?? kept.name ?? 'it'}`, 'Ctrl+V', () => this.hands.copy(kept)]] : []), ...(area ? [['The settings of this area', '', () => this.choose(`area:${area}`)]] : []), ...tiles, ...this.pressed($('tools'), '#home, #roomy, #layered')];
   }
 
   /** [[words, its key, what it does]], or [title, null, [[words, whether it is so now, what it does]]] for a choice */

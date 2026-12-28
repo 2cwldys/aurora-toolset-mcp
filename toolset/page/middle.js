@@ -4,7 +4,7 @@ import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
 import { EDGE, dots } from './corners.js';
-import { $, KINDS, adds, element, read, sign, still } from './small.js';
+import { $, KINDS, adds, element, read, sign, still, tilesIn } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
 const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
@@ -28,12 +28,14 @@ export class Middle {
     this.frame.renderOrder = 5;
     this.frames = new THREE.Group(); // the same around each of the others, if several are chosen
     this.lines = new THREE.Group();
+    this.tiles = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide })); // around tiles that are chosen
+    this.tiles.renderOrder = 5;
     this.ring = new THREE.Group(); // around the feet of somebody, for a box would be as wide as they hold their axe
     for (const [depthTest, opacity] of [[true, 0.95], [false, 0.35]]) this.ring.add(new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity, depthTest, depthWrite: false })));
     this.lamp = new THREE.DirectionalLight(0xffffff, this.world.sun.intensity * 0.5); // goes along with the eye
     this.lamp.target.position.set(0, 0, -1);
     this.world.camera.add(this.lamp, this.lamp.target);
-    this.world.scene.add(this.world.camera, this.frame, this.ring, this.frames, this.lines);
+    this.world.scene.add(this.world.camera, this.frame, this.ring, this.frames, this.lines, this.tiles);
     this.clear();
     this.world.onframe = () => this.follow();
     this.world.unseen = () => !$('read').hidden || !$('shown').hidden || !$('view').checkVisibility({ visibilityProperty: true }); // on a phone the tree or the settings fill the screen
@@ -43,7 +45,7 @@ export class Middle {
 
   clear() {
     Object.assign(this, { light: this.light ?? 'work', key: '', scene: '', things: [], marks: [], signs: [], picked: '', many: [] });
-    this.frame.visible = this.ring.visible = false;
+    this.frame.visible = this.ring.visible = this.tiles.visible = false;
     this.frames.clear();
     this.lines.clear();
     $('signs').replaceChildren();
@@ -161,6 +163,14 @@ export class Middle {
       const middle = somebody ? root.position.clone().setY((box.min.y + box.max.y) / 2) : box.getCenter(new THREE.Vector3());
       this.goal = { middle, size: somebody ? Math.max(y / 2, wide) : box.getSize(new THREE.Vector3()).length() / 2, high: y / 2, looks: about.looks, root };
     } else if (mark) this.goal = { middle: mark.at.clone(), size: 1.6, high: 0.2 };
+    const tiles = tilesIn(key, this.area);
+    this.tiles.visible = Boolean(tiles && this.framing);
+    if (tiles && this.light === 'work') { this.lit('day'); this.dimmed = true; } else if (!tiles && this.dimmed) this.lit('work'); // the bright light swallows the colors that one gives to a tile
+    if (this.tiles.visible) {
+      this.tiles.geometry.dispose();
+      this.tiles.geometry = this.framing(tiles);
+      this.goal = this.across(tiles);
+    }
     if (this.many.length > 1) {
       const all = new THREE.Box3();
       for (const one of this.many) { const thing = this.things.find((other) => other.key === one), mark = this.signs.find((other) => other.key === one); if (thing) all.expandByObject(this.world.models[thing.at].root); else if (mark) all.expandByPoint(mark.at); }
@@ -171,9 +181,13 @@ export class Middle {
 
   /** The camera goes to these tiles: [[from the west, from the south]] */
   over(tiles) {
-    const [x, y] = [0, 1].map((n) => (Math.min(...tiles.map((one) => one[n])) + Math.max(...tiles.map((one) => one[n])) + 1) * 5), wide = Math.max(...[0, 1].map((n) => Math.max(...tiles.map((one) => one[n])) - Math.min(...tiles.map((one) => one[n])))) * 5 + 8;
-    this.goal = { middle: spot(x, y, 0), size: wide, high: 0.2 };
+    this.goal = this.across([Math.min, Math.max].map((most) => [0, 1].map((n) => most(...tiles.map((one) => one[n])))));
     this.near();
+  }
+
+  /** Where the camera looks for all tiles from the southwest one to the northeast one */
+  across([[x1, y1], [x2, y2]]) {
+    return { middle: spot((x1 + x2 + 1) * 5, (y1 + y2 + 1) * 5, 0), size: Math.max(x2 - x1, y2 - y1) * 5 + 8, high: 0.2 };
   }
 
   /** A box or a ring gets the size of a thing -> how wide the ring is */
@@ -287,6 +301,7 @@ export class Middle {
 
   lit(name) {
     this.light = name;
+    this.dimmed = false;
     this.world.lit(name);
     for (const button of document.querySelectorAll('#tools [data-light]')) button.setAttribute('aria-pressed', button.dataset.light === name);
   }
