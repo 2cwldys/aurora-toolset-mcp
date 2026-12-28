@@ -54,7 +54,7 @@ class Words(unittest.TestCase):
 
 
 class Shapes(unittest.TestCase):
-    ALL = [facewords.face_of("", f"p{sex}{race}0", seed) for sex in "mf" for race in facewords.PEOPLES for seed in range(1, 6)]
+    ALL = [facewords.face_of("", f"p{sex}{race}0", seed) for sex in "mf" for race in facewords.PEOPLES for seed in range(1, 13)]
 
     def test_everybody_is_somebody_else(self):
         """All had the same skull and the same eyes at first, and only the paint differed"""
@@ -75,6 +75,19 @@ class Shapes(unittest.TestCase):
             man, woman = (facewords.face_of("", body, seed) for body in ("pmh0", "pfh0"))
             alike = sum(getattr(man, name) * getattr(woman, name) > 0 for name in visages.TRAITS) / len(visages.TRAITS)
             self.assertLess(alike, 0.8, seed)
+
+    def test_somebody_gaunt_is_no_sort_with_round_cheeks(self):
+        """The type of a face was chosen by its number alone: a gaunt guard had a broad jaw and full cheeks"""
+        for words, against in (("gaunt", {"wide": 0.3, "jaw": 0.35, "soft": 0.3}), ("gaunt hookednose thinlips", {"wide": 0.3, "jaw": 0.35, "soft": 0.3})):
+            for body in ("pmh0", "pfh0", "pmd0"):
+                taken, sorts = set(), set()
+                for _ in range(12):
+                    taken.add(new := facewords.number_for(words, body, taken))
+                    sorts.add(id(sort := facewords.sort_of(body, new)))
+                    for name, most in against.items():
+                        self.assertLess(sort.get(name, 0), most, (words, body, new))
+                self.assertEqual((len(taken), len(sorts)), (12, 4))  # nobody twice, and not all of them are one
+        self.assertEqual([facewords.number_for("", "pmh0", set(range(1, n))) for n in range(1, 5)], [1, 2, 3, 4])
 
     def test_what_life_leaves_is_not_the_same_for_all(self):
         some = [facewords.face_of("", "pmh0", seed) for seed in range(1, 25)]

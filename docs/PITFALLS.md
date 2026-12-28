@@ -637,6 +637,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **"A gaunt guard" has a broad jaw and full cheeks** (`libraries/bodies/facewords.py`: `number_for`): which of the twelve sorts a face is came from its number alone, whatever was said. Choosing the
+  sort by the words in `face_of` was wrong, too: "thinner lips" then made another person, which `test_what_is_said_later_changes_only_that` caught. The NUMBER is chosen by the words, once, when the
+  face is new, and stays with the head. The next number was "how many there are + 1", which gives one twice as soon as numbers are left out: `faces_there` reads those that are taken.
+  `test_somebody_gaunt_is_no_sort_with_round_cheeks`.
 - **"Parted hair", and no parting is seen** (`libraries/bodies/hairforms.py`: `scalp`, `bare`): there was a furrow in it, which shows only from above. A thin strip of skin lies on the hair now, from
   the hairline to the crown. At first it faced inward and was drawn nowhere: rows of `Lock.grid` go from left to right as seen from OUTSIDE. Its first corner lay before the hair, where a ray meets
   none, and stuck out like a thorn: take the skin there, not a usual distance. And `cap` measured its hair with squares split the other way than `grid` builds them, up to a millimeter off.

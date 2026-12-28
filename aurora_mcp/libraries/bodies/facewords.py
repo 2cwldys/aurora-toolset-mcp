@@ -73,18 +73,39 @@ PEOPLES = {"h": {}, "e": {"slant": 0.5, "bones": 0.5, "square": -0.5, "jaw": -0.
            "a": {"eyes": 0.3, "soft": 0.4, "wide": 0.3, "ears": 0.3, "point": 0.4, "nose": -0.2}}
 # One remembers somebody as "the gaunt one with the hawk's nose". Chance alone, measure for measure, makes people who all look like cousins: so each of them is one of these first, and differs from them then
 SORTS = ({"wide": -0.7, "hollow": 0.9, "bones": 0.7, "nose": 0.6, "bridge": 0.9, "lips": -0.7, "deep": 0.6, "soft": -0.4},
-         {"wide": 0.8, "soft": 0.9, "hollow": -0.9, "nose": -0.6, "bridge": -0.8, "lips": 0.5, "eyes": 0.4, "brows": -0.3},
-         {"forehead": -0.8, "brow": 0.9, "deep": 0.8, "brows": 0.9, "jaw": 0.6, "apart": -0.5, "nostrils": 0.6, "square": 0.5},
+         {"wide": 0.5, "soft": 0.6, "hollow": -0.5, "nose": -0.6, "bridge": -0.8, "lips": 0.5, "eyes": 0.4, "brows": -0.3},
+         {"forehead": -0.8, "brow": 0.9, "deep": 0.8, "brows": 0.9, "jaw": 0.2, "apart": -0.5, "nostrils": 0.6, "square": 0.2},
          {"long": 0.9, "lower": 0.6, "nose": 0.8, "wide": -0.5, "mouth": -0.5, "forehead": 0.5, "slant": -0.5, "hollow": 0.3},
          {"apart": 0.8, "nose": -0.8, "bridge": -1.0, "mouth": 0.7, "lips": 0.4, "open": 0.5, "eyes": 0.6, "smile": 0.3, "brows": -0.3},
-         {"chin": 0.9, "lower": 0.5, "square": 0.8, "bridge": 0.3, "soft": -0.9, "bones": 0.8, "jaw": 0.5, "lips": -0.2},
+         {"chin": 0.9, "lower": 0.5, "square": 0.5, "bridge": 0.3, "soft": -0.9, "bones": 0.8, "jaw": 0.1, "lips": -0.2},
          {"forehead": 1.0, "slope": 0.6, "chin": -0.9, "nose": 0.6, "brows": -0.6, "eyes": -0.4, "jaw": -0.5, "lower": -0.4},
          {"square": -0.9, "bones": 1.0, "jaw": -0.7, "slant": 0.7, "eyes": 0.5, "lips": 0.7, "nostrils": -0.6, "hollow": 0.3},
          {"mouth": 0.9, "lips": 1.0, "nostrils": 1.0, "wide": 0.5, "bridge": -0.3, "soft": 0.3, "apart": 0.3, "brows": 0.4},
          {"slant": -0.8, "open": -0.8, "frown": -0.7, "smile": -0.3, "nose": 0.7, "ears": 0.7, "soft": 0.4, "lower": 0.3},
-         {"wide": 0.7, "long": -0.8, "lower": -0.6, "jaw": 0.7, "nose": -0.3, "nostrils": 0.7, "eyes": -0.6, "frown": 0.6, "brows": 0.6},
+         {"wide": 0.7, "long": -0.8, "lower": -0.6, "jaw": 0.3, "nose": -0.3, "nostrils": 0.7, "eyes": -0.6, "frown": 0.6, "brows": 0.6},
          {"wide": -0.8, "long": -0.3, "eyes": 0.8, "open": 0.5, "nose": -0.3, "nostrils": -0.7, "mouth": -0.7, "chin": 0.3, "square": -0.5, "ears": 0.5})
 GENTLE = {"jaw", "brow", "square", "nose", "nostrils", "chin", "slope", "frown", "deep"}  # a woman has less of these
+
+
+def sort_of(body, seed):
+    """Which of SORTS somebody is: twelve in a row are twelve sorts"""
+    return SORTS[(seed * 5 + 7 * (body[1] == "f") + 3 * [*PEOPLES].index(body[2] if body[2] in PEOPLES else "h")) % len(SORTS)]
+
+
+def measures(words):
+    out = {}
+    for key in words.split():
+        for name, much in WORDS[key].sets.items() if key in WORDS else ():
+            out[name] = out.get(name, 0) + much
+    return out
+
+
+def number_for(words, body, taken):
+    """The seed for a new face: whoever is called gaunt is no sort with round cheeks. Chosen once and kept with the head, so that other lips later don't make another person. taken: the numbers of those who are there"""
+    asked = measures(words)
+    fits = lambda sort: sum(much * asked.get(name, 0) for name, much in sort.items())
+    some = sorted((sort for sort in SORTS if fits(sort) > 0.1), key=fits, reverse=True)[:4] or SORTS
+    return next(n for n in range(1, len(taken) + 1000) if n not in taken and sort_of(body, n) in some)
 
 
 def marks(chance, woman):
@@ -124,13 +145,9 @@ def joined(old, new):
 
 def face_of(words, body, seed):
     """The Face for the keys in words. body: such as "pfe0"; seed: which one of all that look like this"""
-    asked, usual = {}, {"woman": 1.0} if body[1] == "f" else {}
-    usual |= PEOPLES.get(body[2], {})
-    for key in words.split():
-        for name, much in WORDS[key].sets.items() if key in WORDS else ():
-            asked[name] = asked.get(name, 0) + much
-    woman = body[1] == "f"
-    for name, much in SORTS[(seed * 5 + 7 * woman + 3 * [*PEOPLES].index(body[2] if body[2] in PEOPLES else "h")) % len(SORTS)].items():  # twelve in a row are twelve sorts
+    asked, woman = measures(words), body[1] == "f"
+    usual = ({"woman": 1.0} if woman else {}) | PEOPLES.get(body[2], {})
+    for name, much in sort_of(body, seed).items():
         usual[name] = usual.get(name, 0) + much * (0.5 if woman and name in GENTLE else 0.95)
     usual = marks(random.Random(f"marks {body} {seed}"), woman) | {name: max(-1.2, min(1.2, much)) for name, much in usual.items()}
     return varied(Face(**usual), f"{body} {seed}", 0.4, {name: max(-1.2, min(1.2, much)) for name, much in asked.items()})

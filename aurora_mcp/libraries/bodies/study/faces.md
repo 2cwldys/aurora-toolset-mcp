@@ -41,7 +41,7 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 
 | | Words |
 |---|---|
-| The whole face | gaunt, narrow, broad, round, long, heart-shaped, sharp-edged, delicate, weathered, wrinkled |
+| The whole face | young, old, gaunt, narrow, broad, round, long, heart-shaped, sharp-edged, delicate, weathered, wrinkled |
 | Mood | friendly, grim, sad |
 | Eyes | big, small, narrow, slanted, deep-set, far apart, close together |
 | Eyebrows | thick, thin, a heavy brow |
@@ -71,7 +71,7 @@ make_person(who="thinner eyebrows and a smaller nose", name="Marta")
 Nothing of the game's own art is in these heads. What we took from it are measures: how high the eyes lie, how dark a cheek is beside a nose, how much lighter a strand of hair is than the one beside it.
 
 1. **Your words become measures.** *"A hooked nose"* bends its ridge, *"gaunt"* takes away what lies over the cheekbones. There are more than thirty of them.
-2. **Chance makes a person of it.** Seven of the measures you didn't mention become strong, the others differ a little. One remembers a face by a few things that stand out.
+2. **Somebody comes of it.** One remembers people as *"the gaunt one with the hawk nose"*, so each new face starts as one of twelve sorts of people whose features belong together, one that fits your words. Chance changes it a little and may add stubble, freckles, rough skin or lines. Nobody in your module gets the same face twice, and who has one keeps it when you change a detail.
 3. **A net is bent into that shape,** with most of its corners where the eyes, the nose and the mouth are.
 4. **The skin is painted for that shape.** Light falls from above, as on the heads of the game, and the picture gets the same share of light and dark.
 5. **Hair, beards, scars and crowns grow on it** as on any other head.

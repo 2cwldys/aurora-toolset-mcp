@@ -320,8 +320,9 @@ def faced(data, find, body, wish):
 
 
 def faces_there(shelf, body):
-    """How many heads with a face of their own this body has already: the next one is somebody else"""
-    return sum(name.startswith(f"{body}_head") and name.endswith(".mdl") and bool(re.match(rb"# (?:.* & )?face [a-z ]*\|", data[:400])) for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items())
+    """The numbers of the faces of their own that this body has already: the next one is somebody else"""
+    heads_ = (data[:400] for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items() if name.startswith(f"{body}_head") and name.endswith(".mdl"))
+    return {int(hit[3]) for first in heads_ for hit in NOTE.finditer(first.split(b"\n")[0]) if hit[1] == b"face" and hit[3].isdigit()}
 
 
 # ---- for a person -------------------------------------------------------------------------------------------------------------------
@@ -395,7 +396,7 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
     own = GROWN_ON.match((shelf.get(head_file(body, now)) or b"")[:400])
     if face := grown.get("face"):
         if not face.color:
-            grown["face"] = face = face._replace(color=str(faces_there(shelf, body) + 1))
+            grown["face"] = face = face._replace(color=str(facewords.number_for(face.form, body, faces_there(shelf, body))))
         if not own:  # the head from before had its hair on it, and this one has none
             grown |= {} if "hair" in wishes else {"hair": Wish(facewords.hair_for(body, int(face.color)))}
             grown |= {"beard": Wish("full")} if body[1:3] == "md" and "beard" not in wishes else {}
