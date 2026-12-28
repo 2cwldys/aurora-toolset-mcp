@@ -2576,9 +2576,12 @@ class Jobs:
         if len(names) > lining.MOST:
             raise ValueError(f"{len(names)} things are too many for one call, {lining.MOST} at most. Nothing was changed.")
         root, those = load_gff(self.drv.check.files()[f"{area}.git"])[0], []
-        for name in names:
+        for name in dict.fromkeys(names):
             kind, listed, entry = self.one_of(area, name)
-            n = next(n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those)
+            number = COUNTED.fullmatch(name)
+            n = int(number[2]) if number else next((n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those), None)
+            if n is None or (kind, n) in those:
+                raise ValueError(f"{name} in {self.shown(area)} is named twice: each of them once. Nothing was changed.")
             those.append((kind, n))
         found = [root[next(name for name, its in LISTS.items() if its == kind)][n] for kind, n in those]
         each, stay = [{} for _ in those], []

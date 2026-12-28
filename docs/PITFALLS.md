@@ -146,6 +146,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_one_call_moves_a_thing_and_fixes_it_there
 - **One thing that is fixed in place kept a whole row from lining up** (`jobs.py`, `together`): the call was refused for all of them. The fixed one stays, the others are arranged without it, and the answer
   names it. Test: test_what_is_fixed_stays_and_the_others_line_up_without_it
+- **"StopIteration" and nothing else for a thing that was named twice in one call** (`jobs.py`, `together`): by its tag and by its number, or by two spots of which one thing is the nearest. It is told by name
+  now, and nothing is changed. The very same words twice are one thing. Test: test_a_thing_that_is_named_twice_in_one_call_is_told
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After

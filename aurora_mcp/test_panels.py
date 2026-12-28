@@ -712,6 +712,16 @@ class Files(Window):
         called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row", "Fixed in Place": False})
         self.assertEqual(there()[0], (was[0][0], 13))
 
+    def test_a_thing_that_is_named_twice_in_one_call_is_told(self):
+        """An agent got "StopIteration" and nothing else"""
+        put = lambda what: called("set_properties", by_hand("x"), what=f"hall > {what}", values={"Plot": True})
+        before = self.sum()
+        for what in ("CHEST; placeable/0", "placeable/0; CHEST", "CHEST at 25, 25; CHEST at 26, 25"):
+            with self.subTest(what), self.assertRaisesRegex(Exception, f"{what.split('; ')[1]} in Hall is named twice: each of them once. Nothing was changed"):
+                put(what)
+        self.assertEqual(self.sum(), before)
+        self.assertEqual(put("placeable/0; placeable/0").count("Plot = True"), 1)  # the very same words are one thing
+
     def test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk(self):
         """"Nothing was changed", and the file had two of three: what was taken back was only what this program had in mind"""
         before, undo = self.sum(), aurora_mcp.session.can("undo")
