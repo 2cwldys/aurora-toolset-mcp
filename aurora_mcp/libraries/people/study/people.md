@@ -43,6 +43,16 @@ A sentence names a few things. A person needs many more, and the rest is chosen 
 <img src="../../../../docs/images/people_sitting.webp" alt="The same people after one click on 'Sits on the ground': the dwarf, the queen, the smith, the halfling and the elf sit cross-legged, the queen's dress spread around her" width="90%">
 </div>
 
+### Hair and beards that belong together
+
+New hair and new beards take over the light and dark strands of the hair on the same head, whatever its color. So a white beard is as gray between its strands as the hair above it, and no bright patch in the face.
+
+<div align="center">
+<img src="../../../../docs/images/people_beards.webp" alt="Five heads with new beards: a white haired dwarf with a braided beard, an old man with a long white beard, a bald dwarf with a red beard in two braids, a brown full beard with a ponytail, and a blond goatee. Each beard has the same strands as the hair" width="100%">
+</div>
+
+**You want it bright and even?** That is a look of its own, for a ghost or a statue: say *"a flat white beard"*, *"a bright white beard"* or *"a ponytail without shading"*.
+
 ## Step by step
 
 **1. Say the place and the people.** One person in a sentence, or several, one in each line.
