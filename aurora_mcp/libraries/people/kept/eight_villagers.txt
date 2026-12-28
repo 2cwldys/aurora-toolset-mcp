@@ -8,6 +8,7 @@ accepted: after update 279, 2026-12-26, b6a05921: the first one
 accepted: after update 321, 2026-12-26, 78e61b3b: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 1d626185: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 140a6519: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 520, 2026-12-28, baf8e786: White hair is row 17 of the game's palette now: it is white and still has shadows, row 16 is one white blot
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -47,7 +48,7 @@ module
       wears brown_vest_cream as: ArmorPart_LShin 9, ArmorPart_Pelvis 26, ArmorPart_RShin 9, ArmorPart_Robe 20, Leather1Color 45, Leather2Color 166, LocalizedName "Dark Gray Coat and White Shirt"
     creature villager: at 12.9 24.9, 296°, ScriptHeartbeat au_life, Tag VILLAGER_1
       VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "*raises a mug*", AU_SAY_3 "He sold the cow and kept the bell. The bell!", AU_SAY_4 "Did you hear? Another wagon was robbed."
-    creature villager: at 13.6 22.4, 340°, Appearance_Head 25, Color_Hair 16, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_6
+    creature villager: at 13.6 22.4, 340°, Appearance_Head 25, Color_Hair 17, Gender 1, PortraitId 3, ScriptHeartbeat au_life, SoundSetFile 2, Tag VILLAGER_6
       Equip_ItemList 2
         fields: ArmorPart_Robe 3, ArmorPart_Torso 3, BaseItem 2, Cloth1Color 98, Cloth2Color 174, Leather1Color 3, Leather2Color 3, LocalizedName "Dress", Metal1Color 2, Metal2Color 2, ModelPart1 11, Tag nw_cloth012, XPosition -1.00, YOrientation 1.00, YPosition -1.00, ZPosition -1.00
       VarTable: AU_DO talk, AU_EVERY 12, AU_GROUP talk0, AU_SAYS 4, AU_SAY_1 "*scratches the head*", AU_SAY_2 "*raises a mug*", AU_SAY_3 "One more, then I really go home.", AU_SAY_4 "You still owe me for the last round!"

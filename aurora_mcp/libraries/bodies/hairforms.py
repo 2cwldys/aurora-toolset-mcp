@@ -613,8 +613,8 @@ def braided_beard(skull, much, sides=(0,)):
     roots = [add(chinned(skull, 24 * side, skull.chin + 0.01, 0.0) or skull.nose, (0, 0.0, -0.056 * size)) for side in sides]
     lock = whiskers(rooted(Lock(("braid", plaited(8)), ("band", dark)), skull, 0.036, 0.016, to=roots), skull, 0.045)
     for side, root in zip(sides, roots):
-        end, slim = add(root, (0.012 * side, 0.012, -0.15 * much), size), 0.72 if side else 1.0
-        lock.tube([root, add(root, (0.004 * side, 0.012, -0.05 * much), size), end], ((0, (0.025 * size * slim, 0.019 * size * slim)), (0.3, (0.019 * size * slim, 0.015 * size * slim)), (1, (0.009 * size * slim,) * 2)), "braid",
+        end, slim = add(root, (0.012 * side, 0.034, -0.15 * much), size), 0.72 if side else 1.0  # before the collar of an armor, not in it
+        lock.tube([root, add(root, (0.004 * side, 0.03, -0.045 * much), size), end], ((0, (0.025 * size * slim, 0.019 * size * slim)), (0.3, (0.019 * size * slim, 0.015 * size * slim)), (1, (0.009 * size * slim,) * 2)), "braid",
                   lambda t: (t - 0.1) * 0.8, 18, 8, lambda t, u: 1 + 0.15 * math.sin(t * 8 * 2 * math.pi))
         lock.tube([end, add(end, (0, 0, -0.012), size)], ((0, (0.0115 * size * slim,) * 2), (1, (0.0115 * size * slim,) * 2)), "band", lambda t: 0.75, 2, 6)
         lock.tube([add(end, (0, 0, -0.01), size), add(end, (0, 0, -0.045), size)], ((0, (0.008 * size,) * 2), (0.4, (0.013 * size * slim,) * 2), (1, (0.002,) * 2)), soft=lambda t: 0.85, rings=4, sides=6)

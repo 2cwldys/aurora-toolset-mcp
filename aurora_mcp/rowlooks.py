@@ -30,8 +30,8 @@ def piece(on, table, number):
         raise ValueError(f"There is no picture of row {number} of {table}.2da")
     picture = read_picture(on.pictures.find(file), file)
     if table == "loadscreens":
-        return on.card(loadpane.unfolded(picture), file)
-    return on.card(picture.crop((0, 0, picture.width, min(picture.height, round(picture.width * PORTRAIT)))), file)
+        return on.card_of(loadpane.unfolded(picture), file)
+    return on.card_of(picture.crop((0, 0, picture.width, min(picture.height, round(picture.width * PORTRAIT)))), file)
 
 
 def of(kind, look, haks):

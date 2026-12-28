@@ -5,11 +5,11 @@ call: make_thing(what="a dark wooden staff with a golden head that glows with ho
 call: make_person(who="Old Alaric: a human wizard, level 9, with a long grey beard, in a blue robe with Morningstaff, reads at the desk", area="Study")
 also: shown first, and made after a yes
 shows: bodies shelf.GIVERS, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS, weapons shelf.MAKERS
-accepted: after update 233, 2026-12-25, 3472d790: in the small game all races have a body now, and its clothes cover the chest and take their colors
 accepted: after update 321, 2026-12-26, c9ab95d4: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, 02dee132: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 383, 2026-12-27, 008bd0b4: He was said to be gray, and his portrait showed a blond paladin. The small game of the tests has no gray beard, but a gray man
 accepted: after update 383, 2026-12-27, de349601: the answer calls a room by the name of the wish now, such as Hall or Empty hall, and no longer Floor. The chance that turns a candle and moves a shelf begins with that name, too
+accepted: after update 520, 2026-12-28, 6e67706c: A long beard has more pieces now: it closes below the chin and follows the cheeks
 ---
 said 1
   - Made and saved: study (Study), Keep, 8 x 8 tiles
@@ -153,10 +153,10 @@ hak my_things
   morningstaff_2.txi: 2 lines
     | envmaptexture TTR01__ref01
     | alphamean 0.796
-  pmh0_head200.mdl: 862 triangles, 0.20 x 0.22 x 0.43 m
-    pictures: pmh0_head200 862 triangles
+  pmh0_head200.mdl: 1750 triangles, 0.20 x 0.22 x 0.44 m
+    pictures: pmh0_head200 1750 triangles
     besides: 1 loose parts
-  pmh0_head200.plt: 128 x 64, skin ~38 %, hair ~62 %
+  pmh0_head200.plt: 128 x 64, skin ~37 %, hair ~63 %
   wdbqs_m_015.mdl: 10 triangles, 0.04 x 1.20 x 0.04 m
     pictures: morningstaff_2 10 triangles
   wdbqs_t_015.mdl: 10 triangles, 0.08 x 0.20 x 0.08 m

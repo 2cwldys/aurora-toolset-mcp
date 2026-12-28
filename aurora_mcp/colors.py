@@ -25,9 +25,10 @@ SKIN = {"pale": 0, "fair": 0, "light": 0, "normal": 1, "human": 1, "natural": 1,
         "undead": 18, "zombie": 18, "corpse": 18, "albino": 16, "white": 62, "snow white": 62, "gray": 41, "duergar": 41, "stone gray": 41, "orc": 34, "half-orc": 18, "half orc": 18,
         "goblin": 109, "red": 102, "devil": 102, "devilish": 102, "demon": 103, "demonic": 103, "tiefling": 102, "dark red": 103, "bright red": 90, "blood red": 91, "blue": 137, "pale blue": 20,
         "ice blue": 20, "light blue": 20, "frost": 20, "golden": 66, "gold": 66, "pink": 12, "pinkish": 12, "dark green": 107, "forest green": 107, "silver": 40, "orange": 100, "purple": 163, "lavender": 160}
+# 16 is nothing but white from half of its shades on, so nobody sees a strand in it. 17 is white with its shadows
 HAIR = {"blond": 9, "blonde": 9, "light blond": 8, "platinum": 8, "platinum blond": 8, "golden": 11, "gold": 11, "golden blond": 11, "dark blond": 12, "strawberry blond": 10, "light brown": 1,
         "brown": 3, "dark brown": 15, "brunette": 15, "chestnut": 14, "mousy": 13, "ginger": 4, "orange": 4, "red": 5, "auburn": 6, "dark red": 7, "copper": 4, "bright red": 53, "black": 23,
-        "raven": 23, "raven black": 23, "jet black": 63, "gray": 19, "graying": 21, "salt and pepper": 21, "dark gray": 22, "steel gray": 21, "silver": 18, "silver gray": 19, "white": 16, "snow white": 17,
+        "raven": 23, "raven black": 23, "jet black": 63, "gray": 19, "graying": 21, "salt and pepper": 21, "dark gray": 22, "steel gray": 21, "silver": 18, "silver gray": 19, "white": 17, "snow white": 16,
         "green": 37, "bright green": 41, "light green": 38, "dark green": 39, "blue": 29, "bright blue": 33, "light blue": 34, "dark blue": 31, "purple": 147, "violet": 25, "lavender": 26,
         "pink": 54, "hot pink": 144, "yellow": 11, "lime": 45}
 METAL = {"silver": 0, "silvery": 0, "polished": 0, "polished steel": 0, "bright steel": 0, "white": 0, "steel": 1, "plain": 1, "gray": 1, "iron": 2, "dark steel": 2, "dark iron": 2, "dark gray": 2,

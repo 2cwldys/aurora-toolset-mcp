@@ -381,9 +381,9 @@ class Stage:
         if (data := self.data_of(file)) is None:
             raise ValueError(f"There is no picture {file}")
         its = modelbox.dyed(*modelbox.painted(name, data), {"skin": 3, "hair": 5}) if ending == "plt" else read_picture(data, f".{ending}")
-        return self.card(its, file, clear=True)
+        return self.card_of(its, file, clear=True)
 
-    def card(self, picture, name, clear=False):
+    def card_of(self, picture, name, clear=False):
         """A picture that stands there by itself, one meter wide or high"""
         wide, high = (side / max(picture.size) for side in picture.size)
         return Piece({"card": self.flat(picture, clear=clear).rpartition("/")[2], "wide": wide, "high": high, "name": name, "size": [*picture.size]}, (-wide / 2, -0.01, 0), (wide / 2, 0.01, high),

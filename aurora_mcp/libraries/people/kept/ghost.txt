@@ -7,6 +7,7 @@ shows: life jobs.FINISHES, people shelf.FOLK, people shelf.GIVERS, rooms shelf.P
 accepted: after update 383, 2026-12-27, c40c260b: the first one
 accepted: after update 453, 2026-12-27, 14710f7d: a dress is called a dress, and no longer Conjurer's Robe
 accepted: after update 464, 2026-12-27, a4355a03: what is written into a file stands exactly where it was asked for, also where four tiles meet
+accepted: after update 520, 2026-12-28, b9ff2f1d: White hair is row 17 of the game's palette now: it is white and still has shadows, row 16 is one white blot
 ---
 said 1
   - Made and saved: hall (Hall), Keep, 4 x 4 tiles
@@ -45,7 +46,7 @@ module
   old_ghost_woman.utc
     fields: Appearance_Head 16, Appearance_Type 6, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation old_ghost_woman, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Old Ghost Woman", Gender 1, GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 3, Race 6, ScriptSpawn au_ghost, SoundSetFile 2, Str 10, Subrace Ghost, Wis 10
     BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
-    Color: Hair 16, Skin 20, Tattoo1 1, Tattoo2 1
+    Color: Hair 17, Skin 20, Tattoo1 1, Tattoo2 1
     ClassList 2: Class 3, ClassLevel 1
     Equip_ItemList: beige_dress
     FeatList: 0

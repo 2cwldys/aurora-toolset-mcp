@@ -1,4 +1,5 @@
 """Tests of which jobs have something to do: with made-up workflows and a made-up GitHub, with the real workflows of this project, and once with a real history, if there is git"""
+import ast
 import json
 import os
 import re
@@ -268,6 +269,19 @@ class Workflows(unittest.TestCase):
                 path = next((one for one in (word.removeprefix("./"), f"{folder}/{word}") if one in ours), None)
                 if path and job in covers and covers[job] != ["everything"]:
                     self.assertTrue(what_changed.covered(path, [*covers[job], *all_when]) or any(one.startswith(f"{path}/") for one in covers[job]), f"The job {job} uses {path}, and its line # covers: doesn't say so")
+
+    def test_no_name_stands_twice_in_a_class_or_a_file(self):
+        """Python takes the second one and says nothing. Two lines of work each gave the preview a "card": the merge had no conflict, and no ring and no amulet could be shown any more"""
+        def twice(text):
+            for node in (one for one in ast.walk(ast.parse(text)) if isinstance(one, (ast.Module, ast.ClassDef))):
+                seen = set()
+                for one in node.body:
+                    if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not any(isinstance(sign, ast.Attribute) or getattr(sign, "id", "") == "overload" for sign in one.decorator_list):
+                        if one.name in seen:
+                            yield one.name
+                        seen.add(one.name)
+        self.assertEqual([*twice("class A:\n def card(self): pass\n def card(self, more): pass\n @property\n def x(self): pass\n @x.setter\n def x(self, its): pass\ndef a(): pass\nclass a: pass")], ["a", "card"])
+        self.assertEqual({path: names for path in self.files() if path.endswith(".py") and (ROOT / path).is_file() and (names := [*twice((ROOT / path).read_text("utf-8"))])}, {})
 
     def test_each_file_of_the_project_is_somebody_s(self):
         """Else a change to it takes everything, every time"""

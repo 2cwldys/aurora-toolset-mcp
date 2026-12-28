@@ -57,7 +57,9 @@ int GetItemPropertyType(itemproperty ip);
 object GetPCItemLastEquipped();
 void AddItemProperty(int nDurationType, itemproperty ipProperty, object oItem, float fDuration=0.0f);
 """
-    return small.with_files({"nwscript.nss": small.files["nwscript.nss"] + calls})._replace(texts={**small.texts, **SAID})
+    known = small.files["nwscript.nss"]
+    more = [row for row in calls.splitlines(True) if re.search(rb"\w+\(", row)[0] not in known]  # said twice, none after it is understood
+    return small.with_files({"nwscript.nss": known + b"".join(more)})._replace(texts={**small.texts, **SAID})
 
 
 def game(first=0x1000000):

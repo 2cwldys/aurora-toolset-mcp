@@ -446,6 +446,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A kept script suddenly didn't compile, and nobody had touched it** (`weapons/test_properties.py`, `world`): the made-up game had learned two calls that this world adds to it as well. Said twice in
+  nwscript.nss, none of the calls after them is understood, and the message names a line that is right. It adds only those that are missing now.
 - **After the game was closed a check went on as slowly as beside it, and two browser tests were cut off** (`workflow_harness/harness.py`): the check capped itself when a game began, and Windows never
   gives a program more again than it was capped to. Now each test that starts beside a game is capped by itself, and the check looks again before each one. What draws has fifteen minutes, as on
   GitHub, because the graphics card is shared, too. Tests: test_as_soon_as_a_game_runs_the_rest_goes_slowly, test_what_draws_may_take_longer
@@ -632,6 +634,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A braided beard was gone below the chin** (`bodies/hairforms.py`): it hung straight down, and the collar of the armor stands further forward than the neck. It hangs 0.03 m before it now. A beard
+  is looked at on a body with a collar, not on the head alone.
+- **White hair was a white blot, whatever was carved into it** (`colors.py`, `HAIR`): row 16 of the game's palette for hair is nothing but white from half of its shades on. Row 17 is white with
+  shadows, so "white" is that one, and "snow white" is row 16.
 - **A dark line ran down the middle of each new face, in the game and on the page, but not in our own quick drawing:** half a face lies on the picture and is mirrored, and its middle lay at the very
   edge. There the graphics card mixes in the other edge. Keep what is seen five dots away from the edge (`visages.MIDDLE`), and look at every new model on the real page before you call it done.
 - **Heads of ours looked long and narrow beside those of the game:** the height of a head of the game is measured with its hair, and ours grew on top of that. The skull is 0.93 of it, and the eyes lie
@@ -2677,6 +2683,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the
+  second one and says nothing. `test_what_changed.py` goes through every file for names that stand twice.
 - **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try
   needs another commit, and an empty one is enough: here everything is skipped then, and there all jobs run.
 - **"Let git bring it together" is wrong once somebody has fetched.** Then their work lies in the folder already, and saving yours over it takes theirs away. What both had last is kept beside the
