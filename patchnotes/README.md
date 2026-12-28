@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 522 | 2026-12-28 | [Players get hungry and thirsty, from one sentence](0522-players-get-hungry-and-thirsty-from-one-sentence.md) |
+| 521 | 2026-12-28 | [War between two sides over territories, from one sentence](0521-war-between-two-sides-over-territories-from-one-se.md) |
 | 520 | 2026-12-28 | [Duel pits from one sentence](0520-duel-pits-from-one-sentence.md) |
 | 519 | 2026-12-28 | [Faces of our own, and hair that looks like hair](0519-faces-of-our-own-and-hair-that-looks-like-hair.md) |
 | 518 | 2026-12-28 | [Plots where your players build houses, and what City of Winds teaches](0518-plots-where-your-players-build-houses-and-what-cit.md) |
