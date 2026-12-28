@@ -6,7 +6,7 @@ guide tweaks ~ from which level: feat without requirements; use a feat more ofte
 guide tweaks ~ experience for monsters: higher level limit; how much experience for a level; people run too slowly; no attacks of opportunity; rules of multiclassing
 guide tweaks ~ Before and after: house rules; change the rules of the game; balance; own numbers
 guide tweaks ~ only read: does the change work for sure
-guide tweaks ~ what have I changed so far: list of my changes; which tables did I change so far; what did I change in the rules of my game; what have I changed in my game; how is my game different from the normal one
+guide tweaks ~ what have I changed so far: list of my changes; which tables did I change so far; how do my tables differ from those of the game; what have I changed in the tables of the game; what did I change in the rules of my game; what have I changed in my game; how is my game different from the normal one
 guide tweaks ~ takes back one thing: undo a change of the rules; give me the old values again; the numbers were better before; take my changes back; as the game has it; restore the original values; everything normal again
 guide tweaks ~ A hak of somebody else: do my rules work beside a pack of somebody else
 guide tweaks ~ Everybody who plays needs the hak: players do not have my rules; house rules on a server; must my friends get my house rules, too
