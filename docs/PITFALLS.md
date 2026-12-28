@@ -668,6 +668,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"No tool may change settings.txt.partial" in one test, only after another file of tests ran in the same process** (`paper.py`, `moved`): the settings lay in the folder of `test_harness` by then, and only
   those beside the server were moved to the module on paper. They are moved from wherever they lie, and so are the permissions. Test:
   test_a_module_on_paper_has_settings_of_its_own_wherever_they_lay_before
+- **Three tests of the demands are red after another file of tests in the same process** (`test_demands.py`): that one had loaded the libraries, and only HEARS was empty here. All five hooks are empty before
+  each test now. Test: test_what_no_library_hears_stays_in_the_list
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
   commit as the harness does.
 - **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
