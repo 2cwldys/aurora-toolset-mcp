@@ -45,7 +45,7 @@ jobs:
     name: The wiki says what the docs say
     if: github.event_name != 'workflow_run' && github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +58,7 @@ jobs:
     name: The search page, if GitHub Pages is on
     if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') && !github.event.repository.fork
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: read
@@ -87,7 +87,7 @@ jobs:
     needs: search
     if: needs.search.outputs.on == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
