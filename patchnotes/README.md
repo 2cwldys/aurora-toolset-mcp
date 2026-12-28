@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 511 | 2026-12-28 | [The server starts sooner, and its store of search patterns stays small](0511-the-server-starts-sooner-and-its-store-of-search-p.md) |
+| 510 | 2026-12-28 | [A town that your players run, from one sentence](0510-a-town-that-your-players-run-from-one-sentence.md) |
 | 509 | 2026-12-28 | [Choose by the picture, and look closely at one area](0509-choose-by-the-picture-and-look-closely-at-one-area.md) |
 | 508 | 2026-12-28 | [The right mouse button, the camera with the keys, and marks in a talk](0508-the-right-mouse-button-the-camera-with-the-keys-an.md) |
 | 507 | 2026-12-28 | [Who still needs this? A tab that tells you](0507-who-still-needs-this-a-tab-that-tells-you.md) |
