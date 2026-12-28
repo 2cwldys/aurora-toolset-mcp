@@ -12,6 +12,7 @@ import settings
 
 NOTES = Path(__file__).resolve().parents[1] / "patchnotes"
 LINE = re.compile(r"\s*Aurora toolset MCP(?:, update \d+)?(?: \| [\w ]+? \d[\d.]*)? \| \d{4}-\d\d-\d\d")
+OF_LIBRARY = re.compile(r" \| [\w ]+? \d[\d.]* \| ")
 SIGN = b"Aurora toolset MCP"
 ORIGIN = re.compile(r"Brought from ([^\r\n|>]{1,60}) > ([\w.]{1,20}) \| \d{4}-\d\d-\d\d(?P<own> \| own)?")  # in what came from another module, which others may have made: it never gets a line of ours
 FIELDS = "Comment", "Comments"  # of blueprints, of areas
@@ -83,11 +84,13 @@ def found(data):
     return hit[0].strip() if hit else ""
 
 
-def marked(files, again=False):
-    """{name: bytes} with the line in each blueprint, area, script and own model that has none. The others stay as they are. again: in place of the one that is there"""
+def marked(files, again=False, before=()):
+    """{name: bytes} with the line in each blueprint, area, script and own model that has none. The others stay as they are. again: in place of the one that is there. before: {name: bytes} as they were: what
+    a library made keeps its line when the engine itself changes something in it, such as the way out of an area"""
     if not (now := line()):
         return files
-    return {name: with_line(name.lower(), data, now, again) for name, data in files.items()}
+    was = {name: old for name in files if name in before and OF_LIBRARY.search(old := found(before[name]))} if before and not working[-1] else {}
+    return {name: with_line(name.lower(), data, was.get(name, now), again) for name, data in files.items()}
 
 
 def origin(data):

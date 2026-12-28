@@ -2,6 +2,7 @@
 What it gave is laid back onto the head, dot by dot, with light and shadow as strong as on the heads of the game, so that it goes with the neck and takes every color of skin. Nobody's likeness is
 painted: the painter is only told the words that facewords.py knows, never those of the user."""
 import contextlib
+import os
 import random
 import shutil
 import zlib
@@ -242,7 +243,7 @@ def of(shelf, words, body, seed):
     if data := shelf.get(f"{name}.plt"):
         rows = [data[24 + 2 * SIDE * k:24 + 2 * SIDE * (k + 1)] for k in range(SIDE)]
         return ([[float(v) for v in row[::2]] for row in rows], [[int(n == modelbox.DYES.index("hair")) for n in row[1::2]] for row in rows]), ""
-    picture, said = painting(face, words, body, seed, name)
+    picture, said = painting(face, words, body, seed, name, getattr(shelf, "paints", True))
     if not picture:
         return None, said
     paint = laid(face, picture)
@@ -250,13 +251,15 @@ def of(shelf, words, body, seed):
     return paint, said
 
 
-def painting(face, words, body, seed, name):
-    """-> (what the painter made of our head or None, what to say about it). It is kept: what was shown is what is made"""
+def painting(face, words, body, seed, name, anew=True):
+    """-> (what the painter made of our head or None, what to say about it). It is kept: what was shown is what is made. anew: whether one may be painted that isn't there yet"""
     from PIL import Image
     folder = bench.data / "faces"
     if (kept := folder / f"{name}.png").is_file():
-        with Image.open(kept) as one:
+        with contextlib.suppress(OSError, SyntaxError, ValueError), Image.open(kept) as one:  # one that isn't whole is painted anew
             return one.convert("RGB"), "painted by the painter of this computer"
+    if not anew:
+        return None, ""
     if why := why_not(words):
         return None, why.strip()
     progress.say("Paints the face")
@@ -269,7 +272,8 @@ def painting(face, words, body, seed, name):
                 with Image.open(file) as one:
                     picture = one.convert("RGB")
                 if alike(face, picture) >= ALIKE:
-                    picture.save(kept)
+                    picture.save(now / "whole.png")  # beside it first: half a picture under its name would be there for good
+                    os.replace(now / "whole.png", kept)
                     for old in sorted(folder.glob("*.png"), key=lambda one: -one.stat().st_mtime)[KEPT:]:
                         old.unlink(missing_ok=True)
                     return picture, "painted by the painter of this computer"

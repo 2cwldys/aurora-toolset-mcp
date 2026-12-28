@@ -264,7 +264,7 @@ def with_mark(work, area, listed_in, kind, entry, title, on):
     """It is fixed in place, or let go, see fixed.py -> (what to say, its number)"""
     files = work.drv.check.files()
     n, (root, form, rows) = number(files, area, listed_in, entry), listed(files, area, listed_in)
-    told = fixed.put(rows[n], title, str(on).strip().lower() in ("true", "yes", "1", "on"))
+    told = fixed.put(rows[n], title, fixed.meant(on))
     work.while_closed(files_with(files, area, root, form))
     return [told], n
 

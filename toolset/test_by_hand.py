@@ -1310,6 +1310,7 @@ class ByHand(unittest.TestCase):
         self.assertEqual((first[1:], second[1:]), (["75 %", 3], ["25 %", 1]))
         self.assertEqual([one[2] for one in rest], [2, 100, 50, 0])
         self.assertRegex(saw["undo"], r"^Undo: Chest, By chance besides: 2 of: ")
+        self.assertEqual([one[2] for one in saw["quick"]], [5, 1, 3, 100, 50, 0], "each goes on from the one before it")
         self.assertEqual((saw["less"][0][0], saw["less"][0][1]), (second[0], "100 %"))
         files = read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")
         its = load_gff(files["hall.git"])[0]["Placeable List"][0]

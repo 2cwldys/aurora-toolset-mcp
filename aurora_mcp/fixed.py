@@ -16,10 +16,13 @@ def put(entry, title, on):
     return f"{title} is fixed in place" if on else f"{title} can be moved again"
 
 
-def refused(entry, title, names):
-    """Why it can't have these settings now, or "". names: those that are asked for, in small letters without spaces"""
-    names = {*names}
-    if not is_so(entry) or not MOVES & names or {*CALLED} & names:
+def meant(on):
+    return str(on).strip().lower() in ("true", "yes", "1", "on")
+
+
+def refused(entry, title, values):
+    """Why it can't have these settings now, or "". values: {name in small letters without spaces: what is asked for}. One that is let go in the same call can be moved in it"""
+    if not is_so(entry) or not MOVES & values.keys() or any(name in values and not meant(values[name]) for name in CALLED):
         return ""
     return f'{title} is fixed in place: somebody wants it to stay as it stands. If the user wants it moved nevertheless, {{"Fixed in Place": false}} lets it go. Nothing was changed.'
 

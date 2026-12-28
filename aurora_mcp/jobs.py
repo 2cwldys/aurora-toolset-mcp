@@ -65,7 +65,7 @@ import whole
 from copies import back_up
 from driver import Halted
 from land import Land, shape as land_shape
-from module_check import LISTS, load_gff, objects_in, packed
+from module_check import LISTS, keeps_in, load_gff, objects_in, packed
 from palette import FILES
 from scenes import adjusted
 from shelf import Hook
@@ -2434,7 +2434,7 @@ class Jobs:
                 self.notes += more
                 return [f"{self.shown(area)}, {told[0]}"]
             kind, listed, entry = self.one_of(area, tag)
-            if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), map(plain, values)):
+            if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), {plain(name): value for name, value in values.items()}):
                 raise ValueError(why)
             if gone := next((name for name in values if plain(name) in pieces.GONE), None):
                 if len(values) > 1 or wears or str(values[gone]).lower() not in ("true", "yes", "1"):
@@ -2454,6 +2454,14 @@ class Jobs:
                         raise
                 self.saved()
                 return done
+            if (mark := next((name for name in values if plain(name) in fixed.CALLED), None)) and fixed.meant(values[mark]) and (len(values) > 1 or wears):  # it is moved first, and stays there then
+                before, n = dict(self.drv.check.files()), pieces.number(self.drv.check.files(), area, listed, entry)
+                try:
+                    done = self.properties(f"{area} > {kind}/{n}", {name: value for name, value in values.items() if name != mark}, wears)
+                    return done + self.properties(f"{area} > {kind}/{n}", {mark: True})
+                except Exception:  # half a step is none
+                    self.put_back(before)
+                    raise
             if found := next(((name, does) for called, does in pieces.ALONE for name in values if plain(name) in called), None):
                 alone, does = found
                 before = dict(self.drv.check.files())
@@ -2480,7 +2488,7 @@ class Jobs:
             counted, tag, spot = tag if COUNTED.fullmatch(tag) else "", str(entry.get("Tag", "")), spot_of(entry)
             fields, variables, left = hanging.taken(kind, values)
             self.notes += self.missing(hanging.scripts_in(fields))
-            if by_file := self.by_file(fields, variables):  # then all that hangs on it comes in one piece
+            if by_file := self.by_file(fields, variables, area, [listed, counted or tag, spot]):  # then all that hangs on it comes in one piece
                 if not (values := left) and not wears:
                     return self.hang(area, [listed, counted or tag, spot], fields, variables)
             exact = {name.strip().lower(): value for name, value in values.items() if kind not in self.unmoved and name.strip().lower() in (*SPOT, "next to", "tilt")}
@@ -2521,9 +2529,19 @@ class Jobs:
             return done + (self.hang(area, [listed, counted or tag, spot], fields, variables) if by_file else [])
         return self.fill(values, save=True)
 
-    def by_file(self, fields, variables):
-        """Whether what hangs on a thing is written into its area: the window of the thing has no labels for variables, and on paper there is no window"""
-        return bool(variables or fields and not getattr(self.drv, "windows", True))
+    def by_file(self, fields, variables, area, which):
+        """Whether what hangs on a thing is written into its area: the window of the thing has no labels for variables, and on paper there is no window. Nor does it know that a script of ours is there which
+        runs the one before it: it would write over that"""
+        if variables or fields and not getattr(self.drv, "windows", True):
+            return True
+        its = self.its_entry(load_gff(self.plan().drv.check.files()[f"{area}.git"])[0], which) if fields else {}
+        return any(keeps_in(str(its.get(name) or "").lower(), name) for name in fields)
+
+    @staticmethod
+    def its_entry(root, which):
+        """The fields of a thing in a .git. which: as hang() takes it"""
+        number = COUNTED.fullmatch(which[1])
+        return root[which[0]][int(number[2])] if number else min(root[which[0]], key=lambda one: (math.dist(spot_of(one), which[2]), str(one.get("Tag", "")) != which[1]))
 
     def missing(self, scripts):
         """A line about those that nobody has, for the game says nothing when it runs one of them"""
@@ -2540,8 +2558,7 @@ class Jobs:
         """Writes the scripts at the events of a placed thing, and variables, into the saved area. which: [the list it is in, its tag or number, where it stands], None: the area itself -> what is to be told"""
         plan = self.plan()
         root, form = load_gff(plan.drv.check.files()[f"{area}.git"])
-        number = which and COUNTED.fullmatch(which[1])
-        its = root[which[0]][int(number[2])] if number else min(root[which[0]], key=lambda one: (math.dist(spot_of(one), which[2]), str(one.get("Tag", "")) != which[1])) if which else root
+        its = self.its_entry(root, which) if which else root
         said = hanging.hang(its, fields, variables)
         plan.kept(f"{area}.git", root, form)
         return said + self.brought(plan)
@@ -2567,21 +2584,31 @@ class Jobs:
         if len(names) > lining.MOST:
             raise ValueError(f"{len(names)} things are too many for one call, {lining.MOST} at most. Nothing was changed.")
         root, those = load_gff(self.drv.check.files()[f"{area}.git"])[0], []
-        for name in names:
+        for name in dict.fromkeys(names):
             kind, listed, entry = self.one_of(area, name)
-            n = next(n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those)
+            number = COUNTED.fullmatch(name)
+            n = int(number[2]) if number else next((n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those), None)
+            if n is None or (kind, n) in those:
+                raise ValueError(f"{name} in {self.shown(area)} is named twice: each of them once. Nothing was changed.")
             those.append((kind, n))
         found = [root[next(name for name, its in LISTS.items() if its == kind)][n] for kind, n in those]
-        each = [{} for _ in those]
+        each, stay = [{} for _ in those], []
         if how := next((name for name in values if plain(name) in lining.CALLED), None):
             if stays := next((one for (kind, _), one in zip(those, found) if kind == "door"), None):
                 raise ValueError(f"{creatures.called(stays) or stays.get('Tag', 'A door')} stays in its doorway: leave doors out. Nothing was changed.")
-            each = lining.arranged(values[how], [spot_of(one) for one in found], [None if kind in FLAT else lining.facing(kind, one) for (kind, _), one in zip(those, found)])
+            title = lambda one: creatures.called(one) or str(one.get("Tag", ""))
+            free = [n for n, one in enumerate(found) if not fixed.refused(one, "", {"arrange": True, **{plain(name): value for name, value in values.items()}})]
+            stay = [f"{title(one)} is fixed in place and stays as it stands" for n, one in enumerate(found) if n not in free]
+            if stay and len(free) < 2:
+                raise ValueError(f"{'; '.join(stay)}. It takes two others or more to arrange them. Nothing was changed.")
+            ways = lining.arranged(values[how], [spot_of(found[n]) for n in free], [None if those[n][0] in FLAT else lining.facing(those[n][0], found[n]) for n in free])
+            for n, own in zip(free, ways):
+                each[n] = own
             values = {name: value for name, value in values.items() if name != how}
             if not any(each) and not values and not wears:
-                return ["They stand like that already"]
+                return ["They stand like that already", *stay]
         for one, own in zip(found, each):
-            if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), map(plain, {**own, **values})):
+            if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), {plain(name): value for name, value in {**own, **values}.items()}):
                 raise ValueError(why)
         before, said = dict(self.drv.check.files()), []
         try:
@@ -2591,7 +2618,7 @@ class Jobs:
         except Exception:
             self.put_back(before)
             raise
-        return said[::-1]
+        return said[::-1] + stay
 
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
@@ -3176,7 +3203,7 @@ class Jobs:
         after = plan.drv.check.files()
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
         with footprint.by_the_last():
-            changed = footprint.marked(changed, again=not signed)
+            changed = footprint.marked(changed, again=not signed, before=before)
         scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         book = changed.pop(journal.FILE, None)
@@ -3185,7 +3212,7 @@ class Jobs:
                          if {f"{area}.git", f"{area}.gic"} <= {*before} and after.get(f"{area}.gic") == before[f"{area}.gic"] and after[f"{area}.git"] != before[f"{area}.git"]}
         find = whole.finder(after, tuple(plan.haks()))
         with footprint.by_the_last():
-            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed) for area in areas}  # last: what reads a file takes its line out
+            those = {area: footprint.marked(whole.area_files(after, area, find), again=not signed, before=before) for area in areas}  # last: what reads a file takes its line out
         new, old = ({area: made for area, made in those.items() if (f"{area}.are" in before) == known} for known in (False, True))
         if not (areas or self.drv.areas()):  # own things before the first area: nobody can begin anywhere yet, and what the palette lacks comes into it with that area
             if files or scripts:

@@ -3,6 +3,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_harness as base  # noqa: F401  first: it keeps the tests away from the user's own files
@@ -12,6 +13,7 @@ from nwn import gff
 from test_guests import hall
 
 import hanging
+import module_check
 import paper
 import plans
 from module_check import load_gff, variables_of
@@ -50,6 +52,7 @@ class Words(unittest.TestCase):
         self.assertEqual({name: (type(value), value) for name, value in variables.items()}, {
             "Count": (int, 3), "Speed": (float, 1.5), "Where To": (str, "WP_CELLAR"), "Room": (str, "12"), "Open": (int, 1), "Says": (str, "Hello, you"), "Lit": (int, 1), "Deep": (int, -2), "Old": (type(None), None), "Gone": (type(None), None)})
         self.assertEqual(hanging.taken("area", {"Variables": '{"A": 1, "B": "x"}'})[1], {"A": 1, "B": "x"})
+        self.assertEqual(hanging.taken("door", {"Variable A": "none", "Variables": "nDoor = none, sSays = 'none', Old = Nothing, sWho = None"})[1], {"A": None, "nDoor": None, "sSays": "none", "Old": None, "sWho": None})
         self.assertEqual(hanging.meant("99999999999"), "99999999999")  # no number of the game is so large
         for wrong in ("WP_CELLAR", "A = 1, what", ""):
             with self.assertRaisesRegex(ValueError, "say nothing to me.*Nothing was changed"):
@@ -143,6 +146,16 @@ class InTheOpenModule(unittest.TestCase):
         self.assertEqual(variables_of(load_gff(went[0]["module.ifo"])[0])["Year"], 1372)
         self.assertEqual(self.windows, [])
         self.assertEqual((self.work.properties("module", {"Name": "Vale", "Variable Year": 1}), self.windows, len(went)), (["Name"], [{"Name": "Vale"}], 2))
+
+    def test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it(self):
+        plan = self.work
+        root, form = load_gff(plan.drv.check.files()["hall.git"])
+        lid = [one for one in root["Placeable List"] if one["Tag"] == "LID"][1]
+        with mock.patch.object(module_check, "CHAINS", [{"au_first": "AU_FIRST_NEXT"}]):
+            module_check.in_front(lid, "OnUsed", "au_first")
+            plan.kept("hall.git", root, form)
+            said = plan.properties("Hall > LID at 8, 15", {"OnUsed": "my_lid"})
+        self.assertEqual((said, self.windows, self.lids()[1]), (["OnUsed = my_lid. au_first stays at OnUsed and runs my_lid first"], [], ("au_first", {"AU_FIRST_NEXT": "my_lid"})))
 
     def test_an_area_has_variables_too(self):
         self.assertEqual(self.work.properties("Hall", {"Variables": "Table = 2"}), ["variable Table = 2 (whole number)"])

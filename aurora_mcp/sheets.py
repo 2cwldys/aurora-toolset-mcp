@@ -75,12 +75,16 @@ class Sheets(plans.Plan):
         (ground, magic), (things, its) = (load_gff(kept[f"{area}.{ending}"]) for ending in ("are", "git"))
         sounds = things.get("AreaProperties") or gff.Struct(100)
         there = {name for name in (*whole.SOUND, *sounds) if name not in ground}  # its window has them all, but they stand in two files
+        kept_by = {"VarTable": rows} if (rows := things.get("VarTable")) else {}  # so do its variables, in which a script at one of its events keeps the one before it
 
         def back(new, _):
+            if (rows := new.pop("VarTable", None)) != kept_by.get("VarTable"):
+                things.pop("VarTable", None)
+                things.update({"VarTable": rows} if rows else {})
             things["AreaProperties"] = gff.Struct(sounds.struct_id, **{name: value for name, value in new.items() if name in there})
             self.put(f"{area}.are", gff.Struct(ground.struct_id, **{name: value for name, value in new.items() if name not in there}), magic)
             self.put(f"{area}.git", things, its)
-        self.page = Page("area", gff.Struct(ground.struct_id, **{**ground, **{name: value for name, value in sounds.items() if name in there}}), back, area)
+        self.page = Page("area", gff.Struct(ground.struct_id, **{**ground, **{name: value for name, value in sounds.items() if name in there}, **kept_by}), back, area)
 
     def choose_blueprint(self, kind, what, then=None):
         """Edit and Edit Copy open one"""

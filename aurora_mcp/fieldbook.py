@@ -210,6 +210,16 @@ def named(ending, *endings, what="script", maker="write_script"):
 script, talk = named(".ncs", ".nss"), named(".dlg", what="conversation", maker="write_conversation")
 
 
+def hangs(said, on, fields, field):
+    """A script at an event. If one of ours is there that runs what stood there before it, it stays, see module_check.hung"""
+    if stays := module_check.hung(fields, field, str(script(said, on, fields, field))):
+        on.notes.append(stays)
+    return fields[field]
+
+
+hangs.asks = script.asks
+
+
 def row(kind, table, *columns):
     """The number of a row, by the name that the toolset shows for it"""
     return asked(lambda said, on, *_: kind(pick(said, on.rows(table, *columns))), "list", whole_number, table=table, rows=lambda on: on.rows(table, *columns))
@@ -656,13 +666,13 @@ def seen_in_the_air(label):
 def events(names):
     """"OnOpen", or "OnClose=OnClosed" where the file calls it otherwise, or "OnUnLock=OnUnlock|OnUnlocked" with what people say besides"""
     those = [(label, *field.split("|")) for label, _, field in (one.partition("=") for one in names.split())]
-    return {label: Setting(field or label, script, tuple(also)) for label, field, *also in those}
+    return {label: Setting(field or label, hangs, tuple(also)) for label, field, *also in those}
 
 
 def scripts(names):
     """The events of a tab of their own, with a set of scripts for all of them, see scriptsets.py"""
     those = events(names)
-    given = asked(scriptsets.give(those, script, Fields), "list", lambda *_: "" if scriptsets.files() else None, rows=lambda _: [("", ["Choose one"]), *scriptsets.listed()])
+    given = asked(scriptsets.give(those, hangs, Fields), "list", lambda *_: "" if scriptsets.files() else None, rows=lambda _: [("", ["Choose one"]), *scriptsets.listed()])
     return {"Script Set": Setting("", given), **those, "Keep Script Set": Setting("", asked(scriptsets.keep(those, Fields), "text", lambda *_: "", most=40))}
 
 
