@@ -40,13 +40,13 @@ from pathlib import Path
 faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
-import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
+import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset, turns
 from nwn import gff
 data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
 wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))]))
-with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True), mock.patch.object(turns, "game", lambda: ""), mock.patch.object(turns, "quiet", lambda: True):  # whoever runs this may be playing meanwhile
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():

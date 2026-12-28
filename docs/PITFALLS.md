@@ -431,6 +431,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test was only green while nobody played.** What is got ready ahead waits while a game runs or something heavy is at work, and its tests asked the real computer for that: green at night, red
+  beside the owner's game. In a test `turns.game` and `turns.quiet` say what the test wants, also in the engine that a browser test starts.
 - **"All of it together: nothing came for 240 s", and the browser had answered all the time** (`toolset/test_by_hand.py`, `aurora_mcp/phone_browser.mjs`): GitHub's computer ran other tests beside it
   and was six times slower than ours. What is really stuck shows itself by one answer that doesn't come within 45 s, so the time for all of it together may be long. Measure a long browser test with
   `AURORA_SLOW_BROWSER=6` before you give it more steps.

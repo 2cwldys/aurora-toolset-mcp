@@ -275,6 +275,11 @@ class Readied(Window):
     """What the next change needs is got ready while nobody does anything. It changes nothing but how long that takes"""
     BARREL = {"area": "hall", "things": [{"kind": "placeable", "what": "Chest", "x": 45, "y": 45}]}
 
+    def setUp(self):
+        super().setUp()
+        for name, now in (("game", ""), ("quiet", True)):  # whoever runs these tests may be playing meanwhile, or have other work at it
+            self.enterContext(mock.patch.object(turns, name, return_value=now))
+
     def through(self, key):
         """-> (how many calls it took, the models that were named)"""
         at, calls, models = 0, 0, []
