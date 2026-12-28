@@ -346,6 +346,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_hit_points_of_a_preview_are_not_counted_twice
 - **A misspelled setting was only refused after the yes, and everything behind it stayed undone** (`rehearsal.py`, `plans.py`: `has_them`): what a preview can't show it leaves for after the yes, and it took "Strenght" and
   "Lokced" for such settings. The names are looked up while the thing is only shown now. Test: test_a_wrong_name_of_a_setting_is_refused_before_the_yes
+- **In an area whose tileset is in no hak that is there, nothing could be moved and no variable set** (`jobs.py`: `on_ground`, `start_in_wall`; `life/living.py`: `doors`): the change was made, and then the look at the ground, for
+  the height, for doors that lead nowhere and for the wall where players begin, threw all of it away. Without the tileset these are left out, what is moved keeps its height, and the answer says so. Test: class WithoutItsTileset
 - **A moved ambush comes out of its old bushes, and a crate that was made larger is as small as before in the game** (`plans.py`): only the editor for files took the spots along where the creatures of
   an encounter appear, and took "static" from what gets another size. The stage, on which a call is played first, had a copy of that function without both. There is one for all now, `plans.moved`.
   Test: test_what_belongs_to_a_place_goes_along_at_each_pace

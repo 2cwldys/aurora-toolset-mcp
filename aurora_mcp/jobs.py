@@ -1734,8 +1734,14 @@ class Jobs:
         return round(land.high_at(min(max(x, 0), size[0]), min(max(y, 0), size[1])) * land.set.step, 2)
 
     def on_ground(self, area, x, y):
-        """How high the ground is at a spot: by the walk map there, or else from the corners of the tile"""
-        up = walk.Walk(self.drv.check.files()[f"{area}.are"], self.tileset(area), self.haks()).up(x, y)
+        """How high the ground is at a spot: by the walk map there, or else from the corners of the tile. 0 if its tileset is in no hak that is there: then what is moved stays as high as it was"""
+        try:
+            its = self.tileset(area)
+        except ValueError as err:
+            if (line := f"LOOK: {str(err).rstrip('.')}, so nobody knows how high the ground is there") not in self.notes:
+                self.notes.append(line)
+            return 0.0
+        up = walk.Walk(self.drv.check.files()[f"{area}.are"], its, self.haks()).up(x, y)
         return round(self.meters_up(self.land(area), x, y) if up is None else up, 2)
 
     def site(self, area, what, near=""):
@@ -1994,8 +2000,10 @@ class Jobs:
             return float(own["Mod_Entry_X"]), float(own["Mod_Entry_Y"]), math.degrees(math.atan2(-float(own["Mod_Entry_Dir_X"]), float(own["Mod_Entry_Dir_Y"]))) % 360
 
     def start_in_wall(self, area):
-        """Whether players begin in this area, and it is all wall: it was made before its rooms, and no spot in it was any better"""
-        return bool(self.start_in(area)) and self.ground(area).bare()
+        """Whether players begin in this area, and it is all wall: it was made before its rooms, and no spot in it was any better. Without its tileset nobody can tell"""
+        with contextlib.suppress(ValueError):
+            return bool(self.start_in(area)) and self.ground(area).bare()
+        return False
 
     def start_moved(self, there):
         """They begin on its floor now that it has one. there: what Plan.entry says -> [what to say]"""

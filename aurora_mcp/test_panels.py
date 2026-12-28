@@ -464,6 +464,25 @@ class Changed(Window):
             aurora_mcp.one_back(self.file, "undo")
 
 
+class WithoutItsTileset(Window):
+    """A module of somebody else opens without one of its haks. What the user changed in such an area by hand was thrown away, though nothing of it needs the tileset"""
+    def test_what_needs_no_tileset_is_changed_all_the_same(self):
+        ground, kind = load_gff(read_module(self.file)["hall.are"])
+        ground["Tileset"] = gff.ResRef("not_here")
+        aurora_mcp.handover.into_module(self.file, {"hall.are": packed(ground, kind)})
+        aurora_mcp.session = None
+        OPEN("yard")
+        self.file = aurora_mcp.session.module
+        change = lambda what, **values: called("set_properties", by_hand("x"), what=what, values=values)
+        high = float(self.chests()[0]["Z"])
+        change("hall > placeable/0", Variables="nSeen = 1")
+        change("hall", Variables="nNight = 2")
+        self.assertRegex(change("hall > placeable/0", X=12, Y=13), "LOOK: not_here.set wasn't found.*nobody knows how high the ground is")
+        chest = self.chests()[0]
+        self.assertEqual((variables_of(chest), float(chest["X"]), float(chest["Y"]), float(chest["Z"])), ({"nSeen": 1}, 12, 13, high))
+        self.assertEqual(variables_of(load_gff(read_module(self.file)["hall.git"])[0]), {"nNight": 2})
+
+
 class Chosen(unittest.TestCase):
     """What people choose from a list in the window, one after the other, and all else stays as it was"""
     def setUp(self):
