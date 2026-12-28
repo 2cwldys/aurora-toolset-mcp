@@ -32,6 +32,7 @@ import filelist
 import fixed
 import gallery
 import hakbox
+import folders
 import gitfolder
 import itemeffects
 import leadsto
@@ -696,7 +697,8 @@ def choices(name, session, haks):
     if name == "parts":  # what of the module could go into one
         return {"rows": filelist.parts(files)}
     if name.startswith("palette of ") and (kind := name.removeprefix("palette of ")) in palette.FILES:  # with folders, to be looked through
-        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)]}
+        return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(kind, files, haks) + barelooks.rows(kind, files, haks)],
+                "own": folders.told(kind, files, haks)}
     if name == "classes":  # what somebody can be, first what players can be, too
         book = rules(haks)
         every = [(n, book.name(n), row.get("PlayerClass") == "1") for n, row in enumerate(book.rows("classes")) if row.get("Label") and row.get("Name")]
