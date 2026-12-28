@@ -4,4 +4,5 @@ scripts/au_death.ncs is no file of the game: it was compiled from au_death.nss b
 scripts/au_pit.ncs and scripts/au_pit_if.ncs are no files of the game either: they were compiled from au_pit.nss and au_pit_if.nss beside them (both take in au_pit_inc.nss), which were written for this program.
 scripts/au_war.ncs and scripts/au_war_if.ncs are no files of the game: they were compiled from au_war.nss and au_war_if.nss beside them (both take in au_war_inc.nss), which were written for this program.
 scripts/au_needs.ncs is no file of the game: it was compiled from au_needs.nss beside it, which was written for this program.
+scripts/au_bank.ncs and scripts/au_bank_if.ncs are no files of the game: they were compiled from au_bank.nss, au_bank_if.nss and au_bank_inc.nss beside them, which were written for this program.
 scripts/compiled.txt says from which text each one was made.

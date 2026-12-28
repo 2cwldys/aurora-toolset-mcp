@@ -51,5 +51,12 @@ guide hunger ~ How it goes: penalty for hungry players; drinking from a well; do
 guide hunger ~ What it is made of: item that can be eaten; variable for food; how much bread restores
 lesson hunger: survival; food and water; starving; hungry players
 
+guide bank ~ One call: banker; place for gold; players keep their gold; account
+guide bank ~ What can be said: interest on gold; loans for players; storage for things; borrow gold; second bank
+guide bank ~ How it goes: does interest count while the server is off; new character gets another loan; what cannot be stored
+guide bank ~ What it is made of: database of the bank; variables of the bank
+lesson bank: bank; interest; loan; players cheat with gold; safe place for gold; gold duplication
+
+about make_system: bank for players; interest; loans; storage for gold; banker; take the bank away
 about make_system: players get hungry; food and water for players; survival rules; players have to drink; bread that fills the stomach
 about make_system: take the hunger away; how hungry are they; food lasts longer; nobody shall starve

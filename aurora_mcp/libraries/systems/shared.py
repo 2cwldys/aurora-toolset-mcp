@@ -1,4 +1,4 @@
-"""What several systems need: a question that players can ask somebody beside all they say already, and an area in which players can hurt each other"""
+"""What several systems need: a question that players can ask somebody beside all they say already, a talk whose pages a script makes, and an area in which players can hurt each other"""
 from nwn import gff
 
 import dialogs
@@ -18,7 +18,7 @@ def says(text, *replies, **more):
 
 
 def is_ours(link, mark):
-    """mark: the script that decides about each line of this system, and about no other"""
+    """mark: the script that decides about each line of this system, and about no other. Or, where the question itself opens another talk, the script that does it"""
     return str(link.get("Active", "")).lower() == mark
 
 
@@ -37,7 +37,7 @@ def talk_of(module, entry):
 def root_line(data, mark):
     """The numbers of the lines that lead to this system: what players ask has no condition of its own, so it goes by what follows on it"""
     root = module_check.load_gff(data)[0]
-    return {n for n, one in enumerate(root.get("ReplyList") or ()) if any(is_ours(link, mark) for link in one.get("EntriesList") or ())}
+    return {n for n, one in enumerate(root.get("ReplyList") or ()) if str(one.get("Script", "")).lower() == mark or any(is_ours(link, mark) for link in one.get("EntriesList") or ())}
 
 
 def silent(data, mark):
@@ -75,6 +75,15 @@ def speaks_no_more(module, entry, mark, keeps):
         else:
             module.new[f"{name}.dlg"] = left
     with_variables(entry, {keeps: None})
+
+
+def pages(script, asks, token, slots=12):
+    """A talk of one line that a script makes anew each time, with so many answers and a goodbye. Each answer leads back to the line, which a list of lines can't say, so the links are set here. token: that of the line. The one before it is what came of the last answer"""
+    line = says(f"<CUSTOM{token - 1}><CUSTOM{token}>", *(says(f"<CUSTOM{token + 1 + n}>", **{"if": asks, "if_values": {"answer": str(n)}, "do": script, "do_values": {"answer": str(n)}}) for n in range(slots)), says("Goodbye."), **{"if": asks, "if_values": {"begins": "1"}})
+    root, kind = module_check.load_gff(dialogs.written([dialogs.line_of(line)]))
+    for one in list(root["ReplyList"])[:slots]:
+        one["EntriesList"] = gff.List([gff.Struct(0, Index=gff.Dword(0), Active=gff.ResRef(asks), ConditionParams=gff.List(), IsChild=gff.Byte(1), LinkComment=gff.CExoString("Back to the same line, with the next page"))])
+    return module_check.packed(root, kind)
 
 
 # ---- an area in which players can hurt each other --------------------------------------------------------------------------------

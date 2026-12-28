@@ -1,7 +1,10 @@
 """Systems for a whole module, each from a sentence, each on or off by itself. What happens when a player has died: deathwords.py understands the words, dying.py puts it into the module, and scripts/au_death.nss does it in the game.
-Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss"""
+Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss. A bank: bankwords.py, banks.py and scripts/au_bank.nss"""
 import re
 
+import bankheard
+import banks
+import bankwords
 import deathwords
 import demands
 import dying
@@ -24,7 +27,7 @@ from shelf import Library, bench
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.3", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst",
+here = Library(__file__, "1.4", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst, a bank",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns"),
@@ -33,18 +36,21 @@ here = Library(__file__, "1.3", "systems for a whole module: what happens when a
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])
 
 
-@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
+@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where) or bankheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_system(what: str) -> str:
-    """Death, duels, war, hunger.
+    """Death, duels, banks.
 
     Death of players: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
     costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away". War: "a war
     between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away". Hunger: "players get hungry and
-    thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away"."""
+    thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away". Banks: "a bank in Millbrook that keeps gold and things, with 2 % interest a week", then "players can borrow up to 1000 gold", "another
+    banker in the castle", "take the bank away"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
     if about_hunger(module, what):
         return hunger(work, haks, module, what)
+    if about_a_bank(module, what):
+        return bank(work, haks, module, what)
     if about_a_war(module, what):
         return war(work, haks, module, what)
     if about_a_pit(module, what):
@@ -138,6 +144,54 @@ def hunger(work, haks, module, what):
     return "\n".join([*lines, *(f"NOT DONE, not understood: {one}." for one in lost), *brought(work, module, needs.script_files() | needs.blueprints())])
 
 
+def about_a_bank(module, what):
+    """Whether these words mean a bank. Where one is there already, "2 % interest a week" is enough"""
+    if deathwords.IS_ABOUT.search(what) or needwords.ABOUT.search(what) or pitwords.ABOUT.search(what) or re.search(warwords.LAND, what, re.I):
+        return False
+    return bool(bankwords.ABOUT.search(what) or banks.rule_of(module) and (bankwords.MORE.search(what) or re.search(bankwords.NO_THINGS, what, re.I)))
+
+
+def bank(work, haks, module, what):
+    """make_system, for a bank"""
+    old, there = banks.rule_of(module), banks.bankers(module)
+    if questing.ASKS.search(what):
+        return "\n".join(banks.told(module)) if old else "No bank is there yet. make_system(\"a bank in Millbrook that keeps gold and things, with 2 % interest a week\") makes one."
+    rule, order = bankwords.read(what, old, module.titles.values())
+    area = pits.area_for(module, order) if order.where else ""
+    if bankwords.AWAY.search(what):
+        those = [at for at in there if not area or at[0] == area]
+        if not those:
+            raise ValueError(f"There is no bank{f' in {order.where}' if area else ''}. {banks.STANDS}")
+        names = " and ".join(questing.name_of(banks.entry_of(module, at)) for at in those)
+        if len(those) == len(there):
+            banks.off(module)
+        else:
+            for at in those:
+                banks.serves_no_more(module, at)
+        return "\n".join([f"{names} {'keep' if len(those) > 1 else 'keeps'} no gold any more, and {'stay' if len(those) > 1 else 'stays'} where they are. What players have there isn't lost: with a new bank it is there again.", *brought(work, module, {})])
+    if old and rule == old and order == bankwords.Order(lost=order.lost) and order.lost:
+        raise ValueError(f"This says nothing about the bank that can be made: {'; '.join(order.lost)}. {banks.STANDS}")
+    lines, beside = [], order.more or area and not any(at[0] == area for at in there)
+    if beside or order.banker or not there:
+        place = area or (there[0][0] if there and not order.more else str(module.root(banks.FILE).get("Mod_Entry_Area") or "").lower())
+        place = place if place in module.titles else next(iter(module.titles), "")
+        named = order.banker and questing.is_name(order.banker)
+        found = [at for at in questing.those_called(module, order.banker or "banker", area or (place if order.more else "")) if at not in there or order.banker]
+        if not found:
+            x, y = module.plan.ground(place).somewhere(1, 1.0)[0]
+            name = next((one for one in banks.NAMES if not questing.those_called(module, one, place)), "")  # whoever has the same name and looks is there already, and isn't made again
+            if not order.banker and not name:
+                raise ValueError(f"There are {len(banks.NAMES)} bankers in {module.titles[place]} already. Say who else it shall be: \"Mara is another banker in {module.titles[place]}\". {banks.STANDS}")
+            lines.append(bench.first("make_person", who=f"{order.banker}: {banks.NEW}" if named else order.banker or f"{name}: {banks.NEW}", area=module.titles[place], x=x, y=y))
+            module = questing.opened(work, haks)
+            found = [(place, len(module.those(place)) - 1)]
+        if there and not beside and found[0] not in there:  # "Mara is the banker": in place of the one who was it
+            banks.serves_no_more(module, there[0] if len(there) == 1 else next((at for at in there if at[0] == found[0][0]), there[0]))
+        banks.serves(module, found[0])
+    banks.ruled(module, rule)
+    return "\n".join([*lines, *banks.told(module), *(f"NOT DONE, not understood: {one}." for one in order.lost), *brought(work, module, banks.script_files())])
+
+
 def about_a_war(module, what):
     """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
     if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
@@ -197,6 +251,18 @@ def hunger_loose(files):
     return [what for _, what in needs.looked_over(pitheard.Files(files))] if b"AU_NEEDS_FOOD" in files.get(needs.FILE, b"") else []
 
 
+def bank_faults(files):
+    return banks.looked_over(bankheard.Files(files)) if b"AU_BANK_DAYS" in files.get(banks.FILE, b"") else []
+
+
+def bank_remarks(files, haks, area, wish):
+    return [(3, what) for where, what in bank_faults(files) if where == area]
+
+
+def bank_loose(files):
+    return [what for _, what in bank_faults(files)]
+
+
 def pit_remarks(files, haks, area, wish):
     return [(3, what) for where, what in pit_faults(files) if where == area]
 
@@ -223,9 +289,12 @@ demands.WHOLE.append(warheard.hears)
 demands.CHECKS.append(warheard.checks)
 demands.WHOLE.append(needheard.hears)
 demands.CHECKS.append(needheard.checks)
-tilesense.REMARKS.extend((pit_remarks, war_remarks))
-shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose))
+demands.WHOLE.append(bankheard.hears)
+demands.CHECKS.append(bankheard.checks)
+tilesense.REMARKS.extend((pit_remarks, war_remarks, bank_remarks))
+shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose, bank_loose))
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
 module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})
+module_check.CHAINS.append({banks.SCRIPT: banks.EVENTS})

@@ -59,6 +59,7 @@ DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("
 PIT = {"sign": ("✋", "Two sign up", "on Red and on Blue"), "bet": ("🪙", "Others bet", "on one of them"), "begin": ("⏳", "It begins", "now they all pay"), "fight": ("⚔️", "The fight", "until one side stands"), "pay": ("🏆", "The winners", "share all of it")}
 WAR = {"join": ("📯", "The herald", "which side is yours"), "stand": ("🚩", "At the flag", "for a minute"), "taken": ("🎨", "It is yours", "red or blue"), "safe": ("🛡️", "It is safe", "for five minutes"), "all": ("👑", "All of them", "the war is won")}
 HUNGER = {"full": ("😊", "Full", "nothing is wrong"), "half": ("🥪", "Below half", "1 less of all"), "low": ("🥵", "A quarter", "2 less of all"), "eats": ("🍞", "They eat", "or drink at a well")}
+BANK = {"asks": ("🏦", "The banker", "\"my account\""), "leaves": ("💰", "Left there", "gold and things"), "kept": ("📒", "The book", "kept over restarts"), "back": ("🪙", "Weeks later", "with interest")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
@@ -231,6 +232,11 @@ CHARTS = {
             ("full.r", "half.l", "", "over"), ("half.r", "low.l", "", "over"), ("low.r", "eats.l", "", "over"), ("eats.b", "full.b", "and are well again", (425, 196, "middle"))]),
         "tall": ((360, 540), {"full": (146, 62, 186, 80), "half": (146, 196, 186, 80), "low": (146, 330, 186, 80), "eats": (146, 464, 186, 84)}, [
             ("full.b", "half.t", "", "right"), ("half.b", "low.t", "", "right"), ("low.b", "eats.t", "", "right"), ("eats.r", "full.r", "and are|well again", (278, 268, "start"))])}),
+    "bank": (BANK, "A player asks for their account and leaves gold or things there. All of it is kept in the book of the bank over each restart. Weeks later they get it back with interest, at any banker of the world", {
+        "": ((850, 220), {"asks": (104, 82, 178, 88), "leaves": (320, 82, 176, 88), "kept": (534, 82, 176, 88), "back": (746, 82, 176, 88)}, [
+            ("asks.r", "leaves.l", "", "over"), ("leaves.r", "kept.l", "", "over"), ("kept.r", "back.l", "", "over"), ("back.b", "asks.b", "at any banker of the world", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"asks": (146, 62, 186, 80), "leaves": (146, 196, 186, 80), "kept": (146, 330, 186, 80), "back": (146, 464, 186, 84)}, [
+            ("asks.b", "leaves.t", "", "right"), ("leaves.b", "kept.t", "", "right"), ("kept.b", "back.t", "", "right"), ("back.r", "asks.r", "at any|banker", (278, 268, "start"))])}),
     "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
         "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),

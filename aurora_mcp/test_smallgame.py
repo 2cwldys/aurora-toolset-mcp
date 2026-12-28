@@ -286,7 +286,8 @@ def sounds():
 FUNCTIONS = {
     "itemproperty": "GetFirstItemProperty(object) GetNextItemProperty(object)",
     "sqlquery": "SqlPrepareQueryCampaign(string,string)",
-    "void": "PlayAnimation(int,float=1.0,float=0.0) SetPCChatMessage(string='') "
+    "void": "ExportSingleCharacter(object) "
+        "PlayAnimation(int,float=1.0,float=0.0) SetPCChatMessage(string='') "
         "RemoveFromParty(object) SetPCDislike(object,object) SetPCLike(object,object) "
         "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
         "SetTime(int,int,int,int) SqlBindObject(sqlquery,string,object,int=FALSE) SqlBindString(sqlquery,string,string) WriteTimestampedLogEntry(string) "
@@ -366,7 +367,7 @@ FUNCTIONS = {
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = (""
+NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 "
            "DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
            "SKILL_BLUFF=23 SKILL_PERFORM=11 "
            "ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
