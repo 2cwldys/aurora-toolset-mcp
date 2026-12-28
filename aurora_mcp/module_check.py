@@ -120,6 +120,16 @@ def variables_of(entry):
 CHAINS = Hook("module_check.CHAINS", tools=False)  # {script: the variable in which it keeps the one that stood there before it, or {event: variable}}: scripts of libraries that take a place and run the old one first
 
 
+NAMES = {}  # {variable: the ending of the files that it names, with a space between several}: a thing needs them as much as those in its fields, see named_in
+
+
+def named_in(rows):
+    """[(ending, name, the row it is in)] of the files that a VarTable names: those of NAMES, and the scripts that others keep there, see CHAINS"""
+    chained = {name for one in CHAINS for keeps in one.values() for name in ([keeps] if isinstance(keeps, str) else keeps.values())} if rows else ()
+    kinds = [(NAMES.get(str(one.get("Name"))) or ("ncs" if str(one.get("Name")) in chained else ""), one) for one in rows]
+    return [(kind, name, one) for kind, one in kinds if kind and isinstance(one.get("Value"), str) for name in str(one["Value"]).lower().split()]
+
+
 def keeps_in(script, event):
     """The variable in which this script keeps the one before it, or "" if it runs no other"""
     found = next((one[script] for one in CHAINS if script in one), "")

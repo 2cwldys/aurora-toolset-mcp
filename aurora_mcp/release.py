@@ -13,7 +13,7 @@ import content
 import footprint
 import hakbox
 import rulebook
-from module_check import load_gff, read_module, without_comments
+from module_check import load_gff, named_in, read_module, without_comments
 from tilebook import said as words, shipped
 
 TEXT, MOST = "READ ME.txt", 1.5e9  # larger ones are not zipped
@@ -39,6 +39,8 @@ def asked_by(fields, within=""):
         if isinstance(value, dict):
             yield from asked_by(value, key)
         elif isinstance(value, list):
+            if key == "VarTable":
+                yield from ((kind, name) for kind, name, _ in named_in(value))
             for one in value:
                 if isinstance(one, dict):
                     yield from asked_by(one, key)

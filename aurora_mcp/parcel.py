@@ -8,6 +8,7 @@ from nwn.types import FileMagic
 
 import content
 import filenames
+import module_check
 import palette
 from module_check import load_gff, read_module
 
@@ -40,6 +41,7 @@ def titles(files):
 def named_in(value):
     """All file names that a file of the toolset speaks of"""
     if isinstance(value, dict):
+        yield from (name for _, name, _ in module_check.named_in(value.get("VarTable") or ()))
         for one in value.values():
             yield from named_in(one)
     elif isinstance(value, (list, tuple)):

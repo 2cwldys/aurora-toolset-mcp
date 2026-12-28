@@ -5,6 +5,7 @@ import re
 from nwn import gff
 
 import footprint
+from module_check import named_in
 
 # what a call in a script does with a name: (which of its arguments, how, what kind of name)
 CALLS = {"GetObjectByTag": (0, "looks for", "tag"), "GetWaypointByTag": (0, "looks for", "tag"), "GetNearestObjectByTag": (0, "looks for", "tag"), "GetItemPossessedBy": (1, "looks for", "tag"),
@@ -113,7 +114,22 @@ def renamed(fields, names):
         hits.append(key)
         return gff.ResRef(names[str(value).lower()])
     changed(fields, follow)
+    for rows in tables(fields):
+        for row in {id(row): row for _, name, row in named_in(rows) if name in names}.values():
+            hits.append("Value")
+            row["Value"] = gff.CExoString(" ".join(names.get(one.lower(), one) for one in str(row["Value"]).split()))
     return bool(hits)
+
+
+def tables(fields):
+    """The variables of all that is in these fields"""
+    for key, value in fields.items():
+        if key == "VarTable":
+            yield value
+        elif isinstance(value, dict | list):
+            for one in [value] if isinstance(value, dict) else value:
+                if isinstance(one, dict):
+                    yield from tables(one)
 
 
 MODEL_FILE = re.compile(r"""(?P<from>\bfrom (?:the )?(?:file |model )?)(?P<long>(?:(?!\bfrom\b)[^"“”,;:\n])+?\.glb)(?![\w-])|(?<![\w"'“-])(?P<alone>(?:[A-ZÀ-Þ][\w'’-]*\s+(?:(?:of|the|and)\s+)*)+[\w'’-]+\.glb)(?![\w-])""")
