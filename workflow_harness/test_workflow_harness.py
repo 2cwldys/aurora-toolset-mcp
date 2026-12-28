@@ -114,6 +114,10 @@ class Here(unittest.TestCase):
             self.assertIn("a word", said)
             self.assertEqual(page.getvalue().count("::error title=FAIL%3A test_b::"), there, page.getvalue())
             self.assertEqual("'too' != 'late'" in page.getvalue(), bool(there))
+            page = io.StringIO()
+            with mock.patch.dict("os.environ", {"GITHUB_ACTIONS": github}), contextlib.redirect_stdout(page):  # the same for a file that a job names. Its red step said "exit code 1", and nothing else
+                self.assertEqual(all_tests.main(["test_two.py"], self.dir, said.append), 1)
+            self.assertEqual(page.getvalue().count("::error title=FAIL%3A test_b::"), there, page.getvalue())
 
     def test_all_tests_are_found_and_each_runs_once(self):
         """test.cmd, linux/aurora.sh and both jobs on GitHub begin with it"""
@@ -231,7 +235,7 @@ class Here(unittest.TestCase):
             self.assertLessEqual(ended, began, drawn)
         every = all_tests.parts(HERE.parent, github=True)
         draws = [one.name for one in every if one.draws]
-        self.assertIn("aurora_mcp/test_page.py", draws)
+        self.assertIn("aurora_mcp/test_switcher.py", draws)
         shares = [sum(one.draws for one in all_tests.portion(every, f"{n}/6")) for n in range(1, 7)]
         self.assertLessEqual(max(shares) - min(shares), 1, draws)
 

@@ -11,6 +11,8 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 528 | 2026-12-28 | [A module whose hak is missing can still be worked on](0528-a-module-whose-hak-is-missing-can-still-be-worked.md) |
+| 527 | 2026-12-28 | [Your own creature, item or placeable from a few questions](0527-your-own-creature-item-or-placeable-from-a-few-que.md) |
 | 526 | 2026-12-28 | [One call for a whole evening, and a mistake no longer stops the rest](0526-one-call-for-a-whole-evening-and-a-mistake-no-long.md) |
 | 525 | 2026-12-28 | [Clearing a crypt is a hunt, and a place without a floor says so](0525-clearing-a-crypt-is-a-hunt-and-a-place-without-a-f.md) |
 | 524 | 2026-12-28 | [Travel stones that players find once, and then travel between](0524-travel-stones-that-players-find-once-and-then-trav.md) |

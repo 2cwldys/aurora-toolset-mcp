@@ -3,6 +3,7 @@ new file with tests is found by itself.
 
     all_tests.py            all of them, also after one that failed. On GitHub with all that its computer has, elsewhere as one of the big tasks of limits.ini
     all_tests.py NAME ...   only these of aurora_mcp/test_harness.py, such as Tests.test_transitions
+    all_tests.py aurora_mcp/test_page.py  all of this file. What failed stands on the public page of a run at GitHub
     all_tests.py --part 1/6 a sixth of them: on GitHub several computers share them, and each needs about as long as the others
     all_tests.py --part 1/3 toolset/test_by_hand.py  one of the parts of a long file (harness.PARTS)"""
 import os
@@ -17,7 +18,7 @@ import run_page  # noqa: E402
 import turns  # noqa: E402  harness.py knows where it lies
 
 # GitHub has jobs of their own for these: {file: the workflow with that job}. Once more here, the browser stood beside the two longest other files, and all three were cut off after 900 seconds
-APART = {"workflow_harness/test_docs.py": "checks.yml", "toolset/test_by_hand.py": "previewer.yml"}
+APART = {"workflow_harness/test_docs.py": "checks.yml", "toolset/test_by_hand.py": "previewer.yml", "aurora_mcp/test_page.py": "previewer.yml"}
 MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
 SLOW = 25    # from so many on it is named
@@ -102,6 +103,8 @@ def main(names, folder=harness.ROOT, say=print):
         if names[1] not in here:
             raise SystemExit(f"{names[2]} has the parts {', '.join(here)}, not {names[1]!r}")
         return told([sys.executable, "-W", "ignore", names[2], *here[names[1]]], folder, names[2], say)
+    if len(names) == 1 and names[0].endswith(".py") and (folder / names[0]).is_file():
+        return told([sys.executable, "-W", "ignore", names[0]], folder, names[0].replace("\\", "/"), say)
     if names and not mine:
         return subprocess.run([sys.executable, harness.LONG, *names], cwd=folder).returncode
     github = bool(os.environ.get("GITHUB_ACTIONS"))
