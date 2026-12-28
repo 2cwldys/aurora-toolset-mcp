@@ -63,7 +63,7 @@ drive(async ({ call, run, shot }) => {
   await until("document.querySelector('#palette .row[data-key=\"put:placeable/plc_chest1\"]')");
   await run("document.querySelector('#palette .row[data-key=\"put:placeable/plc_chest1\"]').click()");
   await until(`${inside}.documentElement.dataset.inhand`);
-  await worked(async () => click(await middle('right')));
+  await worked(async () => click(await middle('right', [0.35, 0.5]))); // ground from near as from far: whether the picture has flown to the chest by now is a matter of how quick it is
   await until("$('right').dataset.of?.startsWith('thing:hall/placeable/')"); // the new one is chosen
   out.put = await many();
   await shot('with_beside_2');
