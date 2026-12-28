@@ -1342,10 +1342,58 @@ class Pages(Tried):
         fresh = self.folder / "models" / "m3.glb"  # its scene is only just being written, and it shares a picture with an old model
         fresh.write_bytes((self.folder / "models" / "m2.glb").read_bytes())
         browser.tidy(self.folder)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["face_p1.jpg", "just_made.glb", "m1.glb", "m1.json", "m3.glb", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["face_p1.jpg", "just_made.glb", "m1.glb", "m1.json", "m3.glb", "named.json", "new-1.jpg", "new-1.json", "p1.jpg", "p2.jpg"])
         fresh.unlink()
         browser.tidy(self.folder, most=-1)
-        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb"])
+        self.assertEqual(sorted(path.name for path in self.folder.rglob("*") if path.is_file()), ["just_made.glb", "named.json"])
+
+    def test_tidying_opens_only_what_is_new(self):
+        """It read each scene and each model that there was, before the first picture of each day: a second or two, and ten on a busy computer"""
+        for name in ("scenes", "models", "pictures", "shots"):
+            (self.folder / name).mkdir(parents=True)
+        long_ago = time.time() - 7200
+
+        def there(name, data, when=long_ago):
+            (self.folder / name).write_bytes(data)
+            os.utime(self.folder / name, (when, when))
+
+        def model(name, *pictures):
+            text = json.dumps({"images": [{"uri": f"../pictures/{one}"} for one in pictures]}).encode()
+            there(f"models/{name}.glb", raw_bytes.pack("<4sIII4s", b"glTF", 2, 20 + len(text), len(text), b"JSON") + text)
+        for n in range(6):
+            model(f"m{n}", f"p{n}.jpg", "all.jpg")
+            there(f"scenes/a-{n}.json", json.dumps({"things": [{"model": f"models/m{n}.glb"}], "facts": [["", "", "", f"pictures/face{n}.jpg"]]}).encode())
+        tagged = lambda shot: json.dumps({"things": [], "flags": [{"shot": shot}]}).encode()
+        there("scenes/b-1.json", tagged("b-1-1"))
+        for name in ("all.jpg", *(f"{kind}{n}.jpg" for kind in ("p", "face", "lost") for n in range(6))):
+            there(f"pictures/{name}", b"x" * 1000)
+        for name in ("a-1", "b-1-1", "b-1-2", "lost"):
+            there(f"shots/{name}.jpg", b"x")
+        opened, read_bytes, named_in = [], Path.read_bytes, stage.named_in
+
+        def tidies(**more):
+            opened.clear()
+            with mock.patch.object(Path, "read_bytes", lambda path: opened.append(path.name) or read_bytes(path)), mock.patch.object(stage, "named_in", lambda path: opened.append(path.name) or named_in(path)):
+                browser.tidy(self.folder, **more)
+            return sorted(opened), sorted(path.name for name in ("models", "pictures", "scenes", "shots") for path in (self.folder / name).iterdir())
+        every, left = tidies()
+        self.assertEqual(every, sorted([*(f"a-{n}.json" for n in range(6)), "b-1.json", *(f"m{n}.glb" for n in range(6))]))
+        self.assertEqual(left, sorted([*(f"m{n}.glb" for n in range(6)), *(f"{kind}{n}.jpg" for kind in ("p", "face") for n in range(6)), "all.jpg", *(f"a-{n}.json" for n in range(6)), "b-1.json", "a-1.jpg", "b-1-1.jpg"]))
+        self.assertEqual(tidies(), (["b-1.json"], left))  # its tags may be others, though neither its time nor its size is
+        there("shots/b-1-2.jpg", b"x")
+        there("scenes/b-1.json", tagged("b-1-2"))
+        self.assertEqual(tidies(), (["b-1.json"], sorted({*left, "b-1-2.jpg"} - {"b-1-1.jpg"})))
+        there("scenes/a-0.json", b'{"things": [{"model": "models/m1.glb"}]}')  # another picture under the same name
+        self.assertEqual(tidies(), (["a-0.json", "b-1.json"], sorted({*left, "b-1-2.jpg"} - {"b-1-1.jpg", "m0.glb", "p0.jpg", "face0.jpg"})))
+        there("models/m1.glb", b"glTF, cut off")
+        opened_now, left = tidies()
+        self.assertEqual((opened_now, "p1.jpg" in left, "all.jpg" in left), (["b-1.json", "m1.glb"], False, True))
+        (self.folder / "named.json").write_text("[1]")
+        self.assertEqual(tidies()[1], left)  # a list that is broken is made anew
+        for n in range(1, 6):
+            os.utime(self.folder / "scenes" / f"a-{n}.json", (long_ago - n, long_ago - n))
+        size = sum((self.folder / name).stat().st_size for name in ("models/m1.glb", "models/m2.glb", "pictures/p2.jpg", "pictures/all.jpg", "pictures/face1.jpg", "pictures/face2.jpg"))
+        self.assertEqual([name for name in tidies(most=size - 1)[1] if name.startswith("a-")], ["a-0.json", "a-1.jpg", "a-1.json", "a-2.json"])  # the oldest go first beyond a limit
 
     def test_node_is_taken_if_it_is_new_enough(self):
         answers = mock.Mock(stdout="v20.1.0\n")

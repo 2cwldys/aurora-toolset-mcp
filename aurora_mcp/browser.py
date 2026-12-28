@@ -58,37 +58,95 @@ def in_the_way():
         return ""
 
 
+def seen_in(folder):
+    """{name: when it was written and how large it is} of the files in a folder. Windows tells that along with the names, so none of them is opened"""
+    out = {}
+    with contextlib.suppress(FileNotFoundError), os.scandir(folder) as there:
+        for one in there:
+            with contextlib.suppress(FileNotFoundError):  # another server tidies, too
+                out |= {one.name: one.stat()} if one.is_file() else {}
+    return out
+
+
+class Named:
+    """What each scene and each model names, so that nobody opens a thousand files to find out what is still needed: that took longer than to draw a preview. It is read once for each state of a file"""
+    def __init__(self, folder):
+        self.folder, self.path, self.used = folder, folder / "named.json", {}
+        try:
+            self.known = {name: row for name, row in json.loads(self.path.read_text("utf-8")).items()}
+        except (OSError, ValueError, AttributeError):
+            self.known = {}
+
+    def of(self, name, about, read):
+        """name: scenes/NAME or models/NAME, about: of seen_in, read: gives a list of lists, or None for what may not be kept"""
+        mark = [about.st_mtime_ns, about.st_size]
+        if (row := self.known.get(name)) and row[0] == mark:
+            self.used[name] = row
+            return row[1]
+        said = read(self.folder / name)
+        if said is not None:
+            self.used[name] = [mark, said]
+        return said
+
+    def scene(self, name, about):
+        """-> [pictures of tags, pictures, sounds, models]"""
+        rows = []
+
+        def read(path):
+            data = path.read_bytes()
+            rows[:] = [[one.decode() for one in dict.fromkeys(re.findall(what, data))] for what in (rb'"shot": "([\w-]+)"', rb'(?:pictures/|"card": ")(\w+\.\w+)', rb"sounds/(\w+\.\w+)", rb"models/(\w+)\.glb")]
+            return None if rows[0] else rows  # the user may set other tags, and neither its time nor its size has to be another then
+        return self.of(f"scenes/{name}", about, read) or rows
+
+    def model(self, name, about):
+        """-> the pictures that it needs"""
+        return self.of(f"models/{name}", about, lambda path: None if (names := stage.named_in(path)) is None else sorted(names)) or []
+
+    def keep(self):
+        if self.used != self.known:
+            with contextlib.suppress(OSError):  # then they are read once more
+                stage.keep(self.path, json.dumps(self.used), same=False)
+
+
 def tidy(folder, old=OLD, most=MOST):
     """Takes away the scenes nobody looked at for two weeks, the oldest beyond a limit, and every model and picture that no scene needs any more"""
-    now, size, used, age = time.time(), 0, set(), lambda path: now - path.stat().st_mtime
-    for scene in sorted((folder / "scenes").glob("*.json"), key=age):
-        if age(scene) > old or size > most:
-            scene.unlink(missing_ok=True)
+    there = {name: seen_in(folder / name) for name in ("scenes", "models", "pictures", "shots", "sounds", "things", "albums", "switch")}
+    now, size, used, named = time.time(), 0, set(), Named(folder)
+
+    def goes(path, fresh=-1):
+        with contextlib.suppress(OSError):  # somebody reads it, or another server was quicker
+            if now - path.stat().st_mtime > fresh:  # else somebody has taken it for a new scene just now
+                path.unlink()
+
+    def takes(kind, names):
+        nonlocal size
+        for name in {*names} - used:
+            used.add(name)
+            size += there[kind][name].st_size if name in there[kind] else 0
+    for scene, about in sorted(((name, about) for name, about in there["scenes"].items() if name.endswith(".json")), key=lambda one: -one[1].st_mtime):
+        if now - about.st_mtime > old or size > most:
+            goes(folder / "scenes" / scene)
             continue
-        used |= {f"{scene.stem}.jpg", *(f"{shot.decode()}.jpg" for shot in re.findall(rb'"shot": "([\w-]+)"', scene.read_bytes()))}
-        for picture in {name.decode() for name in re.findall(rb'(?:pictures/|"card": ")(\w+\.\w+)', scene.read_bytes())} - used:  # a portrait, or something that has only a picture
-            used.add(picture)
-            size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
-        for sound in {name.decode() for name in re.findall(rb"sounds/(\w+\.\w+)", scene.read_bytes())} - used:
-            used.add(sound)
-            size += (folder / "sounds" / sound).stat().st_size if (folder / "sounds" / sound).is_file() else 0
-        for model in set(re.findall(rb"models/(\w+)\.glb", scene.read_bytes())):
-            path = folder / "models" / f"{model.decode()}.glb"
-            if path.name in used or not path.is_file():
+        shots, pictures, sounds, models = named.scene(scene, about)
+        used |= {f"{name}.jpg" for name in (scene.removesuffix(".json"), *shots)}
+        takes("pictures", pictures)  # a portrait, or something that has only a picture
+        takes("sounds", sounds)
+        for model in models:
+            if (file := f"{model}.glb") in used or file not in there["models"]:
                 continue
-            used |= {path.name, f"{path.stem}.json"}
-            size += path.stat().st_size
-            for picture in (stage.named_in(path) or set()) - used:
-                used.add(picture)
-                size += (folder / "pictures" / picture).stat().st_size if (folder / "pictures" / picture).is_file() else 0
-    for path in sorted((folder / "switch").glob("*.jpg"), key=age)[SMALLS:]:
-        path.unlink(missing_ok=True)
-    for path in (folder / "models").glob("*.glb"):
-        if path.name not in used and age(path) <= FRESH:
-            used |= stage.named_in(path) or set()
-    for path in [*(folder / "scenes").glob("*.partial"), *(p for name in ("models", "pictures", "shots", "sounds", "things", "albums") for p in (folder / name).glob("*") if p.is_file())]:
-        if path.name not in used and age(path) > FRESH:
-            path.unlink(missing_ok=True)
+            used |= {file, f"{model}.json"}
+            size += there["models"][file].st_size
+            takes("pictures", named.model(file, there["models"][file]))
+    for name, _ in sorted(((name, about) for name, about in there["switch"].items() if name.endswith(".jpg")), key=lambda one: -one[1].st_mtime)[SMALLS:]:
+        goes(folder / "switch" / name)
+    for name, about in there["models"].items():
+        if name.endswith(".glb") and name not in used and now - about.st_mtime <= FRESH:
+            used |= {*named.model(name, about)}
+    named.keep()
+    for kind in ("scenes", "models", "pictures", "shots", "sounds", "things", "albums"):
+        for name, about in there[kind].items():
+            if name not in used and now - about.st_mtime > FRESH and (kind != "scenes" or name.endswith(".partial")):
+                goes(folder / kind / name, FRESH)
 
 
 def opened(url):

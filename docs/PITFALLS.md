@@ -604,6 +604,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Before the first preview of each agent a second or two pass, and nothing is drawn yet** (`browser.py`, `tidy`): whatever starts the page tidies the folder of the drawn things first, and for that
+  it opened each scene and each model to see what they still need: hundreds of files, a hundred megabytes. `named.json` beside them keeps what each file names, by its time and its size, so only what
+  is new is opened: 1.1 seconds became 0.02. A scene with tags of the user is read each time, for they can change without another time or size. Test: `test_tidying_opens_only_what_is_new`.
 - **The words on a stone board could be read on Windows and not quite on Linux** (`aurora_mcp/paintbox.py`): a computer without old-looking letters takes plain ones, and those are thinner. Light
   letters on stone have a darker rim now. What depends on a typeface is tested with the plain one, too. Test: `test_words_are_read_on_any_board_and_in_the_shade`.
 - **A staff and a trident that no hand could hold** (`libraries/pictures/modeled.py`): a shaft was built as thick as it was painted, 7.3 cm where the game's own have 5.2, and pictures of the thing
