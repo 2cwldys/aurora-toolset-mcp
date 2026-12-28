@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 558 | 2026-12-28 | [The file with your choices no longer grows with each of them](0558-the-file-with-your-choices-no-longer-grows-with-ea.md) |
 | 557 | 2026-12-28 | [What can't work is said before your yes](0557-what-can-t-work-is-said-before-your-yes.md) |
 | 556 | 2026-12-28 | [A sentence is taken as you mean it](0556-a-sentence-is-taken-as-you-mean-it.md) |
 | 555 | 2026-12-28 | [A ring that gives +4 to Lore is a ring for a finger](0555-a-ring-that-gives-4-to-lore-is-a-ring-for-a-finger.md) |
