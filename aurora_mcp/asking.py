@@ -71,6 +71,7 @@ import walk
 import wardrobe
 import ways
 import whole
+import windowbook
 from fieldbook import Asks
 from jobs import FLAT, SAVED
 from land import Land
@@ -349,6 +350,9 @@ def filled(kind, fields, on, placed="", area=""):
         beside.insert(at + 1, {"label": "Popup Text", "kind": "text", "title": "Words that float over it", "now": popwords.said(on.files, fields), "most": popwords.MOST})
     if placed and kind in bychance.EVENTS and (beside := next((those for those in tabs.values() for one in those if one["label"] == "Add Items"), None)):
         beside.append({"label": "By Chance", "kind": "chances", "title": "By chance besides" if kind == "placeable" else "Leaves by chance", "now": bychance.now(fields, on), "from": "item", "most": bychance.MOST, "fills": kind == "placeable"})
+    if placed and kind in windowbook.EVENTS and windowbook.there(on.files):
+        tabs.setdefault("Advanced" if "Advanced" in tabs else next(iter(tabs)), []).append({"label": "Opens A Window", "kind": "list", "now": windowbook.opened_by(fields), "rows": windowbook.offered(on.files),
+                                                                                            "note": "A window of the module's own, when a player " + ("uses it." if kind == "placeable" else "steps in.")})
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]
@@ -471,6 +475,11 @@ def settings(key, session, haks):
         return sheet(code[:-4], kind, "set_properties", {"what": f"conversation > {code[:-4]}"}, filled("talk", talkbook.fields_of(files[code], ""), on))
     if kind == "line" and (talk := code.partition("/"))[0] in files:
         return line(talk[0], talk[2], files, on)
+    if kind == "window" and code in files:
+        return sheet(windowbook.titled(windowbook.read(files[code])) or code[:-4], kind, "set_properties", {"what": f"window > {code[:-4]}"}, windowbook.tabs(files, code[:-4]))
+    if kind == "part" and (own := code.partition("/"))[0] in files:
+        window = windowbook.read(files[own[0]])
+        return sheet(windowbook.kind_of(windowbook.at(window, own[2])[1]).capitalize(), kind, "set_properties", {"what": f"window > {own[0][:-4]} > {own[2]}"}, windowbook.tabs(files, own[0][:-4], own[2]))
     if kind == "script" and code in files:
         return sheet(code[:-4], kind, "set_properties", {"what": f"script > {code[:-4]}"}, {"Functions": [{"label": "Functions", "kind": "functions", "now": ""}], "Where it hangs": [{"label": "Where it hangs", "kind": "page", "now": key}]})
     raise gone
@@ -658,6 +667,8 @@ def choices(name, session, haks):
         return tablebook.one(name.removeprefix("table "), haks, session.module.stem if session else "")
     if asked := re.fullmatch(r"row (\d+) of (\w+)", name):
         return tablebook.row(asked[2], asked[1], haks)
+    if name.startswith("window ") and f"{(own := name.removeprefix('window '))}.jui" in files:  # as it is drawn
+        return scenes.Stage(shelf.bench.data / "stage", haks, None, files).windowed(own)
     if name == "own hak":
         return {"into": tablebook.into("", haks, session.module.stem if session else "")[0], "endings": hakbox.ENDINGS}
     if name.startswith("hak "):  # what lies in it
@@ -670,7 +681,7 @@ def choices(name, session, haks):
         result = roundtrip.around(session.module, today=True)
         return {"fine": result.fine, "files": result.before, "older": len(result.allowed) + len(result.unconfirmed), "said": result.verdict, "lines": [one.removeprefix("- ") for one in roundtrip.lines(result.left, roundtrip.MOST)]}
     if name == "unused" and session:  # what nothing else in the module names
-        return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
+        return {"rows": [[reading.key_of(file) if file.endswith((".are", ".dlg", ".nss", ".jui")) else f"blueprint:{file}", title, f"{unused.CALLED.get(file[-3:], 'area').capitalize()}: {why}"] for file, title, why in unused.found(files)]}
     if name == "crew":  # who works where, read anew
         return next(filter(None, (ask(True) for ask in shelf.CREW)), {})
     if name == "folder" and session:  # the one for git, and what is new on both sides

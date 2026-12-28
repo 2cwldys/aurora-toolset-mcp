@@ -10,6 +10,7 @@ from pathlib import Path
 from nwn import environ, gff
 
 import content
+import filenames
 import footprint
 import hakbox
 import rulebook
@@ -23,11 +24,11 @@ FILE = {"Conversation": "dlg", "Sound": "wav", "Tileset": "set", "EquippedRes": 
 ROW = {"Appearance_Type": "appearance", "PortraitId": "portraits", "SoundSetFile": "soundset", "BaseItem": "baseitems", "LoadScreenID": "loadscreens", "SkyBox": "skyboxes", "Class": "classes",
        "Feat": "feat", "Spell": "spells", "Race": "racialtypes", "Tail_New": "tailmodel", "Wings_New": "wingmodel", "Phenotype": "phenotype", "MusicDay": "ambientmusic", "MusicNight": "ambientmusic",
        "MusicBattle": "ambientmusic", "AmbientSndDay": "ambientsound", "AmbientSndNight": "ambientsound"}
-SAID = {"ncs": "script", "dlg": "conversation", "wav": "sound", "set": "tileset", "uti": "item", "utc": "creature", "utp": "placeable", "movie": "movie", "bmu": "music", "track": "ambient sound",
+SAID = {"ncs": "script", "dlg": "conversation", "wav": "sound", "set": "tileset", "uti": "item", "utc": "creature", "utp": "placeable", "movie": "movie", "bmu": "music", "track": "ambient sound", "jui": "window", "texture": "picture",
         "picture": "portrait", "hak": "hak", "tlk": "text file (.tlk)"}
 IN_CODE = {"ncs": r'\bExecuteScript\s*\(\s*"(\w+)"', "uti": r'\bCreateItemOnObject\s*\(\s*"(\w+)"', "wav": r'\bPlaySound\s*\(\s*"(\w+)"', "movie": r'\bPlayMovie\s*\(\s*"(\w+)"',
            "utc": r'\bCreateObject\s*\(\s*OBJECT_TYPE_CREATURE\s*,\s*"(\w+)"', "utp": r'\bCreateObject\s*\(\s*OBJECT_TYPE_PLACEABLE\s*,\s*"(\w+)"'}
-ENDINGS = {"movie": ("wbm", "bik", "mp4"), "picture": ("tga", "dds"), "track": ("wav", "bmu"), "bmu": ("bmu", "wav"), "ncs": ("ncs",)}
+ENDINGS = {"movie": ("wbm", "bik", "mp4"), "texture": ("tga", "dds", "plt"), "picture": ("tga", "dds"), "track": ("wav", "bmu"), "bmu": ("bmu", "wav"), "ncs": ("ncs",)}
 FOLDER = {"movie": "MOVIES", "bmu": "MUSIC", "track": "AMBIENT", "picture": "PORTRAITS"}  # where such files lie loose in the user's folder
 PRIVATE = re.compile(rb"[A-Za-z]:\\+Users\\+[^\\\"\s]+|/(?:home|Users)/[\w.-]+|[\w.+-]+@[\w-]+\.[a-z]{2,6}\b")
 
@@ -67,6 +68,9 @@ def references(files):
             where = names.get(stem) if ending in ("are", "git") else "the module" if ending == "ifo" else f"{stem}.{ending}"
             for one in asked_by(load_gff(data)[0]):
                 out[one].add(where or stem)
+        elif ending == "jui":
+            for _, kind, one in filenames.in_window(data):
+                out[{"script": "ncs", "window": "jui", "picture": "texture"}[kind], one].add(name)
         elif ending == "nss":
             code = without_comments(data.decode("cp1252", "replace"))
             for kind, pattern in IN_CODE.items():

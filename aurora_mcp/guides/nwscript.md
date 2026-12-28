@@ -49,8 +49,8 @@
   `if (SqlStep(q)) n = SqlGetInt(q, 0);` SqlStep is needed even for INSERT/CREATE. SqlGetError(q) explains failures.
   SqlPrepareQueryObject works only on GetModule() (saved in savegames) or a PC (saved in the character). Always bind
   player text; never paste it into the query.
-- NUI (custom windows): build json with nw_inc_nui, NuiCreate(oPC, jWindow, "id"), react in module OnNuiEvent or the
-  script named in NuiCreate; NuiSetBind/NuiGetBind.
+- NUI (custom windows): `set_properties("window > board", ...)` makes one with its buttons, see guide('own_windows'). By hand:
+  json with nw_inc_nui, NuiCreate(oPC, jWindow, "id", "script that hears it"); NuiSetBind/NuiGetBind.
 - Events: SetEventScript(o, EVENT_SCRIPT_*, "script"), GetCurrentlyRunningEvent(), ExecuteScript(name, o) (runs now),
   ExecuteScriptChunk("...", o) returns "" or the compile error.
 

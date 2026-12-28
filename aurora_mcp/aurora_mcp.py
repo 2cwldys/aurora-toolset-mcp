@@ -164,7 +164,7 @@ PREVIEWS = HERE.parent / "previews"
 OPT_OUT = HERE.parent  # where the user may put dont_ask.txt
 shelf.load()  # the libraries, before anything that lists what there is
 Topic = Literal[("start", "windows", "terrain", "areas", "caves", "transitions", "objects", "monsters", "creatures", "encounters", "loot", "items", "module", "world",
-                 "conversations", "colors", "custom_content", "haks", "models", "scripts", "nwscript", "events", "recipes", "pitfalls", *shelf.guides())]
+                 "conversations", "colors", "custom_content", "haks", "models", "scripts", "nwscript", "events", "own_windows", "recipes", "pitfalls", *shelf.guides())]
 GUIDES = get_args(Topic)
 for library in shelf.SHELF.values():
     allowed.ONLINE.update(library.online)
@@ -1232,7 +1232,7 @@ def checked(result):
 # ---- session ----------------------------------------------------------
 @tool
 def guide(topic: Topic | str) -> str:
-    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about that tool, 'study' the long lessons."""
+    """How to do one kind of task. Read 'start' first; it also lists saved skills and notes. A tool's name gives all about it, 'study' the long lessons."""
     topic = oldnames.today(topic.strip().lower(), tools=mcp._tool_manager._tools)[0]
     if topic.startswith("fault"):
         return about_fault(topic[5:].strip(" :"))
@@ -1877,7 +1877,7 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change settings, saved at once. what is "module", an area such as "millbrook", or a placed object as "millbrook
     > ITS_TAG" ("... > CHAIR at 30, 41" is one of several, "... > all chairs in room 3" each). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
-    label changes nothing and lists all labels. Placed objects also move, turn and grow: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
+    label changes nothing and lists all. Placed objects also move, turn and grow: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. Larger area:
     {"Size": "20 x 16"}; start: "module", {"Start": "Millbrook at the Well"}.
 
@@ -1893,6 +1893,7 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     A whole area: "Old Mill", {"Copy To": "New Mill"} makes another one like it with all that is in it, {"Remove": true} takes it away.
     A trigger or an encounter: {"Corners": "10, 10; 20, 10; 10, 16"} draws its outline anew, {"Spawns": "30, 30; 12, 32"} says where the creatures of an encounter appear.
     A script: "script > open_gate", {"Copy To": "open_door"} or {"Remove": true}.
+    A window in the game, such as a notice board: "window > board", {"New": "notice", "Title": "Notice board"}, "window > board > 2.1", {"Words": "I will go", "Runs": "hunt"}; what opens it: "Hall > SIGN", {"Opens A Window": "board"}, see guide('own_windows').
     A word in the whole module, scripts too: "everywhere", {"Old Mill": "New Mill"}. look_up(where="module") finds it.
     A value no window has, as read_fields names it: "file > hall.git > Creature List/0", {"HitPoints": 12, "Remove": "Comment", "New": "int: 5"}.
     One line of a talk: "conversation > smith > 1.2", the second answer to the first line, {"Text": "No.", "If": "has_ring", "Add": "Then farewell."}, see guide('conversations')."""
@@ -2061,7 +2062,7 @@ def write_conversation(name: str, lines: list[dict[str, Any] | str], speaker: st
 
 
 def with_talks(does):
-    """Does it. Before the yes, the page shows what is said by then in each talk that it has written"""
+    """Does it. Before the yes, the page shows what is said by then in each talk that it has written, and each window as the game draws it"""
     before = {**now().check.kept} if isinstance(session, rehearsal.OnStage) else None
     said = does()
     if before is not None:
@@ -2079,6 +2080,9 @@ def read_first(before, after):
         who = ties.who(code)
         title = f"What {colortext.colored(who[0])} says" if len(who) == 1 else f"The talk {code}"
         out.append((colortext.plain(title), on.written(f"talk {code}", {"title": title, "read": reading.talk(on, name, ties), "state": "preview", "number": recipes.next()})))
+    for name in [file for file, data in after.items() if file.endswith(".jui") and before.get(file) != data]:
+        title = f"The window {filenames.of_window(after[name]) or name[:-4]}"
+        out.append((title, on.written(f"window {name[:-4]}", {"title": title, "read": reading.window(on, name, None), "state": "preview", "number": recipes.next()})))
     return out
 
 

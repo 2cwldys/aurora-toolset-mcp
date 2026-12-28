@@ -347,7 +347,7 @@ guide nwscript ~ Persistent: SetCampaignInt: save forever; keep after a restart;
 guide nwscript ~ Conversation text tokens: number in a dialog text; show a variable in a conversation; text with a changing word
 guide nwscript ~ JSON: json; read and write json; structured data
 guide nwscript ~ SQL: sqlite; database query; sql in a script; save in tables
-guide nwscript ~ NUI: own window for the player; gui; buttons on the screen; text field; popup; user interface; menu for players; inventory window
+guide nwscript ~ NUI: gui by script; json window; nuicreate; nuisetbind; inventory window
 guide nwscript ~ SetEventScript: change the event script of an object while playing; new functions of enhanced edition
 guide nwscript ~ PARSING VARIABLE LIST: function does not exist
 guide nwscript ~ NO SEMICOLON: missing semicolon; bool is not known
@@ -373,6 +373,16 @@ guide objects ~ polygons: draw the shape of a trigger; draw an encounter
 guide objects ~ A placed object is a copy: change only this one; change all of them at once; difference between blueprint and placed object; the change does not show on the others
 guide objects ~ Tags: what is a tag; two things with the same tag; give every chest its own tag; rename the tag; script finds the wrong object
 guide objects ~ Keys: drag with the mouse; delete key; rotate with the mouse; copy and paste an object
+guide own_windows ~ One call makes it: own window for the player; a window in the game; notice board with buttons; make a gui; user interface; popup with a button; sign that asks yes or no; letter that opens as a window
+guide own_windows ~ Parts: menu for players; text field in a window; checkbox; dropdown list; slider; picture in a window; progress bar; color picker; what can stand in a window
+guide own_windows ~ What a button does: button that starts a script; nothing happens when I press the button; button that opens another window; close the window with a button
+guide own_windows ~ Height: window is too small; text is cut off in my window; how large is the window
+guide own_windows ~ Change it: change the words of a button; add a button to a window; copy a window; delete a window
+guide own_windows ~ Who opens it: how do I open my window; open a window from a conversation; window when somebody clicks the sign; window when stepping on a spot; open a window from my script
+guide own_windows ~ What a script knows of it: what did the player type in; read a text field in a script; ask for a password; which choice did they take
+guide own_windows ~ Words that change: show the gold of the player in a window; update a text while the window is open; change a window by script; bind
+guide own_windows ~ The file is: what is a jui file; do players need a hak for my window; nui file
+guide own_windows ~ A window that somebody else made: change a window from another builder; chart in a window
 guide pitfalls ~ old 32-bit program: why is the toolset so unstable; bugs of the toolset
 guide pitfalls ~ A box with a fault: error message box; access violation; strange error window; what does this error mean
 guide pitfalls ~ damaged, or gone: toolset has crashed; the program is gone; it closed by itself; does not respond; frozen; hangs; restart the toolset

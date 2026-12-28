@@ -1,5 +1,6 @@
 """The names that files of a module speak of: a script by its calls, a thing by its fields. And giving them other names, where one is taken. Engine."""
 import bisect
+import json
 import re
 
 from nwn import gff
@@ -119,6 +120,42 @@ def renamed(fields, names):
             hits.append("Value")
             row["Value"] = gff.CExoString(" ".join(names.get(one.lower(), one) for one in str(row["Value"]).split()))
     return bool(hits)
+
+
+def in_window(data):
+    """[(how, kind, name)] of what a window of the module's own names: the scripts that its buttons run, the windows that they open, and its pictures. How it is written: windowbook.py"""
+    try:
+        whole = json.loads(data)
+        out = [(how, kind, one[how]) for one in whole["au"]["does"].values() for how, kind in (("runs", "script"), ("opens", "window")) if one.get(how)] if whole.get("au", {}).get("does") else []
+        wait = [whole.get("root")]
+        while wait:
+            one = wait.pop()
+            if not isinstance(one, dict):
+                continue
+            wait += one["children"] if isinstance(one.get("children"), list) else []
+            out += [("shows", "picture", its) for kind, field in (("image", "value"), ("button_image", "label")) if one.get("type") == kind and isinstance(its := one.get(field), str) and its]
+        return [(how, kind, name.lower()) for how, kind, name in dict.fromkeys(out)]
+    except (ValueError, KeyError, AttributeError, TypeError):  # whoever wrote it, it isn't one of these
+        return []
+
+
+def of_window(data):
+    """What stands in its bar, or "" """
+    try:
+        said = json.loads(data).get("title")
+    except (ValueError, AttributeError):
+        return ""
+    return said if isinstance(said, str) else ""
+
+
+def window_renamed(data, names):
+    """The same window, in which scripts and windows have the new names {old: new} -> bytes"""
+    if not any(kind in ("script", "window") and name in names for _, kind, name in in_window(data)):
+        return data
+    whole = json.loads(data)
+    for one in whole["au"]["does"].values():
+        one |= {how: names[one[how].lower()] for how in ("runs", "opens") if str(one.get(how, "")).lower() in names}
+    return json.dumps(whole, ensure_ascii=True, separators=(",", ":")).encode("ascii")
 
 
 def tables(fields):

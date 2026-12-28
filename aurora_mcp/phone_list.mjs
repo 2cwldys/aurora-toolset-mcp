@@ -56,6 +56,16 @@ await drive(async ({ run, until, shot, open, type, touch }) => {
   out.low = await run("return [...document.querySelectorAll('#card button, #jump button, #kinds button, #read summary')].filter((one) => one.offsetParent && one.getBoundingClientRect().height < 44).map((one) => one.outerHTML.slice(0, 90))");
   out.wide = await run('return [document.documentElement.scrollWidth, $("card").scrollWidth]');
   for (const theme of ['light', 'dark']) { await run(`document.documentElement.dataset.theme = '${theme}'`); await shot(`talk_${theme}`); }
+  await run("$('card').close()");
+  await kind('Windows in the game');
+  await row('Notice board');
+  await sleep(100);
+  await shot('window');
+  const its = await run("const one = [...document.querySelectorAll('#read .nui button')].find((one) => one.innerText.trim() === 'Go in'), { width, height } = one.getBoundingClientRect(); one.click(); return [width, height]");
+  out.window = [await run("return document.querySelector('#read .shown-window p').innerText"), its[0], await run("return document.querySelector('#read .nui').getBoundingClientRect().right <= 390")];
+  await run("$('card').close()");
+  await kind('Conversations');
+  await row('Ann');
   await run("for (const one of document.querySelectorAll('#read details')) one.open = true; [...document.querySelectorAll('#read .marks button')].find((one) => one.textContent.includes('mill_yes')).click()");
   out.script = await card();
   await shot('script');

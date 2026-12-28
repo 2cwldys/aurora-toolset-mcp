@@ -2,6 +2,7 @@
 the text of a script, for that is how scripts create things. So a thing may be told as used that isn't, but hardly the other way round. Engine."""
 import re
 
+import filenames
 from filelist import CALLED, named
 from module_check import load_gff
 
@@ -9,13 +10,15 @@ WORD = re.compile(rb"[a-z0-9_]{1,32}")
 RUN = re.compile(rb"[!-~]+")  # letters and signs without a space
 STRING = re.compile(rb'//[^\n]*|/\*.*?\*/|"([^"\n]*)"', re.S)
 ASIDE = (".itp", ".ncs", ".gic")  # the lists of the palette hold every blueprint, a compiled script says what its text says, and comments use nothing
-WHY = {"nss": "nothing runs it or takes it in", "dlg": "nobody says it", "are": "no door and no script leads there, and players don't begin there"}
+WHY = {"nss": "nothing runs it or takes it in", "dlg": "nobody says it", "jui": "nobody opens it", "are": "no door and no script leads there, and players don't begin there"}
 TAGGED = ("uti", "utp", "utd", "utm", "utc", "utw", "uts", "utt", "ute")
-ORDER = ("are", "dlg", "nss", *TAGGED)
+ORDER = ("are", "dlg", "nss", "jui", *TAGGED)
 
 
 def words(file, data):
     """The names that a file refers to, in small letters. "greet" in "Please greet him" is none, so of a script only its strings count, and of the others what is a whole value: before it stands how long it is"""
+    if file.endswith(".jui"):
+        return {name for _, _, name in filenames.in_window(data)}
     data = data.lower()
     if file.endswith(".nss"):
         whole = [one for one in STRING.findall(data) if one and b" " not in one]

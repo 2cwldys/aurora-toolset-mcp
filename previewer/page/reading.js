@@ -1,5 +1,6 @@
 // What is read and not looked at: a conversation, a script, a quest. Python sends parts and says what stands where (reading.py); here they only get their looks.
 import { put } from './colored.js';
+import { letters, windowOf } from './ownwindow.js';
 
 const FOLD = 14; // lines of a script that need no tap on a small screen
 const SIDES = ['', 'npc', 'you'];
@@ -53,6 +54,20 @@ function changing(which, words, take) {
   return button;
 }
 
+/** A window of the module, to be tried: what a player has filled in and what happens then stands below it */
+function shownWindow(its, has, go) {
+  const box = element('div', undefined, { className: 'shown-window' }), said = element('p', 'Press its buttons and fill it in, as a player does.', { className: 'note' });
+  const draw = () => {
+    const drawn = windowOf(its, { tries: { said: (words) => { said.textContent = words; }, opens: (name) => { if (has(`window:${name}.jui`)) go(`window:${name}.jui`); }, ends: draw } });
+    box.replaceChildren(drawn, said);
+    const fits = () => { const room = (box.clientWidth - 28) / its.w; if (room > 0.1 && room < 1) drawn.style.zoom = room; }; // on a phone it is seen as a whole
+    if (box.isConnected) fits(); else requestAnimationFrame(fits);
+  };
+  draw();
+  letters(its.letters).catch(() => {}); // then they are those of the browser
+  return box;
+}
+
 function piece(part, place, has, go, fold, hear, take) {
   const row = element('div', undefined, { className: `part ${SIDES[part.side ?? 0]}` });
   if (part.no) { row.dataset.no = part.no; row.append(element('b', part.no, { className: 'no' })); }
@@ -64,6 +79,7 @@ function piece(part, place, has, go, fold, hear, take) {
     sheet?.append(picture);
     row.append(sheet ?? picture);
   }
+  if (part.window) row.append(shownWindow(part.window, has, go));
   if (part.text) row.append(element('p', part.text));
   if (part.take && take) row.append(choice(part.take, take));
   if (part.change && take) row.append(changing(part.take[0], part.change, take));

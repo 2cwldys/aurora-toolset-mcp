@@ -94,7 +94,9 @@ Many lines? Type a word into the field above the list, and only the lines that h
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- choose single spells for somebody who casts. They follow from the class and its levels, and your agent changes them.
+- hear all of an area at once. Each sound and each piece of music plays by itself.
+- play the module inside this window. It lays the module where the game finds it, and tells you what to click there.
+- put things into an area with keys alone. For that you need the mouse.
 
 ## The bar at the top
 
@@ -1128,6 +1130,49 @@ A sign at the mill shall say *The mill is closed.* as soon as a player clicks it
 An empty line takes the words off again. Is there a whole conversation already, it stays: nothing is written over it.
 
 **For an agent** it is one call: `set_properties("Mill Lane > SIGN", {"Popup Text": "The mill is closed."})`. For words at a certain moment, such as when somebody steps through a gate, there is `screen_text`.
+
+## A window of your own in the game
+
+A notice board at the crossroads: whoever clicks it reads of the wolves, chooses what they bring along, signs with a name and presses *I will go*. The game can show such windows, with its own frame and its own letters. You draw one here, without a line of script:
+
+<div align="center">
+<img src="../../docs/images/toolset_window_parts.webp" alt="A window of the game is being made. On the left side its parts as a list: a picture of a book, the word Wanted, a text about wolves, three options, an input and three buttons. Beside it the window as the game draws it. On the right side the chosen button I will go: it closes the window and runs the script hunt_begins." width="85%">
+</div>
+
+1. **Press + beside *Windows in the game***. Give it a name such as `board`, say what stands in its bar, and choose what it begins as: a notice, a question, a letter, a word that somebody has to say, a choice, a picture, or nothing yet.
+2. **Click a part**, in the list or in the picture. On the right side you change its words, its color, its size.
+3. **Put more in** with the buttons above: Text, Button, Picture, Input, Tick, Choice, Options and more. A new part comes behind the chosen one. *Left*, *Right*, *Up* and *Down* move it, and the window grows along.
+4. **Say what a button does.** It closes the window, opens another one, runs a script, or all of that. No script yet? Write its name, and *Open* begins one.
+5. **Try it:** press the button at the top right. Now the window behaves as it does for a player: you type, tick and press. Nothing in your module changes, and a line tells what each button would do.
+6. **Who opens it?** Choose the sign in the area and set **Opens A Window** on the tab *Advanced*. A trigger has the same line, and then it opens as soon as a player steps in.
+
+<div align="center">
+<img src="../../docs/images/toolset_window_tried.webp" alt="The finished notice board in the frame of the game: Notice board of Lantern Cross. A book, the word Wanted in gold, wolves come down from the hills at night, three options, a field to sign with a name, and the buttons I will go, Who else signed? and Not now." width="60%">
+</div>
+
+**A row** puts parts beside each other, and a *space* in it pushes the others aside: a row with a space, a button and a space has its button in the middle.
+
+| You want | You take |
+|---|---|
+| Words that appear for a moment and fade | No window. Your agent has `screen_text` for that, as in [An evening in Salt Harbor](salt_harbor.md) |
+| One sentence over a sign | *Words over it*, as above |
+| Buttons, a picture, or something to type in | A window |
+| Somebody who answers | A conversation. One of its lines can open a window, too |
+
+**What the player filled in** is kept on them as soon as they press a button, under the name of the part. So a script for the password reads `GetLocalString(OBJECT_SELF, "word")` and opens the door.
+
+**Does a script fill in the words?** Write `{gold}` alone into a text, and the script that opens the window sets it.
+
+> The Aurora toolset has nothing for such windows. Here a file `board.jui` lies in your module, and two small scripts with their source open it and listen to its buttons. Your players need no hak for it.
+
+**For an agent** it is two calls, and the user sees the window on the preview page and presses its buttons before anything is made:
+
+```python
+set_properties("window > board", {"New": "notice", "Title": "Notice board of Lantern Cross"})
+set_properties("Lantern Cross > SIGN", {"Opens A Window": "board"})
+```
+
+A whole window as lines, all parts and all settings are in `guide("own_windows")`.
 
 ## Treasure that is different each time
 

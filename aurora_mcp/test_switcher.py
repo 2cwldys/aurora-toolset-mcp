@@ -29,9 +29,10 @@ import scenes
 import shelf
 import switcher
 import turns
+import windowbook
 
 ADDRESS = "http://127.0.0.1"
-READ = ["Conversations", "Quests", "Scripts", "Shops", "Encounters"]
+READ = ["Conversations", "Quests", "Scripts", "Windows in the game", "Shops", "Encounters"]
 
 
 class Camera:
@@ -252,8 +253,8 @@ class Lists(pages.Follows):
         row = switcher.Row("7", "Blue Fire", "Wizard 3", b"look")
         switcher.SHOWS += [switcher.Kind("light", "Lights", "None yet.", lambda files, haks, find: [row], drawn), switcher.Kind("broken", "Broken", "None.", lambda *_: [][1], drawn, drawable=False)]
         rows = self.list()
-        self.assertEqual([tab for tab, _ in self.all["tabs"]][8:], ["Lights", "Broken", "Previews"])
-        self.assertEqual(rows["Blue Fire"][:5], ["light:7", 8, "Blue Fire", "Wizard 3", switcher.OTHERS])
+        self.assertEqual([tab for tab, _ in self.all["tabs"]][9:], ["Lights", "Broken", "Previews"])
+        self.assertEqual(rows["Blue Fire"][:5], ["light:7", 9, "Blue Fire", "Wizard 3", switcher.OTHERS])
         self.hand.draw("light:7", "me")
         self.assertEqual(self.scene(self.told[-1]["picked"])["title"], "Blue Fire")
 
@@ -278,6 +279,7 @@ class Lists(pages.Follows):
             "mill_yes.nss": b'// Gives the quest\r\n#include "mill_inc"\r\nvoid main() { AddJournalQuestEntry("rats", 10, GetPCSpeaker()); ExecuteScript("mill_end"); }', "mill_inc.nss": b"int RATS = 3;",
             "mill_end.nss": b'void main() { object o = "<b>&"; }', "bell.nss": b"void main() {}", "bell.uti": made("UTI ", LocalizedName=words("Bell"), Tag=gff.CExoString("BELL")),
             "module.jrl": made("JRL ", Categories=gff.List([gff.Struct(0, Tag=gff.CExoString("rats"), Name=words("Rats in the mill"), XP=gff.Dword(50), EntryList=gff.List([entry(20, "All dead.", 1), entry(10, "Find them.")]))])),
+            "board.jui": windowbook.changed({}, "board", {"New": "question", "Title": "Notice board"})[0]["board.jui"],
             "smith.utm": made("UTM ", LocName=words("Smithy"), MarkUp=gff.Int(120), MarkDown=gff.Int(40), StoreGold=gff.Int(900), StoreList=gff.List([page(4, "bell", "bell"), page(0)])),
             "wolves.ute": made("UTE ", LocalizedName=words("Wolves"), DifficultyIndex=gff.Int(3), RecCreatures=gff.Int(2), MaxCreatures=gff.Int(4), Active=gff.Byte(1), CreatureList=gff.List([gff.Struct(0, ResRef=gff.ResRef("ann"), CR=gff.Float(2.0), SingleSpawn=gff.Byte(1))]))}
 
@@ -290,11 +292,22 @@ class Lists(pages.Follows):
         self.tale()
         rows = {row[0]: (row[2], row[3]) for row in (self.list(), self.all["rows"])[1]}
         self.assertEqual({key: said for key, said in rows.items() if key.split(":")[0] in reading.PAGE}, {
-            "talk:mill.dlg": ("Ann", "“Rats are in my mill!”"), "quest:rats": ("Rats in the mill", "2 entries"), "shop:smith.utm": ("Smithy", "2 wares"), "encounter:wolves.ute": ("Wolves", "1 kind of creatures"),
+            "talk:mill.dlg": ("Ann", "“Rats are in my mill!”"), "quest:rats": ("Rats in the mill", "2 entries"), "window:board.jui": ("Notice board", "board, 3 parts"), "shop:smith.utm": ("Smithy", "2 wares"), "encounter:wolves.ute": ("Wolves", "1 kind of creatures"),
             "script:mill_yes.nss": ("mill_yes", "Ann: with a line of the talk"), "script:mill_inc.nss": ("mill_inc", "mill_yes: takes it in"), "script:mill_end.nss": ("mill_end", "mill_yes: runs it"),
             "script:bell.nss": ("bell", "Bell: by its tag")})
         self.assertEqual(self.titles("Scripts"), ["bell", "mill_end", "mill_inc", "mill_yes"])
         self.assertTrue(all(row[7] == row[0].split(":")[0] for row in self.all["rows"] if row[0].split(":")[0] in reading.PAGE))  # a sign and no small picture
+
+    def test_a_window_is_drawn_and_says_what_it_does(self):
+        self.tale()
+        self.mine |= windowbook.changed(self.mine, "board > 2.2", {"Runs": "mill_yes", "Opens": "other"})[0]
+        self.list()
+        drawn, does, who = self.shown_parts("window:board.jui")
+        self.assertEqual((drawn["window"]["title"], [one["kind"] for one in drawn["window"]["root"]["below"]]), ("Notice board", ["long text", "row"]))
+        self.assertEqual(does["marks"], [["runs mill_yes", "script:mill_yes.nss"], ["opens other", "window:other.jui"]])
+        self.assertEqual(who["marks"], [["nobody yet", ""]])
+        (alone,), _ = [self.hand.texts(99999, 999)["window:board.jui"][:1], 0]
+        self.assertEqual((alone["window"]["pictures"], alone["window"]["letters"]), ({}, ""))
 
     def test_a_conversation_is_a_tree_with_who_speaks(self):
         self.tale()
@@ -377,7 +390,7 @@ class Lists(pages.Follows):
         self.tale()
         with mock.patch.object(switcher, "AT_ONCE", -1):
             self.list()
-        self.assertEqual([none for tab, none in self.all["tabs"] if tab in READ], ["Your module is being read for the first time."] * 5)
+        self.assertEqual([none for tab, none in self.all["tabs"] if tab in READ], ["Your module is being read for the first time."] * len(READ))
         self.assertEqual((self.hand.wants, self.titles("Scripts"), self.titles("Areas")), ([{"list": True}], [], ["Old Mill"]))
         self.list()
         self.assertEqual({self.all["groups"][row[4]] for row in self.all["rows"] if row[0].startswith("script")}, {"All the others"})  # they were there before, so they are no news
@@ -594,7 +607,7 @@ class Lists(pages.Follows):
         self.assertEqual((saw["errors"], saw["low"], saw["wide"], saw["one_row"], saw["light"]), ([], [], [390, 390], 1, 0))
         self.assertRegex(saw["when"], r"^mill_agent\.mod, as of \d+:\d\d")
         self.assertEqual((saw["jump"], saw["there"]), (["Built", "Everything"], [True, "true"]))
-        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Shops 1", "Encounters 1", "Birds 2", "Previews 2"])
+        self.assertEqual(saw["kinds"], ["Areas 1", "People and creatures 1", "Items and things 1", "Conversations 1", "Quests 1", "Scripts 4", "Windows in the game 1", "Shops 1", "Encounters 1", "Birds 2", "Previews 2"])
         says = {row.title: switcher.called(kind.name, row.code, row.title) for kind, row, _, _ in self.hand.rows.values() if kind.name not in ("person", "bird")}
         self.assertEqual({title: words.split(": show me " if ": show me " in words else "In the chat it is ")[1].rstrip(".") for title, words in saw["calls"].items() if title in says}, says)
         self.assertEqual((saw["calls"]["Tower"], saw["calls"]["Crow"]), ("In the chat, say: show me preview 2.", "Only your PC can show this. Say there: show me the bird Crow (9)."))
@@ -608,6 +621,8 @@ class Lists(pages.Follows):
         self.assertLess(sum(path.stat().st_size for path in self.away.folder.glob("*.wav")), 320000)
         self.assertEqual(saw["voice"], [1, "false", "true", "false"])  # one line can be heard, and a second tap ends it
         self.assertIn("Rats are in my mill!", saw["talk"])
+        self.assertEqual((saw["window"][0], saw["window"][2]), ("The window closes", True))
+        self.assertGreater(saw["window"][1], 40)  # a finger meets the button
         self.assertNotIn("Thank you.", saw["talk"])  # it comes with a tap
         self.assertGreater(saw["talk_shut"], 0)
         self.assertIn("All 23 lines", saw["script"])

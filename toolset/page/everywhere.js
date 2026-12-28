@@ -28,7 +28,7 @@ export class Everywhere {
     const fresh = rows.filter(([key, what]) => !(named.has(key) && /^(name|tag)$/.test(what))); // that row stands above already
     if (many) {
       this.tree.more = [{ key: 'texts', title: 'In texts and scripts', icon: '', head: true, below: fresh, many, add: 'Say it in other words, everywhere in the module', word: 'Replace', press: () => this.replace(many) },
-        ...fresh.map(([key, what, said], n) => ({ key: `found:${n}`, title: said, icon: key.split(':')[0] === 'thing' ? key.split('/')[1] : { line: 'talk', blueprint: 'palette' }[key.split(':')[0]] ?? key.split(':')[0], where: `${this.named(key)}, ${what}`, found: true,
+        ...fresh.map(([key, what, said], n) => ({ key: `found:${n}`, title: said, icon: key.split(':')[0] === 'thing' ? key.split('/')[1] : { line: 'talk', part: 'window', blueprint: 'palette' }[key.split(':')[0]] ?? key.split(':')[0], where: `${this.named(key)}, ${what}`, found: true,
           go: () => this.go(key, Number(/^line (\d+)$/.exec(what)?.[1] ?? 0)) }))];
     }
     this.tree.draw();

@@ -17,6 +17,7 @@ import popwords
 import release
 import whereto
 import whole
+import windowbook
 from module_check import load_gff, packed
 from terrain import found_file
 
@@ -269,7 +270,17 @@ def with_mark(work, area, listed_in, kind, entry, title, on):
     return [told], n
 
 
-ALONE = ((popwords.CALLED, with_words), (bychance.CALLED, with_chance), (fixed.CALLED, with_mark))  # settings that no window of the toolset has: they are more than a field, and written on files
+def with_window(work, area, listed_in, kind, entry, title, said):
+    """It opens a window of the module's own, or none any more, see windowbook.py -> (what to say, its number)"""
+    files = work.drv.check.files()
+    n, (root, form, rows) = number(files, area, listed_in, entry), listed(files, area, listed_in)
+    new, told = windowbook.hang(kind, rows[n], title, said, files)
+    work.while_closed({**new, **files_with(files, area, root, form)})
+    work.notes += [one for one in told if one.startswith("LOOK")]
+    return [one for one in told if not one.startswith("LOOK")], n
+
+
+ALONE = ((popwords.CALLED, with_words), (bychance.CALLED, with_chance), (fixed.CALLED, with_mark), (windowbook.CALLED, with_window))  # settings that no window of the toolset has: they are more than a field, and written on files
 
 
 def another(work, area, kind, listed_in, entry, title, where):

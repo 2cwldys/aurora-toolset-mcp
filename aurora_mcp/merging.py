@@ -3,6 +3,7 @@ began with says who changed what. It comes out the same whoever does it, merged(
 Pure: nothing here reads or writes a file. Engine."""
 import difflib
 import hashlib
+import json
 import re
 from collections import Counter
 from typing import NamedTuple
@@ -332,6 +333,17 @@ def links(one):
 
 
 # ---- texts ------------------------------------------------------------------------------------------------------------------------------
+def window(base, mine, theirs, merge):
+    """A window of the module's own, whose file is JSON: line by line, as a script. If that gives none any more, one of the two is taken as a whole"""
+    text = lambda data: None if data is None else json.dumps(json.loads(data), indent=1)
+    asked = len(merge.clashes)
+    try:
+        return json.dumps(json.loads(lines(text(base), text(mine), text(theirs), merge)), separators=(",", ":")).encode("ascii")
+    except ValueError:
+        del merge.clashes[asked:]
+        return merge.taken(Clash("", "all of it", mine, theirs))
+
+
 def lines(base, mine, theirs, merge):
     """The text of a script, line by line. base may be None: then there is no telling who changed what, and each place that differs is a question"""
     a, m, t = (text.replace("\r\n", "\n").split("\n") for text in (base if base is not None else "", mine, theirs))
@@ -369,6 +381,8 @@ def merged(name, base, mine, theirs, choose=None):
         data = lines(text(base), text(mine), text(theirs), merge).encode("latin1")
         from_whom = sorted(b"\r\n\r\n// " + hit[0].encode("latin1").strip() + b"\r\n" for one in (mine, theirs) if (hit := footprint.ORIGIN.search(one.decode("latin1"))))
         return Same(data.rstrip() + from_whom[0] if from_whom else data, merge.clashes, merge.news)  # that it is somebody else's work must not get lost
+    if name.endswith(".jui"):
+        return Same(window(base, mine, theirs, merge), merge.clashes, merge.news)
     (one, kind), (other, _) = map(load_gff, (mine, theirs))
     was = load_gff(base)[0] if base is not None else gff.Struct(one.struct_id)
     out = merge.talk(was, one, other) if name.endswith(".dlg") else merge.structs(was, one, other, "")
@@ -383,6 +397,8 @@ def same(name, one, other):
         return footprint.bare(one).split() == footprint.bare(other).split()
     if name.endswith((".ncs", ".ndb")):
         return False
+    if name.endswith(".jui"):
+        return json.loads(one) == json.loads(other)
     bare = lambda data: gff.Struct(0, **{key: value for key, value in load_gff(data)[0].items() if key not in footprint.FIELDS})
     return alike(bare(one), bare(other))
 

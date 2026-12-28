@@ -12,13 +12,15 @@ import module_check
 import palette
 from module_check import load_gff, read_module
 
-PARTS = {"utc": "creature", "uti": "item", "utp": "thing", "utd": "door", "uts": "sound", "ute": "encounter", "utm": "store", "utt": "trigger", "utw": "waypoint", "dlg": "talk"}
+PARTS = {"utc": "creature", "uti": "item", "utp": "thing", "utd": "door", "uts": "sound", "ute": "encounter", "utm": "store", "utt": "trigger", "utw": "waypoint", "dlg": "talk", "jui": "window"}
 CODE = ("nss", "ncs")
 BOUND = ("module.ifo", "repute.fac", "module.jrl", "creaturepalcus.itp")  # belong to one module only
 
 
 def title(data):
     """What an area or a blueprint is called, as people see it"""
+    if data[4:8] != b"V3.2":  # a window of the module's own, which is text
+        return filenames.of_window(data)
     fields = load_gff(data)[0]
     return " ".join(filter(None, (palette.spoken(fields.get(k)) for k in ("Name", "LocalizedName", "LocName", "FirstName", "LastName"))))
 
@@ -79,6 +81,8 @@ class Named:
         stem, _, kind = name.rpartition(".")
         if kind == "nss":
             return [(one.lower(), how) for _, how, sort, one, _ in self.ties(name) if sort in ("script", "blueprint", "conversation")]
+        if kind == "jui":
+            return [(one, how) for how, sort, one in filenames.in_window(self.files[name]) if sort != "picture"]
         if kind == "ncs":
             return [] if f"{stem}.nss" in self.files else [(one.lower(), "") for one in strings_in(self.files[name])]
         return [(one, "") for one in named_in(load_gff(self.files[name])[0])]

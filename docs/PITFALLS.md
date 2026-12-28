@@ -518,6 +518,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The compiler knew none of the functions after one line** (`test_smallgame.py: FUNCTIONS`): the made-up game's list of functions held `GetScriptParam` twice. The compiler stops reading there and
+  says "UNDEFINED IDENTIFIER" for everything that comes later, which points at the wrong place. `functions()` refuses a list with the same name twice.
 - **A new method had the name of an old one, and all that stands "next to" something fell over** (`jobs.py: all_those`). The second `meant` of the class silently took the place of the first, and the
   tests of the new file were green. `workflow_harness/test_engine_rule.py` finds every name that stands for two things in one file, in four seconds: run it after each new function, not only before the
   push.
@@ -1148,6 +1150,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A new window led to its helper script** (`desk.js: windowing`): after "New window" the page chose the first new thing in the module, and that was `au_window`. If one step brings several files, the
+  step says which one the person wanted.
 - **What is known and empty isn't unknown** (`settings.put`): "my name:" without a name was taken for a line of another version, which is kept, so each change wrote it once more at the end of
   `settings.txt`. Test: `test_a_choice_that_is_empty_stands_in_the_file_once`
 - **To understand "the cook stands at the stove" took as long as to build the stove** (`life/doing.py: understood`): its patterns held the names of all that stands in the area, so after each new thing
@@ -2143,6 +2147,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A script that only a button of a window runs would be thrown out as unused** (`filenames.py: in_window`): what a window runs, opens and shows stands in a file with no fields. `in_window` tells it
+  to all that follow names: unused things, where something is used, handing over a part, taking over, new names, releases, words in the whole module. A new kind of file has to be told there first.
+- **A window of one's own had its last row cut off** (`windowbook.py: changed`): it was measured anew when the window was changed, not when a part was put in. Now it grows with each part, as long as
+  nobody set a height. Test: `test_windowbook.py`, `test_parts_are_put_in_moved_and_taken_away`.
 - **A tile that is lifted by itself fits the flat ground, too.** Tiles are looked up by their corners counted from the lowest, so a tile whose lowest corner is 1 has the same shape as one at 0. Put on
   flat ground it stands one step too high, and its height can't be less than 0. Take those whose lowest corner is no higher than the ground first.
 - **An area is called by its title as often as by its file name.** A step looked for the start of the players in an area with the file name "Millbrook", found none, and left the start behind when the
@@ -2808,6 +2816,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **Everything in a new part of the page was gray** (`ownwindow.css`): its class was called `tries`, and `look.css` had one of that name for something else. Classes of a drawn window begin with
+  `nui-`. Look for the name in all style sheets before you take it.
+- **Pictures of a window in the game were missing, and nothing said so** (`ownwindow.js: picture`): an address in a CSS variable, `--ring: url(...)`, is counted from the folder of the style sheet that
+  uses it, not from the page. Give such a variable a whole address: `new URL(path, document.baseURI)`.
 - **A field that is only shown counts as something that can't be changed.** How many places there are for spells stood in a field of its own, and the comparison said "some of it is only shown".
   Numbers that explain a list belong into the note below it. `Asks` takes a function in "of" for what is another one for each creature: the name of its list and its note.
 - **A click in a test hit the row and not the button in it**: the row of a setting carries its kind as a class, so `.dye` was both. No error, the board just never opened. A test names the element,

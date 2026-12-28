@@ -1,0 +1,41 @@
+/* A window of a module as the game draws it, see ownwindow.js. The pictures come out of the user's own game; without them it has plain edges of the same colors */
+.nui { position: relative; display: flex; flex-direction: column; flex: none; box-sizing: border-box; overflow: hidden; border: 3px solid #6f5636; background: #000; color: #fff; font: 17px/1.25 'of the game', Georgia, serif; letter-spacing: 0.3px; text-align: left; }
+.nui.nui-through { background: rgb(0 0 0 / 25%); }
+.nui.nui-bare { border-color: transparent; }
+.nui * { box-sizing: border-box; font: inherit; letter-spacing: inherit; }
+.nui > header { display: flex; align-items: center; justify-content: space-between; flex: 0 0 34px; margin: -1px; padding: 0 8px 0 10px; border: 3px solid #6f5636; background: #0d1b2a; white-space: nowrap; overflow: hidden; }
+.nui > header button { flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none center no-repeat; color: #d9bd84; cursor: inherit; }
+.nui .nui-part { min-width: 0; min-height: 0; display: flex; }
+.nui .nui-part.nui-column, .nui .nui-part.nui-body { flex-direction: column; }
+.nui .nui-part.nui-body { flex: 1 1 0 !important; padding: 4px; overflow: auto; scrollbar-width: thin; scrollbar-color: #ad8e60 #000; }
+.nui .nui-part.nui-frame { flex-direction: column; overflow: auto; scrollbar-width: thin; scrollbar-color: #ad8e60 #000; }
+.nui .nui-edged { border: 1px solid #ad8e60; }
+.nui .nui-part.nui-text { align-items: center; white-space: nowrap; overflow: hidden; }
+.nui .nui-part.nui-longtext > .nui-words { flex: 1; padding: 0 2px; white-space: pre-wrap; overflow: auto; scrollbar-width: thin; scrollbar-color: #ad8e60 #000; overflow-wrap: anywhere; }
+.nui .nui-part > button, .nui .nui-tabs button { flex: 1; min-width: 0; height: 100%; padding: 0 6px; border: 4px solid #8a6b3f; border-radius: 0; background: #0b0b0b; color: inherit; cursor: inherit; overflow: hidden; white-space: nowrap; }
+.nui .nui-part > button:hover { background: #2c2208; }
+.nui .nui-part.nui-picturebutton > button { padding: 0; }
+.nui img { display: block; width: 100%; height: 100%; }
+.nui .nui-part.nui-picture { justify-content: center; }
+.nui .nui-part > input:not([type]), .nui .nui-part.nui-input > input, .nui textarea, .nui select { flex: 1; width: 100%; min-width: 0; height: 100%; margin: 0; padding: 0 10px; border: 1px solid #ad8e60; border-radius: 0; background: #000; color: #fff; resize: none; opacity: 1; }
+.nui textarea { padding: 6px 10px; }
+.nui ::placeholder { color: #8d8d8d; }
+.nui select { appearance: none; background: #0b0b0b var(--down, none) right 2px center / 22px no-repeat; padding-right: 28px; }
+.nui label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.nui label span { overflow: hidden; white-space: nowrap; }
+.nui input[type=checkbox], .nui input[type=radio] { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid #8a6b3f; background: #000 var(--tick, none) center / 100% no-repeat; opacity: 1; }
+.nui input[type=radio] { border-radius: 50%; background-image: var(--ring, none); }
+.nui input[type=checkbox]:checked { background-image: var(--ticked, linear-gradient(45deg, transparent 30%, #d9bd84 30% 70%, transparent 70%)), var(--tick, none); background-size: 65%, 100%; }
+.nui input[type=radio]:checked { background-image: var(--ringed, radial-gradient(#d9bd84 40%, transparent 45%)), var(--ring, none); background-size: 60%, 100%; }
+.nui .nui-options > div { flex: 1; display: flex; flex-direction: column; justify-content: space-around; }
+.nui .nui-options > .nui-across, .nui .nui-tabs > .nui-across { flex-direction: row; }
+.nui .nui-options > .nui-across label { flex: 1; }
+.nui .nui-tabs > div { flex: 1; display: flex; flex-direction: column; }
+.nui input[type=range] { flex: 1; min-width: 0; margin: 0; accent-color: #ad8e60; opacity: 1; }
+.nui .nui-part.nui-bar { border: 1px solid #8a6b3f; background: #0b0b0b; padding: 2px; }
+.nui .nui-part.nui-bar > i { background: #ad8e60 var(--fills, none) left / auto 100%; color: inherit; }
+.nui .nui-rainbow { flex: 1; background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, red, #ff0, #0f0, #0ff, #00f, #f0f); }
+.nui .nui-lacks { flex: 1; display: grid; place-items: center; min-height: 20px; border: 1px dashed #ad8e60; color: #ad8e60; font-size: 13px; overflow: hidden; }
+
+/* On a page to be read: it is as large as in the game, and on a narrow screen one moves it sideways */
+.shown-window { display: grid; justify-items: center; gap: 8px; max-width: 100%; padding: 14px; overflow-x: auto; background: #2b2f38 radial-gradient(#3a4150, #20242c); }

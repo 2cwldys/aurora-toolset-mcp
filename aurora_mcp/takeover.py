@@ -9,6 +9,7 @@ from nwn import gff
 import filenames
 import footprint
 import hakbox
+import merging
 import palette
 import parcel
 import release
@@ -61,6 +62,8 @@ def alike(mine, theirs, name):
         return False
     if name.endswith(".nss"):
         return footprint.bare(mine).split() == footprint.bare(theirs).split()
+    if name.endswith(".jui"):
+        return merging.same(name, mine, theirs)
     try:
         wanted, there = (packed(gff.Struct(fields.struct_id, **{key: value for key, value in fields.items() if key not in footprint.FIELDS}), kind) for fields, kind in map(load_gff, (theirs, mine)))
         return not [one for one in whole.differences(wanted, there, 10**6) if not one.endswith(": not wanted")]
@@ -151,6 +154,8 @@ class Names:
                 data = scripts[name].encode("latin1")
             elif kind == "ncs":
                 data = self.compiled(stem, data, new, uses)
+            elif kind == "jui":
+                data = filenames.window_renamed(data, new)
             elif kind != "gic":
                 fields, magic = load_gff(data)
                 if filenames.renamed(fields, new):

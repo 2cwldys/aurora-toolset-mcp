@@ -33,6 +33,7 @@ from module_check import load_gff
 PAGE = Path(__file__).resolve().parents[1] / "previewer" / "phone" / "index.html"
 READING = PAGE.parents[1] / "page" / "reading.js"  # draws what is read, here as there
 COLORED = READING.with_name("colored.js")  # text in color, the same
+OWN_WINDOW = READING.with_name("ownwindow.js")  # a window of the module's own, the same
 ASKED = READING.with_name("asked.js")  # what was asked for with its ticks, the same
 TITLE = "Aurora preview"
 WAIT = 2  # seconds that the answer to a save waits for its picture. A later one comes with the next answer
@@ -594,7 +595,7 @@ class Phone:
         texts = {key: with_voices(parts, voices.get(key, {})) for key, parts in texts.items()}
         read = ""
         if texts:
-            code = f"window.reading = (() => {{\n{as_script(COLORED, READING)}\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
+            code = f"window.reading = (() => {{\n{as_script(COLORED, OWN_WINDOW, READING)}\nconst look = document.createElement('style');\nlook.textContent = {json.dumps(OWN_WINDOW.with_suffix(".css").read_text("utf-8"))};\ndocument.head.append(look);\nreturn read;\n}})();\nwindow.texts = {json.dumps(texts, ensure_ascii=False)};\n"
             read = f"read-{hashlib.sha1(code.encode()).hexdigest()[:8]}.js"
             stage.keep(self.folder / read, code)
             names.append(read)

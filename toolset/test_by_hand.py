@@ -1372,6 +1372,21 @@ class ByHand(unittest.TestCase):
         self.assertEqual((str(its["OnUsed"]), int(its["Useable"])), ("nw_g0_convplac", 1))  # a click begins it
         self.assertIn(f"{its['Conversation']}.dlg", files)
 
+    def test_a_window_of_ones_own_is_made_tried_and_opened_by_a_chest(self):
+        saw, folder = self.seen("with_windows.mjs")
+        self.assertEqual((saw["errors"], saw["said"], saw["button"]), ([], "", ["Go in", True]))
+        self.assertIn("The old mill", saw["listed"])
+        self.assertEqual([one.split()[:2] for one in saw["begins"]], [["1", "long"], ["2", "row"], ["2.1", "space"], ["2.2", "button"], ["2.3", "button"], ["2.4", "space"]])
+        self.assertEqual([one.split()[1] for one in saw["moved"][:3]], ["input", "long", "row"])
+        self.assertEqual([one.split()[1] for one in saw["changed"][:3]], ["long", "input", "row"])
+        self.assertIn("3.2 button Open the door closes", saw["changed"])
+        self.assertEqual(saw["tried"], 'The player has input = "Ada". The window closes')
+        self.assertRegex(saw["undo"], "Opens A Window: mill")
+        files = read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")
+        self.assertEqual(json.loads(files["mill.jui"])["title"], "The old mill")
+        its = load_gff(files["hall.git"])[0]["Placeable List"][0]
+        self.assertEqual((str(its["OnUsed"]), [str(one["Value"]) for one in its["VarTable"] if str(one["Name"]) == "AU_WINDOW"]), ("au_window", ["mill"]))
+
     def test_what_is_fixed_in_place_stays_there_until_it_is_let_go(self):
         saw, _ = self.seen("with_fixed.mjs")
         self.assertEqual(saw["errors"], [])

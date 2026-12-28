@@ -299,7 +299,7 @@ def sounds():
 FUNCTIONS = {
     "itemproperty": "GetFirstItemProperty(object) GetNextItemProperty(object)",
     "sqlquery": "SqlPrepareQueryCampaign(string,string)",
-    "void": "ExportSingleCharacter(object) "
+    "void": "ExportSingleCharacter(object) NuiDestroy(object,int) NuiSetBind(object,int,string,json) NuiSetUserData(object,int,json) SetLocalJson(object,string,json) SetScriptParam(string,string) "
         "PlayAnimation(int,float=1.0,float=0.0) SetPCChatMessage(string='') "
         "RemoveFromParty(object) SetPCDislike(object,object) SetPCLike(object,object) "
         "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
@@ -334,8 +334,8 @@ FUNCTIONS = {
         "GetCurrentlyRunningEvent(int=TRUE) GetInventoryDisturbType(object=OBJECT_SELF) GetIsDM(object) GetIsEnemy(object,object=OBJECT_SELF) GetIsFriend(object,object=OBJECT_SELF) "
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
         "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
-        "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
-    "object": "GetPCChatSpeaker() "
+        "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') NuiGetEventWindow() JsonGetInt(json) JsonGetLength(json) JsonGetType(json) GetMaxHenchmen() SetEventScript(object,int,string)",
+    "object": "GetPCChatSpeaker() NuiGetEventPlayer() "
         "GetEffectCreator(effect) "
         "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
         "GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
@@ -352,7 +352,7 @@ FUNCTIONS = {
         "GetNearestObject(int=OBJECT_TYPE_ALL,object=OBJECT_SELF,int=1) GetNextItemInInventory(object=OBJECT_SELF) CreateObject(int,string,location,int=FALSE,string='') "
         "GetExitingObject() GetFirstPC() GetMaster(object=OBJECT_SELF) GetNextPC() GetFirstFactionMember(object,int=TRUE) GetHenchman(object=OBJECT_SELF,int=1) GetModule() "
         "GetModuleItemAcquired() GetModuleItemAcquiredBy() GetNextFactionMember(object,int=TRUE) GetWaypointByTag(string)",
-    "json": "JsonArray() JsonArrayInsert(json,json,int=-1) JsonObjectSet(json,string,json) JsonParse(string) JsonString(string)",
+    "json": "JsonArrayGet(json,int) JsonObjectDel(json,string) JsonObjectGet(json,string,string='') JsonObjectKeys(json) NuiGetBind(object,int,string) NuiGetUserData(object,int) JsonArray() JsonArrayInsert(json,json,int=-1) JsonObjectSet(json,string,json) JsonParse(string) JsonString(string)",
     "effect": "EffectCutsceneImmobilize() "
         "EffectACDecrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectACIncrease(int,int=AC_DODGE_BONUS,int=AC_VS_DAMAGE_TYPE_ALL) EffectAbilityDecrease(int,int) "
         "EffectAbilityIncrease(int,int) EffectAreaOfEffect(int,string='',string='',string='') EffectAttackDecrease(int,int=ATTACK_BONUS_MISC) EffectAttackIncrease(int,int=ATTACK_BONUS_MISC) "
@@ -366,13 +366,13 @@ FUNCTIONS = {
         "EffectSummonCreature(string,int=VFX_NONE,float=0.0f,int=0,int=VFX_IMP_UNSUMMON,object=OBJECT_INVALID) EffectTemporaryHitpoints(int) EffectTrueSeeing() EffectUltravision() "
         "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
     "event": "EventSpellCastAt(object,int,int=TRUE)",
-    "string": "GetPCChatMessage() "
+    "string": "GetPCChatMessage() JsonGetString(json) NuiGetEventElement() NuiGetEventType() NuiGetWindowId(object,int) ResManGetFileContents(string,int,int=0) "
         "FloatToString(float,int=18,int=9) GetResRef(object) GetStringByStrRef(int,int=GENDER_MALE) SqlGetError(sqlquery) SqlGetString(sqlquery,int) "
         "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
         "GetSubString(string,int,int) IntToString(int) "
         "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object) GetScriptParam(string) GetEventScript(object,int) "
         "GetCampaignString(string,string,object=OBJECT_INVALID) GetModuleName() GetPCPublicCDKey(object,int=FALSE)",
-    "float": "GetGroundHeight(location) cos(float) sin(float) "
+    "float": "GetGroundHeight(location) JsonGetFloat(json) cos(float) sin(float) "
         "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
         "IntToFloat(int) RoundsToSeconds(int) "
         "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
@@ -405,6 +405,7 @@ NUMBERS = ("VFX_IMP_MAGICAL_VISION=141 "
            "WEATHER_SNOW=2 OBJECT_TYPE_ALL=32767 "
            "ACTION_INVALID=65535 CREATURE_TYPE_REPUTATION=3 EVENT_SCRIPT_TRIGGER_ON_HEARTBEAT=7000 EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER=7001 OBJECT_TYPE_ENCOUNTER=256 OBJECT_TYPE_TRIGGER=4 REPUTATION_TYPE_ENEMY=1 "
            "STANDARD_FACTION_HOSTILE=0 EVENT_SCRIPT_AREA_ON_ENTER=4002 EVENT_SCRIPT_AREA_ON_EXIT=4003 EVENT_SCRIPT_DOOR_ON_DEATH=10003 EVENT_SCRIPT_DOOR_ON_OPEN=10000 "
+           "JSON_TYPE_NULL=0 JSON_TYPE_OBJECT=1 JSON_TYPE_STRING=3 JSON_TYPE_FLOAT=5 RESTYPE_JUI=2083 "
            "EVENT_SCRIPT_PLACEABLE_ON_DEATH=9002 EVENT_SCRIPT_PLACEABLE_ON_USED=9012 EVENT_SCRIPT_TRIGGER_ON_OBJECT_EXIT=7002 SCREEN_ANCHOR_CENTER=4 SCREEN_ANCHOR_TOP_LEFT=0 "
            "FADE_SPEED_SLOW=0.003f EVENT_SCRIPT_CREATURE_ON_BLOCKED_BY_DOOR=5012 EVENT_SCRIPT_MODULE_ON_ACQUIRE_ITEM=3007 EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER=3004 "
            "EFFECT_TYPE_ABILITY_DECREASE=39 EFFECT_TYPE_CURSE=33 EFFECT_TYPE_DISEASE=32 EFFECT_TYPE_NEGATIVELEVEL=61 EFFECT_TYPE_POISON=31 EVENT_SCRIPT_MODULE_ON_ACTIVATE_ITEM=3006 "
@@ -424,6 +425,8 @@ void main()
 def functions():
     """{"nwscript.nss": bytes}: what makes the compiler understand the scripts of this game, which are those that our tools write"""
     kinds, rows = ("effect", "event", "location", "talent", "itemproperty", "sqlquery", "cassowary", "json"), []
+    names = [name for those in FUNCTIONS.values() for name in re.findall(r"(\w+)\(", those)]
+    assert len({*names}) == len(names), f"twice in FUNCTIONS, and the compiler then knows none of those after it: {[name for name in {*names} if names.count(name) > 1]}"
     for kind, those in FUNCTIONS.items():
         for name, takes in re.findall(r"(\w+)\((.*?)\)", those):
             what = [re.sub(r"^(\w+)", rf"\1 x{n}", one) for n, one in enumerate(re.split(r",(?![^\[]*\])", takes)) if one]

@@ -765,3 +765,22 @@ dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px
   #paper ol { margin: 0; padding-left: 46px; font: 11px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; }
   #paper li { white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
 }
+
+/* A window of the module's own: its parts at the left, and beside them how the game draws it, see ownwin.js */
+#read:has(.ownwin) { display: flex; flex-direction: column; background: #14171f; }
+#read .ownwin { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(150px, 250px) 1fr; gap: 12px; }
+#read .ownwin.asplayer { grid-template-columns: 1fr; }
+#read .ownwin ol { margin: 0; padding: 0; overflow: auto; list-style: none; }
+#read .ownwin li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; margin-left: calc(14px * min(var(--deep-in, 0), 8)); padding: 5px 8px; border-left: 2px solid var(--edge); cursor: pointer; }
+#read .ownwin li:hover { background: rgb(255 255 255 / 5%); }
+#read .ownwin li[aria-selected=true] { outline: 2px solid var(--gold); outline-offset: -2px; }
+#read .ownwin li b { font-size: 12px; font-weight: 600; color: var(--gold); }
+#read .ownwin li span { max-width: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#read .ownwin li em { font-size: 12px; color: var(--soft); }
+#read .ownwin .screen { min-width: 0; min-height: 0; display: grid; place-items: center; overflow: auto; background: #2b2f38 radial-gradient(#3a4150, #20242c); }
+#read .ownwin:not(.asplayer) .nui { cursor: pointer; }
+#read .ownwin:not(.asplayer) .nui .nui-part > :is(input, textarea, select, label), #read .ownwin:not(.asplayer) .nui .nui-options label { pointer-events: none; }
+#read .ownwin .nui .chosen { outline: 2px solid var(--gold); outline-offset: 1px; }
+#read .ownwin:not(.asplayer) .nui .nui-part.nui-space { min-height: 14px; border: 1px dashed rgb(173 142 96 / 45%); }
+#read .acts select { width: auto; max-width: 110px; }
+@media (max-width: 700px) { #read .ownwin { grid-template-columns: 1fr; grid-template-rows: minmax(90px, 1fr) minmax(0, 2fr); } #read .ownwin.asplayer { grid-template-rows: 1fr; } }

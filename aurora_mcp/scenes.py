@@ -31,6 +31,7 @@ import tilebook
 import tilesense
 import wardrobe
 import wavebox
+import windowbook
 from gamepictures import read_picture
 from module_check import load_gff
 from shelf import Hook
@@ -283,6 +284,16 @@ class Stage:
             stage.saved(picture, self.pictures.folder / file, *(("PNG",) if clear else ("JPEG",)), **({} if clear else {"quality": 92}))
         return f"pictures/{file}"
 
+    def letters(self, file):
+        """The letters of the game as a file for the page, or "" """
+        if not (data := self.data_of(file)):
+            return ""
+        to = self.pictures.folder / f"{hashlib.sha1(data).hexdigest()[:20]}.ttf"
+        if not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            to.write_bytes(data)
+        return f"pictures/{to.name}"
+
     def waiting(self, are):
         """The fact that tells what players see while an area loads, or none where the game takes any of its own. are: the fields of its .are"""
         try:
@@ -472,6 +483,10 @@ class Stage:
         changes: they can have one of them changed, with words of their own"""
         parts = [{"by": str(n), "picture": self.flat(picture), "text": words, "take": [str(n), "Take this one"]} | ({"change": "Change this one"} if changes else {}) for n, (picture, words) in enumerate(rows, 1)]
         return self.written(title, {"title": title, "state": "choose", "choose": key, "read": [*parts, *([{"take": ["more", more]}] if more else [])]} | about)
+
+    def windowed(self, code):
+        """A window of the module's own, with all that it takes to draw it as the game does, see windowbook.py"""
+        return windowbook.pictured(windowbook.page(self.data_of(f"{code}.jui"), code), self, read_picture)
 
     def written(self, name, scene):
         """-> its id. The page reads the file"""

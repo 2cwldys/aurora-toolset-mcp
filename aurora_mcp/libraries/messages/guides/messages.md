@@ -9,6 +9,7 @@ The answer says what comes when, and names what it did not understand. New ones 
 - **The area first.** The chest, the bridge or the ogre has to be there, or part of the same preview.
 - **Or all in one sentence.** `new_area(name="Old Crypt", rooms="a crypt with a chest. When somebody opens it, 'Empty...' appears over their head")` makes both. "It" is the one thing there that can be opened, used or destroyed; with several the answer asks which.
 - **Nobody said what it says?** Write it yourself, short, in the mood of the place, and put it into quotes. Without a text nothing is made.
+- **With buttons, a field or a picture?** That is a window of the module's own: guide('own_windows').
 - **No text for what people say:** talks are `write_conversation`, what somebody calls out is `make_person` and the guide life. A sign or a book has a description.
 
 ## What can be said

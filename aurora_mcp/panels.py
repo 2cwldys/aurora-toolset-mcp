@@ -39,6 +39,7 @@ import tilebook
 import tilesense
 import tryout
 import walk
+import windowbook
 from module_check import LISTS, load_gff
 
 ROWS = {kind: name for name, kind in LISTS.items()}  # "placeable": "Placeable List"
@@ -107,7 +108,7 @@ def tree(session, about):
     start = [str(info.get("Mod_Entry_Area") or "").lower(), *(round(float(info.get(f"Mod_Entry_{side}", 0) or 0), 2) for side in ("X", "Y", "Z", "Dir_X", "Dir_Y"))]
     return {**now(session), "file": session.module.name, "name": session.module.stem.removesuffix("_agent"), "copy": session.module.stem.endswith("_agent"), "title": palette.spoken(info.get("Mod_Name")),
             "start": start if start[0] else None, "areas": sorted(areas, key=lambda one: palette.in_order(one["title"])), "blueprints": blueprints,
-            "talks": rows.get("talk", []), "scripts": rows.get("script", []), "quests": rows.get("quest", []), "factions": creatures.factions(files)}
+            "talks": rows.get("talk", []), "scripts": rows.get("script", []), "quests": rows.get("quest", []), "windows": windowbook.listed(files), "factions": creatures.factions(files)}
 
 
 # ---- how something looks ---------------------------------------------------------------------------------------------------------

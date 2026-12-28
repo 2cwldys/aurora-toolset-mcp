@@ -176,7 +176,7 @@ class Rehearsal:
         """Whether the toolset takes such a file into an open module, see Jobs.brought. A script needs its compiled one, unless it is only a part of others"""
         if name.endswith(".nss"):
             return f"{name[:-4]}.ncs" in files or not re.search(rb"\b(?:void\s+main|int\s+StartingConditional)\s*\(", files[name])
-        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".itp", ".jrl")
+        return name[-4:] in (".are", ".git", ".gic", ".utc", ".uti", ".utp", ".utd", ".ute", ".utm", ".uts", ".utt", ".utw", ".dlg", ".ncs", ".jui", ".itp", ".jrl")
 
     def about(self, given, before, after):
         """Whether a call has to do with what is only shown so far: it changed files of that, or names an area of it"""

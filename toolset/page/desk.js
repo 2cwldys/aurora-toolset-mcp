@@ -31,6 +31,7 @@ import { OwnHak } from './ownhak.js';
 import { Tables } from './tables.js';
 import { Steer } from './steer.js';
 import { Talk } from './talk.js';
+import { OwnWin, newWindow } from './ownwin.js';
 import { Tree, nodes } from './tree.js';
 import { quest, shortly } from './questform.js';
 import './speaking.js';
@@ -55,8 +56,9 @@ const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area
 const fields = new Fields($('right'), change, (key, title, slides, hilly) => acts.of(key, title, slides, hilly));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
-tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
+tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, windows: windowing, factions: siding })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
+const ownWin = new OwnWin($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
 const itsHaks = () => during('Looking into your hak folder', haks(more, tables, boxes, reread)).catch(wrong);
 const steps = { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks };
 const tables = new Tables($('read'), steps);
@@ -111,8 +113,8 @@ const QUIET = { hold: ['hold', 'free'], free: ['free'], choose: ['choose', 'chos
 const tell = (what) => { if (!QUIET[other]?.some((name) => name in what)) (upward ?? beside.tell)(what); };
 
 /** The row at the left that a key belongs to: a line has none of its own */
-const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key.startsWith('tile:') ? `area:${key.slice(5).split('/')[0]}` : key);
-const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
+const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key.startsWith('part:') ? `window:${key.slice(5).split('/')[0]}` : key.startsWith('tile:') ? `area:${key.slice(5).split('/')[0]}` : key);
+const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return /^(line|part):/.test(key) ? { where: node?.title } : node; };
 const texts = new Everywhere(tree, { go: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), named: (key) => tree.way(rowOf(key)).at(-1)?.title ?? '', does: (...step) => does(...step) });
 const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (tiles.length) { hands.ground.shown(tiles); middle.over(tiles); } }).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
   const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
@@ -127,6 +129,7 @@ function shownFor(key) {
   if (kind === 'area') return ['look', key];
   if (kind === 'blueprint') return LOOKS.has(code.slice(-3)) ? ['look', key] : READS.has(code.slice(-3)) ? ['page', key] : [];
   if (['talk', 'line'].includes(kind)) return ['talk', rowOf(key)];
+  if (['window', 'part'].includes(kind)) return ['own', rowOf(key)];
   if (kind === 'table') return ['table', key];
   return kind === 'script' ? ['script', key] : kind === 'quest' ? ['page', key] : [];
 }
@@ -204,6 +207,7 @@ async function choose(key, go = false) {
   if (go) leads(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how === 'talk') await lines(key);
+  else if (how === 'own') await itsParts(key);
   else if (how === 'script') await code(key);
   else if (how === 'table') await sheet(key);
   else if (how && beside.has(what) && middle.key.startsWith('area:') && middle.key !== what) {
@@ -228,6 +232,15 @@ async function lines(key, anew = false) {
   middle.sheet(row, tree.way(row).at(-1)?.title ?? row, `Conversation: ${row.slice(5, -4)}`);
   talk.owner = [tree.way(row).at(-1)?.title].find((title) => title !== row.slice(5, -4)); // the tree calls it after whoever says it, if there is somebody
   const now = await during('Reading', talk.show(row.slice(5), way, anew));
+  document.documentElement.dataset.shown = now;
+  return now;
+}
+
+/** A window of the module's own in the middle, with the chosen part. As lines() does it */
+async function itsParts(key, anew = false) {
+  const row = rowOf(key);
+  middle.sheet(row, tree.way(row).at(-1)?.title ?? row, `Window in the game: ${row.slice(7, -4)}`);
+  const now = await during('Reading', ownWin.show(row.slice(7), key.startsWith('part:') ? key.split('/')[1] : '', anew));
   document.documentElement.dataset.shown = now;
   return now;
 }
@@ -299,7 +312,7 @@ async function renewal() {
   if (!tree.way(rowOf(chosen)).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
   if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
-  if (how === 'look' && beside.has(what) && middle.area && middle.area !== beside.area) await middle.show(`area:${middle.area}`); else if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
+  if (how === 'look' && beside.has(what) && middle.area && middle.area !== beside.area) await middle.show(`area:${middle.area}`); else if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'own') chosen = await itsParts(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
   try { await showFields(chosen); } catch (err) { if (!chosen.startsWith('tile:') || !err.message.includes("isn't in the module any more")) throw err; await choose(rowOf(chosen)); } // the area is smaller now
 }
 
@@ -421,6 +434,13 @@ async function talking() {
   const one = /^thing:[^/]+\/(creature|placeable|door)\//.test(chosen) ? tree.way(chosen).at(-1) : null;
   const given = await newTalk(one && { tag: one.tag, name: one.title });
   if (given) await does('write_conversation', given, `New conversation ${given.name}`, true);
+}
+
+/** A new window of the module's own, which begins as one of several */
+async function windowing() {
+  if ($('ask').open) return;
+  const given = await newWindow((name) => has(`window:${name}.jui`));
+  if (given) await does('set_properties', { what: `window > ${given[0]}`, values: given[1] }, `New window ${given[0]}`, () => `window:${given[0]}.jui`); // not its first script, which is new as well
 }
 
 /** A script that isn't the module's own, see foreign.js. hang(name): it takes the place of the one that hangs there, and only then it is shown. asks: it answers yes or no, for a line of a talk. line: which one of it is meant */
@@ -728,7 +748,7 @@ addEventListener('keydown', (event) => {
     tell({ key: { key, code, ctrlKey, shiftKey } });
     return;
   }
-  if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
+  if (/^(talk|line):/.test(chosen) && talk.typed(event) || /^(window|part):/.test(chosen) && ownWin.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   if (steer?.key(event)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }

@@ -64,6 +64,7 @@ import walk
 import wardrobe
 import ways
 import whereto
+import windowbook
 import whole
 from copies import back_up
 from driver import Halted
@@ -138,7 +139,8 @@ OPENS = {"HasInventory", "Static", "Useable", "OnUsed", "AnimationState"}  # wha
 FINISHES = Hook("jobs.FINISHES")  # what libraries still do to each area that was made or changed, before it comes into the module: finish(plan, area, {name: bytes} of the module before) -> [what is told]
 ALIKE = Hook("jobs.ALIKE")  # libraries that know another building for a name that a tileset doesn't have: alike(land, name, the buildings that stand there) -> an entry of its palette or None
 MORE = Hook("jobs.MORE", True)  # libraries that find more in the words for a new area than rooms and mood: more(plan, area, words) -> [what is told]
-BOOKS = ("journal", "faction", "conversation", "script", "file")  # what set_properties calls "journal > RATS", and is in no area
+NO_FIELDS = (".nss", ".ncs", ".jui")  # scripts and windows of one's own
+BOOKS = ("journal", "faction", "conversation", "script", "file", "window")  # what set_properties calls "journal > RATS", and is in no area
 TALKS = Hook("jobs.TALKS")  # what libraries still do once somebody has another conversation: talks(the Jobs, its name) -> [what is told]
 LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an area doesn't have: lacks(the user's words, area, the Jobs) -> [a line for each, with the call that brings it]
 
@@ -2431,6 +2433,8 @@ class Jobs:
         elif (book := what.partition(">")[0].strip().lower()) in BOOKS and book not in self.drv.areas():
             if book == "conversation":
                 new, told, gone = talkbook.changed(self.drv.check.files(), what.partition(">")[2], values, self.haks())
+            elif book == "window":
+                new, told, gone = windowbook.changed(self.drv.check.files(), what.partition(">")[2], values)
             elif book == "script":
                 new, told, gone = pieces.script_changed(self.drv.check.files(), what.partition(">")[2], values)
             elif book == "file":  # each value as it stands there
@@ -3150,7 +3154,7 @@ class Jobs:
         self.drv.check.took = dict(files) if replace else {}
         self.saved()
         if replace:
-            there, wanted = self.drv.check.files(), {n: {} if n.endswith(".nss") else load_gff(data)[0] for n, data in files.items()}  # a script has no fields
+            there, wanted = self.drv.check.files(), {n: {} if n.endswith(NO_FIELDS) else load_gff(data)[0] for n, data in files.items()}
             if lost := [n for n, fields in wanted.items() if n not in there or fields and load_gff(there[n])[0].get("PropertiesList") != fields.get("PropertiesList")]:
                 raise RuntimeError(f"Not in the saved module as wanted: {', '.join(lost)}. Look.")
 
@@ -3302,7 +3306,7 @@ class Jobs:
         changed = {name: data for name, data in after.items() if not footprint.same(before.get(name), data)}
         with footprint.by_the_last():
             changed = footprint.marked(changed, again=not signed, before=before)
-        scripts = {name: changed.pop(name) for name in [*changed] if name[-4:] in (".nss", ".ncs")}  # the import knows only blueprints and areas
+        scripts = {name: changed.pop(name) for name in [*changed] if name.endswith(NO_FIELDS)}  # the import knows only blueprints and areas
         areas = list(dict.fromkeys(name[:-4] for name in changed if name[-4:] in (".are", ".git")))
         book = changed.pop(journal.FILE, None)
         files = {name: data for name, data in changed.items() if name[-4:] not in (".are", ".git", ".gic")}

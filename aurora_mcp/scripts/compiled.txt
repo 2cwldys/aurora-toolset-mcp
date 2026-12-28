@@ -1,2 +1,4 @@
-# au_bychance.ncs was compiled from a source with this hash. After a change of the source compile it again, and put both here, see libraries/life/scripts/compiled.txt
+# These .ncs were compiled from sources with these hashes. After a change of a source compile it again, and put both here, see libraries/life/scripts/compiled.txt
 au_bychance efbeec4db9af12e042f5380fbaea11654c4ec2f37e054bfade439836ff73e607
+au_window 52259216f1cc9e15beabbe40e6c7cc0ff5a397006254de37c3c1932d68e1cdd7
+au_windowdo b374fb2df71d79330258e3b85430f21cd6178f6dd13ced80d3a9262662d07a13

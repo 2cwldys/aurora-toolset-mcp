@@ -44,7 +44,7 @@ export class Acts {
   buttons(key, title) {
     const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
     const area = key.startsWith('area:') ? key.slice(5) : '';
-    const [, book, name] = /^(talk|quest|script):(.+?)(?:\.dlg|\.nss)?$/.exec(key) ?? [];
+    const [, book, name] = /^(talk|quest|script|window):(.+?)(?:\.dlg|\.nss|\.jui)?$/.exec(key) ?? [];
     const [, where, its, n] = /^thing:(.+)\/(creature|door|placeable|store|sound|waypoint|trigger|encounter)\/(\d+)$/.exec(key) ?? [];
     if (its) { // it is copied and taken away with the buttons below the picture
       this.now = null;
@@ -74,7 +74,7 @@ export class Acts {
       row.append(button);
       return [row];
     }
-    this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;
+    this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script', window: 'window' }[book]} > ${name}` } : null;
     if (!this.now) return [];
     const row = element('div', undefined, { className: 'acts' });
     for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]]) {

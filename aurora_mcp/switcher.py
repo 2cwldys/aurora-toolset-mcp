@@ -72,7 +72,7 @@ class Kind(NamedTuple):
 
 class Draw(NamedTuple):
     """A library's own way to show what the engine lists"""
-    name: str  # the kind: "area", "person", "thing", "talk", "script", "quest", "shop", "encounter"
+    name: str  # the kind: "area", "person", "thing", "talk", "script", "quest", "window", "shop", "encounter"
     drawn: Callable  # as in Kind. None: this one is shown as usual
 
 
@@ -142,6 +142,8 @@ class About:
         if name[-3:] not in reading.ENDINGS:
             return {}
         try:
+            if name.endswith(".jui"):
+                return {"title": filenames.of_window(data) or name[:-4]} | reading.facts(name, data, "")
             fields = filenames.code_of(data) if name.endswith(".nss") else load_gff(data)[0]
             title = "" if name.endswith(".nss") else palette.spoken(fields.get("Name")) or name[:-4] if name.endswith(".are") else scenes.palette_name(fields)
             return self.shown(name, fields, title) | reading.facts(name, fields, title)
@@ -301,6 +303,7 @@ class Switcher:
                     continue
                 if kind.name not in ("shop", "encounter"):  # their file doesn't say all: what a ware is called
                     self.parts[key, look] = parts
+                parts = [{**one, "window": {**one["window"], "pictures": {}, "letters": ""}} if "window" in one else one for one in parts]  # the pictures of the game stay at the PC: it has plain edges there
                 parts = [{**one, "code": f"{one['code'][:long]}\n... The rest is at your PC"} if len(one.get("code", "")) > long else one for one in parts]
                 if (size := len(json.dumps(parts, ensure_ascii=False))) <= room:
                     out[key], room = parts, room - size
@@ -412,6 +415,7 @@ class Switcher:
                    ("talk", "Conversations", "Nobody says anything yet. Say to your agent: \"the innkeeper offers a bed for the night\"."),
                    ("quest", "Quests", "No quest yet. Say to your agent: \"the miller asks for help against the rats\"."),
                    ("script", "Scripts", "No script of your own yet. Your agent writes one when something shall happen."),
+                   ("window", "Windows in the game", "No window of your own yet. Say to your agent: \"a notice board with a button to take the job\"."),
                    ("shop", "Shops", "No shop yet. Say to your agent: \"the smith sells swords and shields\"."),
                    ("encounter", "Encounters", "No encounter yet. Say to your agent: \"wolves come out of the wood\".")))]
         own = [self.with_page(kind) for kind in own]

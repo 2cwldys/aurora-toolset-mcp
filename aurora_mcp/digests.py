@@ -51,7 +51,7 @@ BLUEPRINT = {"creature": "utc", "placeable": "utp", "door": "utd", "waypoint": "
 BY_PLACE = {"SkillList"}  # the first entry is for the first skill
 LAYERS = ("skin", "hair", "metal 1", "metal 2", "cloth 1", "cloth 2", "leather 1", "leather 2", "tattoo 1", "tattoo 2")
 SIZE = re.compile(r"\d+\.\d\d x \d+\.\d\d x \d+\.\d\d m")
-WORDS = (".txt", ".txi", ".mtr", ".shd", ".json", ".xml", ".yml", ".yaml", ".sh", ".env", ".ini", ".cfg", ".md", ".html")
+WORDS = (".txt", ".txi", ".mtr", ".shd", ".json", ".xml", ".yml", ".yaml", ".sh", ".env", ".ini", ".cfg", ".md", ".html", ".jui")
 
 
 def deeper(lines):

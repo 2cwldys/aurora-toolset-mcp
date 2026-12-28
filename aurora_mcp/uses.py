@@ -20,8 +20,8 @@ FACTION = {"FactionID", "Faction"}
 HOW = {"Conversation": "says it", "LinkedTo": "leads there", "KeyName": "opens with it", "Quest": "a line is about it", "Speaker": "says a line", "Mod_Entry_Area": "players begin there", "EquippedRes": "wears or holds it",
        "FactionID": "belongs to it", "Faction": "belongs to it"}
 PRINT = {"creature": "utc", "placeable": "utp", "door": "utd", "waypoint": "utw", "trigger": "utt", "encounter": "ute", "sound": "uts", "store": "utm", "item": "uti"}
-ENDS = {"dlg": "talk", "nss": "script", "are": "area", **{one: "blueprint" for one in everywhere.PRINTS}}
-ORDER = ("area", "thing", "module", "blueprint", "talk", "line", "script")
+ENDS = {"dlg": "talk", "nss": "script", "jui": "window", "are": "area", **{one: "blueprint" for one in everywhere.PRINTS}}
+ORDER = ("area", "thing", "module", "blueprint", "talk", "line", "window", "script")
 MOST = 200
 LINE = 120  # letters of a line of a script
 
@@ -76,7 +76,7 @@ def meant(files, key):
     kind, _, code = key.partition(":")
     out = {"title": code, "file": "", "end": "", "tags": set(), "ways": {}, "quest": "", "faction": None}
     gone = ValueError(f"{key} isn't in the module any more")
-    if kind in ("blueprint", "talk", "script"):
+    if kind in ("blueprint", "talk", "script", "window"):
         if code not in files:
             raise gone
         stem, _, end = code.rpartition(".")
@@ -136,6 +136,10 @@ def used(files, key):
     own = {f"{one['file']}.{one['end']}", *({f"{one['file']}.git"} if one["end"] == "are" else ())} if one["end"] else set()
     for name in sorted(files):
         end = name.rpartition(".")[2]
+        if end == "jui" and name not in own:
+            for how, sort, its in filenames.in_window(files[name]):
+                if its == one["file"].lower() and one["end"] == {"script": "nss", "window": "jui"}.get(sort):
+                    rows.setdefault((f"window:{name}", f"a button {how} it"), [named(name, files), name])
         if end not in everywhere.TREES | {"nss"} or name in own:
             continue
         if end == "nss":
@@ -151,7 +155,7 @@ def used(files, key):
             if not how and names and field == "Value" and isinstance(its, str) and names & {*MANY.split(its.lower()), *its.lower().split()}:
                 root = root or load_gff(files[name])[0]
                 called = _variable(way, field, root)
-                how = f"its variable {called}" if called and (called in NAMES or names & {*MANY.split(its.lower())}) else ""
+                how = f"its variable {called}" if called and (called in NAMES or names & {*MANY.split(its.lower())}) else "a value for its script" if "ActionParams" in way and its.lower() in names else ""
             if not how:
                 continue
             lines = everywhere.lines_of(name, files[name]) if lines is None else lines

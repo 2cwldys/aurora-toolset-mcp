@@ -41,7 +41,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
      (module also tells how to give a finished one to others)
    - haks (understand, repair and merge haks and 2da tables)
    - models (new things from Blender or a .glb: placeables, weapons, shields, helmets, armor and other items with their icons; their movements, sounds and textures; the game's textures found by words; repair of models; sharper textures for anything of the game)
-   - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code)
+   - scripts (editor steps), nwscript (language, limits, compiler errors), events (what goes where), recipes (ready code), own_windows (a window in the game with buttons and fields: notice board, letter, password)
    - pitfalls (the toolset shows a fault, breaks or closes; known traps, and the ways around them)
 {libraries}
 3. If a saved script or skill below already does it, `run_skill` it.

@@ -16,7 +16,7 @@ export function nodes(module) {
   });
   const blueprints = ORDER.filter((kind) => module.blueprints[kind]).map((kind) => group(`prints:${kind}`, KINDS[kind][1], kind,
     module.blueprints[kind].map(([file, title, tag]) => ({ key: `blueprint:${file}`, title, tag, code: file, icon: kind, where: 'Blueprints' })), { kinds: true }));
-  const rows = (kind, those) => those.map(([code, title, said]) => ({ key: `${kind}:${code}`, title, said, code, icon: kind, where: { talk: 'Conversations', script: 'Scripts', quest: 'Journal' }[kind] }));
+  const rows = (kind, those) => those.map(([code, title, said]) => ({ key: `${kind}:${code}`, title, said, code, icon: kind, where: { talk: 'Conversations', script: 'Scripts', quest: 'Journal', window: 'Windows in the game' }[kind] }));
   return [
     { key: 'module', title: module.title || module.name, icon: 'module' },
     group('areas', 'Areas', '', areas, { head: true, add: 'New area (Ctrl+Alt+A)' }),
@@ -24,6 +24,7 @@ export function nodes(module) {
     group('talks', 'Conversations', '', rows('talk', module.talks), { head: true, add: 'New conversation' }),
     group('scripts', 'Scripts', '', rows('script', module.scripts), { head: true, add: 'New script' }),
     group('quests', 'Journal', '', rows('quest', module.quests), { head: true, add: 'New quest' }),
+    group('windows', 'Windows in the game', '', rows('window', module.windows ?? []), { head: true, add: 'New window' }),
     group('factions', 'Factions', '', module.factions.map((title, n) => ({ key: `faction:${n}`, title, icon: 'faction', where: 'Factions' })), { head: true, add: 'New faction' }),
   ].filter((one) => one.key === 'module' || one.many || one.add);
 }
@@ -47,7 +48,7 @@ export class Tree {
 
   /** All that one can choose, without the headings */
   keys(those = this.all) {
-    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest|faction):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
+    return those.flatMap((one) => [...(/^(area|thing|blueprint|talk|script|quest|window|faction):/.test(one.key) ? [one.key] : []), ...(one.below ? this.keys(one.below) : [])]);
   }
 
   /** The way from the top to a node with this key, itself included */

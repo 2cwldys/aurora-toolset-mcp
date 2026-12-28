@@ -9,22 +9,23 @@ import filenames
 import gameplay
 import hakbox
 import palette
+import windowbook
 from module_check import LISTS, load_gff
 
-ENDINGS = {"are", "git", "ifo", "dlg", "nss", "jrl", "utc", "uti", "utp", "utd", "utm", "ute", "utt", "utw", "uts"}  # what says something of others, or is read itself
+ENDINGS = {"are", "git", "ifo", "dlg", "nss", "jrl", "utc", "uti", "utp", "utd", "utm", "ute", "utt", "utw", "uts", "jui"}  # what says something of others, or is read itself
 MOST = 2500  # parts of one page
 LONG = 80000  # characters of a script
 HOLDERS = 12  # of one script in one file: a hundred goblins with the same one say no more than that
 FEW = 3
 PAGES = {0: "Armor and clothes", 1: "Miscellaneous", 2: "Potions and scrolls", 3: "Rings and amulets", 4: "Weapons"}  # of a shop, by the numbers in its file
-KEY = {"are": "area", "utc": "person", "utp": "thing", "uti": "thing", "utd": "thing", "utm": "shop", "ute": "encounter", "dlg": "talk", "nss": "script"}  # its kind in the list
+KEY = {"are": "area", "utc": "person", "utp": "thing", "uti": "thing", "utd": "thing", "utm": "shop", "ute": "encounter", "dlg": "talk", "nss": "script", "jui": "window"}  # its kind in the list
 NONE, NPC, PLAYER = range(3)
 
 
-def part(text="", by="", side=NONE, marks=(), below=(), code="", number=0, sound="", hear=""):
+def part(text="", by="", side=NONE, marks=(), below=(), code="", number=0, sound="", hear="", window=None):
     """One piece of a page. by: who or what in front of it, side: of whom it is, marks: small words beside it, [words, the key of a row in the list, or ""], below: parts that hang on it,
-    code: shown as it is, number: another part can lead here with a mark whose key is "#number", sound: the name of the .wav that is played with it, hear: where the page finds it"""
-    made = {"text": text, "by": by, "side": side, "marks": [list(mark) for mark in marks], "below": list(below), "code": code, "no": number, "sound": sound, "hear": hear}
+    code: shown as it is, number: another part can lead here with a mark whose key is "#number", sound: the name of the .wav that is played with it, hear: where the page finds it, window: one of the game, to be drawn"""
+    made = {"text": text, "by": by, "side": side, "marks": [list(mark) for mark in marks], "below": list(below), "code": code, "no": number, "sound": sound, "hear": hear, "window": window}
     return {key: value for key, value in made.items() if value}
 
 
@@ -41,7 +42,9 @@ def names(value):
 
 # ---- what a file says of others, read once for each state of it ---------------------------------------------------------------
 def facts(name, fields, title):
-    """What the list has to know of a file besides its name. fields: of a file of things, or the text of a script"""
+    """What the list has to know of a file besides its name. fields: of a file of things, or the text of a script, or a window as it stands in its file"""
+    if name.endswith(".jui"):
+        return {"ties": [list(tie) for tie in filenames.in_window(fields) if tie[1] == "script"]}
     if name.endswith(".nss"):
         ties = filenames.ties_of(fields, {})
         said = re.search(r"/\*[\s*:/]*(.*?)(?:\n|\*/)|//+[ \t]*([^\n]*\w[^\n]*)", fields, re.S)
@@ -127,7 +130,7 @@ def rows(files, ties, places):
     """[(kind, code, title, a few words, what is other when it looks different)]"""
     for name in sorted(files):
         kind, code, data = KEY.get(name[-3:]), name[:-4], files[name]
-        if kind not in ("talk", "script", "shop", "encounter") or name[-4] != ".":
+        if kind not in ("talk", "script", "window", "shop", "encounter") or name[-4] != ".":
             continue
         said = ties.of(name, data)
         if kind == "talk":
@@ -137,7 +140,7 @@ def rows(files, ties, places):
             holds = ties.scripts.get(code, [])
             yield kind, name, code, names(f"{who}: {how}" for who, how, _ in holds) or f"Nothing here names it{'. ' * bool(said.get('does'))}{said.get('does', '')}", repr((data, holds))
         else:
-            yield kind, name, said.get("title") or code, few(said, kind), data
+            yield kind, name, said.get("title") or code, few(said, kind) if kind != "window" else windowbook.listed({name: data})[0][2], data
     for name in sorted(places):
         if name not in files and (kind := KEY.get(name[-3:])) in ("shop", "encounter"):
             yield kind, name, "", "From the game", f"game {name}"
@@ -283,4 +286,10 @@ def encounter(on, code, ties):
     return out if len(out) > 1 else [*out, part("No creature is in it yet")]
 
 
-PAGE = {"talk": talk, "script": script, "quest": quest, "shop": shop, "encounter": encounter}
+def window(on, code, ties):
+    """A window of the module's own as the game draws it, and one can press its buttons"""
+    does = [(f"{how} {name}", f"{'script' if kind == 'script' else 'window'}:{name}.{'nss' if kind == 'script' else 'jui'}") for how, kind, name in filenames.in_window(on.data_of(code)) if kind != "picture"]
+    return [part(window=on.windowed(code[:-4])), *([part("What its buttons do", marks=does)] if does else []), part("Who opens it", marks=[(one, "") for one in windowbook.openers(on.own, code[:-4])] or [("nobody yet", "")])]
+
+
+PAGE = {"talk": talk, "script": script, "window": window, "quest": quest, "shop": shop, "encounter": encounter}

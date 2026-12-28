@@ -96,6 +96,8 @@ def marked(key, data):
         return merging.mark(data)
     if key.endswith(".nss"):
         return merging.mark(" ".join(footprint.bare(data).split()))
+    if key.endswith(".jui"):
+        return merging.mark(json.dumps(json.loads(data), sort_keys=True))
     return merging.mark({name: value for name, value in load_gff(data)[0].items() if name not in footprint.FIELDS})
 
 
@@ -626,7 +628,7 @@ class Join:
         """Whether both mean the same with this name. If nobody knows an earlier version that both had, it shows in the thing itself: two copies of one area have most of their tiles in common"""
         if self.met(key) or key in self.first or merging.same(key, self.mine[key], self.theirs[key]):
             return True
-        if not self.project or key.endswith((".nss", ".dlg", ".git")):
+        if not self.project or key.endswith((".nss", ".dlg", ".git", ".jui")):
             return False
         one, other = (load_gff(side[key])[0] for side in (self.mine, self.theirs))
         if key.endswith(".are"):

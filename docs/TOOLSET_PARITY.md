@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** windows of one's own.
+**What comes next, in this order:** hearing an area, playing it, all of it with keys alone.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 98 %.** 260 of 267 things, 6 partly, 1 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
+**By hand: 98 %.** 261 of 267 things, 6 partly, 0 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 99 %.
 
-**By an agent: 98 %.** 228 of 234 things, 4 partly, 2 not yet.
+**By an agent: 98 %.** 229 of 234 things, 4 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -30,7 +30,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Settings windows | 77 | 99 % | 99 % |
 | Palettes, blueprints and wizards | 21 | 97 % | 100 % |
 | Conversations | 18 | 97 % | 96 % |
-| Scripts | 16 | 93 % | 91 % |
+| Scripts | 16 | 100 % | 100 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 100 % | 100 % |
 | Check, build and play | 13 | 96 % | 90 % |
@@ -292,7 +292,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
+| Windows of one's own in the game | - | New NUI Window | yes | yes | drawn as the game draws them, and tried in place: `ownwin.js: show`, `set_properties` |
 | Use another editor for it | Options > External Editor | External Editor | yes | - | the one that opens such files on this computer, and each save there is compiled here: `script.js: lends` |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | yes | - | `script.js: names`, `script.js: leads` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | yes | yes | names are offered as one types: `fields.js: hints`; read, copied or begun: `foreign.js: foreign`, `set_properties` |
