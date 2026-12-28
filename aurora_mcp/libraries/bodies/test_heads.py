@@ -1,4 +1,5 @@
 """Hair, beards and faces: the words for them, on which head they grow, and what gets into the hak. With a pretend game."""
+import itertools
 import math
 import sys
 import tempfile
@@ -166,6 +167,20 @@ class Shapes(unittest.TestCase):
                 (_, part), = hairforms.BEARDS[name].make(skull, 1.0)
                 rows = [part.spots[k * 25:k * 25 + 25] for k in range(13)]
                 self.assertLess(max(math.dist(a, b) for row in rows for a, b in zip(row, row[1:])) / skull.size, 0.06, (body, number, name))
+
+    def test_nobody_sees_a_bare_chin_below_a_beard(self):
+        """A dwarf with a braided beard, seen a little from below: the beard was only a sheet in front of the face, and behind it was his bare chin"""
+        skulls = [self.skull, *(hairforms.Skull(limbs.surface(modeltext.read(modelbox.found_file(f"{one}.mdl")[0]))) for one in ("pmd0_head001", "pmd0_head013", "pmh0_head017", "pmo0_head013") if GAME)]
+        for skull, name in itertools.product(skulls, ("full", "long", "braided", "forked")):
+            (_, part), = hairforms.BEARDS[name].make(skull, 1.0)
+            grown, turns = [tuple(part.spots[n] for n in face) for face in part.faces], range(-40, 41, 10)
+            for turn, low in zip(turns, hairforms.jaw_line(skull, turns)):
+                for inwards in (0.65, 0.75):
+                    (x, y, _), middle = hairforms.chinned(skull, turn, low + 0.004, 0.0), skull.nose[1] * 0.25
+                    x, y = x * inwards, middle + (y - middle) * inwards
+                    skin, hair = (limbs.farthest(limbs.seen_from(faces, (x, y, skull.mouth)), (0.0, 0.0, -1.0)) for faces in (skull.faces, grown))
+                    if skin and low - hairforms.NECK * skull.size < skull.mouth - skin < low + 0.02 * skull.size:  # much lower it is the neck, much higher a lip
+                        self.assertGreater(hair or 0, skin, (skulls.index(skull), name, turn, inwards))
 
     def test_long_hair_swings_and_short_hair_does_not(self):
         soft = {name: any(part.soft or ()) for name, style in {**hairforms.HAIR, **hairforms.BEARDS}.items() for _, part in style.make(self.skull, 1.0)}

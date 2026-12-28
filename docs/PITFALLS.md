@@ -632,6 +632,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A dwarf's bare chin was to be seen below his beard** (`hairforms.under`): looked at from the front all was well, and a player looks up at a tall man and down at a dwarf. What is put on a body is
+  looked at from the front, from the side and from below, and gets a back where one can see behind it. Test: test_nobody_sees_a_bare_chin_below_a_beard
 - **A new beard sat on the face like a mask** (`libraries/bodies/hairforms.py`): it had a straight edge on the cheek, and it ended before the ear as if it was cut off. Real ones begin flat, follow the
   jaw, thin out into stubble on the skin, and run into the hair or fade before the ear of a bald head. All of that is read from the head it grows on: where the ear is, where the jaw ends (a level ray
   below it meets the neck, that is nearer: one strip of the beard hung far behind the others), and whether it has hair. The stubble is painted onto the head's own picture (`heads.roots_of`), as war

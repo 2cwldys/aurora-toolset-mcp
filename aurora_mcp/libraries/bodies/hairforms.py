@@ -433,8 +433,25 @@ def stubble(skull, turn, z):
     return behind * max(lip, 1.0 if above < 0 else max(0.0, 1 - above / (face * (0.2 + (0 if skull.haired else 0.5) * side * side))) ** 1.3)
 
 
-def rooted(lock, skull, long_, thick=0.014, round_=0.55, narrow=0.1, tufts=0.005, many=24):
-    """A beard that grows out of the face: flat where it begins, along the jaw of this head, fullest at the chin. long_: how far below the chin; round_: small is a round end, 1.5 a point; tufts: how uneven it ends"""
+NECK = 0.07  # so far below the jaw, for a man
+
+
+def under(lock, skull, jaw, low, soft=0.0):
+    """The other side of a beard, from its lower end back to the throat: nobody sees a bare chin from below. jaw, low: its rows at the jaw and at its end"""
+    middle, size, rows = skull.nose[1] * 0.25, skull.size, []
+    for k in range(5):
+        t, row = k / 4, []
+        for spot, end in zip(jaw, low):
+            x, y, z = (p + (q - p) * t for p, q in zip(end, (spot[0] * 0.4, middle + (spot[1] - middle) * 0.4, spot[2] - 0.012 * size)))
+            skin = skull.mouth - (skull.far((round(x, 4), round(y, 4), skull.mouth), (0.0, 0.0, -1.0)) or 0.0)
+            row.append((x, y, min(z, skin - 0.004 * size) if k and spot[2] - skin < NECK * size else z))  # much lower it is the neck
+        rows.append(row)
+    return lock.grid([row[::-1] for row in rows], soft=lambda t, n: soft * (1 - t), both=True, spread=3.0)
+
+
+def rooted(lock, skull, long_, thick=0.014, round_=0.55, narrow=0.1, tufts=0.005, many=24, to=()):
+    """A beard that grows out of the face: flat where it begins, along the jaw of this head, fullest at the chin. long_: how far below the chin; round_: small is a round end, 1.5 a point; tufts: how uneven it ends;
+    to: the places where braids begin, it is combed together there"""
     size, ear, rows, chance = skull.size, skull.ear, [], random.Random(11)
     ear -= 0 if skull.haired else 9  # there is only stubble right before the ear then
     turns = [ear - 2 * ear * n / many for n in range(many + 1)]
@@ -453,10 +470,16 @@ def rooted(lock, skull, long_, thick=0.014, round_=0.55, narrow=0.1, tufts=0.005
         for n, (turn, spot) in enumerate(zip(turns, rows[6])):
             much = max(0.0, math.cos(math.radians(90 * turn / (ear * 1.04)))) ** round_
             a, full_ = math.radians(turn), 0.35 * thick * size * math.sin(math.pi * min(1, 1.3 * t)) * much
-            row.append((spot[0] * (1 - narrow * t * t) + math.sin(a) * full_, spot[1] + math.cos(a) * full_ - size * t * t * (0.014 * (1 - much) + 0.1 * long_ * much + 0.008),
-                        spot[2] - size * t * (long_ * much + 0.004) - size * tufts * t * t * uneven[n] * (0.4 + much)))
+            here = (spot[0] * (1 - narrow * t * t) + math.sin(a) * full_, spot[1] + math.cos(a) * full_ - size * t * t * (0.014 * (1 - much) + 0.1 * long_ * much + 0.008),
+                    spot[2] - size * t * (long_ * much + 0.004) - size * tufts * t * t * uneven[n] * (0.4 + much))
+            if to:
+                goal, pull = min(to, key=lambda place: abs(place[0] - spot[0])), 0.9 * min(1.0, 1.25 * much) * t ** 1.2
+                here = tuple(p + (q - p) * pull for p, q in zip(here, goal))
+            row.append(here)
         rows.append(row)
-    return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.6 * max(0.0, t - 0.6) / 0.4 * min(1.0, long_ / 0.08), both=True, spread=3.0)
+    swing = 0.6 * min(1.0, long_ / 0.08)
+    lock.grid([row[::-1] for row in rows], soft=lambda t, n: swing * max(0.0, t - 0.6) / 0.4, both=True, spread=3.0)
+    return under(lock, skull, rows[6], rows[-1], swing)
 
 
 def whiskers(lock, skull, long_=0.05, curl=0.0, thick=0.0085):
@@ -482,12 +505,12 @@ def flowing(skull, much):
 
 def braided_beard(skull, much, sides=(0,)):
     size = skull.size
-    lock = whiskers(bearded(Lock(("braid", plaited(8)), ("band", dark)), skull, 0.03), skull, 0.045)
-    for side in sides:
-        root = add(chinned(skull, 24 * side, skull.chin + 0.01, 0.0) or skull.nose, (0, 0.004, -0.022 * size))
+    roots = [add(chinned(skull, 24 * side, skull.chin + 0.01, 0.0) or skull.nose, (0, 0.0, -0.056 * size)) for side in sides]
+    lock = whiskers(rooted(Lock(("braid", plaited(8)), ("band", dark)), skull, 0.036, 0.016, to=roots), skull, 0.045)
+    for side, root in zip(sides, roots):
         end, slim = add(root, (0.012 * side, 0.012, -0.15 * much), size), 0.72 if side else 1.0
-        lock.tube([root, add(root, (0.004 * side, 0.012, -0.05 * much), size), end], ((0, (0.021 * size * slim, 0.015 * size * slim)), (0.3, (0.018 * size * slim, 0.014 * size * slim)), (1, (0.009 * size * slim,) * 2)), "braid",
-                  lambda t: (t - 0.1) * 0.8, 18, 6, lambda t, u: 1 + 0.15 * math.sin(t * 8 * 2 * math.pi))
+        lock.tube([root, add(root, (0.004 * side, 0.012, -0.05 * much), size), end], ((0, (0.025 * size * slim, 0.019 * size * slim)), (0.3, (0.019 * size * slim, 0.015 * size * slim)), (1, (0.009 * size * slim,) * 2)), "braid",
+                  lambda t: (t - 0.1) * 0.8, 18, 8, lambda t, u: 1 + 0.15 * math.sin(t * 8 * 2 * math.pi))
         lock.tube([end, add(end, (0, 0, -0.012), size)], ((0, (0.0115 * size * slim,) * 2), (1, (0.0115 * size * slim,) * 2)), "band", lambda t: 0.75, 2, 6)
         lock.tube([add(end, (0, 0, -0.01), size), add(end, (0, 0, -0.045), size)], ((0, (0.008 * size,) * 2), (0.4, (0.013 * size * slim,) * 2), (1, (0.002,) * 2)), soft=lambda t: 0.85, rings=4, sides=6)
     return lock.done()
@@ -498,8 +521,8 @@ def goatee(skull, much):
 
 
 BEARDS = {
-    "forked": Style("a forked beard in two braids", r"fork(?:ed)?|(?:two|twin|double)[- ]braid(?:s|ed)?|split", lambda skull, much: braided_beard(skull, much, (1, -1))),
-    "braided": Style("a braided beard", r"braid(?:s|ed)?|plait(?:s|ed)?", braided_beard, tag="beard braids"),
+    "forked": Style("a forked beard in two braids", r"fork(?:ed)?|(?:two|twin|double)[- ]braid(?:s|ed)?|split", lambda skull, much: braided_beard(skull, much, (1, -1)), roots=stubble),
+    "braided": Style("a braided beard", r"braid(?:s|ed)?|plait(?:s|ed)?", braided_beard, roots=stubble, tag="beard braids"),
     "goatee": Style("a goatee", r"goatee|chin", goatee, tag="goatee"),
     "handlebar": Style("a handlebar moustache", r"handlebar|curled|twirled|waxed", lambda skull, much: whiskers(Lock(), skull, 0.0, 1.0).done()),
     "moustache": Style("a moustache", r"moustached?|mustached?|whiskers", lambda skull, much: whiskers(Lock(), skull, 0.05 * much, thick=0.0095).done(), tag="moustache"),
