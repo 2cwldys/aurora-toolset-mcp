@@ -42,3 +42,14 @@ lesson war: territories; factions at war; capture points; king of the hill
 
 about make_system: two sides fight over territories; faction war; capture the hill; each area gets a flag; players join a faction; war between two guilds
 about make_system: take the war away; how is the war; one more territory; reward for a captured flag; the herald of the war
+
+guide hunger ~ One call: survival mode; players need food; hunger system; thirst system
+guide hunger ~ How long it lasts: how often must players eat; time until somebody is hungry
+guide hunger ~ Only one of them: hunger without thirst; only water matters
+guide hunger ~ Whether somebody dies of it: death by starvation; dying of thirst
+guide hunger ~ How it goes: penalty for hungry players; drinking from a well; does hunger go on while logged out; chat command for hunger
+guide hunger ~ What it is made of: item that can be eaten; variable for food; how much bread restores
+lesson hunger: survival; food and water; starving; hungry players
+
+about make_system: players get hungry; food and water for players; survival rules; players have to drink; bread that fills the stomach
+about make_system: take the hunger away; how hungry are they; food lasts longer; nobody shall starve

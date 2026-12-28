@@ -286,7 +286,8 @@ def sounds():
 FUNCTIONS = {
     "itemproperty": "GetFirstItemProperty(object) GetNextItemProperty(object)",
     "sqlquery": "SqlPrepareQueryCampaign(string,string)",
-    "void": "RemoveFromParty(object) SetPCDislike(object,object) SetPCLike(object,object) "
+    "void": "PlayAnimation(int,float=1.0,float=0.0) SetPCChatMessage(string='') "
+        "RemoveFromParty(object) SetPCDislike(object,object) SetPCLike(object,object) "
         "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
         "SetTime(int,int,int,int) SqlBindObject(sqlquery,string,object,int=FALSE) SqlBindString(sqlquery,string,string) WriteTimestampedLogEntry(string) "
         "ActionCloseDoor(object,int=FALSE) SetCommandable(int,object=OBJECT_SELF) ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
@@ -320,7 +321,8 @@ FUNCTIONS = {
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
         "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
         "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
-    "object": "GetEffectCreator(effect) "
+    "object": "GetPCChatSpeaker() "
+        "GetEffectCreator(effect) "
         "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
         "GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
         "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
@@ -350,7 +352,8 @@ FUNCTIONS = {
         "EffectSummonCreature(string,int=VFX_NONE,float=0.0f,int=0,int=VFX_IMP_UNSUMMON,object=OBJECT_INVALID) EffectTemporaryHitpoints(int) EffectTrueSeeing() EffectUltravision() "
         "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
     "event": "EventSpellCastAt(object,int,int=TRUE)",
-    "string": "FloatToString(float,int=18,int=9) GetResRef(object) GetStringByStrRef(int,int=GENDER_MALE) SqlGetError(sqlquery) SqlGetString(sqlquery,int) "
+    "string": "GetPCChatMessage() "
+        "FloatToString(float,int=18,int=9) GetResRef(object) GetStringByStrRef(int,int=GENDER_MALE) SqlGetError(sqlquery) SqlGetString(sqlquery,int) "
         "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
         "GetSubString(string,int,int) IntToString(int) "
         "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object) GetScriptParam(string) GetEventScript(object,int) "

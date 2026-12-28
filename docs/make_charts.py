@@ -58,6 +58,7 @@ DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("
          "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
 PIT = {"sign": ("✋", "Two sign up", "on Red and on Blue"), "bet": ("🪙", "Others bet", "on one of them"), "begin": ("⏳", "It begins", "now they all pay"), "fight": ("⚔️", "The fight", "until one side stands"), "pay": ("🏆", "The winners", "share all of it")}
 WAR = {"join": ("📯", "The herald", "which side is yours"), "stand": ("🚩", "At the flag", "for a minute"), "taken": ("🎨", "It is yours", "red or blue"), "safe": ("🛡️", "It is safe", "for five minutes"), "all": ("👑", "All of them", "the war is won")}
+HUNGER = {"full": ("😊", "Full", "nothing is wrong"), "half": ("🥪", "Below half", "1 less of all"), "low": ("🥵", "A quarter", "2 less of all"), "eats": ("🍞", "They eat", "or drink at a well")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
@@ -225,6 +226,11 @@ CHARTS = {
             ("join.r", "stand.l", "", "over"), ("stand.r", "taken.l", "", "over"), ("taken.r", "safe.l", "", "over"), ("safe.r", "all.l", "", "over"), ("safe.b", "stand.b", "the others take it back", (470, 196, "middle"))]),
         "tall": ((360, 660), {"join": (146, 62, 186, 80), "stand": (146, 190, 170, 80), "taken": (146, 318, 170, 80), "safe": (146, 446, 176, 80), "all": (146, 580, 170, 80)}, [
             ("join.b", "stand.t", "", "right"), ("stand.b", "taken.t", "", "right"), ("taken.b", "safe.t", "", "right"), ("safe.b", "all.t", "", "right"), ("safe.r", "stand.r", "the others|take it|back", (284, 306, "start"))])}),
+    "hunger": (HUNGER, "A player begins full. While they play it gets less. Below half all their abilities are 1 less, below a quarter 2 less. They eat something or drink at a well, and are full again", {
+        "": ((850, 220), {"full": (104, 82, 178, 88), "half": (320, 82, 176, 88), "low": (534, 82, 176, 88), "eats": (746, 82, 176, 88)}, [
+            ("full.r", "half.l", "", "over"), ("half.r", "low.l", "", "over"), ("low.r", "eats.l", "", "over"), ("eats.b", "full.b", "and are well again", (425, 196, "middle"))]),
+        "tall": ((360, 540), {"full": (146, 62, 186, 80), "half": (146, 196, 186, 80), "low": (146, 330, 186, 80), "eats": (146, 464, 186, 84)}, [
+            ("full.b", "half.t", "", "right"), ("half.b", "low.t", "", "right"), ("low.b", "eats.t", "", "right"), ("eats.r", "full.r", "and are|well again", (278, 268, "start"))])}),
     "parts": (PARTS, "The scripts of your module are read, so each ready part is known by what it does. You say what shall be made of it. It is set up with a number, a key and a sign, and looked over at the end. Then the next one", {
         "": ((850, 220), {"read": (104, 82, 196, 88), "say": (320, 82, 176, 88), "set": (534, 82, 186, 88), "look": (746, 82, 176, 88)}, [
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),

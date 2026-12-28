@@ -1,5 +1,5 @@
 """Systems for a whole module, each from a sentence, each on or off by itself. What happens when a player has died: deathwords.py understands the words, dying.py puts it into the module, and scripts/au_death.nss does it in the game.
-Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss"""
+Pits in which players fight each other: pitwords.py, pits.py and scripts/au_pit.nss. A war of two sides over territories: warwords.py, wars.py and scripts/au_war.nss. Hunger and thirst: needwords.py, needs.py and scripts/au_needs.nss"""
 import re
 
 import deathwords
@@ -7,6 +7,9 @@ import demands
 import dying
 import dyingheard
 import module_check
+import needheard
+import needs
+import needwords
 import pitheard
 import pits
 import pitwords
@@ -21,7 +24,7 @@ from shelf import Library, bench
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
 
 
-here = Library(__file__, "1.2", "systems for a whole module: what happens when a player dies, pits where players fight, and a war over territories",
+here = Library(__file__, "1.3", "systems for a whole module: what happens when a player dies, pits where players fight, a war over territories, hunger and thirst",
                words=r"\b(?:respawn(?:s|ing)?|death\s+(?:system|rules?|penalty)|raises?\s+the\s+dead|dead\s+players?|when\s+(?:an?\s+|the\s+)?players?\s+dies?|perma-?death)\b",
                parts=[["what happens when players die", r"\b(?:respawn(?:s|ing)?|players?\s+(?:who\s+)?dies?|dead\s+players?)\b", "make_system(the user's words about it)"]],
                needs=("life", "campaigns"),
@@ -30,15 +33,18 @@ here = Library(__file__, "1.2", "systems for a whole module: what happens when a
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])
 
 
-@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
+@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_system(what: str) -> str:
-    """Players' death, duel pits, war.
+    """Death, duels, war, hunger.
 
-    Death: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
+    Death of players: where they wake up, after how long, what it costs in gold and experience, whether a body stays that others can carry, who raises them. "when players die, they wake up in the temple, for 10 % of their gold". Then "and it
     costs 50 gold more", "how is it now?", "take the death system off". Pits: "a fighting pit in the arena, one against one for 100 gold, and the audience can bet 50 gold", then "the stake is 200 gold", "take the pit away". War: "a war
-    between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away"."""
+    between the Legion and the Horde over the Old Mill, the Bridge and Millbrook. The herald stands in the castle", then "whoever takes one gets 200 gold", "the Bridge is no territory any more", "take the war away". Hunger: "players get hungry and
+    thirsty: food lasts four hours and water three", then "whoever starves dies", "take the hunger away"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
+    if about_hunger(module, what):
+        return hunger(work, haks, module, what)
     if about_a_war(module, what):
         return war(work, haks, module, what)
     if about_a_pit(module, what):
@@ -105,6 +111,33 @@ def pit(work, haks, module, what):
     return "\n".join([*lines, *brought(work, module, pits.script_files())])
 
 
+def about_hunger(module, what):
+    """Whether these words mean hunger or thirst. Where it is there already, "food lasts six hours" is enough"""
+    if needwords.ABOUT.search(what) or needwords.AWAY.search(what):
+        return True
+    return needs.rule_of(module) is not None and bool(needwords.MORE.search(what)) and not deathwords.IS_ABOUT.search(what) and not pitwords.ABOUT.search(what)
+
+
+def hunger(work, haks, module, what):
+    """make_system, for hunger and thirst"""
+    old = needs.rule_of(module)
+    if questing.ASKS.search(what):
+        return "\n".join(needs.told(module)) if old else "Nobody gets hungry yet. make_system(\"players get hungry and thirsty: food lasts four hours and water three\") changes that."
+    if needwords.AWAY.search(what):
+        if not old:
+            raise ValueError("Nobody gets hungry here. Nothing was changed.")
+        needs.off(module)
+        return "\n".join(["Nobody gets hungry or thirsty any more. The bread, the meal and the water stay in the palette and in the shops: they do nothing now.", *brought(work, module, {})])
+    rule, lost = needwords.read(what, old)
+    if lost and rule == (old or needwords.Rule()) and old:
+        raise ValueError(f"This says nothing about hunger or thirst that can be made: {'; '.join(lost)}. Nothing was changed.")
+    needs.laid(module, rule)
+    lines = needs.told(module)
+    if not needs.sold(module):
+        lines.append("STILL OPEN: no shop sells any of it. make_shop(area=\"AREA\", what=\"the innkeeper also sells bread, hot meals and jugs of water\") does it.")
+    return "\n".join([*lines, *(f"NOT DONE, not understood: {one}." for one in lost), *brought(work, module, needs.script_files() | needs.blueprints())])
+
+
 def about_a_war(module, what):
     """Whether these words mean a war over territories. Where one is there already, "whoever takes one gets 200 gold" is enough"""
     if deathwords.IS_ABOUT.search(what) or deathwords.AWAY.search(what) or pitwords.ABOUT.search(what) and not re.search(warwords.LAND, what, re.I):
@@ -160,6 +193,10 @@ def war_loose(files):
     return [what for _, what in war_faults(files)]
 
 
+def hunger_loose(files):
+    return [what for _, what in needs.looked_over(pitheard.Files(files))] if b"AU_NEEDS_FOOD" in files.get(needs.FILE, b"") else []
+
+
 def pit_remarks(files, haks, area, wish):
     return [(3, what) for where, what in pit_faults(files) if where == area]
 
@@ -184,8 +221,11 @@ demands.WHOLE.append(pitheard.hears)
 demands.CHECKS.append(pitheard.checks)
 demands.WHOLE.append(warheard.hears)
 demands.CHECKS.append(warheard.checks)
+demands.WHOLE.append(needheard.hears)
+demands.CHECKS.append(needheard.checks)
 tilesense.REMARKS.extend((pit_remarks, war_remarks))
-shelf.LOOSE.extend((pit_loose, war_loose))
+shelf.LOOSE.extend((pit_loose, war_loose, hunger_loose))
 module_check.CHAINS.append({dying.SCRIPT: dying.NEXT})
 module_check.CHAINS.append({pits.SCRIPT: pits.KEEPS})
 module_check.CHAINS.append({wars.SCRIPT: {wars.EVENT: wars.KEEPS}})
+module_check.CHAINS.append({needs.SCRIPT: needs.NEXT})

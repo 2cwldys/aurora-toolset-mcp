@@ -518,3 +518,6 @@ my players want to fight over castles as two teams | guide war | lesson war | ab
 whoever stands at the flag for a while owns the area | guide war | lesson war | about make_system
 does a conquered land stay ours when the server restarts | guide war | lesson war
 how do i stop everybody from joining the winning team | guide war | lesson war
+my players should have to eat something now and then | guide hunger | lesson hunger | about make_system
+do they get hungry while they are not online | guide hunger | lesson hunger
+my own cake shall fill the stomach of whoever eats it | guide hunger | lesson hunger | about make_system
