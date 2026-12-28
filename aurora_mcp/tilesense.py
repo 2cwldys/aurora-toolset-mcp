@@ -507,8 +507,10 @@ def review(are_data, tileset, things=(), grave=False):
 
 # ---- choosing looks ------------------------------------------------------------------------
 def matching(tileset, numbers, what):
-    """The looks among these that show what is asked for: a kind, a word of one, or a word of a note about the tile. A ramp is a slope that one can walk up"""
+    """The looks among these that show what is asked for: a kind, a word of one, or a word of a note about the tile. A ramp is a slope that one can walk up. "tile 214" is that one"""
     want = SEEN.get(what.lower().strip(), what.lower().strip())
+    if one := re.fullmatch(r"(?:tile |number |no\.? ?)?(\d+)", want):
+        return {int(one[1])} & {*numbers}
     if re.fullmatch(r"(an? |the )?(ramps?|slopes?|way up|ways up|ascent|climb)", want):
         return {n for n in numbers if climbs(tileset, n)}
     said = notes(tileset.file)

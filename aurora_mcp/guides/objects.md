@@ -8,6 +8,9 @@
   on its side, [10, 5] a crooked gravestone. It lies on the ground then, not in it.
 - **To move, turn or size it later:** `set_properties("millbrook > BENCH", {"Next To": "Well", "Facing": "Well", "Scale": 1.2, "Tilt": "90 0"})`, or X, Y and Z in meters. One of several with the
   same tag is "millbrook > CHAIR at 30, 41". The name alone is enough if no other area has it.
+- **Many at once, in words:** `set_properties("millbrook > every chest", {"Locked": true})`. Also "all placeables but the well and the fountain", "all creatures in room 3", "all chairs in the kitchen", "everything within 8 m of the
+  well", "all locked doors", and "everywhere > all placeables" for each area. No need to look up their tags: the words are looked for in names, tags and blueprints. All of them change or none. What is fixed in place stays, and with
+  `{"Static": true}` what players open, use or talk to. The answer names both.
 - **Several in a row or a circle:** `set_properties("millbrook > CHAIR_1; CHAIR_2; CHAIR_3", {"Arrange": "in one row, evenly apart"})`, also "facing one way", "mirrored", "in a circle" (all look at its middle). The last one
   named stays where it is. **Fixed in Place** true keeps a thing where it stands: do that for what the user has put just right, and let it go only if they ask for it.
 - **On something:** `"next_to": "on the altar"`, or in a sentence of make_thing: "a golden goblet on the king's table". Small things beside somebody who has a table before them go onto that

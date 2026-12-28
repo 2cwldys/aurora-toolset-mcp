@@ -1793,6 +1793,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Whoever removes several by their number begins with the highest.** Each that goes moves the others up, and the second half of a long list was somebody else then. `jobs.every_one` sorts them before
+  it cuts the list into parts. Test: `test_all_of_them_go_and_the_right_ones_stay`
+- **"All themes" meant everything** (`allof.py`): the word *the* was taken away from the beginning of *themes*, and *m...* was looked for. A word that may be left out needs its end in the pattern,
+  `the\b`. Test: `test_allof.py`
 - **What was painted once has to lie in the hak.** A painter never paints the same person twice, so with new hair somebody would have had a new skin, and on another computer none. The skin lies there
   as `skin_...plt`, and whoever changes hair or a beard gets it from there.
 - **A white beard was one bright white area beside gray strands of hair** (`libraries/bodies/hairforms.py`, `heads.py`): new hair was painted from 82 to 137 of 255 light. The game's own hair has 20 to

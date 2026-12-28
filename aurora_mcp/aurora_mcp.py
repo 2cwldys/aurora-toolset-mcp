@@ -1833,7 +1833,7 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
     lake, chasm, pit, lava, a bridge, tracks, ledges (Underdark); maze, in a row, loops; entrance in the south, stairs up; "over a chasm" for islands with bridges; "plan 2" for another one.
     mood: {"do": "mood", "what": "stormy night"}, or "like Old Cave" (an area of this module or of the game's own). light: {"do": "light", "what": "red glow", "room": 3}, a
     color, dim or bright, torchlight, lava, mushrooms, moonlight, none; for a box, tiles, or everywhere.
-    look: what is "ramp" gives a slope the look that can be walked up, if it has one, "another" the next one that fits.
+    look: what is "ramp" gives a slope the look that can be walked up, if it has one, "another" the next one that fits, "tile 214" that one, on all tiles of a box where its edges fit.
     clear, look and light without a place are for the whole area.
     It is checked against the tileset's own tiles first.
     Heights are levels from 0, each a steep step. A path finds its own way, and climbs where the tileset has a ramp.
@@ -1873,12 +1873,14 @@ def find_blueprints(kind: Literal["creature", "door", "encounter", "item", "merc
 @tool
 def set_properties(what: str, values: dict[str, str | int | float | bool] | None = None, wears: list[str] | None = None):
     """QUICKEST way to change settings, saved at once. what is "module", an area such as "millbrook", or a placed object as "millbrook
-    > ITS_TAG" ("... > CHAIR at 30, 41" is one of several). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
-    label changes nothing and lists all labels. Placed objects are also moved, turned and sized: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
-    90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
-    {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
+    > ITS_TAG" ("... > CHAIR at 30, 41" is one of several, "... > all chairs in room 3" each). values by the labels in the window: {"No Rest": true, "Name": "Old Mill", "Tag": "MILL"}. An unknown
+    label changes nothing and lists all labels. Placed objects also move, turn and grow: {"X": 12.5, "Y": 30}, {"Next To": "Well"}, {"Facing": "south"} (or
+    90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. Larger area:
+    {"Size": "20 x 16"}; start: "module", {"Start": "Millbrook at the Well"}.
 
     {"Z": 0.9} lifts a placed object to that height in meters. {"Fixed in Place": true}: nobody moves it until it is let go.
+    Many at once: "Hall > every chest", "all placeables but the well", "all creatures in room 3" or "in the kitchen", "everything within 8 m of 30, 40", "all locked doors"; "everywhere > all doors"
+    is each area. The words are looked for in names, tags and blueprints. With {"Static": true} what players use stays as it is.
     Several of one area: "Hall > CHAIR; CHAIR_2; creature/1", {"Arrange": "in one row, evenly apart"}, "facing one way", "mirrored", "in a circle": the last one named stays. Other values go to each.
     Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, {"Turn": "left"}, with all in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music, sounds from words.
