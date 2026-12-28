@@ -31,12 +31,14 @@ NAMES = {kind: {plain(name): field for label, field in events.items() for name i
 
 
 def meant(value):
-    """A whole number, a number with a point, or a text: a script asks for each of them in another way, so "3" is a number, and "'3'" is a text. None: it shall go"""
+    """A whole number, a number with a point, or a text: a script asks for each of them in another way, so "3" is a number, and "'3'" is a text. None: it shall go. So say the words none and nothing, too"""
     if not isinstance(value, str):
         return int(value) if isinstance(value, bool) else value
     text = value.strip()
     if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
         return text[1:-1]
+    if text.lower() in ("none", "nothing"):  # as fieldbook.variables takes it for a blueprint
+        return None
     if text.lower() in ("true", "false"):
         return int(text.lower() == "true")
     if re.fullmatch(r"-?\d+", text) and -MOST <= int(text) < MOST:

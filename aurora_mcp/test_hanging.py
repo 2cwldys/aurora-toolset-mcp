@@ -52,6 +52,7 @@ class Words(unittest.TestCase):
         self.assertEqual({name: (type(value), value) for name, value in variables.items()}, {
             "Count": (int, 3), "Speed": (float, 1.5), "Where To": (str, "WP_CELLAR"), "Room": (str, "12"), "Open": (int, 1), "Says": (str, "Hello, you"), "Lit": (int, 1), "Deep": (int, -2), "Old": (type(None), None), "Gone": (type(None), None)})
         self.assertEqual(hanging.taken("area", {"Variables": '{"A": 1, "B": "x"}'})[1], {"A": 1, "B": "x"})
+        self.assertEqual(hanging.taken("door", {"Variable A": "none", "Variables": "nDoor = none, sSays = 'none', Old = Nothing, sWho = None"})[1], {"A": None, "nDoor": None, "sSays": "none", "Old": None, "sWho": None})
         self.assertEqual(hanging.meant("99999999999"), "99999999999")  # no number of the game is so large
         for wrong in ("WP_CELLAR", "A = 1, what", ""):
             with self.assertRaisesRegex(ValueError, "say nothing to me.*Nothing was changed"):
