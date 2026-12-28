@@ -745,6 +745,13 @@ dialog img.shown { display: block; max-width: 100%; max-height: 28vh; margin: 10
 .says q { overflow-wrap: anywhere; }
 .says span { grid-row: 2; grid-column: 1; color: var(--soft); font-size: 12.5px; line-height: 1.4; }
 #ask .says button { grid-row: 1 / span 2; border-color: var(--edge); white-space: nowrap; }
+/* The microphone beside a box: speaking.js */
+#say .speak { padding: 4px 6px; margin-left: 4px; vertical-align: top; border-color: transparent; font-size: inherit; }
+#wish:has(+ .speak:not([hidden])) { width: calc(100% - 44px); }
+#wish:has(+ .speak[data-does=hears]) { width: calc(100% - 82px); }
+dialog label:has(> .speak:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; }
+dialog label:has(> .speak:not([hidden])) > :is(span, .speaksaid) { grid-column: 1 / -1; }
+dialog label > .speak { align-self: start; }
 dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px auto; border-radius: 8px; background: #000; }
 #paper { display: none; }
 @media print { /* a script on paper: script.js, paper() */

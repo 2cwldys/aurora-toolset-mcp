@@ -120,6 +120,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.front()
         if way[0] == "news":
             return self.news()
+        if way == ["speak"]:
+            return self.spoken()
         if way[0] in ("shots", "albums") or way[0] not in self.server.places or any("\0" in part for part in way):
             return self.answer(404)
         root = self.server.places[way[0]]
@@ -196,6 +198,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return None
         return self.rfile.read(size)
 
+    def spoken(self, way=(), data=None):
+        """For the microphone of a page, see dictation.py. It is only opened when somebody asks for it: it knows the game's folders, and this server is to be there at once"""
+        import dictation
+        self.answer(200, json.dumps(dictation.answer(way, self.headers.get("Content-Type") or "", data), ensure_ascii=False).encode(), KINDS[".json"])
+
     def do_POST(self):
         if (data := self.body()) is None:
             return None
@@ -240,6 +247,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 say(said=str(what.get("words", ""))[:2000], yes=bool(what.get("yes")), scene=scene, **more)
             except (ValueError, AttributeError, KeyError):
                 return self.answer(400, b"not understood")
+        elif way == ["speak"]:  # a recording, which only becomes text in the box where it was spoken
+            return self.spoken(data=data)
+        elif way in (["speak", "on"], ["speak", "off"]):  # a button about it: the server of the agent keeps that, as it does with the switch at the top
+            say(said="", yes=False, scene="", ask="offer voice input", answer=way[1])
+            return self.answer(200, b"{}", KINDS[".json"])
         elif way[0] == "flags" and scene:
             try:
                 flags = json.loads(data)

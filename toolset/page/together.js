@@ -63,7 +63,7 @@ export function together(back, pack) {
   };
   const server = () => {
     const [called, name] = field('What the server is called', { maxLength: 60 }), [many, players] = field('How many players', { type: 'number', min: 1, max: 255, value: 20 }), [at, port] = field('Its port', { type: 'number', min: 1024, max: 65535, value: 5121 });
-    const log = element('textarea', undefined, { rows: 3, placeholder: 'Something is wrong? Put the lines of its log in here' }), below = element('label', 'Its log', { className: 'named', hidden: true }), all = element('div', undefined, { className: 'three' });
+    const log = element('textarea', undefined, { rows: 3, spellcheck: false, placeholder: 'Something is wrong? Put the lines of its log in here' }), below = element('label', 'Its log', { className: 'named', hidden: true }), all = element('div', undefined, { className: 'three' });
     below.append(log);
     all.append(called, many, at);
     asks('A server of your own on Linux', [element('p', 'A folder with your module, its haks and all settings. NWNX is in it, which gives scripts more functions and events. Passwords are written into its file passwords.env.', { className: 'word' }), all, below],

@@ -524,6 +524,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A test looked at the best moment of a scene, and on a slow computer that moment was over** (`page_acting.mjs`): the thing is seen for half a second after it, and from the moment the page was ready
   until time was stopped more than that went by. With 0.9 s of waiting put in, it was red here, too. Time is stopped first now, and then the scene begins once more. Test:
   `test_a_scene_is_played_again_and_again`.
+- **A file was taken away before it was written** (`page_speak.mjs`): the page says "no microphone" to the engine and doesn't wait for the answer, as nobody else would. The test removed `settings.txt`
+  as soon as there was one, and that was the one of the step before. It waits for what stands in the file now, and not for the file.
 - **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
   had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
 - **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
@@ -2477,6 +2479,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A person reads words that were meant for an agent: "ask the user", "call play_with_friends(...)"** (`shelf.py: for_whom`, `friends.py`, `nwnx.py`): since our own toolset calls the same tools,
   their answers have two readers. `for_whom(agent, person)` gives each their own words, and the click test looks for names of tools in all that a person reads. Test:
   `test_friends.Friends.test_a_person_at_the_window_reads_words_for_a_person`
+- **What was pasted into the terminal went out at its first line break** (`terminal.py: _console_key`): Windows hands a pasted text over letter by letter, and its line break is the same sign as Enter.
+  The first half was a wish, and the rest came as further ones. A program that writes down what somebody says pastes, too. If more letters wait right behind it, nobody has pressed Enter: it counts as
+  a space. Test: `test_agent.Tests.test_what_is_spoken_or_pasted_is_never_sent_by_itself`.
 - **A longsword after the picture of a dagger.** What was painted ahead lay in one folder for all wishes. The user stopped the call, wished for something else, and the second picture lay where the
   first was looked for. Each wish has its own folder and its own promise (`painting.py: READY`, a Future): whoever asks for the same waits for just that one, and what went wrong with it is said at its
   own turn.
@@ -2554,6 +2559,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"[WinError 2] The system cannot find the file specified" stood under the box of somebody who had only spoken** (`write_down` in `extra_hex.py`): a program can be gone between the look whether it
+  is there and its start, and on Linux the way to it can be missing. What Windows says of a start says neither which program nor what to do. Whoever starts one names it, and says what became of the
+  wish. Test: `test_extra_hex.Writing.test_one_that_is_gone_when_it_is_started`.
+- **A program that was installed just now isn't there for whoever runs already** (`paths` in `extra_hex.py`): each program keeps the PATH that it was started with, so the engine, the page and the
+  agent would only find Hex after a new start. The registry knows the PATH of now, for all users and for this one. And a `hex.exe` in the folder one happens to be in is never taken: Windows looks
+  there first. Test: `test_extra_hex.Found.test_one_that_was_just_installed_is_found`.
+- **"Hex wasn't fetched", in the very moment in which it arrived** (`state` in `dictation.py`): it looked whether Hex is here, not yet, and then how far it is, and that note was just gone. Both were
+  true, each a moment apart. Whoever asks two things that change one after the other asks first for the one that ends first. Test: `test_dictation.Asked.test_it_arrives_between_two_looks`.
 - **The first friend gets in, and the second is turned away** (`friends.py`): a server that is told on its command line where the files of NWSync are loads its module anew when the last player has left, by
   default, and from then on tells nobody about them. Whoever comes alone downloads, leaves for that, comes back and lacks the haks. Found by the makers of Moonglow in the real game (their findings, "A module
   reloaded when empty is advertised without NWSync"). The line for the server has `-reloadwhenempty 0`, and the answer says why. Test: `test_friends.Friends.test_what_is_left_for_the_user`.
@@ -2626,6 +2639,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The tileset says that each tile has every light and every movement** (`tilelook.py`): `MainLight1=1`, `SourceLight2=1` and `AnimLoop3=1` stand in the .set for all of them, also for a bare wall. A
   window that believes it has seven settings that do nothing. What a tile has is in its model: parts that end in ml1, ml2, sl1 and sl2, and the movements animloop01 to 03. Test:
   `test_the_window_shows_what_this_tile_has_and_what_it_shows_can_be_given_back`.
+- **The button was red, and nobody was heard yet** (`speak.js`): the browser asks first whether the page may hear them, and that can take as long as they read. Whoever began to speak lost the
+  beginning. What shows that something listens is only lit once the recorder runs, and before that it says what it waits for. Test:
+  `test_page.Drawn.test_somebody_speaks_instead_of_typing`.
+- **What the microphone said stood behind the question** (`speak.js`): a `dialog` that is open lies over all of the page, also over the line at the top in which the page speaks to the user, whatever
+  its `z-index` is. Somebody spoke into a question and never learned that nobody had heard them. Inside a question the words stand below its own box. Test:
+  `test_by_hand.ByHand.test_somebody_speaks_instead_of_typing`.
 - **A module without its hak locked all palettes** (`desk.js: nearly`, `palette.js: ground`): the area couldn't be drawn, and creatures and items were behind the same `await`. What fails for one thing
   says so and takes nothing else with it, above all where somebody has just opened a module of somebody else and doesn't have all of its haks yet.
 - **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve

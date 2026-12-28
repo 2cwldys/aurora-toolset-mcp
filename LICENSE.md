@@ -26,6 +26,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | [PyTorch](https://pytorch.org) and [transformers](https://github.com/huggingface/transformers), which run them | Their authors | BSD, Apache 2.0 |
 | [Kokoro-82M](https://github.com/hexgrad/kokoro), the smaller natural voices for a computer without a graphics card of NVIDIA | hexgrad | Apache 2.0 |
 | espeak-ng, which tells the smaller ones how words are spoken | In [its package](https://pypi.org/project/espeakng-loader/) | GPLv3 |
+| [Hex](https://github.com/anomalyco/hex), which writes down what you say | anomalyco | MIT |
 | [ES](https://github.com/voidtools/ES) | voidtools | MIT |
 | [4xTextureDAT2_otf](https://github.com/Phhofm/models), the upscaler's model | Philip Hofmann | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [three.js](https://threejs.org), which draws the [preview page](previewer/three) | The three.js authors | MIT |
@@ -33,7 +34,7 @@ Thank you to everyone who made these. Each keeps its own license.
 | Python and its packages in `runtime` and `vendor` | Their authors | In each package |
 
 The upscaler's model and what runs it are not in this repository: its setup downloads them.<br>
-The painter, the natural voices and the recorded instruments aren't either: each is downloaded once, after your yes, or by its script in [tools](tools).<br>
+The painter, the natural voices, the recorded instruments and Hex aren't either: each is downloaded once, after your yes, or by its script in [tools](tools). The speech models that Hex fetches are made by others, each under a licence of its own.<br>
 The author of GeneralUser GS can't be fully sure where each of its recordings came from: [his license](tools/extra_instruments.json) says so, and the script shows it first.<br>
 The same goes for [Ollama](https://ollama.com) (MIT) and a model for the local agent, and for [Electron](https://www.electronjs.org) (MIT), the frame of its window.<br>
 What the licenses of the linked projects ask is in [submodules](submodules).

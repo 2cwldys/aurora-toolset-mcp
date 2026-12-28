@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageStat
 
 import aurora_mcp
 import browser
+import dictation
 import findindex
 import offers
 import paper
@@ -25,6 +26,9 @@ import scenes
 import settings
 import shelf
 import test_smallgame
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
+import pretend_hex  # noqa: E402
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
 NODE = shutil.which("node")  # before the pretend toolset puts its own programs before all others
@@ -231,6 +235,29 @@ class Drawn(unittest.TestCase):
         saw = self.used("page_offers.mjs", "choice")
         self.assertEqual((saw["errors"], saw["wide"], saw["large"], saw["taken"], saw["fits"]), ([], True, True, ["false", "true", "false", "false"], True))
         self.assertEqual(aurora_mcp.on_the_page, ["On the preview page the user takes number 2 of 'A lamp': lamp(take=2)"])
+
+    def test_somebody_speaks_instead_of_typing(self):
+        """In a real browser with a microphone that is made up: nobody at this computer is ever listened to. Nothing is fetched, and nothing of what is said goes out before the user sends it"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="speaks_", ignore_cleanup_errors=True))).resolve()
+        served = [NODE or "", str(Path(__file__).resolve().parents[1] / "previewer" / "server.mjs"), str(self.page.folder)]  # the one in Python is asked in test_preview.py
+        for what in (mock.patch.object(browser, "server", lambda folder: served), mock.patch.dict(os.environ, pretend_hex.servers(folder) | {"AURORA_MADE_UP_MICROPHONE": "1"}), mock.patch.object(settings, "FILE", folder / "settings.txt"), mock.patch.object(dictation.EAR.it, "home", folder / "hex"),
+                     mock.patch.object(dictation, "begins", lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or "It is on its way."), mock.patch.object(shelf, "OFFERS", [one for one in shelf.OFFERS if one.setting == "voice input"]),
+                     mock.patch.object(aurora_mcp, "page", self.page), mock.patch.object(aurora_mcp, "on_the_page", []), mock.patch.object(aurora_mcp, "PAGE_SAID", None), mock.patch.object(self.page, "clicked", aurora_mcp.pressed_there),
+                     mock.patch.object(self.page, "switches", offers.switches)):
+            self.enterContext(what)
+        if not NODE:
+            self.skipTest("needs Node.js 22 and a browser")
+        self.page.close()  # the server of the tests before
+        self.addCleanup(self.page.close)
+        self.page.start()
+        self.page.tell(show=self.scene)
+        self.page.switch()
+        saw = self.used("page_speak.mjs", "page", str(folder))
+        pretend_hex.holds(self, saw)
+        self.assertEqual(saw["phone"], 0)  # a phone has a microphone on its own keyboard
+        self.assertIn("The switch Voice input at the top of this page brings it back.", saw["no"]["notice"])
+        self.assertFalse([one for one in (self.page.said.get_nowait() for _ in range(self.page.said.qsize())) if one.get("said")])  # nothing was sent
+        self.assertEqual(settings.of("voice input"), "on")
 
     def test_one_of_the_pictures_is_changed_by_words(self):
         """What shall be different is written before or after the button is pressed. Enter alone changes nothing before it is clear which one is meant, and no word gets lost"""

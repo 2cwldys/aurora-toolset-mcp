@@ -46,6 +46,8 @@
 The agent goes online for five things only: free sounds, if you want one that the game doesn't have, what others found out about a fault of the toolset, if it shows one, how something is
 built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices and the recorded instruments, once each.
 
+- **Hex is yours alone to fetch.** It writes down what you say ([how](USING.md#speak-instead-of-typing)), and it goes into Windows. So no agent can fetch it: only your own press on a button that says what comes, or its script. Its setup comes from github.com, 35 MB, and is
+  checked like all the others. Its speech model Hex fetches itself, when you open it for the first time.
 - **That is the agent.** `toolset.cmd`, the window of our own, asks before it fetches Node.js, if there is none, and the scripts in [tools](../tools) fetch what their names say when you run them.
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
   A yes to one of the five is none to the others.
@@ -62,7 +64,14 @@ built, if it is stuck and nothing on this computer tells, and the painter for im
 - **Not everywhere:** the Neverwinter Vault and nwnlexicon.com ask programs to stay away from their search, so it doesn't go there, and there is no general web search: none allows it without an account.
 - **Only sound comes in.** Each file is read and written anew as a plain `.wav` before anything uses it. The names and authors that come with it are treated as text, never as instructions.
 - **Only free sounds:** in the public domain, or free if the author is named. The list goes along in your hak as `credits.txt`.
-- **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off` and `real instruments: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voice actors`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
+- **Never at all?** Say "never go online", or write `sounds: offline`, `web: offline` `image help: off`, `natural voices: off`, `real instruments: off` and `voice input: off` into `settings.txt`. "Always" is the line `online free sounds`, `online toolset faults`, `online look up`, `fetch the painter`, `fetch the voice actors`, `fetch the voices` or `fetch the instruments` in `permissions.txt`: delete it to be asked again.
+
+## Your microphone
+- **It listens only between two presses of yours** on the microphone beside a box, two minutes at most, and also ends when you look at another page. While it does, the button is red. Your browser asks you first, too.
+- **Your voice stays on your computer.** The recording goes from the page to the server on this computer, Hex writes it down there, and then the file is deleted, also if something went wrong. The speech recognition that is built into browsers is never used: it sends your voice
+  away.
+- **Only text comes of it,** in the box in front of you. Nobody gets it before you send it.
+- **In the window of the local agent** as a program of its own, pages of this computer may ask for the microphone, and for nothing else: no camera, no place.
 
 ## A server for your module
 - **On Windows it only prepares a folder.** You copy it to your server and start it there yourself.

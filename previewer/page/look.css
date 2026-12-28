@@ -245,6 +245,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 #say #yes { background: var(--gold); color: #241b07; font-weight: 600; }
 #say #yes:hover { background: #ebc97d; }
 #say :disabled { opacity: .45; cursor: default; }
+#say .speak { padding: 4px 9px; border-color: transparent; }
+#note .speak { padding: 4px 7px; }
+#ask .speak { margin-bottom: 14px; }
+:is(#note, #ask) input:has(+ .speak:not([hidden])) { width: calc(100% - 44px); margin-right: 6px; }
+:is(#note, #ask) input:has(+ .speak[data-does=hears]) { width: calc(100% - 82px); }
 #ask { position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px 20px;
   background: rgb(22 25 34 / 96%); border: 1px solid rgb(220 183 103 / 55%); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / 60%), 0 0 0 200vmax rgb(8 10 15 / 58%); }
 #ask h2 { display: flex; align-items: center; gap: 11px; font-size: 25px; }
@@ -266,7 +271,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width:
 .answers button:first-child:hover { background: #ebc97d; }
 #lookfirst { margin-left: auto; min-height: 34px; padding: 5px 13px; border-color: var(--line); font: 500 13px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--soft); white-space: nowrap; }
 #ask.small { top: 14px; transform: translateX(-50%); width: auto; padding: 7px 8px 7px 17px; border-radius: 99px; box-shadow: 0 10px 34px rgb(0 0 0 / 55%); }
-#ask.small :is(p, input, .answers) { display: none; }
+#ask.small :is(p, input, .speak, .answers) { display: none; }
 #ask.small h2 { gap: 9px; font-size: 17px; }
 #ask.small h2 svg { width: 22px; height: 22px; }
 #ask.small #lookfirst { margin-left: 8px; border-radius: 99px; background: var(--gold); color: #241b07; font-weight: 600; }

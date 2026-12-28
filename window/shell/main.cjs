@@ -10,6 +10,8 @@ const keeps = process.env.AURORA_KEEPS; // the folder for what a browser keeps, 
 const ours = (address) => { try { return new URL(address).origin === page.origin; } catch { return false; } };
 const near = (address) => /^(http:\/\/127\.0\.0\.1:\d+\/|data:|blob:http:\/\/127\.0\.0\.1:|about:blank$)/.test(address);
 
+const hears = (address) => { try { const { protocol, hostname } = new URL(address); return protocol === 'http:' && hostname === '127.0.0.1'; } catch { return false; } };
+
 app.setPath('userData', keeps);
 app.setAppUserModelId('aurora-toolset-mcp.window'); // else the bar of Windows shows it as Electron
 app.enableSandbox();
@@ -35,8 +37,9 @@ function placed() { // where it was last time, if there is still a screen
 app.whenReady().then(() => {
   const all = session.defaultSession;
   all.webRequest.onBeforeRequest((asked, answer) => answer({ cancel: !near(asked.url) }));
-  all.setPermissionRequestHandler((_, __, answer) => answer(false));
-  all.setPermissionCheckHandler(() => false);
+  // the microphone for a page of this computer, after its button was pressed (previewer/page/speak.js). No camera, and nothing else that a page can ask for
+  all.setPermissionRequestHandler((_, what, answer, { requestingUrl = '', mediaTypes = [] } = {}) => answer(what === 'media' && hears(requestingUrl) && mediaTypes.length > 0 && mediaTypes.every((kind) => kind === 'audio')));
+  all.setPermissionCheckHandler((_, what, from, { mediaType } = {}) => what === 'media' && mediaType === 'audio' && hears(from));
   all.on('will-download', (event) => event.preventDefault());
 
   const { large, ...where } = placed();

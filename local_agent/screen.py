@@ -18,6 +18,8 @@ class Screen:
         self.on_escape = lambda: None  # stops what is in work
         self.on_leave = lambda: None  # also ends an open question, for nobody is there any more
 
+    microphone = False  # whether it has a microphone of its own beside the box. Else the key of Hex does it, and one line says so
+
     # ---- what the user says ------------------------------------------------
     def enter(self, line):
         """A line that counts as typed"""

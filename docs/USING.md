@@ -106,6 +106,19 @@ to have no page and no question at all: then everything is made at once. That is
 program shows you, also not in fast mode. What the agent says that you said doesn't count any more. It can switch this on for you, and never off: only you do that, in the file.
 One click makes it once. For work by hand, which can't be shown first, one click is for one wish. Claude's programs don't tell where a wish ends: there it counts for five minutes at most, and for one minute in which nothing happens.
 
+### Speak instead of typing
+Press the microphone beside the box, say what you want, and press it once more. What you said stands in the box as text. You read it, change it, and send it yourself: nothing is ever sent by itself. That works
+while your agent is still building, just as typing does.
+
+- **Where:** on the preview page, in our own toolset beside the wish and beside each question that is answered in words, and in the window of the local agent.
+- **For the first time it asks you,** in a small card: [Hex](https://github.com/anomalyco/hex) (MIT) writes down what you say, on your computer. It is 35 MB, and its own setup opens, because Hex goes into Windows. When you open it for the first time, it fetches its
+  speech model, 731 MB for English.
+- **It listens only between your two presses.** Then the button is red, moves with your voice and counts the seconds. Esc forgets what you said. The recording is deleted as soon as it is written down.
+- **Without the button:** while Hex is open, its own key works in every box of every program, also in a terminal where you talk to Claude or to the local agent.
+- **You don't want it?** *No, take the microphone away.* The switch **Voice input** at the top of the preview page brings it back, or `voice input: ask` in `settings.txt`.
+
+More, with pictures: [Speak instead of typing](../aurora_mcp/study/speak.md).
+
 ### Image help: see some pictures first
 You want a sword *"like the one of an old king who fell in the snow"*? Before it is built, a painter on your own computer can paint three pictures of it. You take the one that comes closest, and your agent builds after it.
 
@@ -785,6 +798,7 @@ The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and wh
 |---|---|---|
 | `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
 | `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[voice input]` what you say into the microphone beside a box is written down. You wait for it, so it has a line of its own | 2 | 50 % |
 | `[graphics card]` what needs most of its memory for a while, such as a model that speaks | 1 | 25 % |
 | `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
 

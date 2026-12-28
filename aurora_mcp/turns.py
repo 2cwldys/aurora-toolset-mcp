@@ -47,7 +47,8 @@ class Limits(NamedTuple):
 
 
 PUSH = "check before a push"  # one big task that somebody waits for. Beside a game it is as slow as all others
-USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50), CARD: Limits(1, 25), PUSH: Limits(1, 50)}
+VOICE = "voice input"  # what somebody says is written down. They sit there and wait for it, so it stands in no line with the others
+USUAL = {BIG: Limits(2, 25), SMALL: Limits(3, 5), MODEL: Limits(1, 50), CARD: Limits(1, 25), PUSH: Limits(1, 50), VOICE: Limits(2, 50)}
 
 
 def main_folder(home=HOME):

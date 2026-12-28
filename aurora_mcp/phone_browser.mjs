@@ -15,6 +15,8 @@ export const NOTHING = '<script>navigator.clipboard && (navigator.clipboard.writ
  * How much longer than here everything may take: on GitHub two of these programs share a slow computer, which stood still for 40 s once, and nothing was wrong */
 const LONGER = process.env.CI ? 3 : 1;
 
+/** AURORA_MADE_UP_MICROPHONE=1: a page that asks for the microphone gets one that only exists in this browser, and that beeps. Else it gets none at all: no test ever listens to the person at this computer */
+
 /** Something never answered. "It took too long" helped nobody, so it says what was waited for */
 export class Stuck extends Error {}
 
@@ -65,7 +67,7 @@ export async function drive(work, seconds = 130 * LONGER) {
 
 async function once(work, turn, seconds) {
   const [program, folder, pictures = ''] = process.argv.slice(2);
-  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--disable-gpu-watchdog', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'],
+  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--disable-gpu-watchdog', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), ...(process.env.AURORA_MADE_UP_MICROPHONE ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] : ['--deny-permission-prompts']), 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   let [text, kind, close] = ['', 'no browser yet', async () => {}];
   let broke;
