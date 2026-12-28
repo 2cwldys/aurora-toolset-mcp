@@ -2462,6 +2462,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A computer of GitHub can stand still for a whole minute.** A page server that had just started gave no answer for 60 seconds, once in many hundred runs. A longer wait is no cure: a test that only
+  reads asks a second time, says so in its output, and calls it a fault when that isn't answered either.
 - **Three browsers drew rooms side by side on one small computer** (`workflow_harness/harness.py: run_all`): GitHub's have no graphics card, so each of them wants the whole processor. A file that
   takes two minutes alone took eleven, and other tests never got an answer. One at a time draws there now, and they are spread over the computers first. Test:
   `test_one_browser_at_a_time_draws_on_a_computer_of_github`.
