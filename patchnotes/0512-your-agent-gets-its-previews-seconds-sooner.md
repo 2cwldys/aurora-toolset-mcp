@@ -33,3 +33,4 @@ You wait less for your agent. A changed blueprint is there after 0.2 seconds ins
 - Engine: An area that was shown an hour ago is shown again at once
 - Engine: The first row of steps in another module is seen on the open page, too
 - The page about the previewer tells how long its unseen browser stays
+- A hidden view is not drawn any more, and a slow one leaves the page time
