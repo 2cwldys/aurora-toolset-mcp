@@ -562,9 +562,26 @@ Ada guards the gate now. She needs a sword, she should strike twice, and once a 
 2. **Click the line *Right hand*.** The list has only what a hand can hold, from the game, your haks and your own items. Type *sword* and click one. The cross takes it off again. What she only carries stands below, under *Carries*.
 3. On the tab *Feats and Spells* press **Add** below *Feats* and type a part of the name. Whoever needs a feat to hold a weapon gets that one by itself.
 4. ***Special Abilities*** are what somebody does like a spell. Each click on the same one is once more a day.
-5. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.
+5. **Choose the spells of a mage, a priest or a bard** on the same tab, see [below](#choose-the-spells-of-a-mage).
+6. **Give an item powers.** Open *Blueprints* and *Items* in the list of the module, click yours, and on the tab *Properties* press **Add**: first the power, then how strong it is. The list has only what this kind of item can have, so a robe gets no arrows.
 
 All of it is an undo away, step by step. The powers belong to the blueprint of an item: one that lies in an area already shows them and keeps them as they are.
+
+## Choose the spells of a mage
+
+The old mage of the tower fights with fire and nothing else. The levels gave him *Light* and *Sleep*, because the game recommends them.
+
+<div align="center">
+<img src="../../docs/images/toolset_spells.webp" alt="At the left the list Spells with the search word fire: Fireball level 3, Wall of Fire level 4, Firebrand level 5, and below them stronger ones such as Empowered Fireball level 5. Under it a message: All places of level 5 were taken, so Summon Creature V went for it. At the right his spells with a cross behind each, and how many places of each level are taken." width="90%">
+</div>
+
+1. **Click him**, open *Feats and Spells* and scroll to *Spells*. Each has a cross that takes it away.
+2. **Press *Add* and type a part of the name.** The list has only what his class casts at his level. A click on the same one again, and it is there once more a day.
+3. **Is there no place left, another one goes for it**, and a message says which. What is there more than once goes first. *Undo* brings it back.
+4. **Stronger ones stand further down:** *Empowered Fireball* takes a place two levels higher, and the feat for it comes along by itself.
+5. **How many places there are** stands below the list, for each level. More levels and a clever head bring more: *Classes* and *Statistics*.
+
+A bard and a sorcerer know their spells by heart, each once. Whoever has no class that casts can still do it as a *Special Ability*, as often a day as you like.
 
 ## Find a word, and change it everywhere
 
@@ -1297,7 +1314,7 @@ aurora://handover             where the module lies, and what opens it
 ```
 
 7. Taking away and copying are `set_properties`, too: `{"Remove": true}` for "Tavern > BARREL at 12, 8", and `{"Copy To": "14, 8"}` or `{"Copy To": "Cellar at 5, 6"}`. Both work in every toolset and without one. What led to a thing that is gone is named in the answer.
-8. A field that the page shows as text only (spells, the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
+8. A field that the page shows as text only (the properties of an item that lies in an area) is changed with `edit_blueprint` or `make_item`.
 9. `aurora://settings/things:tavern/placeable/0.1.4` gives what several things of an area have in common. `"mixed": true` means: not the same in all. Change them with one `do_steps`, a `set_properties` for each. `areas:hall+yard` and `blueprints:guard.utc+cook.utc` give the same for whole areas and for blueprints, which `edit_blueprint` changes.
 10. `edit_blueprint("Captain Ada", copy_of="Tavern > ADA")` makes a blueprint of what stands there, with every change it got since. `values` and `wears` in the same call count for the new one only.
-11. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.
+11. What a person chooses from a list is an ordinary call, and you can do the same: `set_properties("Tavern > ADA", {"Cleave": true})`, `{"Special Abilities": "Cone of Acid 2"}`, `{"Spells": "Fireball 2, Empowered Magic Missile, no Haste"}`, `wears=["right hand: nw_wswls001"]`, and for an item `edit_blueprint(..., effects=[{"effect": "Damage Bonus > Cold", "value": "1d6 Damage"}])`.

@@ -32,6 +32,7 @@ import outlines  # noqa: E402
 import ownsets  # noqa: E402
 import panels  # noqa: E402
 import paper  # noqa: E402
+import test_castables  # noqa: E402
 import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
@@ -64,7 +65,7 @@ def game():
     """The made-up game, in which an item can have powers, and somebody can cast something and become a vampire"""
     small = test_sheets.with_powers(test_smallgame.world())
     small = small.with_files({name: data for name, data in test_sheets.GAME.items() if name.startswith(("crtemplates.", "tmlt_", "nw_hide_", "nw_claw."))})._replace(texts={**small.texts, **{n: words for n, words in test_sheets.TEXTS.items() if n < 3010}})
-    return small.with_files({"spells.2da": test_smallgame.table("Label Name Wiz_Sorc", "Cone_of_Acid 3030 5 ****")})._replace(texts={**small.texts, 3030: "Cone of Acid"})
+    return test_castables.with_magic(small)
 
 
 def called(tool, /, along=None, **given):
@@ -488,10 +489,28 @@ class Chosen(unittest.TestCase):
             self.assertEqual([name for name, _ in self.now("Feats")["now"]], those)
 
     def test_an_ability_once_more_with_each_click(self):
-        self.assertEqual(self.now("Special Abilities")["rows"], [["Cone of Acid", "Cone of Acid"]])
+        self.assertEqual(self.now("Special Abilities")["rows"][0], ["Cone of Acid", "Cone of Acid"])
         for said, many in (("Cone of Acid 1", [1]), ("Cone of Acid 2", [2]), ("no Cone of Acid", [])):
             called("edit_blueprint", name="ada", kind="creature", values={"Special Abilities": said})
             self.assertEqual([row[2] for row in self.now("Special Abilities")["now"]], many)
+
+    def test_spells_come_and_go_by_their_names_as_far_as_the_class_has_places(self):
+        field = self.now("Spells")
+        self.assertEqual((field["now"], self.rows(field["from"]), field["note"].split(". ")[0]), ([], [], "None of their classes casts"))  # a commoner
+        called("edit_blueprint", name="ada", kind="creature", values={"Classes": "Wizard 5", "Intelligence": 12, "Spells": "Small Flame"})  # with the new levels in the same call
+        field = self.now("Spells")
+        self.assertEqual(field["now"], [["Small Flame", "Small Flame, level 1, 1 a day", 1]])
+        self.assertEqual(self.rows(field["from"]), ["Ray of Light", "Small Flame", "Empowered Ray of Light"])
+        self.assertIn("Wizard, level 5, prepares for a day: 0 of 3 of level 0, 1 of 3 of level 1, 0 of 1 of level 2. ", field["note"])
+        area = next(key for key in aurora_mcp.session.check.files() if key.endswith(".git")).removesuffix(".git")
+        said = called("set_properties", what=f"{area} > ADA", values={"Spells": "Small Flame 2, Empowered Ray of Light"})  # and who stands there
+        self.assertIn("Spells = Small Flame 2, Empowered Ray of Light", said)
+        self.assertIn("It needs the feat Dodge, which they have now", said)  # the made-up game asks for this one
+        self.assertEqual([row[0] for row in self.now("Spells", f"thing:{area}/creature/0")["now"]], ["Small Flame", "Empowered Ray of Light"])
+        self.assertEqual([row[2] for row in self.now("Spells")["now"]], [1])  # the one it was made from stays
+        with self.assertRaisesRegex(aurora_mcp.ToolError, "Cone of Acid takes a place of level 5, and a Wizard of level 5 has places up to level 2"):
+            called("edit_blueprint", name="ada", kind="creature", values={"Strength": 18, "Spells": "Cone of Acid"})
+        self.assertNotEqual(self.now("Strength")["now"], 18)
 
     def test_somebody_is_made_into_a_vampire_and_then_a_lich(self):
         self.assertEqual(self.now("Template")["now"], "")

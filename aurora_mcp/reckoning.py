@@ -102,24 +102,30 @@ class Book(levels.Feats):
         if "SkillPoints" in fields:
             fields["SkillPoints"] = Word(spare)
 
-    def spells(self, entry, fields):
-        """The spells of a class at its level, as fields of its entry: those that are there stay, and what is free gets what the game recommends. Who prepares their spells has as many as they can cast a
-        day, the first one again and again if the game names too few. The others know so many"""
-        n, level = int(entry["Class"]), int(entry["ClassLevel"])
-        about, package = self.rules.about(n), self.package(n)
+    def room(self, entry, fields):
+        """{level of a spell: how many of them} a class has places for. Who prepares their spells has as many as they can cast a day, and more with a clever head. The others know so many"""
+        about, level = self.rules.about(int(entry["Class"])), int(entry["ClassLevel"])
         prepares = about.get("MemorizesSpells") == "1"
         table = self.rows(about.get("SpellGainTable" if prepares else "SpellKnownTable"))
-        many, column, every = table[level - 1] if level <= len(table) else {}, about.get("SpellTableColumn"), self.rows("spells")
+        many, extra = table[level - 1] if level <= len(table) else {}, self.modifier(fields, str(about.get("SpellcastingAbil") or "").capitalize()) if prepares else 0
+        return {high: slots + ((extra - high) // 4 + 1 if high and extra >= high else 0) for high in range(10) if (slots := number_in(many, f"SpellLevel{high}", -1)) >= 0}
+
+    def spells(self, entry, fields):
+        """The spells of a class at its level, as fields of its entry: those that are there stay, and what is free gets what the game recommends. For who prepares them it is the first one again and again
+        if the game names too few"""
+        n = int(entry["Class"])
+        about, package = self.rules.about(n), self.package(n)
+        prepares = about.get("MemorizesSpells") == "1"
+        room, column, every = self.room(entry, fields), about.get("SpellTableColumn"), self.rows("spells")
         height = lambda spell: number_in(every[spell], column, -1) if 0 <= spell < len(every) else -1
         wished = list(dict.fromkeys(number_in(row, "SpellIndex", -1) for row in self.rows(package.get("SpellPref2DA"))))
         gifts = self.domains(package) if prepares else []
-        extra, name, out = self.modifier(fields, str(about.get("SpellcastingAbil") or "").capitalize()), "MemorizedList" if prepares else "KnownList", {}
+        name, out = "MemorizedList" if prepares else "KnownList", {}
         for high in range(10):
             has = [int(one["Spell"]) for one in entry.get(f"{name}{high}", ())]
-            if (slots := number_in(many, f"SpellLevel{high}", -1)) < 0 or not (those := [spell for spell in wished if height(spell) == high]):
+            if (slots := room.get(high, -1)) < 0 or not (those := [spell for spell in wished if height(spell) == high]):
                 continue
             if prepares:
-                slots += (extra - high) // 4 + 1 if high and extra >= high else 0
                 if slots and not has and (gift := next((spell for row in gifts if high and (spell := number_in(row, f"Level_{high}", -1)) >= 0), None)) is not None:
                     at = height(gift) if height(gift) >= 0 else high  # the toolset lists it where the class has it by itself, which may be higher
                     out[at], slots = [*out.get(at, ()), gift], slots - 1

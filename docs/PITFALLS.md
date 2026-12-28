@@ -506,6 +506,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **What is full by itself can't be filled by a wish, and a bare refusal leaves nobody a way.** The levels of a mage take every place for spells with what the game recommends, so "Fireball 2" would
+  have been refused each time. A new one takes the place of another, what is there more than once goes first, and the answer names what went (`castables.put`). Only what the wish itself has too many
+  of is refused, with the number of places.
 - **Something reads the study pages, works here, and shows nothing in the tests** (`study.py: files`): the tests of the code do without those pages, so that whoever writes one waits for no other test
   (`AURORA_STUDY=none`). A test that needs some brings its own: `AURORA_STUDY` may name a folder with pages. Whether the real ones hold what the code looks for is a test in
   `workflow_harness/test_docs.py`, the only one that reads them. Test: `test_gallery.py`
@@ -2737,6 +2740,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A field that is only shown counts as something that can't be changed.** How many places there are for spells stood in a field of its own, and the comparison said "some of it is only shown".
+  Numbers that explain a list belong into the note below it. `Asks` takes a function in "of" for what is another one for each creature: the name of its list and its note.
 - **A click in a test hit the row and not the button in it**: the row of a setting carries its kind as a class, so `.dye` was both. No error, the board just never opened. A test names the element,
   too: `button.dye`. Test: `with_tile.mjs`.
 - **A tile became red, and the picture looked as before** (`middle.js: choose`): *Bright* lights everything as far as it goes, and a lamp can't add to full light. As long as a tile is chosen the
