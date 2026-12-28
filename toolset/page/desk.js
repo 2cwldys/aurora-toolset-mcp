@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { Ahead } from './ahead.js';
 import { Everywhere } from './everywhere.js';
 import { sides } from './sides.js';
 import { Layers } from './layers.js';
@@ -29,6 +30,7 @@ let module = null;
 let chosen = '';
 let middle = null;
 let hands = null;
+let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
@@ -128,6 +130,7 @@ async function choose(key, go = false) {
       await during('Drawing. The first time a place takes a moment', middle.show(what));
       if (!$('palette').hidden) await palette.ground(middle.area);
     }
+    if (what.startsWith('area:')) ahead.want(what);
     if (chosen === key) middle.choose(key, go);
   }
 }
@@ -284,6 +287,7 @@ async function into() {
 async function hold(one) {
   await into();
   await hands.take(one);
+  if (one.kind === 'encounter' && one.code) ahead.want(`encounter:${one.code}`); // it takes a while to draw its corners
 }
 
 /** A new area, and it is shown as soon as it is there. If a door or a placeable is chosen, it can lie behind that */
@@ -444,6 +448,8 @@ async function enter(at = '') {
   $('desk').hidden = $('steps').hidden = $('doors').hidden = false;
   $('first').hidden = true;
   middle ??= new Middle((key, more) => (more ? gather(toggled(these(), key)) : alone(key)).catch(wrong));
+  ahead ??= new Ahead(middle.world, () => $('work').classList.contains('busy'));
+  ahead.clear();
   if (!hands) {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
@@ -591,7 +597,7 @@ news.addEventListener('message', ({ data }) => {
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;
-  if (what.ended) notice(what.ended, { bad: true, long: 15000 });
+  if (what.ended) { notice(what.ended, { bad: true, long: 15000 }); ahead?.fell(); }
 });
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 

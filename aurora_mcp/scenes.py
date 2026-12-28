@@ -98,6 +98,7 @@ def sized(tilt=(0, 0, 0), off=(0, 0, 0), times=1):
 AFTER = Hook("scenes.AFTER", tools=False)  # libraries that know after which picture an item was built: after(its fields) -> [(title, PIL.Image)], shown beside it, for whoever compares the two
 TELLS = Hook("scenes.TELLS")  # libraries that know more about somebody or an item than one sees: tells(entry) -> [(title, words)] for the card beside the picture
 SEE_THROUGH = Hook("scenes.SEE_THROUGH", tools=False)  # libraries that know through whom one sees in the game, which no model says: clear(entry) -> bool. The preview draws them so
+WAITS = ["pause1", "cpause1"]  # all the movements that somebody needs who isn't there yet
 COMES = Hook("scenes.COMES")  # libraries that know who isn't there yet, but will come: comes(the fields of a .git) -> [(blueprint, x, y, z, where they look to in degrees from north against the clock, words such as "Ambush 1, at once")]
 SHOWS = Hook("scenes.SHOWS", tools=False)  # libraries that let texts appear for a moment: shows(the fields of a .are, of its .git) -> [{"text", "how", "at", "seconds", "color": "#ff8800", "fades", "chat", "title", "when": in words, "spot": [x, y, z]}], the newest one last, see previewer/page/messages.js
 LINES = Hook("scenes.LINES")  # libraries that draw ways and spots onto an area when somebody asks to see them, "Old Crypt > patrols": lines(the words behind the >, the files, haks, the area) -> None if they mean something else, or
@@ -560,7 +561,7 @@ class Stage:
                 try:
                     if not fields:
                         raise ValueError("no creature has that name")
-                    looks[code] = self.creature(fields, looks[code]["name"], ["pause1", "cpause1"]).thing if drawn else looks[code]
+                    looks[code] = self.creature(fields, looks[code]["name"], WAITS).thing if drawn else looks[code]
                 except (ValueError, KeyError, IndexError) as err:
                     wrong.append(f"{looks[code]['name']}, who would come: {err}")
             its = next((group for group in groups if group[0] == words and any(math.dist(at[:2], other[:2]) < TOGETHER for other in group[2])), None)

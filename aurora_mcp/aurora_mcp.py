@@ -132,6 +132,7 @@ import toolset  # it hangs itself up in editors.EDITORS, as the usual one
 import byfiles  # noqa: F401  and so does this one, after it
 import tilesense
 import tryout
+import turns
 import unused
 import viewpoint
 import walk
@@ -6684,6 +6685,15 @@ def its_faults(who: str) -> str:
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
     except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
         return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://ready/{key}", mime_type="application/json")
+def its_first_steps(key: str) -> str:
+    """A small piece of what the next change will need is got ready, see panels.ready. It never waits and lets everybody go first: while anything else is at work, or a game runs, it only says "wait\""""
+    with lock.if_free() as free:
+        if not free or not turns.quiet() or turns.game():
+            return json.dumps({"wait": True})
+    return in_json(lambda module: panels.ready(key, module, tuple(module_haks()), DATA / "stage"))
 
 
 @mcp.resource("aurora://handover", mime_type="application/json")

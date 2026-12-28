@@ -39,15 +39,15 @@ class Table:
         if len(lines) < 2:
             raise ValueError("The table has no columns")
         self.columns = lines[1].split()
-        self.rows, self.notes = [], []
+        self.rows, self.notes, wide = [], [], len(self.columns)
         for number, line in enumerate(lines[2:]):
-            cells = [quoted if quoted or not bare else bare for quoted, bare in re.findall(r'"([^"]*)"?|(\S+)', line)]
+            cells = [quoted if quoted or not bare else bare for quoted, bare in re.findall(r'"([^"]*)"?|(\S+)', line)] if '"' in line else line.split()  # five times as fast, and appearance.2da has 15000 lines
             if cells[0] != str(number) and len(self.notes) < 5:
                 self.notes.append(f"line {number} is labelled {cells[0]!r}: the game counts lines, so this is row {number}")
-            cells = [None if c in ("****", "") else c for c in cells[1:]]
-            if len(cells) > len(self.columns) and len(self.notes) < 5:
+            cells = [None if c == "****" or not c else c for c in cells[1:]]
+            if len(cells) > wide and len(self.notes) < 5:
                 self.notes.append(f"row {number} has more cells than there are columns")
-            self.rows.append((cells + [None] * len(self.columns))[:max(len(self.columns), len(cells))])
+            self.rows.append(cells + [None] * (wide - len(cells)) if len(cells) < wide else cells)
 
     def column(self, name):
         return column_of(tuple(self.columns), name)

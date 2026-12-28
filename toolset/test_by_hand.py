@@ -35,7 +35,7 @@ NODE = shutil.which("node")
 STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
-import faulthandler, sys
+import faulthandler, os, sys
 from pathlib import Path
 faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
 from unittest import mock
@@ -55,6 +55,7 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
     aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
     (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
+    (data / "engine.txt").write_text(str(os.getpid()), "utf-8")
     aurora_mcp.mcp.run()
 '''
 AGENT = '''
@@ -316,8 +317,11 @@ class ByHand(unittest.TestCase):
         saw, folder = self.seen("with_corners.mjs")
         mine = lambda name, kind: [one for one in saw[name]["lies"] if one["kind"] == kind][len([one for one in saw["first"]["lies"] if one["kind"] == kind]):]
         near = lambda some, those: self.assertTrue(len(some) == len(those) and all(min(abs(a - x) + abs(b - y) for a, b, *_ in some) < 0.2 for x, y in those), (some, those))
-        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
+        with self.subTest("what comes next is got ready while nobody does anything, once, and never while they hold a button down"):
             self.assertEqual(saw["errors"], [])
+            self.assertGreater(saw["ahead"]["hall"], 0)
+            self.assertEqual(saw["ahead"], {"hall": saw["ahead"]["hall"], "held": 0, "wolves": 1, "again": 0, "programs": 0})  # what the graphics card needs for pale wolves was made while nobody clicked, too
+        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
             self.assertIn("Click each corner of New Generic", saw["hint"])
             self.assertRegex(saw["back"], "^Corner 4: ")
             self.assertEqual(saw["close"], "Click: the outline is done")
@@ -345,6 +349,11 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["undone"]["undo"], saw["undone"]["lies"]), ("", saw["first"]["lies"]))
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+
+    def test_the_window_goes_on_when_its_engine_dies(self):
+        saw, _ = self.seen("with_fallen.mjs")
+        self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))
+        self.assertRegex(saw["undo"], "^Undo: plc_chest1 put there")
 
     def test_somebody_is_made_from_words_without_an_agent(self):
         saw, folder = self.seen("with_words.mjs")
