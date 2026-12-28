@@ -12,6 +12,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
   number became right, and with it a file was "changed" in twenty places that nobody had touched. Only what was touched is written, and a test compares the file letter for letter (`setbook.py:
   write`).
+- **A new tile got the number of one that was there** (`setbook.py: sections`): its name in the file had a comment behind it, `[TILE1] ; the second`, and so it was none here, though `terrain.Tileset`
+  and the areas knew it. Two readers of one file have to agree on what a part of it is. Spaces before a line are fine as well: they made a second `Tile0` beside the first. Test:
+  `test_a_tile_is_one_here_if_it_is_one_for_everybody_else`.
 - **The first building of a tileset ended in "list index out of range"** (`setbook.py: counted`): a new part of the file goes behind the last one like it, and a tileset without buildings has none, not
   even the part that counts them. That part is made then, where every other file has it. Test: `test_the_first_one_of_its_kind_brings_the_part_that_counts_them`.
 - **A word in the place of a number, and no area on that ground could be read any more** (`setbook.py: fits`): *Transition* took "high", for only the settings with a 0 or a 1 were checked, and whoever

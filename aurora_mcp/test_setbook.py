@@ -155,6 +155,22 @@ class Tables(unittest.TestCase):
                 self.assertEqual(sorted((before, head, after or "~"), key=lambda one: text.find(one) if one in text else len(text)), [before, head, after or "~"])
                 self.assertEqual(len(Tileset(its.data()).tiles), 2)
 
+    def test_a_tile_is_one_here_if_it_is_one_for_everybody_else(self):
+        """The last tile had a comment behind its name. Here it was none, so the next new one got its number, and every area with that tile changed"""
+        odd = RAW.replace("[TILE1]\n", "[TILE1] ; the second [of two\n").replace("[TILE0]\nModel", "[TILE0]\n# by hand = 1\nModel").replace("Name=House\nStrRef=-1\nRows=1\nColumns=1\nTile0=1", " Name=House\n StrRef=-1\n Rows=1\n Columns=1\n Tile0=1")
+        data = odd.replace("\n", "\r\n").encode()
+        its, theirs = book("tiles", data), Tileset(data)
+        self.assertEqual([(row[0], row[its.column("PathNode")]) for row in its.rows], [(theirs.models[n], "A") for n in range(len(theirs.tiles))])
+        self.assertNotIn("# by hand", its.columns)
+        its.change([{"row": "new", "copy_of": 0, "set": {"Model": "tiny_2"}}], THERE.__contains__)
+        self.assertEqual(Tileset(its.data()).models, {0: "tiny_0", 1: "tiny_1", 2: "tiny_2"})
+        self.assertIn("[TILE1]\r\n; the second [of two\r\nModel=tiny_1", its.data().decode())
+        groups = book("groups", data)
+        groups.change([{"row": 0, "set": {"Columns": 2, "Tiles": "0 1"}}], THERE.__contains__)
+        text = groups.data().decode()
+        self.assertEqual((Tileset(groups.data()).group_tiles, text.lower().count("tile0="), text.count("Columns=")), ([[0, 1]], 1, 1))
+        self.assertEqual(len(setbook.sections("[GENERAL]\nName=A\n[TILES]")), 3)
+
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))
         import io

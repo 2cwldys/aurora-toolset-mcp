@@ -49,9 +49,9 @@ def meant(table):
 
 
 def sections(data):
-    """[[name, its lines]] in the order of the file. The first one is what stands above them"""
-    parts = re.split(r"(?m)^\[([^\]\n]+)\][ \t]*\n", (data if isinstance(data, str) else data.decode("cp1252", "replace")).replace("\r\n", "\n").replace("\r", "\n"))
-    return [["", parts[0]], *map(list, zip(parts[1::2], parts[2::2]))]
+    """[[name, its lines]] in the order of the file. The first one is what stands above them. A name is found as terrain.Tileset finds it: what stands behind it is a comment, and gets a line of its own"""
+    parts = re.split(r"(?m)^\[(.+)\]([^\n]*)(?:\n|\Z)", (data if isinstance(data, str) else data.decode("cp1252", "replace")).replace("\r\n", "\n").replace("\r", "\n"))
+    return [["", parts[0]], *([name, (f"; {more.strip().lstrip(';# ')}\n" if more.strip() else "") + body] for name, more, body in zip(parts[1::3], parts[2::3], parts[3::3]))]
 
 
 def joined(parts):
@@ -97,7 +97,7 @@ def palette_with(data, new, hide):
 
 def values(body):
     """[(key, value)] of a part, as they are written"""
-    return [(key.strip(), value.strip()) for line in body.split("\n") if not line.lstrip().startswith(";") for key, equals, value in (line.partition("="),) if equals]
+    return [(key.strip(), value.strip()) for line in body.split("\n") if not line.lstrip().startswith((";", "#")) for key, equals, value in (line.partition("="),) if equals]
 
 
 class Book:
@@ -289,7 +289,7 @@ class Book:
         if self.part == "groups" and "Tiles" in touched:
             tiles = row["Tiles"].split()
             body = self.parts[self.at[whose]][1]
-            self.parts[self.at[whose]][1] = "".join(line + "\n" for line in body.rstrip("\n").split("\n") if line and not re.match(r"tile\d+\s*=", line, re.I)) + "\n"
+            self.parts[self.at[whose]][1] = "".join(line + "\n" for line in body.rstrip("\n").split("\n") if line and not re.match(r"\s*tile\d+\s*=", line, re.I)) + "\n"
             given |= {f"Tile{k}": tile for k, tile in enumerate(tiles)}
         if self.part == "tiles" and "Doors" in touched:
             spots = self.spots(row["Doors"] or "")
@@ -328,7 +328,7 @@ class Book:
         body = self.parts[self.at[name]][1]
         for key, value in given.items():
             line = f"{key}={value or ''}"
-            changed, there = re.subn(rf"(?mi)^{re.escape(key)}[ \t]*=.*$", lambda _: line, body, count=1)
+            changed, there = re.subn(rf"(?mi)^([ \t]*){re.escape(key)}[ \t]*=.*$", lambda hit: hit[1] + line, body, count=1)
             body = changed if there else body.rstrip("\n") + f"\n{line}\n\n" if value else body
         self.parts[self.at[name]][1] = body.lstrip("\n")
 
