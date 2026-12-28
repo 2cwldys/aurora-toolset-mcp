@@ -10,8 +10,8 @@ const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm
 
 export class Acts {
   /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one. asks(who): somebody there gives players a quest. leads(key, title): where a door leads. crew(title): the buttons about who works in an area */
-  constructor(does, many, shop, asks, leads, crew) {
-    Object.assign(this, { does, many, shop, asks, leads, crew, now: null });
+  constructor(does, many, shop, asks, leads, crew, beside) {
+    Object.assign(this, { does, many, shop, asks, leads, crew, beside, now: null });
   }
 
   /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. hilly: its ground can be raised. An empty list: there is nothing of that kind to do */
@@ -27,7 +27,11 @@ export class Acts {
       button.addEventListener('click', () => levels(key.slice(5), title, this.does).catch((err) => notice(err.message, { bad: true, long: 12000 })));
       rows.at(-1)?.append(button);
     }
-    if (key.startsWith('area:')) rows.at(-1)?.append(...this.crew(title));
+    if (key.startsWith('area:')) {
+      const button = element('button', 'Another beside it', { type: 'button', className: 'two', title: 'A second area at the right of this one, to work in both. Once more: only one again' });
+      button.addEventListener('click', () => this.beside());
+      rows.at(-1)?.append(button, ...this.crew(title));
+    }
     return rows;
   }
 

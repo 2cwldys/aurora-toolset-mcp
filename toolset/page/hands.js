@@ -57,6 +57,10 @@ export class Hands {
     };
   }
 
+  /** What Ctrl+C or Ctrl+X has taken along */
+  get kept() { return this.carried ?? null; }
+  set kept(one) { this.carried = one; this.keeps?.(one); }
+
   // ---- where the mouse is ----------------------------------------------------------------
   /** The spot on the ground below the mouse: what looks up there, so a wall gives the floor behind it only if nothing else is there */
   spot(event) {
@@ -106,6 +110,7 @@ export class Hands {
   async take(one) {
     this.empty();
     if (one.key.startsWith('thing:')) this.freed?.(); // it isn't what is chosen in the palette
+    this.taken?.(one);
     this.held = one;
     if (one.kind === 'ground') { await this.brush(one); return; }
     if (one.kind === 'ruler') { this.ruler.take(true); this.hints(HINT); document.documentElement.dataset.held = document.documentElement.dataset.inhand = one.key; return; }

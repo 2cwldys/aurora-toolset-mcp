@@ -114,8 +114,8 @@ class Page(unittest.TestCase):
         with self.running():
             code, page, headers = self.ask(f"/{self.word}/")
             self.assertGreater(len(self.word), 20)
-            self.assertEqual((code, b"{nonce}" in page, headers["X-Frame-Options"], headers["Referrer-Policy"], headers["X-Content-Type-Options"]), (200, False, "DENY", "no-referrer", "nosniff"))
-            self.assertRegex(headers["Content-Security-Policy"], r"^default-src 'none'; script-src 'self' 'nonce-.*frame-ancestors 'none'$")
+            self.assertEqual((code, b"{nonce}" in page, headers["X-Frame-Options"], headers["Referrer-Policy"], headers["X-Content-Type-Options"]), (200, False, "SAMEORIGIN", "no-referrer", "nosniff"))
+            self.assertRegex(headers["Content-Security-Policy"], r"^default-src 'none'; script-src 'self' 'nonce-.*frame-ancestors 'self'$")
             for path in ("page/desk.js", "view/world.js", "three/three.module.js", "scenes/one.json", "read/module", "read/settings/thing%3Ahall%2Fplaceable%2F0"):
                 self.assertEqual(self.ask(f"/{self.word}/{path}")[0], 200, path)
             for path in ("/", "/wrong/", f"/{self.word}x/", "/page/desk.js", *(f"/{self.word}/{rest}" for rest in ("page/../main.mjs", "page/%2e%2e/main.mjs", "page/..%2fmain.mjs", "page/..%5cmain.mjs", "scenes/..%2f..%2fsecret.json",

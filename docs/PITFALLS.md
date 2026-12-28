@@ -2615,6 +2615,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A key belongs to the page that has the focus.** After a click in the tree Delete or Ctrl+C went to the picture in the middle, while the chosen thing stood in the other one. The keys for a thing
+  are passed on to its picture. Those for the camera are not: the key is let go here, the other page never hears of that, and its camera flies on forever.
+- **Two pages that tell each other everything never stop.** One takes a chest, tells the other, that one takes it too and tells it back. What comes from the other page must not be told to it again,
+  but only that: with all telling switched off meanwhile, Ctrl+C in the second picture was never known in the first. `QUIET` in desk.js names for each word what follows from it by itself.
+- **A page in a frame is as narrow as a phone, and is none.** The second area is the same page in a frame, and all rules for narrow screens came with it: the bar for fingers at the bottom, large
+  buttons, the picture as one of three parts. Rules by width see the frame and not the window. So the frame switches `narrow.css` off, and `small` in narrow.js says no there.
 - **A folder that "doesn't answer" wasn't allowed yet.** Both came as `false`. A question that nobody has answered with yes is its own case (`None`), and the page then says what will be asked instead
   of what is broken.
 - **`.then(after)` hands the answer on.** `after` was a function that also takes a new list, so the text of an answer became the list of people, and the page stood still. `.then(() => after())` if it

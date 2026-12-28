@@ -509,6 +509,24 @@ class ByHand(unittest.TestCase):
         self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
         self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
 
+    def test_two_areas_beside_each_other_are_worked_in_together(self):
+        """The second picture is this page once more in a frame. What is chosen, held or kept in one is so in the other, and each step is one for Undo"""
+        saw, _ = self.seen("with_beside.mjs")
+        self.assertEqual(saw["errors"], [])
+        two = {"left": "North Hall", "right": "Hall"}
+        self.assertEqual(saw["two"], two | {"settings": "North Hall", "here": False, "there": False})
+        self.assertEqual(sorted(saw["list"]), ["Hall *", "North Hall"])
+        self.assertLessEqual(two.items(), saw["sign"].items())
+        self.assertEqual((saw["sign"]["here"], saw["sign"]["there"]), (False, True), "the buttons for a thing stand below the picture that it is in")
+        self.assertEqual(saw["whole"], two | {"settings": "Hall", "here": False, "there": False})
+        self.assertEqual((saw["chest"]["left"], saw["chest"]["right"], saw["chest"]["here"], saw["chest"]["there"]), ("North Hall", "Hall", False, True))
+        had = saw["many"]
+        self.assertEqual(saw["copied"], had | {"north_hall": had["north_hall"] + 1})
+        self.assertEqual(saw["put"], saw["copied"] | {"hall": had["hall"] + 1})
+        self.assertEqual(saw["undone"], saw["copied"])
+        self.assertEqual((saw["swapped"]["left"], saw["swapped"]["right"]), ("Hall", "North Hall"))
+        self.assertEqual((saw["one"]["left"], saw["one"]["right"], saw["wide"]), ("Hall", "", 100))
+
     def test_a_hall_gets_another_tileset_from_a_list(self):
         """The one in which most of it stays is the first in the list, and all that stands in the hall stays there"""
         usual = test_smallgame.world().files

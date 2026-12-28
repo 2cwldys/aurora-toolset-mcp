@@ -89,9 +89,9 @@ async function body(req) {
 async function front(res) {
   const nonce = randomBytes(12).toString('base64');
   const text = (await readFile(join(PLACES.page, 'index.html'), 'utf8')).replaceAll('{nonce}', nonce);
-  answer(res, 200, text, KINDS['.html'], { 'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; frame-src http://127.0.0.1:*; `
-      + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+  answer(res, 200, text, KINDS['.html'], { 'X-Frame-Options': 'SAMEORIGIN', // the page itself shows a second area in a frame, and nobody else does
+    'Content-Security-Policy': `default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self'; frame-src 'self' http://127.0.0.1:*; `
+      + "base-uri 'none'; form-action 'none'; frame-ancestors 'self'" });
 }
 
 async function file(res, place, name) {

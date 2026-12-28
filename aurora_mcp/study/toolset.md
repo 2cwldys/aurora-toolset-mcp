@@ -332,6 +332,22 @@ Two at once work, too: W and E walk around a house. W, A, S and D are four keys 
 
 **H** takes the lists and the bar away, so that only the picture is left. What was chosen stays chosen.
 
+## Two areas beside each other
+
+The cellar shall have the same shelves as the shop above it, or you compare two seasons of one village. Look at the one area, then choose the other, and press ***Another beside it*** below its name:
+
+<div align="center">
+<img src="../../docs/images/toolset_beside.webp" alt="The window with two pictures beside each other. At the left Millbrook in green grass, at the right Millbrook in Winter, the same village in snow. Above the right one stands which area it is, with Swap and Close" width="100%">
+</div>
+
+- **Work in both.** Click, move, turn and place things in either picture. The list at the left and the settings at the right are for both.
+- **From one into the other:** choose something, **Ctrl+C**, **Ctrl+V**, and click in the other picture. **Ctrl+X** moves it there.
+- What you take in the palette hangs at the mouse in both. Ground and buildings go into the left one, for each area has its own tileset. ***Swap*** lets the two change places.
+- Above the right one you choose which area it is. Pull at the line between to make one of them wider.
+- *Undo* knows the steps of both.
+
+**H** hides the lists around, and each picture gets more room. It needs a wide window, so it isn't there on a phone.
+
 ## Hide what is in the way
 
 Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.

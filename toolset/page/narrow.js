@@ -1,9 +1,10 @@
 // On a screen as narrow as a phone one part of the window fills it: the tree, the picture or the settings, and the bar below changes between them. How that looks is in narrow.css.
 // Here is what a finger needs besides: where one goes by itself, buttons for what the keys do, and two fingers that turn the picture while one of them puts, moves or paints. A wider window has nothing of it
 import { TOUCH } from 'three';
+import { BESIDE } from './beside.js';
 import { $, element, notice, quieten, several, still } from './small.js';
 
-export const small = matchMedia('(max-width: 760px)'); // the same number as in narrow.css
+export const small = BESIDE ? { matches: false, addEventListener() {} } : matchMedia('(max-width: 760px)'); // the same number as in narrow.css. The frame of a second area is narrow, too, and no phone
 const MAP = { touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE }, screenSpacePanning: false }; // one finger goes over the ground, as on any map
 const THING = { touches: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }, screenSpacePanning: true }; // what the camera has anyway
 

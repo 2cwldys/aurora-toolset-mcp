@@ -13,10 +13,10 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** several areas beside each other.
+**What comes next, in this order:** items by chance, texts of the module's own talk table.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 94 %.** 245 of 267 things, 12 partly, 10 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 94 %.
+**By hand: 94 %.** 246 of 267 things, 12 partly, 9 not yet. Of what the Aurora toolset has it is 96 %, and of what Moonglow has 94 %.
 
 **By an agent: 95 %.** 218 of 234 things, 13 partly, 3 not yet.
 
@@ -24,7 +24,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
-| Looking at an area | 18 | 91 % | 85 % |
+| Looking at an area | 18 | 97 % | 85 % |
 | What stands in an area | 35 | 98 % | 95 % |
 | The ground | 17 | 97 % | 94 % |
 | Settings windows | 77 | 98 % | 98 % |
@@ -74,8 +74,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
+| Several areas beside each other | windows | tabs, Split Editor | yes | - | two at once, and one works in both: `beside.js: show` |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | yes | - | `layers.js: draw`, `ground.js: grid` |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | yes | - | `layers.js: tick`, `middle.js: bright` |
 | The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | yes | - | `steer.js: key`, `middle.js: home`, `middle.js: near` |

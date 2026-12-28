@@ -1,6 +1,7 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
 import { Ahead } from './ahead.js';
+import { BESIDE, Beside, between, cameOver, goesOver } from './beside.js';
 import { Everywhere } from './everywhere.js';
 import { RightClick } from './rightclick.js';
 import { roomy, sides } from './sides.js';
@@ -17,7 +18,7 @@ import { haks } from './haks.js';
 import { Hands } from './hands.js';
 import { BUNCH, MOST, alike, asSet, flipped, toggled } from './many.js';
 import { Middle } from './middle.js';
-import { Narrow } from './narrow.js';
+import { Narrow, small } from './narrow.js';
 import { Palette, kit } from './palette.js';
 import { foreign } from './foreign.js';
 import { field, filled, newArea, newFaction, newScript, newTalk } from './newarea.js';
@@ -47,7 +48,7 @@ const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
-  (title) => crewButtons(module?.crew, title, crewed));
+  (title) => crewButtons(module?.crew, title, crewed), () => besides());
 const fields = new Fields($('right'), change, (key, title, slides, hilly) => acts.of(key, title, slides, hilly));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
@@ -59,6 +60,51 @@ const script = new Script($('read'), { does: (...step) => does(...step),
   opens: (name, line) => (has(`script:${name}.nss`) ? choose(`script:${name}.nss`, true).then(() => script.go(line)) : elsewhere(name, null, false, line)),
   finds: (word) => { if (word) side('tree').then(() => { $('search').value = word; $('search').dispatchEvent(new Event('input')); }).catch(wrong); } });
 Object.assign(fields, { goes: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), go: (key, hang, asks) => (key.startsWith('script:') && !has(key) ? elsewhere(key.slice(7, -4), hang, asks) : choose(key, true)).catch(wrong), has, begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
+
+// ---- two areas beside each other, see beside.js ---------------------------------------------
+document.documentElement.toggleAttribute('data-beside', Boolean(BESIDE));
+if (BESIDE) document.querySelector('link[href$="narrow.css"]').disabled = true; // the frame is as narrow as a phone, and none
+let other = null; // what the other page has just told, and need not hear again
+const told = {
+  ready: () => { tell({ kept: hands.kept && goesOver(hands.kept), hold: hands.held && goesOver(hands.held) }); if (beside.has(shownFor(chosen)[1])) tell({ choose: chosen, many: middle.many }); },
+  chosen: (key, { many = [] }) => {
+    const now = async () => {
+      if (!has(key)) return;
+      middle.many = many.length > 1 ? many : [];
+      called = middle.many.map(nameOf);
+      bunch = [];
+      await choose(key);
+    };
+    (has(key) ? now() : inRow(now)).catch(wrong); // what is new there is known here only after the change
+  },
+  choose: (key, { many = [], go }) => { chosen = key; middle.many = many; middle.choose(key, go); if (key) showFields(key).catch(() => {}); },
+  hold: (one) => { if (one) hands.take(cameOver(one)).catch(wrong); },
+  kept: (one) => { hands.carried = cameOver(one); },
+  free: () => { hands.empty(); if (!BESIDE) palette.free(); },
+  changed: () => inRow(() => during('Showing what is new', renewed(false))).catch(wrong),
+  arrange: (how) => hands.many.arrange(how).catch(wrong),
+  key: (key) => document.body.dispatchEvent(new KeyboardEvent('keydown', { ...key, bubbles: true })),
+};
+/** One after the other, and nothing of it goes back to where it came from */
+function hears(what) {
+  if (!hands) return;
+  for (const [name, value] of Object.entries(what)) if (name in told) { other = name; try { told[name](value, what); } finally { other = null; } }
+}
+const beside = BESIDE ? { area: '', has: () => false, lists: () => {}, hide: () => {}, tell: () => {} } : new Beside({ heard: hears, areas: () => module?.areas ?? [], closed: () => { if (!chosen.startsWith('thing:')) return; const [, area] = shownFor(chosen); if (middle.key !== area) choose(`area:${middle.area}`).catch(wrong); },
+  swap: (code) => { const here = middle.area; beside.hide(); alone(`area:${code}`).then(() => beside.show(here)).catch(wrong); } });
+let last = ''; // the area that was in the middle before this one
+/** The area that one looked at before comes beside this one, or goes away again */
+function besides() {
+  const all = () => { if (chosen.startsWith('area:')) requestAnimationFrame(() => { middle.world.fit(); middle.home(); }); }; // the picture has another shape now
+  if (beside.area) { beside.hide(); all(); return; }
+  const others = module.areas.filter(({ code }) => code !== middle.area);
+  if (others.length) { beside.show((others.find(({ code }) => code === last) ?? others[0]).code); all(); } else notice('There is no other area yet. "New area" in the bar makes one.');
+}
+small.addEventListener('change', () => { if (small.matches) beside.hide(); });
+const upward = BESIDE ? between(() => window.parent, hears) : null;
+const QUIET = { hold: ['hold', 'free'], free: ['free'], choose: ['choose', 'chosen'], chosen: ['choose'], changed: ['changed'], key: ['key'] }; // what comes of each by itself, and the other has it already
+const tell = (what) => { if (!QUIET[other]?.some((name) => name in what)) (upward ?? beside.tell)(what); };
+
 /** The row at the left that a key belongs to: a line has none of its own */
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
@@ -121,7 +167,7 @@ function showFields(key) {
     return fields.bunch(bunch.map(nodeOf), (one) => bundle(flipped(bunch, one), bunch.find((other) => other !== one)).catch(wrong), (one) => alone(one, true).catch(wrong), bunch[0].startsWith('blueprint:') ? () => away().catch(wrong) : null);
   }
   if (!(middle?.many.length > 1)) return fields.show(rowOf(key) === 'module' ? 'module' : key, nodeOf(key));
-  return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
+  return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => (beside.has(shownFor(chosen)[1]) ? tell({ arrange: how }) : hands.many.arrange(how).catch(wrong)), () => keepSet().catch(wrong));
 }
 
 /** On a narrow screen one is led to what was chosen. Who picks several stays where the next one is */
@@ -129,6 +175,18 @@ const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
+  if (BESIDE) { // here is only the picture
+    const mine = shownFor(key)[1] === `area:${BESIDE}`;
+    if (mine) {
+      chosen = key;
+      if (!middle.many.includes(key)) middle.many = [];
+      showFields(key).catch(() => {}); // nobody sees them here, and the menu of the right button goes by them
+      if (middle.key !== `area:${BESIDE}`) await middle.show(`area:${BESIDE}`);
+      middle.choose(key, go);
+    }
+    if (document.documentElement.dataset.ready) tell({ chosen: key, many: mine ? middle.many : [] }); // the area with which it begins was chosen by nobody, and the settings stay with what is chosen there
+    return;
+  }
   if (key !== chosen) await script.leave(); // what was written there goes into the module first
   chosen = key;
   if (middle && !middle.many.includes(key)) middle.many = [];
@@ -143,9 +201,14 @@ async function choose(key, go = false) {
   else if (how === 'talk') await lines(key);
   else if (how === 'script') await code(key);
   else if (how === 'table') await sheet(key);
-  else if (how) {
+  else if (how && beside.has(what) && middle.key.startsWith('area:') && middle.key !== what) {
+    middle.choose('');
+    tell({ choose: key, many: middle.many, go });
+  } else if (how) {
+    if (beside.area) tell({ choose: '' });
     if (middle.key !== what) {
       if (hands?.held?.kind === 'ground' || hands?.corners.one) hands.free(); // another place has another ground
+      if (middle.area && what !== `area:${middle.area}`) last = middle.area;
       await during('Drawing. The first time a place takes a moment', middle.show(what));
       if (!$('palette').hidden) await palette.ground(middle.area);
     }
@@ -205,10 +268,22 @@ async function known() {
 
 /** After a change: the tree, the picture and the settings show what is in the module now. Until all three do, it stands above that something is at work */
 const renew = () => during('Showing what is new', renewed());
-async function renewed() {
+async function renewed(says = true) {
+  await renewal();
+  if (says) tell({ changed: true });
+}
+async function renewal() {
   forget();
   check.changed();
   await known();
+  beside.lists();
+  if (BESIDE) {
+    tree.show(module);
+    if (!has(`area:${BESIDE}`)) return; // it was taken away, and this frame goes, too
+    await middle.show(`area:${BESIDE}`);
+    middle.choose(has(chosen) ? chosen : '');
+    return;
+  }
   if (middle.many.length || bunch.length) tree.fill(nodes(module)); // before their names are compared
   bunch = bunch.filter((key) => tree.way(key).length);
   if (middle.many.some((key, n) => nameOf(key) !== called[n])) middle.many = [];
@@ -218,7 +293,7 @@ async function renewed() {
   if (!tree.way(rowOf(chosen)).length) return choose(module.areas.length ? `area:${module.areas[0].code}` : 'module', true);
   if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
-  if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
+  if (how === 'look' && beside.has(what) && middle.area && middle.area !== beside.area) await middle.show(`area:${middle.area}`); else if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
   await showFields(chosen);
 }
 
@@ -507,7 +582,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     new RightClick({ middle, hands, fields, choose: alone, chosen: () => (middle.many.length ? middle.many : bunch.length ? bunch : [chosen]), has, talk: talking, wrong });
     steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
-    Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
+    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
     narrow.holds(hands, middle, tree);
     sides();
@@ -519,9 +594,12 @@ async function enter(at = '') {
   const start = module.areas.find(({ code }) => code === module.start?.[0]) ?? module.areas[0];
   if (start) tree.open.add(`area:${start.code}`);
   await choose(tree.way(at).length ? at : start ? `area:${start.code}` : 'module', true);
+  beside.lists();
+  tell(BESIDE ? { ready: true } : { changed: true });
 }
 
 async function open(name) {
+  beside.hide();
   await during(`Opening ${name}`, call('open_module', { module: name }));
   await enter();
 }
@@ -534,6 +612,7 @@ async function make(name, area) {
 
 async function modules() {
   $('desk').hidden = $('steps').hidden = $('doors').hidden = $('elsewhere').hidden = $('found').hidden = true;
+  beside.hide();
   module = null;
   $('module').textContent = '';
   document.title = 'Toolset';
@@ -551,7 +630,7 @@ function every() {
   const can = (words, key, letter) => [words, key, pressed(letter, { ctrlKey: true })];
   commands([...(hands?.chosen() ? [can('Cut', 'Ctrl+X, and Ctrl+V puts it elsewhere', 'x'), can('Copy, to put it elsewhere', 'Ctrl+C, and Ctrl+V puts another one', 'c')] : []), ...(hands?.kept ? [can('Paste', 'Ctrl+V', 'v')] : []),
     ...Object.entries(WIZARDS).map(([kind, { title }]) => [`${title} of your own`, 'From a few questions', () => own(kind).catch(wrong)]),
-    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ['Search', '/', () => $('search').focus()]], filing());
+    ...(middle.area && !$('view').hidden ? [can('Choose all that is in the area', 'Ctrl+A', 'a')] : []), ...(script.box?.isConnected ? [['Mark this line, or take its mark away', 'Ctrl+F2 in the script', () => script.mark()], ['Go to the next marked line', 'F2 in the script', () => script.leap()], ['Print this script', 'Ctrl+P', () => print()]] : []), ...(module.areas.length > 1 && !small.matches ? [[beside.area ? 'Only one area again' : 'Another area beside this one', '', () => besides()]] : []), ['Search', '/', () => $('search').focus()]], filing());
 }
 $('file').addEventListener('click', () => {
   if ($('ask').open) return;
@@ -564,8 +643,10 @@ $('anew').addEventListener('click', () => anew().catch(wrong));
 $('check').addEventListener('click', () => { preview.front(false); check.look('').catch(wrong); });
 check.here = () => middle?.area ?? '';
 $('hand').addEventListener('click', () => handOver().catch(wrong));
-addEventListener('focus', () => look().catch(() => {}));
-setInterval(() => look().catch(() => {}), 5000);
+if (!BESIDE) { // the frame hears of it from here
+  addEventListener('focus', () => look().catch(() => {}));
+  setInterval(() => look().catch(() => {}), 5000);
+}
 kit($('kit'), (kind) => {
   preview.front(false);
   hands?.free();
@@ -623,9 +704,21 @@ $('search').addEventListener('keydown', (event) => {
 });
 addEventListener('keydown', (event) => {
   if (event.target.matches('input:not([type=checkbox]), textarea, select') || !module || $('ask').open) return;
+  if (BESIDE && (['/', 'p', 'F9', 'h'].includes(event.key) && !event.ctrlKey || event.ctrlKey && (event.key.toLowerCase() === 'k' || event.altKey && event.code === 'KeyA'))) { // these are for what is around both
+    const { key, code, ctrlKey, altKey } = event;
+    event.preventDefault();
+    tell({ key: { key, code, ctrlKey, altKey } });
+    return;
+  }
   if (event.ctrlKey && event.key.toLowerCase() === 'k') { event.preventDefault(); every(); return; }
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
+  if (!hands?.held && beside.has(shownFor(chosen)[1]) && middle.picked === '' && (event.ctrlKey ? /^[acdx]$/i : /^([,.]|Delete|Backspace|Escape)$/).test(event.key)) { // it stands in the other picture. The camera there goes by the keys that are pressed there
+    const { key, code, ctrlKey, shiftKey } = event;
+    event.preventDefault();
+    tell({ key: { key, code, ctrlKey, shiftKey } });
+    return;
+  }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   if (steer?.key(event)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
@@ -647,7 +740,7 @@ function question({ number, words, answers }) {
   if (!box.open) box.showModal();
 }
 
-const news = new EventSource('news');
+const news = BESIDE ? new EventTarget() : new EventSource('news'); // a question is asked once
 news.addEventListener('message', ({ data }) => {
   const what = JSON.parse(data);
   if (what.shown !== undefined) preview.at(what);
@@ -661,5 +754,5 @@ news.addEventListener('message', ({ data }) => {
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 
 const { opened } = await during('Starting', read('modules')).catch(() => ({})); // an empty window without a word looks broken
-await (opened ? enter() : modules()).catch(wrong);
+await (BESIDE ? enter(`area:${BESIDE}`) : opened ? enter() : modules()).catch(wrong);
 document.documentElement.dataset.ready = 'yes';
