@@ -510,7 +510,8 @@ class Lists(pages.Follows):
         self.assertTrue(self.list()["Anna"][5])
 
     def until(self, done):
-        for _ in range(1000):
+        end = time.monotonic() + 60  # it takes three seconds, and four times as long beside other work
+        while time.monotonic() < end:
             if done():
                 return
             time.sleep(0.01)
