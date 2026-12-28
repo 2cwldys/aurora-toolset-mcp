@@ -87,6 +87,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new blueprint was in the module and in no palette** (`libraries/systems/dying.py`): its `PaletteID` was 1, and placeables and items have no folder 1. The toolset says nothing about that, and
   `place` said that nothing is called so. The numbers stand in `placeablepalstd.itp` and `itempalstd.itp` of the game: look the folder up, and don't guess. Test:
   `test_the_body_lies_in_a_folder_that_the_palette_has`.
+- **A new folder of the palette would not have been empty** (`folders.py`): a blueprint keeps only the number of its folder, and one whose number no folder has shows nowhere, without a word. A new folder that takes that number
+  has it in it at once, and can't be taken away. So the number is one that neither a folder of the module, of the game or of a hak has, nor any blueprint of the module. Test:
+  `test_its_number_belongs_to_nobody`.
 - **What was changed in an open file went lost** (`writs/writing.py`, `taken_out`): one part had the blueprint open and changed it there, another part read the bytes, changed those and laid them down
   as new. The open one was written last. Whoever writes the bytes of a file closes the open one. Test: test_it_is_changed_and_goes_without_a_trace.
 - **"2 finds have gone along", and none was another** (`libraries/rarities/finds.py`): the bytes of a file were compared with those that this program had written, and they differed though all was the

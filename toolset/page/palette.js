@@ -1,4 +1,5 @@
 // What there is to put into an area: the palettes of the game and those of the module, as a tree with a search. Whoever chooses something there has it in their hand, see hands.js
+import { show } from './handover.js';
 import { $, KINDS, during, element, lookOf, looks, read, sign } from './small.js';
 import { hearing } from './hear.js';
 import { Pictures } from './pictures.js';
@@ -29,8 +30,9 @@ export function kit(place, pick, more = []) {
   }));
 }
 
-/** [[its file, its name, its folders, what else is known of it]] of one kind as folders in folders */
-function nodes(kind, rows) {
+/** [[its file, its name, its folders, what else is known of it]] of one kind as folders in folders. own: [[a folder that only this module has, how many of its blueprints lie in it]], also those that are empty.
+    asks(kind, folder, many): somebody wants a new folder, or to change one of their own */
+function nodes(kind, rows, own = [], asks = null) {
   const root = { key: `put:${kind}`, title: KINDS[kind][1], icon: kind, below: [], many: rows.length, kinds: true };
   const at = new Map([['', root]]);
   const folder = (path) => {
@@ -47,6 +49,8 @@ function nodes(kind, rows) {
     folder(path).below.push({ key: `put:${kind}/${code}`, title, code, icon: kind, where: path.at(-1) ?? KINDS[kind][1], kind, ...more });
     for (let n = path.length; n > 0; n -= 1) at.get(path.slice(0, n).join(' > ')).many += 1;
   }
+  for (const [path, many] of own) Object.assign(folder(path.split(' > ')), { add: 'Another name for this folder, or away with it', word: '\u2026', press: () => asks(kind, path, many) });
+  if (asks && root.below.length) root.below.push({ key: `folder:${kind}`, title: 'New folder', kinds: true, go: () => asks(kind) });
   return root;
 }
 
@@ -100,10 +104,27 @@ export class Palette {
   async show(own = {}) {
     this.pictures.forget(Object.entries(own).flatMap(([kind, files]) => files.map(([file]) => `put:${kind}/${file.replace(/\.\w+$/, '')}`)));
     const [sets, ...lists] = await during('Reading the palettes', Promise.all([read('choices', 'sets').then(({ rows }) => nodes('set', rows.map(([code, title, holds]) => [code, title, '', { tag: holds, size: holds }]))),
-      ...PUTS.map(async (kind) => nodes(kind, (await read('choices', `palette of ${kind}`)).rows))]));
+      ...PUTS.map(async (kind) => { const { rows, own } = await read('choices', `palette of ${kind}`); return nodes(kind, rows, own, (...one) => this.folder(...one)); })]));
     this.lists = sets.many ? [sets, ...lists] : lists;
     this.land = null;
     await this.ground(this.area);
+  }
+
+  /** A folder of the module's own: a new one, or another name for this one, or away with it. does(tool, given, words): a step in the module, see desk.js */
+  folder(kind, path = '', many = 0) {
+    const name = element('input', undefined, { type: 'text', value: path.split(' > ').at(-1), spellcheck: false, autocomplete: 'off' }), label = element('label', 'Its name'), blueprints = KINDS[kind][1].toLowerCase();
+    label.append(name);
+    const step = (values, words, its = path) => this.does?.('edit_blueprint', { name: `folder: ${its}`, kind, values }, words);
+    const set = () => {
+      const said = name.value.trim();
+      if (!said || said === path.split(' > ').at(-1)) return;
+      if (path) step({ Name: said }, `Folder ${path}: ${said}`); else step({ New: true }, `New folder ${said}`, said);
+    };
+    name.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); $('ask').close(); set(); } });
+    const tip = path ? (many ? `${many} of your ${blueprints} lie${many === 1 ? 's' : ''} in it. It can go once ${many === 1 ? 'that has' : 'they have'} another Category.` : 'Nothing lies in it.')
+      : `It is for ${blueprints} of this module: choose it as the Category in the settings of one. \u201cShops > Chairs\u201d makes a folder in a folder.`;
+    show(path || `New folder for ${blueprints}`, [label, element('p', tip)], [['Cancel', null], ...(path && !many ? [['Take it away', () => step({ Remove: true }, `Folder ${path} taken away`)]] : []), [path ? 'Rename' : 'Make it', set, true]]);
+    name.select();
   }
 
   /** What the ground of an area can become stands first: each tileset has its own terrains, roads and buildings */

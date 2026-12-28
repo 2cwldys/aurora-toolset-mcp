@@ -265,7 +265,8 @@ def folder(kind):
         there = palette.folders(kind, on.files, on.haks)
         hits = [number for where, number in there.items() if path and [part.lower() for part in where][-len(path):] == path]
         if len(hits) != 1:
-            raise ValueError(f"{'several folders of the palette are' if hits else 'no folder of the palette is'} called {said!r}. There are: {'; '.join(' > '.join(where) for where in there)}")
+            raise ValueError(f"{'several folders of the palette are' if hits else 'no folder of the palette is'} called {said!r}. There are: {'; '.join(' > '.join(where) for where in there)}"
+                             + ("" if hits else f'. edit_blueprint("folder: {said}", "{kind}", {{"New": true}}) makes a new one'))
         return Byte(hits[0])
     paths = lambda on: {number: " > ".join(where) for where, number in palette.folders(kind, on.files, on.haks).items()}
     return asked(how, "list", lambda fields, field, on: paths(on).get(int(fields.get(field, -1)), ""), rows=lambda on: [(path, [path]) for path in paths(on).values()], table=f"folders of {kind}")

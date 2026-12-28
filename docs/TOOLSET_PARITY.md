@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 97 %.** 258 of 267 things, 7 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
+**By hand: 98 %.** 259 of 267 things, 6 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
 
-**By an agent: 97 %.** 224 of 234 things, 8 partly, 2 not yet.
+**By an agent: 97 %.** 225 of 234 things, 7 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -28,7 +28,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What stands in an area | 35 | 100 % | 98 % |
 | The ground | 17 | 100 % | 97 % |
 | Settings windows | 77 | 99 % | 99 % |
-| Palettes, blueprints and wizards | 21 | 95 % | 97 % |
+| Palettes, blueprints and wizards | 21 | 97 % | 100 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 93 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
@@ -244,7 +244,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
-| Folders of the palette | Select Category | Custom palettes and categories | partly | partly | into one that is there: `settings: placeable/Basic`, `edit_blueprint` |
+| Folders of the palette | Select Category | Custom palettes and categories | yes | yes | `palette.js: folder`, `settings: placeable/Basic`, `edit_blueprint` |
 | Items by chance | Item Generator Editor, which the game never used | - | yes | yes | `chances.js: chances`, `set_properties` |
 | Make a new one | Palette > New | New | yes | yes | from a few questions or in words: `wizards.js: wizard`, `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
 | Item wizard | Wizards > Item Wizard, Ctrl+Alt+I | Wizards > Item | yes | yes | from a few questions, or in words what one wears or holds: `wizards.js: wizard`, `desk.js: say`, `make_thing`, `make_item` |
