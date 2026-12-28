@@ -27,7 +27,7 @@ import shelf
 import tilebook
 import whereto
 import worlds
-from jobs import CAME, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
+from jobs import CALLED, CAME, CHOSEN, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
 from land import edge, shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
@@ -73,6 +73,13 @@ class Still(editors.Session):
         return True, ""
 
 
+def has_them(kind, names):
+    """Refuses a setting that such a thing doesn't have as long as it is only shown. After the yes it stopped all that was to come behind it"""
+    kind = {"store": "merchant"}.get(kind, kind)
+    others = {*CHOSEN, *CALLED["TdlgCreatureEdit"], *creatures.SCORES, "alignment", "blueprintresref"} if kind == "creature" else ()
+    fieldbook.refuse(kind, [name for name in names if creatures.plain(name) not in others])
+
+
 class Plan(Jobs):
     """files: those of the module, haks: its haks, driver: a Still that has the files already. What is made on the way is in self.drv.check.files() afterwards"""
     def __init__(self, files=None, haks=(), tileset=None, driver=None):
@@ -96,6 +103,7 @@ class Plan(Jobs):
         """Their files with the classes they will have, and the hit points and the challenge of these. Spells and templates come from the toolset later, and nobody sees them: they stand in self.undone.
         more: other files that come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
         (ready, later), asked = self.drafted(wanted), {code: values for code, values, *_ in wanted}
+        has_them("creature", [name for _, left, *_ in later for name in left or ()])
         self.bring_in(ready | (more or {}))
         for code, left, climb, puts, dyes in later:
             if left is not None:

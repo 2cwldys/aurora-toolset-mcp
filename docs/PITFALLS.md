@@ -344,6 +344,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   counts it after the yes. `ratings.risen` works both out by the toolset's rules now, also for somebody who stands in an area. `Undone.was` keeps what was there before: the toolset begins from that,
   or each level would count twice. `verify_creature` with a level finds one that has too few hit points for it. Test: test_a_higher_level_brings_its_hit_points_and_is_harder,
   test_hit_points_of_a_preview_are_not_counted_twice
+- **A misspelled setting was only refused after the yes, and everything behind it stayed undone** (`rehearsal.py`, `plans.py`: `has_them`): what a preview can't show it leaves for after the yes, and it took "Strenght" and
+  "Lokced" for such settings. The names are looked up while the thing is only shown now. Test: test_a_wrong_name_of_a_setting_is_refused_before_the_yes
 - **A moved ambush comes out of its old bushes, and a crate that was made larger is as small as before in the game** (`plans.py`): only the editor for files took the spots along where the creatures of
   an encounter appear, and took "static" from what gets another size. The stage, on which a call is played first, had a copy of that function without both. There is one for all now, `plans.moved`.
   Test: test_what_belongs_to_a_place_goes_along_at_each_pace

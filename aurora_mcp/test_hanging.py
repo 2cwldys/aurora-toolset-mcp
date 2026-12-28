@@ -12,6 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from nwn import gff
 from test_guests import hall
 
+import aurora_mcp
 import hanging
 import module_check
 import paper
@@ -85,6 +86,21 @@ class Played(unittest.TestCase):
                     module.yes()
                 made = next(one for one in load_gff(module.files()["hall.git"])[0]["Placeable List"] if one["Tag"] == "LID")
                 self.assertEqual((made["OnUsed"], made["Useable"], made["Static"], variables_of(made)), ("my_lid", 1, 0, {"Destination": "WP_CELLAR", "Count": 3}))
+
+    def test_a_wrong_name_of_a_setting_is_refused_before_the_yes(self):
+        """It was taken as something that no picture shows, and after the yes it stopped all that was to come behind it"""
+        with paper.opened(test_smallgame.world(), looks_first=True) as module:
+            module.call("new_area", name="Hall", tileset="tkeep", width=4, height=4, rooms="an empty hall")
+            chest(module, 5)
+            steps = len(aurora_mcp.wish.steps)
+            with self.assertRaisesRegex(Exception, "No setting called 'Lokced'. Nothing was changed"):
+                module.call("set_properties", what="Hall > LID", values={"Lokced": True})
+            self.assertEqual(len(aurora_mcp.wish.steps), steps)
+            self.assertIn("it is done after the yes", words_of(module.call("set_properties", what="Hall > LID", values={"Locked": True})))
+        for names in (["Fortitude Bonus", "Natural AC", "Name", "Template", "Strength", "Category"], []):
+            plans.has_them("creature", names)
+        with self.assertRaisesRegex(ValueError, "No setting called 'Strenght'"):
+            plans.has_them("creature", ["Strength", "Strenght"])
 
     def test_a_script_that_nobody_has_is_told(self):
         with paper.opened(test_smallgame.world(), looks_first=True) as module:

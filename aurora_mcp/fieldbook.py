@@ -870,11 +870,16 @@ def now(kind, fields, on):
     return out
 
 
+def refuse(kind, names):
+    """A ValueError if one of these is no setting of such a thing"""
+    if lost := [name for name in names if not setting(kind, name)]:
+        raise ValueError(f"No setting called {', '.join(map(repr, lost))}. Nothing was changed. There are: {listed(kind)}")
+
+
 def set_in(kind, fields, values, on):
     """Sets all of this in the fields of a thing -> [what was set]. If one of them is wrong nothing is, and a ValueError says why and what there is"""
+    refuse(kind, values)
     those = {name: setting(kind, name) for name in values}
-    if lost := [name for name, one in those.items() if not one]:
-        raise ValueError(f"No setting called {', '.join(map(repr, lost))}. Nothing was changed. There are: {listed(kind)}")
     new, told = gff.Struct(getattr(fields, "struct_id", NOBODY), **fields), []
     for name, value in sorted(values.items(), key=lambda pair: getattr(those[pair[0]].how, "turn", int(those[pair[0]].how not in FIRST))):
         one = those[name]
