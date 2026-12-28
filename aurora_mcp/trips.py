@@ -174,8 +174,8 @@ def too_many(library, page=None):
     for name, its in page.items():
         if name.split("/")[0] == library:
             more = [f"{name}: {says} {number(its[way], 2)} in one do_steps, and only {number(its[way], 0)} in the usual way" for way, says in WAYS if way in SLOW and number(its[way], 2) > number(its[way], 0)]
-            out += [] if more and answers(calls_of(name)) else more
-            weigh[name] = sum(number(its[way], 2) for way in SLOW)
+            weigh[name] = sum(number(its[way], 2) for way in SLOW)  # all of them together: one import more is none too many if the module is opened once less for it
+            out += [] if weigh[name] <= sum(number(its[way], 0) for way in SLOW) or more and answers(calls_of(name)) else more
     for name in sorted(weigh, key=weigh.get, reverse=True)[:2]:
         now = together(of_case(name, AT_ONCE))
         out += [f"{name}: {says} {now[way]} in one do_steps, the page says {number(page[name][way], 2)}. Find out why, or if it has to be: trips.py write" for way, says in WAYS if way in SLOW and now[way] > number(page[name][way], 2)]

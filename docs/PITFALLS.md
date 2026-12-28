@@ -446,6 +446,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A new kept result, and `test_trips.py` is red** (`docs/SPEED.md`): each kept result has its row there. `trips.py write` counts them all anew, which takes eight minutes, so do it in the background
+  as soon as the result is accepted, not when the push is waiting.
 - **Eight questions "no longer find their place", and beside the wiki all of them did** (`test_questions.py`): the jobs of GitHub leave the study pages out, and a question about a page that is missing
   was still asked of the guide named after it. The first place of a line in `test_questions.txt` is what was meant: if it is missing and nothing else answers, the question is left out. To see what
   GitHub sees: `workflow_harness/as_github.py . windows aurora_mcp/test_questions.py`.
