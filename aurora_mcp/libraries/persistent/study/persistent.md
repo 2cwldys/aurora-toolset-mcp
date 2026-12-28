@@ -55,6 +55,8 @@ For a module that is built with Gigaschatten there is more, see [Gigaschatten](.
 
 **Houses that players build,** and a trade for builders that needs all other crafts: say *"six plots by the river where players can build houses"*. What comes of it stands in [Houses that players build](building.md).
 
+**What a world of many years teaches:** crafting, land that sides claim, fines, hunger, and what players may add themselves. That is the part about [City of Winds](city_of_winds.md).
+
 ## Step by step
 
 1. **Open your module** and ask *"what does this module have?"*.

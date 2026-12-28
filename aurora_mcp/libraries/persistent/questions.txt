@@ -17,8 +17,25 @@ guide towns ~ six plots by the river: player built houses; put up a house from w
 lesson settlements: settlements; compare settlement systems
 lesson building ~ Three ways, from easy to hard: persistent house building; ways to let players build houses
 lesson building ~ An example of ours: material for a house; what does a cottage cost to build; stages of a building site
-lesson building ~ Everybody is needed: a craft that needs all the others; trade for builders; parts for a house from each craft
+lesson building ~ Everybody is needed: a craft that needs all the others; trade for builders; parts for a house from each craft; a profession for builders; work that smiths, cooks and tailors do for a building
 lesson building ~ Yes, a house can be destroyed: raze a building; set a house on fire; enemies ruin a home; destroy a player house; tear down a house; burn down a house in a war; siege of a town; demolish the building of a player
 lesson building ~ Lose the way to their house: banished player owns a house; settlement and built houses together
 lesson building ~ When it goes wrong: player house is gone after the restart; the server was started again and the house disappeared; saved houses are lost; everybody gets into the house of a player; the way out leads into the wrong house
 lesson settlements_inside: city of winds; Mithreas settlement code; registrar; trade czar; inc_citizen; exile a player from a town; vassal town; yearly resources of a settlement
+
+# City of Winds, learned from the work of Mithreas: see CREDITS_CITY_OF_WINDS.txt
+guide cow: City of Winds; Anemoi; what can I learn from other servers; systems of a big server; which systems does my server need; study material for a persistent world
+guide cow ~ Ask first how many play at the same time: how do I start a persistent world; which system first for a small server
+guide cow ~ Claimed land: two sides fight for a mine; territory control; capture an area for a side; factions fight over resources; claim land for a guild
+guide cow ~ Players shape the world: worldbuilding by players; players build the world; let players change the world; player made content; what may players build
+lesson cow_crafting: crafting system; crafting for a server; how do I make a crafting system; players craft swords; smithing; crafting station; anvil that makes weapons; recipes for crafting
+lesson cow_crafting ~ What it has to reach: chance of success in crafting; difficulty of a recipe; crafting DC
+lesson cow_crafting ~ about 35 attempts for each level: how long does crafting take; crafting levels; experience for crafting
+lesson cow_crafting ~ What it costs: enchant a crafted weapon; add properties to a crafted item; which material is best
+lesson cow_alive ~ Each side has its own list: bounty on a criminal; guards arrest a thief; prison for players; fine for stealing; law and crime; watchmen catch criminals; the city watch; make a criminal pay
+lesson cow_alive ~ Below nothing the abilities sink: hunger and thirst; survival system; stamina; players have to eat
+lesson cow_alive ~ language model on the same computer: npc that talks with ai; chatbot npc; npc answers with ollama
+lesson cow_alive ~ A captain sells guards: hire mercenaries; guards for hire
+lesson cow_players ~ An item in the bag becomes a thing in the room: players place furniture; decorate a player home; move furniture; furnish my own room; set down a chair; beds and tables for a player house
+lesson cow_players ~ Written in the game: players write books; notice board for players; message board; letters between players
+lesson cow_players ~ Anybody founds one: players found a guild; guild system; player factions with ranks

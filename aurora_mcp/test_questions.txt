@@ -500,3 +500,13 @@ my players want to put up a home of their own with wood and nails | lesson build
 a job for a builder who needs the smith the tailor and the cook | lesson building | guide towns
 can enemies set fire to a home and ruin it | lesson building | guide towns
 the house that my player built has vanished since the server was started again | lesson building ~ goes wrong | guide towns
+
+# What a persistent world of many years teaches (City of Winds)
+i want a crafting system where players smelt ore and forge swords | lesson cow_crafting | guide cow
+how high should the chance be that crafting works | lesson cow_crafting | guide cow
+two guilds shall fight over who owns the mine | guide cow | lesson cow_alive
+the town watch should arrest thieves and make them pay | lesson cow_alive | guide cow
+my players want to put chairs and tables into their house | lesson cow_players | guide cow
+can players write their own books and hang up notices | lesson cow_players | guide cow
+what can i learn from city of winds for my server | guide cow | lesson city_of_winds
+players get hungry and have to eat something | lesson cow_alive | guide cow

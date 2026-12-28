@@ -1,0 +1,30 @@
+Credits for what is learned from City of Winds
+==============================================
+
+MITHREAS
+City of Winds, also called Anemoi: the world, its systems and its wiki.
+    https://github.com/Mithreas/CoW
+Mithreas gave the consent to learn from the whole of it, and has nothing against it when others build on it.
+Thank you!
+
+Those on whose work it stands, as they are named in its files
+- David Bobeck (Festyx), for Craftable Natural Resources, the base of its crafts. With Gary Corcoran.
+- Cara, for many of its recipes.
+- Gigaschatten, for homes, furniture, shops, boards for notices, hunger, thefts, encounters and more.
+- Fireboar and Morderon, for the factions. SeaWraith, for the design of the standing with a side.
+- Barking_Mad, for the traces of blood. ActionReplay, for ships and veins of ore. SartriX, Silvard,
+  Dunshine, Peppermint and all others who wrote for it.
+- The older world where much of this was tried first. It is named in the library gigaschatten, in its LICENSE.txt
+
+What this is about
+    guides/cow.md
+    study/city_of_winds.md
+    study/cow_crafting.md
+    study/cow_alive.md
+    study/cow_players.md
+The settlements have a file of their own: CREDITS_SETTLEMENTS.txt
+
+None of their files are in here. The pages and the two scripts on them are written anew: the ideas and the
+numbers are learned, the words and the code are our own. The pages name scripts and tables, so that you find
+them in your own copy. None of those named here had a part in this library, and they don't answer for it.
+Please leave this file with the library when you pass it on.

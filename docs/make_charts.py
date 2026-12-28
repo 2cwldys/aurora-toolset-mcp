@@ -62,6 +62,8 @@ TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The
 TOWN_VOTE = {"call": ("📣", "A challenge", "after a year"), "vote": ("🗳️", "Thirty days", "one vote for each"), "count": ("⚖️", "The next who asks", "ends the vote"), "lead": ("🏛️", "In office", "for a year")}
 BUILD = {"plot": ("🪧", "A plot", "bought from the town"), "ask": ("🏗️", "The site", "says what is missing"), "bring": ("🧰", "All crafts", "bring their part"), "work": ("🔨", "The builder", "works on the stage"),
          "house": ("🏠", "The house", "upkeep each week")}
+CRAFTS = {"rock": ("⛏️", "The rock", "a piece of ore"), "forge": ("🔥", "The forge", "ingots"), "part": ("🔩", "Parts", "of several crafts"), "sword": ("🗡️", "A sword", "with one throw"), "better": ("💎", "Improved", "for gold and skill")}
+CLAIM = {"claim": ("🚩", "Claimed", "nobody holds it now"), "guard": ("🛡️", "Guards", "hired for the night"), "chest": ("📦", "The chest", "is filled each minute"), "smith": ("⚒️", "The smiths", "make weapons of it"), "rival": ("⚔️", "The others", "come to take it")}
 GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
 GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
               "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
@@ -228,6 +230,16 @@ CHARTS = {
             ("plot.r", "ask.l", "", "over"), ("ask.r", "bring.l", "", "over"), ("bring.r", "work.l", "", "over"), ("work.r", "house.l", "", "over"), ("work.t", "ask.t", "the next stage", (416, 50, "middle"))]),
         "tall": ((360, 600), {"plot": (180, 54, 176, 80), "ask": (180, 172, 176, 80), "bring": (180, 290, 164, 80), "work": (180, 408, 176, 80), "house": (180, 538, 170, 84)}, [
             ("plot.b", "ask.t", "", "right"), ("ask.b", "bring.t", "", "right"), ("bring.b", "work.t", "", "right"), ("work.b", "house.t", "", "right"), ("work.r", "ask.r", "the|next|stage", (314, 276, "start"))])}),
+    "crafting": (CRAFTS, "Ore is broken out of the rock, the forge makes ingots of it, parts of several crafts are made, one throw decides whether they become a sword, and at last the sword is improved", {
+        "": ((830, 160), {"rock": (88, 80, 148, 88), "forge": (252, 80, 148, 88), "part": (416, 80, 156, 88), "sword": (580, 80, 148, 88), "better": (744, 80, 148, 88)}, [
+            ("rock.r", "forge.l", "", "over"), ("forge.r", "part.l", "", "over"), ("part.r", "sword.l", "", "over"), ("sword.r", "better.l", "", "over")]),
+        "tall": ((360, 600), {"rock": (180, 54, 176, 80), "forge": (180, 172, 176, 80), "part": (180, 290, 176, 80), "sword": (180, 408, 176, 80), "better": (180, 538, 176, 84)}, [
+            ("rock.b", "forge.t", "", "right"), ("forge.b", "part.t", "", "right"), ("part.b", "sword.t", "", "right"), ("sword.b", "better.t", "", "right")])}),
+    "claim": (CLAIM, "A side claims a mine and hires guards for the night. Every minute its chest is filled with ore, its smiths make weapons of it, and the other side comes to take the mine", {
+        "": ((830, 236), {"claim": (88, 82, 148, 88), "guard": (252, 82, 148, 88), "chest": (416, 82, 156, 88), "smith": (580, 82, 148, 88), "rival": (744, 82, 148, 88)}, [
+            ("claim.r", "guard.l", "", "over"), ("guard.r", "chest.l", "", "over"), ("chest.r", "smith.l", "", "over"), ("smith.r", "rival.l", "", "over"), ("rival.b", "claim.b", "and it belongs to somebody else", (416, 212, "middle"))]),
+        "tall": ((360, 600), {"claim": (150, 54, 190, 80), "guard": (150, 172, 190, 80), "chest": (150, 290, 200, 80), "smith": (150, 408, 190, 80), "rival": (150, 538, 190, 84)}, [
+            ("claim.b", "guard.t", "", "right"), ("guard.b", "chest.t", "", "right"), ("chest.b", "smith.t", "", "right"), ("smith.b", "rival.t", "", "right"), ("rival.r", "claim.r", "it belongs|to somebody|else", (290, 276, "start"))])}),
     "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
         "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
             ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),

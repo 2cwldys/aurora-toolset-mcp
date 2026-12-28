@@ -6,7 +6,7 @@ This page goes through the settlements of [City of Winds](https://github.com/Mit
 > [!NOTE]
 > **Credit: Mithreas** wrote this settlement system, and gave the consent to learn from it for this project. Thank you! The whole credit is in [CREDITS_SETTLEMENTS.txt](../CREDITS_SETTLEMENTS.txt).
 
-It was read in the sources of July 2025, in December 2026. Names of scripts, tables and variables stand here so that you find them in your own copy. The code itself is not in this project.
+The other systems of that world have [pages of their own](city_of_winds.md). It was read in the sources of July 2025, in December 2026. Names of scripts, tables and variables stand here so that you find them in your own copy. The code itself is not in this project.
 
 <picture>
   <source media="(max-width: 600px)" srcset="../../../../docs/images/flow_settlement_vote_tall.svg">

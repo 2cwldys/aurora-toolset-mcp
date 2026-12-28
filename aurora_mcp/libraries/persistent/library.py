@@ -41,7 +41,7 @@ def takes(pieces, where):
 
 @here.tool(whole=True, takes=takes, doing="Sets up what a persistent world needs", looks=asks)
 def use_ready_part(what: str) -> str:
-    """Towns, homes.
+    """Town, home.
 
     Towns that players run: "Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts", then "the tax is 15 %", "six plots where players build houses", "take the settlement off". Ready parts of the module, such as Gigaschatten's: "the door of the mill
     becomes a home for rent, 500 gold, 7 days", "what does this module have?", "look over what is set up"."""
