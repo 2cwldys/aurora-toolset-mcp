@@ -20,3 +20,6 @@ lesson gigaschatten_systems ~ GS_STORE_MODIFIER_SELL: gigaschatten module variab
 lesson gigaschatten_systems ~ GS_AI_ANCHOR_: gigaschatten waypoint tags; how does a guard walk a patrol in gigaschatten
 lesson gigaschatten_systems ~ gsFIGetBalance: gigaschatten functions for my own script
 lesson gigaschatten_systems ~ Who may choose which god: alignments of the gods in gigaschatten
+guide gigaschatten ~ Start from the module: make my own persistent world out of gigaschatten; modify gigaschatten; may I change gigaschatten and publish it
+lesson gigaschatten_systems ~ Rename a god: add my own god to gigaschatten; new language in gigaschatten; own subrace in gigaschatten
+lesson gigaschatten_systems ~ gsISCorruptEquipment: turn off a system of gigaschatten; no wear of things in gigaschatten

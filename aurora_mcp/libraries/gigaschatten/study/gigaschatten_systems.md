@@ -28,6 +28,7 @@ New to it? Begin with [Gigaschatten](gigaschatten.md): how to open it, make an a
 | Know how players speak a language | "How do the languages of this module work?" |
 | Know what a subrace gives | "What does a deep gnome get here?" |
 | Find what is wrong | "Look over what is set up" |
+| Make it my own world | "Turn off the wear of things in this module" |
 | Move or save the server | "What of this module do I have to back up?" |
 
 ## Real time and time of the game
@@ -628,6 +629,115 @@ Take a copy of the module, and go through this list before players come.
 7. **Give your gods a start:** without gold on their altars they do nothing.
 8. **Look over what is set up.** Then rent a home, die once, and come back.
 
+## Make it your own world
+
+Gigaschatten is meant to be built upon. **Start from the module and bring your areas into it,** not the other way round: its systems need each other, six areas of the server, the events of the module and three variables.
+
+<details>
+<summary><b>What you may do with it</b></summary>
+
+- The page of the module on the Neverwinter Vault says under permissions: **"Open - Free & open only if project also open".** So a world built on it should be as open as the module is. What that means for yours in detail, only its authors can say: ask Mithreas through that page before you keep a changed version closed or publish it.
+- **Name who it is from:** Gigaschatten, and Mithreas for the additions.
+- **A private server** gives nobody the module: players only play on it.
+
+</details>
+
+<details>
+<summary><b>Before the first change</b></summary>
+
+1. **Copy the module** and give the copy the name of your world, as its file and in its properties. Both have to be the same if it shall restart itself.
+2. **Compile all once,** with `compile_script("*")`, before you change anything. What doesn't compile now was so before you. Somebody on the Vault page reports `dmfi_voice_exe`: that one belongs to the wands, and nothing here uses it.
+3. **Set the minutes for an hour of the game,** and leave them.
+4. **Begin with an empty database.** What was saved in tests belongs to the tests.
+5. **One change at a time,** then compile, look over what is set up, and try it in the game.
+
+</details>
+
+<details>
+<summary><b>Without touching a script</b></summary>
+
+| You want | You do |
+|---|---|
+| Your own land | New areas, each made ready with a tag of its own. Your areas from another module: `store("take", "MyModule > Old Mill")` |
+| No demo areas | Delete `GS_AREA_DEMO_1` to `_5` once nothing leads there. **Keep the other six:** enter, dungeon masters, inventory, trade, death, court. Their look is yours to change, their tags aren't |
+| Another start | Furnish `GS_AREA_ENTER`, and move the waypoint `GS_TARGET_START` to where newcomers shall go |
+| Other treasure and starting things | Fill the containers of the inventory. Your own items work there like any other |
+| Other goods to make | Recipes, in the running game |
+| Houses, inns, castles for rent | A new word in `GS_CLASS` on sign and door, such as `CASTLE`, with its own price and time. It gets its own file in the database by itself |
+| Your own people and monsters | Put the twelve `gs_ai_` scripts into the events of your creature. Then it lives and fights like all others |
+| A thing with a power of its own | Give it a tag that begins with `I_`, and a script with exactly that name. It runs when the item is used |
+| Your own haks, tilesets, music | Add them. The module has none, so nothing gets in the way |
+| Higher or lower prices everywhere | `GS_STORE_MODIFIER_SELL` and `GS_STORE_MODIFIER_BUY` in the module |
+| Quests | `make_quest`. Those of the module aren't finished |
+
+</details>
+
+<details>
+<summary><b>Turn a system off, or make it milder</b></summary>
+
+| System | Where | What to do |
+|---|---|---|
+| Hunger, thirst, tiredness | Area of the dungeon masters | Take away the part "Register State Object". For one area: the setting *Override State* |
+| Wear of things | `gs_m_heartbeat` | Take out the line that calls `gsISCorruptEquipment` |
+| A god for spells of level 7 and up | `gs_spellscript` | Change the 7 in the comparison of the level to 10 |
+| Things too strong for one's level are taken off | `gs_m_equip` | Take out the part that compares the level of the item with that of the character |
+| Strong powers are taken off things | `gs_m_equip` | Take out the kinds of powers that you allow |
+| Slow in heavy armor | `gs_m_equip` | Set both penalties, 10 and 20, to 0 |
+| Permission for prestige classes, no devastating criticals | `gs_m_level_up` | Take out that part |
+| Newcomers at level 2 | `gs_run_pc_init` | `GS_EXPERIENCE_BASE`: 0 for level 1, 3000 for level 3 |
+| Newcomers lose what they bring | `gs_run_pc_init` | Take out the two calls that take gold and inventory, for characters of level 1 |
+| Experience lost in death | `gs_m_death` | `GS_PENALTY_PER_LEVEL` to 0 |
+| Experience lost on the way back | `gs_inc_xp` | The three `GS_XP_PENALTY_…` to 1. **Never to 0: that takes a whole level** |
+| Portals, court, arena, homes, boards | Your areas | Don't place them |
+| The tools that dungeon masters get | `gs_m_enter` | Take out or add lines |
+
+**Two things that look harmless and aren't:**
+- **Keep the talk about subraces,** even if your world has none. It gives each character an invisible skin, and by that the module knows who is new. Without it everybody gets the starting things again at each login, and at level 1 loses all they have. Take the subraces out of the talk instead, and leave "No subrace".
+- **Don't take events away from the module.** Many systems hang on each. Take out the one line.
+
+</details>
+
+<details>
+<summary><b>Your own gods, languages, subraces and crafts</b></summary>
+
+**Rename what is there wherever you can.** It takes a few lines. A new one takes many places, and each that is forgotten fails silently.
+
+| You want | Places |
+|---|---|
+| **Rename a god** | In `gs_inc_worship` the name in `gsWOGetDeityByName` and in `gsWOGetNameByDeity`, letter by letter the same. The alignments in `gsWOGetIsDeityAvailable`. The line in the talk `gs_wo_select` |
+| **A new god** | The same, and a number 60 of its own among the constants. The 59 in both loops, for presence and power, becomes 60: otherwise the god never gets power. Two small scripts like `gs_cwo_select001` (who sees it) and `gs_cwo_select060` (who is meant), and a branch in the talk |
+| **Rename a language** | Its name and its two letters are texts in `gs_inc_text_en` |
+| **A new language** | All in `gs_inc_language`: number 15, who speaks it, sign, name, color, and a function that makes the strange words. The list that players see is in `gs_li_conv001`. An item with the tag `GS_LA_LANGUAGE_15` |
+| **Other powers for a subrace** | `gsSUApplyProperty` and `gsSUApplyAbility` in `gs_inc_subrace`. In the same file stand how much slower it learns (`gsSUGetECL`) and its class (`gsSUGetFavoredClass`) |
+| **A new subrace** | A number, all four places above, the name in both directions, a small script like `gs_csu_select024`, and a line in the talk `gs_su_select` with a condition for the race |
+| **Goblins** | Nearly ready: number, powers and name are there. Only the line in the talk is missing |
+| **Another craft** | Rename one of the six. The number 6 stands in the skills, points, recipes, talks and the wear of things |
+| **What the module says** | `gs_inc_text_en`. The talks themselves are in the list of conversations |
+
+**After a change in a script that begins with `gs_inc_`** run `compile_script("*")`: up to 134 scripts take such a file in, and those that aren't compiled anew keep the old version.
+
+</details>
+
+<details>
+<summary><b>Add your own scripts</b></summary>
+
+- **To an event of the module:** keep the script of Gigaschatten there. Put one line at the beginning of its `main`: `ExecuteScript("my_enter", OBJECT_SELF);`. At the end it may never be reached, for these scripts often stop early.
+- **For something each round or each hour** use the queue (`gs_inc_execute`) and no heartbeat of your own.
+- **To save something of yours** use a file name of your own in the database, not one that begins with `GS_`. `gsPCGetPlayerID` gives the name under which a character is known.
+- **Give your scripts a sign of their own** at the beginning, such as `my_`. So you always see what is yours.
+
+</details>
+
+<details>
+<summary><b>Once players are there</b></summary>
+
+- **You can bring out a new version of the module at any time.** What is saved lies outside of it.
+- **These must not change any more:** tags of areas, chests, boards and tribunals, `GS_CLASS` and `GS_INSTANCE` of homes and shops, the names of gods, the numbers of crafts and recipes, the minutes for an hour of the game.
+- **A renamed god** begins at nothing, and all who believed in the old one have to choose again.
+- **Only one system into another module** is possible, but seldom worth it. Homes alone need the libraries for class, home, time and character, the bank, the talk, the door and the sign. With `store("take", "Gigaschatten > Quarter Sign")` you get a part with all it needs, and the events of the module you have to join by hand.
+
+</details>
+
 ## What is saved, and under what
 
 | What | Saved under |
@@ -841,7 +951,7 @@ Change the line in that script with `change_script`. **A script whose name begin
 |---|---|---|
 | `GS_XP_KILL_MODIFIER` | `gs_inc_xp` | 25, experience for a monster of one's own strength |
 | `GS_XP_KILL_PER_LEVEL` | `gs_inc_xp` | Off. A number limits what one gets from monsters in a day, times the level |
-| `GS_XP_PENALTY_PER_LEVEL_LOW`, `_MEDIUM`, `_HIGH` | `gs_inc_xp` | 50, 100 from level 10, 200 from level 20, for the way back from death. Off takes a whole level |
+| `GS_XP_PENALTY_PER_LEVEL_LOW`, `_MEDIUM`, `_HIGH` | `gs_inc_xp` | 50, 100 above level 10, 200 above level 20, for the way back from death. 0 takes a whole level |
 | `GS_XP_BONUS_MINI`, `_LOW`, `_MEDIUM`, `_HIGH` | `gs_inc_xp` | 50, 500, 1,000, 2,000: rewards by a dungeon master. `GS_XP_PUNISHMENT_…` the same below zero, without 50 |
 | `GS_XP_ALIGNMENT_SHIFT` | `gs_inc_xp` | Off |
 | `GS_PENALTY_PER_LEVEL` | `gs_m_death` | 25, experience for a death |
@@ -1690,6 +1800,7 @@ guide(topic="inside_giga")
 - The guide `inside_giga` has the numbers of this page in short. The guide `gigaschatten` says how to build with it.
 - **Before you explain why something doesn't work,** look whether it counts real time or time of the game, and under what it is saved.
 - **For questions about files, moving, backups or a lost account** look at "Under the hood". Never touch the folder `database` while the server runs, and never delete in it without a copy and a yes of the user.
+- **Somebody wants a world of their own out of it:** read "Make it your own world" first. Work in a copy, compile all before the first change, and prefer renaming to adding.
 - **The module that is open counts, not this page.** Its owner may have changed a number: `read_script` shows it.
 - **Before you promise something,** look at the section about what does nothing yet: a script that is there isn't always used.
 - What a dungeon master sets in the running game (encounters, bosses, recipes) can't be set in the toolset. Say so.

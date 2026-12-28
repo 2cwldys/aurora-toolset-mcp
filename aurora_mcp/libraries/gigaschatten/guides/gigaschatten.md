@@ -12,6 +12,14 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 5. **Each area needs a tag of its own.** Things are saved under it.
 6. At the end `use_ready_part(what="look over what is set up")`.
 
+## Make it your own
+- **Start from the module and bring the user's areas in:** `store("take", "MyModule > Old Mill")`. Work in a copy, and run `compile_script("*")` once before the first change: what fails then was so before.
+- **Without a script:** areas, treasure, recipes, prices, people, a new `GS_CLASS` for castles or inns, items with a tag that begins with `I_`.
+- **With a line in a script:** turn off wear, gods for strong magic, the limit of things by level. **Prefer renaming** a god, language or craft to adding one.
+- **Never** take away the talk about subraces: by its skin the module knows who is new.
+- The Vault page says "Open - Free & open only if project also open". Tell the user before they publish or close a changed version.
+- Every place for each change: `guide("study gigaschatten_systems: make it your own")`.
+
 ## What stays as it is
 - The areas for the server, the dead, the inventory, the recipes and the dungeon masters.
 - The scripts at the events of the module.
