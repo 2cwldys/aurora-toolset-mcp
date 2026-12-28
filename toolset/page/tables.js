@@ -1,9 +1,11 @@
 // The tables of the game (.2da) and what lies in a hak. A table stands in the middle like a sheet: a cell is changed where it stands, and at the right stands what its row means. What is changed goes into a
 // hak of one's own (aurora_mcp/tablebook.py says which), never into those of others. Only the rows that are in sight are drawn, for some tables have thousands
+import { face, forget } from './faces.js';
 import { $, element, during, notice, quieten, read } from './small.js';
 import { show } from './handover.js';
 
 const HIGH = 28; // of a row, as in look.css
+const PARTS = { tiles: 'Tiles', groups: 'Groups', grounds: 'Grounds', rules: 'Rules', general: 'General' }; // the tables of a tileset, see aurora_mcp/setbook.py
 const MOST = 200; // rows of a list that are shown at once. The search finds the others
 const note = (words) => element('p', words, { className: 'note' });
 const fits = (words, asked) => asked.every((part) => words.includes(part));
@@ -30,6 +32,24 @@ function listed(title, words, rows, placeholder, picked, answers) {
   find.focus();
 }
 
+/** Asks for a few words at once. fields: [[key, words, value, longest]] -> {key: words}, or null if nothing shall happen */
+function askFor(title, words, fields, go) {
+  return new Promise((resolve) => {
+    const boxes = {};
+    let said = null;
+    const labels = fields.map(([key, name, value, maxLength]) => {
+      const label = element('label', name, { className: 'named' });
+      label.append(boxes[key] = element('input', undefined, { value, maxLength, autocomplete: 'off', spellcheck: false }));
+      boxes[key].addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); document.querySelector('#ask .answers .first').click(); } });
+      return label;
+    });
+    show(title, [element('p', words), ...labels, element('p', 'Whoever plays the module needs that hak, too.', { className: 'word' })],
+      [['Cancel', null], [go, () => { said = Object.fromEntries(Object.entries(boxes).map(([key, box]) => [key, box.value.trim()])); if (Object.values(said).some((one) => !one)) said = null; }, true]]);
+    boxes[fields[0][0]].select();
+    $('ask').addEventListener('close', () => setTimeout(() => resolve(said)), { once: true });
+  });
+}
+
 export class Tables {
   /** go(key): shows that. does(tool, given, hand): one step, after which this is shown anew -> whether it was done. back(): the window with the haks */
   constructor(place, { go, does, back }) {
@@ -42,6 +62,13 @@ export class Tables {
     const { rows } = await during('Looking for tables', read('choices', 'tables'));
     listed('Tables of the game', 'Most of what the game knows stands in tables: looks, feats, spells, races, prices. Those that a hak of this module changes come first.',
       rows.map(([name, about, of]) => [name, name, [about, of && `from ${of}`].filter(Boolean).join(' \u00b7 ')]), 'Find a table, or what it is for', (name) => () => this.go(`table:${name}`), [['Back', this.back], ['Close', null]]);
+  }
+
+  /** All tilesets, each as tables of its own */
+  async sets() {
+    const { rows } = await during('Looking for tilesets', read('choices', 'tilesets'));
+    listed('Tilesets', 'A tileset is what the ground, the walls and the houses of an area are made of. Here you see and change what its file says of each piece. What you change goes into a hak of your own.',
+      rows.map(([code, name, where]) => [code, name, `${code} \u00b7 ${where}`]), 'Find a tileset', (code) => () => this.go(`table:${code} tiles`), [['Back', this.back], ['Close', null]]);
   }
 
   /** What lies in a hak. A table opens with a click, if it is the one that counts */
@@ -67,14 +94,24 @@ export class Tables {
   }
 
   make() {
-    const bar = element('div', undefined, { className: 'acts' });
+    const bar = element('div', undefined, { className: 'acts' }), kinds = element('div', undefined, { className: 'tabs' });
+    kinds.setAttribute('role', 'tablist');
+    kinds.setAttribute('aria-label', `The tables of ${this.its.title}`);
+    for (const part of this.its.parts ?? []) {
+      const one = element('button', PARTS[part], { type: 'button' });
+      one.setAttribute('role', 'tab');
+      one.setAttribute('aria-selected', part === this.its.part);
+      one.addEventListener('click', () => this.go(`table:${this.its.set} ${part}`));
+      kinds.append(one);
+    }
     const button = (words, title, run) => { const one = element('button', words, { type: 'button', title }); one.addEventListener('click', run); bar.append(one); return one; };
     this.find = element('input', undefined, { type: 'search', placeholder: 'Find in the rows', autocomplete: 'off', spellcheck: false });
     this.find.setAttribute('aria-label', 'Find in the rows');
     this.find.addEventListener('input', () => { this.words = this.find.value; this.sift(); });
     bar.append(this.find);
     this.mine = button(this.its.texts ? 'Made here' : 'Changed', this.its.texts ? 'Only the texts that were written in this toolset' : 'Only the rows that are other than in the game', () => { this.only = !this.only; this.sift(); });
-    this.twin = this.its.texts ? button('New text', 'One more text, with a number of its own', () => this.freshText()) : button('New row like this', 'A copy of the chosen row, in the first one that is free for you', () => this.fresh());
+    this.twin = this.its.texts ? button('New text', 'One more text, with a number of its own', () => this.freshText()) : button(this.its.set ? 'New row' : 'New row like this', 'A copy of the chosen row, in the first one that is free for you', () => this.fresh());
+    if (this.its.set) button('New tileset', 'One of your own that begins as a copy of this one. This one stays as it is', () => this.twinSet());
     this.undo = button('Take it back', 'The last cell that you have changed here gets what stood in it', () => this.takeBack());
     this.count = element('span', '', { className: 'note' });
     this.count.setAttribute('role', 'status');
@@ -90,7 +127,7 @@ export class Tables {
     this.grid.addEventListener('click', (event) => { const cell = event.target.closest('[data-at]'); if (cell) this.choose(...cell.dataset.at.split('/').map(Number)); });
     this.grid.addEventListener('dblclick', (event) => { if (event.target.closest('[data-at]')) this.write(); });
     this.grid.addEventListener('keydown', (event) => this.typed(event));
-    this.place.replaceChildren(bar, this.grid);
+    this.place.replaceChildren(...(this.its.parts ? [kinds] : []), bar, this.grid);
   }
 
   /** Which rows are in the list now */
@@ -125,7 +162,7 @@ export class Tables {
       if (this.at?.[0] === n) row.classList.add('at');
       return row;
     }));
-    this.twin.disabled = !this.at && !this.its.texts;
+    this.twin.disabled = !this.at && !this.its.texts || this.its.part === 'general';
     this.undo.disabled = !this.had.length;
   }
 
@@ -205,6 +242,19 @@ export class Tables {
     notice(`Row ${made} is new. Give it a name of its own, and change what shall be other in it.`, { long: 7000 });
   }
 
+  /** A tileset of one's own that begins as this one, and is shown then */
+  async twinSet() {
+    const { set, title, into, there, haks, code: free, part } = this.its;
+    const its = await askFor('A tileset of your own', `It begins as a copy of ${title}, which stays as it is. Areas can be made of it as soon as it is there.`,
+      [['title', 'Its name', `My ${title}`, 40], ['code', 'Its short name, 3 to 8 letters and digits', free, 8], ...(there ? [] : [['hak', 'The hak of your own it goes into', into, 16]])], 'Make it');
+    if (!its) return;
+    const hak = its.hak ?? into, code = its.code.toLowerCase();
+    if (!await this.does('change_tileset', { base: set, hak, code, title: its.title }, `The tileset ${its.title}`)) return;
+    if (!there) await this.does('set_properties', { what: 'module', values: { Haks: [hak, ...haks].join(', ') } }, `Haks: ${hak} on top`);
+    await this.go(`table:${code} ${part}`);
+    notice(`${its.title} is made, in ${hak}.hak. It stands under New area with the other tilesets.`, { long: 9000 });
+  }
+
   async freshText() {
     if (!await this.change({ row: 'new', set: { Text: 'New text' } }, 'A new text')) return;
     this.words = this.find.value = '';
@@ -220,6 +270,7 @@ export class Tables {
     const { there, haks } = this.its;
     let hak = this.its.into;
     if (!there && !this.its.texts && !(hak = await this.named(hak))) { this.draw(); return false; }
+    if (this.its.set) forget(this.its.set);
     if (!await this.does('change_2da', { table: this.name, changes: [change], hak }, hand)) return false;
     if (!there && this.its.texts) notice(`The texts are in ${hak}.tlk, in the tlk folder of your game. Players need it besides the haks.`, { long: 9000 });
     else if (!there) await this.does('set_properties', { what: 'module', values: { Haks: [hak, ...haks].join(', ') } }, `Haks: ${hak} on top`);
@@ -228,17 +279,8 @@ export class Tables {
     return true;
   }
 
-  named(name) {
-    return new Promise((resolve) => {
-      const label = element('label', 'Its name', { className: 'named' }), input = element('input', undefined, { value: name, maxLength: 16, autocomplete: 'off', spellcheck: false });
-      let said = '';
-      label.append(input);
-      show('A hak of your own', [element('p', 'The tables of the game and the haks of others stay as they are. What you change goes into a hak of your own, which this module gets above the others.'), label,
-        element('p', 'Whoever plays the module needs that hak, too.', { className: 'word' })], [['Cancel', null], ['Go on', () => { said = input.value.trim(); }, true]]);
-      input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); document.querySelector('#ask .answers .first').click(); } });
-      input.select();
-      $('ask').addEventListener('close', () => setTimeout(() => resolve(said)), { once: true });
-    });
+  async named(name) {
+    return (await askFor('A hak of your own', 'The tables of the game and the haks of others stay as they are. What you change goes into a hak of your own, which this module gets above the others.', [['hak', 'Its name', name, 16]], 'Go on'))?.hak ?? '';
   }
 
   // ---- at the right ------------------------------------------------------------------------------------------
@@ -247,7 +289,8 @@ export class Tables {
     const right = $('right'), { its, name, at } = this;
     const head = element('header');
     const of = its.of ? `from ${its.of}` : "the game's own";
-    head.append(element('h2', at ? `Row ${at[0]}` : name), element('p', at ? name : `Table \u00b7 ${of}`));
+    const what = its.set ? `${its.title} \u00b7 ${PARTS[its.part]}` : name;
+    head.append(element('h2', at ? `Row ${at[0]}` : what), element('p', at ? what : `${its.set ? `Tileset ${its.set}` : 'Table'} \u00b7 ${of}`));
     if (!at) {
       right.replaceChildren(head, ...(its.about ? [element('p', `${its.about}.`, { className: 'word' })] : []), ...(its.also.length ? [element('p', `${its.also.join(', ')} ${its.also.length > 1 ? 'have' : 'has'} it, too, but only the uppermost counts.`, { className: 'word' })] : []),
         ...its.notes.map(note), this.meant(its.columns.filter(([, means]) => means).map(([column, means]) => [column, means])));
@@ -258,8 +301,10 @@ export class Tables {
     if (this.name !== name || this.at?.[0] !== at[0] || !this.grid.isConnected) return;
     const cells = [], more = [];
     for (const line of lines.slice(1)) { const [, column, said] = /^- (\S+) = ([\s\S]*)$/.exec(line) ?? []; if (column) cells.push([column, said]); else if (!line.startsWith('Empty: ')) more.push(line); }
-    right.replaceChildren(head, ...more.map((line) => element('p', line.replace(/^BROKEN: /, ''), { className: line.startsWith('BROKEN') ? 'word broken' : 'word' })), this.meant(cells));
+    const piece = { tiles: 'tile', groups: 'group' }[its.part], seen = element('div', undefined, { className: 'tile' }); // what comes late for another row finds its place gone
+    right.replaceChildren(...(piece ? [seen] : []), head, ...more.map((line) => element('p', line.replace(/^BROKEN: /, ''), { className: line.startsWith('BROKEN') ? 'word broken' : 'word' })), this.meant(cells));
     this.mark();
+    if (piece) await face('ground', `${its.set}/${piece}/${at[0]}`, seen).catch(() => {}); // the tile, or all of the building. Without its models there is none to be seen
   }
 
   /** A text of the module: all of it to be written, the number by which tables name it, and what shows it */

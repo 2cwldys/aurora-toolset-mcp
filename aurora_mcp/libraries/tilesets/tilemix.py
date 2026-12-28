@@ -23,6 +23,7 @@ from gamemodels import measured, meshes
 from gamepictures import dds, mean_color, read_picture
 from land import Land, shape
 from module_check import load_gff
+from setbook import joined, palette_with, sections
 from terrain import CORNERS, EDGES, Tileset, found_file
 
 CODE = re.compile(r"[a-z][a-z0-9]{2,7}")
@@ -276,58 +277,11 @@ def found_picture(name, haks=()):
 
 
 # ---- the .set and the palette ------------------------------------------------------
-def sections(text):
-    """[(name, its lines)] of a .set, in order. The first one is what stands above them."""
-    parts = re.split(r"(?m)^\[([^\]\n]+)\][ \t]*\n", text.replace("\r\n", "\n").replace("\r", "\n"))
-    return [("", parts[0]), *zip(parts[1::2], parts[2::2])]
-
-
 def put(body, key, value):
     """Sets a line of a section, or adds it"""
     line = f"{key}={value}"
     changed, count = re.subn(rf"(?mi)^{re.escape(key)}[ \t]*=.*$", lambda _: line, body, count=1)
     return changed if count else line + "\n" + body
-
-
-def joined(parts):
-    return "".join(f"[{name}]\n{body}" if name else body for name, body in parts).replace("\n", "\r\n").encode("cp1252", "replace")
-
-
-def entry(name, resref):
-    return gff.Struct(0, NAME=gff.CExoString(name), RESREF=gff.ResRef(resref))
-
-
-def palette_with(data, new, hide):
-    """The palette with more buildings, and without some: they stay in the tileset, because areas may have them."""
-    root, _ = load_gff(data)
-    top = {tilebook.palette.text_of(int(row.get("STRREF", 0xFFFFFFFF))) or str(row.get("NAME", "")): row for row in root["MAIN"]}
-
-    def prune(rows, path):
-        keep = []
-        for row in rows:
-            name = tilebook.palette.plain(row.get("NAME", "")) or tilebook.palette.text_of(int(row.get("STRREF", 0xFFFFFFFF)))
-            if "LIST" in row:
-                row["LIST"] = gff.List(prune(row["LIST"], [*path, name]))
-            if not ("RESREF" in row and (tuple([*path, name]), str(row["RESREF"]).lower()) in hide):
-                keep.append(row)
-        return keep
-    root["MAIN"] = gff.List(prune(root["MAIN"], []))
-    top = {tilebook.palette.text_of(int(row.get("STRREF", 0xFFFFFFFF))) or str(row.get("NAME", "")): row for row in root["MAIN"]}
-    for folder, name, resref in new:
-        row = top.get(folder)
-        if row is None or any("LIST" in below for below in row.get("LIST", [])):  # its features are sorted into folders: these get their own
-            used = {int(r.get("ID", 0)) for r in root["MAIN"]}
-            row = top.get("Added")
-            if row is None:
-                row = gff.Struct(0, NAME=gff.CExoString("Added"), ID=gff.Byte(next(n for n in range(3, 255) if n not in used)), LIST=gff.List([]))
-                root["MAIN"].append(row)
-                top["Added"] = row
-        if "LIST" not in row:
-            row["LIST"] = gff.List([])
-        row["LIST"].append(entry(name, resref))
-    out = io.BytesIO()
-    gfftree.write(out, root, FileMagic(b"ITP "))
-    return out.getvalue()
 
 
 # ---- where buildings come from ---------------------------------------------------------

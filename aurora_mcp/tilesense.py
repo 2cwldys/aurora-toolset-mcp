@@ -208,6 +208,10 @@ def sample(tileset, do, what):
     """What a palette shows of the ground, as tiles to draw: a terrain, a road or wall on its usual ground, or a building. Nothing if no tile has only that. do, what: as asking.ground gives them"""
     if do == "building":
         return group_tiles(tileset, tilebook.find(tileset, what)[0]["group"])
+    if do == "group":  # by its number in the file, whether or not a palette has it
+        return group_tiles(tileset, int(what))
+    if do == "tile":
+        return [(0, 0, int(what), 0, 0)]
     named = {called.lower(): own for own, called in tileset.called.items()}
     name, usual = named.get(what.lower(), what.lower()), tileset.usual.get("default", "").lower()
     if do == "paint":

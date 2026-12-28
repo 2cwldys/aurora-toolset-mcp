@@ -22,7 +22,7 @@ def listed(haks):
 def into(name, haks, module=""):
     """The hak that a change of this table is written into -> (its name, whether the module has it already). The first one that was made here, unless one of somebody else above it has the table, too: then
     the change would never count. A new one goes above all others"""
-    name = table_name(name)
+    name = name if name.endswith(".set") else table_name(name)
     for hak in haks:
         path = hakbox.hak_path(hak)
         if path.is_file() and hakbox.ours(path):

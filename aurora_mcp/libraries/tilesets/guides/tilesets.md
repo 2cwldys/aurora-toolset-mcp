@@ -6,6 +6,7 @@ First see whether an existing one does it: `list_tilesets`, `describe_tileset` w
 |---|---|
 | A few new buildings in a tileset, fewer in its palette, or another look of its ground | change it: `change_tileset` without a code |
 | A tileset of their own that is mostly like an existing one | base it on that: `change_tileset` with `code` and `title` |
+| One value of a tile, a building out of tiles that are there, a rule of a brush | its file as tables: `read_2da("ttr01 groups")`, `change_2da`, see "Its file" |
 | A world of its own | make it from nothing: `make_tileset` |
 | A building, cave or gate IN a cliff, a castle or city wall, at or over water, over a road | `study_places`, Blender, `build_into`: see "Difficult places" |
 
@@ -32,6 +33,13 @@ tileset has, one building on each line.
    Has the module the hak already? `close_toolset` and `open_module`. Then `new_area` with the code, or `place`.
 Nothing is ever moved or taken out of a tileset, because areas count its tiles: old areas stay as they are. The files of the game and of
 other haks are not touched. Without a code the change holds in every module that has your hak, and only there.
+
+## Its file
+The .set of a tileset is five tables for `read_2da` and `change_2da`: `"ttr01 tiles"`, `"ttr01 groups"`, `"ttr01 grounds"`, `"ttr01 rules"`, `"ttr01 general"`. `contains`, `rows` and `columns` keep the answer short.
+- A building out of tiles that are there: `change_2da("ttr01 groups", [{"row": "new", "set": {"Name": "Twin barns", "Rows": 1, "Columns": 2, "Tiles": "138 139"}}], hak)`. Tiles go row by row from the south west, -1 leaves a spot as it is. It joins the palette by itself.
+- A new tile: `{"row": "new", "copy_of": 12, "set": {"Model": "my_tile"}}`. Its model has to be in the hak before.
+- Doors: `"0, -5, 0, 180, 0"` is x, y, z, angle and kind, with a semicolon between two.
+- What would break an area is refused with the reason. Tiles, groups and grounds are only added, never taken out.
 
 ## Difficult places: in a cliff, a castle, a wall, the water
 A finished house can't be pushed into a cliff: the rock would show in its rooms and its door would be blocked. `build_into` makes a new tile instead: a copy

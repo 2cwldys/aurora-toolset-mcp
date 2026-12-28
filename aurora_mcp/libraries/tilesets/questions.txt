@@ -5,6 +5,7 @@ guide tilesets ~ A few new buildings: change a tileset; add a building to a tile
 guide tilesets ~ A finished house can't be pushed: house in a cliff; gate in the city wall; harbor; pier; bridge over the water; tower on the castle wall; balcony; house at the lake
 guide tilesets ~ A finished house can't be pushed: lodge at the waterfall
 guide tilesets ~ study_places(base): what does the cliff look like for my building
+guide tilesets ~ is five tables: open a .set file; edit the set file of a tileset; which tiles belong to a building; put tiles together to a new building; pathnode of a tile; door position of a tile
 guide tilesets ~ The tile maker: tileset from nothing; make my own tileset; alien world
 guide tilesets ~ textures`: floor, wall: walls and floor of my tileset; colors of a tileset
 guide tilesets ~ A picture instead of a pattern: my photo as the floor; own floor texture; own picture for a road; picture as the ground; cobbles from a picture

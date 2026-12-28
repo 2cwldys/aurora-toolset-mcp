@@ -24,6 +24,7 @@ from nwn import gff  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
+import hakbox  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
 import pieces  # noqa: E402
@@ -969,6 +970,26 @@ class ByHand(unittest.TestCase):
         self.assertIn("Text 1 is used: racialtypes, row 1 (Name)", saw["kept"][0])
         self.assertTrue(saw["kept"][1].startswith("Tin folk"), "what was taken away stands there again")
         self.assertEqual((saw["there"][1], saw["back"]), (f"1|Tin|{number}", rows))
+
+    def test_a_tileset_is_changed_tile_by_tile(self):
+        saw, folder = self.seen("with_setbook.mjs")
+        self.assertEqual((saw["errors"], saw["tabs"]), ([], ["Tiles", "Groups", "Grounds", "Rules", "General"]))
+        self.assertIn("Keep", " ".join(saw["listed"]))
+        self.assertGreater(saw["tiles"], 10)
+        self.assertRegex(saw["right"], r"(?s)^Row 1\s+Keep · Tiles.*the ground at this corner, north west")
+        self.assertTrue(saw["picture"], "the tile itself is seen beside it")
+        self.assertIn("40: the numbers of its tiles", saw["group"])
+        self.assertRegex(saw["wrong"], r"TopLeft is Moss, and this tileset has the grounds Wall, Floor, Water")
+        self.assertEqual((saw["cell"], saw["marked"]), ("Q", "other"))
+        self.assertEqual(saw["grounds"][:2], ["0|terrain|Wall", "1|terrain|Floor"])
+        where = Path((folder / "data" / "where.txt").read_text("utf-8"))
+        hak = next(where.parent.joinpath("hak").glob("yard_own*.hak"))
+        files = hakbox.contents(hak)
+        self.assertRegex(files["tkeep.set"].decode("cp1252"), r"(?s)\[TILE1\]\r\n[^\[]*PathNode=Q")
+        self.assertEqual(saw["asks"], ["Its name: My Keep", "Its short name, 3 to 8 letters and digits: mykeep01"])
+        self.assertEqual(saw["twin"][0], "Lantern Keep")
+        self.assertIn("Lantern Keep is made, in yard_own", saw["twin"][2])
+        self.assertRegex(files["mykeep01.set"].decode("cp1252"), r"(?s)UnlocalizedName=Lantern Keep.*PathNode=Q")
 
     def test_all_scripts_of_somebody_are_kept_and_given_to_another_one(self):
         saw, folder = self.seen("with_scriptset.mjs")

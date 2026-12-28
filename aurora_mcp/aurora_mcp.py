@@ -128,6 +128,7 @@ import store as storage
 import study
 import switcher
 import terrain
+import setbook
 import talktable
 import tilebook
 import toolroom
@@ -3423,11 +3424,15 @@ def look_in_hak(hak: str, contains: str = "") -> str:
 
 @tool
 def read_2da(table: str, contains: str = "", rows: list[int] | None = None, columns: list[str] | None = None) -> str:
-    """Read a .2da table as the game uses it: from the module's haks in their order, else its own. Says where it is from, and
-    which haks lose. Also "talk table", the module's own texts. contains: only rows with this text. rows: [first, last]. columns: only these.
-    Example: read_2da("placeables", contains="barrel", columns=["Label", "ModelName"])."""
+    """Read a .2da table as the game uses it: from the module's haks, else its own. Says from where, and
+    which haks lose. Also "talk table", the module's own texts. contains: rows with this text. rows: [first, last]. columns: only these.
+    Example: read_2da("placeables", contains="barrel", columns=["Label", "ModelName"]).
+
+    A tileset's .set, too: "ttr01 tiles", "ttr01 groups", "ttr01 grounds", "ttr01 rules", "ttr01 general"."""
     if talktable.meant(table):
         return talktable.shown(module_tlk(), contains, rows)
+    if its := setbook.meant(table):
+        return setbook.shown(*its, module_haks(), contains, rows, columns)
     return hakbox.show_table(table, module_haks(), contains, rows, columns)
 
 
@@ -3555,9 +3560,14 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
     Example: change_2da("appearance", [{"row": "new", "copy_of": 6, "set": {"LABEL": "Frost_Giant_King", "WALKDIST": 1.8}}], "my_rules"). Also "talk table".
 
     "talk table" is the .tlk of the module: texts that tables and things name by a number. change_2da("talk table", [{"row": "new", "set": {"Text": "Frost dwarf"}}], "my_rules") says the number of the new one.
-    The first text makes my_rules.tlk, and the module uses it. If it used one of somebody else, that stays, and yours begins as a copy of it. A text that something shows can't be emptied."""
+    The first text makes my_rules.tlk, and the module uses it. If it used one of somebody else, that stays, and yours begins as a copy of it. A text that something shows can't be emptied.
+    A tileset's .set is five tables: "ttr01 tiles", "ttr01 groups", "ttr01 grounds", "ttr01 rules", "ttr01 general"; guide('tilesets') says how."""
     if talktable.meant(table):
         return texts_changed(changes, hak)
+    if its := setbook.meant(table):
+        files, done = setbook.changed(*its, changes, hak, module_haks())
+        path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
+        return f"{'Made' if fresh else 'Changed'} {path}, {its[0]}.set, {its[1]}:\n" + "\n".join(done) + after_hak(path)
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())

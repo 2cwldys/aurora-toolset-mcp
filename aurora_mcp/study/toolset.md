@@ -215,6 +215,26 @@ Most of what the game knows stands in tables, the `.2da` files: how fast a troll
 
 **For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
+## Change a tileset
+
+The ground, the cliffs and the houses of an area are pieces of ten meters, and one file says of each what it is: which ground lies at its corners, where a road leaves it, where its doors are, and which pieces are a temple together. That file is five tables here.
+
+1. **Haks**, and then **Tilesets**. Choose one, such as *Rural*.
+2. **Five tabs** stand above the table: *Tiles* are the pieces, *Groups* the buildings, *Grounds* what one can paint, *Rules* what a brush does where two grounds meet, and *General* what counts for all of it, such as how high a step is.
+3. **Click on a row**, and at the right you see that very piece, or the whole building, with each word about it below.
+
+<div align="center">
+<img src="../../docs/images/toolset_tileset.webp" alt="The tileset Rural with the tabs Tiles, Groups, Grounds, Rules and General. In the table of the groups the temple is chosen: three rows of two tiles. At the right stands the whole ruined temple, and below it what its name, its rows, its columns and its tiles mean" width="100%">
+</div>
+
+4. **Type** what shall be other, as in every table. It is looked at before it is written: a tile without a model, a ground that this tileset doesn't have, or a group with too few tiles would break an area, and you are told which it is.
+5. **A building of your own** out of pieces that are there: choose one of the same size in *Groups*, press *New row*, give it a name and the numbers of its tiles, row by row from the south west. It stands in the palette of the ground then.
+6. **A tileset of your own?** Press *New tileset*, and give it a name. It begins as a copy, so you can change what you like, and the areas that are made of the old one stay as they are.
+
+Nothing is ever taken out of a tileset, for areas count its tiles: take away one, and every house behind it would be another. New houses from Blender, another color for the grass and a world from nothing are in [Tilesets, changed and new](../libraries/tilesets/study/tilesets.md).
+
+**For an agent** they are tables, too: `read_2da("ttr01 groups", contains="temple")`, and `change_2da("ttr01 groups", [{"row": "new", "set": {"Name": "Twin barns", "Rows": 1, "Columns": 2, "Tiles": "138 139"}}], "my_things")`. The parts are `tiles`, `groups`, `grounds`, `rules` and `general`. A copy is `change_tileset(base="ttr01", hak="my_things", code="myr01", title="Lantern Meadow")`.
+
 ## Write your module's own texts
 
 A table has no room for a sentence. Where players read something, such as the name of a race or what a spell does, it has a number, and the text stands in a file of its own, the talk table (`.tlk`):

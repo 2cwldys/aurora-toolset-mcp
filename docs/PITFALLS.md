@@ -7,6 +7,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A building that is only in the `.set` can't be placed.** People and the toolset find a group through the palette file `CODEpalstd.itp`, by the model of its first tile. Whoever adds a group writes
+  both files (`setbook.py: changed`).
+- **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
+  number became right, and with it a file was "changed" in twenty places that nobody had touched. Only what was touched is written, and a test compares the file letter for letter (`setbook.py:
+  write`).
 - **An empty text is a missing name** (`talktable.py`): tables, areas and people have only the number of a text, so one that is emptied is gone everywhere, and the toolset stops at a class without a
   name. `talktable.used` finds who shows it, in the module's tables, files and scripts, and then it stays. Its row is never given to another text either.
 - **"No such file or directory" in the middle of something else** (`terrain.found_file`): the list of the game's files is made only once, and somebody takes one out of the override folder afterwards.
@@ -2801,6 +2806,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **What is laid out of tiles has no `things` in its scene.** The picture of a building stayed empty without a word: `thingsOf` gives what stands in a scene, and `lookOf('ground', …)` its tiles as
+  well. A picture that may be missing says so in the test: look at its points, not only at its element (`faces.js`).
+- **One more row above a sheet needs a row in the grid of the page.** The tabs of a tileset stood above the table and pushed it over its own buttons, for the page was laid out for two rows. No test
+  saw it, the picture did (`look.css`, `:has(> .tabs)`).
 - **With the game's own files every change in the example area was thrown away, and only the line about a tileset said why.** The small game of the tests has a tileset `tkeep` that the real game
   doesn't have, so nothing in that area can be drawn or changed there. For a picture with real things take a module whose tileset the game has, and read the line at the bottom before you look for a
   fault in the page.

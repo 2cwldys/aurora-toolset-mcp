@@ -238,6 +238,7 @@ async function code(key) {
 async function sheet(key) {
   middle.sheet(key, key.slice(6), 'Table');
   await during('Reading', tables.show(key.slice(6)));
+  $('title').textContent = tables.its.title ?? key.slice(6);
   $('said').textContent = tables.its.about || 'Table';
   document.documentElement.dataset.shown = key;
 }

@@ -54,6 +54,7 @@ import terrain
 import scriptsets
 import scriptwizard
 import shelf
+import setbook
 import settings as prefer  # settings() is something else here
 import sliding
 import tilebook
@@ -619,6 +620,10 @@ def choices(name, session, haks):
         return talktable.one(talk_of(session), haks, session.module.stem if session else "")
     if asked := re.fullmatch(rf"row (\d+) of {talktable.NAME}", name):
         return talktable.row(int(asked[1]), talk_of(session), files, haks)
+    if name.startswith("table ") and (its := setbook.meant(name.removeprefix("table "))):
+        return setbook.one(*its, haks, session.module.stem if session else "")
+    if (asked := re.fullmatch(r"row (\d+) of (.+)", name)) and (its := setbook.meant(asked[2])):
+        return setbook.row(*its, int(asked[1]), haks)
     if name.startswith("table "):
         return tablebook.one(name.removeprefix("table "), haks, session.module.stem if session else "")
     if asked := re.fullmatch(r"row (\d+) of (\w+)", name):
