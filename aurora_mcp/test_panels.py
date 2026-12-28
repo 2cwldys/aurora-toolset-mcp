@@ -928,6 +928,22 @@ class Checked(Window):
             self.change("thing:hall/creature/0", {"X": 0.5, "Y": 0.5})
         self.assertEqual({key for words, key, hint in self.finds() if not hint and "where nobody can walk" in words}, {"thing:hall/creature/0"})
 
+    def test_a_close_look_at_one_area_says_where_and_how_much(self):
+        said = reads(aurora_mcp.its_faults, "area hall")
+        self.assertEqual((said["title"], said["there"], said["many"]), ("A close look at Hall", True, len(said["found"])))
+        self.assertRegex(" ".join(said["numbers"]), r"^6 x 6 tiles, 60 x 60 m\. 1 creature, 2 placeables, 2 doors, .*Tiles with [^%]*[1-9]\d*%")
+        self.assertNotIn(" 0%", " ".join(said["numbers"]))
+        self.assertFalse([one for one in said["found"] if re.search(r"tile \(|[a-z]_[a-z]+\(|[Dd]o \"", one["words"])])
+        with mock.patch.object(aurora_mcp.tilesense, "review", lambda *_: ([(3, "Nobody can walk from the main part of the area to the creature ADA at (35, 44) m."),
+                                                                 (1, "Nobody can walk to the 120 m2 around tile (3, 4). Meant so? If not, it needs a road or ramp up, a bridge, or a gap. Do \"look\" with \"ramp\" on tile (2, 4): its slope can be one to walk up."),
+                                                                 (1, "The same tile lies beside itself 5 times (grass). Another look in between: do \"look\" with \"varied\".")], "")):
+            found = reads(aurora_mcp.its_faults, "area hall")["found"]
+        self.assertEqual([(one["words"], one["key"], one["hint"], one["tiles"]) for one in found if one["words"][:3] in ("Nob", "The")][:3], [
+            ("Nobody can walk from the main part of the area to Ada at (35, 44) m.", "thing:hall/creature/0", False, []),
+            ("Nobody can walk to the 120 m2 around 35, 45 m. Meant so? If not, it needs a road or ramp up, a bridge, or a gap.", "area:hall", True, [[3, 4], [2, 4]]),
+            ("The same tile lies beside itself 5 times (grass). Another look in between.", "area:hall", True, [])])
+        self.assertIn("gone.are is not in the saved module", reads(aurora_mcp.its_faults, "area gone")["trouble"])
+
     def test_it_says_what_triage_says_and_a_click_mends_it(self):
         """The same words as an agent reads, without the calls that only an agent can make, and one step of Undo"""
         self.enterContext(mock.patch.object(byfiles.Open, "freed", lambda self, before=None: []))

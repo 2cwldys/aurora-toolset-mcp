@@ -44,6 +44,10 @@ drive(async ({ call, run, shot }) => {
   out.none = await shown();
   await only('');
   out.again = await shown();
+  await looked(() => run("$('closer').click()")); // only the area that is shown, and a close look at it
+  out.closer = await run("return [$('closer').getAttribute('aria-pressed'), [...document.querySelectorAll('#faults section')].map((one) => one.querySelector('h3').firstChild.textContent), [...document.querySelectorAll('#faults .numbered')].map((one) => one.innerText).join(' '), [...document.querySelectorAll('#faults section:last-child button.hint, #faults section:last-child button.fault')].length]");
+  await shot('with_check_closer');
+  await looked(() => run("$('closer').click()"));
   await looked(() => worked(mend));
   out.mended = { spot: await both(), found: await lines(), undo: await run("return $('undo').title") };
   await worked(() => run("$('undo').click()"));

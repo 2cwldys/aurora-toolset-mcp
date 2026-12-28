@@ -169,6 +169,13 @@ export class Middle {
     if (go) this.near();
   }
 
+  /** The camera goes to these tiles: [[from the west, from the south]] */
+  over(tiles) {
+    const [x, y] = [0, 1].map((n) => (Math.min(...tiles.map((one) => one[n])) + Math.max(...tiles.map((one) => one[n])) + 1) * 5), wide = Math.max(...[0, 1].map((n) => Math.max(...tiles.map((one) => one[n])) - Math.min(...tiles.map((one) => one[n])))) * 5 + 8;
+    this.goal = { middle: spot(x, y, 0), size: wide, high: 0.2 };
+    this.near();
+  }
+
   /** A box or a ring gets the size of a thing -> how wide the ring is */
   framed(box, root, frame, ring) {
     const { x, z } = box.getSize(new THREE.Vector3()), wide = Math.max(0.42, Math.min(x, z) / 2);

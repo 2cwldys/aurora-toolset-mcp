@@ -53,6 +53,7 @@ import barelooks
 import brief
 import browser
 import catalog
+import closelook
 import colors
 import colortext
 import compiler
@@ -6691,7 +6692,7 @@ def its_choices(name: str) -> str:
 
 @mcp.resource("aurora://check/{who}", mime_type="application/json")
 def its_faults(who: str) -> str:
-    """What is wrong with it and where, said by this program (own) or by another one (moonglow)"""
+    """What is wrong with it and where, said by this program (own) or by another one (moonglow). "area CODE": a close look at that one, as review_area does it"""
     try:
         with lock:
             if session is None:
@@ -6700,6 +6701,8 @@ def its_faults(who: str) -> str:
         if who == "own":  # what triage says, and a number that is clicked there means what it stood for here
             looked_into[str(file)] = (case := case_of(file, None)).faults
             return json.dumps(remedies.for_people(case), ensure_ascii=False)
+        if who.startswith("area "):
+            return in_json(lambda module: closelook.of(who[5:], module.check.files(), module_haks(), tileset_named(module.check.fields(f"{who[5:]}.are", "Tileset"))))
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
     except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
         return json.dumps({"trouble": str(err)}, ensure_ascii=False)

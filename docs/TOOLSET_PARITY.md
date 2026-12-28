@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 90 %.** 229 of 266 things, 22 partly, 15 not yet. Of what the Aurora toolset has it is 92 %, and of what Moonglow has 91 %.
+**By hand: 90 %.** 232 of 266 things, 19 partly, 15 not yet. Of what the Aurora toolset has it is 93 %, and of what Moonglow has 91 %.
 
 **By an agent: 94 %.** 212 of 233 things, 17 partly, 4 not yet.
 
@@ -33,7 +33,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
-| Check, build and play | 13 | 69 % | 86 % |
+| Check, build and play | 13 | 80 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
 
@@ -345,10 +345,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 |---|---|---|---|---|---|
 | A server with NWNX | - | Test Module with NWNX | not yet | yes | `nwnx_server` |
 | Content for players over NWSync | - | Build > Publish to NWSync | not yet | partly | `play_with_friends` writes the folder and reads it back; sending it, and cleaning it up, is left to the user |
-| In one area | Build > Verify Area | Build > Verify Module | partly | yes | the check looks at all of them: `check.js: look`, `review_area` |
-| Things in walls and out of reach | Inaccessable Objects | Verify Module | partly | yes | `check.js: look`, `review_area` |
-| Numbers about an area | Build > Area Statistics | Build > Area Statistics | partly | yes | how many of each kind, in the tree: `tree.js: nodes`, `inspect_module` |
 | Play it | Build > Test Module, F9 | Build > Test Module | partly | not yet | it lays the module where the game finds it and says what to click there: `handover.js: handOver` |
+| In one area | Build > Verify Area | Build > Verify Module | yes | yes | `check.js: within`, `review_area` |
+| Things in walls and out of reach | Inaccessable Objects | Verify Module | yes | yes | `check.js: look`, `review_area` |
+| Numbers about an area | Build > Area Statistics | Build > Area Statistics | yes | yes | `check.js: lines`, `inspect_module`, `review_area` |
 | Does it survive a save, unchanged | - | Build > Round-Trip Check | yes | yes | `files.js: round`, `inspect_module` |
 | Give it to others with all it needs | - | Pack | yes | yes | in the *File* window: `files.js: pack`, `make_release` |
 | Write the list down, or show only some of it | Export To File, Advanced | filters | yes | - | `check.js: sift` |

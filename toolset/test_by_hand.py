@@ -529,6 +529,10 @@ class ByHand(unittest.TestCase):
             self.assertEqual(name, "On Paper, check.txt")
             self.assertRegex(text, r"^On Paper, .+\r\n\r\nThis toolset .+\r\n\r\n[^\r]+:\r\n- Two stand on one and the same spot[^\r]*\r\n    Mend: one of them takes a step aside\.\r\n")
             self.assertNotIn("Mend it", text)
+        with self.subTest("only the area that is shown, looked at closely"):
+            self.assertEqual(saw["closer"][:2], ["true", ["A close look at Hall", "This toolset"]])
+            self.assertRegex(saw["closer"][2], r"^6 x 6 tiles, 60 x 60 m\. ")
+            self.assertGreater(saw["closer"][3], 0)
         with self.subTest("a click mends it, and the check looks again"):
             self.assertNotEqual(*saw["mended"]["spot"])
             self.assertNotIn("a step aside", str(saw["mended"]["found"]))

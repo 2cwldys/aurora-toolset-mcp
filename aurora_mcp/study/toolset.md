@@ -49,6 +49,7 @@ Here you say nothing, you click. This is what is there today:
 | Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
+| Look closely at one area | *Check*, then *This area*. [More of it](#a-close-look-at-one-area) |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
 | See what a script does | **Try it**, or F9, in the script |
 | See where something is used | Choose it, and open the tab [Used](#where-is-it-used) |
@@ -715,6 +716,23 @@ The sets are small `.ini` files in `workspace/script_sets`, with the event names
 **For an agent:** `set_properties("Hall > GUARD", {"Keep Script Set": "Town guards"})`, and `{"Script Set": "Town guards"}` for the others. A single event beside it counts more: `{"Script Set": "Town guards", "OnDeath": "captain_falls"}`. `edit_blueprint` takes both, too.
 
 <br clear="right">
+
+## A close look at one area
+
+The village is built. Does everybody get everywhere, and is there something to see in each corner? Show the area, open **Check**, and press **This area**:
+
+<div align="center">
+<img src="../../docs/images/toolset_check_area.webp" alt="Below the picture of a hall the panel Check with the button This area pressed. A close look at Hall finds one fault and one thing to look at: six by six tiles, two creatures, two placeables and two doors, how much of the ground is built or bare, and that nobody can walk to one of the doors" width="80%">
+</div>
+
+1. **How much there is:** its size, how many creatures, placeables and doors, and how much of the ground is built, bare, water or trees. With a tileset of the game you also read how much that usually is.
+2. **What a player would run into:** a door or a person nobody can walk to, a hill without a way up.
+3. **What looks unfinished:** a road that ends in the open, the same tile side by side many times, a large empty field.
+4. **A click leads there.** Tiles that are meant turn red for some seconds.
+
+Below it stands what the check of the whole module found in this area. *This area* once more, and it looks at all of it again.
+
+**For an agent** it is `review_area("Millbrook")`, which also says how to mend each of these.
 
 ## Try it at once
 

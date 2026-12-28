@@ -101,7 +101,11 @@ export class Ground {
   /** Why it wasn't done names tiles: these are red for a while */
   refused(why) {
     const tiles = [...why.matchAll(/tile \((\d+), (\d+)\):/g)].map(([, x, y]) => [Number(x), Number(y)]);
-    if (!tiles.length) return;
+    if (tiles.length) this.shown(tiles);
+  }
+
+  /** These tiles are red for a while */
+  shown(tiles) {
     const marks = new THREE.Group();
     this.world.scene.add(marks);
     this.mark(marks, tiles, TILE / 2, this.wrong);

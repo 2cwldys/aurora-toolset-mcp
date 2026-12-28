@@ -6,10 +6,12 @@ const kindOf = (key) => (key.startsWith('thing:') ? key.split('/')[1] : key.star
 const number = (many, one, more) => `${many} ${many === 1 ? one : more}`;
 
 export class Check {
-  /** go(key): a line was clicked. way(key): the names on the way to it, [] if it isn't there any more. mend(which, words, loses): mends the faults with these numbers. loses: what one has to agree to first */
+  /** go(key, tiles): a line was clicked. tiles: where it is, if it is no thing. way(key): the names on the way to it, [] if it isn't there any more. mend(which, words, loses): mends the faults with these numbers. loses: what one has to agree to first.
+      here(): the area that is shown */
   constructor(go, way, mend) {
-    Object.assign(this, { go, way, mend, asked: 0 });
+    Object.assign(this, { go, way, mend, asked: 0, area: '', here: () => '' });
     $('again').addEventListener('click', () => this.look());
+    $('closer').addEventListener('click', () => this.look(this.area ? '' : this.here()));
     $('shut').addEventListener('click', () => this.shut());
     $('only').addEventListener('input', () => this.sift());
     $('written').addEventListener('click', () => {
@@ -26,21 +28,32 @@ export class Check {
     $('check').focus();
   }
 
-  async look() {
+  /** area: only what is in this one, and a close look at it. None: the whole module */
+  async look(area = this.area) {
+    this.area = area;
+    $('closer').setAttribute('aria-pressed', Boolean(area));
     this.asked += 1;
     const mine = this.asked; // whoever asks again, or shuts it, doesn't want to hear of this one any more
     $('found').hidden = false;
     $('stale').textContent = '';
-    const parts = READERS.map((who) => ({ who, part: element('section') }));
+    const parts = (area ? [`area ${area}`, 'own'] : READERS).map((who) => ({ who, part: element('section') }));
     $('faults').replaceChildren(...parts.map(({ part }) => part));
     for (const { who, part } of parts) {
-      part.replaceChildren(this.head(who === 'own' ? 'This toolset' : 'Moonglow', 'looks at it', 'busy'));
-      const said = await read('check', who).catch((err) => ({ title: who === 'own' ? 'This toolset' : 'Moonglow', trouble: err.message }));
+      const title = who === 'own' ? 'This toolset' : who === 'moonglow' ? 'Moonglow' : 'A close look';
+      part.replaceChildren(this.head(title, 'looks at it', 'busy'));
+      const said = await read('check', who).catch((err) => ({ title, trouble: err.message }));
+      if (area && said.found && who === 'own') this.within(said, area);
       if (this.asked !== mine) return;
       part.replaceChildren(...this.lines(said));
       this.sift();
     }
     document.documentElement.dataset.checked = mine;
+  }
+
+  /** Of what holds for the whole module only what is in this area. The numbers stay, for with them it is mended */
+  within(said, area) {
+    said.found = said.found.filter(({ key }) => key === `area:${area}` || key.startsWith(`thing:${area}/`));
+    Object.assign(said, { many: said.found.length, all: 0 });
   }
 
   /** Only what has these words in it. What mends a line, and the heading above it, go with it */
@@ -88,7 +101,7 @@ export class Check {
     if (said.found.some((one) => one.head)) return this.groups(said, bad);
     const words = `${bad ? `finds ${number(bad, 'fault', 'faults')}` : 'finds nothing wrong'}.${hints ? ` ${number(hints, 'thing', 'things')} to look at, ${hints === 1 ? 'it' : 'they'} may be on purpose:` : ''}`;
     const more = said.many - said.found.length;
-    return [this.head(said.title, words, bad ? 'bad' : 'good'), ...said.found.map((one) => this.line(one)), ...(more > 0 ? [element('p', `And ${more} more. They are shown once these are mended.`)] : [])];
+    return [this.head(said.title, words, bad ? 'bad' : 'good'), ...(said.numbers ?? []).map((one) => element('p', one, { className: 'numbered' })), ...said.found.map((one) => this.line(one)), ...(more > 0 ? [element('p', `And ${more} more. They are shown once these are mended.`)] : [])];
   }
 
   /** What our own look at it found, the worst first, and what mends it: the words that an agent reads, too (triage.py). What holds for several stands below the last of them */
@@ -117,7 +130,7 @@ export class Check {
     return button;
   }
 
-  line({ words, key, hint }) {
+  line({ words, key, hint, tiles = [] }) {
     const way = key ? this.way(key) : [];
     const row = element(way.length ? 'button' : 'p', undefined, { className: hint ? 'hint' : 'fault' });
     if (way.length) {
@@ -125,7 +138,7 @@ export class Check {
       row.addEventListener('click', () => {
         for (const one of $('faults').querySelectorAll('[aria-current]')) one.removeAttribute('aria-current');
         row.setAttribute('aria-current', 'true');
-        this.go(key);
+        this.go(key, tiles);
       });
       row.append(sign(kindOf(key)));
     }

@@ -58,7 +58,7 @@ Object.assign(fields, { goes: (key, line) => choose(key, true).then(() => { if (
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
 const texts = new Everywhere(tree, { go: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), named: (key) => tree.way(rowOf(key)).at(-1)?.title ?? '', does: (...step) => does(...step) });
-const check = new Check((key) => choose(key, true).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
+const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (tiles.length) { hands.ground.shown(tiles); middle.over(tiles); } }).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
   const mend = async () => { if (await does('triage', { mend: which }, hand)) await check.look().catch(wrong); };
   if (!loses) return mend();
   return show('Shall this be mended?', [element('p', loses), element('p', 'Undo takes it back.', { className: 'word' })], [['No', null], ['Yes, mend it', mend, true]]); // something goes with it that nobody can bring back later
@@ -541,7 +541,8 @@ $('file').addEventListener('click', () => {
 $('undo').addEventListener('click', () => step('undo'));
 $('redo').addEventListener('click', () => step('redo'));
 $('anew').addEventListener('click', () => anew().catch(wrong));
-$('check').addEventListener('click', () => { preview.front(false); check.look().catch(wrong); });
+$('check').addEventListener('click', () => { preview.front(false); check.look('').catch(wrong); });
+check.here = () => middle?.area ?? '';
 $('hand').addEventListener('click', () => handOver().catch(wrong));
 addEventListener('focus', () => look().catch(() => {}));
 setInterval(() => look().catch(() => {}), 5000);
