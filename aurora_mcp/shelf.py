@@ -94,6 +94,7 @@ TAKEN = Hook("shelf.TAKEN", tools=False)  # taken({code: name} of the areas that
 LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -> [what is still open in it, a line each]: people who say nothing, doors that lead nowhere yet. Whoever tells the user asks all of them
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
+SLIDERS = Hook("shelf.SLIDERS", tools=False)  # of a library that lets people set something with sliders in our own toolset, such as a face: see Sliders and sliding.py
 HELPED = Hook("shelf.HELPED", tools=False)  # (setting, fits, then) of a library whose own things get better with the Offer of another one, as faces do with a painter. fits and then as in Offer
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -122,6 +123,18 @@ class Tool(NamedTuple):
     goes_by: Callable | None = None  # goes_by(given) -> what it goes by besides its words, such as the voice that speaks here. The same words are a new wish once that is another one, else they are the step that is shown already
 
     places: Callable | None = None  # places(given) -> [(path, whether it writes there)] that its words name in the middle of a sentence: the user is asked for them if they lie outside. A path alone as an argument is found without
+
+
+class Sliders(NamedTuple):
+    """Something of somebody that people set with sliders in our own toolset while they see it. What is set goes to a tool, in words that an agent could say, too"""
+    name: str       # "face"
+    kind: str       # of whom: "creature"
+    title: str      # on its button: "Shape the face"
+    fits: Callable  # fits(fields, haks) -> whether this one can have it
+    rows: Callable  # rows(the scenes.Stage, fields, start) -> (which one it begins with, [(key, title, what it is at one end, at the other, least, most, now, the part of it)]). start: 0, or another one to begin with
+    look: Callable  # look(the scenes.Stage, fields, start, {key: number}) -> the fields as they would be. Files that are in no hak yet go into stage.files and stage.pictures.files
+    given: Callable  # given(fields, start, {key: number}) -> (the tool, what it gets besides the name)
+    near: float = 0.0  # so many meters from the top are looked at: a head. 0: all of it
 
 
 class Offer(NamedTuple):

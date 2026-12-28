@@ -32,7 +32,7 @@ const DRAWN = join(DATA, 'stage'); // where the engine puts what it draws, the s
 const PLACES = { page: join(HERE, 'page'), view: join(ROOT, 'previewer', 'page'), three: join(ROOT, 'previewer', 'three'), scenes: join(DRAWN, 'scenes'), models: join(DRAWN, 'models'),
   pictures: join(DRAWN, 'pictures'), sounds: join(DRAWN, 'sounds'), find: join(DRAWN, 'find') };
 const LASTING = new Set(['models', 'pictures', 'three', 'sounds']); // their names change with what is in them
-const PANELS = /^(modules|module|now|handover|(look|heard|page|check|ready)\/[^/]{1,300}|(settings|choices)\/[^/]{1,6000})$/; // what of the engine a page may read, see aurora_mcp/panels.py
+const PANELS = /^(modules|module|now|handover|(heard|page|check|ready)\/[^/]{1,300}|(look|settings|choices)\/[^/]{1,6000})$/; // what of the engine a page may read, see aurora_mcp/panels.py
 
 const own = join(ROOT, 'runtime', 'python.exe');
 const python = process.env.AURORA_PYTHON ? [process.env.AURORA_PYTHON] : !existsSync(own) ? ['python3'] : process.platform === 'win32' ? [own] : [process.env.WINE || 'wine', own];

@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** new blueprints of the kinds that words don't make yet.
+**What comes next, in this order:** areas that belong to one builder, a template on top of a creature, the heights of tiles in a table.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 92 %.** 240 of 266 things, 12 partly, 14 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 92 %.
+**By hand: 92 %.** 241 of 267 things, 12 partly, 14 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 92 %.
 
-**By an agent: 94 %.** 213 of 233 things, 16 partly, 4 not yet.
+**By an agent: 94 %.** 214 of 234 things, 16 partly, 4 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 91 % | 85 % |
 | What stands in an area | 35 | 98 % | 95 % |
 | The ground | 17 | 85 % | 85 % |
-| Settings windows | 76 | 97 % | 98 % |
+| Settings windows | 77 | 97 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 90 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
@@ -187,6 +187,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Creature: Basic | Creature Editor | Creatures | yes | yes | `settings: creature/Basic`, `set_properties` |
 | Creature: Statistics | Creature Editor > Statistics | Creatures | yes | yes | `settings: creature/Statistics`, `set_properties` |
 | Creature: Appearance and its colors | Creature Editor > Appearance, Color | Creatures | yes | yes | `settings: creature/Appearance`, `set_properties` |
+| Creature: a face of their own, with sliders | - | - | yes | yes | `slides.js: slides`, `make_person` |
 | Creature: Classes | Creature Editor > Classes | Creatures | yes | yes | `settings: creature/Classes`, `set_properties` |
 | Creature: Skills | Creature Editor > Skills | Creatures | yes | yes | `settings: creature/Skills`, `set_properties` |
 | Creature: Scripts | Creature Editor > Scripts | Creatures | yes | yes | `settings: creature/Scripts`, `set_properties` |

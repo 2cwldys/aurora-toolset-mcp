@@ -52,7 +52,10 @@ class Page(unittest.TestCase):
                 "conversations": ("Conversations", "Begin a new one"), "scripts": ("Scripts", "Begin a new one, change it, save it"),
                 "triggers drawn with the mouse": ("What stands in an area", "Draw a trigger"), "encounters drawn with the mouse": ("What stands in an area", "Draw an encounter"),
                 "choosing several things at once": ("What stands in an area", "Choose several at once"),
-                "several things in one window": ("What stands in an area", "Several things in one window")}
+                "several things in one window": ("What stands in an area", "Several things in one window"),
+                "areas that belong to one builder": ("Haks, tables and other content", "Whose area is whose"),
+                "a template on top of a creature": ("Settings windows", "Creature: a template on top, such as a vampire"),
+                "the heights of tiles in a table": ("The ground", "Heights of tiles in a table")}
         hand = {(row.part, row.what): row.hand for row in ROWS}
         for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):
             with self.subTest(one):

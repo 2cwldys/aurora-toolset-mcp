@@ -2,6 +2,7 @@
 limbs.py builds them"""
 import re
 
+import faceshape
 import growths
 import heads
 import races
@@ -115,6 +116,7 @@ def told(wishes):
     return ""
 
 
+shelf.SLIDERS.append(faceshape.SLIDERS)
 shelf.HELPED.append(("image help", skins.fits, skins.then))
 shelf.SHAPES.append(Shape(races.heard, shaped))
 shelf.GIVERS.append(Giver(heard, lambda fields, gift, files, haks, title: [], told, growths.given_to, before))

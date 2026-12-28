@@ -2,6 +2,7 @@
 import { element } from './small.js';
 import { show } from './handover.js';
 import { field, filled } from './newarea.js';
+import { slides } from './slides.js';
 
 const OWN = 5; // the factions before this number are the game's own, and stay
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
@@ -12,8 +13,24 @@ export class Acts {
     Object.assign(this, { does, many, shop, asks, leads, now: null });
   }
 
-  /** The buttons for what is chosen. An empty list: there is nothing of that kind to do */
-  of(key, title) {
+  /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. An empty list: there is nothing of that kind to do */
+  of(key, title, sliders = []) {
+    const rows = this.buttons(key, title);
+    for (const { name, title: words } of sliders) {
+      const button = element('button', words, { type: 'button', title: 'With sliders, and you see it while you pull at them' });
+      button.addEventListener('click', () => this.slide(name, key, title));
+      rows.at(-1)?.append(button);
+    }
+    return rows;
+  }
+
+  /** The sliders of a library, and what comes of them as one step */
+  async slide(name, key, title) {
+    const said = await slides(name, key);
+    if (said) await this.does(...said, `Another ${name}: ${title}`, 'seen');
+  }
+
+  buttons(key, title) {
     const [, code, ending] = /^blueprint:(.+)\.(\w{3})$/.exec(key) ?? [];
     const area = key.startsWith('area:') ? key.slice(5) : '';
     const [, book, name] = /^(talk|quest|script):(.+?)(?:\.dlg|\.nss)?$/.exec(key) ?? [];

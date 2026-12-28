@@ -46,7 +46,7 @@ const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong));
-const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
+const fields = new Fields($('right'), change, (key, title, slides) => acts.of(key, title, slides));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
@@ -222,12 +222,12 @@ function change({ title, tool, given }, field, values) {
   return does(tool, field.more ? { ...given, ...field.more } : { ...given, values }, hand);
 }
 
-/** One step of a person in the module -> whether it was done. fresh: what is new by it is chosen then, or what this says of the answer. Steps wait for each other, however quickly they come */
+/** One step of a person in the module -> whether it was done. fresh: what is new by it is chosen then, or what this says of the answer; 'seen': they have seen it before, so only what was left out is told. Steps wait for each other, however quickly they come */
 function does(tool, given, hand, fresh = false) {
   return inRow(() => done(tool, given, hand, fresh));
 }
 
-const SEEN = /^(?:Step \d+: )?([^:]+ \([\w-]+\)\.$|All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
+const SEEN = /^(?:Step \d+: )?([^:]+ \([\w-]+\)\.$|All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |To place: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
 
 const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
 const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only|find_(?:sounds|blueprints)|make_(?:person|monster|thing))\b/;
@@ -251,7 +251,7 @@ async function done(tool, given, hand, fresh) {
     said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(STOPPED at step|Step \d+: NOT DONE|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = ['make_script', 'change_2da'].includes(tool) ? '' : fresh === 'seen' ? heard(said) : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));

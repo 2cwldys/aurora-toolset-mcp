@@ -22,6 +22,7 @@ Here you say nothing, you click. This is what is there today:
 | Go through the area with the keys | **W A S D** or the arrows, **Q** and **E** to turn, **+** and **-** to come closer and go back. [More of it](#walk-the-camera-with-the-keys) |
 | Have all the room for the picture | *Picture only* below it, or **H**. Once more, and the lists are back |
 | Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
+| Give somebody a face of their own | *Shape the face*, below their name. [More of it](#shape-a-face) |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
 | Say where players begin | *Start* in the bar, and a click. The small flag can be dragged and turned |
@@ -768,6 +769,23 @@ Which of the barrels is *Barrel 02*, and which face is *el f 04*? The lists show
 A row that keeps its small sign has nothing to be seen: *None*, *Random*, or a line that a hak has only reserved.
 
 **For an agent:** the same tables stand in `read_2da("portraits")` and `read_2da("loadscreens")`, `loading_screen` makes one of your own, and `portrait` takes one of a person you made.
+
+## Shape a face
+
+Everybody in your village has the same nose? Choose somebody and press *Shape the face*.
+
+<div align="center">
+<img src="../../docs/images/toolset_faceshape.webp" alt="The window Shape the face: Ada. At the left her head, at the right sliders for the width of the head, the length of the face, the age and more. Below it three times the same Ada: as she was, old with a strong jaw, and young with big eyes and freckles" width="88%">
+</div>
+
+1. **Pull at a slider.** There are 33, from the width of the head to freckles. About a second later you see it, in her own clothes and with her own hair.
+2. **Pull at the picture** to look at her from the side.
+3. **Another person** begins with somebody else, and *As it was* puts all sliders back. A double click puts back a single one.
+4. **Keep it.** Only now something is changed: the head goes into a hak of yours, and Ctrl+Z takes it back.
+
+More about faces, hair and beards is in [Faces, hair and beards](../libraries/bodies/study/faces.md).
+
+**For an agent:** the same words do it in one call. `make_person("Ada: face number 12, jaw +70%, nose -30%")` gives exactly the head that the sliders give. Only what you name changes.
 
 ## Where does this door lead?
 

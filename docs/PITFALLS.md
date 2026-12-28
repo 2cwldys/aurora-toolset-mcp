@@ -2604,10 +2604,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **After "Keep it" a person read "To place: make_person(...)"** (`toolset/page/desk.js: done`): what an answer tells an agent has to be left out for people. Who has seen something before they took it
+  hears only what was left out: `fresh: 'seen'`.
 - **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between
   waited for a whole picture. A step has twenty of them. After a slow picture the page gets as long for everything else.
 - **The whole computer is busy, and nobody sees why** (`toolset/page/middle.js: unseen`): on a phone the tree or the settings fill the screen, and the picture behind them was drawn all the time.
   `checkVisibility()` alone doesn't know what is only `visibility: hidden`: ask with `visibilityProperty`.
+- **"The toolset is not there any more", and it was there** (`toolset/main.mjs: PANELS`): with many sliders moved the request was longer than the 300 letters that a look may have, and the page takes
+  each refusal for a window that has ended. A look may be as long as a question now. A test moves all sliders at once: one alone never shows it.
 - **A message was read after it had gone** (`toolset/page/small.js: notice`): it stays for five seconds, and a computer of GitHub looked later than that. In a test of the page messages stay thirty
   times as long (`window.patience`, set by `at_hand.mjs`). Whoever writes a page test of their own sets it, too.
 - **Nothing of somebody who has a conversation could be saved any more** (`popwords.py: put`): the window gives every field back as it showed it, and the empty "Popup Text" was answered with "that is
@@ -2744,6 +2748,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **A double click on a slider didn't put it back** (`toolset/page/slides.js: STEP`): with steps of 5 the browser rounds -103 to -105, and that counted as a change. A slider that begins at any number
+  has steps of 1.
 - **" 3" stood where "Fighter 3" belongs** (`asking.py: classes`): a class of a hak, or of a small table, has no line in the game's texts. Names of table rows always come from `levels.Rules.name`,
   that falls back on the label of the row.
 - **A fault that was read, but whose cause nobody knows yet, ended in an error of our own** (`aurora_mcp.py`): `look_up` was given the words of the toolset, found their kind and no known cause, and

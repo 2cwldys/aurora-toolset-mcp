@@ -22,3 +22,5 @@ guide tails ~ Horns: horns on the head; ram horns; devil horns; demon woman; suc
 guide tails ~ Size and color: bigger wings; tail in the color of the skin
 
 lesson tails: tail; wings; horns; demon; angel
+guide faces ~ How much: sliders for the face; a bit more jaw; nose twenty percent shorter; character creator; the same face again by its number
+guide faces ~ A painted skin: realistic face; skin with pores; faces look like dolls; stable diffusion for faces

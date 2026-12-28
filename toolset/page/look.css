@@ -400,6 +400,26 @@ dialog.form select[size]:not([size="1"]) option:checked { background: var(--gold
 .begins > .likeness { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 8px; background: var(--over); color: var(--soft); }
 .begins > .likeness > .small { width: 84px; height: 84px; }
 .begins > .likeness > .sign { width: 28px; height: 28px; }
+
+/* A face with sliders: how it looks on the left, and what one pulls at on the right */
+#ask.shaping { width: min(980px, 96vw); max-width: none; }
+.shape { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 22px; }
+.shape .seenso { aspect-ratio: 1; border-radius: 12px; background: var(--over); cursor: grab; touch-action: none; overflow: hidden; }
+.shape .seenso:active { cursor: grabbing; }
+.shape .seenso > .small { width: 100%; height: 100%; display: block; }
+.shape .hint { margin: 8px 0; min-height: 2.6em; font-size: 12.5px; color: var(--soft); }
+.shape .left > .acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; }
+.shape .left > .acts button { border-color: var(--edge); }
+.sliders { max-height: 62vh; overflow: hidden auto; padding-right: 12px; scrollbar-width: thin; }
+.sliders fieldset { border: 0; border-top: 1px solid var(--line); margin: 0 0 14px; padding: 4px 0 0; min-width: 0; }
+.sliders legend { padding: 0 10px 0 0; font-weight: 600; }
+#ask .sliders .slider { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 8px; align-items: baseline; margin: 7px 0; padding: 0; }
+.sliders .slider > span { grid-column: 1 / 3; grid-row: 1; }
+.sliders .slider > output { grid-column: 3; grid-row: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
+#ask .sliders .slider > input { grid-column: 1 / 4; grid-row: 2; width: 100%; min-width: 0; height: 22px; margin: 0; padding: 0; accent-color: var(--gold); }
+.sliders .slider > small { grid-row: 3; font-size: 11.5px; line-height: 1.1; color: var(--soft); }
+.sliders .slider > small:last-of-type { grid-column: 3; text-align: right; }
+@media (max-width: 720px) { .shape { grid-template-columns: minmax(0, 1fr); gap: 8px; } .shape .seenso { aspect-ratio: auto; height: 34vh; } .shape .seenso > .small { object-fit: contain; } .shape .hint { min-height: 0; margin: 4px 0; } .sliders { max-height: 30vh; } #ask .sliders .slider > input { height: 44px; } }
 .further summary { cursor: pointer; color: var(--soft); font-size: 13.5px; }
 .further > div { display: grid; gap: 12px; margin-top: 10px; } /* what few people fill in */
 #ask.form label > select { width: 100%; max-width: 100%; margin: 0; }

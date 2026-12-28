@@ -41,12 +41,15 @@ import reading
 import reckoning
 import rowlooks
 import roundtrip
+import scenes
 import tablebook
 import talkbook
 import terrain
 import scriptsets
 import scriptwizard
+import shelf
 import settings as prefer  # settings() is something else here
+import sliding
 import tilebook
 import tokens
 import tongues
@@ -437,14 +440,14 @@ def settings(key, session, haks):
         if int(n) < len(noted):
             entry["Comment"] = noted[int(n)].get("Comment", "")
         its_kind = {"store": "merchant"}.get(its, its)
-        return sheet(creatures.called(entry) or str(entry.get("Tag") or "") or its_kind, its_kind, "set_properties", {"what": f"{area} > {its}/{n}"}, filled(its_kind, entry, on, its, area))
+        return sheet(creatures.called(entry) or str(entry.get("Tag") or "") or its_kind, its_kind, "set_properties", {"what": f"{area} > {its}/{n}"}, filled(its_kind, entry, on, its, area)) | {"slides": sliding.beside(its_kind, entry, haks)}
     if kind == "blueprint":
         its_kind = KINDS.get(code[-3:])
         if not its_kind or code not in files:
             raise gone
         fields = load_gff(files[code])[0]
         tabs = filled(its_kind, fields, on)
-        return sheet(creatures.called(fields) or code[:-4], its_kind, "edit_blueprint", {"name": code[:-4], "kind": its_kind}, tabs, ["A change goes to all of its copies in the areas, too."] if its_kind != "item" else ())
+        return sheet(creatures.called(fields) or code[:-4], its_kind, "edit_blueprint", {"name": code[:-4], "kind": its_kind}, tabs, ["A change goes to all of its copies in the areas, too."] if its_kind != "item" else ()) | {"slides": sliding.beside(its_kind, fields, haks)}
     if kind == "quest":
         return quest(code, files)
     if kind == "faction":
@@ -557,6 +560,10 @@ def choices(name, session, haks):
         return allfiles.found(asked[1], asked[2], files, haks)
     if name.startswith("file "):  # one of them: where it is from, and what is in it
         return allfiles.one(name.removeprefix("file "), files, haks, finder(session, files, haks))
+    if session and (asked := re.fullmatch(r"sliders (\w+) of (\S+)(?: from (\d+))?", name)):
+        return sliding.asked(asked[1], asked[2], scenes.Stage(shelf.bench.data / "stage", haks, None, files), int(asked[3] or 0))
+    if session and (asked := re.fullmatch(r"slid (\w+) of (\S+) from (\d+) (\{.*\})", name)):  # what an agent would call for it
+        return sliding.call(asked[1], asked[2], scenes.Stage(shelf.bench.data / "stage", haks, None, files), int(asked[3]), json.loads(asked[4]))
     if name == "options":  # what the user likes, for all modules
         return {"rows": prefer.listed()}
     if name == "wizard":  # a script out of pieces that are chosen from a list

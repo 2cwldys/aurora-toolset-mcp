@@ -509,6 +509,22 @@ class ByHand(unittest.TestCase):
         self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
         self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
 
+    def test_a_face_is_shaped_with_sliders_while_one_sees_it(self):
+        """And with fingers on a phone. What is kept is what an agent would have said in words"""
+        for phone in ((), ("phone",)):
+            saw, _ = self.seen("with_slides.mjs", *phone)
+            with self.subTest(phone or "a window"):
+                self.assertEqual(saw["errors"], [])
+                self.assertEqual({page: its["faults"] for page, its in saw["pages"].items() if its["faults"]}, {})
+                self.assertEqual((saw["title"], sum(many for _, many in saw["parts"])), ("Shape the face: Ada", len(saw["first"])))
+                self.assertGreater(len(saw["first"]), 25)
+                self.assertEqual(sorted(saw["said"]), ["+70", "-40"])
+                self.assertEqual(len({*saw["looks"].values()}), 5, saw["looks"])  # each pull, each turn and each person looks different
+                self.assertEqual((saw["back"], saw["left"]), (saw["first"], [False, ""]))  # who leaves it has changed nothing
+                self.assertEqual((saw["kept"][1], saw["told"]), ("", ""))
+                self.assertRegex(saw["kept"][0], "^Undo: Another face: Ada")
+                self.assertEqual({key: value for key, value in saw["again"].items() if value != saw["first"][key]}, {"jaw": 70})  # it goes on where it was
+
     def test_somebody_is_made_from_words_without_an_agent(self):
         saw, folder = self.seen("with_words.mjs")
         people = saw["begins"]["people"]
