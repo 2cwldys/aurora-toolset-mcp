@@ -139,6 +139,18 @@ job does ever reads them, so a new page of the wiki doesn't start the long tests
 **After a mend only what was red runs again, and what the mend touches.** The harness notes for each check at which commits it was green, also when something else was red there. And nothing heavy works beside a
 game: tests that say so (`self.skipTest("A game runs, ...")`) turn nothing red. They are noted as owed, and are done first as soon as no game runs.
 
+**Pushes that wait in a line** go out one after the other, also when whoever put them there is gone, such as an agent that ran out of its usage:
+
+| `runtime\python.exe workflow_harness\push_queue.py ...` | What it does |
+|---|---|
+| `add BRANCH` | Puts a branch at the end of the line. It goes out as `ship` does. `--straight`: checked here, and then to `main` without the trial, for something small |
+| `list` | What waits, what is out, and what was held back and why |
+| `out BRANCH` | Takes it out of the line again |
+| `run` | Works through the line until nothing waits. A second one ends at once |
+
+It keeps to the one line for this computer, and without internet it waits and asks again each minute. If `main` has moved on, it is merged in first. What is red twice or can't be merged is held back, and the next one goes.
+The hook before a push is never gone around. The line outlives a restart: `run` goes on where it was.
+
 **A new workflow needs no word to the harness.** It reads every file in `.github\workflows`, and what a new one runs is tried here from then on, if three things are true: the step calls a program of this project
 (`python3 tools/x.py`, `node x.js`, `bash -n x.sh`), its job says `permissions: contents: read` and nothing else, and it runs with a push or a pull request. What only GitHub can do, such as an action of
 somebody else, stands at the end of the answer with the reason, and turns nothing red. The secret scan of all that was ever published takes minutes, so it only runs here again when its rules have changed. What is new is
