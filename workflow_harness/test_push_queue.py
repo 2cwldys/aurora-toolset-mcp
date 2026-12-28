@@ -127,6 +127,26 @@ class Waiting(unittest.TestCase):
         self.assertEqual((self.on_main(), self.states()), (["one"], [("first", "held")]))
         self.assertIn("red 2 times", self.line.rows()[0]["said"])
 
+    def test_a_second_trial_really_runs_again_at_github(self):
+        """The jobs of a commit stay red there, whoever asks. A test that was red by chance held a whole bundle back, for its second try took one second"""
+        tried = []
+
+        def ship(branch, straight, folder):
+            tried.append((self.git("rev-parse", branch), self.git("log", "-1", "--format=%s", branch, "--")))
+            self.git("push", "-q", "--force", "origin", f"{branch}:refs/heads/{push_queue.TRIAL}")
+            if len(tried) == 2:
+                self.git("push", "-q", "origin", f"{branch}:main")
+            return len(tried) == 2
+
+        self.branch("first")
+        self.line.add("first")
+        with mock.patch.object(push_queue, "send", ship):
+            self.assertTrue(self.run_())
+        self.assertEqual([title for _, title in tried], ["new", "Once more at GitHub, with nothing changed"])
+        self.assertEqual(self.git("diff", *(commit for commit, _ in tried)), "")
+        self.assertIn("all jobs of GitHub run anew", self.said[1])
+        self.assertEqual(self.states(), [("first", "out")])
+
     def test_only_one_works_through_the_line_and_what_is_added_meanwhile_stays(self):
         self.branch("first")
         self.branch("second", at="first")

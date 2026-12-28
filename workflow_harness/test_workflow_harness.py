@@ -221,12 +221,13 @@ class Here(unittest.TestCase):
 
     def test_one_browser_at_a_time_draws_on_a_computer_of_github(self):
         """Three of them drew rooms side by side without a graphics card. What takes two minutes took eleven, or never came"""
-        (log := self.dir / "log.txt").write_text("")
-        code = "import sys, time; f = open('log.txt', 'a'); f.write(sys.argv[1] + ' begins\\n'); f.flush(); time.sleep(0.3); f.write(sys.argv[1] + ' ends\\n')"
+        code = "import sys, time; began = time.time(); time.sleep(0.3); open(sys.argv[1] + '.log', 'w').write(f'{began} {time.time()}')"  # a file for each: in one of them all, a line of one wrote over that of another
         every = [harness.Check(name, [sys.executable, "-c", code, name], self.dir, draws=name.startswith("page")) for name in ("plain", "page_a", "page_b", "page_c")]
         self.assertEqual(harness.run_all(every, 4, lambda line: None, browsers=1), [])
-        drawn = [line for line in log.read_text().splitlines() if line.startswith("page")]
-        self.assertEqual([line.split()[1] for line in drawn], ["begins", "ends"] * 3)
+        drawn = sorted([*map(float, log.read_text().split())] for log in self.dir.glob("page_*.log"))
+        self.assertEqual(len(drawn), 3)
+        for (_, ended), (began, _) in zip(drawn, drawn[1:]):
+            self.assertLessEqual(ended, began, drawn)
         every = all_tests.parts(HERE.parent, github=True)
         draws = [one.name for one in every if one.draws]
         self.assertLessEqual({"test_by_hand 1/3", "test_by_hand 2/3", "test_by_hand 3/3", "aurora_mcp/test_page.py"}, {*draws})

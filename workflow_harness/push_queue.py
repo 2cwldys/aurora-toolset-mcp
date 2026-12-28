@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("PUSH_QUEUE_ROOT") or Path(__file__).resolve().parent.parent)  # a copy of this file that lies elsewhere is told where the project is
 TRIES = 2
+TRIAL = "try/next"  # as in harness.py
 AGAIN = 60  # seconds until it is asked anew whether there is internet
 SILENT = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
@@ -112,6 +113,15 @@ def on_top(branch, folder):
         raise Held("main has moved on and doesn't fit together with it by itself")
 
 
+def once_more(branch, folder):
+    """GitHub remembers what it found of a commit, so a second try of the same one only read the red of the first again. With an empty commit on top its jobs really run once more"""
+    tried = git("ls-remote", "origin", f"refs/heads/{TRIAL}").split("\t")[0]
+    if not folder or tried != git("rev-parse", branch) or git("status", "--porcelain", "--untracked-files=no", folder=folder):
+        return False
+    git("commit", "-q", "--allow-empty", "-m", "Once more at GitHub, with nothing changed", "-m", "Patch-Notes: skip nothing has changed", "-m", "Tests: none, because nothing has changed", folder=folder)
+    return True
+
+
 def send(branch, straight, folder):
     """-> whether it went through. What it says goes to whoever looks"""
     if straight:
@@ -147,7 +157,8 @@ def one(line, row, say):
         return line.note(branch, state="out", said="it is on main")
     folder = folder_of(branch)
     on_top(branch, folder)
-    say(f"{time.strftime('%H:%M')} {branch}: try {row['tries'] + 1} of {TRIES}")
+    anew = row["tries"] and not row["straight"] and once_more(branch, folder)
+    say(f"{time.strftime('%H:%M')} {branch}: try {row['tries'] + 1} of {TRIES}{', all jobs of GitHub run anew' if anew else ''}")
     good = send(branch, row["straight"], folder)
     if not online():  # it says nothing about the work, and the start of the next round waits
         return None
