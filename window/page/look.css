@@ -142,6 +142,9 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 9px; }
 #stop { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 10px; border-radius: 12px; border-color: rgb(240 160 142 / 42%); color: #f6c3b7; }
 #stop svg { fill: currentcolor; stroke: none; }
 #hint { margin: 8px auto 13px; padding: 0 28px; text-align: center; font-size: 12px; color: var(--faint); }
+#hint.said { display: block; color: var(--light); }
+#hint.bad { color: #f6c3b7; }
+#say .speak { min-width: 40px; min-height: 40px; border-radius: 12px; }
 
 /* ---- the preview ---- */
 #split { grid-area: split; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; }

@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,10 +26,18 @@ os.environ["AURORA_WINDOW"] = "address"
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "local_agent"), str(HERE.parent / "aurora_mcp")]
 import agent
+import browser
+import dictation
+import settings
 import window
 from screen import Screen
 from talks import Talks
 from terminal import Terminal
+
+sys.path.append(str(HERE.parent / "tools"))
+import pretend_hex
+
+NODE = shutil.which("node")
 
 
 class Tests(unittest.TestCase):
@@ -378,14 +387,82 @@ class Tests(unittest.TestCase):
                        env={**around, "AURORA_PAGE": self.it.url, "AURORA_KEEPS": str(folder / "keeps")}, stdin=subprocess.DEVNULL)
         found = json.loads((folder / "answer.json").read_text("utf-8"))
         self.assertNotIn("fault", found)
-        self.assertEqual({name: found[name] for name in ("address", "visible", "inside", "opened", "asks", "stays", "windows", "internet")},
-                         {"address": True, "visible": False, "inside": "undefined,undefined,undefined,undefined", "opened": "null", "asks": "denied", "stays": True, "windows": 1, "internet": "ERR_BLOCKED_BY_CLIENT"})
+        self.assertEqual({name: found[name] for name in ("address", "visible", "inside", "opened", "asks", "hears", "stays", "windows", "internet")},
+                         {"address": True, "visible": False, "inside": "undefined,undefined,undefined,undefined", "opened": "null", "asks": "denied", "hears": ["heard", "NotAllowedError", "NotAllowedError"], "stays": True, "windows": 1, "internet": "ERR_BLOCKED_BY_CLIENT"})
         self.assertFalse([frame for frame in found["frames"] if "localhost" in frame], found["frames"])
         self.assertIn("page/icon.svg", found["frames"])  # and what is of this computer is shown: the preview is such a frame
         right, wide, over = found["bar"]
         self.assertTrue(over and wide - right > 100, found["bar"])  # there the buttons of the window stand
         self.assertIn(["flashFrame", True], found["calls"])  # a question waits
         self.assertEqual(json.loads((folder / "keeps" / "place.json").read_text("utf-8"))["large"], False)
+
+    def test_its_microphone_is_that_of_the_preview_page(self):
+        """The same files, and what is said goes to the same place. The words come back into the box, and the agent hears nothing before they are sent"""
+        word = self.it.server.word
+        for name in ("speak.js", "speak.css"):
+            code, _, text = self.ask(f"/{word}/page/{name}")
+            self.assertEqual((code, text), (200, (HERE.parent / "previewer" / "page" / name).read_bytes()))
+        there = Path(self.enterContext(tempfile.TemporaryDirectory())) / "answers.json"
+        with mock.patch.dict(os.environ, AURORA_HEX=pretend_hex.command(there, says="A tavern by the river."), AURORA_VOICE_INPUT="ask"), mock.patch.object(dictation, "chosen", lambda choice: {"choice": choice}):
+            speak = lambda way="", data=None, **headers: json.loads(self.ask(f"/{word}/speak{way}", data, **headers)[2])
+            self.assertEqual({key: speak()[key] for key in ("here", "choice")}, {"here": True, "choice": "ask"})
+            self.assertEqual(speak(data=b"\x1aE\xdf\xa3 a recording", Content_Type="audio/webm;codecs=opus"), {"text": "A tavern by the river."})
+            self.assertEqual(speak("/off", b""), {"choice": "off"})
+            self.assertEqual(self.ask(f"/{word}/speak", b"x", Origin="http://evil.example")[0], 403)
+        self.assertEqual((self.it.lines, self.story()), ([], []))
+
+    def test_somebody_speaks_instead_of_typing(self):
+        """In a real browser with a microphone that is made up, see aurora_mcp/page_speak.mjs, while the agent works: Esc forgets what was said, and stops nobody"""
+        program = browser.on_windows()
+        if not NODE or not program or subprocess.run([NODE, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], creationflags=browser.NO_WINDOW).returncode:
+            self.assertFalse(os.environ.get("AURORA_NEEDS_BROWSER"), "needs Node.js 22 and a browser")
+            self.skipTest("needs Node.js 22 and a browser")
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="speaks_", ignore_cleanup_errors=True))).resolve()
+        hexed, stopped, heard, over = dictation.EAR.it, [], [], threading.Event()
+        for where, name, what in ((settings, "FILE", folder / "settings.txt"), (hexed, "home", folder / "hex"), (hexed, "unfit", lambda: ""), (dictation, "begins", lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or ""),
+                                  (hexed, "program", lambda: pretend_hex.words(folder / "answers.json") if (folder / "answers.json").is_file() else None), (self.it, "on_escape", lambda: stopped.append(1))):
+            self.enterContext(mock.patch.object(where, name, what))
+        self.enterContext(mock.patch.dict(os.environ, AURORA_HEX="made up"))  # so it is started like any other program also where Linux is behind Wine
+
+        def listens():  # what the agent does while it works
+            while not over.wait(0.05):
+                for line in self.it.said():
+                    heard.append(line)
+                    asyncio.run(agent.about_speaking(self.it, line))
+        self.it.hello("qwen3.5:9b")
+        self.it.hears("a small inn by the river with four tables")
+        self.it.said()
+        self.it.step("Makes the common room of the inn")
+        self.it.status("Makes the common room of the inn")
+        there = threading.Thread(target=listens, daemon=True)
+        there.start()
+        got = subprocess.run([NODE, HERE.parent / "aurora_mcp" / "page_speak.mjs", program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.it.url, "window", folder], capture_output=True, text=True, encoding="utf-8",
+                             env=os.environ | {"AURORA_MADE_UP_MICROPHONE": "1"}, creationflags=browser.NO_WINDOW, timeout=900 if os.environ.get("CI") else 300)
+        over.set()
+        there.join()
+        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        saw = json.loads(got.stdout)
+        pretend_hex.holds(self, saw)
+        self.assertIn("Write /speak on to have it back.", saw["no"]["notice"])
+        self.assertEqual((heard, stopped, settings.of("voice input")), (["/speak on"], [], "on"))  # nothing that was said was sent
+
+    @unittest.skipUnless(NODE, "Node.js is not here")
+    def test_its_frame_gives_the_microphone_to_pages_of_this_computer_and_nothing_else(self):
+        """Without Electron: a few lines stand for it, and are asked what they were told to answer"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (folder / "electron").mkdir()
+        (folder / "electron" / "index.js").write_text("""
+            const told = {}, nothing = () => {}, all = new Proxy({ webRequest: { onBeforeRequest: nothing }, on: nothing }, { get: (its, name) => its[name] ?? ((what) => { told[name] = what; }) });
+            class BrowserWindow { constructor() { this.webContents = { on: nothing }; } once() {} on() {} loadURL() { const { setPermissionRequestHandler: asks, setPermissionCheckHandler: checks } = told, here = 'http://127.0.0.1:8123/', out = [];
+              for (const [what, from, kinds] of [['media', here, ['audio']], ['media', here, ['video']], ['media', here, ['audio', 'video']], ['media', here, []], ['media', 'https://evil.example/', ['audio']],
+                ['media', 'http://127.0.0.1.evil.example/', ['audio']], ['geolocation', here, []], ['notifications', here, undefined]]) {
+                asks(null, what, (yes) => out.push([yes, checks(null, what, from, { mediaType: (kinds ?? [])[0] })]), { requestingUrl: from, mediaTypes: kinds }); }
+              console.log(JSON.stringify(out)); } }
+            module.exports = { BrowserWindow, app: { setPath: nothing, setAppUserModelId: nothing, enableSandbox: nothing, on: nothing, quit: nothing, whenReady: async () => {} }, Menu: { setApplicationMenu: nothing },
+              session: { defaultSession: all }, screen: { getPrimaryDisplay: () => ({ workAreaSize: { width: 1, height: 1 } }) } };""", "utf-8")
+        got = subprocess.run([NODE, HERE / "shell" / "main.cjs"], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                             env=os.environ | {"NODE_PATH": str(folder), "AURORA_PAGE": "http://127.0.0.1:8123/word/", "AURORA_KEEPS": str(folder)})
+        self.assertEqual(json.loads(got.stdout or "null"), [[True, True], [False, False], [False, True], [False, False], [False, False], [False, False], [False, False], [False, False]], got.stderr[-900:])
 
     def test_each_screen_can_do_what_the_agent_asks_of_it(self):
         """The agent speaks to whatever screen it has: a method that one of them lacks would only be missed when somebody comes to it"""

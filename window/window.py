@@ -43,7 +43,7 @@ from talks import ago
 
 HERE = Path(__file__).resolve().parent
 OWN = ROOT / "aurora_mcp" / "agent_data" / "window"
-FILES = {path.name: path for path in (HERE / "page").iterdir() if path.suffix in pageserver.KINDS}
+FILES = {path.name: path for path in (*(HERE / "page").iterdir(), *(ROOT / "previewer" / "page" / name for name in ("speak.js", "speak.css"))) if path.suffix in pageserver.KINDS}  # the microphone is that of the preview page
 ELECTRON, SITE = HERE / "electron", "https://github.com/electron/electron/releases/download/v45.8.2/"
 ARCHIVE = {"electron-v45.8.2-win32-x64.zip": (158598101, "995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3")}  # as in SHASUMS256.txt beside it
 LINES, PICTURES, TEXT = 2000, 60, 6000  # what is kept for a page that is loaded anew: lines, pictures, and characters of one answer of a tool or of one wish
@@ -110,6 +110,8 @@ class Handler(pageserver.Handler):
             return self.front()
         if way == ["news"]:
             return self.news()
+        if way == ["speak"]:
+            return self.spoken()
         if way and len(way) == 2 and way[0] == "page" and way[1] in FILES:
             return self.answer(200, FILES[way[1]].read_bytes(), pageserver.KINDS[FILES[way[1]].suffix])
         if way and len(way) == 2 and way[0] == "pictures" and (picture := window.pictures.get(way[1])):
@@ -147,6 +149,8 @@ class Handler(pageserver.Handler):
         if (data := self.body()) is None:
             return None
         way, window = self.way(), self.server.window
+        if way and way[0] == "speak":  # a recording, or a button about it
+            return self.spoken(way[1:], None if way[1:] else data)
         try:
             what = json.loads(data or b"{}")
             if way == ["said"]:
@@ -169,7 +173,7 @@ class Halted(Exception):
 
 
 class Window(Screen):
-    beside, chooses = "", True  # the preview is to be seen, right there
+    beside, chooses, microphone = "", True, True  # the preview is to be seen, right there, and so is the microphone
 
     def __init__(self, port=0, word=""):
         super().__init__()

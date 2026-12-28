@@ -1,5 +1,7 @@
 // The window of the local agent. All that happens comes from the program as numbered lines (see window.py), so a page that is loaded anew shows the same talk again.
 // Words of the agent, of a module or of a person are only ever put in as text, never as HTML.
+import * as speak from './speak.js';
+
 const $ = (id) => document.getElementById(id);
 const story = $('story'), scroll = $('scroll'), words = $('words'), body = document.body;
 
@@ -202,6 +204,7 @@ const states = {
   },
   module: (what) => { $('module').textContent = module = what.name ?? ''; called(); },
   fast: (what) => $('fast').setAttribute('aria-pressed', String(what.on)),
+  speak: () => speak.fresh(), // the user wrote /speak
   preview: (what) => {
     const frame = $('preview');
     frame.hidden = !what.address;
@@ -342,3 +345,14 @@ for (const [x, y, z] of [[2, 2, 1.7], [3, 2, 1.1], [4, 4, 0.6]]) {
 }
 grow();
 words.focus();
+
+// speaking instead of typing: the same microphone as on the preview page. The agent waits before its next step while somebody speaks, as it does while they type
+const hint = $('hint').textContent;
+let hinted;
+speak.start({ back: 'Write /speak on to have it back.', hears: (on) => send('typing', { on: on || Boolean(words.value.trim()) }).catch(() => {}), tell: (text, bad) => {
+  $('hint').textContent = text;
+  $('hint').className = bad ? 'said bad' : 'said';
+  clearTimeout(hinted);
+  hinted = setTimeout(() => { $('hint').textContent = hint; $('hint').className = ''; }, (bad ? 12000 : 6000) * (window.patience ?? 1));
+} });
+speak.beside(words);

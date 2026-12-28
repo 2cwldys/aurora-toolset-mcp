@@ -167,7 +167,7 @@ class Terminal(Screen):
         key = msvcrt.getwch()
         if key in "\x00\xe0":
             return {"H": "up", "P": "down", "K": "left", "M": "right", "G": "home", "O": "end", "S": "delete"}.get(msvcrt.getwch(), "other")
-        return key
+        return " " if key in "\r\n" and msvcrt.kbhit() else key  # more is waiting already: this is the middle of something that was spoken or pasted, and nobody has pressed Enter
 
     def press(self, key):
         """What a key does to the typing line."""
@@ -190,6 +190,8 @@ class Terminal(Screen):
                     self.on_escape()
                 else:
                     self.enter("/quit")
+            elif key == "\x16":  # most terminals paste by themselves. This one hands the keys on, and what was spoken with Hex would be missed without a word
+                self.note("This terminal doesn't paste with Ctrl+V. Click into it with the right mouse button instead.")
             elif key == "\x08":
                 if self.at:
                     self.typed, self.at = self.typed[:self.at - 1] + self.typed[self.at:], self.at - 1

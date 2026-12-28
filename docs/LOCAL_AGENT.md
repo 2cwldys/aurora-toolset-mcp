@@ -24,6 +24,7 @@ while the agent does. Once it is there it needs no internet, and you can copy th
 | `install_agent.cmd --remove` | Deletes Ollama and its models |
 | `setup_ollama.cmd` | Gets only Ollama, without a model |
 | `setup_stable_diffusion.cmd` | Gets Stable Diffusion onto your computer, the painter for [image help](#image-help-pictures-before-models). The local agent and Claude share it |
+| `setup_hex.cmd` | Gets Hex, with which you [speak instead of typing](#speak-to-it) |
 
 | Graphics memory | Model | Download | Good for |
 |---|---|---|---|
@@ -132,6 +133,22 @@ After a stop, just type how to go on.
 
 **Leave its window open.** The model is loaded once, when you start it, and stays in the graphics card's memory until you type `/quit`.
 On an RTX 5060 Ti the start takes about 15 seconds, and each step then about one second plus the time the toolset needs.
+
+## Speak to it
+**In its window** a microphone stands beside the box. Press it, say what you want, and press it once more: your words stand in the box, you read them and send them. While you speak, the agent waits before its next step, as it does while you type.
+
+**In the terminal** the key of Hex does the same: hold it and speak, and your words land in the line that you are typing. Enter sends it. One line at the start says so, once Hex is there. Both work while the agent is building.
+
+[Hex](https://github.com/anomalyco/hex) (MIT) writes down what you say, on your computer. It isn't here at first:
+
+| | |
+|---|---|
+| `/speak` | says what would be fetched and how large it is, or, once Hex is there, how it works |
+| `/speak yes` | fetches it, 35 MB. Its own setup opens, and you go through it |
+| `/speak off`, `/speak on` | nobody speaks of it again, and back |
+| `setup_hex.cmd` | the same without the agent. `setup_hex.cmd --try D:\hello.wav` writes down a recording of yours |
+
+What to do if no words come: [Speak instead of typing](../aurora_mcp/study/speak.md#when-it-goes-wrong).
 
 ## Image help: pictures before models
 A name says little about a look. With image help on, your agent paints a few pictures of *"a dwarven war hammer with glowing blue runes"* first. You take the one you like, or say what shall be different about it, as often as you want. Then it

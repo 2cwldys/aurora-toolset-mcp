@@ -2419,6 +2419,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **What was pasted into the terminal went out at its first line break** (`terminal.py: _console_key`): Windows hands a pasted text over letter by letter, and its line break is the same sign as Enter.
+  The first half was a wish, and the rest came as further ones. A program that writes down what somebody says pastes, too. If more letters wait right behind it, nobody has pressed Enter: it counts as
+  a space. Test: `test_agent.Tests.test_what_is_spoken_or_pasted_is_never_sent_by_itself`.
 - **A longsword after the picture of a dagger.** What was painted ahead lay in one folder for all wishes. The user stopped the call, wished for something else, and the second picture lay where the
   first was looked for. Each wish has its own folder and its own promise (`painting.py: READY`, a Future): whoever asks for the same waits for just that one, and what went wrong with it is said at its
   own turn.

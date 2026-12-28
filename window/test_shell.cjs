@@ -11,6 +11,7 @@ process.on('uncaughtException', (err) => done({ fault: String(err?.stack ?? err)
 process.on('unhandledRejection', (err) => done({ fault: String(err?.stack ?? err) }));
 setTimeout(() => done({ fault: 'it took too long' }), 40000);
 
+app.commandLine.appendSwitch('use-fake-device-for-media-stream'); // a microphone that is made up: nobody at this computer is listened to
 require('./shell/main.cjs');
 
 app.on('browser-window-created', (_, window) => {
@@ -24,6 +25,8 @@ app.on('browser-window-created', (_, window) => {
     found.bar = await run("[Math.round(innerWidth - parseFloat(getComputedStyle(document.getElementById('bar')).paddingRight)), innerWidth, navigator.windowControlsOverlay?.visible]");
     found.opened = await run(`String(window.open(${JSON.stringify(page)}))`);
     found.asks = await run("Notification.requestPermission()");
+    const media = (what) => run(`navigator.mediaDevices.getUserMedia(${what}).then((one) => { for (const track of one.getTracks()) track.stop(); return 'heard'; }, (err) => err.name)`);
+    found.hears = [await media('{ audio: true }'), await media('{ video: true }'), await media('{ audio: true, video: true }')];
     await run("location.href = 'http://localhost:9/away'; new Promise((then) => setTimeout(then, 400))");
     found.stays = contents.getURL() === page;
     found.windows = BrowserWindow.getAllWindows().length;

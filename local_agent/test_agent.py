@@ -835,6 +835,30 @@ class Tests(unittest.TestCase):
         self.assertEqual([m["content"] for m in it.messages if m["role"] == "user"][0].split("\n(")[0], "a pond")
         self.assertNotIn("/think", str(it.messages))
 
+    def test_how_one_speaks_is_answered_also_during_work(self):
+        """One can speak while it works, so nobody waits for the end to hear how"""
+        asked, answered = [], threading.Event()
+
+        def tells(words):
+            asked.append(words)
+            answered.set()
+            return "Hold the key of Hex and speak."
+
+        async def during(name):
+            self.screen.enter("/speak yes")
+            for _ in range(200):
+                await asyncio.sleep(0.02)
+                if answered.is_set() and "Hold the key" in self.out.getvalue():
+                    break
+        it = self.make([[use("look", a=1)], [words("Built.")], [words("All done.")]], during)
+        with mock.patch.object(agent.dictation, "asked_for", tells):
+            asyncio.run(it.work("a pond"))
+            self.assertEqual((asked, it.later, self.screen.lines), ([" yes"], [], []))
+            self.assertIn("Hold the key of Hex and speak.", self.out.getvalue())
+        with mock.patch.object(agent.dictation, "asked_for", side_effect=OSError("the disk is full")):
+            asyncio.run(agent.about_speaking(self.screen, "/speak"))
+        self.assertIn("the disk is full. Type it, as before.", self.out.getvalue())  # and the talk goes on
+
     def test_an_earlier_talk_is_chosen_and_told_again(self):
         self.make([])
         talks = Talks(self.folder)
@@ -1709,6 +1733,20 @@ class Tests(unittest.TestCase):
         out.truncate(0)
         screen.status("Makes the guards")
         self.assertNotIn("3 of 12", out.getvalue())
+
+    def test_what_is_spoken_or_pasted_is_never_sent_by_itself(self):
+        """Hex puts its words where the cursor is, as if they were pasted. A line break in the middle of them sent the first half. Only Enter alone sends"""
+        keys = list("a mill\r\nby the river")
+        screen = Terminal(keys=lambda: None, out=io.StringIO())
+        with mock.patch.dict(sys.modules, msvcrt=mock.Mock(getwch=lambda: keys.pop(0), kbhit=lambda: bool(keys))):
+            while keys:
+                screen.press(screen._console_key())
+            self.assertEqual((screen.said(), " ".join(screen.typed.split())), ([], "a mill by the river"))
+            keys[:] = "\r"
+            screen.press(screen._console_key())
+        self.assertEqual([" ".join(line.split()) for line in screen.said()], ["a mill by the river"])
+        screen.press("\x16")  # a terminal that hands Ctrl+V on: the words don't come, and it says why
+        self.assertIn("doesn't paste with Ctrl+V", screen.out.getvalue())
 
     def test_text_cannot_steer_the_terminal(self):
         self.assertEqual(safe("a\x1b[2Jb\x07\x9bc\nd"), "abc\nd")

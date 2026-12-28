@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "aurora_mcp")]
 import closing
 import demands
+import dictation
 import engine
 import held
 import inbox
@@ -602,6 +603,7 @@ class Agent:
         self.busy, self.asks = False, None  # asks: a question of the toolset that is still open
         self.held = False  # the server itself was stopped, and waits for the user's word
         self.later = []  # commands that came while a wish was in work
+        self.speaking = None  # /speak, which is answered meanwhile
         self.new()
 
     @property
@@ -690,6 +692,9 @@ class Agent:
             self.put_off(said)
 
     def put_off(self, command):
+        if command.split()[0] == "/speak":  # that is about how they write, and has nothing to do with the work
+            self.speaking = asyncio.ensure_future(about_speaking(self.screen, command))
+            return
         self.later.append(command)
         self.screen.note(f"{command} comes as soon as this wish is done.")
 
@@ -1535,6 +1540,16 @@ def told_server(model, page):
     return dict(os.environ, AURORA_PAGE_SAID=str(page), AURORA_ITS_MODEL=f"{model.name} {model.host}")
 
 
+async def about_speaking(screen, command):
+    """/speak: how one speaks instead of typing. Hex may have to be asked for it, and that takes a moment"""
+    try:
+        said = await asyncio.to_thread(dictation.asked_for, command.removeprefix("/speak"))
+    except Exception as err:  # it is about something besides: no talk ends because of it
+        said = f"{str(err) or type(err).__name__}. Type it, as before."
+    screen.note(said)
+    screen.now("speak", at=time.time())  # each time, for a window that has a microphone
+
+
 async def talk(model, screen=None, kind=None):
     """screen, kind: others than the terminal and Agent, see trials.py. -> "/model" if the user wants another one, for a screen where that can be chosen"""
     from mcp import Client, StdioServerParameters
@@ -1566,6 +1581,8 @@ async def talk(model, screen=None, kind=None):
             screen.start()
             if talks.files() and (before := Talks(talks.folder).last()):
                 screen.earlier(*before[:2])
+            if not screen.microphone and (line := dictation.told()):
+                screen.note(line)
             screen.redraw()
             ear = asyncio.create_task(agent.listen(page))
             try:
@@ -1609,8 +1626,10 @@ async def talk(model, screen=None, kind=None):
                         model.think = model.can_think and not model.think
                         screen.note("It now thinks before each step: slower, better for hard tasks. /think turns that off." if model.think else
                                     "It answers at once again." if model.can_think else f"{model.name} has no such mode.")
+                    elif wish.split()[0] == "/speak":
+                        await about_speaking(screen, wish)
                     elif wish.startswith("/"):
-                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/fast does your next request in fast mode\n/think lets it think before each step, or not\n/quit leaves")
+                        screen.note("/new starts a new talk\n/resume goes on with the last one\n/forget deletes all saved talks\n/model says which model this is\n/fast does your next request in fast mode\n/think lets it think before each step, or not\n/speak says how you speak instead of typing\n/quit leaves")
                     else:
                         try:
                             await agent.work(wish)
