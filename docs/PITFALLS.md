@@ -469,6 +469,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Each start of a server or a test takes two seconds more than it has to** (`patterns.py`): Python translates a search pattern when it is asked for it the first time, and all libraries together have
   about 4700. What comes of it is kept in `agent_data/patterns.bin`, for this very Python only: 0.08 s instead of 1.8 s. A pattern with new words in it is simply a new one:
   `test_a_kept_pattern_finds_what_the_translated_one_finds`.
+- **Every program reads 750 MB when it starts, and writes them again when it ends** (`patterns.py`): the file with the translated search patterns had a limit by their number only. Some of them carry the
+  names of all that stands in an area, 300 KB each, and nobody asks for them again. Now it holds 40 MB at most, and eight large ones of each line of code. Nobody writes for a few new ones, or within a minute
+  after somebody else. Tests: `test_patterns_with_the_names_of_a_module_do_not_fill_the_file` and the three below it.
 - **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:

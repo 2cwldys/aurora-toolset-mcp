@@ -1,8 +1,10 @@
 """runtime\\python.exe aurora_mcp\\test_patterns.py        needs neither the game nor the toolset"""
 import marshal
+import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -24,6 +26,20 @@ class Kept(unittest.TestCase):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
         self.file = Path(home.name) / "data" / "patterns.bin"
+        self.set(WORTH=1, REST=0)  # these few are written, too
+
+    def set(self, **these):
+        for name, value in these.items():
+            self.enterContext(mock.patch.object(patterns, name, value))
+
+    def program(self, *some):
+        """One that asks for these and ends -> what stands in the file then, by the words of each pattern"""
+        kept = patterns.Kept(self.file)
+        with mock.patch.object(patterns.compiler, "_sre", kept):
+            for one in some:
+                kept(one, 0)
+        kept.write()
+        return {key[0]: row for key, row in marshal.loads(self.file.read_bytes())[1].items()} if self.file.is_file() else {}
 
     def filled(self):
         """The file after a first start -> what stands in it"""
@@ -62,11 +78,59 @@ class Kept(unittest.TestCase):
         self.assertEqual({key[0] for key in patterns.Kept(self.file).rows} - {pattern for pattern, _ in SOME}, {"first", "second"})
         self.assertEqual([path.name for path in self.file.parent.iterdir()], ["patterns.bin"])
 
+    def test_patterns_with_the_names_of_a_module_do_not_fill_the_file(self):
+        """It had 751 MB, and each test read them and wrote them again"""
+        names = lambda n: "|".join(f"{i} old barrels of house {n}" for i in range(200))
+        large = self.program(*(names(n) for n in range(30)))
+        self.assertTrue(all(len(row[2]) > patterns.LARGE for row in large.values()))
+        self.assertEqual({*large}, {names(n) for n in range(patterns.FEW)})
+        self.assertEqual(self.program("small one", *(names(n) for n in range(30, 60))).keys() - large.keys(), {"small one"})
+        kept = patterns.Kept(self.file)
+        with mock.patch.object(patterns.compiler, "_sre", kept):
+            kept(names(70), 0)  # another line of code
+        kept.write()
+        self.assertIn((names(70), 0), patterns.Kept(self.file).rows)
+        self.assertRegex(large[names(0)][-1], r"^aurora_mcp/test_patterns\.py:\d+$")  # nothing of where that folder is
+
+    def test_a_full_file_begins_anew_with_what_was_asked_for_and_a_huge_one_is_not_even_read(self):
+        self.program("one", "two", "three")
+        self.set(ROOM=self.file.stat().st_size + 20)
+        self.assertEqual({*self.program("two", "a new one")}, {"two", "a new one"})
+        before = self.file.read_bytes()
+        self.program("|".join(f"{n} times more than there is room for" for n in range(90)))
+        self.assertEqual(self.file.read_bytes(), before)
+        self.set(ROOM=len(before) - 1)
+        with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("it was read")):
+            self.assertEqual(patterns.Kept(self.file).rows, {})
+
+    def test_nobody_writes_for_a_few_new_ones_or_right_after_somebody_else(self):
+        self.program("one")
+        before = self.file.stat().st_mtime_ns, self.file.read_bytes()
+        for these in ({"WORTH": 10_000, "REST": 0}, {"WORTH": 1, "REST": 60}):
+            with self.subTest(these):
+                self.set(**these)
+                self.program("two", "three")
+                self.assertEqual((self.file.stat().st_mtime_ns, self.file.read_bytes()), before)
+        os.utime(self.file, (time.time() - 61,) * 2)
+        self.assertEqual({*self.program("two")}, {"one", "two"})
+
+    def test_whoever_is_disturbed_while_writing_leaves_the_file_as_it_was(self):
+        self.program("one")
+        before, left = self.file.read_bytes(), self.file.with_name("patterns.bin.77")
+        with mock.patch.object(os, "replace", side_effect=PermissionError("somebody reads it")):
+            self.program("two")
+        self.assertEqual({path.name: path.read_bytes() for path in self.file.parent.iterdir()}, {"patterns.bin": before})
+        for ago, there in ((10, True), (4000, False)):  # one that still writes, and one that was stopped long ago
+            left.write_bytes(b"half of")
+            os.utime(left, (time.time() - ago,) * 2)
+            self.program(f"after {ago}")
+            self.assertEqual(left.exists(), there, ago)
+
     def test_nothing_new_writes_nothing_and_no_room_is_no_fault(self):
         patterns.Kept(self.file).write()
         self.assertFalse(self.file.exists())
         kept = patterns.Kept(self.file)
-        kept.new = {("a", 0): ("a", 0, b"", 0, {}, ())}
+        kept.new = {("a", 0): ("a", 0, b"1234", 0, {}, (), "")}
         with mock.patch.object(Path, "write_bytes", side_effect=OSError("the disk is full")):
             kept.write()
         self.assertFalse(self.file.exists())
