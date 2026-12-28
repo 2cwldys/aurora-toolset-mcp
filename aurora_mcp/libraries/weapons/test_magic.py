@@ -3,6 +3,7 @@ import io
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from nwn import gff
@@ -15,7 +16,10 @@ import aurora_mcp  # noqa: F401  puts the libraries on their shelf
 import itemeffects
 import magic
 import smithy
+import trinkets
+import creatures
 import wardrobe
+from module_check import load_gff, packed
 from test_properties import Things
 
 
@@ -100,6 +104,28 @@ class On(Things):
         said, has = self.put("a longsword, elemental bane", {"BaseItem": 1})
         self.assertEqual(has, [])
         self.assertRegex(said[0], "elemental bane.*needs one of these after it: Acid; Cold; Fire")
+
+
+class Trinkets(Things):
+    """"A ring that gives +4 to Lore" was made as a ring of stone, 1 m wide, that lies in the scenery"""
+    def test_what_is_worn_and_has_powers_is_told_from_what_stands_somewhere(self):
+        for sentence, what in (("a ring that gives +4 to Lore", "ring"), ("a golden ring, +4 lore", "ring"), ("an amulet of +4 lore", "amulet"), ("gloves of haste", "gloves"), ("a stone ring 2 m wide", None),
+                               ("a ring of stones with 3 candles", None), ("a longsword, +4 lore", None), ("a ring", None)):
+            with self.subTest(sentence):
+                its = trinkets.meant(sentence)
+                self.assertEqual(its and its[0], what)
+
+    def test_it_is_an_item_with_that_power(self):
+        ring = gff.Struct(0xFFFFFFFF, BaseItem=gff.Int(2), LocalizedName=creatures.text("Silver Ring"), PropertiesList=gff.List([]))
+        tools = SimpleNamespace(haks=(), own={}, opened=lambda data: load_gff(data)[0], packed=packed, code=lambda title, taken=(): "ring_lore")
+        with mock.patch.object(wardrobe, "blueprint", lambda *_: ring), mock.patch.object(trinkets.outfits, "claims", lambda sentence: False):
+            files, blueprints, (thing,) = trinkets.made([("", "a ring that gives +4 to Lore")], tools)
+            tools.own = blueprints
+            again = trinkets.made([(thing.title, "a ring that gives +2 to Lore")], tools)[2][0]
+        item = load_gff(blueprints["ring_lore.uti"])[0]
+        self.assertEqual((files, thing.kind, thing.title, thing.fresh, [(int(one["PropertyName"]), int(one["CostValue"])) for one in item["PropertiesList"]]), ({}, "item", "Ring of Lore", True, [(52, 4)]))
+        self.assertEqual((again.code, again.fresh), ("ring_lore", False))
+        self.assertEqual(len(ring["PropertiesList"]), 0)  # the game's own stays as it is
 
 
 if __name__ == "__main__":
