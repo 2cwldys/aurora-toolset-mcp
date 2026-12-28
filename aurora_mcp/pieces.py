@@ -6,6 +6,7 @@ import re
 from nwn import gff
 from nwn.types import Gender, GenderedLanguage, Language
 
+import bychance
 import creatures
 import fieldbook
 import meant
@@ -246,6 +247,19 @@ def with_words(work, area, listed_in, kind, entry, title, words):
     work.while_closed({**{name: data for name, data in new.items() if data}, **files_with(files, area, root, form)}, [name for name, data in new.items() if not data])
     work.notes += [one for one in said if one.startswith("LOOK")]
     return [one for one in said if not one.startswith("LOOK")], n
+
+
+def with_chance(work, area, listed_in, kind, entry, title, said):
+    """What lies in it by chance, or nothing any more, see bychance.py -> (what to say, its number)"""
+    files = work.drv.check.files()
+    n, (root, form, rows) = number(files, area, listed_in, entry), listed(files, area, listed_in)
+    new, told = bychance.put(kind, rows[n], title, said, fieldbook.On(files, tuple(work.haks())))
+    work.while_closed({**new, **files_with(files, area, root, form)})
+    work.notes += [one for one in told if one.startswith("LOOK")]
+    return [one for one in told if not one.startswith("LOOK")], n
+
+
+ALONE = ((popwords.CALLED, with_words), (bychance.CALLED, with_chance))  # settings that no window of the toolset has: they are more than a field, and written on files
 
 
 def another(work, area, kind, listed_in, entry, title, where):

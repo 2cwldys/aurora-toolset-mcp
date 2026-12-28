@@ -307,7 +307,7 @@ html[data-beside] #desk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .field { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 3px 10px; align-items: center; margin-bottom: 7px; border-radius: 7px; }
 .field > label, .field > span { color: var(--soft); font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
 .field.busy { opacity: .55; pointer-events: none; }
-.field.long, .field.things, .field.variables, .field.several, .field.said, .field.each, .field.worn, .field.powers, .field.entries { grid-template-columns: minmax(0, 1fr); margin-top: 4px; margin-bottom: 12px; }
+.field.long, .field.things, .field.variables, .field.several, .field.said, .field.each, .field.worn, .field.powers, .field.entries, .field.chances { grid-template-columns: minmax(0, 1fr); margin-top: 4px; margin-bottom: 12px; }
 .field.tick { grid-template-columns: minmax(0, 1fr); }
 .field.tick label { display: flex; align-items: center; gap: 9px; padding: 2px 0; color: var(--ink); cursor: pointer; }
 input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--gold); flex: none; }
@@ -338,6 +338,10 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .rows .row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rows .row > input { flex: 1.3; min-width: 0; padding: 3px 7px; }
 .rows .row.new { padding: 6px 0 0; border: 0; }
+.chances .row > input { flex: none; width: 74px; text-align: right; }
+.chances .row > i { font-style: normal; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.chances label.row { justify-content: space-between; font-size: 13px; color: var(--soft); }
+.chances .more + label.row { margin-top: 8px; }
 .rows .away { flex: none; padding: 1px 8px; color: var(--soft); }
 .rows .more, .rows [type=submit] { margin-top: 6px; border-color: var(--edge); font-size: 13px; }
 .rows .row.new [type=submit] { margin: 0; }

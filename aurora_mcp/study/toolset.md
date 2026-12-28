@@ -914,6 +914,35 @@ An empty line takes the words off again. Is there a whole conversation already, 
 
 **For an agent** it is one call: `set_properties("Mill Lane > SIGN", {"Popup Text": "The mill is closed."})`. For words at a certain moment, such as when somebody steps through a gate, there is `screen_text`.
 
+## Treasure that is different each time
+
+The smugglers' chest shall not hold the same potion for everybody. Choose the chest, and on the tab *Basic* look for **By chance besides**:
+
+<div align="center">
+<img src="../../docs/images/toolset_chances.webp" alt="A cave with a chest that is chosen. On the right side stands By chance besides: a ruby with 20 %, a potion of cure light wounds with 60 % and a scroll with 20 %, each with a number and a cross. Below: how many at once 2, each is there in 80 % of cases, gold besides at most 100, filled again after 20 minutes." width="85%">
+</div>
+
+1. **Add** opens the list of all items, those of the game, of your haks and your own. Type a part of the name and click one.
+2. **The number beside it** says how often it comes: with 3 the potion is drawn three times as often as the ruby with 1. The share in percent is worked out for you.
+3. **How many at once** is the number of draws. Each one is drawn from the whole list, so the same thing may come twice.
+4. **Each is there in % of cases:** with 80, every fifth draw stays empty. So a chest can also be a disappointment.
+5. **Gold** lies in it besides: at least half of what you write, at most all of it.
+6. **Filled again after minutes** is for a world that never sleeps. The chest fills itself when somebody opens it after that time, and only when it is empty. With 0 it is filled once.
+
+What you put into the chest by hand is still in it, too. If somebody smashes it instead of opening it, the draw is made at that moment. **For somebody who fights** there is the same line: what they have by chance is left behind when they die.
+
+An old script that fills the chest keeps running, for nothing is thrown away unasked. The window tells you so; take the script off on the tab *Scripts* if you want only your own list.
+
+> The Aurora toolset has a window *Item Generator* for this, but it was never finished, and the game does nothing with it. Here a small script does the work, and it is in your module with its source.
+
+**For an agent** it is one sentence:
+
+```python
+set_properties("Smugglers Cave > Chest", {"By Chance": "2 of: Ruby, Potion of Cure Light Wounds x3, nw_it_sparscr107; in 80 %; up to 100 gold; again after 20 minutes"})
+```
+
+`"none"` takes it off. For treasure that fits the level of a whole area there is `grade`, see [A goblin lair for level five](lair.md), and it leaves a chest with a list of its own alone.
+
 ## A close look at one area
 
 The village is built. Does everybody get everywhere, and is there something to see in each corner? Show the area, open **Check**, and press **This area**:

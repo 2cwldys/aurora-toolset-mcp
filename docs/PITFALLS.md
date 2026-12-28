@@ -451,6 +451,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
+  something behaves, read the lines that do it, and let a test say the same: here two draws that both give the potion.
 - **A file of a trial lay in the real folder of the game** (`owntext.path_of`): a script beside the tests asked for the path before the made-up game was set up, and got the one of the user. Write such
   files only into the folder that the test hands over, and look into the real one afterwards.
 - **A field that is missing without a word.** `filled` leaves out a field whose table the game lacks. In the made-up game that was `crtemplates.2da`, and the new list never appeared. Look first
@@ -2775,6 +2777,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A transition's arrival waypoint** may be made inside the trigger. `verify_transitions` reports it.
 
 ## Its tables and drawn controls
+- **With the game's own files every change in the example area was thrown away, and only the line about a tileset said why.** The small game of the tests has a tileset `tkeep` that the real game
+  doesn't have, so nothing in that area can be drawn or changed there. For a picture with real things take a module whose tileset the game has, and read the line at the bottom before you look for a
+  fault in the page.
+- **A list with a name, a number and a cross showed "D.." instead of "Dagger".** A new kind of field stands beside its label until look.css says otherwise, and half of the right side is too narrow for
+  a row of its own. Put the class of a list into the line that begins with `.field.long`: it then has the whole width, and the label stands above it. The test was green all the while; the picture of
+  it showed it.
 - **A long text pushed all other rows out of the picture** (`tables.js`): each column was as wide as its longest cell, and a click on it moved the sheet sideways until nothing else was in sight. With
   three short words in the test it looked right. Take the picture of a page with what people really write.
 - **A double click on a slider didn't put it back** (`toolset/page/slides.js: STEP`): with steps of 5 the browser rounds -103 to -105, and that counted as a change. A slider that begins at any number

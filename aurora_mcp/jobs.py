@@ -2437,10 +2437,11 @@ class Jobs:
                         raise
                 self.saved()
                 return done
-            if words := next((name for name in values if plain(name) in popwords.CALLED), None):
+            if found := next(((name, does) for called, does in pieces.ALONE for name in values if plain(name) in called), None):
+                alone, does = found
                 before = dict(self.drv.check.files())
-                done, n = pieces.with_words(self, area, listed, kind, entry, creatures.called(entry) or str(entry.get("Tag", "")), values[words])
-                if rest := {name: value for name, value in values.items() if name != words}:
+                done, n = does(self, area, listed, kind, entry, creatures.called(entry) or str(entry.get("Tag", "")), values[alone])
+                if rest := {name: value for name, value in values.items() if name != alone}:
                     try:
                         return done + self.properties(f"{area} > {kind}/{n}", rest, wears)
                     except Exception:

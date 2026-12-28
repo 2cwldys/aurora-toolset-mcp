@@ -15,6 +15,8 @@ OnOpen and OnDeath) are already right. For another container, set one of these o
 Those nw_o2 scripts fill the chest once, for whoever opened it. On OnDeath they give nothing if the chest is smashed without
 ever being opened, because there was no opener. If bashing should pay too, use a small own OnDeath script (recipes guide).
 Read OnOpen before adding loot by hand, or it gives both.
+**A list of your own, drawn by chance:** `set_properties("Cave > CHEST", {"By Chance": "2 of: Ruby x3, Healing Potion; in 50 %; up to 100 gold; again after 20 minutes"})`. `x3` comes three times as often,
+"in 50 %": each draw stays empty half of the time, "again" fills it anew once it is empty. All parts but the names may be left out; "none" takes it off. For a creature, too: it leaves that behind.
 As a starting point, low fits party levels 1 to 5, medium 6 to 10, high above that. Ask what the user wants on a server:
 these scripts don't refill, so respawning loot needs a custom script.
 In its Inventory window, `choose_item` with drag_onto a spot in the empty Contents list.

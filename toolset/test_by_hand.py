@@ -1203,6 +1203,19 @@ class ByHand(unittest.TestCase):
         self.assertEqual((str(its["OnUsed"]), int(its["Useable"])), ("nw_g0_convplac", 1))  # a click begins it
         self.assertIn(f"{its['Conversation']}.dlg", files)
 
+    def test_a_chest_holds_things_by_chance(self):
+        saw, folder = self.seen("with_chances.mjs")
+        self.assertEqual((saw["errors"], saw["said"], saw["none"]), ([], "", [["Gold besides, at most", "", 0]]))
+        self.assertEqual([one[1:] for one in saw["one"][:1]], [["100 %", 1]])
+        (first, second, *rest) = saw["all"]
+        self.assertEqual((first[1:], second[1:]), (["75 %", 3], ["25 %", 1]))
+        self.assertEqual([one[2] for one in rest], [2, 100, 50, 0])
+        self.assertRegex(saw["undo"], r"^Undo: Chest, By chance besides: 2 of: ")
+        self.assertEqual((saw["less"][0][0], saw["less"][0][1]), (second[0], "100 %"))
+        files = read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")
+        its = load_gff(files["hall.git"])[0]["Placeable List"][0]
+        self.assertEqual((str(its["OnOpen"]), "au_bychance.ncs" in files), ("au_bychance", True))
+
     def test_a_portrait_a_loading_screen_and_a_look_are_chosen_by_their_pictures(self):
         saw, _ = self.seen("with_faces.mjs")
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))

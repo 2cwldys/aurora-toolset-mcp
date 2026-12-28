@@ -305,7 +305,7 @@ FUNCTIONS = {
         "FadeToBlack(object,float=0.01f) GiveGoldToCreature(object,int) GiveXPToCreature(object,int) RemoveHenchman(object,object=OBJECT_SELF) SetLocked(object,int) "
         "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
         "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
-        "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
+        "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string) SetDroppableFlag(object,int)",
     "int": "GetEffectDurationType(effect) "
         "DestroyArea(object) GetCurrentHitPoints(object=OBJECT_SELF) GetGoldPieceValue(object) GetHasInventory(object) GetIdentified(object) GetIsDMPossessed(object) "
         "GetIsItemPropertyValid(itemproperty) GetItemCursedFlag(object) GetItemPropertyCostTable(itemproperty) GetItemPropertyCostTableValue(itemproperty) GetItemPropertySubType(itemproperty) "

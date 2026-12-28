@@ -20,6 +20,7 @@ from nwn.gff import Byte, Dword, Int, Word
 import allfiles
 import barelooks
 import books
+import bychance
 import colors
 import colortext
 import compiler
@@ -343,6 +344,8 @@ def filled(kind, fields, on, placed="", area=""):
     if placed and kind in popwords.KINDS and (beside := next((those for those in tabs.values() for one in those if one["label"] == "Conversation"), None)):
         at = next(n for n, one in enumerate(beside) if one["label"] == "Conversation")
         beside.insert(at + 1, {"label": "Popup Text", "kind": "text", "title": "Words that float over it", "now": popwords.said(on.files, fields), "most": popwords.MOST})
+    if placed and kind in bychance.EVENTS and (beside := next((those for those in tabs.values() for one in those if one["label"] == "Add Items"), None)):
+        beside.append({"label": "By Chance", "kind": "chances", "title": "By chance besides" if kind == "placeable" else "Leaves by chance", "now": bychance.now(fields, on), "from": "item", "most": bychance.MOST, "fills": kind == "placeable"})
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]

@@ -231,6 +231,7 @@ guide loot ~ Placing: put a treasure chest into the room; where does treasure be
 guide loot ~ It must have Has Inventory: chest cannot be opened; nobody can open the barrel; nothing happens when I click the chest; container without content
 guide loot ~ Fixed loot: put an item into the chest; random treasure; gold in a chest; what is in the chest; fill a chest; every player finds the same; loot once per player
 guide loot ~ Fixed loot: treasure is always the same
+guide loot ~ A list of your own, drawn by chance: loot table; one of these five items at random; different treasure each time; potion more often than the ring; what does the bandit drop; refill the chest after an hour
 guide loot ~ nw_o2_generallow: ready scripts for random treasure; low, medium and high treasure
 guide loot ~ nw_o2_bookshelf: books and scrolls in a shelf; bookshelf to search through
 guide loot ~ Lock: chest needs a key; lock the chest; rogue should pick the lock; how hard is the lock to pick; key does not fit; trapped chest; put a trap on a chest

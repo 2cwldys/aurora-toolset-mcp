@@ -647,6 +647,24 @@ class Files(Window):
             with self.assertRaisesRegex(Exception, "too many"):
                 self.change(f"thing:{sign}", {"Popup Text": wrong})
 
+    def test_a_chest_and_a_guard_hold_things_by_chance(self):
+        """Aurora has a window for such a list, and the game never did anything with it"""
+        chest, its = "hall/placeable/0", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]
+        self.assertIsNone(self.fields(f"thing:{chest}")[1]["By Chance"]["now"])
+        said = called("set_properties", by_hand("x"), what="hall > placeable/0", values={"By Chance": "2 of: nw_wswdg001 x3; up to 20 gold; again after 10 minutes"})
+        self.assertIn("by chance: 2 of: ", said)
+        now = self.fields(f"thing:{chest}")[1]["By Chance"]
+        self.assertEqual((now["now"]["items"][0][0], now["now"]["items"][0][2], now["now"]["many"], now["now"]["gold"], now["now"]["again"], now["fills"]), ("nw_wswdg001", 3, 2, 20, 10, True))
+        self.assertEqual((str(its()["OnOpen"]), str(its()["OnDeath"]), {"au_bychance.nss", "au_bychance.ncs"} <= {*read_module(self.file)}), ("au_bychance", "au_bychance", True))
+        with self.assertRaisesRegex(Exception, "Nothing was changed"):
+            self.change(f"thing:{chest}", {"By Chance": "2 of: a thing that nobody has"})
+        self.assertEqual(self.fields(f"thing:{chest}")[1]["By Chance"]["now"], now["now"])
+        self.change(f"thing:{chest}", {"By Chance": "none"})
+        self.assertEqual((str(its()["OnOpen"]), self.fields(f"thing:{chest}")[1]["By Chance"]["now"]), ("", None))
+        called("set_properties", by_hand("x"), what="hall > creature/0", values={"By Chance": "nw_wswdg001; in 50 %"})
+        self.assertEqual((self.fields("thing:hall/creature/0")[1]["By Chance"]["now"]["in"], self.fields("thing:hall/creature/0")[1]["By Chance"]["fills"]), (50, False))
+        self.assertNotIn("By Chance", self.fields("thing:hall/door/0")[1])
+
     def test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it(self):
         self.change("thing:hall/placeable/0", {"Tag": "ORACLE", "Has Inventory": False})
         said = called("write_conversation", by_hand("x"), name="oracle", lines=[{"text": "Ask.", "replies": [{"text": "Who are you?"}]}], speaker="ORACLE")

@@ -1,5 +1,6 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
 import { read as leaf } from '../view/reading.js';
+import { chances } from './chances.js';
 import { paints } from './paint.js';
 import { face, shapeOf, shown, signOf } from './faces.js';
 import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
@@ -395,6 +396,11 @@ export class Fields {
       () => (field.whole ? all(field.now.filter((other) => other !== one)) : this.set(field, { [field.gone]: one[0] }, row)), one[0]]));
     box.append(this.more('Add', () => this.pick(field, (code) => (field.whole ? all([...field.now, [code, '', 1, []]]) : this.set(field, { [field.label]: code }, row)))));
     return box;
+  }
+
+  /** What may lie in it besides */
+  chances(field, row) {
+    return chances(field, { pick: (chosen) => this.pick(field, chosen), write: (said) => this.set(field, { [field.label]: said }, row), away: (...about) => this.away(...about), more: (...about) => this.more(...about) });
   }
 
   variables(field, row) {
