@@ -267,9 +267,7 @@ def seen_from(faces, start):
     meets none of the others]"""
     out = [[] for _ in range(SECTORS)]
     for a, b, c in faces:
-        e, f, t = less(b, a), less(c, a), less(start, a)
-        q = cross(t, e)
-        one, flat = (*cross(f, e), *cross(f, t), *q, dot(f, q)), [less(p, start)[:2] for p in (a, b, c)]
+        one, flat = from_there((a, b, c), start), [less(p, start)[:2] for p in (a, b, c)]
         turns = sorted(math.atan2(y, x) / math.tau * SECTORS for x, y in flat)
         gaps = [(turns[(n + 1) % 3] - turns[n]) % SECTORS or (SECTORS if turns[0] == turns[2] and n == 2 else 0) for n in range(3)]
         n = max(range(3), key=gaps.__getitem__)  # it lies on the other side of the widest gap
@@ -283,10 +281,40 @@ def seen_from(faces, start):
     return out
 
 
+def from_there(face, start):
+    """What last_of() needs of a surface for all rays that begin at start"""
+    a, b, c = face
+    e, f, t = less(b, a), less(c, a), less(start, a)
+    q = cross(t, e)
+    return *cross(f, e), *cross(f, t), *q, dot(f, q)
+
+
+def slices(faces, axis, many=64):
+    """[(spot, spot, spot)] cut along x (0) or z (2): a level or an upright ray stays in one slice of them -> what one_ray() needs"""
+    low, high = min(p[axis] for one in faces for p in one), max(p[axis] for one in faces for p in one)
+    out, wide = [[] for _ in range(many)], (high - low) / many or 1.0
+    for one in faces:
+        ends = [(p[axis] - low) / wide for p in one]
+        for k in range(max(0, math.floor(min(ends) - 0.01)), min(many - 1, math.floor(max(ends) + 0.01)) + 1):
+            out[k].append(one)
+    return axis, low, wide, out
+
+
+def one_ray(cut, start, way):
+    """As farthest(), for a place from which only a few rays begin: seen_from() would sort all surfaces around it first. cut: of slices(), along an axis in which the ray doesn't move"""
+    axis, low, wide, some = cut
+    k = math.floor((start[axis] - low) / wide)
+    return last_of([from_there(one, start) for one in some[min(k, len(some) - 1)]], way) if 0 <= k <= len(some) else None
+
+
 def farthest(seen, way):
     """How far away the last of these surfaces lies that a ray meets, or None. seen: of seen_from"""
+    return last_of(seen[math.floor(math.atan2(way[1], way[0]) / math.tau * SECTORS) % SECTORS], way)
+
+
+def last_of(some, way):
     out, (x, y, z) = None, way
-    for ex, ey, ez, tx, ty, tz, qx, qy, qz, depth in seen[math.floor(math.atan2(y, x) / math.tau * SECTORS) % SECTORS]:
+    for ex, ey, ez, tx, ty, tz, qx, qy, qz, depth in some:
         whole = x * ex + y * ey + z * ez
         if abs(whole) < 1e-12:
             continue

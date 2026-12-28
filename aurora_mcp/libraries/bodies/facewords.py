@@ -145,7 +145,7 @@ def joined(old, new):
 
 def face_of(words, body, seed):
     """The Face for the keys in words. body: such as "pfe0"; seed: which one of all that look like this"""
-    asked, woman = measures(words), body[1] == "f"
+    asked, woman, body = measures(words), body[1] == "f", f"{body[:3]}0"  # slim or heavy, it is the same person
     usual = ({"woman": 1.0} if woman else {}) | PEOPLES.get(body[2], {})
     for name, much in sort_of(body, seed).items():
         usual[name] = usual.get(name, 0) + much * (0.5 if woman and name in GENTLE else 0.95)

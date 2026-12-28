@@ -314,7 +314,7 @@ def painted(face):
         light[k][:edge] = [light[k][edge]] * edge
     hollows(light, spots, surface, rows)
     graded(light, face)
-    features(surface, light, dye, turns, rows)
+    features(surface, light, dye, turns, rows, spots)
     shell(light)
     return light, dye
 
@@ -386,7 +386,7 @@ def cloud(seed, cell):
     return [dots[k * SIDE:(k + 1) * SIDE] for k in range(SIDE)]
 
 
-def features(surface, light, dye, turns, rows):
+def features(surface, light, dye, turns, rows, spots):
     """Eyes, brows, lips, stubble and what is rough. As in the game an eye is narrow and lies in the shadow of its lid: a round white one with a dark rim stares like a doll's"""
     f, chance, half = surface.face, random.Random(3), surface.eye_wide
     patches, clouds = cloud(5, 3), cloud(7, 10)
@@ -395,7 +395,7 @@ def features(surface, light, dye, turns, rows):
             if turn > 80:
                 continue
             z, tone = surface.raw_height(turn, t), light[k][n]
-            x = surface.far(turn, t) * math.sin(math.radians(turn))
+            x = spots[k][n][0]
             dx, dz = x - surface.eye_at, z - surface.eye - 0.35 * f.slant * (x - surface.eye_at)
             e = dx / half
             # below the nose and the lower lip a soft shadow: the light from above alone paints a black bar there, like a moustache

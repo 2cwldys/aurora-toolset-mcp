@@ -34,7 +34,12 @@ class Skull:
 
     @functools.lru_cache(maxsize=4096)
     def far(self, start, way):
-        return limbs.farthest(self.seen_from(start), way)
+        axis = 2 if not way[2] else 0 if not way[0] else None
+        return limbs.one_ray(self.slices(axis), start, way) if axis is not None and start != self.middle else limbs.farthest(self.seen_from(start), way)
+
+    @functools.lru_cache(maxsize=2)
+    def slices(self, axis):
+        return limbs.slices(self.faces, axis)
 
     @functools.lru_cache(maxsize=16)
     def seen_from(self, start):

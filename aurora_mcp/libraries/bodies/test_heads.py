@@ -1,6 +1,7 @@
 """Hair, beards and faces: the words for them, on which head they grow, and what gets into the hak. With a pretend game."""
 import itertools
 import math
+import random
 import sys
 import tempfile
 import unittest
@@ -208,6 +209,19 @@ class Shapes(unittest.TestCase):
         for spot in lock.part.spots[first:first + 23]:
             way = glb.unit(limbs.less(spot, self.skull.middle))
             self.assertLess(math.dist(spot, self.skull.middle), limbs.farthest(lock.over, way))
+
+    def test_a_beard_looks_for_the_skin_with_single_rays(self):
+        """All surfaces of the head were sorted around each of 966 places from which one ray began: twelve seconds for a man with long hair and a full beard"""
+        for style in (hairforms.BEARDS["full"], hairforms.BEARDS["long"], hairforms.HAIR["long"]):
+            skull, sorted_ = hairforms.Skull(self.skull.faces), []
+            with mock.patch.object(limbs, "seen_from", side_effect=lambda faces, start, real=limbs.seen_from: sorted_.append(start) or real(faces, start)):
+                style.make(skull, 1.0)
+            self.assertLess(len(sorted_), 4, style.title)
+        chance = random.Random(4)
+        for _ in range(300):  # and it is the same skin
+            start = tuple(m + chance.uniform(-0.04, 0.04) for m in self.skull.middle)
+            for way in ((0.0, 0.0, -1.0), (*(round(v, 4) for v in glb.unit((chance.uniform(-1, 1), chance.uniform(-1, 1), 0.0))[:2]), 0.0)):
+                self.assertEqual(self.skull.far(start, way), limbs.farthest(limbs.seen_from(self.skull.faces, start), way))
 
     def test_a_parting_is_seen(self):
         """There was a furrow in "parted" hair, and nobody saw it from the front. Then the line of skin faced inward, and nobody saw that either"""

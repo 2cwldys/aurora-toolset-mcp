@@ -637,6 +637,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A man with long hair and a full beard took twelve seconds** (`libraries/bodies/limbs.py`: `slices`, `one_ray`): `seen_from` sorts all surfaces around a place, which is worth it for thousands of
+  rays from the middle of the head. A beard looks from 966 places with one ray each. Those are level or upright, so the head is cut into slices once. And the skin was painted for the slim and for the
+  heavy body, which had two different faces since the build counted for the chance: `face_of` leaves the build out. Found by timing what ten steps of an agent take: measure with the real sizes, for
+  the head of the game in the test has a third of the surfaces.
 - **"A gaunt guard" has a broad jaw and full cheeks** (`libraries/bodies/facewords.py`: `number_for`): which of the twelve sorts a face is came from its number alone, whatever was said. Choosing the
   sort by the words in `face_of` was wrong, too: "thinner lips" then made another person, which `test_what_is_said_later_changes_only_that` caught. The NUMBER is chosen by the words, once, when the
   face is new, and stays with the head. The next number was "how many there are + 1", which gives one twice as soon as numbers are left out: `faces_there` reads those that are taken.

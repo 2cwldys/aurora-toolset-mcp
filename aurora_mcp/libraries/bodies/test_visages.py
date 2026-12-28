@@ -96,6 +96,11 @@ class Shapes(unittest.TestCase):
         self.assertFalse(any(facewords.face_of("", "pfh0", seed).stubble for seed in range(1, 25)))
         self.assertTrue(all(facewords.face_of("young", "pmh0", seed).age == 0 for seed in range(1, 25)))
 
+    def test_whoever_gains_weight_keeps_their_face(self):
+        """The head of the heavy body got a face of its own, which took as long again"""
+        for one, other in (("pmh0", "pmh2"), ("pfe0", "pfe2")):
+            self.assertEqual(facewords.face_of("gaunt", one, 4), facewords.face_of("gaunt", other, 4))
+
     def test_what_was_asked_for_is_as_it_was_asked(self):
         for seed in range(1, 20):
             face = facewords.face_of("thinlips bignose", "pfd0", seed)
