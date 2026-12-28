@@ -5033,6 +5033,7 @@ def changed_look(name, values, plan):
     elif kind == "placeable" and heard:
         file, plan.unseen = f"{code}.utp", [key for key in wishes if key != "Name"]
     else:
+        plans.has_them(kind, wishes)  # or it would stop, after the yes, all that comes behind it
         raise NothingToSee(f"A {kind} changes nothing about its look with edit_blueprint. Give what={code!r} to see it.")
     fields = stage_for(files, plan.drv.check.files()).fields(file)
     if heard:

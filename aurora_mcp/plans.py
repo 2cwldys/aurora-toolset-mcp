@@ -76,7 +76,7 @@ class Still(editors.Session):
 def has_them(kind, names):
     """Refuses a setting that such a thing doesn't have as long as it is only shown. After the yes it stopped all that was to come behind it"""
     kind = {"store": "merchant"}.get(kind, kind)
-    others = {*CHOSEN, *CALLED["TdlgCreatureEdit"], *creatures.SCORES, "alignment", "blueprintresref"} if kind == "creature" else ()
+    others = {*CHOSEN, *CALLED["TdlgCreatureEdit"], *creatures.SCORES, "alignment", "blueprintresref", "spells"} if kind == "creature" else ()
     fieldbook.refuse(kind, [name for name in names if creatures.plain(name) not in others])
 
 

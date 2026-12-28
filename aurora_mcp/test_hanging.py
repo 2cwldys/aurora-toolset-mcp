@@ -97,7 +97,12 @@ class Played(unittest.TestCase):
                 module.call("set_properties", what="Hall > LID", values={"Lokced": True})
             self.assertEqual(len(aurora_mcp.wish.steps), steps)
             self.assertIn("it is done after the yes", words_of(module.call("set_properties", what="Hall > LID", values={"Locked": True})))
-        for names in (["Fortitude Bonus", "Natural AC", "Name", "Template", "Strength", "Category"], []):
+            with self.assertRaisesRegex(Exception, "No setting called 'Lokced'. Nothing was changed"):  # nor does a blueprint of which nothing is to be seen
+                module.call("edit_blueprint", name="nw_door_normal", copy_of="nw_door_normal", kind="door", values={"Lokced": True})
+            self.assertEqual(len(aurora_mcp.wish.steps), steps + 1)
+            for n, wishes in enumerate(({"Locked": True}, {"Variables": "Realm = North"}, {"OnOpen": "my_door"}, {"Tag": "GATE"})):
+                self.assertNotIn("No setting", words_of(module.call("edit_blueprint", name=f"my_gate_{n}", copy_of="nw_door_normal", kind="door", values=wishes)))
+        for names in (["Fortitude Bonus", "Natural AC", "Name", "Template", "Strength", "Category", "Spells", "Special Abilities"], []):
             plans.has_them("creature", names)
         with self.assertRaisesRegex(ValueError, "No setting called 'Strenght'"):
             plans.has_them("creature", ["Strength", "Strenght"])
