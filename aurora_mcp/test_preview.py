@@ -1167,7 +1167,7 @@ class Pages(Tried):
         self.assertEqual(did, [(0, "starts"), (0, "ends")])
 
     def test_the_browser_that_waits_ends_when_it_is_not_wanted(self):
-        """After a while, once somebody has the page open, and before a game that fills the screen. The next picture is there in any case"""
+        """After a while, once somebody has the page open, and when other programs need the memory. Beside a game it stays, for to start one costs that game more. The next picture is there in any case"""
         page, way = self.browser(opens=lambda url: self.fail("it opened a window")), []
         did = self.staying(page)
         with mock.patch.object(browser, "LOOKS", 0.05), mock.patch.object(browser, "in_the_way", lambda: "".join(way)):
@@ -1177,9 +1177,11 @@ class Pages(Tried):
                 self.seen_to(lambda: did[-1] == (0, "ends"))
             draws("a-2")
             way.append("a game is running")
-            self.seen_to(lambda: did[-1] == (1, "ends"))
-            draws("a-3", "browser")  # with little of the graphics card, so it doesn't stay
-            self.assertEqual(did[-2:], [(2, "starts"), (2, "ends")])
+            time.sleep(0.5)
+            draws("a-3")
+            self.assertEqual(did[-1], (1, "starts"))
+            draws("a-3-1", "browser")  # with little of the graphics card, so neither that one is taken nor this one stays
+            self.assertEqual(did[-3:], [(1, "ends"), (2, "starts"), (2, "ends")])
             way.clear()
             draws("a-4")
             self.assertEqual(did[-1], (3, "starts"))

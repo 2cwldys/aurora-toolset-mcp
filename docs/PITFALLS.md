@@ -604,16 +604,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Each preview without an open page takes four seconds longer than it has to** (`browser.py`): a browser that nobody sees was started for each picture and ended after it, and that start was nearly
+  all of the time. It stays for two minutes now and draws the next picture, too. Four things belong to that. Each picture has to come out as on a fresh page, so `?unseen` remembers nothing of the last
+  one, draws nothing in between, and draws once before it waits for its pictures, for some are only asked for then. It has to end by itself: once somebody opens the page, and when memory is short, for
+  it has 600 MB. Beside a game it stays: it needs half a second of the processor in a minute, and to start one takes three to six each time. It is tied to its server by a job, or a server that breaks
+  off leaves it behind. And only three of the seven folders are for those that wait, or other agents find none for theirs. Test: `test_one_that_waited_draws_as_one_that_was_just_started`,
+  `test_the_browser_that_waits_ends_when_it_is_not_wanted`.
 - **Ten steps in a row are slower with the page open than without it** (`following.py`, `switcher.py`): after each save one thread drew the area for the page, and another made the list of all there is
   and read every scene of the last sixty previews for it. Both run in the program of the tools, and in one program only one thread computes at once, so the next step got a third of the time. They let
   the tools go first now (`lets_go_first`): the last state is drawn as soon as nothing is at work, and after three seconds in any case, for who looks wants to see something. A click doesn't wait. And
   the list keeps what a scene says for as long as its file is the same. Test: `test_of_ten_steps_in_a_row_only_the_last_state_is_drawn`,
   `test_the_list_lets_the_next_step_go_first_and_a_click_does_not_wait`, `test_a_scene_is_read_once_for_the_tab_of_previews`.
-- **Each preview without an open page takes four seconds longer than it has to** (`browser.py`): a browser that nobody sees was started for each picture and ended after it, and that start was nearly
-  all of the time. It stays for two minutes now and draws the next picture, too. Four things belong to that. Each picture has to come out as on a fresh page, so `?unseen` remembers nothing of the last
-  one, draws nothing in between, and draws once before it waits for its pictures, for some are only asked for then. It has to end by itself: once somebody opens the page, before a program that fills
-  the screen, and when memory is short, for it has 600 MB. It is tied to its server by a job, or a server that breaks off leaves it behind. And only three of the seven folders are for those that wait,
-  or other agents find none for theirs. Test: `test_one_that_waited_draws_as_one_that_was_just_started`, `test_the_browser_that_waits_ends_when_it_is_not_wanted`.
 - **Before the first preview of each agent a second or two pass, and nothing is drawn yet** (`browser.py`, `tidy`): whatever starts the page tidies the folder of the drawn things first, and for that
   it opened each scene and each model to see what they still need: hundreds of files, a hundred megabytes. `named.json` beside them keeps what each file names, by its time and its size, so only what
   is new is opened: 1.1 seconds became 0.02. A scene with tags of the user is read each time, for they can change without another time or size. Test: `test_tidying_opens_only_what_is_new`.

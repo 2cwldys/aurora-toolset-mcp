@@ -453,12 +453,12 @@ class Browser:
             gone(waiting)
 
     def waits(self, unseen):
-        """The browser that has just drawn stays for a while: most of what a preview took was to start one. Its page draws nothing meanwhile"""
+        """The browser that has just drawn stays for a while: most of what a preview took was to start one. Its page draws nothing meanwhile, so it stays beside a game, too: in a minute it needs half a second of the processor, and to start one takes three to six"""
         self.used = time.monotonic()
         if self.waiting is unseen:
             return
         self.waiting = unseen
-        needless = lambda: self.pages or time.monotonic() - self.used > IDLE or in_the_way() or not roomy()
+        needless = lambda: self.pages or time.monotonic() - self.used > IDLE or not roomy()
 
         def watch():
             while self.waiting is unseen:
