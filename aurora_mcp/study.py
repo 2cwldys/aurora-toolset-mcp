@@ -60,8 +60,8 @@ class Page(NamedTuple):
 
 
 def files(home=HERE):
-    if home == HERE and os.environ.get("AURORA_STUDY") == "none":  # the tests of the code do without them, so that a new page of the wiki starts none of these: see all_tests.py
-        return []
+    if home == HERE and (other := os.environ.get("AURORA_STUDY")):  # the tests of the code do without them ("none"), so that a new page of the wiki starts none of these: see all_tests.py. Or a folder with pages of their own
+        return [] if other == "none" else sorted(Path(other).glob("*.md"))
     return [*sorted((home / "study").glob("*.md")), *sorted((home / "libraries").glob("*/study/*.md"))]
 
 

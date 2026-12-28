@@ -310,6 +310,31 @@ class ByHand(unittest.TestCase):
         with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
 
+    def test_all_that_can_be_made_is_seen_in_pictures_with_what_one_says(self):
+        pages = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name, first, text in (("people", "feature | x | People | Somebody with a face that nobody else has | none | oak_wish.webp", '## Say it like this\n\n| You say | What you get |\n|---|---|\n| *"Old Bram, a bald harbor master"* | One man with that name |\n| *"two fishermen who mend nets"* | Two of them |\n'),
+                                  ("ways", "feature | x | Ways and doors | What lies behind a door | none | oak_room.webp", '## Say it like this\n\n*"Below the stairs is a cellar"*\n'),
+                                  ("line", "system | x | The line | How it works | none | oak_room.webp", "Nothing to say.\n")):
+            (pages / f"{name}.md").write_text(f"<!-- study: {first} -->\n# {name}\n\n{text}", "utf-8")
+        with mock.patch.dict(os.environ, AURORA_STUDY=str(pages)):
+            saw, _ = self.seen("with_gallery.mjs")
+        self.assertEqual(saw["errors"], [])
+        bram, nets = [["Old Bram, a bald harbor master", "One man with that name", "Copy"], ["two fishermen who mend nets", "Two of them", "Copy"]]
+        with self.subTest("before a module is open"):
+            self.assertEqual(saw["first"], [["", "Ways and doors", "What lies behind a door"], ["", "People", "Somebody with a face that nobody else has"]])
+            self.assertEqual([len(one) for one in saw["before"]["says"]], [2])
+            self.assertRegex(saw["about"][0], r"^Aurora toolset MCP(, update \d+)?\. Free software")
+            self.assertEqual(saw["about"][1], 3)
+        with self.subTest("a search in what stands on the pictures"):
+            self.assertEqual(saw["found"], [[["people"], False], [[], True], [["ways", "people"], False]])
+        with self.subTest("what one says, what comes of it, and where all of it stands"):
+            self.assertEqual((saw["people"]["title"], saw["people"]["says"]), ("People", [[*bram, "Use it here"], [*nets, "Use it here"]]))
+            self.assertTrue(saw["people"]["link"].endswith("/wiki/People"), saw["people"]["link"])
+        with self.subTest("a sentence goes into the box below the palette"):
+            self.assertEqual(saw["wish"], ["Old Bram, a bald harbor master", True])
+        with self.subTest("nothing is cut off on a phone"):
+            self.assertTrue(saw["phone"])
+
     def test_a_script_lies_in_another_editor_and_comes_back_with_each_save(self):
         saw, _ = self.seen("with_other_editor.mjs")
         self.assertEqual(saw["errors"], [])

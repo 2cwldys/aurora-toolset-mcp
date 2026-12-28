@@ -106,6 +106,25 @@ Whatever one can put into an area has its button here. A click opens what there 
 
 No agent is needed for any of this. If one works with you, it builds in the same module, and you see what it does.
 
+## See what you can make
+
+No idea yet, or no idea how to say it? *File > What you can make* shows all of it in pictures, and so does **See what you can make** on the first page, before a module is open:
+
+<div align="center">
+<img src="../../docs/images/toolset_gallery.webp" alt="The window What you can make: a search, and below it cards with a picture, a title and a line each. See it first, Stay in control, The world you are building, Areas and the land, Ways and doors, Rooms that furnish themselves, People from one sentence, and Faces, hair and beards" width="100%">
+</div>
+
+1. Type a word, or look through the pictures. Each stands for one page of this wiki.
+2. Click one. You read the sentences that one says for it, and what comes of each.
+3. **Copy** takes a sentence along to your agent. With people, faces, monsters, weapons, armor and things of your own there is also **Use it here**: it comes into the box below the palette, and is made without any agent.
+4. *Read all about it* opens the whole page.
+
+<div align="center">
+<img src="../../docs/images/toolset_gallery_one.webp" alt="People from one sentence: a picture of a harbor, and below it sentences such as Old Bram, a bald harbor master with a long white beard, each with what comes of it and the buttons Copy and Use it here" width="100%">
+</div>
+
+**For an agent** the same is `guide("study")` for the list, and `guide("study people")` for one of them.
+
 ## All that you can do, in one list
 
 You know what you want, but not where its button is? Press **Ctrl+K** and type a word of it. The list holds everything that can be done right now, with its key, and what can't be done now isn't in it:
@@ -158,7 +177,8 @@ Each step in the window is saved at once, so there is no button for that. **File
 - **What nobody uses** lists scripts that nothing runs, talks that nobody says, blueprints that stand nowhere and areas to which no way leads. A click goes there, and Delete takes it away. Nothing goes by itself, for a server or a hak may still use it.
 - **Does it survive a save?** writes all of your module anew in a copy and compares every value with what you have. If anything would get lost, you read what and where before it happens. Your module is only read. Try it with an old module, or with one that another program made.
 - **What was said** keeps every message of the lower edge, with the time, also what went wrong. A click copies one, to show it to somebody.
-- **Another module** leads to all modules of your game.
+- **What you can make** shows [all of it in pictures](#see-what-you-can-make), with the sentences that one says for it.
+- **Another module** leads to all modules of your game. Below them stand the version of this program and its wiki.
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")`, `inspect_module("round trip")` and `make_hak("mill.erf", files=["The Old Mill"])`.
 

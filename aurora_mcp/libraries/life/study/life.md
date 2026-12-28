@@ -9,6 +9,11 @@ Say who is there and what they do, a line each. Everybody gets a place that make
 
 ## Say it like this
 
+- *"A king with a golden crown sits on the throne, four noble guests talk at the table, and a jester dances"*
+- *"A maid sweeps between the table and the fireplace, and two guards in plate stand at the door"*
+
+The same as a call, and the words that it knows:
+
 ```python
 make_person("""a king with a golden crown who sits on the throne
 four noble guests who sit at the table and talk with each other

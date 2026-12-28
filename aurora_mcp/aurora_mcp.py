@@ -6796,7 +6796,7 @@ def its_modules() -> str:
     if not find_game.is_game(os.environ.get("NWN_ROOT", "")):
         return json.dumps({"lost": "Neverwinter Nights: Enhanced Edition isn't where Steam, GOG or Beamdog put it. All looks, blueprints and tables come from the game, so nothing goes without it. Is it somewhere else? "
                                    f"Then write its folder, the one that holds bin and data, as a line of its own into {find_game.SETTINGS}, and start this window again:", "line": "game folder: D:\\Games\\Neverwinter Nights"})
-    return in_json(lambda: {"folder": str(folder := environ.resolve_alias(environ.Alias.MODULES)), "modules": panels.modules(folder)})
+    return in_json(lambda: {"folder": str(folder := environ.resolve_alias(environ.Alias.MODULES)), "modules": panels.modules(folder), "update": footprint.update()})
 
 
 @mcp.resource("aurora://module", mime_type="application/json")
@@ -6838,6 +6838,8 @@ def its_settings(key: str) -> str:
 @mcp.resource("aurora://choices/{name}", mime_type="application/json")
 def its_choices(name: str) -> str:
     """A long list for a setting: portraits, appearances, scripts, what somebody can carry"""
+    if name.partition(" ")[0] == "gallery":  # what can be made is looked at before any module is open, too
+        return in_json(lambda: asking.choices(name, None, ()))
     return in_json(lambda module: asking.choices(name, module, module_haks()))
 
 

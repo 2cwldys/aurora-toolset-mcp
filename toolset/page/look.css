@@ -715,6 +715,24 @@ dialog.foreign pre { max-height: 58vh; margin: 8px 0 14px; padding: 10px 12px; o
 .onefile pre { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; border-radius: 9px; background: var(--well); font: 12px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; overflow-wrap: normal; }
 @media (max-width: 760px) { .allfiles { grid-template-columns: minmax(0, 1fr); } .allfiles .haks.long { height: 30vh; } .onefile { height: auto; max-height: 40vh; } }
 #own { width: 100%; margin-bottom: 10px; color: var(--gold); }
+#first .about { margin-top: 26px; color: var(--soft); font-size: 12.5px; }
+#first .about a { margin-left: 10px; color: var(--gold); }
+#first .can { margin: -8px 0 20px; border-color: var(--edge); color: var(--gold); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: max-content; gap: 12px; height: 62vh; margin: 10px 0 14px; padding-right: 8px; overflow-y: auto; }
+#ask .gallery button { display: flex; flex-direction: column; gap: 3px; padding: 0 0 11px; overflow: hidden; border-color: var(--line); border-radius: 11px; text-align: left; }
+#ask .gallery button[hidden] { display: none; }
+#ask .gallery button:is(:hover, :focus-visible) { border-color: var(--gold); }
+.gallery img { width: 100%; height: 124px; margin-bottom: 6px; object-fit: cover; background: #11141b; }
+.gallery :is(b, span) { padding: 0 12px; }
+.gallery b { font-weight: 600; }
+.gallery span { color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+dialog img.shown { display: block; max-width: 100%; max-height: 28vh; margin: 10px auto; border-radius: 9px; background: #11141b; }
+.says { max-height: 32vh; margin: 10px 0; padding: 0 8px 0 0; overflow-y: auto; list-style: none; }
+.says li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.says li:last-child { border: 0; }
+.says q { overflow-wrap: anywhere; }
+.says span { grid-row: 2; grid-column: 1; color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+#ask .says button { grid-row: 1 / span 2; border-color: var(--edge); white-space: nowrap; }
 dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px auto; border-radius: 8px; background: #000; }
 #paper { display: none; }
 @media print { /* a script on paper: script.js, paper() */

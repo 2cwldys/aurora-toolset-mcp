@@ -1,6 +1,7 @@
 // The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
 import { call, during, element, notice, read, sayings } from './small.js';
 import { whoWorks } from './crew.js';
+import { gallery } from './gallery.js';
 import { folder } from './gitfolder.js';
 import { show } from './handover.js';
 import { options } from './options.js';
@@ -50,6 +51,7 @@ export const WAYS = [
   ['Does it survive a save?', 'Every value is written anew in a copy, and compared'],
   ['What was said', 'Every message so far, if one was gone too soon'],
   ['Options', 'What the program does by itself, and when it asks'],
+  ['What you can make', 'All of it in pictures, with the sentences that one says for it'],
   ['Another module', 'All modules of your game, and a new one']];
 
 /** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules(), go(key), renew(), all(), areas(), crewed(): who works where is another now}. at: one of WAYS that is wanted at once */
@@ -57,7 +59,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, () => folder(on, home), () => whoWorks(on, home), compiled, idle, round, messages, () => options(home), () => gallery(home, on.wish), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];

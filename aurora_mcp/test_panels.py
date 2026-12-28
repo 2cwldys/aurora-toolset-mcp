@@ -14,6 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
+import footprint  # noqa: E402
 from nwn import gff  # noqa: E402
 from nwn.types import FileMagic  # noqa: E402
 
@@ -138,6 +139,7 @@ class First(Window):
         self.assertEqual(said["folder"], str(self.home / "modules"))
         self.assertLessEqual({("yard", True), ("other", False)}, {(one["name"], "copy" in one) for one in said["modules"]})
         self.assertNotIn("yard_agent", {one["name"] for one in said["modules"]})
+        self.assertEqual(said["update"], footprint.update())  # "about" stands below them
 
     def test_without_the_game_it_says_where_to_write_its_folder(self):
         with mock.patch.dict("os.environ", {"NWN_ROOT": str(self.home / "nowhere")}):

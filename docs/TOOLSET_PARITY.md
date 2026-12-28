@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 96 %.** 253 of 267 things, 9 partly, 5 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 96 %.
+**By hand: 97 %.** 255 of 267 things, 8 partly, 4 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 97 %.
 
 **By an agent: 97 %.** 222 of 234 things, 10 partly, 2 not yet.
 
@@ -32,9 +32,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 93 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 83 % | 95 % |
+| Haks, tables and other content | 12 | 91 % | 95 % |
 | Check, build and play | 13 | 80 % | 86 % |
-| The window itself | 8 | 87 % | 100 % |
+| The window itself | 8 | 93 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -328,7 +328,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
-| Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
+| Plugins | - | Plugins | yes | yes | each library is one: `gallery.js: gallery`, `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | yes | yes | files are dropped into it: `ownhak.js: look`, `ownhak.js: bring`, `ownhak.js: copy`, `look_in_hak`, `make_hak` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | yes | yes | its file as five tables, and one of your own: `tables.js: sets`, `tables.js: twinSet`, `read_2da`, `change_2da`, `make_tileset`, `change_tileset` |
 | Texts of the module's own talk table | - | Tools > Talk Table | yes | yes | `tables.js: freshText`, `read_2da`, `change_2da` |
@@ -363,7 +363,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs, the fields and the camera: `tree.js: typed`, `steer.js: key`; what is put into an area needs the mouse |
-| Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | yes | yes | `first.js: first`, `gallery.js: gallery`, `guide` |
 | Messages of what happened | View > Interface Panels > Message Log | Log | yes | - | `files.js: messages`, `small.js: notice` |
 | Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | yes | - | all at once: `sides.js: roomy` |
 | A list of all commands | - | Command Palette | yes | - | Ctrl+K: `commands.js: commands` |

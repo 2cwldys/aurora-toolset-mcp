@@ -29,6 +29,7 @@ import everywhere
 import fieldbook
 import filelist
 import fixed
+import gallery
 import hakbox
 import gitfolder
 import itemeffects
@@ -632,6 +633,10 @@ def choices(name, session, haks):
         return sliding.asked(asked[1], asked[2], scenes.Stage(shelf.bench.data / "stage", haks, None, files), int(asked[3] or 0))
     if session and (asked := re.fullmatch(r"slid (\w+) of (\S+) from (\d+) (\{.*\})", name)):  # what an agent would call for it
         return sliding.call(asked[1], asked[2], scenes.Stage(shelf.bench.data / "stage", haks, None, files), int(asked[3]), json.loads(asked[4]))
+    if name == "gallery":  # all that one can make, also before a module is open
+        return {"rows": gallery.listed()}
+    if asked := re.fullmatch(r"gallery (\w+)", name):
+        return gallery.one(asked[1])
     if name == "options":  # what the user likes, for all modules
         return {"rows": prefer.listed()}
     if name == "wizard":  # a script out of pieces that are chosen from a list

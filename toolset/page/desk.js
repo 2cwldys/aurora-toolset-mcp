@@ -13,6 +13,7 @@ import { files } from './files.js';
 import { commands } from './commands.js';
 import { buttons as crewButtons } from './crew.js';
 import { first } from './first.js';
+import { gallery } from './gallery.js';
 import { handOver, show } from './handover.js';
 import { haks } from './haks.js';
 import { Hands } from './hands.js';
@@ -623,11 +624,11 @@ async function modules() {
   $('module').textContent = '';
   document.title = 'Toolset';
   $('first').hidden = false;
-  await during('Looking for your modules', first((name) => open(name).catch(wrong), (name, area) => make(name, area).catch(wrong)));
+  await during('Looking for your modules', first((name) => open(name).catch(wrong), (name, area) => make(name, area).catch(wrong), () => gallery(null, null).catch(wrong)));
 }
 
 $('all').addEventListener('click', () => modules().catch(wrong));
-const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, areas: () => module.areas, crewed: () => crewed().catch(wrong), go: (key) => choose(key, true).catch(wrong) });
+const filing = () => ({ name: module.name, does: more, open, back, modules, renew, all: every, areas: () => module.areas, crewed: () => crewed().catch(wrong), go: (key) => choose(key, true).catch(wrong), wish: (words) => side('palette').then(() => { $('wish').value = words; $('wish').focus(); }).catch(wrong) });
 /** All that one can do now, in one list */
 function every() {
   if ($('ask').open) return;

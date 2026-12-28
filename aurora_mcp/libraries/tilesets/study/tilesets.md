@@ -11,12 +11,12 @@ Ask *"show me the barn and the tower of Rural"* first. What is there already cos
 
 ## Say it like this
 
-| You want | The way |
+| You say | The way |
 |---|---|
-| A few new buildings, fewer in the palette, or another look of the ground | Change a tileset |
-| A tileset of your own that is mostly like an existing one | Base a new one on it |
-| A building in a cliff, against a castle wall, at the water, over a road | `study_places`, Blender, `build_into` |
-| Something no tileset has | `make_tileset` |
+| *"Give the barns of Rural another roof, and leave the towers out of the palette"* | A few new buildings, fewer in the palette, or another look of the ground: it changes a tileset |
+| *"Rural once more, with an orange meadow like in autumn, as a tileset of its own called Autumn Meadow"* | One of your own that is mostly like an existing one: it bases a new one on it |
+| *"A house with a round door that is built into the cliff"* | A building in a cliff, against a castle wall, at the water, over a road: `study_places`, Blender, `build_into` |
+| *"A tileset of huge mushrooms with paths between them"* | Something no tileset has: `make_tileset` |
 
 ## Step by step
 

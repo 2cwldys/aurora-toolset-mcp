@@ -248,6 +248,12 @@ class Pages(unittest.TestCase):
         self.assertEqual({*study.ORDER} - {*there}, set(), "study.ORDER names a page that is gone")
         self.assertEqual({*there} - {*study.ORDER}, set(), "put the page into study.ORDER, where a reader would look for it")
 
+    def test_each_page_about_something_to_build_says_how_one_asks_for_it(self):
+        """The window "What you can make" of our own toolset shows these sentences, and nothing where a page has none"""
+        import gallery
+        without = [name for name, *_, kind in gallery.listed() if kind == study.KINDS["feature"].part and not gallery.one(name)["says"]]
+        self.assertEqual(without, [], 'write a few whole wishes below "## Say it like this", each one as *"what one says"*')
+
     def test_a_page_knows_its_updates(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(make_wiki, "NOTES", Path(folder)):
             for number, line in ((301, "small: [The Gilded Oak](../aurora_mcp/study/inn.md)"), (302, "feature: [Voices](../aurora_mcp/libraries/speech/study/voices.md) and [The Gilded Oak](../aurora_mcp/study/inn.md)"), (303, "none: only the checks are faster")):

@@ -11,9 +11,9 @@ export function when(seconds) {
   return days === 0 ? `today, ${clock}` : days === 1 ? `yesterday, ${clock}` : then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** open(name): one was clicked. make(name, area, words): a new one is wanted */
-export async function first(open, make) {
-  const { folder, modules, last, trouble, lost, line } = await read('modules').catch((err) => ({ modules: [], trouble: err.message }));
+/** open(name): one was clicked. make(name, area, words): a new one is wanted. all(): what can be made, in pictures */
+export async function first(open, make, all) {
+  const { folder, modules, last, trouble, lost, line, update } = await read('modules').catch((err) => ({ modules: [], trouble: err.message }));
   const sheet = element('div');
   if (lost) {
     sheet.append(element('h2', 'The game isn\'t there'), element('p', lost, { className: 'lead' }), element('pre', line));
@@ -21,6 +21,9 @@ export async function first(open, make) {
     return;
   }
   sheet.append(element('h2', 'Your modules'), element('p', modules.length ? `They lie in ${folder}. A click opens one.` : `There is none in ${folder ?? 'the game\'s folder'} yet.`, { className: 'lead' }));
+  const can = element('button', 'See what you can make', { type: 'button', className: 'can', title: 'All of it in pictures, with the sentences that one says for it' });
+  can.addEventListener('click', all);
+  sheet.append(can);
   if (trouble) sheet.append(element('p', trouble, { className: 'trouble' }));
 
   const form = element('form');
@@ -47,6 +50,9 @@ export async function first(open, make) {
     rows.append(row);
   }
   sheet.append(rows);
+  const about = element('p', `Aurora toolset MCP${update ? `, update ${update}` : ''}. Free software under the GNU GPL 3. `, { className: 'about' });
+  for (const [words, where] of [['Its wiki', 'wiki'], ['What is new', 'wiki/Patch-notes'], ['Something is wrong?', 'issues']]) about.append(element('a', words, { href: `https://github.com/2cwldys/aurora-toolset-mcp/${where}`, target: '_blank', rel: 'noopener' }), ' ');
+  sheet.append(about);
   $('first').replaceChildren(sheet);
   (rows.querySelector('mark')?.closest('button') ?? form.elements.name).focus({ preventScroll: true });
 }

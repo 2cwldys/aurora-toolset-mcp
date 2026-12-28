@@ -487,6 +487,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Something reads the study pages, works here, and shows nothing in the tests** (`study.py: files`): the tests of the code do without those pages, so that whoever writes one waits for no other test
+  (`AURORA_STUDY=none`). A test that needs some brings its own: `AURORA_STUDY` may name a folder with pages. Whether the real ones hold what the code looks for is a test in
+  `workflow_harness/test_docs.py`, the only one that reads them. Test: `test_gallery.py`
 - **A test looked at the best moment of a scene, and on a slow computer that moment was over** (`page_acting.mjs`): the thing is seen for half a second after it, and from the moment the page was ready
   until time was stopped more than that went by. With 0.9 s of waiting put in, it was red here, too. Time is stopped first now, and then the scene begins once more. Test:
   `test_a_scene_is_played_again_and_again`.
@@ -2558,6 +2561,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A window asks for something that needs no module, and hears "No module is open."** (`aurora_mcp.py: its_choices`, `gallery.py`): each long list went through a door that asks for the module first.
+  On the first page, where somebody looks around before they have one, that is just the wrong answer. What needs no module is answered before that door, and the click test begins on the first page.
+  Test: `test_by_hand.ByHand.test_all_that_can_be_made_is_seen_in_pictures_with_what_one_says`
 - **What came from outside made a step, and the step wanted to write outside again** (`outside.mjs`, `main.mjs: called`): two things that wait for each other never end. All of it goes one after the
   other in one line, and `called` doesn't wait for the files to follow. Test: `test_a_script_lies_in_another_editor_and_comes_back_with_each_save`.
 - **An editor empties a file before it fills it, or writes a new one and gives it the old name** (`toolset/outside.mjs`): who looks in between finds nothing, and an empty script would go into the

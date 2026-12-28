@@ -113,6 +113,12 @@
   .broad :is(.chosen, .onefile) { max-height: none; padding: 0; overflow: visible; }
   #ask.broad .haks.long { max-height: 30dvh; }
   .broad .grows { min-height: 60px; }
+  .broad :is(.gallery, .says) { height: auto; max-height: none; padding: 0; overflow: visible; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+  .gallery img { height: 92px; }
+  .says li { grid-template-columns: minmax(0, 1fr) auto; }
+  .says :is(q, span) { grid-row: auto; grid-column: 1 / -1; }
+  #ask .says button { grid-row: auto; justify-self: start; }
   .broad .acts:has(> input) { flex-wrap: wrap; }
   .broad .acts input { flex-basis: 100%; }
   #ask.broad .acts input + select { flex: 1; max-width: none; margin: 0; }
