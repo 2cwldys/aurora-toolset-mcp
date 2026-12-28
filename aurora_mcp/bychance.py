@@ -50,12 +50,12 @@ def understood(said, on):
 
 def now(fields, on):
     """What a window shows -> {"items": [[file name, its name, how often]], "many", "in", "gold", "again": minutes}, or None"""
-    has = variables_of(fields)
-    codes = str(has.get(ITEMS, "")).lower().split()
+    has = {name: value for name, value in variables_of(fields).items() if isinstance(value, str if name == ITEMS else int)}  # as the script reads them: where a text or 2.5 stands it finds no whole number
+    codes = has.get(ITEMS, "").lower().split()
     if not codes and not has.get(GOLD):
         return None
     names = fieldbook.by_name({*codes}, "item", on)
-    return {"items": [[code, names[code], codes.count(code)] for code in dict.fromkeys(codes)], "many": max(1, int(has.get(MANY, 1))), "in": int(has.get(IN, 0)) or 100, "gold": int(has.get(GOLD, 0)), "again": round(int(has.get(AGAIN, 0)) / 60)}
+    return {"items": [[code, names[code], codes.count(code)] for code in dict.fromkeys(codes)], "many": max(1, has.get(MANY, 1)), "in": has.get(IN) or 100, "gold": has.get(GOLD, 0), "again": round(has.get(AGAIN, 0) / 60)}
 
 
 def told(its):
