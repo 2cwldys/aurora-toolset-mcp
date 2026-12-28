@@ -13,6 +13,9 @@ permissions:
 concurrency:
   group: clamav-${{ github.ref }}
   cancel-in-progress: true
+env:  # below 1 MB a second for a minute, and git gives up: then the checkout begins anew, three times in all. Once it took 18 of the 20 minutes of a job
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
 jobs:
   files:
     # covers: everything

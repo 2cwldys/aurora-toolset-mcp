@@ -29,6 +29,7 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager, suppress
+from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -472,12 +473,20 @@ class Job(NamedTuple):
     page: str
 
 
+def slowest(job, stopped):
+    """Whether another step had taken most of the time of a job, so that the one in which it was stopped is innocent"""
+    when = lambda what, end: datetime.fromisoformat(what[end].replace("Z", "+00:00")).timestamp()
+    spent = {step["name"]: when(step, "completed_at") - when(step, "started_at") for step in job.get("steps") or () if step.get("started_at") and step.get("completed_at")}
+    name = max(spent, key=spent.get, default="")
+    return f', after "{name}" had taken {spent[name] / 60:.0f} of {sum(spent.values()) / 60:.0f} minutes' if name and name != stopped and spent[name] > sum(spent.values()) / 2 else ""
+
+
 def read(job, workflow, home):
     """A job as GitHub tells it. Only one that failed costs a second question"""
     state = "waiting" if job["status"] != "completed" else {"success": "green", "skipped": "skipped"}.get(job["conclusion"], "RED")
     said = "\n".join(one["message"] for one in ask(f"{home}/check-runs/{job['id']}/annotations") if one["annotation_level"] == "failure") if state == "RED" else ""
     if stopped := next((step["name"] for step in job.get("steps") or () if step.get("conclusion") == "cancelled"), "") if "maximum execution time" in said else "":
-        said = f"Stopped in its step \"{stopped}\".\n{said}"
+        said = f"Stopped in its step \"{stopped}\"{slowest(job, stopped)}.\n{said}"
     name = "all of its jobs" if "${{" in job["name"] else job["name"]  # one that was skipped before it knew for how many languages
     return Job(workflow, name, state, said or job["conclusion"] or "", job["html_url"])
 

@@ -2977,6 +2977,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A job that ran out of time isn't always the fault of the step in which it stood.** GitHub handed out the project in 18 minutes instead of ten seconds, the tests had one minute left, and the answer
+  was "look for a test that waits". The harness names the step that ate the time now. And each workflow has `GIT_HTTP_LOW_SPEED_LIMIT` and `GIT_HTTP_LOW_SPEED_TIME`: below 1 MB a second for a minute
+  git gives up, and `actions/checkout` begins anew, three times in all.
 - **A folder for NWSync only ever grows** (`nwsync.py: tidy`): each change of a hak leaves its old list and old files there, because a server that still runs names them. They can't just be deleted
   together: first the server is started with the new number, then the old ones go. Only what has the form of such a file and that the newest list doesn't name is taken away, and only if that list is
   whole. Test: `test_friends.Friends.test_what_only_older_lists_named_goes`

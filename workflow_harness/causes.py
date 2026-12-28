@@ -90,6 +90,9 @@ CAUSES = [
     Cause(r"npm ERR!|npm error", "npm could not install the locked packages.", "Run npm ci in nwntilemaker, and commit package-lock.json together with package.json.", "npm error code EUSAGE"),
     Cause(r"is not executable|Permission denied", "A script lost its permission to run.", "git update-index --chmod=+x FILE, and commit.", "/usr/bin/bash: linux/aurora.sh: Permission denied"),
     Cause(r"SC\d{4}", "shellcheck found a trap in a shell script.", "Its number has a page: https://www.shellcheck.net/wiki/SC2086", "SC2086 (info): Double quote to prevent globbing and word splitting."),
+    Cause(r'after "Run actions/checkout[^"]*" had taken', "GitHub took nearly all of the time only to hand out the project to that computer.", "Nothing of yours is wrong. Run it anew. "
+          "Does that workflow lack GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME? With them git gives up on a slow transfer, and the checkout begins anew.",
+          'Stopped in its step "Tests", after "Run actions/checkout@v7" had taken 19 of 20 minutes.\nThe job has exceeded the maximum execution time of 20m0s'),
     Cause(r'Stopped in its step "(?:Install|Set up|Get) ', "The job waited for a server that it loads something from, and that never answered.", "Nothing of yours is wrong. Push the same once more. "
           "Does that step happen without a limit of its own and a second try? Give it both, as the step Install Wine has them.", 'Stopped in its step "Install Wine".\nThe job has exceeded the maximum execution time of 25m0s'),
     Cause(r"\d not less than \d+|\[0-\d\] s\b|gives something only \d+ s", "A test looks at the clock, and GitHub's computer was busy with the other tests.",

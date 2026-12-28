@@ -603,6 +603,26 @@ class GitHub(unittest.TestCase):
             job["steps"][1:] = [{"name": "Tests", "conclusion": "cancelled"}]
             self.assertRegex(harness.told("wine", harness.read(job, "Checks", "/repos/me/inn").said), 'Stopped in its step "Tests"(?s:.*)Look for a test that waits')
 
+    def test_the_step_that_ate_the_time_is_named_and_not_the_one_after_it(self):
+        """GitHub handed out the project in 18 minutes instead of ten seconds. The tests had one left, and "look for a test that waits" sent everybody the wrong way"""
+        step = lambda name, end, began, ended: {"name": name, "conclusion": end, "started_at": f"2026-12-28T20:{began}Z", "completed_at": f"2026-12-28T20:{ended}Z"}
+        job = {"id": 9, "name": "windows (3/6)", "status": "completed", "conclusion": "cancelled", "html_url": "page/9", "steps": [
+            step("Run actions/checkout@v7", "success", "26:34", "45:08"), step("Tests", "cancelled", "45:26", "46:33")]}
+        with mock.patch.object(harness, "ask", lambda path: [{"annotation_level": "failure", "message": "The job has exceeded the maximum execution time of 20m0s"}]):
+            said = harness.told("windows (3/6)", harness.read(job, "Checks", "/repos/me/inn").said)
+            self.assertRegex(said, 'Stopped in its step "Tests", after "Run actions/checkout@v7" had taken 19 of 20 minutes(?s:.*)only to hand out the project(?s:.*)Nothing of yours is wrong')
+            job["steps"][0]["completed_at"] = "2026-12-28T20:26:44Z"
+            job["steps"][1]["started_at"] = "2026-12-28T20:26:45Z"
+            self.assertRegex(harness.told("windows (3/6)", harness.read(job, "Checks", "/repos/me/inn").said), 'Stopped in its step "Tests"\\.(?s:.*)Look for a test that waits')
+
+    def test_a_slow_checkout_is_given_up_and_begun_anew(self):
+        """Whatever fetches the project from GitHub has these two, and the action itself tries three times"""
+        for file in (harness.ROOT / ".github" / "workflows").glob("*.yml"):
+            text = file.read_text("utf-8")
+            if "actions/checkout" in text:
+                with self.subTest(file.name):
+                    self.assertRegex(text.split("\njobs:")[0], r"\nenv:.*\n  GIT_HTTP_LOW_SPEED_LIMIT: \d{6,}\n  GIT_HTTP_LOW_SPEED_TIME: \d\d$")
+
     def test_a_link_to_a_job_is_enough(self):
         job = {"id": 9, "name": "wine", "status": "completed", "conclusion": "failure", "html_url": "page/9"}
         answers = {"/repos/me/inn/actions/runs/5": {"name": "Checks", "head_branch": "try/next", "head_sha": "abc1234def", "display_title": "Lamps"}, "/repos/me/inn/actions/jobs/9": job,

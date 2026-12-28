@@ -22,6 +22,9 @@ permissions:
 concurrency:
   group: wiki-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name != 'workflow_run' }}
+env:  # below 1 MB a second for a minute, and git gives up: then the checkout begins anew, three times in all. Once it took 18 of the 20 minutes of a job
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 60
 jobs:
   follows:
     # It may write, so it takes main itself and nothing that a pull request brings. A fork has no wiki of this project
