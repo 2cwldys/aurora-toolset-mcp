@@ -4,6 +4,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and its library
 import test_harness  # noqa: E402,F401  first: it keeps the tests away from the user's own files
@@ -181,6 +182,9 @@ class Played(unittest.TestCase):
 @unittest.skipUnless(comp, "needs the compiler")
 class Chosen(unittest.TestCase):
     """Scripts that somebody has put together from the list of the script wizard do what the list says"""
+    def setUp(self):  # which classes, races and skills there are is a matter of the game's tables, and GitHub has no game
+        self.enterContext(mock.patch.object(scriptwizard, "lists", lambda haks: {"class": [["4", "Fighter"]], "race": [["0", "Dwarf"]], "skill": [["5", "Hide"]]}))
+
     def play(self, answers=None, **given):
         files = {**hall(), **test_smallgame.functions(), "zz_potion.uti": gff_of(b"UTI ", LocalizedName=in_words("Healing draught"), Tag=gff.CExoString("DRAUGHT")), "t.nss": scriptwizard.code("t", given).encode()}
         files["t.ncs"] = comp.Compiler(files.get, debug_info=False).compile("t")[0]
