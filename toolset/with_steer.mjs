@@ -24,7 +24,7 @@ drive(async ({ call, run, shot }) => {
   const held = async (code, letter, more) => {
     const before = await signs();
     // the page itself lets go of it after so many pictures: on a busy computer the word to let go came seconds later, and the camera was far behind all that is measured here
-    await run("addEventListener('keydown', ({ code }) => { const began = performance.now(), had = $('view').pictures; window.held = true; const next = () => { if ($('view').pictures < had + 5 || performance.now() - began < 350) requestAnimationFrame(next); else { dispatchEvent(new KeyboardEvent('keyup', { code })); window.held = false; } }; requestAnimationFrame(next); }, { once: true, capture: true })");
+    await run("addEventListener('keydown', ({ code }) => { const began = performance.now(), had = $('view').pictures; window.held = true; const next = () => { if ($('view').pictures < had + 3 || performance.now() - began < 350) requestAnimationFrame(next); else { dispatchEvent(new KeyboardEvent('keyup', { code })); window.held = false; } }; requestAnimationFrame(next); }, { once: true, capture: true })");
     await key('keyDown', code, letter, more);
     await until("!document.documentElement.hasAttribute('data-flies')");
     await until('!window.held');
