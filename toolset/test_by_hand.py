@@ -1676,6 +1676,14 @@ class ByHand(unittest.TestCase):
         self.assertEqual(saw["raw"][0], ["Chest"])
         self.assertEqual([one.split(" ", 1)[1] for one in saw["talk"]], ["They Well?", "Player Two.", "Player Three."])
 
+    def test_a_palette_gets_folders_of_ones_own(self):
+        """A new one, one in another, a blueprint in it, another name, and away with an empty one: each of them one step"""
+        saw, _ = self.seen("with_folders.mjs")
+        self.assertEqual((saw["errors"], saw["made"]), ([], ["Chairs \u2026", "Undo: New folder Shops > Chairs (Ctrl+Z)"]))
+        self.assertEqual((saw["empty"], saw["full"]), (["Cancel", "Take it away", "Rename"], ["Cancel", "Rename"]))
+        self.assertEqual((saw["holds"], saw["renamed"]), ("Chairs 1 \u2026", ["Seats 1 \u2026", "Undo: Folder Shops > Chairs: Seats (Ctrl+Z)"]))
+        self.assertEqual((saw["gone"], saw["back"]), ("Undo: Folder Tables taken away (Ctrl+Z)", [["Shops", 1], ["Shops > Seats", 1], ["Tables", 0]]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -75,6 +75,7 @@ import handover
 import hearing
 import held
 import flags
+import folders
 import following
 import footprint
 import furniture
@@ -1962,6 +1963,9 @@ def edit_blueprint(name: str, kind: Literal["", "creature", "door", "encounter",
     close: creak"}, see find_sounds. More colors: {"Cloth": "dark red"}, {"Blade": "black steel"}.
     Weapons: {"Color": "gold", "Glow": "green", "Runes": "glowing blue", "Gem": "ruby"}.
     {"Remove": true} takes the blueprint away. What was made after it stays where it stands."""
+    if folders.meant(name):
+        work = jobs()
+        return shown("\n".join([folders.changed(work, name, kind, values), *work.notes]))
     if copy_of and ">" in copy_of:  # "Tavern > ADA": somebody who stands there
         kind, name, told = pieces.blueprint_from(jobs(), name, copy_of)
         if not any((values, effects, remove_effects, wears)):

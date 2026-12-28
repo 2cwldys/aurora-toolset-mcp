@@ -676,6 +676,7 @@ async function keepSet() {
 palette.dropped = (code, title) => show(`Take the set ${title} away?`, [element('p', 'It is gone for all modules, and Undo doesn\'t bring it back. What was placed from it stays.')], [['No', null], ['Yes, take it away', async () => {
   try { await call('store', { do: 'clear', what: `set ${code}` }); hands?.free(); await palette.show(module.blueprints); } catch (err) { wrong(err); }
 }, true]]);
+palette.does = async (...step) => { if (await does(...step)) await palette.show(module.blueprints).catch(wrong); };
 /** Somebody has put a newer hak over the old one while this window was open */
 async function reread(haks) {
   if (haks) await does('set_properties', { what: 'module', values: { Haks: haks } }, 'Haks read again'); else await renew().catch(wrong);
