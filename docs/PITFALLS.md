@@ -2816,6 +2816,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **Models were made ready, and the window said nothing** (`desk.js: done`): what `make_hak` answers was kept from the person, for they see the files themselves. What became of a model can't be seen
+  in a list. When a tool learns something new, look at which of its words a person gets. The click test `with_ownhak` reads the message now.
 - **Everything in a new part of the page was gray** (`ownwindow.css`): its class was called `tries`, and `look.css` had one of that name for something else. Classes of a drawn window begin with
   `nui-`. Look for the name in all style sheets before you take it.
 - **Pictures of a window in the game were missing, and nothing said so** (`ownwindow.js: picture`): an address in a CSS variable, `--ring: url(...)`, is counted from the folder of the style sheet that

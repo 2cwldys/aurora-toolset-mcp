@@ -257,7 +257,11 @@ A model from Blender is a long text. The game reads it, but each time it has to 
 
 1. **Haks**, and *Look* beside a hak of your own.
 2. If models in it are text, there is a button that counts them: **Make 12 models ready**. Press it.
-3. The window opens again without the button, or with the number of those that stay as text. The message tells why. The game reads those, too.
+3. The window opens again without the button, or with the number of those that stay as text. The message tells how many were made ready, and why one stays. The game reads those, too.
+
+<div align="center">
+<img src="../../docs/images/toolset_models_ready.webp" alt="A hak of one's own is open: 3 files, two tables and the model mill.mdl. Above the list stand a search and the buttons Put files in, Take out, Copy into a hak of my own, and Make 1 model ready." width="85%">
+</div>
 
 The hak as it was stays among the backups. That matters if you want to change a model in Blender later: **keep your own files**, for a model that is ready is no text any more.
 
