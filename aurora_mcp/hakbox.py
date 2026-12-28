@@ -10,18 +10,19 @@ from collections import Counter
 from pathlib import Path
 
 from nwn import environ, erf
-from nwn.res import extension_to_restype
+from nwn.res import RESTYPE_MAP, extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
 import footprint
 import terrain
-from hakfile import Hak
+from hakfile import Hak, readable
 from shelf import Hook
 from terrain import found_file
 from tilebook import base
 
 MARK = "Made with aurora-toolset-mcp"  # in the description of our own haks: only those may be changed
 NAME = re.compile(r"[a-z0-9_]{1,16}")
+ENDINGS = sorted({*RESTYPE_MAP.values()})  # what the game takes: a folder of the user's holds other things, too, such as Thumbs.db
 MINE = "my_things"  # the hak of the user that a tool takes when nobody names one
 KEEP, ROOM = 10, 1e9  # older versions of a hak, and how much room they may take
 BODIES, NORMAL = 9, "2223"  # so many rows phenotype.2da has in the game, and the text that names the first: "Normal"
@@ -305,7 +306,7 @@ def ours(path):
 
 
 def contents(path):
-    with path.open("rb") as file:
+    with readable(path), path.open("rb") as file:
         archive = erf.Reader(file)
         return {name: archive[name] for name in archive.filenames}
 

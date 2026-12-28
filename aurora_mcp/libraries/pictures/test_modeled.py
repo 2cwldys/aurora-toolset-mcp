@@ -2,6 +2,7 @@
 import os
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -72,11 +73,14 @@ class AtOnce(unittest.TestCase):
     HALL = {"tool": "new_area", "name": "Old Hall", "tileset": "tkeep", "rooms": "a hall"}
 
     def setUp(self):
-        self.smith, self.where = Smith(), {}
+        self.smith, self.where, self.goes = Smith(), {}, threading.Event()
+        self.goes.set()
         real = self.smith.paint
 
         def paint(words, into, **more):
-            self.where[into.name] = [*self.where.get(into.name, ()), threading.current_thread() is threading.main_thread()]
+            its = "ahead" if into.parent.name == "ahead" else into.name
+            self.where[its] = [*self.where.get(its, ()), threading.current_thread() is threading.main_thread()]
+            self.goes.wait(20)
             return real(words, into, **more)
         self.smith.paint = paint
         self.module = self.enterContext(paper.opened(world()._replace(instead=((painting.PAINTER, "extra", self.smith), *world().instead[1:]))))
@@ -99,6 +103,33 @@ class AtOnce(unittest.TestCase):
         self.assertRegex(told, r"Step 1: NOT DONE: .*No pictures of naked people")
         self.assertIn("2 of 3 steps done", told)
         self.assertEqual(self.where, {"last": [True]}, "what goes by something of the module waits for its turn")
+
+    def test_who_is_stopped_and_wishes_for_something_else_gets_that(self):
+        """Both pictures had the same place. The user stopped the longsword and wished for a dagger, and the longsword was built after the picture of the dagger"""
+        self.said("fast_mode", on=True)
+        self.goes.clear()
+        both = [threading.Thread(target=painting.ahead, kwargs={"what": what}) for what in (WISH, "a dagger", WISH)]
+        for one in both:
+            one.start()
+        while len(self.where.get("ahead", ())) < 2:
+            time.sleep(0.01)
+        self.goes.set()
+        for one in both:
+            one.join()
+        (sword, _), (dagger, _) = painting.READY[WISH, ""].result(), painting.READY["a dagger", ""].result()
+        self.assertNotEqual(sword[0].parent, dagger[0].parent)
+        self.said("imagine", what=WISH)
+        self.assertEqual((sword[0].is_file(), dagger[0].is_file(), [*painting.READY]), (False, True, [("a dagger", "")]))
+        self.assertEqual(self.where, {"ahead": [False, False]}, "the third wish for the same waits for the first, and nothing is painted twice")
+
+    def test_what_failed_early_is_said_once_and_then_tried_anew(self):
+        self.said("fast_mode", on=True)
+        real, self.smith.paint = self.smith.paint, mock.Mock(side_effect=ValueError("The painter stopped without a picture"))
+        painting.ahead(what=WISH)
+        self.assertIn("The painter stopped without a picture", self.said("do_steps", steps=[self.HALL, {"tool": "imagine", "what": WISH}]))
+        self.assertEqual(self.smith.paint.call_count, 2)  # once before this call, once ahead in it, and not a third time at its turn
+        self.smith.paint = real
+        self.assertIn("The user's picture of", self.said("imagine", what=WISH))
 
     def test_at_the_normal_pace_it_needs_a_call_of_its_own(self):
         """The user takes one of three there, and nobody knows how long that takes"""

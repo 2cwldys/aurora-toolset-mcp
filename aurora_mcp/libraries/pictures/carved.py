@@ -49,7 +49,7 @@ def cut_out(picture, stands=False):
     times = max(1, max(picture.size) // LONG)
     if clear := see_through(picture):
         mask = clear.resize((picture.width // times, picture.height // times), Image.Resampling.BOX).point(lambda v: 255 * (v > 127))
-        return largest(ImageChops.invert(flooded(ImageChops.invert(mask))))
+        return there(largest(ImageChops.invert(flooded(ImageChops.invert(mask)))))
     small = picture.convert("RGB").resize((picture.width // times, picture.height // times), Image.Resampling.BOX)
     around, (wide, high) = ground(small), small.size
     most = strongest(ImageChops.difference(small, around)).filter(ImageFilter.MedianFilter(3))
@@ -59,7 +59,13 @@ def cut_out(picture, stands=False):
     if stands:
         unshaded(reached, small.convert("L"), ImageChops.subtract(strongest(small), weakest(small)), around)
     mask = ImageChops.invert(reached).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MedianFilter(5))
-    return largest(mask)
+    return there(largest(mask))
+
+
+def there(mask):
+    if not mask.getbbox():
+        raise ValueError("Nothing in this picture stands out from what is behind it, so nothing was made. It takes a picture of the thing by itself, whole, on a plain ground of another color")
+    return mask
 
 
 def unshaded(reached, light, gray, around):

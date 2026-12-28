@@ -57,6 +57,17 @@ class Looking(unittest.TestCase):
         self.path.unlink()
         self.assertEqual((len(hak), "lamp.2da" in hak), (0, False))
 
+    def test_one_that_another_program_holds_is_named_and_says_what_to_do(self):
+        """It was "[Errno 13] Permission denied" with the whole path"""
+        def held(path, *more):
+            raise PermissionError(13, "Permission denied", str(path))
+        with mock.patch.object(hakfile, "open", held, create=True), mock.patch.object(Path, "open", held):
+            for look in (lambda: Hak(self.path)["lamp.2da"], lambda: hakbox.contents(self.path), lambda: hakbox.files_of(self.path)):
+                for kind in (ValueError, OSError):  # whoever goes on without it catches the one or the other
+                    with self.assertRaises(kind) as told:
+                        look()
+                    self.assertRegex(str(told.exception), r"^lamps\.hak is held by another program just now, .* Close it there, and try once more\.$")
+
     def test_it_says_what_the_reader_of_the_package_says(self):
         hak = Hak(self.path)
         with self.path.open("rb") as file:

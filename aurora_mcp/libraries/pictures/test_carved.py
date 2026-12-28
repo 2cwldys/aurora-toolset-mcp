@@ -180,6 +180,15 @@ class Carved(unittest.TestCase):
         """It hung under the shield as a rough gray lump"""
         self.assertGreater(same(cut(held("shield", drawn("shield", shadow=True))), cut(held("shield", drawn("shield")))), 0.97)
 
+    def test_a_picture_in_which_nothing_stands_out_is_refused_in_words(self):
+        """It ended with "cannot unpack non-iterable NoneType object" """
+        for color in ("red", "white"):
+            for kind in ("blade", "shield"):
+                with self.assertRaisesRegex(ValueError, "^Nothing in this picture stands out from what is behind it, so nothing was made"):
+                    carved.cut_out(Image.new("RGB", (640, 480), color), kind == "shield")
+        with self.assertRaisesRegex(ValueError, "^Nothing in this picture stands out"):
+            carved.cut_out(Image.new("RGBA", (640, 480), (200, 30, 30, 0)))
+
     def test_light_steel_is_not_taken_for_the_ground(self):
         page = drawn("sword", ground="#c6c8cc")
         ImageDraw.Draw(page).rectangle((300, 400, 600, 440), fill="#c9cbcf")  # a fuller as light as the ground

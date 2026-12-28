@@ -80,4 +80,4 @@ def inside(hak, haks, module=""):
         return "instead of the game's" if name in game else ""
     rows = [[name, KINDS.get(name.rpartition(".")[2], name.rpartition(".")[2]), said(name)] for name in names]
     rows.sort(key=lambda row: (not row[2].startswith(("doesn't", "counts", "as in")), not row[0].endswith(".2da"), row[1], row[0]))
-    return {"rows": rows[:MOST], "many": len(rows), "ours": hakbox.ours(path), "there": mine is not None, "size": round(path.stat().st_size / 1e6, 1), "into": into("", haks, module)}
+    return {"rows": rows[:MOST], "many": len(rows), "ours": hakbox.ours(path), "there": mine is not None, "size": round(path.stat().st_size / 1e6, 1), "into": into("", haks, module), "endings": hakbox.ENDINGS}

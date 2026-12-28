@@ -94,6 +94,31 @@ class Haks(unittest.TestCase):
             haklist.wanted("oak", moor, ["oak", "moor"])
         self.assertEqual(haklist.wanted("moor", moor, ["oak", "moor"]), ["moor"])
 
+    def test_a_tileset_that_an_area_stands_on_stays_in_its_hak(self):
+        """The list of haks refused to let the whole hak go, but "Take out" let its .set go"""
+        hak(self.small.home, "moor", {"moor01.set": b"[GENERAL]\n", "moor.mdl": b"x"})
+        moor = {"moor.are": packed(gff.Struct(0xFFFFFFFF, Name=whole.words("The Moor"), Tileset=gff.ResRef("moor01")), FileMagic(b"ARE "))}
+        with self.assertRaisesRegex(ValueError, r"^The Moor stands on the ground of moor\.hak, and couldn't be opened without it\. Take that area away first\. Nothing was changed\.$"):
+            haklist.may_go("moor", ["MOOR01.set"], moor, ["oak", "moor"])
+        haklist.may_go("moor", ["moor.mdl"], moor, ["oak", "moor"])
+        haklist.may_go("oak", ["oak.mdl", "oak.set"], moor, ["oak", "moor"])
+        hak(self.small.home, "ash", {"moor01.set": b"[GENERAL]\n"})
+        haklist.may_go("moor", ["moor01.set"], moor, ["ash", "moor"])  # another one has it as well
+
+    def test_what_a_hak_above_has_as_well_is_told(self):
+        """A change went into a hak below another one with the same table. The answer said OK, and in the module nothing was different"""
+        lamps = "\r\n".join(["2DA V2.0", "", "   Label Light", "0  Brass 3", ""]).encode()
+        does = lambda tool, **given: "\n".join(map(str, [aurora_mcp.mcp._tool_manager.get_tool(tool).fn(**given)]))
+        hak(self.small.home, "ash", {"lamps.2da": lamps, "a.mdl": b"x", "b.mdl": b"x"})
+        given = {"table": "lamps", "changes": [{"row": 0, "set": {"Light": "5"}}], "hak": "mine"}
+        self.set("ash")
+        self.assertNotIn("lies above", does("change_2da", **given))  # the module hasn't got this one yet, and after_hak says so
+        self.set("ash, mine")
+        self.assertIn("Tell the user: lamps.2da is in ash.hak, too. That one lies above mine.hak, so it counts, and the module sees nothing of this. Do it in ash.hak, or put mine.hak above it.", does("change_2da", **given))
+        self.assertIn("a.mdl and 1 more are in ash.hak, too", does("make_hak", hak="mine", files=["ash > a.mdl", "ash > b.mdl"]))
+        self.set("mine, ash")
+        self.assertNotIn("lies above", does("change_2da", **given))
+
     def test_a_hak_that_is_gone_from_the_folder_is_named(self):
         self.set("oak")
         (self.small.home / "hak" / "oak.hak").unlink()

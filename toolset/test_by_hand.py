@@ -980,7 +980,9 @@ class ByHand(unittest.TestCase):
         lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n"
         saw, folder = self.seen("with_ownhak.mjs", before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
         self.assertEqual((saw["errors"], saw["first"]), ([], ["yard_own", True]))
-        self.assertEqual(saw["dropped"][:2], ["MyLamp.2da", "hello.nss"])
+        self.assertEqual(saw["dropped"][:2], ["MyLamp.2da", "hello.nss two of them are called so, and the last one goes in"])
+        self.assertEqual(saw["dropped"][4], "Thumbs.db is nothing for the game: it takes no .db. It stays out")  # it held up all the others, and they had to be brought again
+        self.assertEqual((saw["names"], saw["copies"]), ([True, True, False], [True, False]), "a name that the engine refuses is refused before anything is sent")
         self.assertIn("a name that the game can't read", saw["dropped"][2])
         self.assertIn("unpack it first", saw["dropped"][3])
         self.assertEqual(saw["made"], ["yard_own", ["mylamp.2da table", "hello.nss script"], ["yard_own", "oak"]])
