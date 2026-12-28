@@ -2100,6 +2100,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The guests of a wedding sit in one another** (`BEHIND` in `arrange.py`): benches came to the free spots nearest to the middle, and a bench is half a meter deep, so the second row stood right at the back of the
   first one. A piece of furniture has room for itself only; what somebody does with it needs its own. A bench or a pew keeps 0.6 m free behind it now, unless the room is too full for that. Test:
   `test_who_sits_in_the_second_row_has_room_for_their_knees`.
+- **The throne that was fixed in place was gone with the old furniture** (`libraries/rooms/housing.py`, `placed.py`): `set_properties` asked whether a thing may be moved, and `furnish(anew=true)` takes
+  things out of the area itself. Whoever writes the list of what stands there asks `fixed.is_so`, and says what stayed. Test: `test_what_is_fixed_in_place_stays_when_the_room_is_furnished_anew`.
 - **"A bed in the last chamber" stands in the largest one** (`in_rooms` in `libraries/rooms/housing.py`): `furnish` took a room only from `where`. What stood in `what` was dropped without a word, and
   a small model writes the user's sentence there. Now it is heard, also two rooms in one sentence, and a room that isn't there is an error that lists those there are. Test:
   `test_the_room_may_stand_in_the_same_words`.

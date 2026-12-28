@@ -5,6 +5,7 @@ import math
 
 from nwn import gff
 
+import fixed
 import furniture
 import gfftree
 import space
@@ -54,7 +55,7 @@ def standing(git_data, ground, store):
         x, y, z = (float(entry.get(axis, 0)) for axis in "XYZ")
         if found := store.standing(entry):
             thing = Thing.placed(*found, x, y, z, math.degrees(float(entry.get("Bearing", 0))), z if (floor := ground.up(x, y)) is None or floor > z else floor)
-            things.append(thing._replace(entry=n if plain(entry, store) else None))
+            things.append(thing._replace(entry=n if plain(entry, store) and not fixed.is_so(entry) else None))
     for key, wide in (("Creature List", 1.2), ("WaypointList", 1.0)):
         busy += [(float(entry.get("XPosition", 0)), float(entry.get("YPosition", 0)), wide) for entry in root.get(key, ())]
     return things, busy

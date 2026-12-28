@@ -18,6 +18,7 @@ from nwn import erf, gff
 from nwn.types import FileMagic
 
 import arrange
+import fixed
 import footprint  # noqa: E402
 import aurora_mcp
 import furniture
@@ -715,6 +716,20 @@ class Furnishing(unittest.TestCase):
         layout = plan.layouts[area, 2]
         self.assertEqual([thing.role for thing in layout.things if thing.role in ("throne", "chest", "statue")][:1], ["throne"])
         self.assertTrue(arrange.cells(50, 50, 1, 1) & layout.ways or (200, 200) not in layout.room.high)  # nobody gets a bed on their feet
+
+    def test_what_is_fixed_in_place_stays_when_the_room_is_furnished_anew(self):
+        """It was gone with the plain furniture, and nobody was told"""
+        plan, area, _ = self.planned("one large chamber, empty")
+        plan.fitted_out(area, "a throne, a chest, two statues")
+        root, kind = load_gff(plan.drv.check.kept[f"{area}.git"])
+        throne = next(one for one in root["Placeable List"] if "chair" in str(one["TemplateResRef"]) or "throne" in str(one["TemplateResRef"]))
+        fixed.put(throne, "The throne", True)
+        plan.kept(f"{area}.git", root, kind)
+        said = "\n".join(plan.fitted_out(area, "a bedroom", anew=True))
+        self.assertIn(f"3 things that stood there are gone\nFixed in place, so it stays: {throne['Tag']}", said)
+        self.assertEqual([one for one in load_gff(plan.drv.check.kept[f"{area}.git"])[0]["Placeable List"] if fixed.is_so(one)], [throne])
+        there = placed.standing(plan.drv.check.kept[f"{area}.git"], walk.Walk(plan.drv.check.kept[f"{area}.are"], plan.land(area).set, plan.haks()), furniture.Store(plan.haks(), plan.drv.check.kept))[0]
+        self.assertIsNone(next(thing for thing in there if (round(thing.x, 1), round(thing.y, 1)) == (round(float(throne["X"]), 1), round(float(throne["Y"]), 1))).entry, "nothing better takes its place either")
 
     def test_which_room_is_meant(self):
         plan, area, _ = self.planned("a kitchen, a bedroom, a storage room", 14, 14)
