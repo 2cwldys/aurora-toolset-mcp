@@ -37,6 +37,7 @@ import newmodule
 import palette
 import panels
 import release
+import stage
 import terrain
 import tilebook
 import walk
@@ -841,7 +842,7 @@ def mended(case, which):
             return (f"NOTHING WAS CHANGED: with that, something else would be broken: {'; '.join(one.words for one in worse[:4])}. Mend them one by one, or go back to an earlier save.", False)
         still = {place_of(one) for one in after.faults}
         kept = keep_broken(case) if first else copies.back_up(case.module, case.backups)
-        os.replace(new, case.module)
+        stage.patient(lambda: os.replace(new, case.module))
     finally:
         new.unlink(missing_ok=True)
     if not copies.flaws(case.module):

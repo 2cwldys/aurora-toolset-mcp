@@ -154,6 +154,17 @@ def raised(values, haks=()):
     return {name: value for name, value in values.items() if plain(name) in SCORES or name in named}
 
 
+GENDERS = "male", "female", "both", "other", "none"  # in the order of their numbers
+
+
+def whole_number(name, value, high=255):
+    """What the file can hold there. 18.5 would become 18 without a word"""
+    text = str(value).strip().removesuffix(".0")
+    if not re.fullmatch(r"\d{1,9}", text) or int(text) > high:
+        raise ValueError(f"{name} = {value!r}: it takes a whole number from 0 to {high}. Nothing was changed.")
+    return int(text)
+
+
 def written(fields, kind, code, values, climb, puts, items, files, haks=()):
     """-> (the file, {setting: value} that only the toolset's window can do). fields: of the blueprint it begins with; climb: the plan for its levels or None;
     puts: {slot: file name of an item or None}, items: gives the fields of an item by its file name"""
@@ -183,11 +194,12 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         elif key in WORDS:
             fields[WORDS[key]] = gff.CExoString(str(value))
         elif key in SCORES:
-            fields[SCORES[key]] = gff.Byte(int(value))
+            fields[SCORES[key]] = gff.Byte(whole_number(name, value))
         elif key in PARTS and not whole:
             if not re.fullmatch(r"\s*\d+\s*", str(value)):
                 raise ValueError(f"{name!r} is the shape of this part of the body, a number. What somebody holds or wears goes into wears: [\"{name}: {value}\"]")
-            fields |= {PARTS[key]: gff.Byte(int(value) & 255), f"x{PARTS[key]}": gff.Word(int(value))}
+            shape = whole_number(name, value, 65535)
+            fields |= {PARTS[key]: gff.Byte(shape & 255), f"x{PARTS[key]}": gff.Word(shape)}
         elif key in ("wings", "tail"):
             fields[f"{key.title()}_New"] = gff.Dword(row_of("wingmodel" if key == "wings" else "tailmodel", "LABEL", value, haks))
         elif key == "race":
@@ -200,7 +212,9 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
             if not any(plain(other) in ("category", "palettecategory") for other in values):
                 at_home(fields)
         elif key == "gender":
-            fields["Gender"] = gff.Byte(["male", "female", "both", "other", "none"].index(str(value).strip().lower()))
+            if (said := {"man": "male", "woman": "female"}.get(said := str(value).strip().lower(), said)) not in GENDERS:
+                raise ValueError(f"There is no gender {value!r}, only {', '.join(GENDERS)}. Nothing was changed.")
+            fields["Gender"] = gff.Byte(GENDERS.index(said))
         elif key == "phenotype":
             fields["Phenotype"] = gff.Int(row_of("phenotype", "Name", value, haks, other="Label"))
         elif key == "faction":
@@ -218,6 +232,8 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
                 raise ValueError(f"There is no alignment {value!r}, only {', '.join(sides)}. Nothing was changed.")
             fields |= {"LawfulChaotic": gff.Byte(law), "GoodEvil": gff.Byte(good)}
         elif key == "conversation":
+            if len(str(value)) > 16:
+                raise ValueError(f"The name of a conversation has 16 letters at most, and {value!r} has {len(str(value))}. Nothing was changed.")
             fields["Conversation"] = gff.ResRef(str(value))
         elif key in ("category", "palettecategory"):
             path = tuple(part.strip().lower() for part in str(value).split(">") if part.strip())
@@ -278,5 +294,5 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
 def ranked(ranks, rules, name, value):
     skill = next(n for n, row in enumerate(rules.rows("skills")) if str(row.get("Name")).isdigit() and rules.skill(n).lower() == name.strip().lower())
     ranks = [*ranks, *[0] * (len(rules.rows("skills")) - len(ranks))]
-    ranks[skill] = int(value)
+    ranks[skill] = whole_number(name, value)
     return ranks

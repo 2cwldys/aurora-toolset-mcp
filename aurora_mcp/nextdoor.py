@@ -59,10 +59,19 @@ def words_of(data, module):
     return Path(data) / "written" / f"{Path(module).stem.lower()}.json"
 
 
+def state_of(path):
+    """Another one as soon as somebody has written the file, None if there is none. While a new file takes the place of the old one, Windows says for a moment that there is none, too: so it is asked again"""
+    for wait in 0, 0.005, 0.01, 0.02:
+        time.sleep(wait)
+        with contextlib.suppress(OSError):
+            return (about := path.stat()).st_mtime_ns, about.st_size
+    return None
+
+
 def told(path, module):
-    """[[the state of the file before, and after, the words]], the newest last"""
+    """[[the state of the file before, and after, the words]], the newest last. Somebody else may be writing them anew just now, and until they are done nobody may read them"""
     try:
-        said = json.loads(path.read_text("utf-8"))
+        said = json.loads(stage.patient(lambda: path.read_text("utf-8")))
         return said["steps"] if said["module"] == str(module).lower() else []
     except (OSError, ValueError, KeyError, TypeError):
         return []

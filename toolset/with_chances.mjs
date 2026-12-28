@@ -39,6 +39,10 @@ drive(async ({ call, run, shot }) => {
   await run(`${box}.scrollIntoView({ block: 'center' })`);
   await shot('with_chances_all');
   out.undo = await run("return $('undo').title");
+  await worked(() => run(`for (const [words, value] of [['How often', 4], ['Gold', 70], ['How many', 3], ['Gold', 50], ['How often', 5]]) {
+    const it = [...${box}.querySelectorAll('input')].find((one) => one.getAttribute('aria-label').startsWith(words)); it.value = value; it.dispatchEvent(new Event('change')); }`)); // quicker than the first is written
+  await calm();
+  out.quick = await rows();
   await worked(() => run(`${box}.querySelector('.away').click()`));
   await calm();
   out.less = await rows();

@@ -95,6 +95,20 @@ class Together(unittest.TestCase):
                 one.join()
         self.assertEqual(wrong.call_args_list, [])
 
+    def test_who_saved_is_heard_also_while_the_file_and_its_words_are_changed(self):
+        """Whoever reads a file in the moment in which another one takes its place is refused, or hears that there is none. One in twenty was then taken for the work of a program that nobody knows, and a step was not saved"""
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
+        (module := folder / "yard_agent.mod").write_bytes(b"one")
+        before = nextdoor.state_of(module)
+        module.write_bytes(b"another")
+        nextdoor.leave(folder, module, before, nextdoor.state_of(module), "a new quest")
+        read, look = Path.read_text, Path.stat
+        for what, wrong, at in (("the words can't be read", PermissionError(13, "in use"), "read_text"), ("the file isn't there", FileNotFoundError(2, "gone"), "stat"), ("the file can't be looked at", PermissionError(13, "in use"), "stat")):
+            busy, does = [wrong] * 3, read if at == "read_text" else look
+            with self.subTest(what), mock.patch.object(Path, at, autospec=True, side_effect=lambda path, *given, **more: (_ for _ in ()).throw(busy.pop()) if busy and path.parent != folder.parent and path.suffix in (".mod", ".json") else does(path, *given, **more)):
+                self.assertEqual((nextdoor.left(folder, module, before, nextdoor.state_of(module)), busy), (["a new quest"], []))
+        self.assertIsNone(nextdoor.state_of(folder / "nothing.mod"))
+
     def test_a_lock_goes_with_the_program_that_held_it(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
         holds = subprocess.Popen([sys.executable, "-X", "utf8", "-c", f"import sys; sys.path.insert(0, {str(HERE)!r})\nimport nextdoor, time\nwith nextdoor.alone({str(folder / 'a.mod')!r}):\n    print('mine', flush=True); time.sleep(60)"],
@@ -161,6 +175,13 @@ class Window(test_panels.Window):
 
     def other(self):
         return byfiles.Open(self.file, self.data)
+
+    def test_a_step_is_saved_also_if_somebody_reads_the_module_just_then(self):
+        """A virus scanner or a backup has it open for a moment, and Windows lets nobody change it meanwhile"""
+        real, busy = os.replace, [PermissionError(13, "in use")] * 3
+        with mock.patch.object(byfiles.os, "replace", side_effect=lambda old, new: (_ for _ in ()).throw(busy.pop()) if busy and str(new).endswith(".mod") else real(old, new)):
+            self.assertEqual((self.write(aurora_mcp.session)[0], busy), (True, []))
+        self.assertIn("WELL", quests(self.file))
 
     def write(self, open, name="WELL", words="a quest about the well"):
         open.doing = 1.0, words

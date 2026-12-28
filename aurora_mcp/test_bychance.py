@@ -136,6 +136,19 @@ class Words(unittest.TestCase):
         self.assertEqual(bychance.put("placeable", chest, "Chest", "none", self.on), ({}, ["Nothing lies in Chest by chance any more"]))
         self.assertEqual((scripts_of(chest, "OnOpen"), scripts_of(chest, "OnDeath"), variables_of(chest), bychance.now(chest, self.on)), (["creaks"], [], {}, None))
 
+    def test_a_variable_that_holds_something_else_hides_no_chest(self):
+        """Somebody wrote "two" into it by hand, and the settings of that chest didn't open any more"""
+        on, both = fieldbook.On({}), {bychance.ITEMS: "nw_wswdg001", bychance.GOLD: 20}
+        for values in ({bychance.MANY: "two"}, {bychance.MANY: 2.5}, {bychance.IN: "half", bychance.AGAIN: ""}):
+            with self.subTest(values):
+                chest = gff.Struct(9)
+                with_variables(chest, both | values)
+                its = bychance.now(chest, on)
+                self.assertEqual((its["items"][0][0], its["many"], its["in"], its["gold"], its["again"]), ("nw_wswdg001", 1, 100, 20, 0))
+        chest = gff.Struct(9)
+        with_variables(chest, {bychance.ITEMS: 5, bychance.GOLD: "much"})
+        self.assertIsNone(bychance.now(chest, on))
+
     def test_who_dies_leaves_it_once_and_gives_experience_as_before(self):
         guard = gff.Struct(4, ScriptDeath=gff.ResRef("nw_c2_default7"))
         _, told = bychance.put("creature", guard, "Guard", "Ruby; up to 10 gold", self.on)

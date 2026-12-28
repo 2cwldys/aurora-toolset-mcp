@@ -1,5 +1,6 @@
 """Somebody's face with sliders: which there are, how somebody looks while one pulls at them, and that make_person makes just that head. With the made-up game, whose heads are boxes"""
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -11,7 +12,10 @@ import facewords
 import faceshape
 import growths
 import heads
+import settings
+import skins
 import test_panels
+import test_skins
 from module_check import load_gff, read_module
 
 ADA = "thing:hall/creature/0"
@@ -68,6 +72,21 @@ class Sliders(test_panels.Window):
         now = {row["name"]: row["now"] for row in self.ask(f"sliders face of {ADA}")["rows"]}
         self.assertEqual(now, {row["name"]: row["now"] for row in its["rows"]} | {"jaw": 100})
         self.assertEqual(self.ask(f"sliders face of {ADA}")["start"], its["start"])
+
+    def test_a_slider_never_wakes_the_painter_and_making_it_does_once(self):
+        """Each step of a slider painted a whole new face: twenty seconds on the graphics card, and thirty more pictures that nobody wanted"""
+        its, painter = self.ask(f"sliders face of {ADA}"), test_skins.Painter()
+        self.enterContext(mock.patch.object(skins.PAINTER, "extra", painter))
+        self.enterContext(mock.patch.dict(settings.KNOWN, {"image help": (("ask", "on", "off"), "")}))
+        self.enterContext(mock.patch.dict(os.environ, {"AURORA_IMAGE_HELP": "on"}))
+        for much in (20, 40, 60):
+            self.look(its["start"], {"jaw": much})
+        self.assertEqual(painter.asked, [])
+        plain, does = self.look(its["start"], {"jaw": 60}), self.ask(f"slid face of {ADA} from {its['start']} " + json.dumps({"jaw": 60}))
+        test_panels.called(does["tool"], test_panels.by_hand("Ada: another face"), **does["given"])
+        self.assertEqual(len(painter.asked), 1)
+        self.assertNotEqual(self.look(its["start"], {"jaw": 60}), plain, "what was painted of just this face is seen from then on")
+        self.assertEqual(len(painter.asked), 1)
 
     def test_another_person_begins_anew(self):
         its = self.ask(f"sliders face of {ADA}")

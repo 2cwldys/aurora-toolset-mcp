@@ -27,6 +27,7 @@ import colortext  # noqa: E402
 import creatures  # noqa: E402
 import hakbox  # noqa: E402
 import modfile  # noqa: E402
+import module_check  # noqa: E402
 import outlines  # noqa: E402
 import ownsets  # noqa: E402
 import panels  # noqa: E402
@@ -677,6 +678,52 @@ class Files(Window):
         called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Remove": True})
         self.assertEqual(len(there()), 1)
 
+    def test_one_call_moves_a_thing_and_fixes_it_there(self):
+        """It was fixed first, and then the rest of the same call was refused. One that was fixed before moved without a word if the call said once more that it is"""
+        chest, its = "hall > placeable/0", lambda: self.chests()[0]
+        put = lambda what=chest, **values: called("set_properties", by_hand("x"), what=what, values=values)
+        now = lambda: (round(float(its()["X"]), 2), variables_of(its()).get("AU_FIXED"))
+        put(**{"Fixed in Place": True, "X": 20, "Plot": True})
+        self.assertEqual((now(), int(its()["Plot"])), ((20, 1), 1))
+        for values in ({"Fixed in Place": True, "X": 5}, {"fixed": "yes", "X": 5}, {"X": 5}):
+            with self.subTest(values), self.assertRaisesRegex(Exception, "is fixed in place: .* Nothing was changed"):
+                put(**values)
+        self.assertEqual(now(), (20, 1))
+        put(**{"X": 8, "Fixed in Place": False})
+        self.assertEqual(now(), (8, None))
+        with self.assertRaisesRegex(Exception, "Nothing was changed"):
+            put(**{"Fixed in Place": True, "X": 9, "By Chance": "a thing that nobody has"})
+        self.assertEqual(now(), (8, None), "half a step is none")
+        put("hall > placeable/0; placeable/1", **{"Fixed in Place": True, "Facing": 90})
+        self.assertEqual([variables_of(one).get("AU_FIXED") for one in self.chests()], [1, 1])
+
+    def test_what_is_fixed_stays_and_the_others_line_up_without_it(self):
+        """One fixed chair, and the whole row was refused"""
+        chest = "hall > placeable/0"
+        for spot in ("12, 12", "14, 17", "21, 13"):
+            called("set_properties", by_hand("x"), what=chest, values={"Copy To": spot})
+        called("set_properties", by_hand("x"), what=chest, values={"Fixed in Place": True})
+        there = lambda: [(round(float(one["X"]), 2), round(float(one["Y"]), 2)) for one in self.chests()]
+        was, all_of_them = there(), "hall > placeable/0; placeable/2; placeable/3; placeable/4"
+        said = called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row"})
+        self.assertEqual(there(), [was[0], was[1], (12, 13), (14, 13), (21, 13)], said)
+        self.assertIn("Chest is fixed in place and stays as it stands", said)
+        self.assertIn("fixed in place and stays", called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row"}))
+        with self.assertRaisesRegex(Exception, "Chest is fixed in place and stays as it stands. It takes two others or more to arrange them. Nothing was changed"):
+            called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Arrange": "in one row"})
+        called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row", "Fixed in Place": False})
+        self.assertEqual(there()[0], (was[0][0], 13))
+
+    def test_a_thing_that_is_named_twice_in_one_call_is_told(self):
+        """An agent got "StopIteration" and nothing else"""
+        put = lambda what: called("set_properties", by_hand("x"), what=f"hall > {what}", values={"Plot": True})
+        before = self.sum()
+        for what in ("CHEST; placeable/0", "placeable/0; CHEST", "CHEST at 25, 25; CHEST at 26, 25"):
+            with self.subTest(what), self.assertRaisesRegex(Exception, f"{what.split('; ')[1]} in Hall is named twice: each of them once. Nothing was changed"):
+                put(what)
+        self.assertEqual(self.sum(), before)
+        self.assertEqual(put("placeable/0; placeable/0").count("Plot = True"), 1)  # the very same words are one thing
+
     def test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk(self):
         """"Nothing was changed", and the file had two of three: what was taken back was only what this program had in mind"""
         before, undo = self.sum(), aurora_mcp.session.can("undo")
@@ -703,6 +750,37 @@ class Files(Window):
         called("set_properties", by_hand("x"), what="hall > creature/0", values={"By Chance": "nw_wswdg001; in 50 %"})
         self.assertEqual((self.fields("thing:hall/creature/0")[1]["By Chance"]["now"]["in"], self.fields("thing:hall/creature/0")[1]["By Chance"]["fills"]), (50, False))
         self.assertNotIn("By Chance", self.fields("thing:hall/door/0")[1])
+
+    def test_a_script_that_is_put_at_a_filled_chest_runs_behind_the_one_that_fills_it(self):
+        """It took its place, and the chest was empty from then on, without a word"""
+        chest, its = "hall > placeable/0", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]
+        put = lambda script: called("set_properties", by_hand("x"), what=chest, values={"OnOpen": script})
+        called("set_properties", by_hand("x"), what=chest, values={"By Chance": "2 of: nw_wswdg001"})
+        for script, row in (("greet", ["greet"]), ("", []), ("au_bychance", []), ("greet", ["greet"])):
+            said = put(script)
+            self.assertEqual((module_check.scripts_of(its(), "OnOpen"), "au_bychance stays at OnOpen" in said), (["au_bychance", *row], script != "au_bychance"), said)
+        called("edit_blueprint", by_hand("x"), name="Full chest", copy_of=chest)
+        said = called("edit_blueprint", by_hand("x"), name="full_chest", kind="placeable", values={"OnOpen": "hello"})
+        self.assertIn("au_bychance stays at OnOpen and runs hello first", said)
+        self.assertEqual(module_check.scripts_of(load_gff(read_module(self.file)["full_chest.utp"])[0], "OnOpen"), ["au_bychance", "hello"])
+        called("set_properties", by_hand("x"), what=chest, values={"By Chance": "none"})
+        self.assertEqual(module_check.scripts_of(its(), "OnOpen"), ["greet"])
+
+    def test_so_do_those_of_an_area_and_of_the_module(self):
+        """What an area keeps stands in its other file"""
+        kept = aurora_mcp.session.check.kept
+        with mock.patch.object(module_check, "CHAINS", [*module_check.CHAINS, {"au_first": "AU_FIRST_NEXT"}]):
+            for file, event, beside in (("module.ifo", "Mod_OnClientEntr", None), ("hall.are", "OnEnter", "hall.git")):
+                (root, form), (keeps, its) = load_gff(kept[file]), load_gff(kept[beside or file])
+                module_check.in_front(root, event, "au_first", keeps if beside else None)
+                kept |= {file: packed(root, form), **({beside: packed(keeps, its)} if beside else {})}
+            aurora_mcp.session.save()
+            for what, label, file, event, beside in (("module", "OnClientEnter", "module.ifo", "Mod_OnClientEntr", None), ("hall", "OnEnter", "hall.are", "OnEnter", "hall.git")):
+                for script, row in (("greet", ["au_first", "greet"]), ("", ["au_first"])):
+                    self.assertIn("au_first stays at ", called("set_properties", by_hand("x"), what=what, values={label: script}))
+                    files = read_module(self.file)
+                    self.assertEqual(module_check.scripts_of(load_gff(files[file])[0], event, load_gff(files[beside])[0] if beside else None), row)
+            self.assertNotIn("VarTable", load_gff(files["hall.are"])[0])
 
     def test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it(self):
         self.change("thing:hall/placeable/0", {"Tag": "ORACLE", "Has Inventory": False})

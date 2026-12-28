@@ -137,6 +137,23 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   whoever watches a chest all want its OnOpen. Each kept the script before it in a variable of its own, so the loot said "has a script of its own", and an ambush that was put in front a second time
   ran the one that runs it. Such scripts and their variables stand in `module_check.CHAINS` now: `scripts_of` follows them, and `set_script` goes behind them. Test:
   test_a_watched_chest_gets_its_loot_and_is_watched_still, test_a_watched_chest_calls_them_and_nobody_calls_in_a_circle
+- **A chest that is filled by chance stayed empty after somebody gave it a script at OnOpen** (`module_check.py`, `fieldbook.py`, `hanging.py`): the new script took the place of ours, which runs the one
+  before it, and nothing was told. `module_check.hung` writes every script that somebody sets by hand: at a placed thing, a blueprint, an area and the module. Ours stays in front and the answer says so. In
+  an open Aurora such an event is written into the file, for its window knows nothing of the row. Test: test_a_script_that_is_put_at_a_filled_chest_runs_behind_the_one_that_fills_it,
+  test_so_do_those_of_an_area_and_of_the_module, test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it
+- **"nDoor = none" wrote the text "none" instead of taking the variable away** (`hanging.py`, `meant`): so it did at a blueprint, and at a thing that stands in an area, an area and the module it became a
+  text. All of them take it away now, and `'none'` in quotes is the text. Test: test_variables_keep_their_kind
+- **The settings of a chest didn't open any more** (`bychance.py`, `now`): one of the variables of its things by chance held a text, written by hand, and that was read as a whole number. They are read as the
+  script reads them: what isn't of the right kind isn't there. Test: test_a_variable_that_holds_something_else_hides_no_chest
+- **Two numbers typed quickly one after the other, and only the second stayed** (`toolset/page/chances.js`): with the Tab key the next field was changed before the first was written, and its sentence was made
+  of what had been there when the page was drawn. Each change goes on from the last one now. Test: test_a_chest_holds_things_by_chance
+- **"Put it at 20 and fix it there" fixed the thing and then refused to move it** (`jobs.py`, `fixed.py`): the mark was written first, and the rest of the same call met it. The other way round, a thing that was
+  fixed before could be moved if the call only said once more that it is fixed. With true the mark comes last now, with false first, and only what was fixed before the call is refused. Test:
+  test_one_call_moves_a_thing_and_fixes_it_there
+- **One thing that is fixed in place kept a whole row from lining up** (`jobs.py`, `together`): the call was refused for all of them. The fixed one stays, the others are arranged without it, and the answer
+  names it. Test: test_what_is_fixed_stays_and_the_others_line_up_without_it
+- **"StopIteration" and nothing else for a thing that was named twice in one call** (`jobs.py`, `together`): by its tag and by its number, or by two spots of which one thing is the nearest. It is told by name
+  now, and nothing is changed. The very same words twice are one thing. Test: test_a_thing_that_is_named_twice_in_one_call_is_told
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
@@ -159,6 +176,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_the_day_in_a_file_is_the_one_on_which_it_was_made
 - **A script with the line ends of Linux got two of Windows at its end** (`footprint.py`): the line about who made it brought its own ones, and git then shows such a file as changed from top to
   bottom. It takes those that the script has. Test: test_a_script_keeps_the_line_ends_that_it_has
+- **After link_areas nothing said any more that a library had made the area** (`footprint.py`, `jobs.py: brought`): what goes into an open Aurora got the line of whoever changes it, and that was the engine
+  alone. Where only the engine works, the line of the library stays. Test: test_the_area_still_says_which_library_made_it, test_the_engine_leaves_the_name_of_the_library_that_made_it
 - **The name of a field with more than 16 letters is cut off without a word** (`module_check.packed`): so does the package nwn, and the game then looks for the whole name in vain. It is refused with
   the names now. Test: test_a_field_with_a_name_that_is_too_long_is_refused
 - **A new blueprint with a sign in its name stood at another place in the palette than the toolset gives it** (`palette.in_order`): Python puts `_` after the digits, Windows before them, and the
@@ -654,6 +673,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A kept result is red only when another one came before it** (`paper.py`, `test_sculpting.py`): the function that makes a made-up world had also switched off the pictures, and nobody switched them
   on again. What shall be otherwise as long as a world is open goes into `World(instead=((module, "name", what), ...))`. The test makes them in the other order than `kept.py check`, so that such a
   thing shows.
+- **"No tool may change settings.txt.partial" in one test, only after another file of tests ran in the same process** (`paper.py`, `moved`): the settings lay in the folder of `test_harness` by then, and only
+  those beside the server were moved to the module on paper. They are moved from wherever they lie, and so are the permissions. Test:
+  test_a_module_on_paper_has_settings_of_its_own_wherever_they_lay_before
+- **Three tests of the demands are red after another file of tests in the same process** (`test_demands.py`): that one had loaded the libraries, and only HEARS was empty here. All five hooks are empty before
+  each test now. Test: test_what_no_library_hears_stays_in_the_list
 - **A kept result can't be made, and alone it is green**: the branch was changed while the check ran, by a merge or by putting commits together. Wait for the check, or let it run on a copy of the
   commit as the harness does.
 - **`'Module' object has no attribute`, and not what really went wrong** (`paper.py`): what stands there for the toolset lacked something that is only asked for after a refusal. Give it that, then
@@ -1893,6 +1917,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   only names out of the talk table counted. Reading and writing take the same name now. Test: test_what_is_shown_can_be_given_back_as_it_is
 - **"Portrait": "none" was refused, and most doors have just that** (`creatures.py`): the first row of portraits.2da names no picture, and whatever has none points to it. So what one had read could
   not be written back. "none" and 0 mean that row now. Test: test_what_is_shown_can_be_given_back_as_it_is
+- **"'woman' is not in list", "BYTE value out of bounds: 900"** (`creatures.py: written`): a wrong gender, or a text or too large a number for an ability, a skill or a part of the body, came back in the words
+  of Python, and 18.5 became 18 without a word. The answer names the setting and what it takes now, and man and woman are understood. Test: test_creatures_are_written
 - **"But tom of its own keeps SkillList", though nobody gave him anything of his own** (`jobs.py`, `digests.py`): the toolset gives each copy in an area more than an old blueprint has: a rank of 0 for
   each skill of today, the number of its picture, a second number for each part of its body. So the copy was another one than its blueprint and didn't follow it any more. A copy and its blueprint are
   only held against each other once both are as the toolset would save them: `whole.as_saved`. Test: `test_a_copy_follows_a_blueprint_that_is_older_than_the_toolset`.
@@ -2578,6 +2604,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   rows get a search, the best hits stand on top, names that come nineteen times get their file name beside them, and what has a look is shown.
 - **The new sword had the tag of the old one** (`wizards.js`): the page said "Without one it gets its own", and a copy keeps the tag of what it was copied from. A script that looks for that tag finds
   both then. A form that promises something is looked at in the module it makes, and not only on the page.
+- **Two of us work on one module, and now and then a step isn't saved, though nobody held the file for long** (`nextdoor.py: told, state_of`, `byfiles.py: put_in_place`): in the moment in which
+  Windows puts a new file in the place of the old one, whoever reads it is refused or hears that there is none, and nobody can change what another program just reads. One look in twenty met that
+  moment, and then the change of the other one was taken for that of a stranger. Reads and swaps wait for it now, see `stage.patient`. A job for Wine on GitHub found it: 19 of 20 steps saved. Test:
+  `test_nextdoor.Together.test_who_saved_is_heard_also_while_the_file_and_its_words_are_changed`
 - **A sign had its words, and nobody ever read them** (`jobs.py`, `popwords.py`): "Conversation" on a placeable or a door was only written into the file. With people the game begins it by itself, with
   things only a script does: `nw_g0_convplac` on OnUsed, and the thing has to be Useable and not Static; a locked door has `nw_od_feedback1` for one sentence and `nw_g0_convdoor` for a whole talk on
   OnFailToOpen. Both are hung in now, unless another script is there already: then the answer says LOOK. Test: test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it
@@ -2744,6 +2774,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `checkVisibility()` alone doesn't know what is only `visibility: hidden`: ask with `visibilityProperty`.
 - **"The toolset is not there any more", and it was there** (`toolset/main.mjs: PANELS`): with many sliders moved the request was longer than the 300 letters that a look may have, and the page takes
   each refusal for a window that has ended. A look may be as long as a question now. A test moves all sliders at once: one alone never shows it.
+- **Every step of a slider painted a new face** (`libraries/bodies/faceshape.py: bench`): with image help on, a look at a face with another jaw went the same way as making it, and that asks the painter:
+  twenty seconds and one more kept picture for each step. The comment said it wouldn't, and no test had a painter. A shelf for a look says so itself now (`growths.Shelf.paints`), and only what was
+  painted of just this face before is shown. Test: `test_a_slider_never_wakes_the_painter_and_making_it_does_once`.
+- **A face could never be changed again after its painted skin was only half written** (`bodies/skins.py`): the picture was saved under its own name at once, and the reading of a broken one stood outside of
+  what may fail. It is written beside and then put there in one go, and one that can't be read is painted anew. Test: test_half_a_picture_is_painted_anew
 - **A message was read after it had gone** (`toolset/page/small.js: notice`): it stays for five seconds, and a computer of GitHub looked later than that. In a test of the page messages stay thirty
   times as long (`window.patience`, set by `at_hand.mjs`). Whoever writes a page test of their own sets it, too.
 - **Nothing of somebody who has a conversation could be saved any more** (`popwords.py: put`): the window gives every field back as it showed it, and the empty "Popup Text" was answered with "that is

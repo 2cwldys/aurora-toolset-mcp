@@ -62,6 +62,17 @@ class Line(unittest.TestCase):
                 self.assertEqual(comment(new["a.utp"]).count("Aurora"), 1)
                 self.assertIn("weapons", comment(new["a.utp"]))
 
+    def test_the_engine_leaves_the_name_of_the_library_that_made_it(self):
+        """link_areas laid a way out of an area, and nobody saw any more that the rooms in it came from a library"""
+        with footprint.by(WEAPONS):
+            before = footprint.marked({"a.utp": chest()})
+        plain, changed = footprint.marked({"b.utp": chest()}), {name: chest("With a lamp") for name in ("a.utp", "b.utp", "c.utp")}
+        with mock.patch.object(footprint.time, "strftime", lambda _: "2026-12-31"):
+            lines = lambda: {name: footprint.found(data).partition("update 74 | ")[2] for name, data in footprint.marked(changed, again=True, before=before | plain).items()}
+            self.assertEqual(lines(), {"a.utp": "weapons 1.0 | 2026-12-25", "b.utp": "2026-12-31", "c.utp": "2026-12-31"})
+            with footprint.by(SimpleNamespace(name="rooms", version="1.0")):  # another library that changes it signs it
+                self.assertEqual(lines()["a.utp"], "rooms 1.0 | 2026-12-31")
+
     def test_scripts_have_it_at_the_end_once(self):
         code = "\nvoid main()\n{\n}\n"
         once = footprint.on_script(code)

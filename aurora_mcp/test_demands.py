@@ -15,6 +15,10 @@ def lamps(wish, so_far):
 
 
 class Demands(unittest.TestCase):
+    def setUp(self):
+        """No library hears or checks anything here but what a test puts there, also where another test has loaded them all in the same process"""
+        self.enterContext(mock.patch.multiple(demands, HEARS=[], WHOLE=[], CHECKS=[], PLACED=[], MEANT=[]))
+
     def of(self, wish, *hears):
         with mock.patch.object(demands, "HEARS", hears):
             return heard(wish)
