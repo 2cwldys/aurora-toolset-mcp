@@ -13,6 +13,7 @@ import { connect } from 'node:net';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Engine } from './engine.mjs';
+import { Outside } from './outside.mjs';
 import { show } from './window.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,13 @@ let shown = ''; // the preview page of an agent, as long as its server runs
 let mine = false; // it is that of our own engine: somebody has said here in words what they want
 let last = ''; // the one that was open the last time
 try { last = JSON.parse(await readFile(KEPT, 'utf8')).last ?? ''; } catch { /* the first time */ }
+
+/** Scripts that lie in an editor of the person's own */
+const outside = new Outside(join(DATA, 'outside'), {
+  code: async (name) => { const { code = null, from } = await known(`aurora://choices/${encodeURIComponent(`code of ${name}.nss`)}`); return from === undefined ? code : null; }, // else it is one of the game or a hak
+  takes: async (name, code) => (await called({ tool: 'make_script', given: { name, code }, hand: `The script ${name}, from the other editor` })).text,
+  news: (what) => tell({ outside: what }),
+});
 
 const tell = (what) => { for (const page of pages) page.write(`data: ${JSON.stringify(what)}\n\n`); };
 
@@ -134,6 +142,7 @@ function listen(req, res) {
   pages.add(res);
   clearTimeout(alone);
   if (shown) res.write(`data: ${JSON.stringify({ shown, own: mine })}\n\n`);
+  if (outside.names.length) res.write(`data: ${JSON.stringify({ outside: { names: outside.names } })}\n\n`);
   req.on('close', () => { pages.delete(res); leave(); });
 }
 
@@ -192,8 +201,10 @@ async function called({ tool, given = {}, said = '', hand = '', first = false })
     opened = last = given.module;
     await mkdir(DATA, { recursive: true });
     await writeFile(KEPT, JSON.stringify({ last }));
+    if (outside.module !== opened) outside.begins(opened).catch(() => {});
   }
-  if (tool === 'close_toolset' && !got.wrong) opened = '';
+  if (tool === 'close_toolset' && !got.wrong) { opened = ''; outside.module = ''; outside.stops(); }
+  outside.follows().catch(() => {}); // not waited for: this may be what came from there
   if (tool === 'make_hak') await rm(BROUGHT, { recursive: true, force: true }).catch(() => {}); // they are in it now, or were refused
   return got;
 }
@@ -232,8 +243,13 @@ const server = createServer(async (req, res) => {
       tell({ said: { yes: what.yes === true, number: Number(what.number) || 0, words: String(what.words ?? '').slice(0, 2000) } });
       return answer(res, 200, {});
     }
+    if (place === 'outside') {
+      const { do: way, name = '', code = '' } = what;
+      return answer(res, 200, { started: way === 'open' ? await outside.open(String(name), String(code)) : await outside.ends(String(name)) });
+    }
     if (place === 'written') { // an agent has changed a module
       tell({ written: String(what.module) });
+      outside.follows().catch(() => {});
       return answer(res, 200, {});
     }
     if (place === 'answer') {

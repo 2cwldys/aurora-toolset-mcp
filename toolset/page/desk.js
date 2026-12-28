@@ -45,7 +45,7 @@ let steer = null;
 let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
-const has = (key) => tree.way(key).length > 0;
+const has = (key) => tree.way(key.startsWith('tile:') ? rowOf(key) : key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
@@ -109,7 +109,7 @@ const QUIET = { hold: ['hold', 'free'], free: ['free'], choose: ['choose', 'chos
 const tell = (what) => { if (!QUIET[other]?.some((name) => name in what)) (upward ?? beside.tell)(what); };
 
 /** The row at the left that a key belongs to: a line has none of its own */
-const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
+const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key.startsWith('tile:') ? `area:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
 const texts = new Everywhere(tree, { go: (key, line) => choose(key, true).then(() => { if (line) script.go(line); }).catch(wrong), named: (key) => tree.way(rowOf(key)).at(-1)?.title ?? '', does: (...step) => does(...step) });
 const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (tiles.length) { hands.ground.shown(tiles); middle.over(tiles); } }).catch(wrong), (key) => tree.way(key), (which, hand, loses) => {
@@ -121,7 +121,7 @@ const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (
 /** What the middle shows for a key: [how, of what] */
 function shownFor(key) {
   const [kind, code = ''] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  if (kind === 'thing') return ['look', `area:${code.split('/')[0]}`];
+  if (['thing', 'tile'].includes(kind)) return ['look', `area:${code.split('/')[0]}`];
   if (kind === 'area') return ['look', key];
   if (kind === 'blueprint') return LOOKS.has(code.slice(-3)) ? ['look', key] : READS.has(code.slice(-3)) ? ['page', key] : [];
   if (['talk', 'line'].includes(kind)) return ['talk', rowOf(key)];
@@ -174,7 +174,7 @@ function showFields(key) {
 }
 
 /** On a narrow screen one is led to what was chosen. Who picks several stays where the next one is */
-const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length ? 'middle' : 'right'); };
+const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length && !key.startsWith('tile:') ? 'middle' : 'right'); }; // of a tile only its settings are of use
 
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
@@ -298,7 +298,7 @@ async function renewal() {
   if (tree.key !== rowOf(chosen)) tree.choose(rowOf(chosen)); // what was taken away gives way to its area
   const [how, what] = shownFor(chosen);
   if (how === 'look' && beside.has(what) && middle.area && middle.area !== beside.area) await middle.show(`area:${middle.area}`); else if (how === 'look') { await middle.show(what); middle.choose(chosen); } else if (how === 'talk') chosen = await lines(chosen, true); else if (how === 'script') await code(chosen); else if (how) await middle.page(what, (one) => choose(one, true).catch(wrong));
-  await showFields(chosen);
+  try { await showFields(chosen); } catch (err) { if (!chosen.startsWith('tile:') || !err.message.includes("isn't in the module any more")) throw err; await choose(rowOf(chosen)); } // the area is smaller now
 }
 
 const spoken = (value) => (value === true ? 'yes' : value === false ? 'no' : String(value).length > 60 ? `${String(value).slice(0, 57)}...` : String(value));
@@ -344,7 +344,9 @@ async function done(tool, given, hand, fresh) {
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['make_script', 'change_2da', 'make_hak'].includes(tool) ? '' : fresh === 'seen' ? heard(said) : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     const rest = more.split('\n').filter((line) => line && !line.startsWith('Tell the user: ')), all_ = [...forUser(said), ...rest].join('\n');
-    if (all_) notice(forPeople(all_).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + all_.length * 40) });
+    const same = given.things?.length === 1 && said.match(/^OK: \w+ (.+) at \([^)]*\) m, which stood there already$/m)?.[1]; // all is well for an agent that calls twice. Who clicks sees nothing happen
+    if (same) notice(`${same} stands there already. A little beside it there is room for one more.`);
+    else if (all_) notice(forPeople(all_).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + all_.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);
@@ -586,7 +588,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     new RightClick({ middle, hands, fields, choose: alone, chosen: () => (middle.many.length ? middle.many : bunch.length ? bunch : [chosen]), has, talk: talking, wrong });
     steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
-    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
+    Object.assign(hands, { freed: () => { palette.free(); tell({ free: true }); }, taken: (one) => { const its = goesOver(one); if (its) tell({ hold: its }); }, keeps: (one) => tell({ kept: one && goesOver(one) }), gathered: (keys) => gather(keys).catch(wrong), pointed: (key) => alone(key, small.matches).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
     narrow.holds(hands, middle, tree);
     sides();
@@ -750,6 +752,8 @@ news.addEventListener('message', ({ data }) => {
   if (what.shown !== undefined) preview.at(what);
   if (what.said) inRow(() => answered(what.said)).catch(wrong);
   if (what.written) written(what.written).catch(wrong);
+  if (what.outside?.names) script.lies(what.outside.names);
+  if (what.outside?.back) inRow(async () => { await during('Showing what is new', renewed()); script.returned(what.outside.back, what.outside.said, what.outside.both); }).catch(wrong);
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;

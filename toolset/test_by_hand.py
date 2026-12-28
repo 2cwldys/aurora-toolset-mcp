@@ -310,6 +310,48 @@ class ByHand(unittest.TestCase):
         with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
 
+    def test_a_script_lies_in_another_editor_and_comes_back_with_each_save(self):
+        saw, _ = self.seen("with_other_editor.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertTrue(saw["lent"]["same"])
+        self.assertIn("Each time you save it there, it goes into the module and is compiled", saw["lent"]["told"])
+        with self.subTest("each save there is one step here"):
+            self.assertIn("Compiled, and in the module.", saw["saved"]["told"])
+            self.assertEqual(saw["saved"]["undo"].partition(" (")[0], "Undo: The script greet, from the other editor")
+        with self.subTest("a mistake stands below the script, with its line, and is told if something else is looked at"):
+            self.assertRegex(" ".join(saw["broken"]), r"^Line \d+ ")
+            self.assertEqual(saw["away"], "greet came from your other editor, and is compiled.")
+        with self.subTest("what changes in the window goes there, Undo as well, and nothing is left of it in the end"):
+            self.assertEqual((saw["follows"], saw["undone"], saw["ended"]), (True, True, True))
+
+    def test_a_tile_gets_its_light_and_movement_with_the_mouse(self):
+        def with_lamps(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "lamps")}
+        saw, folder = self.seen("with_tile.mjs", before=with_lamps, haks={"lamps": test_smallgame.lit()})
+        self.assertEqual(saw["errors"], [])
+        tiles = {}
+        for name in ("brushed", "clicked", "many", "undone"):
+            hall = load_gff(read_module(folder / f"{name}.mod")["hall.are"])[0]
+            tiles[name] = {(n % int(hall["Width"]), n // int(hall["Width"])): [int(tile[f"Tile_{field}"]) for field in ("MainLight1", "MainLight2", "SrcLight1", "AnimLoop1")] for n, tile in enumerate(hall["Tile_List"])}
+        with self.subTest("the brush only points, and what the tile has stands at the right"):
+            self.assertIn("Click on a tile, or drag over several", saw["hint"])
+            self.assertEqual(saw["tile"], {"title": "Tile 1, 1", "tabs": ["Light", "Movement"], "fields": ["First main light", "Second main light", "First light for lamps or fires"], "undo": True})
+        with self.subTest("a color is chosen from a board of eight hues, each from dark to bright, and has a name"):
+            self.assertEqual(saw["board"], {"many": 32, "columns": 8, "names": ["none", "red"], "under": "red"})
+            self.assertRegex(saw["red"]["undo"], "^Undo: Tile 1, 1, First main light: red")
+            self.assertEqual((saw["red"]["now"], tiles["brushed"][1, 1][0]), ("red", 27))
+            self.assertEqual([at for at, its in tiles["brushed"].items() if its[0] == 27], [(1, 1)])
+        with self.subTest("as long as a tile is chosen the picture shows its light as players see it, for the bright one swallows it"):
+            self.assertEqual(saw["light"], ["day", "work", "day", "work"])  # who wants it bright all the same gets it, and what isn't a tile is bright as before
+        with self.subTest("the right mouse button on the ground offers the tile below it, and its wheel stops without the tick"):
+            self.assertIn("Light and movement of this tile 2, 2", saw["menu"])
+            self.assertEqual((saw["second"], tiles["clicked"][2, 2][3], tiles["clicked"][1, 1][3]), ("Tile 2, 2", 0, 1))
+        with self.subTest("all from the chosen one to there get it at once, and Undo takes it from all of them"):
+            self.assertIn("The same for all from the chosen one to here", saw["more"])
+            self.assertEqual((saw["all"]["title"], saw["all"]["mixed"]), ("Tiles 1, 1 to 2, 2", "different"))
+            self.assertEqual({at for at, its in tiles["many"].items() if its[0] == 19}, {(1, 1), (1, 2), (2, 2)})  # the fourth has a wall and no light
+            self.assertEqual(tiles["undone"], tiles["clicked"])
+
     def test_a_tile_gets_another_look_with_a_click(self):
         def with_stones(files):
             return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "stones")}
@@ -350,6 +392,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("it stays in the hand, and a click puts one there as before"):
             self.assertEqual((saw["held"], saw["click"], saw["quiet"]), ("put:placeable/plc_chest1", [1, "Undo: plc_chest1 put there (Ctrl+Z)"], [1, "Undo: plc_chest1 put there (Ctrl+Z)"]))
             self.assertEqual(saw["undone"], [0, ""])
+        with self.subTest("where one stands no second one comes into it, and that is said"):  # the click did nothing, and nobody said why
+            self.assertRegex(saw["where"], r"^plc_chest1: \d+\.\d, \d+\.\d$")
+            self.assertEqual(saw["again"], [0, "plc_chest1 stands there already. A little beside it there is room for one more."])
 
     def test_triggers_and_encounters_are_drawn_corner_by_corner(self):
         saw, folder = self.seen("with_corners.mjs")

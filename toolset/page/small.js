@@ -83,6 +83,14 @@ const lost = () => { throw new Error('The toolset is not there any more. Close t
 /** Data of the engine, see aurora_mcp/panels.py. read('look', 'area:harbor') */
 export const read = async (what, key) => got(await fetch(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`).catch(lost));
 
+/** Tiles of an area as something that is chosen: from the southwest one to the northeast one, "tile:hall/3,4" or "tile:hall/3,4-6,5" */
+export const tilesOf = (area, from, to = from) => `tile:${area}/${from}${String(to) === String(from) ? '' : `-${to}`}`;
+/** The same back again, or null if it is something else, or lies in another area */
+export function tilesIn(key, area) {
+  const [from, to = from] = key.startsWith(`tile:${area}/`) ? key.split('/')[1].split('-').map((one) => one.split(',').map(Number)) : [];
+  return from ? [from, to] : null;
+}
+
 const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; // the blueprints that have a look of their own
 export const looks = (kind) => kind in ENDS || kind === 'ground' || kind === 'set';
 const sceneOf = async (key) => fetch(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' }).then((got) => got.json());
@@ -103,4 +111,6 @@ export async function call(tool, given = {}, more = {}) {
 }
 /** A file of this computer goes to the engine as it is, with others of the same pile -> {folder: where they lie} */
 export const put = async (pile, file) => got(await fetch(`put/${pile}/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(lost));
+/** do: 'open' lays a script into the person's own editor, 'end' takes it back from there, see outside.mjs */
+export const outside = async (what) => got(await fetch('outside', { method: 'POST', body: JSON.stringify(what) }).catch(lost));
 export const reply = (number, answer) => fetch('answer', { method: 'POST', body: JSON.stringify({ number, answer }) });

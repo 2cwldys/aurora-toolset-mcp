@@ -506,6 +506,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test looked at the best moment of a scene, and on a slow computer that moment was over** (`page_acting.mjs`): the thing is seen for half a second after it, and from the moment the page was ready
+  until time was stopped more than that went by. With 0.9 s of waiting put in, it was red here, too. Time is stopped first now, and then the scene begins once more. Test:
+  `test_a_scene_is_played_again_and_again`.
 - **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
   had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
 - **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
@@ -2581,6 +2584,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What came from outside made a step, and the step wanted to write outside again** (`outside.mjs`, `main.mjs: called`): two things that wait for each other never end. All of it goes one after the
+  other in one line, and `called` doesn't wait for the files to follow. Test: `test_a_script_lies_in_another_editor_and_comes_back_with_each_save`.
+- **An editor empties a file before it fills it, or writes a new one and gives it the old name** (`toolset/outside.mjs`): who looks in between finds nothing, and an empty script would go into the
+  module. An empty or missing file counts as not written yet. Editors also save in the letters of an old Windows, with a mark at the front, or with other line ends: only what is different after that
+  is a step. Test: `test_each_editor_may_save_in_its_own_way`.
+- **The tileset says that each tile has every light and every movement** (`tilelook.py`): `MainLight1=1`, `SourceLight2=1` and `AnimLoop3=1` stand in the .set for all of them, also for a bare wall. A
+  window that believes it has seven settings that do nothing. What a tile has is in its model: parts that end in ml1, ml2, sl1 and sl2, and the movements animloop01 to 03. Test:
+  `test_the_window_shows_what_this_tile_has_and_what_it_shows_can_be_given_back`.
 - **A module without its hak locked all palettes** (`desk.js: nearly`, `palette.js: ground`): the area couldn't be drawn, and creatures and items were behind the same `await`. What fails for one thing
   says so and takes nothing else with it, above all where somebody has just opened a module of somebody else and doesn't have all of its haks yet.
 - **Nobody finds anything in a list of 2755 items** (`wizards.js: like`): with the small game of the tests the form was fine. A form with a list is also looked at with the real game. More than twelve
@@ -2713,6 +2724,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A click in a test hit the row and not the button in it**: the row of a setting carries its kind as a class, so `.dye` was both. No error, the board just never opened. A test names the element,
+  too: `button.dye`. Test: `with_tile.mjs`.
+- **A tile became red, and the picture looked as before** (`middle.js: choose`): *Bright* lights everything as far as it goes, and a lamp can't add to full light. As long as a tile is chosen the
+  picture has the light that players see, and it goes back to *Bright* with the next other choice. Whoever wants it bright all the same presses that button. Test:
+  `test_a_tile_gets_its_light_and_movement_with_the_mouse`.
 - **A file that falls beside its place opens in the browser, and the toolset is gone.** The whole window catches `dragover` and `drop` of files, not only the frame for them (`ownhak.js`).
 - **What is dropped is forgotten after the first wait.** A page may read `dataTransfer` only while the event runs. Whoever goes through the files of a drop with `await` has the first one and nothing
   more: take all entries and files at once, and wait then (`ownhak.js: dropped`). And for a file without a folder `webkitGetAsEntry` can give nothing at all: `getAsFile` has it.
@@ -2737,6 +2753,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   person: the page shows it without those three words (`desk.js: forUser`).
 - **After "Keep it" a person read "To place: make_person(...)"** (`toolset/page/desk.js: done`): what an answer tells an agent has to be left out for people. Who has seen something before they took it
   hears only what was left out: `fresh: 'seen'`.
+- **Two steps where three were clicked, now and then** (`desk.js: done`, `with_scatter.mjs`). Within 10 cm of the same thing the engine puts no second one (`jobs.py: the_same`), so that an agent
+  that calls twice gets one. A test clicked right on a line of 24 chests that lie there by chance, and now and then hit one. For a person the click did nothing, and nobody said why: the page tells it
+  now. A click in a test goes where nothing of chance can stand, and what a page leaves unsaid because all is well for an agent may be news to a person.
 - **A click test took the first list of a row, and that was another one by now** (`with_colors.mjs`): the list of languages stands before that of the colors. Name a control by what only it has
   (`.colors > select`, its `aria-label`), and after each addition to a row, a menu or a hint run what names it: `grep -ln "colors\|Lock it" toolset/*.mjs toolset/test_*.py`.
 - **A click takes half a minute without a graphics card** (`previewer/page/world.js: rests`): one picture took half a second there, and the next one began at once, so each small request in between

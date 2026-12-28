@@ -322,24 +322,29 @@ export class Fields {
     return box;
   }
 
-  /** One of the game's 176 colors */
+  /** One of the game's 176 colors for bodies and clothes, or of those that light has: these have names, and one hue stands below itself from dark to bright */
   dye(field, row) {
     const button = element('button', field.mixed ? 'different' : `Color ${field.now}`, { type: 'button', className: 'choose dye' });
     const spot = element('i');
     button.prepend(spot);
-    list(field.from).then(({ colors }) => { spot.style.background = colors[field.now] ?? 'transparent'; }).catch(() => {});
+    list(field.from).then(({ colors, names }) => {
+      spot.style.background = colors[field.now] ?? 'transparent';
+      if (names && !field.mixed) button.lastChild.textContent = names[field.now] ?? `Color ${field.now}`;
+    }).catch(() => {});
     button.addEventListener('click', async () => {
-      const { colors } = await list(field.from);
-      const chart = element('div', undefined, { className: 'chart' });
+      const { colors, names, deep } = await list(field.from);
+      const chart = element('div', undefined, { className: names ? 'chart named' : 'chart' }), under = element('p', names?.[field.now] ?? '', { className: 'word' });
+      if (names) chart.style.setProperty('--deep', deep);
       colors.forEach((color, n) => {
-        const one = element('button', undefined, { type: 'button', title: `Color ${n}` });
+        const words = names?.[n] ?? `Color ${n}`, one = element('button', undefined, { type: 'button', title: words });
         one.style.background = color;
-        one.setAttribute('aria-label', `Color ${n}`);
+        one.setAttribute('aria-label', words);
+        for (const kind of ['pointerenter', 'focus']) one.addEventListener(kind, () => { under.textContent = words; });
         one.setAttribute('aria-pressed', n === field.now);
-        one.addEventListener('click', () => { $('ask').close(); this.set(field, { [field.label]: n }, row); });
+        one.addEventListener('click', () => { $('ask').close(); this.set(field, { [field.label]: names?.[n] ?? n }, row); });
         chart.append(one);
       });
-      this.over(label(field), chart);
+      this.over(label(field), chart, ...(names ? [under] : []));
       chart.querySelector('[aria-pressed=true]')?.focus();
     });
     return button;

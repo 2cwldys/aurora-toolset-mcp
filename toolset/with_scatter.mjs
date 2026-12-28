@@ -45,10 +45,17 @@ drive(async ({ call, run, shot }) => {
   await shot('with_scatter_there');
   copyFileSync(join(readFileSync(join(folder, 'data', 'where.txt'), 'utf-8'), 'yard_agent.mod'), join(folder, 'strewn.mod'));
 
-  await mouse('mouseMoved', at(0.45, 0.5));
-  await mouse('mousePressed', at(0.45, 0.5));
-  await worked(() => mouse('mouseReleased', at(0.45, 0.5)));
+  const click = async (spot) => {
+    await mouse('mouseMoved', spot);
+    await mouse('mousePressed', spot);
+    await worked(() => mouse('mouseReleased', spot));
+  };
+  const aside = at(0.4, 0.4); // beside the stroke: where one of those stands already no second one comes, and where they stand is up to chance
+  await click(aside);
+  out.where = await run("return $('name').innerText");
   out.click = [await chests() - out.before - out.stroke[0], await undo()];
+  await click(aside);
+  out.again = [await chests() - out.before - out.stroke[0] - 1, await run("return $('notice').classList.contains('on') ? $('notice').innerText : ''")];
   await mouse('mouseMoved', at(0.5, 0.42), shift);
   await mouse('mousePressed', at(0.5, 0.42), shift);
   await worked(() => mouse('mouseReleased', at(0.5, 0.42), shift)); // no stroke, only a click

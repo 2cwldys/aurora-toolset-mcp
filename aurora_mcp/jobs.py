@@ -53,6 +53,7 @@ import shelf
 import stage
 import talkbook
 import tilebook
+import tilelook
 import tilesense
 import tokens
 import tongues
@@ -2425,6 +2426,13 @@ class Jobs:
         else:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
+            if ground := tilelook.box(tag):
+                if wears:
+                    raise ValueError("A tile wears nothing. Nothing was changed.")
+                data, told, more = tilelook.changed(self.drv.check.files()[f"{area}.are"], ground, values, self.haks())
+                self.while_closed({f"{area}.are": data})
+                self.notes += more
+                return [f"{self.shown(area)}, {told[0]}"]
             kind, listed, entry = self.one_of(area, tag)
             if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), {plain(name): value for name, value in values.items()}):
                 raise ValueError(why)
@@ -2627,7 +2635,7 @@ class Jobs:
         if each := lining.several(what):
             what = f"{each[0]} > {each[1][0]}"
         area, _, tag = self.in_full(what).partition(">")
-        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in BOOKS else {}
+        return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in BOOKS and not tilelook.box(tag) else {}
 
     def placed(self, area, tag):
         """The fields of the object with this tag in the saved area"""
