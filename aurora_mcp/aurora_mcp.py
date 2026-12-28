@@ -71,6 +71,7 @@ import everywhere
 import gameplay
 import guests
 import hakbox
+import hakfile
 import handover
 import hearing
 import held
@@ -86,6 +87,7 @@ import ingame
 import lookup
 import meant
 import modelbox
+import modelpack
 import moods
 import moonglow  # noqa: F401  it hangs itself up in look_up
 import nearest
@@ -3632,11 +3634,12 @@ def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None 
     (ask the user whether its maker allows that). Then add_haks. hak="mill.erf" with names of areas or people: parts for another module.
 
     A hak made by someone else is never changed.
+    files=["compiled"], alone or with others: the models in it are made ready for the game, which otherwise works that out each time it loads them. Worth it in a hak with many.
     hak="mill.erf": instead an .erf for other modules, files: names of areas, people, things or scripts of this one; all that belongs to them comes along."""
     if hak.lower().endswith(".erf"):
         return parcel.write(hak, files or [], own_files(), module_haks())
-    add, folder = {}, None
-    for source in files or []:
+    add, folder, compiled = {}, None, [one for one in files or [] if one.strip().lower() in READY]
+    for source in [one for one in files or [] if one not in compiled]:
         if ">" in source:
             other, wanted = (part.strip() for part in source.split(">", 1))
             held = hakbox.contents(hakbox.hak_path(other))
@@ -3649,13 +3652,52 @@ def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None 
             raise ToolError(f"There is no {folder}")
         for path in sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else [folder]:
             add[path.name.lower()] = path.read_bytes()
+    told = ""
+    if compiled:
+        made, told = models_ready(hak, add, remove or ())
+        add |= made
+        if not made and not add and not remove:
+            return told
+    elif (many := sum(name.endswith(".mdl") and not modelpack.is_ready(data) for name, data in add.items())) >= MANY_MODELS:
+        told = f"\n{many} of these models are text, and the game works out the rest each time it loads one. make_hak({hak!r}, [\"compiled\"]) makes them ready for it."
     if not add and not remove:
         raise ToolError("Nothing to add or remove")
     if remove:
         haklist.may_go(hakbox.own_name(hak), {*map(str.lower, remove)} - {*add}, own_files(), module_haks())
     path, fresh = hakbox.write(hak, add, remove or (), DATA / "backups")
     return (f"{'Made' if fresh else 'Changed'} {path}: " + "; ".join(([f"{len(add)} files added or replaced ({', '.join(list(add)[:12])}{' ...' if len(add) > 12 else ''})"] if add else [])
-            + ([f"removed {', '.join(remove)}"] if remove else [])) + covered(path, add) + after_hak(path))
+            + ([f"removed {', '.join(remove)}"] if remove else [])) + told + covered(path, add) + after_hak(path))
+
+
+READY = {"compiled", "compile", "compile models", "ready", "ready for the game"}
+MANY_MODELS = 30  # from so many on it is worth a word that they are text
+
+
+def models_ready(hak, add, remove=()):
+    """({model: its compiled file}, what is to be said of it) for those in this hak of ours, with what comes in now, that are text"""
+    path = hakbox.hak_path(hak)
+    if path.exists() and not hakbox.ours(path):
+        raise ToolError(f"{path.name} was made by someone else, so it stays as it is. Copy the models into a hak of your own first: make_hak(\"my_hak\", [\"{path.stem} > NAME.mdl\", ..., \"compiled\"]).")
+    gone = {name.lower() for name in remove}
+    box = hakfile.Hak(path)
+    those = {name: box[name] for name, data in box.beginnings(".mdl").items() if not modelpack.is_ready(data) and name not in gone and name not in add} | {name: data for name, data in add.items() if name.endswith(".mdl")}
+    haks = [path.stem, *(one for one in module_haks() if one.lower() != path.stem)]
+
+    def near(name):
+        try:
+            return terrain.found_file(name, haks)[0]
+        except (ValueError, OSError):
+            return None
+    made, stay = modelpack.all_ready(those, near)
+    size = lambda files: f"{sum(map(len, files)) / 1e6:.1f} MB"
+    why = {}
+    for name, words in stay.items():
+        why.setdefault(words, []).append(name)
+    said = [f"{len(made)} model{'s' * (len(made) != 1)} made ready for the game: {size(made.values())} instead of {size(those[name] for name in made)}." if made else "No model in it is text that could be made ready for the game." if stay else
+            "All models in it are ready for the game already."]
+    if stay:
+        said.append(f"{len(stay)} stay{'s' * (len(stay) == 1)} as text, which the game reads as well: " + "; ".join(f"{', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''} ({words})" for words, names in [*why.items()][:6]) + ".")
+    return made, "\n" + " ".join(said) if made or add or remove else " ".join(said)
 
 
 followed: list[str] = []

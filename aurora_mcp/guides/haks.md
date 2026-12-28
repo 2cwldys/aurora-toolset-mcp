@@ -51,6 +51,9 @@ Look a row up before you use its number: numbers from memory are often wrong, an
 `make_hak(hak, files)` packs files or a whole folder, `remove` takes some out. File names: up to 16 letters, digits and _, before the ending.
 Two haks that both have the same table: `merge_2da(["appearance", "placeables"], "my_merged")`, then `add_haks(["my_merged"], on_top=True)`. CLASH in its answer: both
 use one number for different things. Then give the things of one a new row (`change_2da`), and set that number in what was placed.
+`make_hak(hak, ["compiled"])`, alone or beside files: models that are text are made ready for the game, which else works them out each time it loads them. Do it when
+a hak with many models is finished, not while you still work on them. What stays text is named with the reason, and the game reads it as well. Models of the tile maker
+stay text on purpose, for `change_tileset` reads them again.
 
 ## When something looks wrong
 White or black: a picture is missing. Invisible or an error in the toolset: the model or its row is missing. Someone lies stiff on the floor: the model with its

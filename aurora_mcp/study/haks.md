@@ -106,7 +106,10 @@ It also holds each table against the game's own. A pack from before an update of
 
 Where both used the same row for different things, the answer says **CLASH**, and what one of the two had placed looks wrong. It happens when two tables were changed before either hak was in the module: both take the same next number. So add your first hak with `add_haks` before you change the table for the second. The second then starts from the first and takes the number after it.
 
-### 5. Learn from others' work
+### 5. Make its models ready
+A hak with many models is finished? `make_hak("my_lamps", ["compiled"])` turns those that are text into what the game itself has, so that it has nothing left to work out when it loads them. The answer names each one that stays as text, and why. By hand it is [one button](toolset.md) in our own toolset.
+
+### 6. Learn from others' work
 `store("add", "Chapter1")` puts a module, hak or table into an index without opening it in the toolset. Chapter1 is the game's own first chapter, and reading it takes a few seconds:
 
 ```

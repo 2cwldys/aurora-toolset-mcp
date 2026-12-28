@@ -249,6 +249,25 @@ Later, *Look* beside it has *Put files in* for more, and a file with the same na
 
 **For an agent:** `make_hak("my_things", files=["C:/models/lamp.mdl", "oak > lamps.2da"])`, `make_hak("my_things", remove=["old.tga"])`, and `look_in_hak("oak")`.
 
+### Models made ready for the game
+
+A model from Blender is a long text. The game reads it, but each time it has to work out the rest: the light at every corner, which face lies beside which, how far the thing reaches. Aurora has *Build > Compile Models* for that, and here it is one button:
+
+1. **Haks**, and *Look* beside a hak of your own.
+2. If models in it are text, there is a button that counts them: **Make 12 models ready**. Press it.
+3. The window opens again without the button, or with the number of those that stay as text. The message tells why. The game reads those, too.
+
+The hak as it was stays among the backups. That matters if you want to change a model in Blender later: **keep your own files**, for a model that is ready is no text any more.
+
+| What | What becomes of it |
+|---|---|
+| Things, creatures, clothes that bend with the body, cloth and hair that swing, water with waves | Ready |
+| Tiles with their walk map, lights, fire and smoke | Ready |
+| Tilesets from the tile maker | Stay text, so that you can go on changing them |
+| A model that moves like another one which isn't in the game or your haks | Stays text, and the message names the missing one |
+
+**For an agent:** `make_hak("my_things", files=["compiled"])`, or in one go with new files: `make_hak("my_things", files=["C:/models", "compiled"])`.
+
 **Nothing new in the palette?** Then the hak only brings looks, and nobody made a creature or a thing from them. Put any placeable somewhere, and choose the new look under *Appearance Type* at the right.
 
 [Haks, your own and others'](haks.md) tells how to look into one, find out what is broken in it, and make your own.

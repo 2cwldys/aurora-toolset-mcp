@@ -78,6 +78,19 @@ class Hak(Mapping):
         except FileNotFoundError:
             return self
 
+    def beginnings(self, ending, many=4):
+        """{file: its first bytes} of all with this ending. To read each of them whole takes long in a hak of a thousand models"""
+        try:
+            with readable(self.path), open(self.path, "rb") as file:
+                out = {}
+                for name, (at, long) in sorted(places(self.path, os.fstat(file.fileno())).items(), key=lambda one: one[1]):
+                    if name.endswith(ending):
+                        file.seek(at)
+                        out[name] = file.read(min(many, long))
+                return out
+        except FileNotFoundError:
+            return {}
+
     def __iter__(self):
         return iter(self.places)
 

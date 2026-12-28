@@ -66,7 +66,8 @@ export class OwnHak {
     find.addEventListener('input', draw);
     draw();
     told();
-    bar.append(find, ...(ours ? [button('Put files in', 'From this computer', () => this.bring(hak, rows.map(([file]) => file), its.endings)), out] : []), copy);
+    bar.append(find, ...(ours ? [button('Put files in', 'From this computer', () => this.bring(hak, rows.map(([file]) => file), its.endings)), out] : []), copy,
+      ...(ours && its.text ? [button(`Make ${its.text === 1 ? '1 model' : `${its.text} models`} ready`, 'They are text now, and the game works out the rest each time it loads one. Ready (compiled) they load sooner. The hak as it is now stays among the backups', () => this.ready(hak, its.text))] : []));
     show(hak, [element('p', `${files(many)}, ${size < 0.1 ? 'less than 0.1' : size} MB, made ${ours ? 'here' : 'by somebody else'}.${both ? ` ${both} of them ${both === 1 ? "doesn't" : "don't"} count, for a hak above has the same.` : ''}`, { className: 'word' }), bar, box],
       [['Back', this.back], ['Close', null]]);
     $('ask').classList.add('broad');
@@ -119,6 +120,9 @@ export class OwnHak {
     await during(`Reading ${files(those.length)}`, (async () => { for (const file of those) ({ folder } = await put(pile, file)); })());
     await this.write(hak, { files: [folder] }, `${files(those.length)} into ${hak}`, fresh);
   }
+
+  /** The models that are text become what the game itself has: compiled ones */
+  async ready(hak, many) { await this.write(hak, { files: ['compiled'] }, `${many === 1 ? '1 model' : `${many} models`} of ${hak} made ready`); }
 
   async out(hak, those) { await this.write(hak, { remove: those }, `${files(those.length)} out of ${hak}`); }
 

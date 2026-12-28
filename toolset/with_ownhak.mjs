@@ -47,6 +47,17 @@ drive(async ({ call, run, shot }) => {
   await worked(() => button('Copy them'));
   await until("$('ask').open && document.querySelector('#ask .held [data-value=\"lamps.2da\"]')");
   out.both = [await run("return document.querySelector('#ask h2').innerText"), await rows('.held'), await mine()];
+  await button('Put files in');
+  await until("$('ask').open && document.querySelector('#ask .drop')");
+  await drop([['mill.mdl', process.argv[6]]]);
+  await until("document.querySelectorAll('#ask .haks b').length === 1");
+  await worked(() => button('Put 1 file in'));
+  await until("$('ask').open && document.querySelector('#ask .held [data-value=\"mill.mdl\"]')");
+  out.models = [await run("return [...document.querySelectorAll('#ask .acts button')].map((one) => one.innerText)")];
+  await shot('with_ownhak_models');
+  await worked(() => button('Make 1 model ready'));
+  await until("$('ask').open && document.querySelector('#ask .held [data-value=\"mill.mdl\"]')");
+  out.models.push(await run("return [...document.querySelectorAll('#ask .acts button')].map((one) => one.innerText)"), await run("return $('notice').textContent"));
   await run("document.querySelector('#ask .held [data-value=\"mylamp.2da\"]').click()"); // a table of one's own opens from here
   await until("document.documentElement.dataset.shown === 'table:mylamp' && document.querySelector('.grid .cells')");
   await calm();

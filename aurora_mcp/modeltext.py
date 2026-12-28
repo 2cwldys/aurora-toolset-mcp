@@ -25,7 +25,7 @@ COUNTED = {"verts", "tverts", "tverts1", "tverts2", "tverts3", "faces", "weights
 class Node:
     """values: {word: [what stands behind it]}; tables: {word: [rows]}, movements are the tables that end in key"""
     def __init__(self, kind, name, parent):
-        self.kind, self.name, self.parent, self.values, self.tables = kind, name, parent, {}, {}
+        self.kind, self.name, self.parent, self.values, self.tables, self.material = kind, name, parent, {}, {}, []
 
     def numbers(self, word, other=()):
         return [float(v) for v in self.values[word]] if word in self.values else list(other)
@@ -238,6 +238,7 @@ def nodes_of(text):
     for kind, name, body in re.findall(r"(?ims)^\s*node\s+(\S+)\s+(\S+)[^\n]*\n(.*?)^\s*endnode", text):
         new = Node(kind.lower(), name, None)
         out.append(new)
+        new.material = [line.split()[0].lower() for line in body.split("\n") if line.strip().lower().startswith("material")]  # not read, but whoever writes it in another form has to know
         lines = [words for line in body.split("\n") if (words := line.split("#")[0].split() if not line.strip().lower().startswith("material") else [])]
         at = 0
         while at < len(lines):

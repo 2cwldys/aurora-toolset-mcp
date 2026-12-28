@@ -757,6 +757,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end
+  of the file now, where the game never looks. Read them with `modelpack.beginning`, never from the text itself. Test: `test_modelpack.Packing.test_a_library_knows_its_own_again`
+- **The number of a part is no number of ours to choose** (`modelpack.py: numbers_of`): a movement of the model above finds the arm by it. Whoever has the same name gets the number from there. A part
+  that the one above lacks gets none, and what hangs from that keeps its place behind all of the ones above. Found by holding 18,000 parts of the game against it, for no text tells it. Test:
+  `test_modelpack.AsTheGames.test_parts_have_their_numbers`
+- **A leaf or a cloth with two sides got its light from nowhere** (`modelpack.py: Corners`): front and back share their corners and their group, so their light adds up to nothing, and what was left
+  were the last digits of the text. Where the faces at a corner cancel each other out, each side counts only those that look its way. Test:
+  `test_modelpack.Packing.test_a_leaf_with_two_sides_has_light_on_both`
+- **What the reader of a model skips in silence is lost once the model is compiled** (`modeltext.py: Node.material`, `modelpack.py: fits`): a line "materialname brick" was no word that the reader
+  knew, so it left it out, and the compiled model would have lost its picture. A word without a known place makes the whole model stay text now, and the answer names it. Test:
+  `test_modelpack.Packing.test_what_has_no_known_place_stays_text`
 - **"Fuller lips" gave somebody another jaw, chin and brows** (`visages.py: varied`): chance was only asked for what nobody had wished for, so one word more moved all that came after it. Chance
   decides about everything first, and the wish is laid over it.
 - **A dark smudge at each jaw** (`skins.py: within`, `laid`): a painter puts its shadow at the edge of a head, and often a neck below it, although it was told not to. What lies near the edge of our

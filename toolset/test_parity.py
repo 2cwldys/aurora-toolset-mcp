@@ -59,7 +59,7 @@ class Page(unittest.TestCase):
                 "several areas beside each other": ("Looking at an area", "Several areas beside each other"),
                 "items by chance": ("Palettes, blueprints and wizards", "Items by chance"), "things in a row": ("What stands in an area", "Line up, space out, mirror, lock"),
                 "tilesets by hand": ("Haks, tables and other content", "Make and change tilesets"), "haks made by hand": ("Haks, tables and other content", "Look into a hak, make one, change one"),
-                "models made ready for the game": ("Haks, tables and other content", "Compile models"), "texts of the module's own talk table": ("Haks, tables and other content", "Texts of the module's own talk table")}
+                "windows of one's own": ("Scripts", "Windows of one's own in the game"), "texts of the module's own talk table": ("Haks, tables and other content", "Texts of the module's own talk table")}
         hand = {(row.part, row.what): row.hand for row in ROWS}
         for one in re.split(r", (?:and after that )?| and ", re.search(r"\*\*What comes next, in this order:\*\* (.+)\.", TEXT)[1]):
             with self.subTest(one):

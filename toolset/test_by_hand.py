@@ -25,10 +25,12 @@ import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import hakbox  # noqa: E402
+import modelpack  # noqa: E402
 import modfile  # noqa: E402
 import paper  # noqa: E402
 import pieces  # noqa: E402
 import test_haklist  # noqa: E402
+import test_modelpack  # noqa: E402
 import test_smallgame  # noqa: E402
 sys.path.append(str(HERE.parent / "tools"))
 import pretend_hex  # noqa: E402
@@ -1088,7 +1090,8 @@ class ByHand(unittest.TestCase):
         def with_oak(files):
             return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
         lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n"
-        saw, folder = self.seen("with_ownhak.mjs", before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
+        mill = test_modelpack.text("mill", test_modelpack.node("trimesh", "wheel", "mill", "  bitmap wood01\n" + test_modelpack.QUAD))
+        saw, folder = self.seen("with_ownhak.mjs", mill.decode(), before=with_oak, haks={"oak": {"lamps.2da": lamps, "oak.mdl": b"x"}})
         self.assertEqual((saw["errors"], saw["first"]), ([], ["yard_own", True]))
         self.assertEqual(saw["dropped"][:2], ["MyLamp.2da", "hello.nss two of them are called so, and the last one goes in"])
         self.assertEqual(saw["dropped"][4], "Thumbs.db is nothing for the game: it takes no .db. It stays out")  # it held up all the others, and they had to be brought again
@@ -1100,7 +1103,11 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["asks"], saw["both"][0], saw["both"][2]), ("yard_own", "yard_own", ["yard_own", "oak"]))
         self.assertNotIn("close_toolset", saw["said"], "that is for an agent of the Aurora toolset")
         haks = Path((folder / "data" / "where.txt").read_text("utf-8")).parent / "hak"
-        self.assertEqual({*hakbox.contents(haks / "yard_own.hak")}, {"mylamp.2da", "lamps.2da"})
+        self.assertEqual({*hakbox.contents(haks / "yard_own.hak")}, {"mylamp.2da", "lamps.2da", "mill.mdl"})
+        before, after, said = saw["models"]
+        self.assertEqual([[one for one in buttons if "ready" in one] for buttons in (before, after)], [["Make 1 model ready"], []], "what is ready needs no button")
+        self.assertIn("1 model made ready for the game", said)
+        self.assertTrue(modelpack.is_ready(hakbox.contents(haks / "yard_own.hak")["mill.mdl"]))
         self.assertEqual({*hakbox.contents(haks / "oak.hak")}, {"lamps.2da", "oak.mdl"})
         self.assertFalse((folder / "data" / "brought").exists(), "what was brought is in the hak now")
 

@@ -15,6 +15,7 @@ import hakbox
 import heads
 import limbs
 import modelbox
+import modelpack
 import modeltext
 import races
 import skins
@@ -211,7 +212,7 @@ def made_before(before, shelf, body):
         model = (now.rows[n][now.column("MODEL")] or "").lower() if n < len(now.rows) else ""
         if model.startswith(("tl_", "wg_")) and (hit := NOTE.match((shelf.get(f"{model}.mdl") or b"")[:200])):
             out[what] = wish_in(hit)
-    if GROWN_ON.match(first := (shelf.get(head_file(body, head_of(before))) or b"")[:2000]):
+    if GROWN_ON.match(first := modelpack.beginning(shelf.get(head_file(body, head_of(before))))):
         out |= {hit[1].decode(): wish_in(hit) for hit in NOTE.finditer(first.split(b"\n")[0]) if hit[1].decode() in HEAD}
     return out
 
@@ -292,12 +293,12 @@ def made_head(shelf, wishes, body, base, dyes):
     notes = [note_of(what, wish.form or PLAIN.get(what) or heads.PLAIN.get(what, ""), wish) for what, wish in sorted(wishes.items(), key=lambda one: one[0] not in ON_TOP)]
     key = " & ".join(notes) + (f"|{','.join(map(str, dyes.values()))}" if own else "")
     note = re.compile(rb"# (.+) on (\d+)\r?\n")
-    mine = {name: found for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items() if name.startswith(f"{bodies[0]}_head") and name.endswith(".mdl") and (found := note.match(data[:2000]))}
+    mine = {name: found for name, data in {**shelf.contents, **shelf.also, **shelf.files}.items() if name.startswith(f"{bodies[0]}_head") and name.endswith(".mdl") and (found := note.match(modelpack.beginning(data)))}
     if same := next((name for name, found in mine.items() if found[1].decode() == key and int(found[2]) == base and (shelf.has(f"{name[:-4]}.plt") or shelf.has(f"{name[:-4]}.dds"))), None):
         return int(same[-7:-4])
     if not shelf.get(head_file(bodies[0], base)):
         raise ValueError(f"There is no head {base} for this body")
-    if on := GROWN_ON.match((shelf.get(head_file(bodies[0], base)) or b"")[:2000]):  # it has something of ours: the new things grow on the head it had before
+    if on := GROWN_ON.match(modelpack.beginning(shelf.get(head_file(bodies[0], base)))):  # it has something of ours: the new things grow on the head it had before
         return made_head(shelf, wishes, body, int(on[1]), dyes)
     usual = f"{body[:3]}0"  # the toolset takes a .dds for any body from the file of this one, so nobody else may have that number
     number = next((n for n in range(200, 255) if not any(shelf.get(f"{head_file(b, n)[:-4]}.{ending}") for b in {*bodies, usual} for ending in ("mdl", "dds"))), None)
@@ -397,7 +398,7 @@ def grown_head(said, wishes, values, before, unused, shelf, body, dyes, told):
     if body[3:] not in ("0", "2") and (none := [what for what in grown if what not in ON_TOP]):  # those are made for the faces of humans
         told.append(f"its head is not a human's: {' and '.join(none)} can't be put on it")
         grown = {what: wish for what, wish in grown.items() if what in ON_TOP}
-    own = GROWN_ON.match((shelf.get(head_file(body, now)) or b"")[:2000])  # a face with every measure of its own has a long first line
+    own = GROWN_ON.match(modelpack.beginning(shelf.get(head_file(body, now))))  # a face with every measure of its own has a long first line
     if face := grown.get("face"):
         if not face.color:
             grown["face"] = face = face._replace(color=str(facewords.number_for(face.form, body, faces_there(shelf, body))))

@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** models made ready for the game.
+**What comes next, in this order:** windows of one's own.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 98 %.** 259 of 267 things, 6 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
+**By hand: 98 %.** 260 of 267 things, 6 partly, 1 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
 
-**By an agent: 98 %.** 227 of 234 things, 5 partly, 2 not yet.
+**By an agent: 98 %.** 228 of 234 things, 4 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -32,7 +32,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 93 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 91 % | 95 % |
+| Haks, tables and other content | 12 | 100 % | 100 % |
 | Check, build and play | 13 | 96 % | 90 % |
 | The window itself | 8 | 93 % | 100 % |
 <!-- /counted -->
@@ -327,7 +327,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
+| Compile models | - | Build > Compile Models | yes | yes | `ownhak.js: ready`, `make_hak` |
 | Plugins | - | Plugins | yes | yes | each library is one: `gallery.js: gallery`, `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | yes | yes | files are dropped into it: `ownhak.js: look`, `ownhak.js: bring`, `ownhak.js: copy`, `look_in_hak`, `make_hak` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | yes | yes | its file as five tables, and one of your own: `tables.js: sets`, `tables.js: twinSet`, `read_2da`, `change_2da`, `make_tileset`, `change_tileset` |

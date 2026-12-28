@@ -79,5 +79,31 @@ class Moonglow(unittest.TestCase):
         self.assertEqual(self.asked, [])
 
 
+@unittest.skipUnless(extra_moonglow.Moonglow().program(), "Moonglow isn't here")
+class OurModels(unittest.TestCase):
+    """Whoever has it: a program of other people reads the models that we made ready for the game, and finds in them what the text said"""
+    def test_it_reads_what_we_made_ready(self):
+        sys.path.append(str(Path(__file__).resolve().parent.parent / "aurora_mcp"))
+        import modelpack
+        import modeltext
+        import test_modelpack as own
+        moves = ("newanim wave man\n  length 1\n  transtime 0.25\n  animroot man\n  node dummy man\n    parent NULL\n  endnode\n  node dummy hip\n    parent man\n    orientationkey 2\n      0 0 0 1 0\n"
+                 "      1 0 0 1 1.5\n  endnode\ndoneanim wave man\n")
+        said = own.text("man", own.node("dummy", "hip", "man", "  position 0 0 2\n") + own.node("light", "glow", "man", "  color 1 0.5 0\n  radius 5\n") + own.node("trimesh", "box", "hip", "  bitmap wood01\n" + own.cube(2))
+                        + own.node("skin", "coat", "man", "  bitmap cloth\n" + own.QUAD + "  weights 4\n    hip 1\n    hip 1\n    man 1\n    man 0.5 hip 0.5\n"), moves)
+        with tempfile.TemporaryDirectory(prefix="moonglow_", ignore_cleanup_errors=True) as folder:
+            ours, back = Path(folder) / "man.mdl", Path(folder) / "back.mdl"
+            ours.write_bytes(modelpack.ready(said, lambda name: None))
+            done = turns.run([extra_moonglow.Moonglow().program(), "model", "decompile", str(ours), str(back), "--no-user-dir"], "Moonglow: a model", timeout=60, kind=turns.SMALL)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            wanted, found = modeltext.from_text(said.decode("latin1")), modeltext.from_text(back.read_text("latin1"))
+        self.assertEqual({(one.kind, one.name, one.parent) for one in found.nodes}, {(one.kind, one.name, one.parent) for one in wanted.nodes})
+        self.assertEqual([(one.name, one.length) for one in found.moves], [("wave", 1)])
+        spots = lambda model, part: {tuple(round(v, 3) for v in spot[:3]) for spot in model.node(part).tables["verts"]}
+        for part in ("box", "coat"):
+            self.assertEqual(spots(found, part), spots(wanted, part))
+            self.assertEqual(len(found.node(part).tables["faces"]), len(wanted.node(part).tables["faces"]))
+
+
 if __name__ == "__main__":
     unittest.main()
