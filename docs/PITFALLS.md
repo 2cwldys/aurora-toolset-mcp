@@ -2004,6 +2004,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **Terraces, one corner after the other.** With a step for each corner the ground beside it followed each time, and took back what the step before had made. Give all of them in one step: `{"do":
+  "level", "corners": [[x, y, level], ...]}`. No tile takes more than one level of difference, across neither.
 - **"max() iterable argument is empty" and "list index out of range" in an area that is all wall** (`make_encounter`, `make_quest`): a new area inside has no floor until it gets rooms, and only
   `place` and the wardrobe asked for that. Whatever looks for a place asks `Jobs.ground(area).bare()` first and answers with `no_room`, which names the call that helps. Found by timing ten steps of an
   agent in one go (`test_newmodule.py: AllWall`).

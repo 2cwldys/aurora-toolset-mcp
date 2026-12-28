@@ -428,7 +428,7 @@ def settings(key, session, haks):
         tabs.setdefault("Basic", []).append({"label": "Size", "kind": "text", "now": f"{int(ground['Width'])} x {int(ground['Height'])}", "note": "In tiles of 10 m, or \"4 more in the west\". All that stands there stays where it is."})
         tabs["Basic"].append({"label": "Turn", "kind": "list", "now": "", "title": "Turn all of it", "rows": [["", ""], ["left", "a quarter to the left"], ["right", "a quarter to the right"], ["around", "around"]], "note": "Its ground, with all that stands on it."})
         tabs = with_mood(tabs)
-        return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs)
+        return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs) | {"levels": hilly(ground, haks)}
     if kind == "things":
         return together(code, files, on)
     if kind in ("areas", "blueprints"):
@@ -539,6 +539,23 @@ def ground(tileset):
     return rows
 
 
+def heights(data, tileset):
+    """The level of each corner of an area, the north first, with the name of its terrain, how many meters a level is, and where a building stands, for there the ground can't change"""
+    land = Land(data, tileset)
+    say = lambda name: tileset.called.get(name, name[:1].upper() + name[1:])
+    lines = [[land.corner[(x, y)] for x in range(land.width + 1)] for y in range(land.height, -1, -1)]
+    stands = {(x + a, y + b): name for (x, y), name in land.fixed.items() for a in (0, 1) for b in (0, 1)}
+    return {"rows": [[high for _, high in line] for line in lines], "ground": [[say(name) for name, _ in line] for line in lines], "step": round(tileset.step, 2), "stands": [[*spot, name] for spot, name in sorted(stands.items())]}
+
+
+def hilly(ground, haks):
+    """Whether the ground of an area can be raised"""
+    try:
+        return bool(tilebook.load(str(ground.get("Tileset", "")).lower(), list(haks)).heights)
+    except (ValueError, OSError):  # its tileset is in no hak that is there
+        return False
+
+
 def found_or_none(name, haks=()):
     """A file of the module's haks or the game, or None"""
     try:
@@ -641,6 +658,8 @@ def choices(name, session, haks):
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
         its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": ground(its), "tileset": its.file}
+    if name.startswith("heights of ") and f"{(code := name.removeprefix('heights of '))}.are" in files:
+        return heights(files[f"{code}.are"], tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks)))
     if (asked := re.fullmatch(r"room in (\w+) for (.+)", name)) and f"{asked[1]}.are" in files:  # while somebody has a building at the mouse
         data = files[f"{asked[1]}.are"]
         its = tilebook.load(str(load_gff(data)[0].get("Tileset", "")).lower(), list(haks))

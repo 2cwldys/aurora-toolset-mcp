@@ -51,6 +51,7 @@ Here you say nothing, you click. This is what is there today:
 | Write a script | The + beside *Scripts*. It is compiled as soon as you save it with Ctrl+S or go on to something else |
 | Put color into a name or a text | Mark a word, and click a color above the box. Below it stands what players will see |
 | Take it back | **Undo**, or Ctrl+Z. Ctrl+Y does it again. Up to 200 steps |
+| Give the ground exact heights | Choose the area, *Heights*. [More of it](#heights-as-numbers) |
 | See who of you works on which area | *File > Who works where*. [More of it](#who-works-where) |
 | Look closely at one area | *Check*, then *This area*. [More of it](#a-close-look-at-one-area) |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
@@ -601,6 +602,21 @@ A module is one large file, and git can't look into it. **File > A folder for gi
 - **Undo** takes back all that came in, in one step.
 
 **For an agent** the same is `share_work("save as a folder for git")` and `share_work("take in the folder")`. How several people share a module without git stands in [Build together](../libraries/sharing/study/together.md).
+
+## Heights as numbers
+
+A brush raises hills quickly. For a terrace of exactly three steps, numbers are easier. Choose an area whose ground can be raised, such as one in Rural, and press ***Heights***:
+
+<div align="center">
+<img src="../../docs/images/toolset_levels.webp" alt="At the left the window Heights of Windy Moor: a table with a number for each corner of the tiles, in the middle a square of threes, around it twos, around these ones, and else zeros. The higher, the lighter. At the right the same moor from above: a hill with three terraces and rocky slopes" width="100%">
+</div>
+
+- Each number is a **corner** of the tiles, and north is at the top. One more is one step higher, 5 m in Rural.
+- Corners beside each other or across can differ by one. What is steeper gets a **red frame** while you type.
+- What you didn't write follows by itself: a single 2 in flat ground gets a ring of ones.
+- Where a building stands, the number can't be changed. *Undo* takes all of it back in one step.
+
+**For an agent:** one step does the same: `shape_terrain(area, [{"do": "level", "corners": [[4, 4, 1], [5, 4, 2], [6, 4, 2]]}])`, each corner with its own level.
 
 ## Who works where
 

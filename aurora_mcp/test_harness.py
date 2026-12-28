@@ -1762,6 +1762,14 @@ class Tests(WithToolset):
         with self.assertRaisesRegex(ValueError, "flat"):
             field(3, 3, Tileset(SET)).set_heights({(1, 1): 1})
 
+    def test_each_corner_gets_a_height_of_its_own(self):
+        """A terrace in one step: with one step for each corner the ground beside it followed, and took back what the step before had made"""
+        ground = field(6, 6, Tileset(hill_set()))
+        self.assertIn("3 corners with a height of their own, 1 to 2", "\n".join(ground.plan([{"do": "level", "corners": [[2, 3, 1], [3, 3, 2], [4, 3, 2]]}])))
+        self.assertEqual([ground.corner[(x, 3)][1] for x in range(7)], [0, 0, 1, 2, 2, 1, 0])
+        ground.plan([{"do": "level", "corners": [[3, 3, 1], [4, 3]]}])  # without a number it stays as high as it is
+        self.assertEqual([ground.corner[(x, 3)][1] for x in range(7)], [0, 0, 1, 1, 2, 1, 0])
+
     def test_buildings_only_where_the_toolset_takes_them(self):
         hills = Tileset(hill_set())
         hut, gate = (group[0] for group in hills.group_tiles)

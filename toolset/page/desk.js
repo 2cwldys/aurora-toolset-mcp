@@ -48,7 +48,7 @@ const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) 
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
   (title) => crewButtons(module?.crew, title, crewed));
-const fields = new Fields($('right'), change, (key, title, slides) => acts.of(key, title, slides));
+const fields = new Fields($('right'), change, (key, title, slides, hilly) => acts.of(key, title, slides, hilly));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);

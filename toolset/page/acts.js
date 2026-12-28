@@ -1,7 +1,8 @@
 // What one can do with a whole area, a blueprint, a conversation, a script or a quest: another one like it, and away with it. The buttons stand under its name, and the keys are those of a thing in an area
-import { element } from './small.js';
+import { element, notice } from './small.js';
 import { show } from './handover.js';
 import { field, filled } from './newarea.js';
+import { levels } from './levels.js';
 import { slides } from './slides.js';
 
 const OWN = 5; // the factions before this number are the game's own, and stay
@@ -13,12 +14,17 @@ export class Acts {
     Object.assign(this, { does, many, shop, asks, leads, crew, now: null });
   }
 
-  /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. An empty list: there is nothing of that kind to do */
-  of(key, title, sliders = []) {
+  /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. hilly: its ground can be raised. An empty list: there is nothing of that kind to do */
+  of(key, title, sliders = [], hilly = false) {
     const rows = this.buttons(key, title);
     for (const { name, title: words } of sliders) {
       const button = element('button', words, { type: 'button', title: 'With sliders, and you see it while you pull at them' });
       button.addEventListener('click', () => this.slide(name, key, title));
+      rows.at(-1)?.append(button);
+    }
+    if (hilly) {
+      const button = element('button', 'Heights', { type: 'button', title: 'The height of each corner as a number, for terraces and hills that are exactly so' });
+      button.addEventListener('click', () => levels(key.slice(5), title, this.does).catch((err) => notice(err.message, { bad: true, long: 12000 })));
       rows.at(-1)?.append(button);
     }
     if (key.startsWith('area:')) rows.at(-1)?.append(...this.crew(title));

@@ -509,6 +509,27 @@ class ByHand(unittest.TestCase):
         self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
         self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
 
+    def test_the_heights_of_an_area_are_written_into_a_table(self):
+        """Two terraces in one step. A number that no tile has changes nothing, and what was written is still there"""
+        with mock.patch.dict(os.environ):  # it sets up a made-up game of its own, and this window has one already
+            import test_growing
+
+        def moor(files):
+            return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "hills"), "hall.are": test_growing.area(6, 6)["home.are"]}
+        saw, _ = self.seen("with_levels.mjs", before=moor, haks={"hills": {"thill.set": test_growing.base.hill_set()} | test_growing.hill_models()})
+        self.assertEqual(saw["errors"], [])
+        flat = ["0 0 0 0 0 0 0"] * 7
+        self.assertEqual((saw["flat"], saw["back"], saw["stands"]), (flat, flat, []))
+        self.assertIn("One more is 5 m higher", saw["says"])
+        self.assertEqual(saw["marked"], 2)
+        self.assertIn("the height of 2 corners", saw["undo"])
+        hill = ["0 0 0 0 0 0 0", "0 0 0 0 0 0 0", "0 0 1 1 1 0 0", "0 0 1 2 1 0 0", "0 0 1 1 1 0 0", "0 0 0 0 0 0 0", "0 0 0 0 0 0 0"]
+        self.assertEqual(saw["hill"], hill)
+        self.assertEqual(saw["beside"], "Height at 3 from the west and 3 from the south")
+        self.assertEqual(saw["steep"], ["3 3", "4 3"])
+        self.assertIn("No tile is as steep as that", saw["refused"])
+        self.assertEqual(saw["kept"], [*hill[:3], "0 0 1 1 5 0 0", *hill[4:]])
+
     def test_several_people_see_who_works_where(self):
         """A list in a folder that all of them reach: each writes a file of their own, and nothing of it is a step in the module"""
         shared = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="by_hand_", ignore_cleanup_errors=True))).resolve()

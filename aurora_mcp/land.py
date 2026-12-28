@@ -385,7 +385,7 @@ class Land:
             x1, y1, x2, y2 = (int(v) for v in box)
             spots = [(x, y) for x in range(min(x1, x2), max(x1, x2) + 1) for y in range(min(y1, y2), max(y1, y2) + 1)]
         else:
-            spots = [(int(x), int(y)) for x, y in step["corners"]]
+            spots = [(int(x), int(y)) for x, y, *_ in step["corners"]]
         if bad := [s for s in spots if s not in self.corner]:
             raise ValueError(f"{bad[0]} is outside. Corners go from (0, 0) to ({self.width}, {self.height})")
         return spots
@@ -442,6 +442,11 @@ class Land:
             self.set_heights({s: self.corner[s][1] + by for s in self._corners(step)})
         elif do == "level":
             spots = self._corners(step)
+            if any(len(one) > 2 for one in step.get("corners") or ()):  # each has a level of its own
+                own = {(int(one[0]), int(one[1])): int(one[2] if len(one) > 2 else self.corner[(int(one[0]), int(one[1]))][1]) for one in step["corners"]}
+                self.set_heights(own)
+                notes.append(f"{len(own)} corners with a height of their own, {min(own.values())} to {max(own.values())}")
+                return
             heights = sorted(self.corner[s][1] for s in spots)
             high = heights[len(heights) // 2] if step.get("height") is None else int(step["height"])
             self.set_heights({s: high for s in spots})

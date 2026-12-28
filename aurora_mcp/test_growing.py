@@ -1,5 +1,6 @@
 """Tests of a finished area made larger or smaller, with all that is in it, and of the start location that comes along. Without the game, a toolset or a window"""
 import random
+import re
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,6 +10,7 @@ import test_harness as base  # first: it keeps the tests away from the user's ow
 from nwn import gff
 
 import find_game  # noqa: F401
+import asking
 import growing
 import jobs
 import land
@@ -36,9 +38,32 @@ def area(width, height, tiles=None, things=None, points=None):
     return {"home.are": base.as_gff(are, b"ARE "), "home.git": base.as_gff(base.struct(**lists), b"GIT "), "home.gic": base.as_gff(base.struct(**notes), b"GIC ")}
 
 
+def hill_models():
+    """{name: bytes} of the tiles of that set, each corner as high as it is, so a hill looks like one"""
+    out = {}
+    for number, text in re.findall(r"\[TILE(\d+)\]\n(.+?)(?=\n\[|\Z)", base.hill_set().decode(), re.S):
+        high = {name: 5 * int(up) for name, up in re.findall(r"(\w+)Height=(\d)", text)}
+        verts = [f"    {x} {y} {high[name]}" for x, y, name in ((-5, -5, "BottomLeft"), (5, -5, "BottomRight"), (5, 5, "TopRight"), (-5, 5, "TopLeft"))]
+        out[f"m{number}.mdl"] = "\n".join((
+            f"newmodel m{number}", f"beginmodelgeom m{number}", f"node dummy m{number}", "  parent NULL", "endnode", "node trimesh floor", f"  parent m{number}", "  bitmap meadow", "  render 1",
+            "  verts 4", *verts, "  tverts 4", "    0 0 0", "    1 0 0", "    1 1 0", "    0 1 0", "  faces 2", "    0 1 2 1 0 1 2 1", "    0 2 3 1 0 2 3 1", "endnode", f"endmodelgeom m{number}", f"donemodel m{number}", "")).encode()
+    return out
+
+
 def grown(files, words):
     old = land.Land(files["home.are"], HILLS)
     return old, *growing.grown(files, "home", old, words)
+
+
+class Heights(unittest.TestCase):
+    def test_the_heights_of_an_area_are_a_table_with_the_north_first(self):
+        """Where a building stands the ground can't change, so its corners are named"""
+        hut = next(iter(HILLS.group_tiles))[0]
+        said = asking.heights(area(4, 3, {(0, 2): (HILL, 0), (3, 0): (hut, 0)})["home.are"], HILLS)
+        self.assertEqual(said["rows"], [[1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]])
+        self.assertEqual((said["step"], {one for line in said["ground"] for one in line}), (5, {"Grass"}))
+        self.assertEqual([one[:2] for one in said["stands"]], [[3, 0], [3, 1], [4, 0], [4, 1]])
+        self.assertEqual({one[2] for one in said["stands"]}, {"Hut"})
 
 
 class Growing(unittest.TestCase):

@@ -84,6 +84,16 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 :is(#tree, #palette):focus-visible .at { outline: 2px solid var(--gold); outline-offset: -2px; }
 :is(#tree, #palette) .row[aria-selected=true] { background: var(--press); color: var(--light); }
 :is(#tree, #palette) .row > span { overflow: hidden; text-overflow: ellipsis; }
+.levels { width: fit-content; max-width: 100%; margin: 12px auto 0; overflow: auto; max-height: 56vh; border: 1px solid var(--line); border-radius: 8px; }
+.levels table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.levels th { position: sticky; top: 0; left: 0; z-index: 1; min-width: 26px; padding: 3px 5px; font-weight: 400; font-size: 11.5px; color: var(--faint); background: var(--card); }
+.levels tr:first-child td { position: sticky; top: 0; left: 0; z-index: 2; background: var(--card); }
+.levels td { padding: 0; background: color-mix(in srgb, var(--gold) calc(var(--high, 0) * 70%), transparent); }
+.levels td.new { box-shadow: inset 0 0 0 2px var(--gold); }
+.levels td.bad { box-shadow: inset 0 0 0 2px var(--bad); }
+.levels input { width: 38px; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; text-align: center; appearance: textfield; }
+.levels input::-webkit-inner-spin-button { display: none; }
+.levels input:disabled { opacity: .35; }
 #tree .row .crew { flex: 0 1 auto; min-width: 2em; max-width: 45%; margin-left: 8px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 500; line-height: 1.55; color: var(--gold); border: 1px solid currentColor; border-radius: 99px; }
 #tree .row .crew.mine { color: var(--soft); }
 :is(#tree, #palette) .row i { margin-left: auto; padding-left: 8px; font-style: normal; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }

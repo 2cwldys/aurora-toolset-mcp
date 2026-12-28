@@ -1807,7 +1807,7 @@ class Ground(TypedDict):
     # rooms: "a crypt with six chambers, one large". mood: "dark, blue mist". light: "torchlight", "dim blue", "none". size: "20 x 16"
     share: NotRequired[float]  # look: only this part of the tiles, such as 0.3, so that it looks grown and not planted
     box: NotRequired[list[int]]  # paint, raise, lower, level, clear, look, light, rooms: [x1, y1, x2, y2], the CORNERS of the grid from x1 to x2 and y1 to y2
-    corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]
+    corners: NotRequired[list[list[int]]]  # or single corners [[x, y], ...]. level: [[x, y, its level], ...] too
     height: NotRequired[int]  # raise, lower: how many levels, 1 if left out. level: the height, or the usual one there if left out
     tiles: NotRequired[list[list[int]]]  # path: TILES to pass, at least start and end; the way between is found.
     # erase: tiles whose roads, streams or walls go. remove: one tile of each building or feature that goes

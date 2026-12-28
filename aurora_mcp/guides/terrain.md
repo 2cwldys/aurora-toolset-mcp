@@ -25,6 +25,7 @@ So plan terrain and height by corner, roads by tile to tile, buildings by tile.
      different terrains.
    - `raise`, `lower`, `level`: heights. A level is one steep step (5 m in Rural). The ground around follows by itself, so that
      neighbors never differ by more than one level. `level` makes ground even: do it before building there.
+     Terraces in one step: `{"do": "level", "corners": [[4, 4, 1], [5, 4, 2], [6, 4, 2]]}`, each corner with its own level.
      Many tilesets are flat (forest, desert, dungeons, interiors): then it says so.
    - `path`: a road, stream, wall or corridor from tile to tile. It finds its own way. **To get up a hill**, lead a road from low to high
      ground: it goes straight up the slope where there is a tile for that. Without a road, ramp or stairs a cliff can't be climbed.
