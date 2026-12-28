@@ -1,5 +1,5 @@
 // The camera with keys alone: where the signs in the picture go while a key is held. Then only the picture, and all of it again. In a real browser without a window, see test_by_hand.py
-import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
+import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
@@ -10,9 +10,11 @@ drive(async ({ call, run, shot }) => {
   /** Where they are once the picture is still, for it comes to rest softly */
   const signs = async () => {
     const seen = () => run("return [...document.querySelectorAll('#signs > *')].map((one) => { const { left, top } = one.getBoundingClientRect(); return [left, top]; })");
-    for (let before = await seen(), n = 0; ; n += 1, await sleep(100)) {
+    for (let before = await seen(), n = 0; ; n += 1) {
+      const many = await run("return $('view').pictures");
+      await until(`$('view').pictures > ${many + 1}`); // a slow picture lets the page rest for as long, and the same place twice within that time means nothing
       const now = await seen();
-      if (n && JSON.stringify(now) === JSON.stringify(before) || n > 80) return now;
+      if (JSON.stringify(now) === JSON.stringify(before) || n > 80) return now;
       before = now;
     }
   };
@@ -22,10 +24,10 @@ drive(async ({ call, run, shot }) => {
   const held = async (code, letter, more) => {
     const before = await signs();
     // the page itself lets go of it after so many pictures: on a busy computer the word to let go came seconds later, and the camera was far behind all that is measured here
-    await run("addEventListener('keydown', ({ code }) => { const began = performance.now(); let n = 0; const next = () => { n += 1; if (n < 5 || performance.now() - began < 350) requestAnimationFrame(next); else dispatchEvent(new KeyboardEvent('keyup', { code })); }; requestAnimationFrame(next); }, { once: true, capture: true })");
+    await run("addEventListener('keydown', ({ code }) => { const began = performance.now(), had = $('view').pictures; window.held = true; const next = () => { if ($('view').pictures < had + 5 || performance.now() - began < 350) requestAnimationFrame(next); else { dispatchEvent(new KeyboardEvent('keyup', { code })); window.held = false; } }; requestAnimationFrame(next); }, { once: true, capture: true })");
     await key('keyDown', code, letter, more);
     await until("!document.documentElement.hasAttribute('data-flies')");
-    await sleep(350);
+    await until('!window.held');
     await key('keyUp', code, letter);
     const after = await signs();
     const [from, to] = [middle(before), middle(after)];

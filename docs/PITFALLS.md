@@ -449,6 +449,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **"It stands still" by the clock.** A test looked twice within 100 ms, saw the same place, and took the camera for still. But a slow picture lets the page rest, and for that long nothing moves.
+  Count the pictures that were drawn (`$('view').pictures`), not the time.
 - **A test of the preview was red at GitHub and green here nine times out of ten** (`test_preview.py: reader`): what stood for a browser went on listening after it had "ended", and drew the picture of
   the one after it, if that took a third of a second to come. Whatever stands for a program in a test does nothing any more once it has ended, and a test about who comes first lets the second one come
   late on purpose (`begins=0.3`): then it is red each time, and not now and then.
@@ -2744,6 +2746,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A rule that only GitHub's list knew.** Tests with a browser may take 900 seconds, but only `all_tests.py` marked them. The check before a push stopped two of them after 300, on a computer that was
+  full. Both lists mark them now (`harness.checks: draws`).
 - **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
   seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the
