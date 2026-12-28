@@ -2838,6 +2838,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Asking the same server three times is one try.** A push of 26 updates was held because GitHub's own server for packages didn't answer one job, and each further try went to the same one. Its
+  machines have a list of servers in `/etc/apt/apt-mirrors.txt`: after a failed try the first one is struck out, and the next try goes to the next one (`checks.yml`, Install Wine).
 - **A rule that only GitHub's list knew.** Tests with a browser may take 900 seconds, but only `all_tests.py` marked them. The check before a push stopped two of them after 300, on a computer that was
   full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through
