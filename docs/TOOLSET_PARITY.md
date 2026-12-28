@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 90 %.** 232 of 266 things, 19 partly, 15 not yet. Of what the Aurora toolset has it is 93 %, and of what Moonglow has 91 %.
+**By hand: 91 %.** 235 of 266 things, 16 partly, 15 not yet. Of what the Aurora toolset has it is 94 %, and of what Moonglow has 92 %.
 
 **By an agent: 94 %.** 212 of 233 things, 17 partly, 4 not yet.
 
@@ -32,7 +32,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 87 % | 91 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
-| Haks, tables and other content | 12 | 45 % | 87 % |
+| Haks, tables and other content | 12 | 54 % | 87 % |
 | Check, build and play | 13 | 80 % | 86 % |
 | The window itself | 8 | 87 % | 100 % |
 <!-- /counted -->
@@ -165,7 +165,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
-| A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| A portrait from pictures | Select Portrait | Portrait | yes | yes | all of them side by side: `faces.js: shown`, `portrait` |
 | Another language for a name or a text | String Edit | String Edit | yes | yes | `fields.js: tongues`, `talk.js: text` for a whole conversation, `set_properties` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | yes | yes | `fields.js: list`, `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | yes | yes | `wizards.js: opensShop`, `make_shop` |
@@ -332,8 +332,8 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Whose area is whose | - | Edit > Builder Code, Claims Table | not yet | partly | `share_work` |
 | Plugins | - | Plugins | not yet | yes | each library is one: `guide` |
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
-| Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
-| Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| Look at any model of the game | - | model viewer | yes | yes | with All files, or in the list of a setting: `allfiles.js: allFiles`, `faces.js: shown`, `preview` |
+| Pictures for an area while it loads | Select Load Screen | Loading Screen | yes | yes | from a list with the pictures: `faces.js: shown`, `loading_screen` |
 | All files, and where each is from | - | Tools > Resource Browser | yes | yes | its picture, model, sound or text beside it: `allfiles.js: allFiles`, `look_in_hak` |
 | Changed haks count without opening the module anew | - | Reload Resources | yes | yes | *Read again* in the list of haks: `desk.js: reread`, `show_in_game` |
 | Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |

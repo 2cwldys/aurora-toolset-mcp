@@ -259,6 +259,25 @@ class Shown(Window):
         self.assertEqual(reads(aurora_mcp.its_look, "area:hall")["scene"], look["scene"])  # nothing new, so the window has nothing to draw
         self.assertIn("parts", reads(aurora_mcp.its_page, "talk:talk.dlg"))
 
+    def test_a_row_of_a_table_is_seen_before_somebody_chooses_it(self):
+        """A portrait, a loading screen and what a creature, a placeable or a door looks like, while they are only names in a list"""
+        def seen(key):
+            look = reads(aurora_mcp.its_look, f"row:{key}")
+            thing, = json.loads((Path(look["folder"]) / "scenes" / f"{look['scene']}.json").read_text("utf-8"))["things"]
+            self.assertTrue((Path(look["folder"]) / (thing["model"] if "model" in thing else f"pictures/{thing['card']}")).is_file(), thing)
+            return thing
+
+        self.assertEqual(seen("loadscreens/3")["size"], [800, 256])  # as the game shows it, not folded as in its file
+        self.assertEqual(seen("portraits/5")["name"], "po_wolf_l.tga")
+        for key in ("placeables/3", "appearance/0", "genericdoors/0"):
+            with self.subTest(key):
+                self.assertIn("model", seen(key))
+        for key in ("portraits/0", "portraits/1", "loadscreens/0", "tailmodel/0", "placeables/99999", "feat/1", "portraits", "portraits/x"):
+            with self.subTest(key):
+                self.assertRegex(reads(aurora_mcp.its_look, f"row:{key}")["trouble"], "There is no|There is nothing to see|has no")
+        fields = {one["label"]: one for tab in reads(aurora_mcp.its_settings, "thing:hall/creature/0")["tabs"] for one in tab["fields"]}
+        self.assertEqual({label: one["pictured"] for label, one in fields.items() if "pictured" in one}, {"Portrait": "portraits", "Appearance": "appearance", "Wings": "wingmodel", "Tail": "tailmodel"})
+
     def test_a_script_that_is_missing_can_be_taken_out_by_hand(self):
         """The check says so, and the list from which one chooses has nothing, too"""
         lost = lambda: [one for one in reads(aurora_mcp.its_faults, "own")["found"] if one["words"] == "The script gone_away is nowhere to be found, and is asked for in Hall, by Chest"]

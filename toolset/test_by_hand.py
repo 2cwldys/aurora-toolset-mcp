@@ -1022,6 +1022,19 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["powers"], [[], [cold], [cold, "Haste \u00d7"], ["Haste \u00d7"]])
             self.assertEqual(saw["steps"], ["Add a power", "Damage Bonus > Cold: how much"])
 
+    def test_a_portrait_a_loading_screen_and_a_look_are_chosen_by_their_pictures(self):
+        saw, _ = self.seen("with_faces.mjs")
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        for label, had, now, shape, wide, high in (("Portrait", "hu f 20", "wolf", "tall", 84, 131), ("Loading Screen", "Random", "Ship01", "wide", 230, 74), ("Appearance Type", "plc chest1", "plc chest2", "solid", 56, 56)):
+            its = saw["lists"][label]
+            with self.subTest(label):
+                self.assertEqual((its["had"], its["now"], its["shape"]), (had, now, shape))
+                self.assertGreater(its["its"]["full"], 0.3)  # there is something in the picture
+                self.assertEqual((its["beside"]["full"], its["beside"]["color"]), (its["its"]["full"], its["its"]["color"]))  # the same one stands beside the setting now
+                self.assertGreaterEqual(its["its"]["width"], wide)
+                self.assertAlmostEqual(its["its"]["height"] / its["its"]["width"], high / wide, delta=0.02)
+        self.assertEqual(saw["lists"]["Portrait"]["rows"], 6)
+
     def test_kinds_are_hidden_and_the_mouse_goes_by_steps(self):
         def sunny(files):
             root, form = load_gff(files["hall.are"])[:2]

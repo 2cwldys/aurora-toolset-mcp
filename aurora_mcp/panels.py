@@ -29,6 +29,7 @@ import ownsets
 import palette
 import plans
 import reading
+import rowlooks
 import scenes
 import switcher
 import tilebook
@@ -164,6 +165,9 @@ class Looks:
             return self.kept(key, on, on.together(code[:-4].replace(":", "_"), title, tryout.pieces(on, code[-3:], fields, title, both=True), state="saved"))
         if kind == "file":  # any model or picture that there is, see allfiles.py
             return self.kept(key, on, on.together("one_file", code, [on.any(code[:-4], code) if code.endswith(".mdl") else on.picture(code)], state="saved"))
+        if kind == "row":  # of a table, while somebody chooses one from a list
+            table, number = rowlooks.keyed(code)
+            return self.kept(key, on, on.together("one_row", code, [rowlooks.piece(on, table, number)], state="saved"))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)

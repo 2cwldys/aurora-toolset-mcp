@@ -1,6 +1,7 @@
 // The right side: the settings of what is chosen, by the names that the Aurora toolset gives them. aurora_mcp/asking.py says which there are and which tool changes them, and a change is written at once
 import { read as leaf } from '../view/reading.js';
 import { paints } from './paint.js';
+import { face, shapeOf, shown, signOf } from './faces.js';
 import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
 import { about, bunched } from './many.js';
 import { Raw } from './raw.js';
@@ -301,6 +302,7 @@ export class Fields {
     }
     const button = element('button', field.mixed ? 'different' : field.shown || '(none)', { type: 'button', className: 'choose' });
     button.append(sign('fold', 'fold'));
+    if (field.pictured && !field.mixed) requestAnimationFrame(() => face(field.pictured, field.now, button)); // it stands on the page by then
     button.addEventListener('click', () => this.pick(field, (value) => this.set(field, { [field.label]: value }, row)));
     return button;
   }
@@ -527,12 +529,15 @@ export class Fields {
     const { rows } = field.rows ? field : await list(field.from);
     const search = element('input', undefined, { type: 'search', placeholder: `Search in ${rows.length}`, autocomplete: 'off' });
     search.setAttribute('aria-label', 'Search');
-    const box = element('div', undefined, { className: 'picks' });
+    const box = element('div', undefined, { className: 'picks' }), seen = field.pictured;
+    if (seen) box.dataset.shape = shapeOf(seen);
     const draw = () => {
+      const pictures = [];
       const parts = plain(search.value).split(/\s+/).filter(Boolean);
       const fits = rows.filter((row) => { const its = plain(row.join(' ')); return parts.every((part) => its.includes(part)); });
       box.replaceChildren(...fits.slice(0, MOST).map(([value, name, more]) => {
         const one = element('button', undefined, { type: 'button' });
+        if (seen) { one.append(sign(signOf(seen))); pictures.push([one, value]); }
         one.append(element('span', name), element('i', [more, value !== name ? value : ''].filter((words) => words !== '' && words !== undefined).join(' \u00b7 ')));
         one.setAttribute('aria-pressed', value === field.now);
         one.addEventListener('click', () => { $('ask').close(); chosen(value); });
@@ -541,6 +546,7 @@ export class Fields {
         both.append(hearing(`row:${field.from}/${value}`, name), one);
         return both;
       }), ...(fits.length > MOST ? [element('p', `And ${fits.length - MOST} more. Type a part of the name.`)] : fits.length ? [] : [element('p', 'Nothing is called so.')]));
+      if (seen) shown(seen, pictures);
       if (!parts.length) box.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
     };
     search.addEventListener('input', draw);

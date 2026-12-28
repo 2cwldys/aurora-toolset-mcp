@@ -717,6 +717,29 @@ The sets are small `.ini` files in `workspace/script_sets`, with the event names
 
 <br clear="right">
 
+## Choose by the picture
+
+Which of the barrels is *Barrel 02*, and which face is *el f 04*? The lists show it:
+
+<div align="center">
+<img src="../../docs/images/toolset_looks.webp" alt="Two lists of the toolset. At the left Appearance Type with the word barrel: an upright barrel, a black one, one that lies and a heap of three, each with its picture. At the right Appearance with the word wolf: a werewolf, a dire wolf, a wolf and a white winter wolf" width="95%">
+</div>
+
+| In this setting | You see |
+|---|---|
+| *Portrait*, of people, placeables, doors and triggers | All faces side by side |
+| *Loading Screen*, of an area, a door or a trigger | The whole strip, as players see it |
+| *Appearance* and *Appearance Type* | The creature, placeable, door or waypoint itself |
+| *Wings*, *Tail*, *Treasure Model* | The piece alone |
+
+1. **Click the setting.** What it is now is marked, with its picture beside it.
+2. **Type a part of the name**, or scroll. The pictures come as you get to them, also those of your haks.
+3. **Click one.** The change is made at once, and Ctrl+Z takes it back.
+
+A row that keeps its small sign has nothing to be seen: *None*, *Random*, or a line that a hak has only reserved.
+
+**For an agent:** the same tables stand in `read_2da("portraits")` and `read_2da("loadscreens")`, `loading_screen` makes one of your own, and `portrait` takes one of a person you made.
+
 ## A close look at one area
 
 The village is built. Does everybody get everywhere, and is there something to see in each corner? Show the area, open **Check**, and press **This area**:

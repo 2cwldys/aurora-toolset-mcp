@@ -37,6 +37,7 @@ import plans
 import rawfields
 import reading
 import reckoning
+import rowlooks
 import roundtrip
 import tablebook
 import talkbook
@@ -264,9 +265,11 @@ def field_of(label, asks, now, on, more=None):
         if name not in ("rows", "hints", "table"):
             out[name] = value
     table = asks.more.get("table")
+    if asks.kind == "list" and table in rowlooks.TABLES:
+        out["pictured"] = table
     if asks.kind in ("list", "several", "each") and "rows" in asks.more:
         rows = listed(asks, on, table)
-        if len(rows) <= FEW:
+        if len(rows) <= FEW and "pictured" not in out:  # a name in a small list shows nobody how it looks
             out["rows"] = rows
         else:
             out |= {"from": table or label} | ({"shown": next((row[1] for row in rows if row[0] == now), str(now))} if asks.kind == "list" else {})

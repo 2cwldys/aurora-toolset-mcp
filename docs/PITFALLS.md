@@ -2461,6 +2461,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A picture vanishes from the list as soon as it is shown somewhere else, too** (`toolset/page/faces.js: face`): a drawn canvas is one element, and an element stands in one place of a page only.
+  Whoever wants it twice draws it into a second canvas.
 - **"Mend it" mends something else than the line it stands in** (`toolset/page/check.js: within`): the engine knows a fault by its number in the whole list. A list that shows only a part of them, for
   one area or with one word in it, keeps these numbers, and never counts anew. "Mend all" goes away there, for it would mean more than one sees.
 - **The menu of the right mouse button opens each time somebody moves the camera with it, or puts away what is in the hand** (`toolset/page/rightclick.js`): the browser sends `contextmenu` after both.
