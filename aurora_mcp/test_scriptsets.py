@@ -71,6 +71,8 @@ class Sets(unittest.TestCase):
         refused("creature", guard, "letters, digits and spaces", Keep_Script_Set="../guards")
         refused("creature", {"ScriptSpawn": "opens"}, r"Town guards already, workspace/script_sets/Town guards\.ini, and it was not written over", Keep_Script_Set="town guards")
         self.assertEqual(scriptsets.read(scriptsets.found("town guards"))["OnSpawn"], "wakes")
+        self.sets("creature", guard, Keep_Script_Set=" ")
+        self.assertEqual([one.stem for one in scriptsets.files()], ["Town guards"])
         self.sets("creature", guard, Keep_Script_Set="Town guards")  # the same once more is no fault: what is shown first and made afterwards comes twice
 
     def test_a_script_that_another_module_lacks_is_named(self):

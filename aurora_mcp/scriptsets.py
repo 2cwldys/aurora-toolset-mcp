@@ -59,6 +59,8 @@ def keep(events, together):
     """-> how(): keeps what hangs on these events. In the module nothing changes"""
     def how(said, on, fields, _):
         name = " ".join(str(said).split())
+        if not name:  # the box was emptied again, and that is how the window shows it
+            return together()
         if not NAME.fullmatch(name):
             raise ValueError("a set is called by letters, digits and spaces, 40 at most")
         has = {CALLED.get(label, label): str(fields.get(one.field) or "") for label, one in events.items()}

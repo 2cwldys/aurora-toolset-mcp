@@ -2426,6 +2426,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A new field is shown empty and refuses to be empty.** *Keep these as a set, called* had no name yet and called that a fault, so whoever cleared the box got an error. What a window shows can be
+  given back as it is: `test_what_is_shown_can_be_given_back_as_it_is` in test_panels.py tries it with every field, so it runs whenever a field is new.
 - **A line is written, and the page doesn't show it.** The engine died while the page read it again, so what had been there before stayed on the screen. A question that only wants to know something
   goes to the next engine once more (`known` in [main.mjs](../toolset/main.mjs)). A step isn't done twice: the page looks what became of it.
 - **A test types into the page of what was chosen before.** Two things have the same tabs, so waiting for a tab called *Try* is over at once, and then the new page replaces what was typed. The right
