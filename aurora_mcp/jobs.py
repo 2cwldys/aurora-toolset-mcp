@@ -2405,6 +2405,9 @@ class Jobs:
                 done = pieces.area_gone(self, area) if plain(whole) in pieces.GONE else pieces.area_like(self, area, values[whole])
                 self.saved()
                 return done
+            same = next((name for name, value in values.items() if plain(name) == "tileset" and str(value).strip().lower() == str(load_gff(self.drv.check.files()[f"{area}.are"])[0].get("Tileset", "")).lower()), None)
+            if same and not (values := {name: value for name, value in values.items() if name != same}):  # the window gives back what it has shown
+                return [f"{self.shown(area)} has this tileset already"]
             for step in ("tileset", "size", "turn", "mood"):  # these are more than a setting in its window
                 if key := next((name for name in values if plain(name) == step), None):
                     told = self.shape(area, [{"do": "size", "what": f"turned {values[key]}"} if step == "turn" else {"do": step, "what": str(values[key])}])[step == "mood":]

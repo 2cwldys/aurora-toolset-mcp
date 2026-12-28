@@ -13,19 +13,19 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** things in a row and tilesets by hand.
+**What comes next, in this order:** tilesets by hand.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 95 %.** 248 of 267 things, 12 partly, 7 not yet. Of what the Aurora toolset has it is 96 %, and of what Moonglow has 95 %.
+**By hand: 95 %.** 249 of 267 things, 11 partly, 7 not yet. Of what the Aurora toolset has it is 96 %, and of what Moonglow has 95 %.
 
-**By an agent: 96 %.** 220 of 234 things, 11 partly, 3 not yet.
+**By an agent: 96 %.** 221 of 234 things, 11 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
 | Looking at an area | 18 | 97 % | 85 % |
-| What stands in an area | 35 | 98 % | 95 % |
+| What stands in an area | 35 | 100 % | 98 % |
 | The ground | 17 | 97 % | 94 % |
 | Settings windows | 77 | 98 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 95 % | 97 % |
@@ -97,7 +97,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Line up, space out, mirror, lock | - | right click | partly | not yet | `many.js: arrange` |
+| Line up, space out, mirror, lock | - | right click | yes | yes | `many.js: arrange`, `hands.js: fixed`, `set_properties` |
 | Words that float over it | right click > Add Popup Text | - | yes | yes | `rightclick.js: RightClick`, Popup Text, `set_properties` |
 | Raise or lower it | Alt and drag | drag | yes | yes | with Alt and the mouse, two buttons or keys: `heights.js: drag`, or by a number: `settings: placeable/Location`, `set_properties` |
 | What lies in it | right click > Edit Inventory | Inventory | yes | yes | `rightclick.js: rows`, `fields.js: things`, `set_properties` |

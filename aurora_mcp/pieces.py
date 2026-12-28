@@ -157,7 +157,7 @@ def blueprint_from(work, name, what):
     files, code = work.drv.check.files(), meant.file_name(name)
     if f"{code}.{whole.TURNED[row]}" in files:
         raise ValueError(f"There is a {kind} {code} already. Nothing was changed. Take another name.")
-    entry = gff.Struct(entry.struct_id, **entry)
+    entry = fixed.let_go(gff.Struct(entry.struct_id, **entry))
     if name.strip().lower() != code and (field := next((one for one in ("FirstName", "LocName", "LocalizedName") if one in entry), "")):
         entry[field] = whole.words(name.strip())
         entry.pop("LastName", None)

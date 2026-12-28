@@ -38,7 +38,7 @@ import ways  # noqa: E402
 import whatswrong  # noqa: E402
 import whole
 import worlds  # noqa: E402
-from module_check import load_gff, packed, read_module  # noqa: E402
+from module_check import load_gff, packed, read_module, variables_of  # noqa: E402
 
 OPEN, CLOSE = aurora_mcp.open_module, aurora_mcp.close_toolset  # as they are for a user: a module on paper has a short way instead
 MADE = (  # by the tools themselves
@@ -239,7 +239,7 @@ class Shown(Window):
         self.assertTrue(long and not any("rows" in field for field in long.values()), long)
         for label, field in long.items():
             rows = reads(aurora_mcp.its_choices, field["from"])["rows"]
-            self.assertTrue(len(rows) > asking.FEW or field.get("pictured"), label)  # a short one is by itself only if its pictures are to be seen
+            self.assertTrue(len(rows) > asking.FEW or field.get("pictured") or label == "Tileset", label)  # a short one is by itself only if its pictures are to be seen, or if it takes long to find out
             self.assertEqual([row for row in rows if row[1] != row[1].strip()], [], label)
         self.assertEqual(reads(aurora_mcp.its_choices, self.fields("thing:hall/creature/0")[1]["Portrait"]["from"])["rows"][0][:2], [0, "None"])
         self.assertEqual([[row[0] for row in self.fields(key)[1][label]["rows"]][:2] for key, label in (("thing:hall/creature/0", "Faction"), ("thing:hall/placeable/0", "Belongs To Faction"))],
@@ -514,7 +514,7 @@ class Chosen(unittest.TestCase):
             with self.subTest(key):
                 its = lambda: {tab["name"]: [field for field in tab["fields"] if field["label"] == "Add Items"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"]}
                 self.assertEqual(([name for name, those in its().items() if those], its()["Inventory"][0]["title"]), (["Inventory"], "Carries"))
-                self.assertEqual([field["label"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] if tab["name"] == "Inventory" for field in tab["fields"]], ["Wears", "Add Items"])
+                self.assertEqual([field["label"] for tab in asking.settings(key, aurora_mcp.session, ())["tabs"] if tab["name"] == "Inventory" for field in tab["fields"]], ["Wears", "Add Items", *(["By Chance"] if key.startswith("thing:") else [])])
                 called(tool, **given, values={"Add Items": "nw_wswdg001"})
                 self.assertEqual([row[:3] for row in its()["Inventory"][0]["now"]], [["nw_wswdg001", "Dagger", 1]])
                 called(tool, **given, values={its()["Inventory"][0]["gone"]: "nw_wswdg001"})
@@ -666,6 +666,8 @@ class Files(Window):
         self.assertEqual(there(), now, "half a step is none")
         called("set_properties", by_hand("x"), what="hall > placeable/0", values={"Copy To": "12, 12"})
         self.assertEqual([len(one) for one in panels.standing(read_module(self.file)["hall.git"]) if one[0] == "placeable"], [8, 7, 7], "another one like it can be moved")
+        called("edit_blueprint", by_hand("x"), name="our_chest", copy_of="hall > placeable/0")
+        self.assertNotIn("AU_FIXED", variables_of(load_gff(read_module(self.file)["our_chest.utp"])[0]))
         called("set_properties", by_hand("x"), what="hall > placeable/0", values={"Fixed in Place": False, "X": 8})
         self.assertEqual(there()[0][0], 8)
         with self.assertRaisesRegex(Exception, "stays in its doorway"):

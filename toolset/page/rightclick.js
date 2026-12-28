@@ -4,7 +4,7 @@ import { $, element, still } from './small.js';
 
 const BAG = { creature: 'What they carry', placeable: 'What lies in it', merchant: 'What is for sale' };
 const STANDS = { Open: 'Open', Opened: 'Open', Closed: 'Closed', 'Open the other way': 'Other way', Destroyed: 'Broken', Activated: 'On', Deactivated: 'Off', Default: 'As usual' };
-const TICKS = { Locked: ['Lock it', 'Unlock it'], Active: ['Switch it on', 'Switch it off'], 'Fixed in Place': ['Fix it in place', 'Let it be moved'] };
+const TICKS = { Locked: ['Lock it', 'Unlock it'], Active: ['Switch it on', 'Switch it off'] };
 
 export class RightClick {
   /** middle, hands, fields: the picture, what is in the hand, the settings. choose(key): only this one. chosen(): the keys that are chosen by now. has(key): whether that is in the module.
@@ -59,7 +59,7 @@ export class RightClick {
   /** [[words, its key, what it does]], or [title, null, [[words, whether it is so now, what it does]]] for a choice */
   rows(key) {
     const { fields } = this, about = fields.about ?? { tabs: [] }, find = (label) => { for (const tab of about.tabs) for (const field of tab.fields) if (field.label === label) return [field, tab.name]; return []; };
-    const set = (field, value) => fields.change(about, field, { [field.label]: value }), out = [];
+    const set = (field, value) => fields.change(about, field, { [field.label]: value }), out = [], later = [];
     if (this.chosen().length < 2 && key.startsWith('thing:')) {
       const [talk] = find('Conversation'), [bag, tab] = find('Add Items'), holds = find('Has Inventory')[0], fixed = find('Static')[0]?.now; // that is only a picture for the game
       if (talk?.now && this.has(`talk:${talk.now}.dlg`)) out.push(['Its conversation', talk.now, () => this.choose(`talk:${talk.now}.dlg`, true)]);
@@ -68,10 +68,12 @@ export class RightClick {
       if (words && (words.now || !talk?.now)) out.push(['Words over it', words.now ? `“${words.now.length > 24 ? `${words.now.slice(0, 22)}…` : words.now}”` : '', () => { fields.turn(there); fields.place.querySelector('[data-label="Popup Text"]')?.focus(); }]);
       if (bag && holds?.now !== false) out.push([BAG[about.kind] ?? 'What is in it', '', () => { fields.turn(tab); fields.place.querySelector('[data-label="Add Items"]')?.lastElementChild.focus(); }]);
       for (const [label, [yes, no]] of Object.entries(TICKS)) { const [field] = find(label); if (field && !(label === 'Locked' && (holds?.now === false || fixed))) out.push([field.now ? no : yes, '', () => set(field, !field.now)]); }
+      const [stays] = find('Fixed in Place');
+      if (stays) (stays.now ? out : later).push([stays.now ? 'Let it be moved' : 'Fix it in place', '', () => set(stays, !stays.now)]);
       const [state] = find('Initial State');
       if (state && !fixed) out.push(['It stands there', null, state.rows.map(([value, words]) => [STANDS[words] ?? words, value === state.now, () => set(state, words)])]);
     }
-    return [...out, ...this.pressed($('does'), 'button'), ...this.pressed(fields.place, 'header .acts button, .arrange button')];
+    return [...out, ...this.pressed($('does'), 'button'), ...later, ...this.pressed(fields.place, 'header .acts button, .arrange button')];
   }
 
   /** Those of the page that can be pressed right now */

@@ -1203,6 +1203,16 @@ class ByHand(unittest.TestCase):
         self.assertEqual((str(its["OnUsed"]), int(its["Useable"])), ("nw_g0_convplac", 1))  # a click begins it
         self.assertIn(f"{its['Conversation']}.dlg", files)
 
+    def test_what_is_fixed_in_place_stays_there_until_it_is_let_go(self):
+        saw, _ = self.seen("with_fixed.mjs")
+        self.assertEqual(saw["errors"], [])
+        for how in ("dragged", "turned", "away"):
+            with self.subTest(how):
+                self.assertRegex(saw[how], "Chest is fixed in place")
+        self.assertEqual((saw["listed"], saw["free"], saw["stays"]), ("Chest fixed", "Chest", saw["begins"]))
+        self.assertNotEqual(saw["moved"], saw["begins"])
+        self.assertRegex(saw["undo"], "^Undo: Chest moved")
+
     def test_a_chest_holds_things_by_chance(self):
         saw, folder = self.seen("with_chances.mjs")
         self.assertEqual((saw["errors"], saw["said"], saw["none"]), ([], "", [["Gold besides, at most", "", 0]]))

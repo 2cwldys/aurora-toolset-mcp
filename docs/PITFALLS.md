@@ -451,6 +451,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
+  had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
 - **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
   something behaves, read the lines that do it, and let a test say the same: here two draws that both give the potion.
 - **A file of a trial lay in the real folder of the game** (`owntext.path_of`): a script beside the tests asked for the path before the made-up game was set up, and got the one of the user. Write such
@@ -2634,6 +2636,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **The window gave back the tileset that it had shown, and the engine refused it: "hall has this tileset already".** A new setting that is more than a value, such as another tileset, a size or a
+  mood, is refused when nothing changes, and then all the other settings in the same call are lost. What is there already is no fault: leave it out and go on.
+  `test_what_is_shown_can_be_given_back_as_it_is` finds it, so run all of test_panels.py after each new field, not only the new test.
+- **The copy of something fixed was fixed as well, wherever a mark is a variable of the thing.** Marks for the builder go along with every copy, into the palette and into sets. `fixed.let_go` takes
+  this one off a copy; think of the same for each new mark.
+- **The page worked out rows of things itself, and an agent couldn't do it at all.** What a button does with several things was arithmetic in the page. Now `aurora_mcp/lining.py` does it and the page
+  only sends the words, `{"Arrange": "in one row"}`. Write a new button like that from the start: the engine works it out, the page asks, and an agent has it on the same day.
 - **A key belongs to the page that has the focus.** After a click in the tree Delete or Ctrl+C went to the picture in the middle, while the chosen thing stood in the other one. The keys for a thing
   are passed on to its picture. Those for the camera are not: the key is let go here, the other page never hears of that, and its camera flies on forever.
 - **Two pages that tell each other everything never stop.** One takes a chest, tells the other, that one takes it too and tells it back. What comes from the other page must not be told to it again,

@@ -311,7 +311,7 @@ What people wear and say comes along, and so do your own blueprints and scripts.
 
 ## Set tables in a row
 
-Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and four buttons at the right put them in order.
+Six tables stand in the taproom as they fell. Choose them with **Shift** and a frame, and five buttons at the right put them in order.
 
 <div align="center">
 <img src="../../docs/images/toolset_rows.webp" alt="Three kegs in a tavern stand in one straight row, each in a golden frame. At the right are the buttons In one row, Evenly apart, Face one way and Mirror, and below them the three names" width="85%">
@@ -321,8 +321,39 @@ Six tables stand in the taproom as they fell. Choose them with **Shift** and a f
 - **Evenly apart:** the first and the last stay, and the gaps between the others become the same.
 - **Face one way:** all look where the last one looks, such as the guards at a gate.
 - **Mirror:** left becomes right, for the other side of a throne room. Copy them first with **Ctrl+D**.
+- **In a circle:** they stand around their own middle with the same gaps, and all look at it. That is for seats around a fire.
+
+<div align="center">
+<img src="../../docs/images/toolset_circle.webp" alt="A campfire in a cave, twice. At the left two logs and three bed rolls lie around it as they fell. At the right they stand in a circle around the fire with the same gaps. Beside it are the five buttons, the last one is In a circle" width="95%">
+</div>
 
 Each is one step with one **Undo**. Whatever stands on a slope stays on the ground.
+
+**An agent** names several things of one area with a semicolon between them, and gets the same row. The last one stays, and other settings beside it count for each of them:
+
+```python
+set_properties("Taproom > TABLE_1; TABLE_2; TABLE_3", {"Arrange": "in one row, evenly apart"})
+set_properties("Smugglers Cave > LOG_1; LOG_2; BED_1; BED_2; BED_3", {"Arrange": "in a circle"})
+set_properties("Hall > GUARD_1; GUARD_2", {"Arrange": "facing one way", "Plot": True})
+```
+
+## Fix something in its place
+
+The throne stands just right, and from now on nobody shall push it aside by accident, neither you nor your agent:
+
+<div align="center">
+<img src="../../docs/images/toolset_fixed.webp" alt="The list of a cave: beside Campfire and Chest stands the word fixed. A menu is open at the chest, with Words over it, What lies in it, Lock it and Let it be moved, and below them Turn left, Turn right, Higher, Lower, Copy and Take away" width="60%">
+</div>
+
+1. Press the right mouse button on it and choose **Fix it in place**. In the list at the left it says *fixed* from then on.
+2. The mouse can't drag it any more, and the keys don't turn, raise or delete it. The window says why. Its name, its lock or what lies in it can be changed as before.
+3. **Let it be moved** in the same menu lets it go again.
+
+With several chosen, the tick *Fixed in Place* on the tab *Location* of each does it. If one of several is fixed, it stays, and the others move. A copy of it is free.
+
+The mark is in the module, so it counts for everybody who works on it. The game doesn't look at it.
+
+**For an agent** it is `set_properties("Hall > THRONE", {"Fixed in Place": True})`. Whoever asks to move it gets a refusal which says that somebody wants it to stay, and only the user's word lets it go.
 
 ## Where can people walk?
 

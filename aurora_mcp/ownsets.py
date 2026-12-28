@@ -9,6 +9,7 @@ import re
 from nwn import gff
 
 import allowed
+import fixed
 import palette
 import parcel
 import store
@@ -110,7 +111,7 @@ def keep(name, area, things, files, haks=()):
     small = gff.Struct(are.struct_id, **own(are) | {"Name": whole.words(name), "Width": gff.Int(1), "Height": gff.Int(1), "Tile_List": gff.List(are["Tile_List"][:1]), "Tag": gff.CExoString("")})
     held = gff.Struct(git.struct_id, **{key: gff.List([]) if key in LISTS else value for key, value in git.items()})
     for row in LISTS:
-        held[row] = gff.List([turned(git[row][n], 0, middle, (0, 0, 0)) for one, n in things if one == row])
+        held[row] = gff.List([fixed.let_go(turned(git[row][n], 0, middle, (0, 0, 0))) for one, n in things if one == row])
     parcel.write(file_of(name), [f"{AREA}.are"], {**files, f"{AREA}.are": packed(small, are_kind), f"{AREA}.git": packed(held, git_kind)}, haks, folder())
     return f"Kept as the set {name}: {listed_as(name)}" + (f". Without {len(doors)} door{'s' * (len(doors) > 1)}, which hang in the doorways of their house" if doors else "")
 

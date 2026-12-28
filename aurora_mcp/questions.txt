@@ -365,6 +365,7 @@ guide objects ~ place("millbrook": put a bench there; add a barrel; place a stat
 guide objects ~ facing: looks in the wrong direction; turn it to the south; face the door; rotate by 90 degrees; other way round; backwards; he stands with his back to the door; he looks at the wall
 guide objects ~ To move, turn or size it later: move the table; shift it to the left; push it closer to the wall; turn the statue; rotate the chest; make it bigger; twice as large; smaller
 guide objects ~ To move, turn or size it later: hang it higher; lift it up; lower; it floats in the air; it stands in the wall; change where it stands
+guide objects ~ Several in a row or a circle: line up the chairs; arrange the seats around the fire; same distance between the pillars; straighten the benches; nobody shall move the throne; keep it exactly there; lock its position
 guide objects ~ On something: a book on the table; candle on the altar; bottle on a shelf; put it on top; stack things
 guide objects ~ Choose the blueprint: place something with the mouse
 guide objects ~ Every placed object is a row: delete a thing; remove the barrel; select a placed object; list of what is placed; get rid of an object
