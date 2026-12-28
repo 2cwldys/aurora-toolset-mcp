@@ -629,6 +629,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A new beard sat on the face like a mask** (`libraries/bodies/hairforms.py`): it had a straight edge on the cheek, and it ended before the ear as if it was cut off. Real ones begin flat, follow the
+  jaw, thin out into stubble on the skin, and run into the hair or fade before the ear of a bald head. All of that is read from the head it grows on: where the ear is, where the jaw ends (a level ray
+  below it meets the neck, that is nearer: one strip of the beard hung far behind the others), and whether it has hair. The stubble is painted onto the head's own picture (`heads.roots_of`), as war
+  paint is. Look at such a thing from the side, too, and on several races. Tests: test_a_beard_grows_out_of_the_face, test_a_beard_follows_the_jaw_of_the_heads_of_the_game
 - **Ten steps in a row are slower with the page open than without it** (`following.py`, `switcher.py`): after each save one thread drew the area for the page, and another made the list of all there is
   and read every scene of the last sixty previews for it. Both run in the program of the tools, and in one program only one thread computes at once, so the next step got a third of the time. They let
   the tools go first now (`lets_go_first`): the last state is drawn as soon as nothing is at work, and after three seconds in any case, for who looks wants to see something. A click doesn't wait. And

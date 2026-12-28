@@ -2,6 +2,7 @@
 They follow the head they grow on, whatever its race. growths.py understands the words and makes the head; limbs.py paints and joins."""
 import functools
 import math
+import random
 from typing import Callable, NamedTuple
 
 import glb
@@ -23,9 +24,12 @@ class Skull:
         self.nose = max((p for p in spots if abs(p[0]) < 0.02 and self.chin + 0.22 * high < p[2] < self.chin + 0.6 * high), key=lambda p: p[1], default=(0.0, front, self.chin + 0.4 * high))
         self.mouth = self.nose[2] - 0.45 * (self.nose[2] - self.chin)
         self.eyes = self.nose[2] + 0.13 * high
+        ears = [math.degrees(math.atan2(abs(p[0]), p[1] - 0.25 * self.nose[1])) for p in spots if self.mouth < p[2] < self.eyes + 0.1 * high and abs(p[0]) > 0.9 * max(abs(q[0]) for q in spots)]
+        self.ear = min(104.0, max(74.0, min(ears, default=90.0) - 5))  # degrees from the front, where whiskers end: right before the ear
         above = [p for p in spots if p[2] > self.eyes]
         self.middle = 0.0, (min(p[1] for p in above) + max(p[1] for p in above)) / 2, self.eyes + 0.2 * (self.top - self.eyes)
         self.size = high / 0.235  # 1 is a man
+        self.haired = False  # whether hair grows above the ears. A beard runs into it, and gets thin on a bald head
 
     @functools.lru_cache(maxsize=4096)
     def far(self, start, way):
@@ -219,6 +223,7 @@ class Style(NamedTuple):
     make: Callable  # (Skull, how long: 1 is usual) -> [(limbs.Sheet, glb.Part)]
     bald: bool = False  # it needs a head without any hair
     sided: bool = False  # make takes a third word: 1 for the right side, -1 for the left one
+    roots: Callable = None  # (Skull, degrees from the front, height) -> how much of the skin has short hair there, 0 to 1
     tag: str = ""  # how a Folk calls it, if the game has heads with just that: they are taken before one is made
 
 
@@ -389,6 +394,71 @@ def bearded(lock, skull, long_, wide=78, thick=0.013, point=1.4, many=18):
     return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.6 * max(0.0, t - 0.55) / 0.45 * min(1.0, long_ / 0.08), both=True, spread=2.0)
 
 
+def cheek_line(skull, turn):
+    """How high a full beard grows there: below the lip in the middle, up to the corners of the mouth, in a hollow curve over the cheek and as whiskers up to the ear"""
+    a, face = min(skull.ear, abs(turn)), skull.nose[2] - skull.chin
+    rise = min(1.0, max(0.0, (a - 9) / 15))
+    high = skull.eyes - skull.mouth - 0.1 * face
+    return skull.mouth + face * (-0.14 + 0.2 * rise * rise * (3 - 2 * rise)) + high * (1.0 if skull.haired else 0.5) * (max(0.0, a - 26) / (skull.ear - 26)) ** (2.6 if skull.haired else 1.9)
+
+
+def jaw_line(skull, turns):
+    """Where the jaw of this head ends below, for each of these degrees: a level ray that goes in below it meets the neck, and that is nearer"""
+    face, out = skull.nose[2] - skull.chin, []
+    for turn in turns:
+        a, start = math.radians(turn), skull.nose[1] * 0.25
+        way, best, low = (round(math.sin(a), 4), round(math.cos(a), 4), 0.0), 0.0, skull.mouth
+        for k in range(26):
+            z = skull.mouth + face * (0.3 - 0.04 * k)
+            if z < skull.chin + 0.003 or (r := skull.far((0.0, start, z), way)) is None or r < 0.86 * best:
+                break
+            best, low = max(best, r), z
+        out.append(low + face * (0.01 + 0.4 * max(0.0, (abs(turn) - 60) / (skull.ear - 60)) ** 1.6))  # it gets narrow towards the ear
+    real = out
+    for _ in range(3):  # one corner of the head more or less makes no step in the beard. But never below the jaw
+        out = [max(low, (out[max(0, n - 1)] + 2 * low_ + out[min(len(out) - 1, n + 1)]) / 4) for n, (low, low_) in enumerate(zip(real, out))]
+    return out
+
+
+def stubble(skull, turn, z):
+    """How much of the skin has short hair where a full beard begins, 0 to 1: so nobody sees where it was put on"""
+    a, face, above = abs(turn), skull.nose[2] - skull.chin, z - cheek_line(skull, turn)
+    behind = max(0.0, 1 - max(0.0, a - skull.ear) / 7)
+    if a < 24 and -0.13 * face < z - skull.mouth < 0.1 * face:  # the lips
+        return 0.0
+    lip = 0.9 * max(0.0, 1 - (a / 30) ** 2) * min(1.0, max(0.0, (skull.nose[2] - 0.1 * face - z) / (0.12 * face))) if z > skull.mouth else 0.0
+    side = max(0.0, (a - 50) / (skull.ear - 50))  # the whiskers: up into the hair, or thinner and thinner up to where hair would begin
+    if skull.haired and above > 0 and side > 0.75 and z < skull.eyes + 0.25 * (skull.top - skull.eyes):
+        return behind * 0.9
+    return behind * max(lip, 1.0 if above < 0 else max(0.0, 1 - above / (face * (0.2 + (0 if skull.haired else 0.5) * side * side))) ** 1.3)
+
+
+def rooted(lock, skull, long_, thick=0.014, round_=0.55, narrow=0.1, tufts=0.005, many=24):
+    """A beard that grows out of the face: flat where it begins, along the jaw of this head, fullest at the chin. long_: how far below the chin; round_: small is a round end, 1.5 a point; tufts: how uneven it ends"""
+    size, ear, rows, chance = skull.size, skull.ear, [], random.Random(11)
+    ear -= 0 if skull.haired else 9  # there is only stubble right before the ear then
+    turns = [ear - 2 * ear * n / many for n in range(many + 1)]
+    uneven = [chance.random() for _ in turns]
+    face, jaw = skull.nose[2] - skull.chin, jaw_line(skull, turns)
+    for k in range(7):  # on the skin
+        t, row = k / 6, []
+        for n, turn in enumerate(turns):
+            grown = min(1.0, 1.35 * t)
+            up = (0.0008 + thick * grown * grown * (3 - 2 * grown) * (1 - 0.75 * (turn / ear) ** 2)) * size
+            top = cheek_line(skull, turn) + (uneven[n] - 0.5) * 0.05 * face
+            row.append(chinned(skull, turn, top + (min(jaw[n], top - 0.02 * face) - top) * t, up) or (row[-1] if row else skull.nose))
+        rows.append(row)
+    for k in range(1, 7):  # below it
+        t, row = k / 6, []
+        for n, (turn, spot) in enumerate(zip(turns, rows[6])):
+            much = max(0.0, math.cos(math.radians(90 * turn / (ear * 1.04)))) ** round_
+            a, full_ = math.radians(turn), 0.35 * thick * size * math.sin(math.pi * min(1, 1.3 * t)) * much
+            row.append((spot[0] * (1 - narrow * t * t) + math.sin(a) * full_, spot[1] + math.cos(a) * full_ - size * t * t * (0.014 * (1 - much) + 0.1 * long_ * much + 0.008),
+                        spot[2] - size * t * (long_ * much + 0.004) - size * tufts * t * t * uneven[n] * (0.4 + much)))
+        rows.append(row)
+    return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.6 * max(0.0, t - 0.6) / 0.4 * min(1.0, long_ / 0.08), both=True, spread=3.0)
+
+
 def whiskers(lock, skull, long_=0.05, curl=0.0, thick=0.0085):
     """A moustache: half of it to each side. curl: its ends go up"""
     size, z = skull.size, skull.mouth + 0.42 * (skull.nose[2] - skull.mouth)
@@ -403,11 +473,11 @@ def whiskers(lock, skull, long_=0.05, curl=0.0, thick=0.0085):
 
 
 def full(skull, much):
-    return whiskers(bearded(Lock(), skull, 0.035 * much), skull, 0.02).done()
+    return whiskers(rooted(Lock(), skull, 0.03 * much), skull, 0.02).done()
 
 
 def flowing(skull, much):
-    return whiskers(bearded(Lock(), skull, 0.17 * much, point=1.7), skull, 0.05).done()
+    return whiskers(rooted(Lock(), skull, 0.16 * much, 0.015, 1.05, 0.4, 0.02), skull, 0.045).done()
 
 
 def braided_beard(skull, much, sides=(0,)):
@@ -433,6 +503,6 @@ BEARDS = {
     "goatee": Style("a goatee", r"goatee|chin", goatee, tag="goatee"),
     "handlebar": Style("a handlebar moustache", r"handlebar|curled|twirled|waxed", lambda skull, much: whiskers(Lock(), skull, 0.0, 1.0).done()),
     "moustache": Style("a moustache", r"moustached?|mustached?|whiskers", lambda skull, much: whiskers(Lock(), skull, 0.05 * much, thick=0.0095).done(), tag="moustache"),
-    "long": Style("a long beard", r"long|flowing|great|huge|big|wizard(?:'s|ly)?", flowing),
-    "full": Style("a full beard", r"full|bushy|thick|short|trimmed|beard(?:ed)?", full, tag="beard"),
+    "long": Style("a long beard", r"long|flowing|great|huge|big|wizard(?:'s|ly)?", flowing, roots=stubble),
+    "full": Style("a full beard", r"full|bushy|thick|short|trimmed|beard(?:ed)?", full, roots=stubble, tag="beard"),
 }

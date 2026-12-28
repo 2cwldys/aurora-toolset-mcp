@@ -18,6 +18,7 @@ import modeltext
 import stage
 from PIL import Image
 
+GAME = bool(modelbox.game())
 
 def ball(name, parent, middle, size, picture, area=(0.0, 1.0)):
     """A round thing. area: which part of its picture it has, from left to right"""
@@ -137,6 +138,34 @@ class Shapes(unittest.TestCase):
                     self.assertTrue(all(math.isfinite(v) for p in (*part.spots, *part.normals) for v in p), name)
                     self.assertTrue(all(0 <= u <= 1 and 0 <= v <= 1 for u, v in part.laid), name)
                     self.assertLess(max(math.dist(p, (0, 0, 0.12)) for p in part.spots), 0.62, name)
+
+    def test_a_beard_grows_out_of_the_face(self):
+        """It sat on the face like a mask: a straight edge on the cheek, and an end before the ear that was cut off"""
+        skull = self.skull
+        line = [hairforms.cheek_line(skull, turn) for turn in range(26, int(skull.ear) + 1)]
+        self.assertEqual(line, sorted(line))  # from the corner of the mouth up to the ear, in a hollow curve
+        self.assertLess(line[len(line) // 2], (line[0] + line[-1]) / 2)
+        for haired in (False, True):
+            skull.haired = haired
+            with self.subTest(haired=haired):
+                face, near = skull.nose[2] - skull.chin, skull.ear - 2
+                self.assertEqual(hairforms.stubble(skull, 45, hairforms.cheek_line(skull, 45) - 0.002), 1)
+                self.assertTrue(0 < hairforms.stubble(skull, 45, hairforms.cheek_line(skull, 45) + 0.1 * face) < 0.7)
+                self.assertEqual(hairforms.stubble(skull, 10, skull.mouth), 0)  # never on the lips
+                self.assertLess(hairforms.stubble(skull, skull.ear + 5, skull.mouth), 0.5)
+                before_the_hair = hairforms.stubble(skull, near, skull.eyes)
+                self.assertGreater(before_the_hair, 0.6) if haired else self.assertLess(before_the_hair, 0.5)  # it meets the hair, or it gets thinner
+
+    @unittest.skipUnless(GAME, "needs the heads of the installed game")
+    def test_a_beard_follows_the_jaw_of_the_heads_of_the_game(self):
+        """Below the jaw a level ray meets the neck. So one strip of a long beard hung far behind the others"""
+        for body, number in (("pmh0", 1), ("pmh0", 26), ("pmd0", 1), ("pmd0", 8), ("pme0", 12), ("pmo0", 3), ("pmo0", 11), ("pmo0", 12), ("pmg0", 12), ("pma0", 4)):
+            model = modeltext.read(modelbox.found_file(f"{body}_head{number:03}.mdl")[0])
+            skull = hairforms.Skull(limbs.surface(model))
+            for name in ("full", "long"):
+                (_, part), = hairforms.BEARDS[name].make(skull, 1.0)
+                rows = [part.spots[k * 25:k * 25 + 25] for k in range(13)]
+                self.assertLess(max(math.dist(a, b) for row in rows for a, b in zip(row, row[1:])) / skull.size, 0.06, (body, number, name))
 
     def test_long_hair_swings_and_short_hair_does_not(self):
         soft = {name: any(part.soft or ()) for name, style in {**hairforms.HAIR, **hairforms.BEARDS}.items() for _, part in style.make(self.skull, 1.0)}

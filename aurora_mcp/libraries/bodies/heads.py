@@ -1,6 +1,7 @@
 """New heads from heads of the game: "a braided red beard and a mohawk", "a scar over the left eye", "long pointed ears". Understands which entries of hairforms.py and faceforms.py are meant,
 chooses the head they grow on, takes off its old hair or beard, and keeps in each file what it was made of. Horns from bodyforms.py sit on the same heads: growths.py brings them along."""
 import math
+import random
 import re
 from typing import NamedTuple
 
@@ -186,15 +187,34 @@ def moved(model, skull, shapes):
             row[:3] = [v - w for v, w in zip(spot, low)]
 
 
-def painted(model, find, skull, paints):
-    """Colors the skin of a head with the tattoo color of its wearer -> find, which knows the new pictures"""
+def paint_on(skull, paints):
+    """Colors the skin with the tattoo color of whoever wears the head. For painted()"""
+    def dot(turn, spot, light):
+        high = (spot[2] - skull.mouth) / (skull.eyes - skull.mouth)
+        return (modelbox.DYES.index("tattoo1"), light) if max(paint.where(turn, high) for paint in paints) > 0.5 else None
+    return dot
+
+
+def roots_of(skull, styles, beside):
+    """Short hair on the skin where a beard begins, thinner and thinner. beside: how light and dark the hair is, see hairforms.shades. For painted()"""
+    def dot(turn, spot, light):
+        much = max(style.roots(skull, turn, spot[2]) for style in styles)
+        column = int(turn * 2.4)  # finer than the dots of the picture, and a little longer than wide
+        chance = random.Random(f"{column} {int(spot[2] / skull.size * 560 + 7 * (column % 3))}")
+        return (modelbox.DYES.index("hair"), beside[2 + int(4 * chance.random())]) if chance.random() < much else None
+    return dot
+
+
+def painted(model, find, skull, dot):
+    """Colors the skin of a head in the front -> find, which knows the new pictures. dot(degrees from the front, spot, how light it is) -> (a dye, how light) or None"""
     new = {}
     for node in model.nodes:
         name = str((node.values.get("bitmap") or [""])[0]).lower()
         if "tverts" not in node.tables or not stage.is_seen(node) or not (data := new.get(f"{name}.plt") or find(f"{name}.plt")):
             continue
         (light, numbers), way = modelbox.painted("", data), model.ways()[node]
-        (w, h), dots, skin, dye = numbers.size, numbers.load(), modelbox.DYES.index("skin"), modelbox.DYES.index("tattoo1")
+        light = light.convert("L")
+        (w, h), dots, shine, skin = numbers.size, numbers.load(), light.load(), modelbox.DYES.index("skin")
         for face in node.tables["faces"]:
             spots = [way(tuple(float(v) for v in node.tables["verts"][int(c)][:3])) for c in face[:3]]
             if max(p[1] for p in spots) < 0.2 * skull.nose[1]:
@@ -209,10 +229,10 @@ def painted(model, find, skull, paints):
                     if s < -0.05 or t < -0.05 or s + t > 1.05 or dots[x % w, y % h] != skin:
                         continue
                     p = tuple(a + (b - a) * s + (c - a) * t for a, b, c in zip(*spots))
-                    turn, high = abs(math.degrees(math.atan2(p[0], p[1] - 0.25 * skull.nose[1]))), (p[2] - skull.mouth) / (skull.eyes - skull.mouth)
-                    if max(paint.where(turn, high) for paint in paints) > 0.5:
-                        dots[x % w, y % h] = dye
-        new[f"{name}.plt"] = modelbox.plt(light.convert("L"), numbers)
+                    at = x % w, y % h
+                    if found := dot(abs(math.degrees(math.atan2(p[0], p[1] - 0.25 * skull.nose[1]))), p, shine[at]):
+                        dots[at], shine[at] = found
+        new[f"{name}.plt"] = modelbox.plt(light, numbers)
     return lambda file: new.get(file) or find(file)
 
 
@@ -222,6 +242,15 @@ def hair_of(model, find):
         if data := "tverts" in node.tables and node.values.get("bitmap") and find(f"{str(node.values['bitmap'][0]).lower()}.plt"):
             light, numbers = modelbox.painted("", data)
             return hairforms.shades(light.convert("L"), numbers)
+
+
+def hair_share(model, find):
+    """How much of its picture is hair: a head with hair has a third and more"""
+    for node in model.nodes:
+        if data := "tverts" in node.tables and node.values.get("bitmap") and find(f"{str(node.values['bitmap'][0]).lower()}.plt"):
+            numbers = modelbox.painted("", data)[1]
+            return numbers.histogram()[modelbox.DYES.index("hair")] / (numbers.width * numbers.height)
+    return 0.0
 
 
 def head_with(data, find, name, styles, colors=None, note="", more=(), flat=()):
@@ -235,8 +264,12 @@ def head_with(data, find, name, styles, colors=None, note="", more=(), flat=()):
     if shapes := [(style, much) for style, much, _ in styles if isinstance(style, faceforms.Shape)]:
         moved(model, skull, shapes)
     if paints := [style for style, _, _ in styles if isinstance(style, faceforms.Paint)]:
-        find = painted(model, find, skull, paints)
+        find = painted(model, find, skull, paint_on(skull, paints))
     grown, beside = [], hair_of(model, find) or hairforms.USUAL
+    if skull:
+        skull.haired = (hair_share(model, find) > 0.3 or any(style in hairforms.HAIR.values() and style is not hairforms.HAIR["mohawk"] for style, _, _ in styles))
+    if rooted := [style for style, _, _ in styles if isinstance(style, hairforms.Style) and style.roots]:
+        find = painted(model, find, skull, roots_of(skull, rooted, beside))
     for style, much, side in styles:
         if isinstance(style, hairforms.Style):
             new = style.make(skull, much, side) if style.sided else style.make(skull, much)

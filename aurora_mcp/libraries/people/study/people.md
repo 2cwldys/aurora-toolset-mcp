@@ -46,9 +46,10 @@ A sentence names a few things. A person needs many more, and the rest is chosen 
 ### Hair and beards that belong together
 
 New hair and new beards take over the light and dark strands of the hair on the same head, whatever its color. So a white beard is as gray between its strands as the hair above it, and no bright patch in the face.
+A full or long beard follows the jaw of that head, runs into the hair before the ear, and fades into stubble where there is none.
 
 <div align="center">
-<img src="../../../../docs/images/people_beards.webp" alt="Five heads with new beards: a white haired dwarf with a braided beard, an old man with a long white beard, a bald dwarf with a red beard in two braids, a brown full beard with a ponytail, and a blond goatee. Each beard has the same strands as the hair" width="100%">
+<img src="../../../../docs/images/people_beards.webp" alt="Five heads with new beards: a white haired dwarf with a braided beard, an old man whose long white beard runs into his hair, a bald dwarf with a long red beard, a bald man with a full brown one that fades into stubble before the ear, and a blond goatee. Each has the same strands as the hair" width="100%">
 </div>
 
 **You want it bright and even?** That is a look of its own, for a ghost or a statue: say *"a flat white beard"*, *"a bright white beard"* or *"a ponytail without shading"*.

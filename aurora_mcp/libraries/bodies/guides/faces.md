@@ -14,7 +14,7 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 | Crown | crown, spiked crown, circlet, tiara, diadem, in any metal: "a crowned king", "a queen with a silver tiara", "a crown of iron" |
 
 - **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
-- **Light and dark:** new hair and new beards take over the strands of the hair on the same head, so that both look like one person's. On a bald head they get those of the game's own hair. Whoever wants one bright even
+- **Light and dark:** new hair and new beards take over the strands of the hair on the same head, so that both look like one person's. On a bald head they get those of the game's own hair, and a full beard thins out into stubble before the ear. Whoever wants one bright even
   color says so: "a flat white beard", "a bright white beard", "a ponytail without shading".
 - **Crowns** leave the face free, which a helmet doesn't. Gold and stones are no colors of a person, so the picture of such a head holds its colors: change skin and hair with `make_person`, not with the toolset's
   fields. "without his crown" takes it off again. It is an emblem only if the words say where: "with a crown on the chest", "a tabard with a golden crown".
