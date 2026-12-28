@@ -2431,6 +2431,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **On a slow computer a word written on the preview page did nothing, and none after it either:** the engine waited 0.8 seconds for the window's answer, and took a window that was slower for one that
+  had fallen. A server that the window has started itself waits 30 seconds and never gives it up; an agent's asks a slow one again, and gives up after three times or when nobody listens there. A time
+  limit says that somebody is slow, not that they are gone: only a refused connection says that.
 - **What nobody sees is drawn sixty times a second.** The area stood hidden behind a conversation, a script or a table, and the picture of it went on. With a graphics card nobody notices that. Without
   one it took the whole processor, and a test that writes a conversation didn't get done in four minutes on GitHub. `world.unseen` says whether something lies over all of it, and then nothing is
   drawn.

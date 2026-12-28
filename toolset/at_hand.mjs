@@ -12,8 +12,8 @@ export function atHand({ call, run, shot }, name) {
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
   /** Does something that sets the page to work, and waits until that is done */
   const worked = async (act) => {
-    await calm(); // while it is still busy with what was before, nothing begins
-    const before = await run('return window.began');
+    let before; // read in the same moment in which it does nothing: if it is still busy with what was before, nothing begins
+    while ((before = await run("return $('work').classList.contains('busy') ? null : window.began")) === null) await calm();
     await act();
     await until(`window.began > ${before}`);
     await calm();

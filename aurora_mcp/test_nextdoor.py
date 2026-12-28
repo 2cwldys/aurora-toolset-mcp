@@ -1,4 +1,6 @@
 """Tests of two servers at work on one module (nextdoor.py): the window of our own toolset and an agent. No save of either may be lost, and one row of undo holds what both did. None of them needs the game"""
+import contextlib
+import http.server
 import json
 import os
 import shutil
@@ -105,6 +107,49 @@ class Together(unittest.TestCase):
         with nextdoor.alone(folder / "a.mod"):
             pass
         self.assertEqual([*folder.iterdir()], [])
+
+
+class Slow(unittest.TestCase):
+    """The window answers late, for the computer has much to do"""
+    def setUp(self):
+        heard = self.heard = []
+
+        class Answers(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                what = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                time.sleep(what["after"])
+                heard.append(what["words"])
+                with contextlib.suppress(OSError):  # nobody waits any longer
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b'{"shown": true}')
+
+            def log_message(self, *_):
+                pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answers)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (folder / "toolset_open.json").write_text(json.dumps({"address": f"http://127.0.0.1:{server.server_address[1]}/0123456789abcdef/"}), "utf-8")
+        self.window = nextdoor.Window(lambda: folder)
+
+    def say(self, words, after=0.0):
+        return bool(self.window.asked("said", words=words, after=after).get("shown"))
+
+    def test_the_window_that_started_this_server_hears_each_word_however_slow_it_is(self):
+        """An answer after 0.8 seconds was too late, and from then on the window never heard a word again: somebody wrote what shall be different, and nothing happened"""
+        with mock.patch.dict("os.environ", {"AURORA_HAND": "1"}), mock.patch.object(nextdoor, "SOON", 0.05):
+            self.assertEqual([self.say("an elf", 0.3), self.say("with a bow")], [True, True])
+        self.assertEqual(self.heard, ["an elf", "with a bow"])
+
+    def test_one_that_is_slow_once_is_asked_again_by_an_agent_and_one_that_never_answers_is_not(self):
+        with mock.patch.dict("os.environ", {"AURORA_HAND": ""}), mock.patch.object(nextdoor, "SOON", 0.15):
+            self.assertEqual([self.say("one", 0.4), self.say("two")], [False, True])
+            self.assertEqual([self.say(str(n), 0.4) for n in range(nextdoor.QUIET)], [False] * nextdoor.QUIET)
+            self.assertFalse(self.say("late"))
+        time.sleep(0.5)
+        self.assertNotIn("late", self.heard)
 
 
 class Window(test_panels.Window):
