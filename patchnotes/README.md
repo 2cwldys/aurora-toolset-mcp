@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 507 | 2026-12-28 | [Who still needs this? A tab that tells you](0507-who-still-needs-this-a-tab-that-tells-you.md) |
 | 506 | 2026-12-28 | [Every value of a thing, in a tab of its own](0506-every-value-of-a-thing-in-a-tab-of-its-own.md) |
 | 505 | 2026-12-28 | [Every setting of your server, and combat modes that stay on](0505-every-setting-of-your-server-and-combat-modes-that.md) |
 | 504 | 2026-12-28 | [A module in git, and nobody's work is lost](0504-a-module-in-git-and-nobody-s-work-is-lost.md) |
