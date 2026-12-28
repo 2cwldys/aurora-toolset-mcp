@@ -98,6 +98,7 @@ FRIENDS = {"say": ("\U0001f4ac", "Your sentence", "friends shall play"), "folder
 RELEASE = {"save": ("\U0001f4be", "save_module", "your work"), "check": ("\U0001fa7a", "check_haks", "nothing missing"), "make": ("\U0001f381", "make_release", "folder and .zip"), "try": ("\U0001f9ea", "Somebody tries", "a clean game")}
 
 NWFOLDER = {"say": ("\U0001f4ac", "Run my module", "your words"), "tool": ("\U0001f427", "nwnx_server", "reads the module"), "folder": ("\U0001f4c2", "A server folder", "module and settings"), "start": ("\u25b6\ufe0f", "Start on Linux", "after your yes")}
+SERVER = {"line": ("\u25b6\ufe0f", "The start line", "wins over all"), "file": ("\u2699\ufe0f", "settings.tml", "what you wrote"), "game": ("\U0001f3f0", "The game", "what it comes with")}
 NWGUARD = {"one": ("\U0001f44b", "The usual part", "says Welcome"), "ask": ("\u2753", "Is NWNX there?", "and the plugin"), "call": ("\U0001f427", "The NWNX call", "a new name"), "on": ("\u2705", "Goes on", "without it")}
 
 SLIP = {"wrong": ("\U0001f6ab", "A call is refused", "Gren: no area"), "right": ("\u2705", "A call works", "Green"), "note": ("\U0001f4d3", "It writes it down", "no names kept"), "told": ("\U0001f4a1", "Next time", "what helped")}
@@ -345,6 +346,9 @@ CHARTS = {
     "nwnx_folder": (NWFOLDER, 'A sentence such as run my module goes to nwnx_server, which reads the module and prepares a folder for a server; on Linux it starts after your yes', {
                     "": ((830, 160), {"say": (110, 80, 150, 92), "tool": (315, 80, 150, 92), "folder": (520, 80, 150, 92), "start": (725, 80, 150, 92)}, [("say.r", "tool.l", "", "over"), ("tool.r", "folder.l", "", "over"), ("folder.r", "start.l", "", "over")]),
                     "tall": ((360, 540), {"say": (180, 62, 170, 92), "tool": (180, 200, 170, 92), "folder": (180, 338, 170, 92), "start": (180, 476, 170, 92)}, [("say.b", "tool.t", "", "right"), ("tool.b", "folder.t", "", "right"), ("folder.b", "start.t", "", "right")])}),
+    "server": (SERVER, "What stands in the line that starts the server counts first. If it says nothing, the file settings.tml counts, and if that says nothing, what the game comes with", {
+                    "": ((830, 160), {"line": (110, 80, 170, 92), "file": (415, 80, 170, 92), "game": (720, 80, 170, 92)}, [("line.r", "file.l", "else", "over"), ("file.r", "game.l", "else", "over")]),
+                    "tall": ((360, 402), {"line": (180, 62, 190, 92), "file": (180, 200, 190, 92), "game": (180, 338, 190, 92)}, [("line.b", "file.t", "else", "right"), ("file.b", "game.t", "else", "right")])}),
     "nwnx_guard": (NWGUARD, "A script does its usual part first, then asks whether NWNX and the plugin are there. If yes it makes the NWNX call, if not it goes on without it", {
                     "": ((830, 300), {"one": (110, 80, 160, 92), "ask": (345, 80, 160, 92), "call": (600, 80, 160, 92), "on": (345, 232, 160, 92)}, [
                         ("one.r", "ask.l", "", "over"), ("ask.r", "call.l", "yes", "over"), ("ask.b", "on.t", "no", "right")]),

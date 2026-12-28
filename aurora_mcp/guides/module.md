@@ -96,6 +96,12 @@ In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for te
    - Private words: names of folders or mail addresses in scripts and texts that everybody could read.
 4. Say where the .zip is, and that somebody should try it in a clean game. After later changes `make_release()` takes the next version.
 
+## Settings of a server
+Not in the module, but in `settings.tml` in the user's game folder, on the computer that runs the server. The start line of `nwserver` wins over it. `guide("study server")` has every setting with what it does.
+- **Combat modes stay on** (Power Attack, Expertise, Flurry of Blows go off when one walks): no script and no 2da. In the server's file, then start it anew: under `[ruleset.combat]` the line `sticky-modes = true`.
+- For a persistent world: `reload-when-empty = false` and `one-party-only = false` under `[server]`, `mode = 0` under `[server.vault]` (characters live on the server), a `dm-password` under `[server.login]`.
+- Passwords stand in this file: never print all of it. A section stands in it only once.
+
 ## Performance
 - Prefer several medium areas joined by transitions to one huge area; 32x32 full of objects runs badly.
 - Make decorative placeables Static (no scripts, cheaper) and unusable.

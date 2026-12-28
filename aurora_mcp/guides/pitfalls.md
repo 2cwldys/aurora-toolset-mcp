@@ -100,6 +100,11 @@ there, any other one a thing that was there once. At an address below 00010000 t
 - **A person called Somebody** (`questwords.py`): "somebody lost a ring" names nobody who asks. It is answered with "It isn't clear who asks for it".
 - **The strongest potion as a village's reward** (`questing.py`): what fits a level was reckoned as for a sword. What is drunk or read once is worth no more than the quest would pay in gold.
 
+**The server** (`guide("study server")`)
+- **A script that switches Power Attack on again and again**: modes going off while one walks is a setting of the server, `sticky-modes = true` under `[ruleset.combat]` in its `settings.tml`. No script function reaches it. Guides that name `StickyCombatModes` in `nwnplayer.ini` are from before.
+- **`-servervault 1` and `mode = 1` are opposites**: in the start line 1 means that characters live on the server, in `settings.tml` that is `mode = 0`.
+- **A change in `~~schema` does nothing**: the game writes that part of `settings.tml` for reading and never reads it.
+
 **This computer** (tell the user, they decide)
 - Another program that draws over the toolset, mostly Discord or Logitech G HUB, breaks its 3D view: turn its overlay or "game integration" off, or close it while building.
 - It crashes when areas load, with an NVIDIA card: NVIDIA Control Panel, 3D Settings, Program Settings, nwtoolset.exe, "Threaded Optimization" off.

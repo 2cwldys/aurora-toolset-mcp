@@ -306,6 +306,9 @@ guide module ~ Limit live creatures: too many creatures at once
 guide module ~ Area Statistics: how many objects are in the area; lights do not look right after moving
 guide module ~ XP Scale: too little experience for a kill; players rise too slowly; more or fewer points for monsters
 guide module ~ respawn: where do the dead wake up; somebody died and comes back at the wrong place
+guide module ~ Combat modes stay on: power attack turns off when I walk; keep expertise switched on; sticky combat modes; flurry of blows stops when moving; combat mode does not stay on
+guide module ~ Not in the module, but in: server settings; configure the server; settings.tml; nwnplayer.ini; options of nwserver
+guide module ~ reload-when-empty = false: settings for a persistent world server; characters shall live on the server; keep the world running when everybody has left
 guide monsters ~ party's level: which monsters fit my group; monsters for beginners; enemies for level 10
 guide monsters ~ Challenge rating (CR): what is CR; how strong is it; difference of level and challenge rating
 guide monsters ~ Go up through the area: harder towards the end; where do strong monsters belong
@@ -482,6 +485,7 @@ lesson pull_requests: contribute; send a change; github; pull request
 lesson release: finish and publish; give it away; check before publishing
 lesson scripts: scripts checked; compile; what goes wrong with scripts
 lesson sentence: how does it work; what happens with my sentence; what can you do; what is possible; how do I talk to you; what do I have to say
+lesson server: every setting of the server; what does a server setting do; limit of attack bonus; server command line; console commands of the server
 lesson small_models: local model; which model; ollama; runs on my own computer without internet; offline
 lesson tables: 2da tables explained
 lesson talk: conversations; choices; voices; read aloud; quest giver
