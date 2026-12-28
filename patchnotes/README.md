@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 490 | 2026-12-27 | [Pushes wait in a line](0490-pushes-wait-in-a-line.md) |
 | 489 | 2026-12-27 | [Pack a module for players](0489-pack-a-module-for-players.md) |
 | 488 | 2026-12-27 | [The bar in the wiki searches while you type](0488-the-bar-in-the-wiki-searches-while-you-type.md) |
 | 487 | 2026-12-27 | [Pictures of the toolset with real people](0487-pictures-of-the-toolset-with-real-people.md) |
