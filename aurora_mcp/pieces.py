@@ -9,6 +9,7 @@ from nwn.types import Gender, GenderedLanguage, Language
 import bychance
 import creatures
 import fieldbook
+import fixed
 import meant
 import outlines
 import palette
@@ -43,7 +44,7 @@ def without(files, area, listed_in, n):
 
 def moved(entry, x, y, z):
     """Another one like it, there. Where the creatures of an encounter appear is told from the corner of the area and not from the encounter, so that goes along"""
-    one = copy.deepcopy(entry)
+    one = fixed.let_go(copy.deepcopy(entry))
     at = {side: f"{side}Position" if f"{side}Position" in one else side for side in "XYZ"}
     by = {side: value - float(one.get(at[side], 0)) for side, value in zip("XYZ", (x, y, z))}
     one |= {name: gff.Float(float(one.get(name, 0)) + by[side]) for side, name in at.items()}
@@ -259,7 +260,16 @@ def with_chance(work, area, listed_in, kind, entry, title, said):
     return [one for one in told if not one.startswith("LOOK")], n
 
 
-ALONE = ((popwords.CALLED, with_words), (bychance.CALLED, with_chance))  # settings that no window of the toolset has: they are more than a field, and written on files
+def with_mark(work, area, listed_in, kind, entry, title, on):
+    """It is fixed in place, or let go, see fixed.py -> (what to say, its number)"""
+    files = work.drv.check.files()
+    n, (root, form, rows) = number(files, area, listed_in, entry), listed(files, area, listed_in)
+    told = fixed.put(rows[n], title, str(on).strip().lower() in ("true", "yes", "1", "on"))
+    work.while_closed(files_with(files, area, root, form))
+    return [told], n
+
+
+ALONE = ((popwords.CALLED, with_words), (bychance.CALLED, with_chance), (fixed.CALLED, with_mark))  # settings that no window of the toolset has: they are more than a field, and written on files
 
 
 def another(work, area, kind, listed_in, entry, title, where):

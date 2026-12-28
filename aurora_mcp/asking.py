@@ -28,10 +28,12 @@ import creatures
 import everywhere
 import fieldbook
 import filelist
+import fixed
 import gitfolder
 import itemeffects
 import leadsto
 import levels
+import lining
 import modelbox
 import otherset
 import ownsets
@@ -245,9 +247,7 @@ def stands(kind, area, files, haks):
     wide, deep = (int(load_gff(files[f"{area}.are"])[0].get(side, 1)) * 10 for side in ("Width", "Height"))
     out = {"X": ("", number(0, wide, 0.1, x)), "Y": ("", number(0, deep, 0.1, y))}
     if kind not in FLAT:
-        def turn(fields, *_):
-            at = math.degrees(float(fields["Bearing"])) if "Bearing" in fields else math.degrees(math.atan2(-float(fields.get("XOrientation", 0)), float(fields.get("YOrientation", 1))))
-            return round((at - (180 if kind == "placeable" else 0)) % 360, 1) % 360
+        turn = lambda fields, *_: lining.facing(kind, fields)
         plan = plans.Plan(files, haks)
         high = lambda fields, _, on: round(float(fields.get("ZPosition", fields.get("Z", 0)) or 0) - plan.on_ground(area, x(fields, _, on), y(fields, _, on)), 2)
         out |= {"Z": ("", number(-100, 100, 0.1, high)), "Facing": ("", number(0, 360, 5, turn))}
@@ -349,6 +349,7 @@ def filled(kind, fields, on, placed="", area=""):
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]
+            tabs["Location"].insert(0, {"label": "Fixed in Place", "kind": "tick", "now": fixed.is_so(fields)})
             if those := leans(placed):
                 tabs["Tilt and Shift"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in those.items()]
         except ValueError:  # its tileset is in no hak that is there

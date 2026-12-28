@@ -1307,7 +1307,7 @@ class ByHand(unittest.TestCase):
         with self.subTest("left becomes right"):
             self.assertEqual([round(row[0] + row[-1] - x, 1) for x in along(saw["face"], 0)], [round(x, 1) for x in along(saw["mirror"], 0)])
             self.assertEqual(along(saw["mirror"], 2), [-last[2] % 360] * 3)
-        self.assertEqual(saw["undo"], "Undo: 1 creature and 2 placeables as in a mirror (Ctrl+Z)")
+        self.assertEqual(saw["undo"], "Undo: 1 creature and 2 placeables mirrored (Ctrl+Z)")
         self.assertEqual(saw["wide"], [[296, 348], [396, 348], [396, 368], [296, 368]])
 
     def test_several_things_get_the_same_setting(self):

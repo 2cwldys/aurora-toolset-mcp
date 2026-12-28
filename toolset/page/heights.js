@@ -29,6 +29,7 @@ export class Heights {
 
   /** key: the one that the height is told of -> whether there is any */
   take(key = this.hands.middle.picked) {
+    if (!this.hands.many.on && this.hands.fixed(key, true)) return false;
     const parts = this.of();
     if (!parts.length) { notice('Only placeables and items can stand above the ground. The game puts everybody else onto it.', { bad: true }); return false; }
     const first = parts.find((one) => one.key === key) ?? parts[0];

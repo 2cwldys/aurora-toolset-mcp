@@ -248,6 +248,13 @@ export class Hands {
     return this.part(this.middle.picked);
   }
 
+  /** Somebody has fixed it in place: whether it is so, and with say what one does about it */
+  fixed(key, say = false) {
+    const its = this.called?.(key);
+    if (its?.fixed && say) notice(`${its.title} is fixed in place. The right mouse button on it and "Let it be moved" lets it go.`, { bad: true });
+    return Boolean(its?.fixed);
+  }
+
   part(picked) {
     const { things, signs, world } = this.middle;
     const thing = things.find(({ key }) => key === picked);
@@ -286,6 +293,7 @@ export class Hands {
     const under = this.many.on && (event.target === $('view') ? this.middle.thingAt(event) : this.middle.signs.find(({ button }) => button === event.target.closest('button')))?.key;
     const one = this.middle.many.includes(under) ? this.part(under) : this.chosen(); // each of them takes the others along
     const on = one?.mark ? event.target.closest('button') === one.mark.button : one && event.target === $('view') && this.middle.thingAt(event)?.key === one.key;
+    if (on && this.fixed(one.key)) { this.stuck = one.key; return; } // the mouse turns the picture then, as beside it
     if (on && event.altKey) {
       if (!this.heights.begin(event, one.key)) return;
       this.middle.world.controls.enabled = false;
@@ -309,6 +317,7 @@ export class Hands {
   over(event) {
     if (this.many.first) { this.many.drag(event); event.stopPropagation(); return; }
     if (this.heights.from) { this.heights.drag(event); event.stopPropagation(); return; }
+    if (this.stuck && event.buttons && !still(event, this.from)) { this.fixed(this.stuck, true); this.stuck = null; }
     if (this.held?.kind === 'ground') {
       const spot = (!event.buttons || this.ground.first) && this.land(event);
       if (event.buttons && !this.ground.first) return; // they turn the picture
@@ -372,6 +381,7 @@ export class Hands {
     }
     if (this.scatter.on) { await this.scattered(); return; }
     if (this.heights.from) { this.middle.world.controls.enabled = true; await this.heights.end(); return; }
+    this.stuck = null;
     const stays = this.from && still(event, this.from);
     if (this.held) {
       const spot = stays && !event.target.closest('#tools, #does, #fingers') && this.snapped(this.spot(event));
@@ -443,7 +453,7 @@ export class Hands {
       return;
     }
     const one = this.chosen();
-    if (!one || ['door', 'sound', 'trigger', 'encounter'].includes(one.key.split('/')[1])) return;
+    if (!one || ['door', 'sound', 'trigger', 'encounter'].includes(one.key.split('/')[1]) || this.fixed(one.key, true)) return;
     if (this.turns && this.turns.key !== one.key) this.flush();
     this.turns ??= { ...one, by: 0, quaternion: one.root?.quaternion.clone() };
     this.turns.by += by;
@@ -504,11 +514,12 @@ export class Hands {
   away() {
     if (this.many.on) { this.many.away(); return; }
     const one = this.chosen();
-    if (one) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
+    if (one && !this.fixed(one.key, true)) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
   }
 
   /** It stays where it is until Ctrl+V has put it somewhere else: so nothing is lost if somebody changes their mind */
   async cut(one) {
+    if (!this.many.on && this.fixed(one.key, true)) return;
     const all = this.many.on ? await this.many.asked() : { ...this.asked(one), key: 'thing:many', kind: 'many', parts: [{ ...this.asked(one), off: new THREE.Vector3(), facing: await this.many.facing(one.key) }] };
     if (!all) return;
     if (all.parts.some(({ kind }) => kind === 'door')) { notice('A door stays in its doorway. It can be taken away with Delete.', { bad: true }); return; }

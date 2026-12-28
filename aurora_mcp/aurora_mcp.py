@@ -1875,7 +1875,8 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
     90, or a name it shall look at), {"Scale": 1.5}. Colors, classes and wears as in edit_blueprint: {"Skin": "red"}, ["armor: black"]. An area is made larger with
     {"Size": "20 x 16"}; where players begin: "module", {"Start": "Millbrook at the Well"}.
 
-    {"Z": 0.9} lifts a placed object to that height in meters.
+    {"Z": 0.9} lifts a placed object to that height in meters. {"Fixed in Place": true}: nobody moves it until it is let go.
+    Several of one area: "Hall > CHAIR; CHAIR_2; creature/1", {"Arrange": "in one row, evenly apart"}, "facing one way", "mirrored", "in a circle": the last one named stays. Other values go to each.
     Quests: "journal > RATS", {"Name": "Rats in the cellar", "10": "Kill the rats.", "20 end": "They are dead."}; factions: "faction > Wolves", {"Parent": "Hostile", "Commoner": "neutral"}.
     An area: {"Size": "4 more in the west"}, {"Turn": "left"}, with all in it, see shape_terrain; {"Mood": "stormy night"}: light, fog, weather, music, sounds from words.
     Start: "Millbrook at the Well, facing south", "Old Mill > DOOR_TAG", "Millbrook at 45, 30", or only "Millbrook".

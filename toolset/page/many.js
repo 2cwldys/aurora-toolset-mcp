@@ -39,9 +39,9 @@ export class Many {
 
   get on() { return this.middle.many.length > 1; }
 
-  /** All of them that can be moved: a door stays in its doorway */
+  /** All of them that can be moved: a door stays in its doorway, and what is fixed where it is */
   parts() {
-    return this.middle.many.filter((key) => kindOf(key) !== 'door').map((key) => this.hands.part(key)).filter(Boolean).map((one) => ({ ...one, was: (one.mark ? one.mark.at : one.root.position).clone(), stood: one.root?.quaternion.clone() }));
+    return this.middle.many.filter((key) => kindOf(key) !== 'door' && !this.hands.fixed(key)).map((key) => this.hands.part(key)).filter(Boolean).map((one) => ({ ...one, was: (one.mark ? one.mark.at : one.root.position).clone(), stood: one.root?.quaternion.clone() }));
   }
 
   place(one, at) {
@@ -130,34 +130,16 @@ export class Many {
     return (await read('settings', key)).tabs.flatMap(({ fields }) => fields).find(({ name, label }) => (name ?? label) === 'Facing')?.now ?? 0;
   }
 
-  /** In a row, evenly apart, all looking one way or as in a mirror. What was chosen last stays where it is, and the longer side says which way the row runs */
+  /** How they stand to each other is worked out by aurora_mcp/lining.py, for an agent as for a hand. What was chosen last is named last: it stays where it is */
   async arrange(how) {
-    const parts = this.parts();
-    if (parts.length < 2) return;
-    const [x, z] = ['x', 'z'].map((side) => { const all = parts.map(({ was }) => was[side]); return { low: Math.min(...all), high: Math.max(...all) }; });
-    const [along, across] = x.high - x.low >= z.high - z.low ? ['x', 'z'] : ['z', 'x'], long = { x, z }[along];
-    const first = parts.find(({ key }) => key === this.middle.picked) ?? parts[0];
-    const turns = how === 'face' || how === 'mirror' ? await Promise.all(parts.map(({ key }) => (FLAT.includes(kindOf(key)) ? null : this.facing(key)))) : parts.map(() => null);
-    const wanted = turns[parts.indexOf(first)] ?? turns.find((one) => one !== null);
-    const sorted = [...parts].sort((one, other) => one.was[along] - other.was[along]);
-    const steps = parts.map((one, n) => {
-      const at = one.was.clone();
-      if (how === 'line') at[across] = first.was[across];
-      if (how === 'even') at[along] = long.low + ((long.high - long.low) * sorted.indexOf(one)) / (parts.length - 1);
-      if (how === 'mirror') at[along] = long.low + long.high - at[along];
-      at.y = this.hands.floor(at, one.was.y) + one.was.y - this.hands.floor(one.was, one.was.y);
-      this.place(one, at);
-      const facing = turns[n] === null ? {} : { Facing: full(how === 'face' ? wanted : (along === 'x' ? 0 : 180) - turns[n]) };
-      return [this.middle.said(one.key), how === 'face' ? facing : { X: round(at.x), Y: round(-at.z), ...facing }];
-    }).filter(([, values]) => Object.keys(values).length);
-    const words = { line: 'in one row', even: 'evenly apart', face: 'looking one way', mirror: 'as in a mirror' }[how];
-    if (!steps.length || !await this.write(steps, `${counted(parts.map(({ key }) => key))} ${words}`)) this.back(parts);
+    const { many, picked } = this.middle, those = [...many.filter((key) => key !== picked), ...many.filter((key) => key === picked)].filter((key) => kindOf(key) !== 'door');
+    if (those.length > 1) await this.hands.does('set_properties', { what: [this.middle.said(those[0]), ...those.slice(1).map((key) => key.split('/').slice(1).join('/'))].join('; '), values: { Arrange: how } }, `${counted(those)} ${how}`);
   }
 
   /** The highest number first: the others keep theirs */
   away() {
-    const keys = [...this.middle.many].sort((one, other) => other.split('/')[2] - one.split('/')[2]);
-    return this.write(keys.map((key) => [this.middle.said(key), { Remove: true }]), `${counted(keys)} taken away`);
+    const keys = this.middle.many.filter((key) => !this.hands.fixed(key, true)).sort((one, other) => other.split('/')[2] - one.split('/')[2]);
+    return keys.length && this.write(keys.map((key) => [this.middle.said(key), { Remove: true }]), `${counted(keys)} taken away`);
   }
 
   /** What hangs at the mouse for a copy of all of them: each with its place around their middle */
@@ -196,8 +178,8 @@ function keeping(keep) {
 /** What stands for all of them in the store: "camp = hall > placeable/0; creature/1" */
 export const asSet = (name, keys) => `${name} = ${keys[0].replace(/^thing:/, '').split('/')[0]} > ${keys.map((key) => key.split('/').slice(1).join('/')).join('; ')}`;
 
-const WAYS = [['line', 'In one row', 'All stand in one line with the one that was chosen last'], ['even', 'Evenly apart', 'The first and the last stay, and the others stand between them with the same gaps'],
-  ['face', 'Face one way', 'All look where the one looks that was chosen last'], ['mirror', 'Mirror', 'Left becomes right, as in a mirror']];
+const WAYS = [['in one row', 'In one row', 'All stand in one line with the one that was chosen last'], ['evenly apart', 'Evenly apart', 'The first and the last stay, and the others stand between them with the same gaps'],
+  ['facing one way', 'Face one way', 'All look where the one looks that was chosen last'], ['mirrored', 'Mirror', 'Left becomes right, as in a mirror'], ['in a circle', 'In a circle', 'Around their middle, all looking at it, such as seats around a fire']];
 
 function arranging(arrange) {
   const box = element('div', undefined, { className: 'arrange' });

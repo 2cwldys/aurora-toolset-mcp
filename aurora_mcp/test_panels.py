@@ -647,6 +647,32 @@ class Files(Window):
             with self.assertRaisesRegex(Exception, "too many"):
                 self.change(f"thing:{sign}", {"Popup Text": wrong})
 
+    def test_several_things_stand_in_a_row_and_one_is_fixed_in_place(self):
+        """An agent could only move one after the other to numbers of its own, and anybody could move the throne by accident"""
+        there = lambda: [(round(float(one["X"]), 2), round(float(one["Y"]), 2)) for one in load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"]]
+        was = there()
+        self.assertEqual(len(was), 2)
+        said = called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/1", values={"Arrange": "in one row, facing one way", "Plot": True})
+        now, along = there(), 0 if abs(was[0][0] - was[1][0]) >= abs(was[0][1] - was[1][1]) else 1
+        self.assertEqual((now[1], now[0][along], now[0][1 - along]), (was[1], was[0][along], was[1][1 - along]), said)
+        self.assertEqual([int(one["Plot"]) for one in load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"]], [1, 1])
+        self.assertFalse(self.fields("thing:hall/placeable/0")[1]["Fixed in Place"]["now"])
+        self.change("thing:hall/placeable/0", {"Fixed in Place": True})
+        self.assertTrue(self.fields("thing:hall/placeable/0")[1]["Fixed in Place"]["now"])
+        self.assertEqual([len(one) for one in panels.standing(read_module(self.file)["hall.git"]) if one[0] == "placeable"], [8, 7])
+        for what, values in (("placeable/0", {"X": 5}), ("placeable/0", {"Remove": True}), ("placeable/0; placeable/1", {"Facing": 90})):
+            with self.subTest(what), self.assertRaisesRegex(Exception, "is fixed in place"):
+                called("set_properties", by_hand("x"), what=f"hall > {what}", values=values)
+        self.assertEqual(there(), now, "half a step is none")
+        called("set_properties", by_hand("x"), what="hall > placeable/0", values={"Copy To": "12, 12"})
+        self.assertEqual([len(one) for one in panels.standing(read_module(self.file)["hall.git"]) if one[0] == "placeable"], [8, 7, 7], "another one like it can be moved")
+        called("set_properties", by_hand("x"), what="hall > placeable/0", values={"Fixed in Place": False, "X": 8})
+        self.assertEqual(there()[0][0], 8)
+        with self.assertRaisesRegex(Exception, "stays in its doorway"):
+            called("set_properties", by_hand("x"), what="hall > door/0; placeable/1", values={"Arrange": "in one row"})
+        called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Remove": True})
+        self.assertEqual(len(there()), 1)
+
     def test_a_chest_and_a_guard_hold_things_by_chance(self):
         """Aurora has a window for such a list, and the game never did anything with it"""
         chest, its = "hall/placeable/0", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]

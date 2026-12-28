@@ -21,6 +21,7 @@ import colortext
 import content
 import creatures
 import dialogs
+import fixed
 import footprint
 import furniture
 import gameplay
@@ -33,6 +34,7 @@ import hanging
 import itemeffects
 import journal
 import levels
+import lining
 import meant
 import modeltext
 import moods
@@ -2356,6 +2358,8 @@ class Jobs:
     # ---- properties ------------------------------------------------------------
     def properties(self, what, values, wears=()):
         """what: 'module', 'area NAME', or an object as 'AREA > TAG', or by its tag or name alone if only one area has it."""
+        if (each := lining.several(what)) and (each[0].lower() not in BOOKS or each[0].lower() in self.drv.areas()):
+            return self.together(self.area(each[0]), each[1], values, wears)
         what = self.in_full(what)
         if wears and ">" not in what:
             raise ValueError("Only a creature wears something: 'AREA > TAG'")
@@ -2419,6 +2423,8 @@ class Jobs:
             area, tag = (part.strip() for part in what.split(">", 1))
             area = self.area(area)
             kind, listed, entry = self.one_of(area, tag)
+            if why := fixed.refused(entry, creatures.called(entry) or str(entry.get("Tag", "")), map(plain, values)):
+                raise ValueError(why)
             if gone := next((name for name in values if plain(name) in pieces.GONE), None):
                 if len(values) > 1 or wears or str(values[gone]).lower() not in ("true", "yes", "1"):
                     raise ValueError(f'{{"{gone}": true}} takes it away, and stands alone. Nothing was changed.')
@@ -2540,6 +2546,38 @@ class Jobs:
         """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed. gone: names of those that go out"""
         self.renewed(lambda: handover.into_module(self.drv.module, files, gone=gone))
 
+    def together(self, area, names, values, wears=()):
+        """The same settings for several things of an area, or how they stand to each other, see lining.py. All of it is done or nothing"""
+        if len(names) > lining.MOST:
+            raise ValueError(f"{len(names)} things are too many for one call, {lining.MOST} at most. Nothing was changed.")
+        root, those = load_gff(self.drv.check.files()[f"{area}.git"])[0], []
+        for name in names:
+            kind, listed, entry = self.one_of(area, name)
+            n = next(n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those)
+            those.append((kind, n))
+        found = [root[next(name for name, its in LISTS.items() if its == kind)][n] for kind, n in those]
+        each = [{} for _ in those]
+        if how := next((name for name in values if plain(name) in lining.CALLED), None):
+            if stays := next((one for (kind, _), one in zip(those, found) if kind == "door"), None):
+                raise ValueError(f"{creatures.called(stays) or stays.get('Tag', 'A door')} stays in its doorway: leave doors out. Nothing was changed.")
+            each = lining.arranged(values[how], [spot_of(one) for one in found], [None if kind in FLAT else lining.facing(kind, one) for (kind, _), one in zip(those, found)])
+            values = {name: value for name, value in values.items() if name != how}
+            if not any(each) and not values and not wears:
+                return ["They stand like that already"]
+        for one, own in zip(found, each):
+            if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), map(plain, {**own, **values})):
+                raise ValueError(why)
+        before, said = dict(self.drv.check.files()), []
+        try:
+            for (kind, n), own in sorted(zip(those, each), key=lambda one: -one[0][1]):  # the highest number first: if they go, the others keep theirs
+                if own or values or wears:
+                    said.append(f"{creatures.called(found[those.index((kind, n))]) or kind}: {', '.join(self.properties(f'{area} > {kind}/{n}', {**own, **values}, wears))}")
+        except Exception:
+            now = self.drv.check.files()
+            self.while_closed({name: before[name] for name in before if before[name] != now.get(name)}, [name for name in now if name not in before])
+            raise
+        return said[::-1]
+
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""
         if ">" in what or what.strip().lower() in BOOKS or (said := what.strip().removeprefix("area ").strip()).lower() == "module" or said.lower() in {name.lower() for area in self.drv.areas() for name in (area, self.shown(area))}:
@@ -2551,7 +2589,9 @@ class Jobs:
         return f"{homes[0]} > {said}"
 
     def fields_of(self, what):
-        """The saved fields of a placed object, {} for the module or an area"""
+        """The saved fields of a placed object, {} for the module or an area. Of several those of the first"""
+        if each := lining.several(what):
+            what = f"{each[0]} > {each[1][0]}"
         area, _, tag = self.in_full(what).partition(">")
         return self.one_of(self.area(area.strip()), tag.strip())[2] if tag and area.strip().lower() not in BOOKS else {}
 

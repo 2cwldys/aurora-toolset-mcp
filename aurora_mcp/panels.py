@@ -23,6 +23,7 @@ from pathlib import Path
 import barelooks
 import creatures
 import demands
+import fixed
 import following
 import hakbox
 import ownsets
@@ -63,9 +64,9 @@ def spot(entry):
 
 @functools.lru_cache(maxsize=600)
 def standing(git):
-    """((kind, number in its list, name, tag, blueprint, x, y), ...) of all that stands in an area. git: the bytes of its file"""
+    """((kind, number in its list, name, tag, blueprint, x, y, and 1 if it is fixed in place), ...) of all that stands in an area. git: the bytes of its file"""
     root = load_gff(git)[0]
-    return tuple((kind, n, creatures.called(one) or str(one.get("Tag") or "") or code, str(one.get("Tag") or ""), code, *spot(one)[:2])
+    return tuple((kind, n, creatures.called(one) or str(one.get("Tag") or "") or code, str(one.get("Tag") or ""), code, *spot(one)[:2], *([1] if fixed.is_so(one) else []))
                  for name, kind in LISTS.items() for n, one in enumerate(root.get(name, ())) for code in (str(one.get("TemplateResRef") or one.get("ResRef") or "").lower(),))
 
 

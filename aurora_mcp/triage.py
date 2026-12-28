@@ -291,7 +291,7 @@ class Case:
         if not one.key.startswith("thing:"):
             return ""
         area, kind, n = one.key[6:].split("/")
-        spot = next(((x, y) for what, number, *_, x, y in panels.standing(self.files[f"{area}.git"]) if what == kind and number == int(n)), None)
+        spot = next(((x, y) for what, number, _, _, _, x, y, *_ in panels.standing(self.files[f"{area}.git"]) if what == kind and number == int(n)), None)
         return f" (it stands at {spot[0]:.4g}, {spot[1]:.4g} in {area})" if spot else ""
 
     @functools.cached_property

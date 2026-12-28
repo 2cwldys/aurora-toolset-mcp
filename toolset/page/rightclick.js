@@ -4,7 +4,7 @@ import { $, element, still } from './small.js';
 
 const BAG = { creature: 'What they carry', placeable: 'What lies in it', merchant: 'What is for sale' };
 const STANDS = { Open: 'Open', Opened: 'Open', Closed: 'Closed', 'Open the other way': 'Other way', Destroyed: 'Broken', Activated: 'On', Deactivated: 'Off', Default: 'As usual' };
-const TICKS = { Locked: ['Lock it', 'Unlock it'], Active: ['Switch it on', 'Switch it off'] };
+const TICKS = { Locked: ['Lock it', 'Unlock it'], Active: ['Switch it on', 'Switch it off'], 'Fixed in Place': ['Fix it in place', 'Let it be moved'] };
 
 export class RightClick {
   /** middle, hands, fields: the picture, what is in the hand, the settings. choose(key): only this one. chosen(): the keys that are chosen by now. has(key): whether that is in the module.
