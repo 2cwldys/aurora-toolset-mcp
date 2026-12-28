@@ -1,10 +1,11 @@
 // The middle: the area in 3D, or a blueprint, or what there is to read. The world itself is the one of the preview page
 import * as THREE from 'three';
+import { hearsIt } from '../view/earshot.js';
 import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
 import { EDGE, dots } from './corners.js';
-import { $, KINDS, adds, element, read, sign, still, tilesIn } from './small.js';
+import { $, KINDS, adds, element, notice, read, sign, still, tilesIn } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
 const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
@@ -22,6 +23,8 @@ export class Middle {
     this.world = new World($('view'));
     const lit = this.world.lit.bind(this.world);
     this.world.lit = (name) => this.bright(name, lit);
+    this.ears = hearsIt($('hears'), this.world, async () => (await read('heard', `area:${this.area}`)).sounds, (words) => notice(words, { long: 7000 }));
+    $('said').after(this.ears.line);
     this.news = new News(this.world);
     this.frame = new THREE.Box3Helper(new THREE.Box3(), GOLD);
     Object.assign(this.frame.material, { depthTest: false, transparent: true, opacity: 0.9 });
@@ -44,6 +47,7 @@ export class Middle {
   }
 
   clear() {
+    this.ears.off();
     Object.assign(this, { light: this.light ?? 'work', key: '', scene: '', things: [], marks: [], signs: [], picked: '', many: [] });
     this.frame.visible = this.ring.visible = this.tiles.visible = false;
     this.frames.clear();
@@ -66,6 +70,8 @@ export class Middle {
       this.news.clear();
     }
     const area = key.startsWith('area:') ? key.slice(5) : '';
+    if (area && this.key === key) this.ears.again(); else this.ears.off();
+    $('hears').hidden = !area;
     Object.assign(this, { key, scene: look.scene, area, marks: look.marks ?? [], things: (look.things ?? []).map(([at, kind, n]) => ({ at, key: `thing:${area}/${kind}/${n}` })) });
     this.fresh = had ? this.things.filter(({ at }) => !had.has(JSON.stringify(this.world.models[at].about))).map((one) => one.key) : []; // new, or not as it was
     $('title').textContent = this.about.title;
@@ -87,6 +93,7 @@ export class Middle {
   /** The place for what has no look */
   sheet(key, title, words = '') {
     this.key = key;
+    this.ears.off();
     $('title').textContent = title;
     $('said').textContent = words;
     $('does').hidden = true; // who was chosen before stands in no conversation

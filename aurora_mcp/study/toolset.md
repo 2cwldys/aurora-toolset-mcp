@@ -94,7 +94,6 @@ Many lines? Type a word into the field above the list, and only the lines that h
 
 It is the first part of a larger thing, and what is missing isn't shown as a gray button. Today you can't do these with your own hand in this window:
 
-- hear all of an area at once. Each sound and each piece of music plays by itself.
 - play the module inside this window. It lays the module where the game finds it, and tells you what to click there.
 - put things into an area with keys alone. For that you need the mouse.
 
@@ -382,6 +381,24 @@ A round button with a triangle plays something, and a second click ends it. Only
 - **In the long lists** for a *Sound Set*, for the *Music* and for the *Ambient Sound* of an area each row has one. So you go down the voices until one fits, and click on its name then.
 
 **For an agent:** `find_sounds("crow")` puts what it finds on the preview page, where the user listens and takes one.
+
+### Hear a whole area at once
+
+A tavern has its music, a murmur in the background, a fire in one corner and a barrel that drips in the other. How do they sound together?
+
+<img src="../../docs/images/toolset_hear_area.webp" alt="A tavern seen from above in our toolset. The button Hear it below the picture is pressed, and a line under the name of the area says: Tavern 2, Tavern Rowdy, Hearth fire, right here" width="100%">
+
+1. Show the area and press **Hear it** below the picture. Music, background and placed sounds play at once.
+2. **Go closer to something**, and it gets louder. What lies to the left of the picture is heard on the left. Between its inner and its outer radius a sound fades, and beyond the outer one it is silent.
+3. A line under the name of the area tells what you hear right now and how far away it is: *Tavern 2 · Tavern, Rowdy · Hearth fire, right here*. For something farther off it says the meters.
+4. **Day and night:** press *Night* or *Dusk* below the picture, and you hear what is set for the night.
+5. **Change something while it plays:** a volume, a radius, the place of the fire. You hear it at once, and the music doesn't begin anew.
+
+Press the button once more, or show something else, and it is quiet. Is it silent from the start? Then the area has neither music nor sounds: music and background are on its tab *Audio*, and sounds are placed from the palette.
+
+> What creatures say and what doors and spells sound like isn't in it, for that comes from what happens in the game. Your own volume settings in the game change the mix, too.
+
+**For an agent:** you have no ears, but the person has. The same button is on the preview page (key **S**), so ask them to press it. `review_area` tells you in one line what is heard where.
 
 ## Move a whole camp at once
 

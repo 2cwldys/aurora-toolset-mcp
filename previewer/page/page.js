@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Album } from './album.js';
 import { ticks } from './asked.js';
+import { hearsIt } from './earshot.js';
 import { Flags } from './flags.js';
 import { Messages } from './messages.js';
 import { called, sorted } from './names.js';
@@ -18,6 +19,8 @@ import { bare, put } from './colored.js';
 const $ = (id) => document.getElementById(id);
 try { sessionStorage.removeItem('tries'); } catch { /* see index.html */ }
 const world = await onceItDraws(() => new World($('view')), (words) => { $('notice').textContent = words; $('notice').classList.toggle('on', Boolean(words)); });
+const ears = hearsIt($('hears'), world, async () => scene?.earshot, (words) => notice(words));
+$('said').after(ears.line);
 const earlier = [];
 let scene = null;
 let last = null; // the newest one asked for: a slow scene must not replace a later one
@@ -190,6 +193,9 @@ function about() {
     saved: `As it was last saved${scene.where ? ` in ${scene.where}` : ''}`, live: `Live from ${scene.where}` }[scene.state] ?? '';
   for (const state of ['made', 'live']) $('state').classList.toggle(state, scene.state === state);
   $('follow').hidden = !scene.tiles;
+  $('hears').hidden = !scene.earshot;
+  if (ears.area === scene.area) ears.again(); else ears.off();
+  ears.area = scene.area;
   $('yes').hidden = scene.state !== 'preview';
   const facts = [...(scene.lines ?? []).map(({ who, said }, n) => [who, said, shade(n)]), ...(scene.facts ?? [])];
   $('facts').querySelector('dl').replaceChildren(...facts.flatMap(([name, value, color, picture, form]) => {
@@ -454,7 +460,7 @@ addEventListener('keydown', (event) => {
   if (event.key === '/' && !event.target.matches('input:not([type=range])')) { event.preventDefault(); hand?.open(true); return; }
   if (event.target.matches('input, #hand *, #read, #read *, #ask *') || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && $('view').classList.contains('flagging')) act.flag();
-  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, ' ': act.pause, b: act.before }[event.key.toLowerCase()];
+  const what = { p: act.person, t: act.spin, w: act.plain, r: act.home, f: act.follow, g: act.flag, s: () => $('hears').hidden || $('hears').click(), ' ': act.pause, b: act.before }[event.key.toLowerCase()];
   const lights = ['day', 'dusk', 'night', 'torch'][Number(event.key) - 1];
   if (lights) light(lights);
   const way = { arrowright: 1, arrowdown: 1, arrowleft: -1, arrowup: -1 }[event.key.toLowerCase()];

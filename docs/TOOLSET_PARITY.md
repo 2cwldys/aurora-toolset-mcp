@@ -13,18 +13,18 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** hearing an area, playing it, all of it with keys alone.
+**What comes next, in this order:** playing it, all of it with keys alone.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 98 %.** 261 of 267 things, 6 partly, 0 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 99 %.
+**By hand: 99 %.** 262 of 267 things, 5 partly, 0 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 99 %.
 
-**By an agent: 98 %.** 229 of 234 things, 4 partly, 1 not yet.
+**By an agent: 98 %.** 230 of 234 things, 3 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
-| Looking at an area | 18 | 97 % | 85 % |
+| Looking at an area | 18 | 100 % | 92 % |
 | What stands in an area | 35 | 100 % | 100 % |
 | The ground | 17 | 100 % | 100 % |
 | Settings windows | 77 | 99 % | 99 % |
@@ -74,7 +74,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
+| Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | yes | yes | all of it at once, and louder the closer one looks: `middle.js: show`, `review_area` tells what is heard, and the preview page plays it |
 | Several areas beside each other | windows | tabs, Split Editor | yes | - | two at once, and one works in both: `beside.js: show` |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | yes | - | `layers.js: draw`, `ground.js: grid` |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | yes | - | `layers.js: tick`, `middle.js: bright` |

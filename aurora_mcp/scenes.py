@@ -18,6 +18,7 @@ from PIL import Image, ImageStat
 import colors
 import colortext
 import doll
+import earshot
 import flags
 import gamesounds
 import hakbox
@@ -34,6 +35,7 @@ import wavebox
 import windowbook
 from gamepictures import read_picture
 from module_check import load_gff
+from palette import palette_name
 from shelf import Hook
 from terrain import TILE
 
@@ -436,11 +438,12 @@ class Stage:
         return self.written(name, {"title": title, "said": said, "state": state, "things": things, "round": seconds, "size": box} | more | {"magic": best})
 
     # ---- sounds ------------------------------------------------------------------------------------------------
-    def sound(self, data):
-        """Keeps a sound for the page -> its file, or None if nobody can play it. A browser knows .mp3, but not the packed .wav of the game"""
+    def sound(self, data, packed=False):
+        """Keeps a sound for the page -> its file, or None if nobody can play it. A browser knows .mp3, but not the packed .wav of the game. packed: the page unpacks that itself (earshot.js), a hundred times as
+        fast: 25 s of rain took two seconds here"""
         data = data.removeprefix(wavebox.MARK)
-        plain, ending = data[:4] == b"RIFF" and data[20:22] == b"\1\0", "wav" if data[:4] == b"RIFF" else "mp3"
-        path = self.folder / "sounds" / f"{hashlib.sha1(data).hexdigest()[:20]}.{ending}"
+        plain, ending = packed or data[:4] == b"RIFF" and data[20:22] == b"\1\0", "wav" if data[:4] == b"RIFF" else "mp3"
+        path = self.folder / "sounds" / f"{'packed_' * packed}{hashlib.sha1(data).hexdigest()[:20]}.{ending}"
         if not path.exists():
             path.parent.mkdir(exist_ok=True)
             try:
@@ -563,6 +566,8 @@ class Stage:
             tags = tags + [[*one["spot"], f"Text: {colortext.plain(one['text']).splitlines()[0][:34]}"] for one in shows if one.get("spot") and not stands]
         if tags:
             words["tags"] = tags
+        if heard := earshot.of_area(self, git, are):
+            words["earshot"] = heard
         light, fixed = lights_of(are, tileset)
         for time, dome in self.domes(are).items():
             light[time] = light[time] | {"dome": dome}
@@ -717,16 +722,6 @@ def placed(git):
     for word, kind in (("Creature List", "creature"), ("Placeable List", "placeable"), ("Door List", "door")):
         for entry in git.get(word, []):
             yield kind, entry
-
-
-def palette_name(entry):
-    """What people see: its name, else its tag"""
-    for field in ("FirstName", "LocName", "LocalizedName"):
-        if (value := entry.get(field)) is not None:
-            own = next(iter(getattr(value, "entries", {}).values()), "") or palette.text_of(int(getattr(value, "strref", -1)))
-            if own:
-                return str(own)
-    return str(entry.get("Tag") or entry.get("TemplateResRef") or "")
 
 
 def dyes_of(fields, haks=()):

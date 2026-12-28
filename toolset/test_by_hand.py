@@ -1298,6 +1298,27 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["hand"], saw["stopped"], saw["music"], saw["open"]), (True, True, True, True))
         self.assertEqual(saw["lies"], ["as_an_crow1", "as_an_crow2"])
 
+    def test_all_of_an_area_is_heard_at_once(self):
+        """Its music and its background by day and by night, and the crows as soon as the picture is close to them. What is changed doesn't begin the tune anew"""
+        def with_music(files):
+            hall = load_gff(files["hall.git"])[0]
+            hall["AreaProperties"] = gff.Struct(100, MusicDay=gff.Int(3), MusicNight=gff.Int(0), MusicDelay=gff.Int(4000), MusicBattle=gff.Int(0), AmbientSndDay=gff.Int(5), AmbientSndNight=gff.Int(6), AmbientSndDayVol=gff.Int(40),
+                                                AmbientSndNitVol=gff.Int(90), EnvAudio=gff.Int(0))
+            return files | {"hall.git": packed(hall, b"GIT "), "module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}
+        sounds = test_smallgame.sounds()
+        listed = lambda name, *rows: ("2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {row}\r\n" for n, row in enumerate(rows))).encode()
+        tune = {"ambientmusic.2da": listed("", *["**** ****"] * 3, "my_tune A_tune"), "ambientsound.2da": listed("", *["**** ****"] * 5, "my_rain Rain", "my_wind Wind"), "my_tune.wav": sounds["al_cv_firecamp1.wav"],
+                "my_rain.wav": sounds["al_wt_draft1.wav"], "my_wind.wav": sounds["al_wt_draft1.wav"]}
+        saw, _ = self.seen("with_ears.mjs", before=with_music, haks={"oak": tune})
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["before"], ["", 0], "no page makes a noise by itself")
+        self.assertRegex(saw["day"][0], r"^A tune · Rain")
+        self.assertGreater(saw["day"][1], 0.02, "it is really played")
+        self.assertRegex(saw["night"], "^Wind")
+        self.assertRegex(saw["near"], r"^A tune · Rain · crowcaws, [0-6] m$")
+        self.assertEqual(saw["changed"], [saw["near"], []])
+        self.assertEqual((saw["off"], saw["script"]), (["", ["closed", "false"]], ["", "closed"]), "with a second click, and with something else to look at")
+
     def test_feats_clothes_and_powers_are_chosen_from_lists(self):
         """All that a person can do, wears and holds, and what an item can do: each from a list with a search, and away again with a click"""
         def who_casts(files):

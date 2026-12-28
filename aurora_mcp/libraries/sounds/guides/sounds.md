@@ -29,6 +29,9 @@ An area sounds alive in layers: one quiet thing on and on for the whole area (wi
 40), then a few single sounds now and then (a bird, a creak, a far bell). Too much is worse than too little: the game plays at most 8 loops from their spots, 5 for a whole area
 and 5 single sounds at a time. The long ambient tracks and the music of an area are in its own settings, tab Audio.
 
+**All of it together:** below the picture of an area, on the preview page and in our own toolset, is the button "Hear it". It plays music, background and placed sounds at once, by day and by
+night, and what lies near the middle of the picture is louder. Ask the user to press it before you go on with single sounds. `review_area` tells you in one line what is heard there.
+
 ## Of creatures and things
 - `edit_blueprint("boss_wolf", values={"Sounds": "attack: 14, growl; death: 15"})`: also battlecry, hurt, near death, taunt, select, hello. All others stay as they were, or
   come from another one: `like: Wolf`.
