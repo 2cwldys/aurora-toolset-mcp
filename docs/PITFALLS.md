@@ -2654,6 +2654,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The window has a field, and its tool refuses it** (`asking.py`): a ring had a "Torso" and a sword a "Cloth 1", because the list of settings has those of all items. What an item is made of decides
   now which fields it has. A test takes each field of each kind of thing, writes back just what is shown, and nothing may be different afterwards. Tests: test_what_is_shown_can_be_given_back_as_it_is,
   test_an_item_shows_what_it_is_made_of
+- **Delete pressed twice took the next thing, too** (`toolset/page/once.js`): a chest in an area, an entry of a list and a line of a talk are named by their number. Steps wait for each other, and the
+  second press had the number from before the first was written: that of the next one by then, and one Undo only brought that back. What takes something away goes through `once()`, which does nothing
+  until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
 - **A file that falls beside its place opens in the browser, and the toolset is gone.** The whole window catches `dragover` and `drop` of files, not only the frame for them (`ownhak.js`).

@@ -6,6 +6,7 @@ import { Corners, EDGE } from './corners.js';
 import { Ground } from './ground.js';
 import { Heights } from './heights.js';
 import { Many } from './many.js';
+import { once } from './once.js';
 import { HINT, Ruler } from './ruler.js';
 import { MOST, Scatter } from './scatter.js';
 import { $, element, lookOf, notice, quieten, read, still } from './small.js';
@@ -511,11 +512,11 @@ export class Hands {
     if (one) await this.does('set_properties', { what: this.middle.said(one.key), values: { Facing: (await this.many.facing(one.key) + 180) % 360 } }, `${one.name} turned around`);
   }
 
-  away() {
-    if (this.many.on) { this.many.away(); return; }
+  away = once(() => {
+    if (this.many.on) return this.many.away();
     const one = this.chosen();
-    if (one && !this.fixed(one.key, true)) this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
-  }
+    return one && !this.fixed(one.key, true) && this.does('set_properties', { what: this.middle.said(one.key), values: { Remove: true } }, `${one.name} taken away`);
+  });
 
   /** It stays where it is until Ctrl+V has put it somewhere else: so nothing is lost if somebody changes their mind */
   async cut(one) {

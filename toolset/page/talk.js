@@ -3,6 +3,7 @@
 import { put } from '../view/colored.js';
 import { filledIn } from './paint.js';
 import { show } from './handover.js';
+import { once } from './once.js';
 import { $, element, notice, read, sign, TONGUES } from './small.js';
 import { happened, question } from './try.js';
 
@@ -262,11 +263,11 @@ export class Talk {
     return this.step(this.way, { Move: where }, `line ${this.way} ${where}`, this.fresh);
   }
 
-  away() {
+  away = once(() => {
     const all = this.below(above(this.way)).length, n = Number(this.way.split('.').at(-1));
     const next = n < all ? this.way : n > 1 ? [...above(this.way).split('.').filter(Boolean), n - 1].join('.') : above(this.way);
     return this.step(this.way, { Remove: true }, `line ${this.way} taken away`, () => this.key(next));
-  }
+  });
 
   take(cut = false) {
     this.held = { way: this.way, who: this.at(this.way).who, cut };
