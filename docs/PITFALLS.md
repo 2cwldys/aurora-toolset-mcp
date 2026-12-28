@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **What survives a restart is what a script writes, and not what it reads.** A page about somebody's module said that hunger is saved under the player. It was only kept in a variable on the
+  character. Look for the campaign function that writes it, or for the file of the character it lies in. In the same way a call for the guards proves nothing: look for whoever listens to it.
 - **Polish letters came out as `¿ó³ty`**: each text of a file is written with the letters of its own language, and all were read with those of the West. `tongues.read` and `tongues.written` stand
   between the file and everybody else. The signs of colors are numbers and belong to no language, so they go around it.
 - **A file with one word of Korean couldn't be opened at all** (`tongues.py`): the package that reads the files knows six languages, and the game has ten. Whoever lists what there is, such as
@@ -437,6 +439,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Words that stand everywhere take answers away from other questions.** Tables with "placeable" in each of their rows, and a guide full of "account", "delete" and "class", were found by questions
+  that had nothing to do with them. The common part of a name stands once above the table, and below it only what differs. Run `test_questions.py` after each new passage.
 - **A test is green here and red on GitHub, for it asked the game's own tables** (`test_enacting.py`): the choices of the script wizard come from classes.2da, and only a computer with the game has
   that. Give such a test a small list of its own, and run it once with `as_github.py . windows FILE` before it goes out.
 - **The report of a test speaks of the wrong engine.** The one that died got a successor, which wrote its own report over the first one: it stood there idle, and nothing seemed wrong. Each has a file

@@ -1795,8 +1795,6 @@ guide(topic="inside_giga")
 ```
 
 - **Names of files, variables, tags, blueprints, scripts and talks** stand in the eight parts that begin with "Reference". Read the one you need: `guide("study gigaschatten_systems: reference: settings")`.
-- **Names of files, variables, tags, blueprints, scripts and talks** stand in the eight parts that begin with "Reference". Read the one you need: `guide("study gigaschatten_systems: reference: settings")`.
-- **Names of files, variables, tags, blueprints, scripts and talks** stand in the eight parts that begin with "Reference". Read the one you need: `guide("study gigaschatten_systems: reference: settings")`.
 - The guide `inside_giga` has the numbers of this page in short. The guide `gigaschatten` says how to build with it.
 - **Before you explain why something doesn't work,** look whether it counts real time or time of the game, and under what it is saved.
 - **For questions about files, moving, backups or a lost account** look at "Under the hood". Never touch the folder `database` while the server runs, and never delete in it without a copy and a yes of the user.
