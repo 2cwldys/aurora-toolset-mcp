@@ -3,6 +3,7 @@
 Every step still goes through Driver.act, so the stop key, the log and the questions of the toolset work as always."""
 import collections
 import contextlib
+import copy
 import difflib
 import functools
 import io
@@ -16,6 +17,7 @@ from nwn.types import FileMagic
 
 import barelooks
 import books
+import castables
 import colors
 import colortext
 import content
@@ -403,6 +405,7 @@ class Jobs:
         elif kind == "creature":
             values, climb = self.classes(self.of_parts(values, wears, source), source)
             wears = [*([wears] if isinstance(wears, str) else wears), *self.hide(values)]
+        values, spells = self.spelled(values, source if kind == "creature" else None, climb)
         puts, worn = self.outfit(wears, source, values) if wears else ({}, {})
         self.choose_blueprint(kind, copy_of or name, then="Edit Copy" if copy_of else "Edit")
         self.opened(new_name=bool(copy_of))
@@ -416,6 +419,10 @@ class Jobs:
         after = self.drv.check.files().get(f"{name}.{ending}")
         if after is None:
             raise RuntimeError(f"{name} is not in the saved module. Look.")
+        if spells:
+            fields, form = load_gff(after)
+            done.append(self.cast(fields, spells))
+            self.bring_in({f"{name}.utc": packed(fields, form)})
         self.as_wanted(load_gff(after)[0], puts, self.dyes, climb)
         if self.skins and HIDE not in worn_by(load_gff(after)[0]):
             self.bring_in(self.in_its_skin(name, self.skins[-1], self.drv.check.files()))
@@ -423,6 +430,28 @@ class Jobs:
         if before:
             self.notes += self.renew({name: before}, kind)
         return [*done, *(["Its effects: " + ("; ".join(listed_now) or "none")] if effects or remove else [])]
+
+    def spelled(self, values, source, climb):
+        """(the settings without what somebody shall cast, that). In the toolset's window it is a table for each class and level, so it goes into the saved file afterwards. What can't be is refused here,
+        before anything is done: on paper they have their new levels already"""
+        label = next((name for name in values if plain(name) == "spells"), None)
+        if label is None or source is None or not getattr(self.drv, "windows", True):
+            return values, None
+        rest, one, haks = {name: value for name, value in values.items() if name != label}, copy.deepcopy(source), self.haks()
+        first = {name: value for name, value in rest.items() if plain(name) == "race" or plain(name) in creatures.SCORES}
+        creatures.written(one, FileMagic(b"UTC "), "nobody", first, climb, {}, None, self.files(), haks)
+        if climb:
+            reckoning.Book(haks).climb(one, climb)
+        castables.put(one, values[label], reckoning.Book(haks))
+        return rest, {label: values[label]}
+
+    def cast(self, fields, spells):
+        """Writes what somebody shall cast into their fields -> what was set"""
+        book = reckoning.Book(self.haks())
+        for wish in spells.values():
+            self.notes += castables.put(fields, wish, book)
+        book.finish(fields, whole.finder(self.files(), tuple(self.haks())))
+        return ", ".join(f"{label} = {wish}" for label, wish in spells.items())
 
     def drafted(self, wanted):
         """Writes the files of creatures, and does not bring them in yet. wanted: see people() -> ({file name: bytes}, [(file name, what is left to be set by the toolset or None if
@@ -2516,6 +2545,7 @@ class Jobs:
             climb = None
             if "ClassList" in entry:
                 values, climb = self.classes(self.of_parts(values, wears, entry), entry)
+            values, spells = self.spelled(values, entry if "ClassList" in entry else None, climb)
             puts, worn = self.outfit(wears, entry, values) if wears else ({}, {})
             if "BaseItem" in entry:
                 values = self.item_values(values, entry)
@@ -2538,6 +2568,12 @@ class Jobs:
                                       f"set_properties(\"{area} > {tag}\", wears=[\"creature hide: {self.skins[-1]}\"])")
             else:
                 self.saved()
+            if spells:
+                plan = self.plan()
+                root, form = load_gff(plan.drv.check.files()[f"{area}.git"])
+                done.append(self.cast(self.its_entry(root, [listed, counted or tag, spot]), spells))
+                plan.kept(f"{area}.git", root, form)
+                done += self.brought(plan)
             return done + (self.hang(area, [listed, counted or tag, spot], fields, variables) if by_file else [])
         return self.fill(values, save=True)
 

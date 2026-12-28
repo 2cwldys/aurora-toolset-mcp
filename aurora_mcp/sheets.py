@@ -9,6 +9,7 @@ from typing import NamedTuple
 from nwn import gff
 from nwn.types import FileMagic
 
+import castables
 import colors
 import creatures
 import dialogs
@@ -194,6 +195,7 @@ class Sheets(plans.Plan):
                 reckoning.priced(made[skin], self.book())
                 next(one for one in new["Equip_ItemList"] if one.struct_id == templates.HIDE)["EquippedRes"] = gff.ResRef(skin)
                 done.append(f"creature hide: {skin}, which has what its old skin could do and what this one can")
+        spells = {label: values.pop(label) for label in list(values) if plain(label) == "spells"}  # last of all, for the levels say how many there may be
         texts = {label: values.pop(label) for label in list(values) if creatures.plain(label) in creatures.WORDS or creatures.of_people(label)[0]}  # the others are for new people, whose names in other languages would be wrong
         self.dyes, others = colors.numbers(values, haks, colors.BODY)
         had, those = {one.struct_id: one for one in new.get("Equip_ItemList", ())}, {wardrobe.SLOTS[slot][1] for slot in puts}
@@ -204,9 +206,11 @@ class Sheets(plans.Plan):
         fieldbook.set_in("creature", new, {**texts, **left}, on)
         wears = {number: one for number, one in had.items() if number not in those} | {one.struct_id: one for one in new["Equip_ItemList"] if one.struct_id in those}  # what it wears already stays as it is, to the last scratch
         new["Equip_ItemList"] = gff.List([wears[number] for number in sorted(wears)])
+        for wish in spells.values():
+            on.notes += castables.put(new, wish, self.book())
         self.book().finish(new, find)
         self.as_listed(new)
-        return [*done, *(["classes: " + ", ".join(f"{name} {level}" for name, _, level in climb.levels)] if climb else []), *(f"{label} = {value}" for label, value in {**texts, **{one: values[one] for one in others}}.items()),
+        return [*done, *(["classes: " + ", ".join(f"{name} {level}" for name, _, level in climb.levels)] if climb else []), *(f"{label} = {value}" for label, value in {**texts, **{one: values[one] for one in others}, **spells}.items()),
                 *colors.told(self.dyes, haks), *(f"{slot}: {row['path'][-1] if row else 'nothing'}" for slot, row in puts.items())], made
 
     def as_listed(self, fields):

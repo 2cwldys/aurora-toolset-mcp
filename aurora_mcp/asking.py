@@ -21,6 +21,7 @@ import allfiles
 import barelooks
 import books
 import bychance
+import castables
 import colors
 import colortext
 import compiler
@@ -98,6 +99,7 @@ def said(words, note=READ_ONLY):
 
 
 rules = functools.lru_cache(maxsize=4)(lambda haks: levels.Rules(haks))  # they remember the tables that they have read
+reckoner = functools.lru_cache(maxsize=4)(lambda haks: reckoning.Book(haks))
 
 
 def alignment(fields, _, on):
@@ -149,19 +151,6 @@ def all_abilities(on):
     return [(name, [name]) for name in sorted({palette.text_of(int(row["Name"])) for row in rows if str(row.get("Name")).isdigit()} - {"", None, "<DELETED>"})]
 
 
-def spells(fields, on):
-    """What somebody can cast: by heart and prepared"""
-    rows = rules(on.haks).rows("spells")
-    called = lambda one: palette.text_of(int(rows[int(one["Spell"])]["Name"])) or str(rows[int(one["Spell"])]["Label"])
-    out = []
-    for one in fields.get("ClassList", ()):
-        for high in range(10):
-            for name in ("KnownList", "MemorizedList"):
-                if those := one.get(f"{name}{high}"):
-                    out.append(f"Level {high}: " + ", ".join(sorted({called(spell) for spell in those})))
-    return out
-
-
 def worn(fields, on):
     slots, find = {number: slot for slot, (_, number) in wardrobe.SLOTS.items()}, whole.finder(on.files, on.haks)
     out = []
@@ -170,6 +159,14 @@ def worn(fields, on):
         item = one if "BaseItem" in one else find(f"{code}.uti")
         out.append([slots.get(one.struct_id, "somewhere"), creatures.called(item) or code if item is not None else f"{code}, which is in no file"])
     return out
+
+
+def castable(fields, on):
+    """The list that somebody's classes give, and how many places they have, for they are other ones for each"""
+    book = reckoner(on.haks)
+    many = castables.places(fields, book)
+    return {"from": f"spells of {castables.print_of(fields, book)}", "note": " ".join([*(f"{line}." for line in many), "Add one again, and it is there once more a day. If all places are taken, another one goes for it."])
+            if many else "None of their classes casts. What they do like a spell stands under Special Abilities."}
 
 
 PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
@@ -192,7 +189,7 @@ PERSON = {  # what creatures.written sets, which isn't in fieldbook.KINDS
                     "table": "templates", "rows": lambda on: [(name, [name]) for name in templates.offered(rules(on.haks))], "searched": True, "note": "It comes on top of what they are: other ability scores, hit points, feats, and a hide that protects them."}))},
     "Feats and Spells": {"Feats": ("FeatList", Asks("each", lambda fields, _, on: [[name, name] for name in feats(fields, on)], {"table": "feats", "rows": all_feats})),
                          "Special Abilities": ("SpecAbilityList", Asks("each", abilities, {"table": "special abilities", "rows": all_abilities, "counts": True, "note": "What they do like a spell. Add it again, and they can do it once more a day."})),
-                         "Spells": ("", said(spells, "They follow from the classes and their levels."))},
+                         "Spells": ("", Asks("each", lambda fields, _, on: castables.now(fields, reckoner(on.haks)), {"counts": True, "of": castable}))},
     "Inventory": {"Wears": ("Equip_ItemList", Asks("worn", lambda fields, _, on: worn(fields, on), {"slots": [slot for slot in wardrobe.SLOTS if slot not in wardrobe.NATURAL]}))}}
 PARTS = tuple("Head,Neck,Torso,Belt,Pelvis,Left Shoulder,Left Bicep,Left Forearm,Left Hand,Left Thigh,Left Shin,Left Foot,Right Shoulder,Right Bicep,Right Forearm,Right Hand,Right Thigh,Right Shin,Right Foot".split(","))
 TABS = {"creature": ("Basic", "Appearance", "Statistics", "Classes", "Skills", "Feats and Spells", "Inventory", "Scripts", "Advanced", "Comments")}  # the others stay as fieldbook has them
@@ -277,7 +274,7 @@ def field_of(label, asks, now, on, more=None):
     """One field in JSON"""
     out = {"label": label, "kind": asks.kind, "now": now, **({"title": TITLES[label]} if label in TITLES else {}), **(more or {})}
     for name, value in asks.more.items():
-        if name not in ("rows", "hints", "table"):
+        if name not in ("rows", "hints", "table", "of"):
             out[name] = value
     table = asks.more.get("table")
     if asks.kind == "list" and table in rowlooks.TABLES:
@@ -329,7 +326,8 @@ def filled(kind, fields, on, placed="", area=""):
 
     def add(tab, label, asks, *field, now=None):
         try:
-            tabs.setdefault(tab, []).append(field_of(label, asks, asks.now(fields, *field, on) if field else now, on))
+            more = asks.more["of"](fields, on) if "of" in asks.more else None
+            tabs.setdefault(tab, []).append(field_of(label, asks, asks.now(fields, *field, on) if field else now, on, more))
         except (ValueError, KeyError, IndexError):  # a made-up game, or a hak, lacks the table for it. All the rest is there
             pass
     for tab, label, asks, now in fieldbook.now(kind, fields, on):
@@ -753,6 +751,8 @@ def choices(name, session, haks):
         return {"rows": [[row["resref"].lower(), row["path"][-1], " > ".join(row["path"][:-1])] for row in palette.rows(name, files, haks)]}
     if asked := re.fullmatch(r"powers of (\d+)(?: > (.+))?", name):  # and with one of them behind it, how strong that can be
         return powers(asked[1], haks, asked[2] or "")
+    if name.startswith("spells of "):  # what the classes of somebody cast
+        return {"rows": castables.offered(reckoner(tuple(haks)), name.removeprefix("spells of "))}
     if name.startswith("item for "):  # a place on somebody's body
         return {"rows": for_slot(name.removeprefix("item for "), files, haks)}
     if name in ("script", "conversation"):

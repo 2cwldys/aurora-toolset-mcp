@@ -2,7 +2,8 @@
 **Quickest for somebody new:** `make_person` with the user's own words, see the next part. It shows them first, and `make_it` makes them after the user's yes. `preview` with one of them in each line shows versions side by side.
 **For single settings:** `edit_blueprint` copies or changes any creature, with settings, colors, clothes and levels in one call. By its file name or the name people see:
 `edit_blueprint("Zariel", values={"Hair": "white", "Classes": "Fighter 6, Blackguard 4", "Intimidate": 9}, wears=["black full plate with gold trim", "a black battleaxe with a purplish red glow"])`
-`set_properties` does the same to one that is placed. Only spells need the steps below. {"Template": "Vampire"} applies a template, {"Special Abilities": "Darkness 2, Fear"} adds abilities.
+`set_properties` does the same to one that is placed. {"Template": "Vampire"} applies a template, {"Special Abilities": "Darkness 2, Fear"} adds abilities.
+**Spells:** {"Spells": "Fireball 2, Empowered Magic Missile, no Haste"} for a class that casts. "only ..." takes all others away, "none" all of them, "as Cleric" names one of two classes. All places are taken as a rule: the answer says what went for the new one. What the class can't cast is refused, and "Special Abilities" is the way for it.
 Open: right-click a placed creature or a palette blueprint > Properties. Standard blueprints are read-only: right-click > Edit Copy
 (Custom palette) and change the copy. Only one creature editor can be open. Set a short unique Tag and Blueprint ResRef (16 max).
 Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inventory, OK, Cancel.
@@ -65,7 +66,7 @@ One call: the blueprint, its clothes, weapons with a look of their own, and it s
 - **Skills and feats** by name: {"Hide": 8, "Cleave": true}. What you set yourself, such as {"Strength": 18}, counts last.
 
 ## Changing skills, feats, spells and special abilities by hand
-Open the tab, then `read_table(contains)` and `choose_cell(row, column, value)`:
+The calls above do all of it. In the window: open the tab, then `read_table(contains)` and `choose_cell(row, column, value)`:
 `choose_cell("Hide", "Rank", "8")`, `choose_cell("Power Attack", "Assigned", "true")`, `choose_cell("Fireball", "Known", "1")`,
 `choose_cell("Animate Dead | Spells", "Uses", "2")` (two rows have that name). Portrait: `press_button("Portrait")`, then
 `choose_cell("GobChiefA_")` and OK. OK may warn about too many spells for the class: many standard creatures have that; Yes keeps them.

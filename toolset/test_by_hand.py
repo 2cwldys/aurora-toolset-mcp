@@ -1280,7 +1280,11 @@ class ByHand(unittest.TestCase):
 
     def test_feats_clothes_and_powers_are_chosen_from_lists(self):
         """All that a person can do, wears and holds, and what an item can do: each from a list with a search, and away again with a click"""
-        saw, _ = self.seen("with_choices.mjs")
+        def who_casts(files):
+            hall = load_gff(files["hall.git"])[0]
+            hall["Creature List"][0] |= {"ClassList": gff.List([gff.Struct(2, Class=gff.Int(2), ClassLevel=gff.Short(5))]), "Int": gff.Byte(12)}
+            return files | {"hall.git": packed(hall, b"GIT ")}
+        saw, _ = self.seen("with_choices.mjs", before=who_casts)
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
         with self.subTest("a feat"):
             had, more, back = [[one.removesuffix(" \u00d7") for one in those] for those in saw["feats"]]
@@ -1288,6 +1292,10 @@ class ByHand(unittest.TestCase):
             self.assertIn("Cleave", saw["undo"])
         with self.subTest("an ability, and once more a day with the second click"):
             self.assertEqual([[one.split(", level")[0] for one in those] for those in saw["casts"]], [["Cone of Acid, 1 a day"], ["Cone of Acid, 2 a day"]])
+        with self.subTest("a spell, once more a day with the second click, a stronger one, and away again"):
+            self.assertEqual([[one.removesuffix(" \u00d7") for one in those] for those in saw["spells"]], [
+                [], ["Small Flame, level 1, 1 a day"], ["Small Flame, level 1, 2 a day"], ["Small Flame, level 1, 2 a day", "Empowered Ray of Light, level 2, 1 a day"], ["Empowered Ray of Light, level 2, 1 a day"]])
+            self.assertIn("Wizard, level 5, prepares for a day: 0 of 3 of level 0, 2 of 3 of level 1, 1 of 1 of level 2", saw["places"])
         with self.subTest("made into a vampire, and herself again with one step back"):
             none, vampire, strong, before = saw["into"]
             self.assertEqual((none, vampire), ("(none)", "Vampire"))

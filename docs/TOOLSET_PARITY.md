@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** models made ready for the game.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 97 %.** 257 of 267 things, 8 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
+**By hand: 97 %.** 258 of 267 things, 7 partly, 2 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 98 %.
 
-**By an agent: 97 %.** 223 of 234 things, 9 partly, 2 not yet.
+**By an agent: 97 %.** 224 of 234 things, 8 partly, 2 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 97 % | 85 % |
 | What stands in an area | 35 | 100 % | 98 % |
 | The ground | 17 | 100 % | 97 % |
-| Settings windows | 77 | 98 % | 98 % |
+| Settings windows | 77 | 99 % | 99 % |
 | Palettes, blueprints and wizards | 21 | 95 % | 97 % |
 | Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 93 % | 91 % |
@@ -162,7 +162,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
-| Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
+| Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | yes | yes | each from a list, spells only as far as the class casts them, with metamagic, too: `fields.js: each`, `settings: creature/Feats and Spells`, `edit_blueprint` |
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | yes | yes | "Made into", with the templates of a hak, too: `settings: creature/Classes`, `edit_blueprint` |
 | Two doors lead to each other | Setup Area Transition | Area Transition | yes | yes | chosen from a list of all doors, ways out and waypoints: `leads.js: joins`, or by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | yes | yes | all of them side by side: `faces.js: shown`, `portrait` |

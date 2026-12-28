@@ -816,7 +816,7 @@ AIR = {label: seen_in_the_air(label) for label in (  # what the window behind Cu
     "Cycle Day and Night", "Always Bright", "Always Dark", "Sky Box", "Fog Clip Distance", "Shadow Opacity", "Wind Power", "Rain", "Snow", "Lightning",
     *(f"{sky} {name}" for sky in ("Sun", "Moon") for name in ("Ambient Color", "Diffuse Color", "Fog Color", "Fog Amount", "Shadows")))}
 SOMEBODY = ("Race, Gender, Appearance, Phenotype, Portrait, Sound Set, Alignment, Faction, Conversation, Category, Template, Wings, Tail, Head, Neck, Torso ..., "
-            "Skin, Hair, Tattoo 1, Tattoo 2, Strength, Dexterity ..., Classes, Special Abilities, each skill (\"Hide\": 8) and each feat (\"Cleave\": true)")  # what creatures.written sets
+            "Skin, Hair, Tattoo 1, Tattoo 2, Strength, Dexterity ..., Classes, Spells, Special Abilities, each skill (\"Hide\": 8) and each feat (\"Cleave\": true)")  # what creatures.written sets
 
 
 ADDED = {  # what a thing has once somebody has closed its window with OK, for a file from before the game had it lacks it

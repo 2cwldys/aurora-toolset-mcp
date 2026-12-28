@@ -38,7 +38,16 @@ drive(async ({ call, run, shot }) => {
     await worked(() => take('acid'));
     out.casts.push(await soon('Special Abilities', `${n + 1} a day`));
   }
+  out.spells = [await lines('Spells')];
+  for (const words of ['small', 'small', 'empowered']) {
+    await within('Spells', '.more');
+    await worked(() => take(words));
+    out.spells.push(await soon('Spells', { small: `${out.spells.length} a day`, empowered: 'Empowered' }[words]));
+  }
+  out.places = await run("return [...document.querySelectorAll('.fields .field')].find((one) => one.querySelector('[data-label=\"Spells\"]')).innerText");
   await shot('with_choices_1');
+  await within('Spells', '.away[aria-label^="Take away Small Flame"]');
+  out.spells.push(await soon('Spells', 'Small', false));
   await tab('Classes');
   const into = () => run("return document.querySelector('.fields [data-label=Template]').innerText.trim()");
   const has = () => run("return JSON.stringify([...document.querySelectorAll('.fields [data-label]')].filter((one) => one.dataset.label === 'Strength').map((one) => Number(one.value)))");
