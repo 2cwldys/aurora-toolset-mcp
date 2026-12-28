@@ -11,6 +11,7 @@ from nwn.types import FileMagic, Gender, GenderedLanguage, Language  # noqa: E40
 import books  # noqa: E402
 import newmodule  # noqa: E402
 import palette  # noqa: E402
+import tongues  # noqa: E402
 from module_check import load_gff, packed  # noqa: E402
 
 RATS = {"Name": "Rats in the cellar", "Priority": "high", "XP": 150, "10": "Kill the rats.", "20 end": "The rats are dead."}
@@ -80,6 +81,20 @@ class Quests(unittest.TestCase):
                                   ("ratcellar", {"Copy To": "More", "10": "x"}, "stands alone"), ("nobody", {"Copy To": "More"}, "A quest has no 'Copy To'")):
             with self.subTest(values=values), self.assertRaisesRegex(ValueError, f"(?s){why}.*Nothing was changed"):
                 self.quest(name, values)
+
+    def test_a_quest_is_told_in_two_languages(self):
+        told = self.quest("RatCellar", {"10 in German": "Tötet die Ratten.", "Name in German": "Ratten im Keller", "Name": "Rats in the cellar", "10": "Kill the rats."})
+        self.assertEqual(told[1:], ["Name = Rats in the cellar", "entry 10", "entry 10 in German", "Name in German = Ratten im Keller"])
+        its = lambda: (one := load_gff(self.files["module.jrl"])[0]["Categories"][0], [tongues.told(value)["in"] for value in (one["Name"], one["EntryList"][0]["Text"])])[1]
+        self.assertEqual(its(), [{"German": "Ratten im Keller"}, {"German": "Tötet die Ratten."}])
+        self.quest("RatCellar", {"10": "Kill all rats.", "Name": "Rats"})  # other words in one language leave the other one alone
+        self.assertEqual(its(), [{"German": "Ratten im Keller"}, {"German": "Tötet die Ratten."}])
+        self.assertEqual(self.rows()[0][4], [(10, 0, "Kill all rats.")])
+        self.quest("RatCellar", {"10 in German": "none"})
+        self.assertEqual(its()[1], {})
+        for values, why in (({"20 in German": "Tot."}, "no entry 20 that could be told in German. It has: 10"), ({"Tag in German": "RATTEN"}, "only the name of a quest and its entries")):
+            with self.subTest(values), self.assertRaisesRegex(ValueError, f"{why}.*Nothing was changed"):
+                self.quest("RatCellar", values)
 
     def test_an_entry_stands_elsewhere_afterwards(self):
         self.quest("RatCellar", RATS)

@@ -70,6 +70,22 @@ class Lines(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "not into one line", self.do, "1", {"Read In": text})
             self.assertEqual(self.files["inn.dlg"], now)
 
+    def test_a_talk_goes_to_a_translator_and_comes_back(self):
+        first = talkbook.page(self.files["inn.dlg"], "inn")
+        text = talkbook.page(self.files["inn.dlg"], "inn", 4)
+        self.assertIn("The conversation inn in German", text)
+        self.assertNotIn("new number", text)
+        self.assertEqual(self.do("", {"Read In": text}), ["all words are as they were"])  # what nobody has translated isn't written as if it was German
+        german = text.replace("Welcome! A bed?", "Willkommen! Ein Bett?").replace("> No.", "> Nein.") + "\n    [1.3] > Neu.\n"
+        self.assertEqual(self.do("", {"Read In": german}), ["2 lines are in German now: 1, 1.2. LOOK: 1.3 has no place in this talk and was left out. A new line is written in the first language of the talk before it is translated"])
+        self.assertEqual(talkbook.page(self.files["inn.dlg"], "inn"), first)  # and whoever plays in English reads what they read before
+        again = talkbook.page(self.files["inn.dlg"], "inn", 4)
+        self.assertEqual([one for one in again.split("\n") if "] " in one and "[1" in one][:3], ["[1] Willkommen! Ein Bett?", "    [1.1] > Yes.", "        [1.1.1] Sleep well."])
+        self.assertEqual(self.do("", {"Read In (Polish)": "[1] Żółte łóżko?"}), ["1 line is in Polish now: 1"])  # a text without its head
+        self.assertEqual(self.do("1", {"Text in German": "Hallo, <FirstName>!", "Text": "Hello!"}), ["Text = Hello!", "Text in German = Hallo, <FirstName>!"])
+        self.assertEqual(talkbook.page(self.files["inn.dlg"], "inn", 10).split("\n")[6], "[1] Żółte łóżko?")
+        self.whole()
+
     def test_a_line_is_added_below_before_and_after(self):
         self.assertEqual(self.do("1.1", {"Add": "In the attic."}), ["1.1.2 is there"])
         self.assertEqual(self.do("1.1", {"Add Before": "How much?"}), ["1.1 is there"])

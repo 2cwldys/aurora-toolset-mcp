@@ -23,6 +23,7 @@ import meant
 import palette
 import release
 import tokens
+import tongues
 from module_check import load_gff, packed
 
 NOBODY = 0xFFFFFFFF
@@ -215,20 +216,30 @@ def rows(data):
 # ---- as a text, to be proofread or translated somewhere else --------------------------------------
 BEFORE_IT = re.compile(r"^\s*\[\s*(\d+(?:\.\d+)*)\b([^\]\n]*)\](?: (.*)|(.*))$")  # "[1.2 Berta] No."
 HOW = """Change the words behind the brackets, and leave the numbers as they are. > is what the player says.
-A line with a new number is added, such as [1.3] below [1.2]. A line that is missing here stays as it is.
+{} A line that is missing here stays as it is.
 Then read this file in again, where you wrote it out."""
+ADDED = "A line with a new number is added, such as [1.3] below [1.2]."
 
 
-def page(data, name):
-    """The whole talk as a text that people can read, and that changed() takes in again: {"Read In": text}"""
-    out = [f"The conversation {name}", *HOW.splitlines(), ""]
+NOT_YET = "A line that nobody has translated yet stands here in its first language. Leave it so, and nothing is written for it."  # and what is new is said in that one before
+OF = re.compile(r"\s*The conversation \w+ (in .+)")
+
+
+def in_tongue(line, number):
+    """What it says in this language, and in its first one where nobody has translated it"""
+    return number is not None and tongues.own(line.get("Text"), number) or says(line)
+
+
+def page(data, name, number=None):
+    """The whole talk as a text that people can read, and that changed() takes in again: {"Read In": text}. number: of the language that it shall be told in, see tongues.py"""
+    out = [f"The conversation {name}{'' if number is None else f' in {tongues.called(number)}'}", *HOW.format(ADDED if number is None else NOT_YET).splitlines(), ""]
     talk = Talk(data)
     for way, whose, _, speaker, leads, _ in rows(data):
         deep = "    " * way.count(".")
         if leads:
             out.append(f"{deep}[{way} goes on at {leads}]")
             continue
-        first, *more = colortext.read(says(talk.at(way).line)).split("\n")
+        first, *more = colortext.read(in_tongue(talk.at(way).line, number)).split("\n")
         out.append(f"{deep}[{way}{f' {plain}' if (plain := re.sub(r'[^\w -]', '', speaker)) else ''}] {'> ' if whose == 'player' else ''}{first}".rstrip())
         out += [f"{deep}{'| ' if not one.strip() or one.startswith('| ') or BEFORE_IT.match(one) else ''}{one}" for one in more]
         if not way.count("."):
@@ -292,7 +303,13 @@ def changed(files, name, values, haks=()):
     if way and not re.fullmatch(r"\d+(\.\d+)*", way):
         raise ValueError(f"A line is called by its way from the top, such as \"1.2\": the second one below the first. {way!r} is none. Nothing was changed.")
     talk, told, on = Talk(files[file]), [], fieldbook.On(files, haks)
-    steps = {key: DOES[plain] for key in values if (plain := re.sub(r"[\W_]", "", str(key)).lower()) in DOES}
+    bare = lambda key: re.sub(r"[\W_]", "", str(key)).lower()
+    steps = {key: DOES[plain] for key in values if (plain := bare(key)) in DOES}
+    for key in values:
+        what, on.tongue = tongues.asked(key)
+        if on.tongue is not None and DOES.get(bare(what)) == "page":  # "Read In (German)"
+            steps[key] = "page"
+            break
     if any(does == "remove" for does in steps.values()):
         key = next(iter(values))
         if len(values) > 1 or str(values[key]).lower() not in YES:
@@ -404,7 +421,9 @@ class talk_steps:
         """All words of a text as page() writes it. Only what is other than now is set"""
         if way:
             raise ValueError("A text is read into the whole conversation, and not into one line. Nothing was changed.")
-        other, new, lost = [], [], []
+        other, new, lost, number = [], [], [], getattr(on, "tongue", None)
+        if (its := OF.match(text.lstrip("\ufeff"))) and (says_so := tongues.asked(f"x {its[1]}")[1]) is not None:  # the file knows it best
+            number = says_so
         for at, words in lines_in(text).items():
             above, _, n = at.rpartition(".")
             try:
@@ -414,16 +433,16 @@ class talk_steps:
                 continue
             words = words.removeprefix(">").strip() if part == ANSWERS else words
             if not 1 <= int(n) <= len(links):
-                if int(n) == len(links) + 1:
+                if int(n) == len(links) + 1 and number is None:
                     new.append(talk_steps.new(talk, links, part, words, on))
                 else:
                     lost.append(at)
-            elif not talk.leads(at) and even(words) != even(colortext.read(says(line := talk.at(at).line))):
-                fieldbook.set_in("line", line, {"Text": words}, on)
+            elif not talk.leads(at) and even(words) != even(colortext.read(in_tongue(line := talk.at(at).line, number))):
+                fieldbook.set_in("line", line, {"Text" if number is None else f"Text in {tongues.called(number)}": words}, on)
                 other.append(at)
         some = lambda those: ", ".join(those[:12]) + (f" and {len(those) - 12} more" if len(those) > 12 else "")
-        told = [f"{len(those)} line{'s' * (len(those) != 1)} {'is' if len(those) == 1 else 'are'} {what}: {some(those)}" for those, what in ((other, "in other words now"), (new, "new")) if those] or ["all words are as they were"]
-        return "; ".join(told) + (f". LOOK: {some(lost)} {'has' if len(lost) == 1 else 'have'} no place in this talk and {'was' if len(lost) == 1 else 'were'} left out. A new line takes the next free number" if lost else "")
+        told = [f"{len(those)} line{'s' * (len(those) != 1)} {'is' if len(those) == 1 else 'are'} {what}: {some(those)}" for those, what in ((other, "in other words now" if number is None else f"in {tongues.called(number)} now"), (new, "new")) if those] or ["all words are as they were"]
+        return "; ".join(told) + (f". LOOK: {some(lost)} {'has' if len(lost) == 1 else 'have'} no place in this talk and {'was' if len(lost) == 1 else 'were'} left out. {'A new line takes the next free number' if number is None else 'A new line is written in the first language of the talk before it is translated'}" if lost else "")
 
     @staticmethod
     def link(talk, way, said, _):
@@ -492,10 +511,18 @@ def entry(said, on, fields, _):
     return n
 
 
-def spoken(said, on, fields, field):
-    """What is said, with the names in it that the game fills in, see tokens.py"""
+def hears(said, on):
+    """The names in it that the game fills in, see tokens.py"""
     on.notes += tokens.told(str(said), on.haks)
+
+
+def spoken(said, on, fields, field):
+    """What is said"""
+    hears(said, on)
     return fieldbook.paragraphs(said, on, fields, field)
+
+
+spoken.hears = hears
 
 
 def wait(said, *_):

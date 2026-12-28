@@ -14,7 +14,6 @@ from typing import NamedTuple
 import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 from nwn.gff import Byte, Dword, Float, Int, Short, Word
-from nwn.types import Gender, GenderedLanguage, Language
 
 import colortext
 import creatures
@@ -23,10 +22,10 @@ import module_check
 import moods
 import palette
 import scriptsets
+import tongues
 import whole
 from terrain import found_file
 
-ENGLISH = GenderedLanguage(Language.ENGLISH, Gender.MALE)
 NOBODY = 0xFFFFFFFF
 YES, NO = ("true", "yes", "on", "1", "x"), ("false", "no", "off", "0", "")
 NOTHING = ("", "none", "nothing", "no", "null", "-")
@@ -126,7 +125,8 @@ def in_lines(value):
     """A text that people read, with its lines, also one that is only a number of the game's own list"""
     if not isinstance(value, gff.CExoLocString):
         return ""
-    return colortext.read(value.entries.get(ENGLISH) or next(iter(value.entries.values()), "") or palette.text_of(int(value.strref) & NOBODY)).replace("\r\n", "\n")
+    key = tongues.main(value)
+    return colortext.read(key and tongues.read(value.entries[key], key) or palette.text_of(int(value.strref) & NOBODY)).replace("\r\n", "\n")
 
 
 def yes(said, *_):
@@ -175,14 +175,16 @@ def tag(said, *_):
 
 def words(said, on, fields, field):
     """What people read. In a module of several languages the others stay as they are, and so does the number of a text of the game, as in the toolset: the game shows it only where there are no words"""
-    old = fields.get(field)
-    there = dict(getattr(old, "entries", {}))
-    its = ENGLISH if ENGLISH in there or not there else next(iter(there))
-    if str(said):
-        there[its] = "\n".join(str(said).splitlines())
-    else:
-        there.pop(its, None)
-    return gff.CExoLocString(getattr(old, "strref", NOBODY) if there else NOBODY, there)
+    return tongues.say(fields.get(field), said)
+
+
+def in_tongue(how, number):
+    """The same for one of its other languages, such as "Name in German". how: what sets the main words. its hears(said, on) is what there is to say of any words"""
+    def other(said, on, fields, field):
+        getattr(how, "hears", lambda *_: None)(said, on)
+        return tongues.say(fields.get(field), said, number)
+    other.turn = LAST
+    return other
 
 
 def paragraphs(said, on, fields, field):
@@ -818,6 +820,7 @@ ADDED = {  # what a thing has once somebody has closed its window with OK, for a
     "creature": {"IsImmortal": Byte(0), "Lootable": Byte(0), "StartingPackage": Byte(0), "DecayTime": Dword(5000)}, "placeable": {"Static": Byte(0), "BodyBag": Byte(0)},
     "merchant": {"WillNotBuy": gff.List([]), "WillOnlyBuy": gff.List([])}, "waypoint": {"Appearance": Byte(1)}}
 LOUDER = {(1, 0): 2, (1, 1): 3, (0, 0): 19, (0, 1): 20}  # (it never ends, it has a place): its row in prioritygroups.2da. The game's own sounds still have those of an older one
+LAST = 9  # after all others, for "Name" may be new in the same breath as "Name in German"
 FIRST = (sky, shape_of_thing)  # these set what others set, too, and what somebody says of that counts
 
 
@@ -834,7 +837,14 @@ def setting(kind, name):
     if kind == "area" and (hit := in_the_air(str(name))):
         return hit
     begin = [one for label, one in every if len(wish) > 3 and plain(label).startswith(wish)]
+    if not begin and (its := tongues.asked(name))[1] is not None and (one := setting(kind, its[0])) and is_text(one):
+        return one._replace(how=in_tongue(one.how, its[1]))
     return begin[0] if len(begin) == 1 else None
+
+
+def is_text(one):
+    """Whether players read it, so that it may have colors and languages"""
+    return bool(getattr(one.how, "asks", None) and one.how.asks.more.get("colors"))
 
 
 def listed(kind):
@@ -849,6 +859,7 @@ def now(kind, fields, on):
     for tab, those in {**KINDS[kind], **({"Visual": {**KINDS[kind]["Visual"], **AIR}} if kind == "area" else {})}.items():
         for label, one in those.items():
             if asks := getattr(one.how, "asks", None):
+                asks = asks._replace(more=asks.more | tongues.told(fields.get(one.field))) if is_text(one) else asks
                 try:
                     out.append((tab, label, asks, asks.now(fields, one.field, on)))
                 except ValueError:

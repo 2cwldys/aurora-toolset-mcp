@@ -51,6 +51,7 @@ import talkbook
 import tilebook
 import tilesense
 import tokens
+import tongues
 import walk
 import wardrobe
 import ways
@@ -2703,6 +2704,9 @@ class Jobs:
     def fill(self, values, save=False, puts=None, worn=None, climb=None, look=False):
         """Fill in the open properties window, tab by tab, and close it with OK. All of it or nothing. Colors are chosen in its chart, puts goes into the inventory,
         climb are the levels of a creature, and its skills and feats go by their names"""
+        if other := next((name for name in values if tongues.asked(name)[1] is not None), None):  # "Name in German" may not end up in "Name"
+            raise ValueError(f"{other!r}: the window of the Aurora toolset is only asked for the main words. Nothing was changed. The editor for files writes each language: prefer(\"editor\", \"files\"), open the module again, and "
+                             "then the same call. prefer(\"editor\", \"aurora\") goes back")
         self.opened()
         seen, done, window, self.skins = {}, [], self.desk.form()["class"], []
         said = {box: name for name in values if BOX.match(box := CALLED.get(window, {}).get(plain(name), name))}  # it is told as it was said

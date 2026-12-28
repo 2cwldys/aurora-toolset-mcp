@@ -13,6 +13,7 @@ import hakbox
 import levels
 import palette
 import reckoning
+import tongues
 import wardrobe
 from module_check import load_gff
 from palette import text_of
@@ -141,9 +142,15 @@ def at_home(fields):
         fields["PaletteID"] = gff.Byte(PEOPLE[min(int(fields["Race"]), 7)])
 
 
+def of_people(name):
+    """(the field that "First Name" or "Description in German" sets, the number of the language or None), or (None, None)"""
+    what, number = (name, None) if plain(name) in TEXTS else tongues.asked(name)
+    return (TEXTS[plain(what)], number) if plain(what) in TEXTS else (None, None)
+
+
 def raised(values, haks=()):
     """{setting: value} of those that levels change, too: abilities, skills and feats"""
-    named = levels.cells([name for name in values if plain(name) not in (*TEXTS, *WORDS, *PARTS)], haks)
+    named = levels.cells([name for name in values if plain(name) not in (*WORDS, *PARTS) and not of_people(name)[0]], haks)
     return {name: value for name, value in values.items() if plain(name) in SCORES or name in named}
 
 
@@ -166,13 +173,13 @@ def written(fields, kind, code, values, climb, puts, items, files, haks=()):
         fields.setdefault("Wings_New", gff.Dword(0))
         fields.setdefault("Tail_New", gff.Dword(0))
     known, ranks = [int(f["Feat"]) for f in fields.get("FeatList", [])], [int(s["Rank"]) for s in fields.get("SkillList", [])]
-    named = levels.cells([name for name in others if plain(name) not in (*TEXTS, *WORDS, *PARTS)], haks)
-    for name in others:
+    named = levels.cells([name for name in others if plain(name) not in (*WORDS, *PARTS) and not of_people(name)[0]], haks)
+    for name in sorted(others, key=lambda name: of_people(name)[1] is not None):  # "Description in German" comes after "Description"
         key, value = plain(name), values[name]
         if key == "appearance":
             continue
-        if key in TEXTS:
-            fields[TEXTS[key]] = text(value)
+        if (its := of_people(name))[0]:
+            fields[its[0]] = text(value) if its[1] is None else tongues.say(fields.get(its[0]), value, its[1])
         elif key in WORDS:
             fields[WORDS[key]] = gff.CExoString(str(value))
         elif key in SCORES:

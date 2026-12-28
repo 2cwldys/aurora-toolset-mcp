@@ -6,6 +6,11 @@ drive(async ({ call, run, shot }) => {
   const { until, calm, worked, begin } = atHand({ call, run, shot }, 'with_textpage');
   const out = {};
   const lines = () => run("return [...document.querySelectorAll('#read .line')].map((one) => `${one.dataset.way} ${one.querySelector('span').innerText}`)");
+  const german = async () => {
+    await run("const one = document.querySelector('#ask .textways select'); one.value = 'German'; one.dispatchEvent(new Event('change'))");
+    await until("document.querySelector('#ask a[download]').download === 'the_bed German.txt'");
+    return run("return fetch(document.querySelector('#ask a[download]').href).then((got) => got.text())");
+  };
   const opened = async () => {
     await run("[...document.querySelectorAll('#read .acts button')].find((one) => one.innerText === 'As a text').click()");
     await until("$('ask').open && document.querySelector('#ask a[download]')");
@@ -30,6 +35,15 @@ drive(async ({ call, run, shot }) => {
   out.undo = await run("return $('undo').title");
   out.again = (await opened()).text;
   await shot('with_textpage_1');
+  out.german = { gone: await german() }; // for a translator, and back again. Whoever plays in English reads what they read before
+  await readIn(out.german.gone.replace('Sleep well.', 'Schlaf gut.').replace('Yes, please.', 'Ja, bitte.'));
+  Object.assign(out.german, { told: await run("return $('notice').textContent"), lines: await lines() });
+  await opened();
+  out.german.again = await german();
+  await shot('with_textpage_2');
+  await run("[...document.querySelectorAll('#ask .answers button')].at(-1).click()");
+  await worked(() => run("$('undo').click()"));
+  await opened();
   await run("[...document.querySelectorAll('#ask .answers button')].at(-1).click()");
   await worked(() => run("$('undo').click()"));
   await until("document.querySelectorAll('#read .line').length === 1");

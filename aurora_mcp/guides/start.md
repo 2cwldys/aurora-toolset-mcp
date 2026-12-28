@@ -36,7 +36,7 @@ You build only through the toolset's own interface. The file tools read the SAVE
    - terrain (also how to choose and understand a tileset), areas (new areas, light, doors, triggers, waypoints), transitions
    - caves (all insides: caves, the Underdark, crypts, castles, houses; rooms and mood from words, cave mouths, what lies behind a door)
    - objects (placing and editing anything), monsters (by level, equipment), creatures (every creature setting), life (where people sit, stand and walk, what they do and say, how they react; doors to nowhere), ambushes (ambushes, nests and waves from a sentence), messages (texts that appear on the screen for a moment), encounters (all their settings, and balance)
-   - colors (text in color: `<red>Beware!</red>` in talks, names, descriptions and scripts, any color, and styles such as `<emote>`)
+   - colors (text in color: `<red>Beware!</red>` in talks, names, descriptions and scripts, any color, and styles such as `<emote>`; names and texts in other languages)
    - loot, items (custom gear, weapons that glow), shops (who sells what, for which level and how dear), rarities (rare finds, how rare things are on a server), quests (who asks for what, the journal, the reward), writs (jobs again and again, with ranks), dying (what happens when a player dies), persistent (homes, shops and chests of the user's own server module), gigaschatten, module (settings, factions, journal, testing), conversations (also journal and factions), custom_content
      (module also tells how to give a finished one to others)
    - haks (understand, repair and merge haks and 2da tables)

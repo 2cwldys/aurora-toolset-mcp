@@ -5,7 +5,7 @@ import { hearing, heardIn, quiet, sounds, voices } from './hear.js';
 import { about, bunched } from './many.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
-import { $, element, read, sign } from './small.js';
+import { $, element, read, sign, TONGUES, WOMEN } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
 const lists = new Map(); // {name of a long list: its rows}, for each is asked for once
@@ -20,7 +20,7 @@ async function list(name) {
 export class Fields {
   /** change(settings, field, values): writes them. acts(key, title): the buttons for all of it */
   constructor(place, change, acts) {
-    Object.assign(this, { place, change, acts, key: '', tab: {}, about: null });
+    Object.assign(this, { place, change, acts, key: '', tab: {}, about: null, tongue: '' });
   }
 
   clear() {
@@ -129,16 +129,45 @@ export class Fields {
     try { await this.change(this.about, field, values); } finally { row?.classList.remove('busy'); }
   }
 
+  /** A text in the language that was chosen: its own words there, and behind them those that everybody reads who has none. {in: {language: words}, tongue: what the main words are in, if not English} */
+  in(words, its) {
+    const tongue = its?.in && this.tongue !== (its.tongue ?? 'English') ? this.tongue : '';
+    return { tongue, now: tongue ? its.in[tongue] ?? '' : words, behind: !tongue ? '' : its.in[tongue] === null ? 'different' : words };
+  }
+
+  /** The list of languages, beside the colors of a text. One choice counts for all texts, so that somebody can go through a whole module with it */
+  tongues(its) {
+    const first = its.tongue ?? 'English', now = this.tongue || first;
+    const mark = element('span', undefined, { className: now === first ? 'tongue' : 'tongue other' }), box = element('select', undefined, { title: 'In which language you write this. A tick: there are words in it already' });
+    box.setAttribute('aria-label', 'Language of the text');
+    const those = (more) => Object.keys(TONGUES).map((name) => element('option', `${name}${its.in[name + more] === undefined ? '' : ' \u2713'}`, { value: name + more, selected: name + more === now }));
+    const women = element('optgroup', undefined, { label: 'Other words for a woman who plays' });
+    women.append(...those(WOMEN));
+    box.append(...those(''), women);
+    box.addEventListener('change', () => {
+      this.tongue = box.value;
+      const body = this.place.querySelector('.fields'), top = body.scrollTop, at = [...body.querySelectorAll('.tongue')].indexOf(mark);
+      this.turn(this.open, false);
+      body.scrollTop = top;
+      body.querySelectorAll('.tongue')[at]?.lastChild.focus();
+    });
+    mark.append(element('i', TONGUES[now.replace(WOMEN, '')] + (now.endsWith(WOMEN) ? ' \u2640' : '')), box); // the list lies over the mark, which has room beside the colors
+    return mark;
+  }
+
   field(field) {
+    const { tongue, now, behind } = this.in(field.now, field);
+    if (tongue) field = { ...field, now, label: `${field.label} in ${tongue}`, title: `${label(field)} in ${tongue}`, short: label(field) };
     const row = element('div', undefined, { className: `field ${field.kind}` });
     const made = this[field.kind](field, row);
     const id = `f_${field.label.replace(/\W+/g, '_')}`;
-    const said = element(field.kind === 'tick' ? 'span' : 'label', label(field));
+    const said = element(field.kind === 'tick' ? 'span' : 'label', field.short ?? label(field));
     if (made.matches?.('input, select, textarea, button')) { made.id = id; if (said.tagName === 'LABEL') said.htmlFor = id; }
     (made.className === 'both' ? made.firstChild : made).dataset.label = field.label;
     if (field.kind === 'tick') { const whole = element('label'); whole.append(made, said); row.append(whole); } else row.append(said, made);
-    if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made, field.names); said.after(bar); made.after(seen); }
-    if (field.mixed) {
+    if (field.colors) { row.classList.add('colored'); const [bar, seen] = paints(made, field.names); said.after(bar); made.after(seen); if (field.in) bar.prepend(this.tongues(field)); }
+    if (behind) made.placeholder = behind;
+    if (field.mixed && !tongue) {
       row.classList.add('mixed');
       row.title = 'Not the same in all of them';
       if (field.kind === 'tick') made.indeterminate = true;
@@ -374,19 +403,20 @@ export class Fields {
   /** The entries of a quest, by their numbers */
   entries(field, row) {
     const box = this.rows([]);
-    for (const [n, words, ends] of field.now) {
+    for (const [n, main, ends, its] of field.now) {
+      const { tongue, now: words, behind } = this.in(main, its);
       const line = element('div', undefined, { className: 'entry' });
-      const text = element('textarea', undefined, { value: words, rows: Math.max(2, Math.ceil(words.length / 38)) });
+      const text = element('textarea', undefined, { value: words, placeholder: behind, rows: Math.max(2, Math.ceil(Math.max(words.length, main.length) / 38)) });
       text.setAttribute('aria-label', `Entry ${n}`);
       let was = words;
       for (const when of ['change', 'blur']) text.addEventListener(when, () => { // a color that was clicked is no change of its own for the browser
         if (text.value === was) return;
         was = text.value;
-        this.set(field, { [ends ? `${n} end` : `${n}`]: was }, row);
+        this.set(field, { [tongue ? `${n} in ${tongue}` : ends ? `${n} end` : `${n}`]: was }, row);
       });
       const tick = element('label');
       const check = element('input', undefined, { type: 'checkbox', checked: ends });
-      check.addEventListener('change', () => this.set(field, { [check.checked ? `${n} end` : `${n} goes on`]: words }, row));
+      check.addEventListener('change', () => this.set(field, { [check.checked ? `${n} end` : `${n} goes on`]: main }, row));
       tick.append(check, 'Ends the quest');
       const head = element('p'), takes = ['Copy', 'Cut'].map((does) => {
         const button = element('button', does, { type: 'button', title: does === 'Cut' ? 'It goes elsewhere: to another number, or into another quest. Lines of conversations that write it go along' : 'Another one like it, here or in another quest' });
@@ -395,6 +425,7 @@ export class Fields {
       });
       head.append(element('b', `Entry ${n}`), ...takes, tick, this.away(`entry ${n}`, () => this.set(field, { [n]: 'none' }, row)));
       const [bar, seen] = paints(text);
+      bar.prepend(this.tongues(its));
       line.append(head, bar, text, seen);
       box.append(line);
     }

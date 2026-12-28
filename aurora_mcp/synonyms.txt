@@ -190,6 +190,7 @@ column, columns, table, tables, 2das, row, rows: 2da table column row
 combine, merge, merging, merged, unite, conflict, conflicts, incompatible, compatible: merge conflict
 order, priority, wins, override, overrides, overwrite, precedence: order wins
 tlk, strings, strref, translate, translation, language, languages: tlk strref language
+translate, translated, translation, bilingual, german, french, polish, italian, spanish, korean, chinese, japanese: language languages
 import, imported, export, exported, erf: erf import export
 ## models, pictures and tilesets
 model, models, mesh, 3d, blender, glb, mdl, obj, fbx, gltf, sketchfab, modelling, modeling: model blender

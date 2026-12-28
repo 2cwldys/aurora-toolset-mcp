@@ -7,6 +7,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Polish letters came out as `¿ó³ty`**: each text of a file is written with the letters of its own language, and all were read with those of the West. `tongues.read` and `tongues.written` stand
+  between the file and everybody else. The signs of colors are numbers and belong to no language, so they go around it.
+- **A file with one word of Korean couldn't be opened at all** (`tongues.py`): the package that reads the files knows six languages, and the game has ten. Whoever lists what there is, such as
+  languages or races, says what happens with one that isn't in the list.
 - **A module that is only written anew has people standing elsewhere.** What is new in an area and stands in a wall is moved aside when it is saved. An editor that doesn't know what was there before
   takes all of it for new. `roundtrip.around(…, today=True)` therefore saves like one that had been saved before.
 - **A module writes down what its haks bring.** The names of their blueprints stand in its own palette files, so a hak that was replaced on the disk went on under its old names, however fresh the hak
@@ -433,6 +437,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test is green here and red on GitHub, for it asked the game's own tables** (`test_enacting.py`): the choices of the script wizard come from classes.2da, and only a computer with the game has
+  that. Give such a test a small list of its own, and run it once with `as_github.py . windows FILE` before it goes out.
 - **The report of a test speaks of the wrong engine.** The one that died got a successor, which wrote its own report over the first one: it stood there idle, and nothing seemed wrong. Each has a file
   of its own now, and the test tells all of them.
 - **A look at where a program stands kills it.** `faulthandler.dump_traceback_later` reads what the other threads do without making them wait. In a trial with four busy threads and a hundred looks a
@@ -902,6 +908,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **Other words for an entry of the journal took its translations away**: the text was written anew instead of changed. Whoever writes a name or a text says it with `tongues.say(what is there, the
+  words)`, never with `creatures.text(the words)`, which is for what is new.
 - **"Welcome, <UNRECOGNIZED TOKEN>!"** The names that the game fills into a text are a table of its own, stringtokens.2da, with 57 rows. `<sir/madam>` is one of them and `<sir/lady>` is not, and small
   models guess. Whoever writes a line hears of it now with the one that is meant, and the toolset has a list to choose from: `aurora_mcp/tokens.py`. A gesture such as `<giggle>` belongs between stars.
 - **A script says the new words, and the game still plays the old ones.** A script that is there already was changed on paper, its compiled form stayed, and so it counted as ready and came into the

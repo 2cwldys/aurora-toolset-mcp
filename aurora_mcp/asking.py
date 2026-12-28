@@ -44,6 +44,7 @@ import scriptwizard
 import settings as prefer  # settings() is something else here
 import tilebook
 import tokens
+import tongues
 import unused
 import walk
 import wardrobe
@@ -388,6 +389,8 @@ def in_common(all_tabs):
                 continue
             if any(one["now"] != field["now"] for one in same):
                 field = {**field, "now": False if field["kind"] in ("tick", "one") else "", "mixed": True}
+            if "in" in field:  # a language of which they don't say the same has None
+                field = {**field, "in": {name: said if all(one["in"].get(name) == said for one in (*same, field)) else None for name, said in {name: said for one in (*same, field) for name, said in one["in"].items()}.items()}}
             out.setdefault(tab, []).append(field)
     return out
 
@@ -470,11 +473,11 @@ def quest(tag, files):
     one = next((one for one in books.quests(files) if str(one.get("Tag", "")).lower() == tag.lower()), None)
     if one is None:
         raise ValueError(f"The quest {tag} isn't in the journal any more")
-    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True), "colors": True}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
+    plain = [{"label": "Name", "kind": "text", "now": palette.spoken(one.get("Name"), colors=True), "colors": True, **tongues.told(one.get("Name"))}, {"label": "Tag", "kind": "text", "now": str(one.get("Tag", "")), "most": 32},
              {"label": "Priority", "kind": "list", "now": books.PRIORITIES[min(int(one.get("Priority", 2)), 4)], "rows": [[name, name.capitalize()] for name in books.PRIORITIES]},
              {"label": "XP", "kind": "number", "now": int(one.get("XP", 0)), "low": 0, "high": 1000000, "step": 1}, {"label": "Comments", "kind": "long", "now": str(one.get("Comment", ""))}]
-    entries = [[int(entry["ID"]), palette.spoken(entry.get("Text"), colors=True), bool(int(entry.get("End", 0)))] for entry in one.get("EntryList", ())]
-    return sheet(palette.spoken(one.get("Name")) or tag, "quest", "set_properties", {"what": f"journal > {one['Tag']}"}, {"Basic": plain, "Entries": [{"label": "Entries", "kind": "entries", "now": sorted(entries)}]})
+    entries = [[int(entry["ID"]), palette.spoken(entry.get("Text"), colors=True), bool(int(entry.get("End", 0))), tongues.told(entry.get("Text"))] for entry in one.get("EntryList", ())]
+    return sheet(palette.spoken(one.get("Name")) or tag, "quest", "set_properties", {"what": f"journal > {one['Tag']}"}, {"Basic": plain, "Entries": [{"label": "Entries", "kind": "entries", "now": sorted(entries, key=lambda one: one[0])}]})
 
 
 def faction(n, files):
@@ -593,8 +596,8 @@ def choices(name, session, haks):
         return {"rows": rows, "many": many}
     if name.startswith("lines of ") and (talk := name.removeprefix("lines of ")) in files:  # a whole conversation, see talkbook.rows
         return {"rows": talkbook.rows(files[talk])}
-    if name.startswith("page of ") and (talk := name.removeprefix("page of ")) in files:  # the same as a text, to be proofread or translated somewhere else
-        return {"text": talkbook.page(files[talk], talk[:-4])}
+    if name.startswith("page of ") and (talk := tongues.asked(name.removeprefix("page of ")))[0] in files:  # the same as a text, to be proofread or translated somewhere else: "page of inn.dlg in German"
+        return {"text": talkbook.page(files[talk[0]], talk[0][:-4], talk[1])}
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
         its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": ground(its), "tileset": its.file}

@@ -190,7 +190,7 @@ class Sheets(plans.Plan):
                 reckoning.priced(made[skin], self.book())
                 next(one for one in new["Equip_ItemList"] if one.struct_id == templates.HIDE)["EquippedRes"] = gff.ResRef(skin)
                 done.append(f"creature hide: {skin}, which has what its old skin could do and what this one can")
-        texts = {label: values.pop(label) for label in list(values) if creatures.plain(label) in (*creatures.TEXTS, *creatures.WORDS)}  # the others are for new people, whose names in other languages would be wrong
+        texts = {label: values.pop(label) for label in list(values) if creatures.plain(label) in creatures.WORDS or creatures.of_people(label)[0]}  # the others are for new people, whose names in other languages would be wrong
         self.dyes, others = colors.numbers(values, haks, colors.BODY)
         had, those = {one.struct_id: one for one in new.get("Equip_ItemList", ())}, {wardrobe.SLOTS[slot][1] for slot in puts}
         if climb:  # as in its window: some classes ask for a race, then come the levels with what is there, and what somebody said is what stands there in the end

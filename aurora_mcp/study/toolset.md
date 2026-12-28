@@ -507,6 +507,27 @@ A line that is missing in the file stays in the talk, so nothing gets lost if so
 
 **For an agent** the same is `set_properties("conversation > the_bed", {"Read In": "[1] Welcome! ..."})`.
 
+## In more than one language
+
+Your friends play the game in German, and you write in English? Each name, each description, each entry of the journal and each line of a talk has room for both.
+
+1. **Press the small EN** above a text, and choose a language. There are English, French, German, Italian, Spanish, Polish, Korean, Chinese (traditional and simplified) and Japanese. A tick behind one says that there are words in it already.
+2. **Write.** What everybody reads so far stands pale in the empty field, so you see what you translate.
+3. **Go on to the next thing.** The language stays chosen, for a chest, a person, a quest or a line of a talk. So you can go through a whole module with it. Choose English again when you are done.
+
+<div align="center">
+<img src="../../docs/images/toolset_tongues.webp" alt="The quest Rats in the cellar. In the middle its three entries in English. At the right, below the small sign DE, the first two stand in German, and in the empty field of the third the English words are pale" width="100%">
+</div>
+
+**A whole conversation** goes faster as a text: choose *In German* beside **Write it out**. What nobody has translated yet stands there in English. A line that you leave so stays untranslated, and the English talk stays as it is whatever comes back.
+
+- **When you change the English words**, the others stay as they were. Look whether they still say the same.
+- **For a woman who plays** a language may need other words, as in Polish or French. They are at the end of the same list.
+- **A letter that isn't in this language** is refused, and you read which language has it. Polish and the languages of Asia have letters of their own, and the game reads each text with those of its language.
+- Nobody has looked at this in the running game yet. The texts are written as the game's files want them, and all ten come out of a file as they went in.
+
+**For an agent** it is `set_properties("Tavern > BARREL", {"Name in German": "Fass"})`, `"10 in German"` for an entry of a quest and `{"Read In (German)": "[1] ..."}` for a talk. `guide("colors")` has the rest. *"Translate the innkeeper's talk into Polish"* is enough for yours to know what to do.
+
 ## Write the journal, and sort it anew
 
 A quest is a name and a few entries. Players read one entry after the other in their journal, so each of them says what they know by now.

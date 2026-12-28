@@ -15,6 +15,7 @@ from nwn.types import FileMagic
 import creatures
 import newmodule
 import palette
+import tongues
 from module_check import load_gff, packed
 
 NOBODY = 0xFFFFFFFF
@@ -24,6 +25,7 @@ MISSING = 100  # what the toolset takes for a pair that isn't written down
 OWN = 5        # from this number on it is a faction that somebody made
 GONE = ("", "none", "nothing", "null", "remove", "delete")
 YES, NO = ("true", "yes", "1", "on"), ("false", "no", "0", "off")
+ENTRY = re.compile(r"\s*(?:entry\s*|id\s*)?(\d+)\s*[-,:(]?\s*(end|ends|finish|finishes|finished|last|done|goes on|open)?\s*\)?\s*", re.I)
 LIKE = ("copyto", "copy")
 ELSEWHERE = re.compile(r"\s*(?:entry\s*)?(\d+)\s*(copy|move)\s*(?:to|as|into)?\s*", re.I)
 WRITES = re.compile(r'AddJournalQuestEntry\s*\(\s*"([^"]*)"')
@@ -85,8 +87,11 @@ def quest(name, values, files):
     entries = {int(entry["ID"]): entry for entry in one.get("EntryList", ())}
     in_order = [*entries] == sorted(entries)
     gone = {}  # entries that stand elsewhere now
-    for key, value in values.items():
+    for key, value in sorted(values.items(), key=lambda pair: tongues.asked(pair[0])[1] is not None):  # "Name in German" comes after "Name"
+        whole_key, (key, tongue) = key, tongues.asked(key)
         short, said = plain(key), str(value).strip()
+        if tongue is not None and short not in ("name", "title") and not ENTRY.fullmatch(str(key)):
+            raise ValueError(f"{whole_key!r}: only the name of a quest and its entries are in several languages. Nothing was changed.")
         if way := ELSEWHERE.fullmatch(str(key)):
             n, moves = int(way[1]), way[2].lower() == "move"
             if n not in entries:
@@ -103,19 +108,21 @@ def quest(name, values, files):
                 has = [*to.get("EntryList", ())]
                 to["EntryList"] = numbered(sorted([*has, entry], key=lambda other: int(other["ID"])) if has == sorted(has, key=lambda other: int(other["ID"])) else [*has, entry])
             told.append(f"entry {n} {'is' if moves else 'once more as'} entry {new}{'' if to is one else ' of ' + str(to['Tag'])}{' now' if moves else ''}")
-        elif number := re.fullmatch(r"\s*(?:entry\s*|id\s*)?(\d+)\s*[-,:(]?\s*(end|ends|finish|finishes|finished|last|done|goes on|open)?\s*\)?\s*", str(key), re.I):
+        elif number := ENTRY.fullmatch(str(key)):
             n = whole(number[1], 0, 0x7FFFFFFF, "The number of an entry")
-            if said.lower() in GONE:
+            if tongue is not None and n not in entries:
+                raise ValueError(f"The quest {one['Tag']} has no entry {n} that could be told in {tongues.called(tongue)}. It has: {', '.join(map(str, sorted(entries))) or 'none'}. Nothing was changed.")
+            if tongue is None and said.lower() in GONE:
                 if n not in entries:
                     raise ValueError(f"The quest {one['Tag']} has no entry {n}. It has: {', '.join(map(str, sorted(entries))) or 'none'}. Nothing was changed.")
                 del entries[n]
                 told.append(f"entry {n} is gone")
                 continue
-            entries[n] = gff.Struct(0, ID=gff.Dword(n), End=gff.Word(number[2].lower() not in ("goes on", "open") if number[2] else int(entries[n]["End"]) if n in entries else 0), Text=creatures.text("\n".join(said.splitlines())))
-            told.append(f"entry {n}{', which ends it' if entries[n]['End'] else ''}")
+            entries[n] = gff.Struct(0, ID=gff.Dword(n), End=gff.Word(number[2].lower() not in ("goes on", "open") if number[2] else int(entries[n]["End"]) if n in entries else 0), Text=tongues.say(entries[n].get("Text") if n in entries else None, "" if said.lower() in GONE else said, tongue))
+            told.append(f"entry {n}{'' if tongue is None else ' in ' + tongues.called(tongue)}{', which ends it' if entries[n]['End'] else ''}")
         elif short in ("name", "title"):
-            one["Name"] = creatures.text(said)
-            told.append(f"{key} = {said}")
+            one["Name"] = tongues.say(one.get("Name"), said, tongue)
+            told.append(f"{whole_key} = {said}")
         elif short == "tag":
             if any(plain(other.get("Tag", "")) == plain(tag_of(said)) for other in rows if other is not one):
                 raise ValueError(f"Another quest has the tag {tag_of(said)} already. {there(files, 'journal')}. Nothing was changed.")

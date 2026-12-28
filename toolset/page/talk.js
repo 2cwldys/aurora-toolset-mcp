@@ -3,7 +3,7 @@
 import { put } from '../view/colored.js';
 import { filledIn } from './paint.js';
 import { show } from './handover.js';
-import { $, element, notice, read, sign } from './small.js';
+import { $, element, notice, read, sign, TONGUES } from './small.js';
 import { happened, question } from './try.js';
 
 const above = (way) => way.split('.').slice(0, -1).join('.');
@@ -138,8 +138,20 @@ export class Talk {
   // ---- as a text ------------------------------------------------------------------------------------
   /** All of it as a file that any program for texts opens, and such a file read in again: what is other in it is set in one step */
   async text() {
-    const { text } = await read('choices', `page of ${this.file}`);
-    const { file } = this, link = element('a', 'Write it out', { href: URL.createObjectURL(new Blob([`\ufeff${text.replace(/\n/g, '\r\n')}`], { type: 'text/plain' })), download: `${this.name}.txt`, className: 'button' });
+    const { file } = this, link = element('a', 'Write it out', { className: 'button' }), seen = element('pre', undefined, { className: 'asitis' });
+    const tongue = element('select', undefined, { title: 'Translators get it in this language. What nobody has translated yet stands there in the first one' });
+    tongue.setAttribute('aria-label', 'In which language');
+    tongue.append(element('option', 'As it was written', { value: '' }), ...Object.keys(TONGUES).map((name) => element('option', `In ${name}`, { value: name })));
+    const fill = async () => {
+      const its = tongue.value, { text } = await read('choices', `page of ${file}${its && ` in ${its}`}`);
+      if (tongue.value !== its) return; // another one was chosen meanwhile
+      URL.revokeObjectURL(link.href);
+      link.href = URL.createObjectURL(new Blob([`\ufeff${text.replace(/\n/g, '\r\n')}`], { type: 'text/plain' }));
+      link.download = `${this.name}${its && ` ${its}`}.txt`;
+      seen.textContent = text.slice(text.search(/^\[/m));
+    };
+    await fill();
+    tongue.addEventListener('change', () => fill().catch((err) => notice(err.message, { bad: true })));
     const pick = element('input', undefined, { type: 'file', accept: '.txt,text/plain', hidden: true }), from = element('button', 'Read one in ...', { type: 'button' }), both = element('p', undefined, { className: 'textways' });
     pick.setAttribute('aria-label', 'The text to be read in');
     from.addEventListener('click', () => pick.click());
@@ -147,15 +159,15 @@ export class Talk {
       const words = await pick.files[0]?.text();
       if (words === undefined) return;
       $('ask').close();
-      if (this.file === file) await this.step('', { 'Read In': words }, 'read in from a text', (said) => { // it is told, for in a long talk nobody sees it
+      if (this.file === file) await this.step('', { [`Read In${tongue.value && ` (${tongue.value})`}`]: words }, 'read in from a text', (said) => { // it is told, for in a long talk nobody sees it
         const told = said.match(/\d+ lines? (?:is|are) .*|all words are as they were.*/)?.[0];
         if (told) notice(`${told[0].toUpperCase()}${told.slice(1)}`, { long: 12000 });
       });
     });
-    both.append(link, from, pick);
+    both.append(tongue, link, from, pick);
     $('ask').addEventListener('close', () => URL.revokeObjectURL(link.href), { once: true });
     show(`${this.name} as a text`, [element('p', 'Each line of the talk stands in it behind its number. Change the words with any program, or give it to somebody who translates it. Then read it in again: only what is other changes, new numbers become new lines, and one Undo takes all of it back.'), both,
-      element('pre', text.split('\n').slice(6).join('\n').trimStart(), { className: 'asitis' })], [['Close', null]]);
+      seen], [['Close', null]]);
   }
 
   // ---- what one does --------------------------------------------------------------------------------

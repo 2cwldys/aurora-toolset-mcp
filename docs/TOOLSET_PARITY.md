@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 85 %.** 210 of 266 things, 34 partly, 22 not yet. Of what the Aurora toolset has it is 88 %, and of what Moonglow has 86 %.
+**By hand: 85 %.** 211 of 266 things, 34 partly, 21 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 86 %.
 
-**By an agent: 92 %.** 205 of 233 things, 22 partly, 6 not yet.
+**By an agent: 93 %.** 206 of 233 things, 22 partly, 5 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 88 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
-| Settings windows | 76 | 94 % | 96 % |
+| Settings windows | 76 | 96 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 88 % | 92 % |
 | Scripts | 16 | 84 % | 91 % |
@@ -162,11 +162,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | not yet | partly | each value by itself: `set_properties` |
-| Another language for a name or a text | String Edit | String Edit | not yet | not yet | |
 | Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | partly | partly | feats and abilities from a list: `fields.js: each`, `edit_blueprint`; spells are only shown and follow from the class |
 | Two doors lead to each other | Setup Area Transition | Area Transition | partly | yes | by the tag on both: `settings: door/Area Transition`, `link_areas` |
 | A portrait from pictures | Select Portrait | Portrait | partly | yes | from a list with names: `fields.js: pick`, `portrait` |
+| Another language for a name or a text | String Edit | String Edit | yes | yes | `fields.js: tongues`, `talk.js: text` for a whole conversation, `set_properties` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | yes | yes | `fields.js: list`, `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | yes | yes | `wizards.js: opensShop`, `make_shop` |
 | Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | partly | `hear.js: hearing`, `find_sounds` lets the user hear it on the preview page |

@@ -758,6 +758,21 @@ class ByHand(unittest.TestCase):
             buttons, was, now = saw["door"]
             self.assertEqual((buttons, (now - was) % 360), (["Turn around", "Take away"], 180))
 
+    def test_names_and_texts_are_written_in_other_languages(self):
+        saw, folder = self.seen("with_tongues.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["first"], {"name": {"says": "Chest", "behind": "", "called": "Name"}, "has": []})
+        with self.subTest("what everybody reads stands behind an empty field, and what is written stays there"):
+            self.assertEqual(saw["german"], {"says": "", "behind": "Chest", "called": "Name"})
+            self.assertEqual(saw["written"], {"name": {"says": "Fäßchen", "behind": "Chest", "called": "Name"}, "has": ["German"], "undo": "Undo: Chest, Name in German: Fäßchen (Ctrl+Z)"})
+            self.assertEqual(saw["polish"], {"name": {"says": "Żółta beczka", "behind": "Chest", "called": "Name"}, "has": ["German", "Polish"]})
+            self.assertEqual(saw["room"], {"round": True, "inside": True})
+        with self.subTest("the language stays from one thing to the next"):
+            self.assertEqual(saw["entry"], {"says": "", "behind": "Kill the rats.", "its": "Polish"})
+            self.assertEqual(saw["quest"], {"says": "Zabij szczury.", "undo": "Undo: Rats in the cellar, 10 in Polish: Zabij szczury. (Ctrl+Z)", "main": "Kill the rats."})
+        self.assertEqual(saw["last"], {"name": {"says": "Chest", "behind": "", "called": "Name"}, "has": ["German", "Polish"]})  # English is as it was
+        self.assertEqual(saw["back"], [])
+
     def test_a_quest_is_copied_and_its_entries_go_elsewhere(self):
         saw, _ = self.seen("with_journal.mjs")
         self.assertEqual(saw["errors"], [])
@@ -836,6 +851,12 @@ class ByHand(unittest.TestCase):
             self.assertIn("4 lines are new: 1.1, 1.1.1, 1.2, 1.2.1", saw["told"])
             self.assertIn("    [1.2] > No.\r\n        [1.2.1] Then farewell,\r\n        and mind the step.", saw["again"])
             self.assertEqual(saw["back"], ["1 Welcome! A bed?"])
+        with self.subTest("a translator gets it in German, and nobody else notices"):
+            its = saw["german"]
+            self.assertTrue(its["gone"].lstrip("\ufeff").startswith("The conversation the_bed in German\r\n"), its["gone"][:80])
+            self.assertIn("        [1.1.1] Sleep well.", its["gone"])
+            self.assertEqual((its["told"], its["lines"]), ("2 lines are in German now: 1.1, 1.1.1", saw["lines"]))
+            self.assertIn("    [1.1] > Ja, bitte.\r\n        [1.1.1] Schlaf gut.\r\n    [1.2] > No.", its["again"])
         with self.subTest("another file changes nothing"):
             self.assertIn("No line with its number in brackets", saw["wrong"])
             self.assertEqual(saw["still"], saw["back"])

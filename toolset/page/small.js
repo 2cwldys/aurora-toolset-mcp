@@ -8,6 +8,10 @@ export function element(kind, text, more = {}) {
 }
 
 /** Whether a click or a tap stayed where it began. from: [x, y]. A finger is never as still as a mouse */
+/** The languages of the game's texts, and the short sign of each. aurora_mcp/tongues.py calls them so, too. WOMEN: other words for a woman who plays */
+export const TONGUES = { English: 'EN', French: 'FR', German: 'DE', Italian: 'IT', Spanish: 'ES', Polish: 'PL', Korean: 'KO', 'Chinese (traditional)': 'ZH-T', 'Chinese (simplified)': 'ZH-S', Japanese: 'JA' };
+export const WOMEN = ', to women';
+
 export const still = ({ clientX, clientY, pointerType }, [x, y]) => Math.hypot(clientX - x, clientY - y) < (pointerType === 'touch' ? 12 : 5);
 
 /** Whether what is clicked comes to what is chosen already: Shift or Ctrl say so, and for a finger a button, see narrow.js */

@@ -19,6 +19,19 @@ turn it into the game's own signs when the file is written, and tell it in words
   three end with `</Start>`. For an answer with a test of a skill take the second one, as players know it.
 - `<FirstName>`, `<CUSTOM100>` and what else the game puts in stay as they are, also inside of a color.
 
+## In other languages
+A name, a description, an entry of the journal and a line of a talk can say something else to who plays in German, French, Italian, Spanish, Polish, Korean, Chinese (simplified), Chinese (traditional)
+or Japanese. Write the language behind the name of the setting:
+
+- `set_properties("Tavern > BARREL", {"Name in German": "Fass", "Name in Polish": "Beczka"})`, also "Description in French" and so on. Blueprints: `edit_blueprint` with the same names.
+- `set_properties("journal > RATS", {"Name in German": "Ratten im Keller", "10 in German": "Tötet die Ratten."})`
+- `set_properties("conversation > hilda > 1.2", {"Text in German": "Nein."})`, and a whole talk at once: `set_properties("conversation > hilda", {"Read In (German)": "[1] Willkommen!\n[1.1] Ja."})`, by the
+  numbers of its lines.
+- "Name" alone are the main words, the English ones where there are any. Other languages stay as they are when you change those, so tell the user which translations don't fit any more.
+- `""` takes a language away, `"none"` for an entry of the journal. "Text in German, to women" are other words for a woman who plays: Polish or French may need them.
+- An error "the game has no letter" means: these words are in another language than you said. A tag, a comment and a script have no languages.
+- Translate only what the user asked for, and show them a few lines before you do sixty.
+
 ## When
 Color helps where it tells something: a gesture, a whisper, the one name that players should keep in mind, a danger. One or two in a line are enough. A whole talk in color is harder to read than none,
 and a name in color says that somebody or something is special. The same thing has the same color everywhere: take the styles for that.
