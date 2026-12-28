@@ -9,6 +9,7 @@ drive(async ({ call, run, until, shot, go }) => {
   await go(url);
   await until('document.documentElement.dataset.ready && globalThis.stage?.acting');
   await run('stage.renderer.setAnimationLoop(null)'); // time stands still, so that a slow computer sees the same
+  await run('await stage.show(stage.about)'); // and it begins once more: until it stood still, the scene had gone on for as long as that computer needed
   const seen = () => run('return stage.models.map((model) => (model.root.visible ? Math.round(model.root.position.x * 100) / 100 : null))');
   const out = { shown: await seen(), time: await run('return stage.acting.time') };
   for (const [name, at] of [['before', 0.5], ['begins', 1.05], ['after', 2.5]]) {

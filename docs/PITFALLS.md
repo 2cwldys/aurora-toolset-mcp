@@ -449,6 +449,17 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test looked at the best moment of a scene, and on a slow computer that moment was over** (`page_acting.mjs`): the thing is seen for half a second after it, and from the moment the page was ready
+  until time was stopped more than that went by. With 0.9 s of waiting put in, it was red here, too. Time is stopped first now, and then the scene begins once more. Test:
+  `test_a_scene_is_played_again_and_again`.
+- **A thing that was fixed in place could never be let go in the same call.** The names of the settings came as `map(...)`, and that can be read only once: the second question found nothing. The test
+  had handed over a list. Whoever asks twice about something that is handed in makes a set of it first, and a test hands over what the caller really does.
+- **A page said "the same thing never comes twice", and the script draws from the whole list each time.** The sentence was written from memory of what a good list does. Before a page says how
+  something behaves, read the lines that do it, and let a test say the same: here two draws that both give the potion.
+- **A file of a trial lay in the real folder of the game** (`owntext.path_of`): a script beside the tests asked for the path before the made-up game was set up, and got the one of the user. Write such
+  files only into the folder that the test hands over, and look into the real one afterwards.
+- **A field that is missing without a word.** `filled` leaves out a field whose table the game lacks. In the made-up game that was `crtemplates.2da`, and the new list never appeared. Look first
+  whether the made-up game has the table (`test_sheets.GAME`).
 - **"It stands still" by the clock.** A test looked twice within 100 ms, saw the same place, and took the camera for still. But a slow picture lets the page rest, and for that long nothing moves.
   Count the pictures that were drawn (`$('view').pictures`), not the time.
 - **A test counted the dark points of the picture and found none, only at GitHub** (`toolset/with_layers.mjs`): without a graphics card the view rests between two pictures, and whoever asks the browser
