@@ -457,6 +457,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   that had nothing to do with them. The common part of a name stands once above the table, and below it only what differs. Run `test_questions.py` after each new passage.
 - **A test is green here and red on GitHub, for it asked the game's own tables** (`test_enacting.py`): the choices of the script wizard come from classes.2da, and only a computer with the game has
   that. Give such a test a small list of its own, and run it once with `as_github.py . windows FILE` before it goes out.
+- **A red browser test only said what the page didn't show** (`phone_browser.mjs`, `run.trouble`): the fault itself, such as a file that didn't come, stands in the browser's log, which nobody read. It
+  is part of the report now. And a test that is green alone can be red beside another one: both share the processor. `AURORA_NO_CARD=1 AURORA_SLOW_BROWSER=6` with 5 % of the processor for two at a
+  time showed what one alone never did.
 - **The report of a test speaks of the wrong engine.** The one that died got a successor, which wrote its own report over the first one: it stood there idle, and nothing seemed wrong. Each has a file
   of its own now, and the test tells all of them.
 - **A look at where a program stands kills it.** `faulthandler.dump_traceback_later` reads what the other threads do without making them wait. In a trial with four busy threads and a hundred looks a
@@ -2440,6 +2443,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The first `open_module` of each agent takes a second longer since the window of our toolset was killed** (`nextdoor.py`): a window that falls leaves its address in `agent_data/toolset_open.json`.
   Windows lets a caller wait at a port of our own computer where nobody is, instead of saying no at once, and so each new engine waited 0.8 seconds, up to the limit. Whether anybody is there tells
   `bind` with SO_EXCLUSIVEADDRUSE at once: whoever gets the port knows that nobody has it. Nothing listens there meanwhile. Test: `test_nobody_waits_for_a_window_that_fell`.
+- **A test clicked a tab that wasn't there yet** (`toolset/with_choices.mjs`): right after a click in the tree the page of what was chosen before still stands at the right, with its own tabs. The test
+  waited for any tab, a computer with much to do was a moment slower, and a push that was otherwise green had to go back. Each test takes `tab(name)` of `at_hand.mjs` now, which waits for exactly that
+  tab. Test: test_a_tab_is_waited_for_before_it_is_clicked
 - **A new script took the name of an old one, and the old one was gone.** For an agent `make_script` writes over a script of that name, which is what it is for. A person who types a name for something
   new doesn't mean that. The page asks first whether the name is taken, and Undo brings back what was lost before.
 - **Edit beside a script ended in "There is no list code of nw_c2_default5".** The page looked for it in the module alone, and most of the scripts that hang on a creature are the game's. What stands
@@ -2559,6 +2565,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   nothing of a wrong field that nobody sees.
 - **One thing, one name.** The tree and the settings called a quest *The door behind the barrels*, the page between them CELLAR_DOOR. A new view takes the name from where the others have it, and shows
   the tag as a tag.
+- **"Nothing here yet" for good, and not a word why** (`previewer/page/world.js`, `onceItDraws`; `index.html` of both windows; `page.js`, `surely`): a browser can't draw for a moment after its drawing
+  program has fallen, and when the network changes it drops what is on its way, on this computer, too. The page asked once for each. It asks again now, and says what is wrong if that doesn't help. To
+  see it: `BLIND` in `phone_browser.mjs`, and `Network.setBlockedURLs`.
+- **What was shown in the window was gone after a few seconds, on a slow computer only** (`toolset/main.mjs`, `still`): the page of the preview had three seconds to answer, or it counted as closed.
+  Slow isn't gone. Only a door that is shut says that a program has ended, and that is known at once, however busy it is (`test_a_preview_that_is_slow_to_answer_stays_and_one_that_ended_goes`).
+- **On a slow computer a word written on the preview page did nothing, and none after it either:** the engine waited 0.8 seconds for the window's answer, and took a window that was slower for one that
+  had fallen. A server that the window has started itself waits 30 seconds and never gives it up; an agent's asks a slow one again, and gives up after three times or when nobody listens there. A time
+  limit says that somebody is slow, not that they are gone: only a refused connection says that.
 - **What nobody sees is drawn sixty times a second.** The area stood hidden behind a conversation, a script or a table, and the picture of it went on. With a graphics card nobody notices that. Without
   one it took the whole processor, and a test that writes a conversation didn't get done in four minutes on GitHub. `world.unseen` says whether something lies over all of it, and then nothing is
   drawn.

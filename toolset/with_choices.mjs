@@ -3,11 +3,10 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, begin } = atHand({ call, run, shot }, 'with_choices');
+  const { until, calm, worked, tab, begin } = atHand({ call, run, shot }, 'with_choices');
   const out = {};
   await begin(process.argv[5]);
   const row = (key) => run(`document.querySelector('#tree [data-key="${key}"]').click()`);
-  const tab = async (name) => { await calm(); await run(`[...document.querySelectorAll('.tabs button')].find((one) => one.innerText === '${name}').click()`); };
   const lines = (label) => run(`return [...document.querySelectorAll('.fields .field')].find((one) => one.querySelector('[data-label="${label}"]')).querySelectorAll('.row').length ? [...[...document.querySelectorAll('.fields .field')].find((one) => one.querySelector('[data-label="${label}"]')).querySelectorAll('.row')].map((one) => one.innerText.replace(/\\s+/g, ' ').trim()) : []`);
   /** The page draws the field anew a moment after the work is done */
   const soon = async (label, words, there = true) => {
@@ -25,7 +24,6 @@ drive(async ({ call, run, shot }) => {
   };
   await run("if (!document.querySelector('#tree [data-key^=\"thing:hall/creature/\"]')) document.querySelector('#tree [data-key=\"in:hall/creature\"]').click()");
   await row('thing:hall/creature/0');
-  await until("document.querySelector('.tabs button')");
   await tab('Feats and Spells');
   out.feats = [await lines('Feats')];
   await within('Feats', '.more');

@@ -5,16 +5,16 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 const url = process.argv[5];
 
 drive(async ({ call, run, shot, go, says }) => {
-  const until = async (what, seconds = 60) => {
+  const until = async (what, seconds = process.env.CI ? 120 : 60) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (typeof what === 'string' ? await run(`return Boolean(${what})`) : await what()) return;
     await shot('with_words_stuck');
-    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo')}`);
+    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo')}${run.trouble()}`);
   };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
   /** Does something that sets the page to work, and waits until that is done. The page itself counts how often it began: on a slow computer the sign of it was gone before anybody looked */
   const worked = async (act) => {
-    await calm(); // while it is still busy with what was before, nothing begins
-    const before = await run("return window.began");
+    let before; // read in the same moment in which it does nothing: if it is still busy with what was before, nothing begins
+    while ((before = await run("return $('work').classList.contains('busy') ? null : window.began")) === null) await calm();
     await act();
     await until(`window.began > ${before}`);
     await calm();

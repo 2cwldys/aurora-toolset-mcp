@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
+/** For Page.addScriptToEvaluateOnNewDocument: a browser that can't draw until window.blind is false, as right after its drawing program has fallen */
+export const BLIND = `window.blind = true; const real = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return window.blind && kind.startsWith('webgl') ? null : real.call(this, kind, ...more); };`;
 /** Never the clipboard of whoever runs the tests */
 export const NOTHING = '<script>navigator.clipboard && (navigator.clipboard.writeText = async () => { throw new Error("no"); }); document.execCommand = () => false;</script>';
 
@@ -62,7 +65,7 @@ export async function drive(work, seconds = 130 * LONGER) {
 
 async function once(work, turn, seconds) {
   const [program, folder, pictures = ''] = process.argv.slice(2);
-  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'],
+  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--disable-gpu-watchdog', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   let [text, kind, close] = ['', 'no browser yet', async () => {}];
   let broke;
@@ -77,11 +80,13 @@ async function once(work, turn, seconds) {
     const first = async () => { for (;;) { const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(({ type }) => type === 'page'); if (tab) return tab; await sleep(50); } };
     const line = new WebSocket((await within(45, 'The first page of the browser', first())).webSocketDebuggerUrl);
     await within(45, 'The line to that page', new Promise((done) => { line.onopen = done; }));
-    const [waiting, errors] = [new Map(), []];
+    const [waiting, errors, logged] = [new Map(), [], []];
     line.onmessage = ({ data }) => {
       const told = JSON.parse(data);
       waiting.get(told.id)?.(told.result ?? told);
       if (told.method === 'Inspector.targetCrashed') broke('The page crashed');
+      if (told.method === 'Log.entryAdded' && told.params.entry.level === 'error') logged.push(`${told.params.entry.text} ${told.params.entry.url ?? ''}`.trim());
+      if (told.method === 'Runtime.consoleAPICalled' && String(told.params.args[0]?.value).startsWith('UNDRAWN: ')) broke('This browser can\'t draw'); // see onceItDraws() in world.js
       if (told.method === 'Runtime.exceptionThrown') errors.push(told.params.exceptionDetails.exception?.description ?? told.params.exceptionDetails.text);
     };
     let number = 0;
@@ -96,9 +101,11 @@ async function once(work, turn, seconds) {
     const until = async (what, seconds = 40 * LONGER) => {
       let said = false;
       for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if ((said = await now(what)) === true) return;
-      throw new Error(`never: ${what}${said ? `. ${said}` : ''}. The page says: ${await says('state', 'note', 'title')}`);
+      throw new Error(`never: ${what}${said ? `. ${said}` : ''}. The page says: ${await says('state', 'note', 'title', 'notice')}${run.trouble()}`);
     };
     const [go, says] = [goes(call), tells(run)];
+    /** What went wrong in the page so far, for a report: a page that stays empty doesn't say why */
+    run.trouble = () => [...errors, ...logged].slice(-6).map((one) => `\nIn the page: ${one.slice(0, 600)}`).join('');
     const touch = (type, x, y) => call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const shot = async (name) => { if (pictures) writeFileSync(join(pictures, `${name}.png`), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
     /** there: what is on the page when it is ready */
@@ -108,7 +115,7 @@ async function once(work, turn, seconds) {
       await until(`document.documentElement?.dataset.ready && ${there}`);
     };
     close = () => call('Browser.close');
-    for (const domain of ['Inspector', 'Runtime', 'Page']) await call(`${domain}.enable`);
+    for (const domain of ['Inspector', 'Runtime', 'Log', 'Page']) await call(`${domain}.enable`);
     await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true });
     if (Number(process.env.AURORA_SLOW_BROWSER) > 1) await call('Emulation.setCPUThrottlingRate', { rate: Number(process.env.AURORA_SLOW_BROWSER) }); // 6 is about as slow as GitHub's Windows

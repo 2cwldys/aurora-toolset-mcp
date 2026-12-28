@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -183,6 +184,24 @@ class Page(unittest.TestCase):
                 thread.join(60)
                 self.assertEqual(said[0]["answer"], told)
 
+    def test_a_preview_that_is_slow_to_answer_stays_and_one_that_ended_goes(self):
+        """On a slow computer the page of a preview didn't answer for three seconds, and the window took it away while somebody looked at it"""
+        with socket.create_server(("127.0.0.1", 0)) as busy, self.running(TOOLSET_LOOKS="0.5"):  # it hears, and never answers
+            found, hears = self.news("nothing")
+            url = f"http://127.0.0.1:{busy.getsockname()[1]}/a_word_of_its_own/"
+            for _ in range(100):  # until the page is there
+                if json.loads(self.ask(f"/{self.word}/show", json.dumps({"url": url}).encode())[1])["shown"]:
+                    break
+                time.sleep(0.1)
+            time.sleep(4.5)
+            self.assertEqual([one["shown"] for one in found if "shown" in one], [url])
+            busy.close()
+            for _ in range(200):
+                if found[-1].get("shown") == "":
+                    break
+                time.sleep(0.1)
+            self.assertEqual([one["shown"] for one in found if "shown" in one], [url, ""])
+
     def test_without_a_page_it_ends_by_itself(self):
         with self.running(TOOLSET_FIRST="0.5"):
             self.assertEqual(self.process.wait(60), 0)
@@ -203,6 +222,16 @@ class Page(unittest.TestCase):
             with self.subTest(path.name):
                 got = subprocess.run([NODE, "--check", str(path)], capture_output=True, text=True, creationflags=NO_WINDOW)
                 self.assertEqual(got.returncode, 0, got.stderr)
+
+    def test_a_tab_is_waited_for_before_it_is_clicked(self):
+        """Right after a click in the tree the page of what was chosen before still stands there. On a quick computer a test looked for its tab too soon, and a push had to wait for it"""
+        hasty = []
+        for path in HERE.glob("with_*.mjs"):
+            text = path.read_text("utf-8")
+            for found in re.finditer(r"\.tabs button'\)\]\.find\(\(\w+\) => \w+\.innerText === '([^']+)'\)\.click\(\)", text):
+                if found[1] != "${tab}" and f"=== '{found[1]}')\")" not in text[max(0, found.start() - 200):found.start()]:  # with_together.mjs goes through those that are there
+                    hasty.append(f"{path.name}: {found[1]}")
+        self.assertEqual(hasty, [], "atHand() has tab(name) for it")
 
     def test_each_part_that_the_page_looks_for_is_there(self):
         """A button without its place in the page stops all of it"""

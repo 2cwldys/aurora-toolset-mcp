@@ -5,7 +5,7 @@ import { atHand } from './at_hand.mjs';
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
-  const { until, worked, press, begin } = atHand({ call, run, shot }, 'with_colors');
+  const { until, worked, tab: front, press, begin } = atHand({ call, run, shot }, 'with_colors');
   const click = async (what) => {
     const [x, y] = await run(`const one = document.querySelector(${JSON.stringify(what)}); one.scrollIntoView({ block: 'nearest' }); const at = one.getBoundingClientRect(); return [at.left + at.width / 2, at.top + at.height / 2]`);
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
@@ -18,8 +18,7 @@ drive(async ({ call, run, shot }) => {
   const steps = () => run("return $('undo').disabled ? '' : $('undo').title");
   const now = (key, label) => run(`const { read } = await import('./page/small.js'); return (await read('settings', '${key}')).tabs.flatMap(({ fields }) => fields).find((one) => one.label === '${label}').now`);
   const tab = async (name) => {
-    await until(`[...document.querySelectorAll('.tabs button')].some((one) => one.innerText === '${name}')`);
-    await run(`[...document.querySelectorAll('.tabs button')].find((one) => one.innerText === '${name}').click()`);
+    await front(name);
     await until("document.querySelector('.fields .colors button')");
   };
   const out = {};

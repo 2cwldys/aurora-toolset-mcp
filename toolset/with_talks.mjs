@@ -6,7 +6,7 @@ import { atHand } from './at_hand.mjs';
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, begin } = atHand({ call, run, shot }, 'with_talks');
+  const { until, calm, worked, tab, press, begin } = atHand({ call, run, shot }, 'with_talks');
   const lines = () => run("return [...document.querySelectorAll('#read .line')].map((one) => [one.dataset.way, one.querySelector('span').innerText, ...[...one.querySelectorAll('.notes > *')].map((note) => note.innerText)].join(' | '))");
   const state = async () => ({ lines: await lines(), at: await run("return document.documentElement.dataset.shown"), undo: await run("return $('undo').disabled ? '' : $('undo').title"),
     told: await run("return $('notice').classList.contains('on') ? $('notice').textContent : ''") });
@@ -159,7 +159,7 @@ drive(async ({ call, run, shot }) => {
   await until("$('ask').open && document.querySelector('#ask [name=text]')");
   await run("document.querySelector('#ask [name=name]').value = 'The empty mill'; document.querySelector('#ask [name=text]').value = 'Find the miller.'");
   await worked(() => run("document.querySelector('#ask .first').click()"));
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Entries').click()");
+  await tab('Entries');
   out.quest = { at: await run("return document.documentElement.dataset.shown"), entry: await run("return document.querySelector('#right .entry textarea')?.value ?? document.querySelector('#right h2').innerText") };
 
   await run("document.querySelector('#tree [data-key=factions] .add').click()");

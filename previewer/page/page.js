@@ -11,11 +11,12 @@ import { read as leaf } from './reading.js';
 import { color as shade } from './routes.js';
 import { buttons, cover, list, play, stop } from './sounds.js';
 import { Switcher } from './switcher.js';
-import { World } from './world.js';
+import { World, onceItDraws } from './world.js';
 import { bare, put } from './colored.js';
 
 const $ = (id) => document.getElementById(id);
-const world = new World($('view'));
+try { sessionStorage.removeItem('tries'); } catch { /* see index.html */ }
+const world = await onceItDraws(() => new World($('view')), (words) => { $('notice').textContent = words; $('notice').classList.toggle('on', Boolean(words)); });
 const earlier = [];
 let scene = null;
 let last = null; // the newest one asked for: a slow scene must not replace a later one
@@ -79,6 +80,17 @@ async function later(id) {
   const words = built?.news?.words ?? '';
   const told = !built?.area ? 'Your agent goes on building.' : words === 'A new area' ? `New area: ${built.title}` : words.startsWith('New: ') ? `New in ${built.title}: ${words.slice(5)}` : words ? `${built.title}: ${words}` : `${built.title} was changed.`;
   notice(told, 12000, ['Show it', () => show(id).catch(trouble)]);
+}
+
+/** What an agent shows. The network may change while a part of it is on its way: then it is asked for once more, for nobody asks for it again */
+async function surely(id, live) {
+  for (let tries = 1; ; tries += 1) {
+    try { return await show(id, false, live); } catch (err) {
+      if (tries > 7 || last !== id || !/failed to fetch|network ?error|load failed/i.test(err?.message)) throw err; // as the browsers say it. Any other fault is told at once
+      await new Promise((done) => { setTimeout(done, tries * 700); });
+      if (last !== id) return undefined; // another one came meanwhile
+    }
+  }
 }
 
 /** again: the user took it from the earlier ones, or from the list, where key is its row. live: what was just built, which must not take away what the user is busy with */
@@ -620,7 +632,7 @@ if (hand) heard.addEventListener('message', (event) => {
     show(id, true, false, key).catch(() => show(what.show).catch(trouble));
   } else if (what.show && !(unseen && what.seen)) {
     if (unseen) deliver('came', '', '');
-    show(what.show, false, what.live).catch(trouble);
+    surely(what.show, what.live).catch(trouble);
   }
   if (what.tags && what.tags === scene?.id) fetch(`scenes/${scene.id}.json`, { cache: 'no-store' }).then((got) => got.json()).then((now) => { flags.show(now.flags); tagged(); }).catch(() => {}); // the user set them on the phone
   if (what.asked) {

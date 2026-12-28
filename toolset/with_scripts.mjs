@@ -6,7 +6,7 @@ import { atHand } from './at_hand.mjs';
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, begin } = atHand({ call, run, shot }, 'with_scripts');
+  const { until, calm, worked, tab, begin } = atHand({ call, run, shot }, 'with_scripts');
   const box = "document.querySelector('#read .code textarea')";
   const keys = async (key, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, modifiers }); };
   const type = (text) => call('Input.insertText', { text });
@@ -89,7 +89,7 @@ drive(async ({ call, run, shot }) => {
 
   await run("document.querySelector('#read [data-way=\"1.1\"] span').click()");
   await until("document.querySelector('#right h2')?.innerText === 'Line 1.1'");
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Text Appears When').click()");
+  await tab('Text Appears When');
   await run("[...document.querySelectorAll('#right .both button')].find((one) => one.innerText === 'New').click()");
   out.asks = await begun('may_leave');
   await until(`document.documentElement.dataset.shown === 'script:may_leave.nss' && ${box}`);
@@ -107,10 +107,10 @@ drive(async ({ call, run, shot }) => {
   await shot('with_scripts_tried');
   await run("document.querySelector('#read .trial header button').click()");
   out.shut = await run("return document.querySelector('#read .trial').hidden");
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Where it hangs').click()");
+  await tab('Where it hangs');
   await until("document.querySelector('#right .leaf button')");
   out.hangs = await run("return document.querySelector('#right .leaf').innerText");
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Functions').click()");
+  await tab('Functions');
   await run("const search = document.querySelector('.functions input'); search.value = 'speak string'; search.dispatchEvent(new Event('input'))");
   await until("document.querySelector('.functions summary')");
   out.found = await run("return document.querySelector('.functions summary').innerText");

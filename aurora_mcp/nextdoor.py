@@ -21,7 +21,9 @@ import turns
 
 KEPT = 60    # words for each module
 WAIT = 30    # seconds for the lock. It is only held while the file is read or written
-SOON = 0.8   # seconds for an answer of the window
+SOON = 0.8   # seconds for an answer of the window of our toolset, if this server is that of an agent: it may have fallen, and another program has its address
+SURE = 30    # for the server that this window has started itself: it is there, and only the computer is slow
+QUIET = 3    # so often it may be too slow, and is asked again nevertheless
 ADDRESS = re.compile(r"http://(127\.0\.0\.1:(\d{1,5}))(/[\w-]{10,60}/)", re.A)
 GONE_WITH_IT = getattr(os, "O_TEMPORARY", 0)  # Windows removes the file as soon as nobody has it open, also if a program falls
 
@@ -103,14 +105,14 @@ def nobody(port):
 class Window:
     """folder() -> the folder for what is known on this computer"""
     def __init__(self, folder):
-        self.folder, self.gone = folder, ""
+        self.folder, self.gone, self.quiet = folder, "", 0
 
     @property
     def file(self):
         return Path(self.folder()) / "toolset_open.json"
 
     def asked(self, what, **given):
-        """Its answer, or {} if it isn't there. One that fell has left its address behind, and is asked only once"""
+        """Its answer, or {} if it isn't there. One that fell has left its address behind, and is asked only once. One that is slow once is there nevertheless: what somebody said is never lost for that"""
         try:
             address = json.loads(self.file.read_text("utf-8"))["address"]
         except (OSError, ValueError, KeyError, TypeError):
@@ -120,13 +122,16 @@ class Window:
         if nobody(int(found[2])):
             self.gone = address
             return {}
-        line = http.client.HTTPConnection("127.0.0.1", int(found[2]), timeout=SOON)
+        line = http.client.HTTPConnection("127.0.0.1", int(found[2]), timeout=SURE if os.environ.get("AURORA_HAND") == "1" else SOON)
         try:
             line.request("POST", f"{found[3]}{what}", json.dumps(given).encode(), {"Content-Type": "application/json", "Origin": f"http://{found[1]}"})
             answer = json.loads(line.getresponse().read())
+            self.quiet = 0
             return answer | {"home": f"http://{found[1]}"} if isinstance(answer, dict) else {}
-        except (OSError, ValueError, http.client.HTTPException):
-            self.gone = address
+        except (OSError, ValueError, http.client.HTTPException) as err:
+            self.quiet += 1
+            if not isinstance(err, TimeoutError) or self.quiet >= QUIET:
+                self.gone = address
             return {}
         finally:
             line.close()

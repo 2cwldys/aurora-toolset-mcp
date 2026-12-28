@@ -68,7 +68,8 @@ drive(async ({ call, run, shot, go, says }) => {
   await press('Escape');
   await run("document.querySelector('[data-side=tree]').click()");
   out.put = await state();
-  await run("[...document.querySelectorAll('.tabs button')].find((one) => one.innerText === 'Location').click()"); // where it stands is on this page, and it stays open
+  await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Location')");
+  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Location').click()"); // where it stands is on this page, and it stays open
   out.stood = [await field('X'), await field('Y')];
 
   await mouse('mouseMoved', at(0.42, 0.55));

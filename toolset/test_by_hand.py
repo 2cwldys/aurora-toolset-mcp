@@ -470,6 +470,12 @@ class ByHand(unittest.TestCase):
         with self.subTest("and it works as in a wide window"):
             self.assertEqual((saw["web"], saw["grows"]), ("it never looks on the web, and doesn't ask", True))
 
+    def test_a_browser_that_cannot_draw_for_a_moment_shows_the_area_later(self):
+        saw, _ = self.seen("with_undrawn.mjs")
+        self.assertEqual((saw["errors"], saw["shown"], saw["notice"]), ([], "area:hall", False))
+        self.assertIn("Your browser can't draw at this moment", saw["says"])
+        self.assertTrue(saw["tries"])  # and before that a part of the page didn't come: it was loaded anew by itself
+
     def test_the_window_goes_on_when_its_engine_dies(self):
         saw, _ = self.seen("with_fallen.mjs")
         self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))
