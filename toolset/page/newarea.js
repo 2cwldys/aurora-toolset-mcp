@@ -1,4 +1,4 @@
-// What begins with a question: a new area, a conversation, a quest. The name is enough for an area, and whoever wants more says it in their own words
+// What begins with a question: a new area, a conversation, a script. The name is enough for an area, and whoever wants more says it in their own words
 import { $, element, notice, read } from './small.js';
 import { scriptWizard } from './scriptwizard.js';
 
@@ -72,13 +72,6 @@ export async function newScript(asks = false, called = '', taken = () => false) 
     return null;
   }
   return KINDS[said.kind] ? { name, code: KINDS[said.kind][1] } : scriptWizard(name, said.kind === 'asks');
-}
-
-/** -> [its name, what its first entry says] or null */
-export async function newQuest() {
-  const said = await filled('A new quest', 'Begin it', field('Its name, as players read it', 'name', { required: true, maxLength: 60, placeholder: 'Rats in the cellar' }),
-    field('What the journal says first', 'text', { required: true, rows: 3, maxLength: 2000, placeholder: 'The innkeeper wants the rats gone.' }, 'textarea'));
-  return said && [said.name, said.text];
 }
 
 /** -> its name, and the faction that it begins like, or null. those: the names of all there are, the first is that of the players */

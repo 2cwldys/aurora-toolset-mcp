@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 85 %.** 211 of 266 things, 34 partly, 21 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 86 %.
+**By hand: 86 %.** 212 of 266 things, 34 partly, 20 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 86 %.
 
-**By an agent: 93 %.** 206 of 233 things, 22 partly, 5 not yet.
+**By an agent: 93 %.** 207 of 233 things, 21 partly, 5 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -31,7 +31,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 88 % | 92 % |
 | Scripts | 16 | 84 % | 91 % |
-| Journal, factions and plots | 9 | 83 % | 88 % |
+| Journal, factions and plots | 9 | 94 % | 94 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
 | The window itself | 8 | 68 % | 100 % |
@@ -312,10 +312,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
 | A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | partly | partly | a new one: `newarea.js: newFaction`, `set_properties` |
+| A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | yes | yes | seven kinds of quests, also from whoever asks for it: `questform.js: quest`, `make_quest` |
 | Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | a quest, or one entry of it: `acts.js: copy`, `fields.js: puts`, `set_properties` |
-| A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `newarea.js: newQuest`, `acts.js: away`, `set_properties` |
+| A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `questform.js: quest`, `acts.js: away`, `set_properties` |
 | All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |
 | Its entries: text, new, gone, the one that ends it | Entry, Add, Delete | Journal Editor | yes | yes | `fields.js: entries`, `set_properties` |

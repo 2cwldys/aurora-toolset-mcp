@@ -2436,6 +2436,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **What a tool will refuse is said at the field, while the answers still stand there.** The form for a quest took any name for whoever asks, and `make_quest` refused somebody whom nobody knows: ten
+  answers were gone. A form checks what it can check before it closes, and says it with `setCustomValidity` at the field. If that field is folded away, `invalid` unfolds it, for the browser shows
+  nothing of a wrong field that nobody sees.
 - **One thing, one name.** The tree and the settings called a quest *The door behind the barrels*, the page between them CELLAR_DOOR. A new view takes the name from where the others have it, and shows
   the tag as a tag.
 - **What nobody sees is drawn sixty times a second.** The area stood hidden behind a conversation, a script or a table, and the picture of it went on. With a graphics card nobody notices that. Without

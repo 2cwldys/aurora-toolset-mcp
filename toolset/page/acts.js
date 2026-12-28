@@ -6,9 +6,9 @@ import { field, filled } from './newarea.js';
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
 
 export class Acts {
-  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one */
-  constructor(does, many, shop) {
-    Object.assign(this, { does, many, shop, now: null });
+  /** does(tool, given, hand, fresh): one step in the module. many(key): how much is in an area. shop(who, area): somebody there opens one. asks(who): somebody there gives players a quest */
+  constructor(does, many, shop, asks) {
+    Object.assign(this, { does, many, shop, asks, now: null });
   }
 
   /** The buttons for what is chosen. An empty list: there is nothing of that kind to do */
@@ -26,7 +26,9 @@ export class Acts {
       if (its === 'creature') {
         const sells = element('button', 'Open a shop', { type: 'button', title: 'They sell something: a few questions, and the shop, its wares and their words are there' });
         sells.addEventListener('click', () => this.shop(title, where));
-        row.append(sells);
+        const wants = element('button', 'Give a quest', { type: 'button', title: 'They ask players for something: a few questions, and the journal, what they say and what is missing are there' });
+        wants.addEventListener('click', () => this.asks(title));
+        row.append(sells, wants);
       }
       return [row];
     }

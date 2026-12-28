@@ -17,13 +17,14 @@ import { Middle } from './middle.js';
 import { Narrow } from './narrow.js';
 import { Palette, kit } from './palette.js';
 import { foreign } from './foreign.js';
-import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
+import { field, filled, newArea, newFaction, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
 import { Tables } from './tables.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
+import { quest, shortly } from './questform.js';
 import { WIZARDS, opensShop, wizard } from './wizards.js';
 
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
@@ -38,7 +39,7 @@ const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
-const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong));
+const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong));
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
@@ -242,7 +243,7 @@ async function done(tool, given, hand, fresh) {
     said = await during('Writing it into the module', call(tool, given, hand === undefined ? { first: true } : { hand }));
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
-    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
+    const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'make_quest' ? shortly(said) : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
     if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
@@ -333,10 +334,17 @@ async function scripting(asks = false, go = true, called = '') {
   return given && await does('make_script', given, `New script ${given.name}`, go) ? given : null;
 }
 
-async function questing() {
+/** who: somebody who is chosen asks for it. With a whole quest a person, a thing or a script may be new as well, and what they look at then is the quest */
+async function questing(who = '') {
   if ($('ask').open) return;
-  const said = await newQuest();
-  if (said) await does('set_properties', { what: `journal > ${said[0]}`, values: { 10: said[1] } }, `New quest ${said[0]}`, true);
+  const given = await quest(module, who);
+  if (!given) return;
+  if (given[0] !== 'make_quest') return void await does(...given, true);
+  const had = new Set(module.quests.map(([code]) => code));
+  if (!await does(...given)) return;
+  const [code] = module.quests.find(([one]) => !had.has(one)) ?? [];
+  if (code) await choose(`quest:${code}`);
+  if (document.body.dataset.part === 'left') leads(chosen);
 }
 
 async function siding() {

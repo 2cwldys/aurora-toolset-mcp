@@ -785,6 +785,25 @@ class ByHand(unittest.TestCase):
         self.assertEqual(saw["moved"], {"entries": [["Entry 5", "Kill the rats.", False], *rats], "undo": "Undo: Wolves, entry 77 made entry 5 (Ctrl+Z)", "still": None})
         self.assertEqual(saw["back"], ["Entry 10", "Entry 20", "Entry 77"])
 
+    def test_a_whole_quest_from_a_few_questions(self):
+        """The plot wizard: what is asked goes with what players shall do, and one sentence goes to the same tool that an agent has. What is wrong is said while the answers still stand there"""
+        saw, _ = self.seen("with_quest.mjs")
+        self.assertEqual(saw["errors"], [])
+        paid = ["gold", "xp", "gives"]  # the rest is folded
+        self.assertEqual(saw["asks"], {"": ["goal", "name", "text"], "fetch": ["goal", "who", "what", "where", *paid], "kill": ["goal", "who", "what", "many", "where", *paid], "gather": ["goal", "who", "what", "many", "where", *paid],
+                                       "bring": ["goal", "who", "what", "to", *paid], "talk": ["goal", "who", "to", *paid], "reach": ["goal", "who", "where", *paid], "home": ["goal", "who", "what", "where", *paid]})
+        self.assertEqual((saw["unnamed"], saw["known"], saw["nobody"][0]), (True, ["Ada"], True))
+        self.assertIn("an old hermit", saw["nobody"][1])
+        self.assertEqual(saw["folded"], [True, True])
+        self.assertEqual(saw["made"], [["The lost ring", "Undo: New quest The lost ring (Ctrl+Z)", ""], [*saw["before"], ["LOST_RING", "The lost ring"]]])
+        self.assertIn("The lost ring: Ada in Hall asks for it, for 200 gold", saw["told"])
+        self.assertNotRegex(saw["told"], r"Tell the user|Journal: 10|LOST_RING|make_")  # that is for an agent, and the journal stands there
+        self.assertEqual(saw["hers"], ["Ada asks for something", "Ada", "fetch"])
+        self.assertEqual(saw["second"], [["The Rats", "Undo: New quest of Ada (Ctrl+Z)", ""], [*saw["before"], ["LOST_RING", "The lost ring"], ["RATS_2", "The Rats"]]])
+        self.assertEqual(saw["sent"], [["make_quest", {"what": 'Ada has lost a silver ring, for 200 gold, for level 3, called "The lost ring", asks: “Have you seen my ring? It is gone, "stolen" I think.”'}],
+                                       ["make_quest", {"what": 'Ada wants 2 rats dead, without a reward, only after "The lost ring"'}]])
+        self.assertEqual(saw["undone"], saw["before"])  # with whoever and whatever came along
+
     def test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own(self):
         """From the hak in which it lies. The first change asks for a name, the own hak comes above the other, and the one of others stays as it is"""
         lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n1  Tin   ****\r\n"

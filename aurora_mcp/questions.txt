@@ -488,6 +488,7 @@ lesson with_a_local_agent: contribute with a local model
 lesson with_claude: contribute with claude
 lesson world: keep one style; my world in a few sentences; same mood everywhere
 lesson your_own: my own guides; add my own knowledge; change the program for myself; own tools
+lesson toolset ~ Give a quest: quest from a form in our toolset; plot wizard; make a quest by hand without an agent
 
 about add_haks: add a hak; use the pack in my module; attach a hak; which hak wins; order of the haks
 about area_map: map of the area; plan from above; text map; where is what in the area; layout

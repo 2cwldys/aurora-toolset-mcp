@@ -528,11 +528,31 @@ Your friends play the game in German, and you write in English? Each name, each 
 
 **For an agent** it is `set_properties("Tavern > BARREL", {"Name in German": "Fass"})`, `"10 in German"` for an entry of a quest and `{"Read In (German)": "[1] ..."}` for a talk. `guide("colors")` has the rest. *"Translate the innkeeper's talk into Polish"* is enough for yours to know what to do.
 
+## A whole quest from a few questions
+
+*Rats are in my inn, and I pay 200 gold.* That is a journal with three entries, a conversation, somebody who counts the rats, and the rats themselves. You only answer what is asked.
+
+1. **The + beside *Journal***, or choose somebody who stands in an area and press **Give a quest**.
+2. **What shall players do?** Find something that was lost, get rid of somebody, collect several of a kind, bring something, talk to somebody, go somewhere, or bring somebody home. Only what belongs to it is asked.
+3. **Who asks for it?** Take somebody from the list. Somebody new is made if you describe them in small letters: *an old hermit*.
+4. **What it brings:** gold, experience, a thing, or nothing at all.
+5. **More** holds what often stays empty: the name of the quest, their own words when they ask and when they thank, the quest that has to be done before, and from which level on they ask at all.
+
+<div align="center">
+<img src="../../docs/images/toolset_quest.webp" alt="At the left the form A new quest: get rid of somebody, Marta Reed asks for it, three rats in The Copper Kettle, for 200 gold and 150 experience. At the right the journal of the quest The Rats with its three entries, and who tells each of them" width="100%">
+</div>
+
+**Make it**, and you see the journal. Below it stands what else you should know, such as with which words players ask for the quest. One **Undo** takes all of it back, with the rats.
+
+Everything it made is yours to change: the entries at the right, the lines below *Conversations*, the rats where they stand. *I write it myself* at the top of the list only begins a journal, as in the next part.
+
+**For an agent** it is one sentence for `make_quest`: "Marta Reed wants 3 rats dead in The Copper Kettle, for 200 gold and 150 xp". The form writes the same sentence. `guide("quests")` has all that can be said.
+
 ## Write the journal, and sort it anew
 
 A quest is a name and a few entries. Players read one entry after the other in their journal, so each of them says what they know by now.
 
-1. **The + beside *Journal***, its name and its first entry. *Rats in the cellar* gets the tag by which scripts and conversations find it.
+1. **The + beside *Journal***, *I write it myself*, its name and its first entry. *Rats in the cellar* gets the tag by which scripts and conversations find it.
 2. **Write the entries** at the right, below *Entries*. They go up in tens, so that there is room between them. A tick at *Ends the quest* moves it to the finished ones.
 3. **Who writes it?** A line of a conversation does, without a script: choose the line, and at the right below *Other Actions* the quest and the number of the entry. In the middle you read beside each entry who tells it.
 

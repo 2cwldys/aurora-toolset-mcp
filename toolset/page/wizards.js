@@ -2,7 +2,7 @@
 import { element, read } from './small.js';
 import { field, filled } from './newarea.js';
 
-const pick = (words, name, rows, more = {}) => {
+export const pick = (words, name, rows, more = {}) => {
   const made = field(words, name, more, 'select');
   made.querySelector('select').append(...rows.map(([value, title]) => element('option', title, { value })));
   return made;
@@ -13,13 +13,14 @@ const tick = (words, name) => {
   return made;
 };
 /** These are only asked as long as the first one is answered so. Then nobody has to fill them in, either */
-const only = (asks, fits, ...those) => {
-  const one = asks.querySelector('select, input'), look = () => { for (const each of those) each.hidden = each.lastElementChild.disabled = each.firstElementChild.disabled = !fits(one.type === 'checkbox' ? one.checked : one.value); };
+export const only = (asks, fits, ...those) => {
+  const one = asks.querySelector('select, input');
+  const look = () => { for (const each of those) { each.hidden = !fits(one.type === 'checkbox' ? one.checked : one.value); for (const box of each.querySelectorAll('input, select, textarea')) box.disabled = each.hidden; } };
   one.addEventListener('change', look);
   look();
   return [asks, ...those];
 };
-const count = (words, name, max, more = {}) => field(words, name, { type: 'number', min: 0, max, ...more });
+export const count = (words, name, max, more = {}) => field(words, name, { type: 'number', min: 0, max, ...more });
 const tagged = (words = 'Its tag, for scripts. Without one it gets its own') => field(words, 'tag', { maxLength: 32, pattern: '[A-Za-z0-9_]+' });
 
 /** What it is like in the beginning: one of the palette, in the folders in which it lies there */
