@@ -33,7 +33,7 @@ export class Acts {
     this.now = area || KINDS[ending] || book ? { key, title, area, code, kind: KINDS[ending], what: book && `${{ talk: 'conversation', quest: 'journal', script: 'script' }[book]} > ${name}` } : null;
     if (!this.now) return [];
     const row = element('div', undefined, { className: 'acts' });
-    for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]].slice(book === 'quest' ? 1 : 0)) {
+    for (const [words, keys, run] of [['Copy', 'Ctrl+D', () => this.copy()], ['Take away', 'Delete', () => this.away()]]) {
       const button = element('button', words, { type: 'button', title: keys });
       button.addEventListener('click', run);
       row.append(button);
@@ -51,7 +51,6 @@ export class Acts {
 
   async copy() {
     const { title, area, code, kind, what } = this.now;
-    if (what?.startsWith('journal')) return; // two quests alike would be one too many
     const said = await filled(`Another one like ${title}`, 'Make it', field('Its name', 'name', { required: true, maxLength: 60, value: `${title} 2` }));
     if (!said) return;
     const hand = `${title} copied, as ${said.name}`;

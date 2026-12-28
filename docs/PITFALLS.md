@@ -2322,6 +2322,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Whoever is moved leaves behind those who call it.** A journal entry that got another number was still written under its old one by the conversations, so players would have got nothing. Look for
+  everybody who names a thing before it moves: take along what is data (`books.followed`), and name what is somebody's own code instead of changing it.
 - **A new script took the name of an old one, and the old one was gone.** For an agent `make_script` writes over a script of that name, which is what it is for. A person who types a name for something
   new doesn't mean that. The page asks first whether the name is taken, and Undo brings back what was lost before.
 - **Edit beside a script ended in "There is no list code of nw_c2_default5".** The page looked for it in the module alone, and most of the scripts that hang on a creature are the game's. What stands
@@ -2426,6 +2428,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **One thing, one name.** The tree and the settings called a quest *The door behind the barrels*, the page between them CELLAR_DOOR. A new view takes the name from where the others have it, and shows
+  the tag as a tag.
 - **What nobody sees is drawn sixty times a second.** The area stood hidden behind a conversation, a script or a table, and the picture of it went on. With a graphics card nobody notices that. Without
   one it took the whole processor, and a test that writes a conversation didn't get done in four minutes on GitHub. `world.unseen` says whether something lies over all of it, and then nothing is
   drawn.

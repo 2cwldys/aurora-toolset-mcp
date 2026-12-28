@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
-from nwn.types import FileMagic  # noqa: E402
+from nwn.types import FileMagic, Gender, GenderedLanguage, Language  # noqa: E402
 
 import books  # noqa: E402
 import newmodule  # noqa: E402
@@ -67,6 +67,56 @@ class Quests(unittest.TestCase):
         for name, number, why in (("ratcellar", None, r'"quest_entry" which entry.*It has: 10, 20'), ("ratcellar", 11, "not 11. It has: 10, 20"), ("the well", 10, "No quest is called 'the well'. The journal has: RatCellar")):
             with self.assertRaisesRegex(ValueError, f"(?s){why}.*Nothing was changed"):
                 books.entry_of(name, number, self.files)
+
+
+    def test_a_quest_is_copied_with_all_its_entries(self):
+        self.quest("RatCellar", RATS)
+        self.assertEqual(self.quest("ratcellar", {"Copy To": "Wolves in the barn"}), ["new quest Wolvesinthebarn, like RatCellar"])
+        rats, wolves = self.rows()
+        self.assertEqual((wolves[:2], wolves[2:]), (("Wolvesinthebarn", "Wolves in the barn"), rats[2:]))
+        self.quest("Wolvesinthebarn", {"10": "Kill the wolves."})
+        self.assertEqual(self.rows()[0], rats)  # each has its own entries from now on
+        for name, values, why in (("ratcellar", {"Copy To": "Rat Cellar"}, "a quest RatCellar already"), ("ratcellar", {"Copy To": "wolves in the BARN"}, "a quest Wolvesinthebarn already"), ("ratcellar", {"Copy To": "!"}, "1 to 32 letters"),
+                                  ("ratcellar", {"Copy To": "More", "10": "x"}, "stands alone"), ("nobody", {"Copy To": "More"}, "A quest has no 'Copy To'")):
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, f"(?s){why}.*Nothing was changed"):
+                self.quest(name, values)
+
+    def test_an_entry_stands_elsewhere_afterwards(self):
+        self.quest("RatCellar", RATS)
+        self.quest("Mill", {"10": "Go there."})
+        entries = lambda n: self.rows()[n][4]
+        root, kind = load_gff(self.files["module.jrl"])
+        root["Categories"][0]["EntryList"][0]["Text"].entries[GenderedLanguage(Language.GERMAN, Gender.MALE)] = "Tötet die Ratten."
+        self.files["module.jrl"] = packed(root, kind)
+        for values, told, rats, mill in (({"10 copy to": "Mill"}, "entry 10 once more as entry 20 of Mill", [10, 20], [10, 20]), ({"20 copy to": "35"}, "entry 20 once more as entry 35", [10, 20, 35], [10, 20]),
+                                         ({"10 move to": "mill > 15"}, "entry 10 is entry 15 of Mill now", [20, 35], [10, 15, 20]), ({"35 move to": "5"}, "entry 35 is entry 5 now", [5, 20], [10, 15, 20])):
+            with self.subTest(values):
+                self.assertEqual(self.quest("ratcellar", values), [told])
+                self.assertEqual(([one[0] for one in entries(0)], [one[0] for one in entries(1)]), (rats, mill))
+        self.assertEqual((entries(0)[0], entries(1)[1]), ((5, 1, "The rats are dead."), (15, 0, "Kill the rats.")))  # whether it ends the quest goes along
+        self.assertEqual(len(load_gff(self.files["module.jrl"])[0]["Categories"][1]["EntryList"][1]["Text"].entries), 2)  # and so does each language
+        before = dict(self.files)
+        for values, why in (({"7 move to": "Mill"}, "no entry 7. It has: 5, 20"), ({"5 move to": "Mill > 10"}, "Mill has an entry 10 already. It has: 10, 15, 20"), ({"5 copy to": "The Well"}, "No quest is called 'the well'"), ({"5 copy to": "Mill > x"}, "a whole number")):
+            with self.subTest(values), self.assertRaisesRegex(ValueError, f"(?s){why}.*Nothing was changed"):
+                self.quest("ratcellar", values)
+        self.assertEqual(self.files, before)
+
+    def test_the_lines_that_write_an_entry_go_along_and_scripts_are_named(self):
+        self.quest("RatCellar", RATS)
+        self.quest("Mill", {"10": "Go there."})
+        line = lambda quest, n: gff.Struct(0, Quest=gff.CExoString(quest), QuestEntry=gff.Dword(n))
+        talk = lambda *lines: packed(gff.Struct(0xFFFFFFFF, EntryList=gff.List(lines[:1]), ReplyList=gff.List(lines[1:])), FileMagic(b"DLG "))
+        writes = lambda name: [(str(one["Quest"]), int(one["QuestEntry"])) for part in ("EntryList", "ReplyList") for one in load_gff(self.files[name])[0][part]]
+        self.files |= {"ann.dlg": talk(line("RATCELLAR", 20), line("RatCellar", 10), line("Mill", 20)), "bob.dlg": talk(line("Mill", 10)), "dies.nss": b'void main() { AddJournalQuestEntry("RatCellar", 20, GetFirstPC()); }'}
+        bob, script = self.files["bob.dlg"], self.files["dies.nss"]
+        new, told = books.changed("journal", "ratcellar", {"20 move to": "Mill > 30"}, self.files)
+        self.assertEqual(sorted(new), ["ann.dlg", "module.jrl"])
+        self.files |= new
+        self.assertEqual(writes("ann.dlg"), [("Mill", 30), ("RatCellar", 10), ("Mill", 20)])
+        self.assertEqual((self.files["bob.dlg"], self.files["dies.nss"]), (bob, script))
+        self.assertEqual(told[1:], ["1 line of a conversation writes it there now", "LOOK: dies.nss writes into RatCellar, too, and no script was changed. See whether the number in it is still right."])
+        new, told = books.changed("journal", "ratcellar", {"10 copy to": "Mill"}, self.files)
+        self.assertEqual((sorted(new), len(told)), (["module.jrl"], 1))  # of a copy nobody has to know
 
 
 class Factions(unittest.TestCase):

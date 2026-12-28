@@ -304,6 +304,13 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .rows .entry { padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
 .rows .entry p { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; color: var(--soft); font-size: 13px; }
 .rows .entry p b { color: var(--ink); }
+.rows .entry p button:not(.away) { padding: 1px 7px; font-size: 12.5px; }
+.rows .put { display: flex; flex-wrap: wrap; align-items: center; padding-inline: 8px; border-radius: 8px; background: var(--over); }
+.rows .put p { width: 100%; }
+.rows .put p .away { margin-left: auto; }
+.rows .put label { margin: 0 10px 0 0; }
+.rows .put > button { margin: 0; }
+.rows .put input { width: 84px; }
 .rows .entry label { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 textarea { resize: vertical; line-height: 1.4; }
 .field .both { display: flex; gap: 6px; min-width: 0; }

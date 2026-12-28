@@ -61,7 +61,9 @@ What follows is by hand in the windows of the toolset, and for the rest.
 the_still_mill, and its first entry. "2 end: ..." finishes it. Another talk goes on with the same "quest"; only a number means an entry that is there.
 `set_properties("journal > RAT_CELLAR", {"Name": "Rats in the cellar", "XP": 150, "10": "The innkeeper wants the rats gone.", "20 end": "The rats are dead."})`
 makes a quest without a talk, or changes the one with this tag. "10": the text of entry 10, "20 end": one that finishes the quest, `{"15": "none"}` takes
-an entry away, `{"Remove": "yes"}` the quest. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.
+an entry away, `{"Remove": "yes"}` the quest. `{"20 move to": "THE_MILL > 35"}` puts entry 20 into another quest, and the lines of conversations that write it go
+along. `"THE_MILL"` alone keeps its number or takes a free one, `"35"` alone stays in this quest. `{"10 copy to": "THE_MILL"}` leaves the first one where it is,
+`{"Copy To": "Wolves in the barn"}` makes a whole quest like this one. An answer with LOOK names scripts that write into the old quest: read their numbers. Also Tag, Priority (highest, high, medium, low, lowest) and Comments.
 Its entries are written by `"quest": "RAT_CELLAR", "quest_entry": 10` in a line of a conversation, without a script. In scripts:
 AddJournalQuestEntry("RAT_CELLAR", 10, oPC). Check `read_fields` "module.jrl". By hand: `choose_menu` "journal editor".
 

@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 84 %.** 209 of 266 things, 34 partly, 23 not yet. Of what the Aurora toolset has it is 88 %, and of what Moonglow has 85 %.
+**By hand: 85 %.** 210 of 266 things, 34 partly, 22 not yet. Of what the Aurora toolset has it is 88 %, and of what Moonglow has 86 %.
 
-**By an agent: 92 %.** 204 of 233 things, 23 partly, 6 not yet.
+**By an agent: 92 %.** 205 of 233 things, 22 partly, 6 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -31,7 +31,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
 | Conversations | 18 | 88 % | 92 % |
 | Scripts | 16 | 84 % | 91 % |
-| Journal, factions and plots | 9 | 72 % | 83 % |
+| Journal, factions and plots | 9 | 83 % | 88 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
 | The window itself | 8 | 68 % | 100 % |
@@ -312,9 +312,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | not yet | partly | `set_properties` |
 | A whole plot, step by step | Wizards > Plot Wizard, Ctrl+Alt+P | - | not yet | partly | `write_conversation`, `set_properties`, `make_script` |
 | A new faction, and one that goes | Add Faction, Remove Faction | Faction Editor | partly | partly | a new one: `newarea.js: newFaction`, `set_properties` |
+| Copy, cut and paste | Copy, Cut, Paste | Copy, Cut, Paste | yes | yes | a quest, or one entry of it: `acts.js: copy`, `fields.js: puts`, `set_properties` |
 | A new quest, and one that goes | Add, Delete | Journal Editor | yes | yes | `newarea.js: newQuest`, `acts.js: away`, `set_properties` |
 | All quests | Tools > Journal Editor, Ctrl+Alt+J | Tools > Journal Editor | yes | yes | `tree.js: nodes`, `inspect_module` |
 | Name, tag, priority, XP and comments of one | Category | Journal Editor | yes | yes | `settings: quest/Basic`, `set_properties` |

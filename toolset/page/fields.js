@@ -388,8 +388,12 @@ export class Fields {
       const check = element('input', undefined, { type: 'checkbox', checked: ends });
       check.addEventListener('change', () => this.set(field, { [check.checked ? `${n} end` : `${n} goes on`]: words }, row));
       tick.append(check, 'Ends the quest');
-      const head = element('p');
-      head.append(element('b', `Entry ${n}`), tick, this.away(`entry ${n}`, () => this.set(field, { [n]: 'none' }, row)));
+      const head = element('p'), takes = ['Copy', 'Cut'].map((does) => {
+        const button = element('button', does, { type: 'button', title: does === 'Cut' ? 'It goes elsewhere: to another number, or into another quest. Lines of conversations that write it go along' : 'Another one like it, here or in another quest' });
+        button.addEventListener('click', () => this.takes({ tag: this.shown.slice(6), title: this.about.title, n, cut: does === 'Cut' }));
+        return button;
+      });
+      head.append(element('b', `Entry ${n}`), ...takes, tick, this.away(`entry ${n}`, () => this.set(field, { [n]: 'none' }, row)));
       const [bar, seen] = paints(text);
       line.append(head, bar, text, seen);
       box.append(line);
@@ -401,8 +405,35 @@ export class Fields {
     const [bar, seen] = paints(text);
     line.append(element('p', `New entry ${next}`), bar, text, seen, element('button', 'Add', { type: 'submit' }));
     line.addEventListener('submit', (event) => { event.preventDefault(); if (text.value.trim()) this.set(field, { [next]: text.value }, row); });
+    if (this.taken) box.append(this.puts(field, next, row));
     box.append(line);
     return box;
+  }
+
+  /** An entry of a quest is taken along: below the entries of each quest it can be put in now */
+  takes(one) {
+    this.taken = one;
+    this.turn(this.open);
+    const at = this.place.querySelector('.put input');
+    at.scrollIntoView({ block: 'nearest' });
+    at.select();
+  }
+
+  puts(field, next, row) {
+    const { tag, title, n, cut } = this.taken, here = this.shown.slice(6);
+    const line = element('form', undefined, { className: 'entry put' }), label = element('label', 'As entry ');
+    const at = element('input', undefined, { type: 'number', min: 0, max: 2147483647, required: true, value: field.now.some(([one]) => one === n) ? next : n });
+    label.append(at);
+    const head = element('p');
+    head.append(element('b', `Entry ${n}${tag === here ? '' : ` of ${title}`}`), this.away('what was taken along', () => { this.taken = null; line.remove(); }));
+    line.append(head, label, element('button', cut ? 'Put it here' : 'Paste it here', { type: 'submit' }));
+    line.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (cut) this.taken = null; // it is no longer where it was
+      const hand = `${title}, entry ${n} ${tag !== here ? `${cut ? 'put' : 'copied'} into ${this.about.title} as` : cut ? 'made' : 'copied as'} entry ${at.value}`;
+      this.change({ ...this.about, given: { what: `journal > ${tag}` } }, { ...field, hand }, { [`${n} ${cut ? 'move' : 'copy'} to`]: `${here} > ${at.value}` });
+    });
+    return line;
   }
 
   // ---- what they are made of ----

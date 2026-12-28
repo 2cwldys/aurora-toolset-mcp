@@ -246,4 +246,5 @@ def page(key, session, haks, about, folder):
         kind = {"utm": "shop", "ute": "encounter"}.get(code[-3:], kind)
     if kind not in reading.PAGE or kind != "quest" and on.data_of(code) is None:
         raise ValueError(f"There is nothing to read of {key}")
-    return {"title": code.rpartition(".")[0] or code, "parts": reading.PAGE[kind](on, code, reading.Ties(files, about.of))}
+    name = palette.spoken(reading.quests_in(on.own["module.jrl"])[code].get("Name")) if kind == "quest" else ""  # as the tree calls it. Its tag stands below
+    return {"title": name or code.rpartition(".")[0] or code, "parts": reading.PAGE[kind](on, code, reading.Ties(files, about.of))}

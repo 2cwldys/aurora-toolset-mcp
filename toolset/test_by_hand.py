@@ -758,6 +758,18 @@ class ByHand(unittest.TestCase):
             buttons, was, now = saw["door"]
             self.assertEqual((buttons, (now - was) % 360), (["Turn around", "Take away"], 180))
 
+    def test_a_quest_is_copied_and_its_entries_go_elsewhere(self):
+        saw, _ = self.seen("with_journal.mjs")
+        self.assertEqual(saw["errors"], [])
+        rats = [["Entry 10", "Kill the rats.", False], ["Entry 20", "They are dead.", True]]
+        self.assertEqual((saw["begins"], saw["offers"]), (rats, "Rats in the cellar 2"))
+        self.assertEqual(saw["heading"], "Rats in the cellar")  # and not its tag
+        self.assertEqual(saw["copied"], {"at": "quest:Wolves", "entries": rats, "undo": "Undo: Rats in the cellar copied, as Wolves (Ctrl+Z)"})  # and it is chosen
+        self.assertEqual(saw["free"], "30")  # its own number is taken there
+        self.assertEqual(saw["over"], {"entries": [*rats, ["Entry 77", "Kill the rats.", False]], "undo": "Undo: Rats in the cellar, entry 10 copied into Wolves as entry 77 (Ctrl+Z)", "still": "80"})  # it can go into others, too
+        self.assertEqual(saw["moved"], {"entries": [["Entry 5", "Kill the rats.", False], *rats], "undo": "Undo: Wolves, entry 77 made entry 5 (Ctrl+Z)", "still": None})
+        self.assertEqual(saw["back"], ["Entry 10", "Entry 20", "Entry 77"])
+
     def test_a_table_is_changed_cell_by_cell_in_a_hak_of_ones_own(self):
         """From the hak in which it lies. The first change asks for a name, the own hak comes above the other, and the one of others stays as it is"""
         lamps = b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n1  Tin   ****\r\n"

@@ -507,6 +507,30 @@ A line that is missing in the file stays in the talk, so nothing gets lost if so
 
 **For an agent** the same is `set_properties("conversation > the_bed", {"Read In": "[1] Welcome! ..."})`.
 
+## Write the journal, and sort it anew
+
+A quest is a name and a few entries. Players read one entry after the other in their journal, so each of them says what they know by now.
+
+1. **The + beside *Journal***, its name and its first entry. *Rats in the cellar* gets the tag by which scripts and conversations find it.
+2. **Write the entries** at the right, below *Entries*. They go up in tens, so that there is room between them. A tick at *Ends the quest* moves it to the finished ones.
+3. **Who writes it?** A line of a conversation does, without a script: choose the line, and at the right below *Other Actions* the quest and the number of the entry. In the middle you read beside each entry who tells it.
+
+Has a part of the quest grown into a story of its own? You don't have to write it again:
+
+1. **Cut** the entry, or **Copy** it if it shall stay here, too.
+2. **Choose the other quest.** At the end of its entries lies what you have taken, with its number. Change the number if you like.
+3. **Put it here.** Colors, all languages and the tick go along, and so do the lines of conversations that wrote this entry. One **Undo** takes all of it back.
+
+<div align="center">
+<img src="../../docs/images/toolset_journal.webp" alt="The quest The door behind the barrels. In the middle its two entries as a player reads them. At the right each entry with Copy, Cut and a tick for Ends the quest, and below them entry 40 of Rats in the cellar, with a field for its number and the button Put it here" width="100%">
+</div>
+
+A script has its number inside its code, and nobody changes your code without you. If one writes into the quest that you took something from, you read its name: look whether its number is still right.
+
+**Another quest like this one** is *Copy* below its name, or Ctrl+D. It has the same entries, and a tag of its own.
+
+**For an agent** all of it is `set_properties("journal > RATS", {"40 move to": "CELLAR_DOOR"})`, or `"40 copy to"`, and `{"Copy To": "Wolves in the barn"}` for the whole quest. `guide("conversations")` has the rest.
+
 ## Let a list write your script
 
 You want a lever that gives 50 experience, but only once for each player? You need no line of code for that.
