@@ -165,6 +165,7 @@ A module can restart its server by itself after a set time. In the original that
 <summary><b>Shops that players run</b></summary>
 
 - **Players** rent it at its sign and put things in, up to 20 are saved. The price of all is set in percent of their worth, from 1 to 1,000. Others can take something out, are asked, and pay. The gold goes to the bank account of the owner, also while they are away.
+- **No town takes a tax from them:** Gigaschatten has no settlements. How a store front can belong to a town: [Settlements](../../persistent/study/settlements.md#store-fronts).
 - **You set** the price, the time in real days, and a number. The blueprint has 2,500 gold and 2 days.
 
 </details>

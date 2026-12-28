@@ -488,3 +488,10 @@ the boss drops good treasure | guide recipes ~ Boss loot | script nw_c2_bossdie
 he heals the party for free | script nw_d1_templeheal
 how do i give my chest a german name too | guide colors ~ In other languages | lesson toolset ~ In more than one language
 my players speak polish can the npc talk be translated | guide colors ~ In other languages | lesson toolset ~ In more than one language
+
+# ---- towns that players run ----
+can the players choose a mayor for their town | guide settlements | lesson settlements*
+my players want to found a city and rule it | guide settlements | lesson settlements*
+the town should get a part of what the player shops sell | guide settlements ~ Store fronts | lesson settlements*
+how can a town throw out a criminal player and keep him out | guide settlements | lesson settlements*
+why has my new town no leader any more | guide settlements ~ bankrupt | lesson settlements*

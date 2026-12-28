@@ -1,6 +1,6 @@
 <!-- wiki: 🏘️ | Persistent worlds | Homes for rent, shops of players and chests that keep what is in them, from the ready parts of your own module | The whole module -->
 # Persistent worlds
-A module for a server often brings along parts that are ready: a door that can be rented, a chest that keeps what is in it, a vein of ore. Each is a blueprint with scripts and with variables that somebody has to set. `use_ready_part` reads from the scripts of the open module what each of them is good for, and sets it up from a sentence. It knows no world by heart: what it says comes from the user's own module. For one that is built with Gigaschatten there is more, see the guide `gigaschatten`.
+A module for a server often brings along parts that are ready: a door that can be rented, a chest that keeps what is in it, a vein of ore. Each is a blueprint with scripts and with variables that somebody has to set. `use_ready_part` reads from the scripts of the open module what each of them is good for, and sets it up from a sentence. It knows no world by heart: what it says comes from the user's own module. For one that is built with Gigaschatten there is more, see the guide `gigaschatten`. Towns that players run, with votes and taxes: guide `settlements`.
 
 **Look first:** `use_ready_part(what="what does this module have?")` lists the parts by what they are good for. `use_ready_part(what="how do I make a home that players can rent?")` tells how one of them works, and each setting with what it is for.
 

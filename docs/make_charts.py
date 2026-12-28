@@ -58,6 +58,8 @@ DYING = {"dies": ("🕯️", "A player dies", "the body lies there"), "wait": ("
          "carry": ("🎒", "A friend", "carries the body"), "raise": ("⛪", "The priest", "raises them for gold")}
 PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say": ("💬", "You say it", "a home, 500 gold"), "set": ("🏘️", "It is set up", "a number, a key, a sign"), "look": ("🔎", "Looked over", "what can't work")}
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
+TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
+TOWN_VOTE = {"call": ("📣", "A challenge", "after a year"), "vote": ("🗳️", "Thirty days", "one vote for each"), "count": ("⚖️", "The next who asks", "ends the vote"), "lead": ("🏛️", "In office", "for a year")}
 GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
 GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
               "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
@@ -211,6 +213,14 @@ CHARTS = {
             ("read.r", "say.l", "", "over"), ("say.r", "set.l", "", "over"), ("set.r", "look.l", "", "over"), ("look.b", "say.b", "and the next one", (533, 196, "middle"))]),
         "tall": ((360, 540), {"read": (146, 62, 204, 80), "say": (146, 196, 186, 80), "set": (146, 330, 194, 80), "look": (146, 464, 186, 84)}, [
             ("read.b", "say.t", "", "right"), ("say.b", "set.t", "", "right"), ("set.b", "look.t", "", "right"), ("look.r", "say.r", "and the|next one", (284, 316, "start"))])}),
+    "settlement": (TOWN, "Shops and homes pay taxes into the treasury. From it the town buys the goods that it lacks. If something is still missing the town decays, and less of each tax arrives. If nothing is missing, the decay is gone", {
+        "": ((850, 300), {"shops": (110, 80, 176, 88), "bank": (380, 80, 176, 88), "goods": (680, 80, 196, 88), "well": (736, 232, 170, 88), "decay": (380, 232, 188, 88)}, [
+            ("shops.r", "bank.l", "", "over"), ("bank.r", "goods.l", "", "over"), ("goods.b+56", "well.t", "enough", "right"), ("goods.b-60", "decay.r", "too little", (548, 176, "middle")), ("decay.t", "bank.b", "", "right")]),
+        "tall": ((360, 580), {"shops": (180, 62, 184, 84), "bank": (180, 206, 184, 84), "goods": (180, 350, 200, 84), "well": (92, 510, 160, 84), "decay": (268, 510, 160, 84)}, [
+            ("shops.b", "bank.t", "", "right"), ("bank.b", "goods.t", "", "right"), ("goods.b-60", "well.t+28", "enough", "left"), ("goods.b+60", "decay.t-28", "too little", "right")])}),
+    "settlement_vote": (TOWN_VOTE, "A citizen calls a challenge. For thirty days of the game each citizen has a vote. The next who asks after that ends the vote, and whoever has the most votes is in office for a year", {
+        "": ((830, 160), {"call": (110, 80, 160, 92), "vote": (313, 80, 170, 92), "count": (516, 80, 176, 92), "lead": (719, 80, 160, 92)}, [("call.r", "vote.l", "", "over"), ("vote.r", "count.l", "", "over"), ("count.r", "lead.l", "", "over")]),
+        "tall": ((360, 540), {"call": (180, 62, 184, 92), "vote": (180, 200, 184, 92), "count": (180, 338, 184, 92), "lead": (180, 476, 184, 92)}, [("call.b", "vote.t", "", "right"), ("vote.b", "count.t", "", "right"), ("count.b", "lead.t", "", "right")])}),
     "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
         "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
             ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),

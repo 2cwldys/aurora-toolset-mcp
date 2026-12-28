@@ -1,0 +1,23 @@
+Credits for the settlement library
+==================================
+
+MITHREAS
+The settlement library is learned from the settlement system that Mithreas wrote for City of Winds:
+citizens, votes, rights, taxes, the treasury, the goods, the market and banishment.
+    https://github.com/Mithreas/CoW
+Mithreas gave the consent to learn from it for this project. Thank you!
+
+Also thanks to
+- Zunath and all who made Star Wars: Legends of the Old Republic, for the way of its cities.
+    https://github.com/zunath/SWLOR_NWN (MIT License)
+- Snafulator, for Persistent House Building.
+    https://neverwintervault.org/project/nwn1/script/persistent-house-building
+
+What this is about
+    guides/settlements.md
+    study/settlements.md
+    study/settlements_inside.md
+
+None of their files are in here. The pages are written anew. They name scripts, tables and variables,
+so that you find them in your own copy. None of those named here had a part in this library, and they
+don't answer for it. Please leave this file with the library when you pass it on.

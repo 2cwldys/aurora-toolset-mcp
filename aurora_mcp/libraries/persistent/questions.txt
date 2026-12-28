@@ -3,3 +3,14 @@
 guide persistent ~ Look first: tools for a persistent world; what can my server module do; which systems does this module bring along; ready made parts for a PW
 guide persistent ~ What can be said: player housing; rent a house to players; a room that players can rent; player owned shop; chest that saves items after a restart; persistent storage; bank chest; mining ore; gather herbs; resource node
 guide persistent ~ What goes wrong: my rentable house does not open; two chests share their items; the sign does not work; check my housing setup
+
+# Settlements, learned from the work of Mithreas: see CREDITS_SETTLEMENTS.txt
+guide settlements ~ A settlement is a town with citizens: town that players run; player run city; player government; citizenship; settlement system
+guide settlements ~ Chosen by the citizens, for a year: elect a mayor; mayor of the town; players choose who leads the town; players vote for a leader; town council; players rule a city; found a city of their own; players govern
+guide settlements ~ Gigaschatten has shops that players run, but no town: store fronts in a settlement; tax on player shops; sales tax; does the town earn from the shops
+guide settlements ~ Plan one with the user: how do I begin with a settlement system; settlements for a small server
+guide settlements ~ A new town is bankrupt at once: town treasury is empty; leader lost the office right after the election; our mayor is gone; nobody leads the town now; the leader was thrown out of office
+guide settlements ~ Homes, shops and storage from the ready parts: is there a tool that makes a settlement
+
+lesson settlements: settlements; construction trade; house building by players; trade for builders; compare settlement systems
+lesson settlements_inside: city of winds; Mithreas settlement code; registrar; trade czar; inc_citizen; exile a player from a town; vassal town; yearly resources of a settlement
