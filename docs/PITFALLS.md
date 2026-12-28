@@ -2488,6 +2488,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A computer of GitHub can stand still for a whole minute.** A page server that had just started gave no answer for 60 seconds, once in many hundred runs. A longer wait is no cure: a test that only
+  reads asks a second time, says so in its output, and calls it a fault when that isn't answered either.
 - **The ruler said nothing at its second corner, only on GitHub.** The browser test had waited 120 ms after each click. After something that the page draws, wait until its words are others than before
   (`others` in `toolset/with_layers.mjs`), never for a time. A new browser test runs once with `AURORA_SLOW_BROWSER=6` before it is pushed: that showed it here at once.
 - **A browser test on GitHub was red, and only "exit code 1" could be read.** The log of a job is shown only to who is logged in there, so an agent sees nothing of it. What runs on GitHub says each
