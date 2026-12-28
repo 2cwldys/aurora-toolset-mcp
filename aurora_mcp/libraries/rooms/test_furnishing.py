@@ -673,6 +673,13 @@ class Furnishing(unittest.TestCase):
         plan, area, _ = self.planned("one large chamber, empty")  # the only room is the one that is meant, whatever it is called
         self.assertIn("1 stove", plan.fitted_out(area, "a stove in the kitchen")[0])
 
+    def test_a_list_stays_together_without_an_and(self):
+        """"A chest, a rug, a bed in room 2 and a table in room 3" stood the chest and the rug wherever there was room, and "a table in room 1, two chairs" forgot the room"""
+        for words, those in (("a chest, a rug, a bed in room 2 and a table in room 3", [("a chest, a rug, a bed", "room 2"), ("a table", "room 3")]),
+                             ("a chest, a bed in room 2, a table in room 3", [("a chest, a bed", "room 2"), ("a table", "room 3")]), ("a table in room 1, two chairs, a barrel", [("a table, two chairs, a barrel", "room 1")]),
+                             ("a table in room 1, two chairs, a bed in room 2", [("a table", "room 1"), ("two chairs, a bed", "room 2")])):
+            self.assertEqual(housing.in_rooms(words, lambda *_: ({}, 0)), those, words)
+
     def test_rooms_keep_their_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             book = Path(folder) / "data" / "rooms.json"

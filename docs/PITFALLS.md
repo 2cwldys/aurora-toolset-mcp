@@ -2403,6 +2403,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   palette. Test: `test_what_furnish_calls_a_thing_finds_it`.
 - **A keep with six chambers has a seventh, called "entrance hall"** (`rooms/housing.py`): a wish with many parts gets open ground, "a large clearing", and only the game's own insides were left out.
   The castle of a hak is one, too: the tileset itself says whether it has a roof. Test: `test_a_place_under_a_roof_gets_no_clearing`.
+- **"A chest, a rug, a bed in room 2 and a table in room 3" stood the chest and the rug into the hall** (`rooms/housing.py`, `in_rooms`): without an "and" before its last thing, a list was cut at its last comma,
+  and what stood before it lost its room. "A table in room 1, two chairs" forgot the room for all of it. Only a kind of room before the comma is a wish of its own now. Test: test_a_list_stays_together_without_an_and
 - **A level below is much larger than its few rooms** (`plans.py`): since it grows with its rooms it was measured anew each time, with air around them. It keeps its usual size now wherever they fit,
   and is measured only where they don't. Test: `test_the_level_below_is_as_large_as_its_rooms_need`.
 - **"A road to the gate" lies in a corner of the wood, and the gate stands in the grass** (`villages/hamlet.py`): the road took the largest piece of open ground, and a gate the first spot where it
