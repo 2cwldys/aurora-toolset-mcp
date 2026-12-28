@@ -14,6 +14,9 @@ For people and agents who continue this project. Read [How it works](HOW_IT_WORK
 - The agent stays in the toolset, this project, the game and the user's Neverwinter Nights folder. Every path that somebody names goes through
   `allowed.opened` before it is used, and every message to a window through `post` or `ours`. Only the user answers the question for another folder:
   never write `permissions.txt` for them.
+- What is learned or built belongs in this repository, not in a temporary folder. Something counts as a feature only when all of this is here: the code in a library or the engine, a way to it through a tool, for Claude and for
+  local agents alike, its tests, its guide or study page, and an entry in the pitfalls for each fault on the way. Until then it is a draft, and is called one: a picture that a script in a temporary folder has drawn is no feature.
+  A script that made something worth keeping, such as a picture of the wiki, moves here, too.
 
 ## Engine and libraries
 This is an MCP engine first. What it knows to make stands on top of it, as libraries. Each new file is one or the other:

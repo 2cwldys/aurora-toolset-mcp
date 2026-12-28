@@ -11,6 +11,7 @@ agent and its helper, engine and libraries. `docs/STATUS.md` says what is proven
 - Before you change a file, read what went wrong in it before: `runtime\python.exe patchnotes\notes.py pitfalls FILE ...`.
 - Whatever you mend goes into the pitfalls, in the same commit: a line in `docs/PITFALLS.md`, and for agents that build a module in `aurora_mcp/guides/pitfalls.md` or `aurora_mcp/pitfalls.py`. The patch note names it
   in its line "Pitfalls", or says "none: " and why.
+- What is learned or built lives in this repository, never only in a temporary folder: the code, a tool that Claude and local agents reach it by, tests, guide, pitfalls. Until all of that is here it is a draft, and is called one.
 - A program that works the processor hard takes its turn: `turns.run` in `aurora_mcp/turns.py`. The numbers are in `limits.ini`, the owner's own in `limits.local.ini`.
 - Whatever is achieved is explained in the wiki in the same update, with pictures, for people and as study material for agents: a page in `aurora_mcp/study`, or for something small a line on the page of its area. The patch note
   says where, in its line "Wiki". `runtime\python.exe aurora_mcp\study.py` says what is missing. See "Docs and wiki" in `docs/DEVELOPING.md`.
