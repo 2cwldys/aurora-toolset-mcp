@@ -143,6 +143,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_so_do_those_of_an_area_and_of_the_module, test_where_a_script_of_ours_runs_the_one_before_it_no_window_writes_over_it
 - **The settings of a chest didn't open any more** (`bychance.py`, `now`): one of the variables of its things by chance held a text, written by hand, and that was read as a whole number. They are read as the
   script reads them: what isn't of the right kind isn't there. Test: test_a_variable_that_holds_something_else_hides_no_chest
+- **Two numbers typed quickly one after the other, and only the second stayed** (`toolset/page/chances.js`): with the Tab key the next field was changed before the first was written, and its sentence was made
+  of what had been there when the page was drawn. Each change goes on from the last one now. Test: test_a_chest_holds_things_by_chance
 - **"Put it at 20 and fix it there" fixed the thing and then refused to move it** (`jobs.py`, `fixed.py`): the mark was written first, and the rest of the same call met it. The other way round, a thing that was
   fixed before could be moved if the call only said once more that it is fixed. With true the mark comes last now, with false first, and only what was fixed before the call is refused. Test:
   test_one_call_moves_a_thing_and_fixes_it_there
