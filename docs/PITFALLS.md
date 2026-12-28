@@ -449,6 +449,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test of the preview was red at GitHub and green here nine times out of ten** (`test_preview.py: reader`): what stood for a browser went on listening after it had "ended", and drew the picture of
+  the one after it, if that took a third of a second to come. Whatever stands for a program in a test does nothing any more once it has ended, and a test about who comes first lets the second one come
+  late on purpose (`begins=0.3`): then it is red each time, and not now and then.
 - **A new kept result, and `test_trips.py` is red** (`docs/SPEED.md`): each kept result has its row there. `trips.py write` counts them all anew, which takes eight minutes, so do it in the background
   as soon as the result is accepted, not when the push is waiting.
 - **Eight questions "no longer find their place", and beside the wiki all of them did** (`test_questions.py`): the jobs of GitHub leave the study pages out, and a question about a page that is missing

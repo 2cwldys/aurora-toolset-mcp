@@ -1065,16 +1065,17 @@ class Pages(Tried):
 
     UNSEEN = staticmethod(lambda code=None, **more: mock.Mock(**{"poll.return_value": code}, **more))  # stands for a browser without a window that runs, or that has ended with a code
 
-    def reader(self, url, draws=True, says=None, waits=0):
-        """Acts as an open page: draws what it shall show"""
+    def reader(self, url, draws=True, says=None, waits=0, begins=0, runs=lambda: True):
+        """Acts as an open page: draws what it shall show. begins: so many seconds later, as on a crowded computer. runs(): whether its browser is still there"""
         port, secret, how = int(url.split(":")[2].split("/")[0]), *url.split("/")[3:]
 
         def read():
+            time.sleep(begins)
             line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
             with contextlib.suppress(OSError, http.client.HTTPException, AttributeError, ValueError):
                 line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
-                while text := news.readline():
+                while (text := news.readline()) and runs():
                     if text.startswith(b"data: ") and (scene := (what := json.loads(text[6:])).get("show")) and not (how and what.get("seen")):
                         if how:
                             self.ask(port, f"/{secret}/came/{scene}", "POST", b"", Origin=f"http://127.0.0.1:{port}")
@@ -1138,7 +1139,7 @@ class Pages(Tried):
             n = len([one for one in did if one[1] == "starts"])
             one = self.UNSEEN(kill=lambda: (did.append((n, "ends")), setattr(one.poll, "return_value", 1)), stays=not gently)
             did.append((n, "starts"))
-            self.reader(url, **more.get(f"n{n}", {}))
+            self.reader(url, runs=lambda: one.poll() is None, **more.get(f"n{n}", {}))  # one that has ended hears nothing any more
             return one
         self.enterContext(mock.patch.object(browser, "hidden", hidden))
         self.enterContext(mock.patch.object(browser, "roomy", lambda: True))
@@ -1195,7 +1196,7 @@ class Pages(Tried):
 
     def test_one_that_waited_and_hears_nothing_any_more_is_replaced(self):
         page = self.browser(opens=lambda url: self.fail("it opened a window"))
-        did, waiting = self.staying(page), lambda: page.waiting
+        did, waiting = self.staying(page, n1={"begins": 0.3}), lambda: page.waiting  # the second one takes its time, as on a crowded computer
         self.assertEqual(page.show("a-1", 20, how="off")[0].read_bytes(), b"drawn a-1")
         waiting().poll.return_value = 1  # it has ended by itself
         self.assertEqual(page.show("a-2", 20, how="off")[0].read_bytes(), b"drawn a-2")
