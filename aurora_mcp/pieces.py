@@ -11,6 +11,7 @@ import fieldbook
 import meant
 import outlines
 import palette
+import popwords
 import release
 import whereto
 import whole
@@ -234,6 +235,17 @@ def taken_away(work, area, kind, listed_in, entry, title):
     if tag and (ways := led_there({**files, **new}, tag)):
         work.notes.append(f"LOOK: {', '.join(f'{way} in {work.shown(where)}' for where, way in ways[:6])} led to it, and leads nowhere now")
     return [f"{title} is gone from {work.shown(area)}"]
+
+
+def with_words(work, area, listed_in, kind, entry, title, words):
+    """Words float over it, or none any more, see popwords.py -> (what to say, its number)"""
+    files = work.drv.check.files()
+    n, (root, form, rows) = number(files, area, listed_in, entry), listed(files, area, listed_in)
+    new, how, said = popwords.put(files, kind, rows[n], title, words)
+    rows[n] |= how
+    work.while_closed({**{name: data for name, data in new.items() if data}, **files_with(files, area, root, form)}, [name for name, data in new.items() if not data])
+    work.notes += [one for one in said if one.startswith("LOOK")]
+    return [one for one in said if not one.startswith("LOOK")], n
 
 
 def another(work, area, kind, listed_in, entry, title, where):

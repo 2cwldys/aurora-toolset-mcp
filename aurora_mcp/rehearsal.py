@@ -405,7 +405,12 @@ class Staged(Jobs):
 
     def imported(self, files, *_, **__):
         self.drv.check.kept |= files
-    while_closed = imported
+
+    def while_closed(self, files, gone=()):
+        self.imported(files)
+        for name in gone:
+            self.drv.check.kept.pop(name, None)
+        self.drv.alone = self.drv.alone or bool(gone)  # only what came is handed on from here, and what went would stay
 
     def people(self, wanted, look=True, more=None):
         out = self.by_plan("people", wanted)

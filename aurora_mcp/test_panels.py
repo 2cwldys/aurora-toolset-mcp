@@ -608,6 +608,38 @@ class Files(Window):
         OPEN("Yard by night")
         self.assertEqual(aurora_mcp.session.module.name, "Yard by night_agent.mod")
 
+    def test_words_float_over_a_sign_and_the_sign_says_them(self):
+        """A sign had its words, and nothing began to say them when a player clicked it"""
+        sign, says = "hall/placeable/1", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][1]
+        self.assertEqual(self.fields(f"thing:{sign}")[1]["Popup Text"]["now"], "")
+        self.change(f"thing:{sign}", {"Has Inventory": False})
+        self.change(f"thing:{sign}", {"Popup Text": "The mill is closed."})
+        name = str(says()["Conversation"])
+        self.assertEqual((str(says()["OnUsed"]), int(says()["Useable"]), int(says()["Static"])), ("nw_g0_convplac", 1, 0))
+        self.assertEqual(self.fields(f"thing:{sign}")[1]["Popup Text"]["now"], "The mill is closed.")
+        self.change(f"thing:{sign}", {"Popup Text": "Open again!"})
+        self.assertEqual((str(says()["Conversation"]), self.fields(f"thing:{sign}")[1]["Popup Text"]["now"]), (name, "Open again!"))  # its own, and no second one
+        self.change(f"thing:{sign}", {"Popup Text": ""})
+        self.assertEqual((str(says()["Conversation"]), str(says()["OnUsed"]), f"{name}.dlg" in read_module(self.file)), ("", "", False))
+        called("write_conversation", by_hand("x"), name="ada_talks", lines=[{"text": "Hello.", "replies": [{"text": "Bye."}]}], speaker="Ada")
+        with self.assertRaisesRegex(Exception, "more than one sentence"):
+            self.change("thing:hall/creature/0", {"Popup Text": "Hm."})
+        door = "hall/door/0"
+        self.assertRegex(called("set_properties", by_hand("x"), what="hall > door/0", values={"Popup Text": "It is locked from the inside."}), "a click runs its script au_barred already")
+        called("set_properties", by_hand("x"), what="hall > door/0", values={"Popup Text": "", "OnFailToOpen": "", "Locked": False})
+        self.assertRegex(called("set_properties", by_hand("x"), what="hall > door/0", values={"Popup Text": "It is locked from the inside."}), "this one isn't locked")
+        its = load_gff(read_module(self.file)["hall.git"])[0]["Door List"][0]
+        self.assertEqual(str(its["OnFailToOpen"]), "nw_od_feedback1")
+        for wrong in ("x" * 301,):
+            with self.assertRaisesRegex(Exception, "too many"):
+                self.change(f"thing:{sign}", {"Popup Text": wrong})
+
+    def test_a_thing_that_got_a_conversation_begins_it_when_somebody_clicks_it(self):
+        self.change("thing:hall/placeable/0", {"Tag": "ORACLE", "Has Inventory": False})
+        said = called("write_conversation", by_hand("x"), name="oracle", lines=[{"text": "Ask.", "replies": [{"text": "Who are you?"}]}], speaker="ORACLE")
+        its = load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]
+        self.assertEqual((str(its["Conversation"]), str(its["OnUsed"]), int(its["Useable"]), int(its["Static"])), ("oracle", "nw_g0_convplac", 1, 0), said)
+
     def test_two_doors_lead_to_each_other_with_one_choice(self):
         """Whoever chooses a door from a list needn't know that the game goes by tags, and that two doors with the same one lead nobody anywhere"""
         for n in range(2):

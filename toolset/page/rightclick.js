@@ -64,6 +64,8 @@ export class RightClick {
       const [talk] = find('Conversation'), [bag, tab] = find('Add Items'), holds = find('Has Inventory')[0], fixed = find('Static')[0]?.now; // that is only a picture for the game
       if (talk?.now && this.has(`talk:${talk.now}.dlg`)) out.push(['Its conversation', talk.now, () => this.choose(`talk:${talk.now}.dlg`, true)]);
       else if (talk && !talk.now && about.kind === 'creature') out.push(['Write a conversation', '', () => this.talk()]);
+      const [words, there] = find('Popup Text');
+      if (words && (words.now || !talk?.now)) out.push(['Words over it', words.now ? `“${words.now.length > 24 ? `${words.now.slice(0, 22)}…` : words.now}”` : '', () => { fields.turn(there); fields.place.querySelector('[data-label="Popup Text"]')?.focus(); }]);
       if (bag && holds?.now !== false) out.push([BAG[about.kind] ?? 'What is in it', '', () => { fields.turn(tab); fields.place.querySelector('[data-label="Add Items"]')?.lastElementChild.focus(); }]);
       for (const [label, [yes, no]] of Object.entries(TICKS)) { const [field] = find(label); if (field && !(label === 'Locked' && (holds?.now === false || fixed))) out.push([field.now ? no : yes, '', () => set(field, !field.now)]); }
       const [state] = find('Initial State');

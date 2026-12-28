@@ -780,6 +780,24 @@ The tavern has a cellar, and so far its door is only a door. In the game a door 
 
 **For an agent** it is one call: `link_areas("Tavern", "CELLAR_DOOR", "Old Cellar", "IRON_DOOR")`.
 
+## Words that float over a sign
+
+A sign at the mill shall say *The mill is closed.* as soon as a player clicks it. You needn't write a conversation for one sentence:
+
+1. Choose the sign, and press the right mouse button on it.
+2. **Words over it** leads you to the line **Popup Text**. Write the sentence there.
+3. That is all. The window makes the small conversation, hangs in what begins it, and lets players click the sign.
+
+| It is | When players see the words |
+|---|---|
+| A sign, a chest, a statue | When they click it. If it holds things, a click opens it instead, and the window tells you so |
+| A door | When it is locked and they can't open it |
+| Somebody | When they talk to them |
+
+An empty line takes the words off again. Is there a whole conversation already, it stays: nothing is written over it.
+
+**For an agent** it is one call: `set_properties("Mill Lane > SIGN", {"Popup Text": "The mill is closed."})`. For words at a certain moment, such as when somebody steps through a gate, there is `screen_text`.
+
 ## A close look at one area
 
 The village is built. Does everybody get everywhere, and is there something to see in each corner? Show the area, open **Check**, and press **This area**:

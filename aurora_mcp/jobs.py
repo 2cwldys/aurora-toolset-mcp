@@ -42,6 +42,7 @@ import palette
 import pieces
 import placed
 import popups
+import popwords
 import progress
 import rawfields
 import reckoning
@@ -2428,6 +2429,18 @@ class Jobs:
                         raise
                 self.saved()
                 return done
+            if words := next((name for name in values if plain(name) in popwords.CALLED), None):
+                before = dict(self.drv.check.files())
+                done, n = pieces.with_words(self, area, listed, kind, entry, creatures.called(entry) or str(entry.get("Tag", "")), values[words])
+                if rest := {name: value for name, value in values.items() if name != words}:
+                    try:
+                        return done + self.properties(f"{area} > {kind}/{n}", rest, wears)
+                    except Exception:
+                        now = self.drv.check.files()
+                        self.while_closed({name: before[name] for name in before if before[name] != now.get(name)}, [name for name in now if name not in before])
+                        raise
+                self.saved()
+                return done
             if lies := {name: next((key for key in values if plain(key) in names), None) for name, names in (("corners", pieces.ROUND), ("spawns", pieces.COME)) if any(plain(key) in names for key in values)}:
                 before = dict(self.drv.check.files())
                 done, n = pieces.drawn_anew(self, area, kind, listed, entry, creatures.called(entry) or str(entry.get("Tag", "")), **{name: values[key] for name, key in lies.items()})
@@ -3283,6 +3296,9 @@ class Jobs:
             fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
             before = load_gff(files[f"{code}.{ENDINGS[kind]}"])[0]
             fields["Conversation"], out = gff.ResRef(name), io.BytesIO()
+            how, notes = popwords.wakes(kind, fields)  # a sign says nothing by itself
+            fields |= how
+            said += notes
             gfftree.write(out, fields, form)
             more[f"{code}.{ENDINGS[kind]}"] = out.getvalue()
         if f"{name}.dlg" not in files and f"{name}.dlg" not in more:
@@ -3300,7 +3316,9 @@ class Jobs:
         if before:
             said = [f"It belongs to {creatures.called(before) or code} now", *self.renew({code: before}, kind), *said]
         elif spot:
-            self.properties(spot, {"Conversation": name})
+            how, notes = popwords.wakes(kind, self.fields_of(spot))
+            self.properties(spot, {"Conversation": name, **{field: str(value) if isinstance(value, str) else bool(value) for field, value in how.items()}})
+            said += notes
             said.insert(0, f"It belongs to {spot} now")
         elif speaker:
             said.insert(0, f"NOBODY HAS IT YET: nobody is called {speaker!r}. {self.who_is_there()}. set_properties(\"AREA > NAME\", {{\"Conversation\": {name!r}}}) gives it to one of them")
@@ -3343,10 +3361,11 @@ class Jobs:
         if hits:
             return (*hits[0][:2], "") if len(hits) == 1 or sure else ("", "", "")
         for area in self.drv.areas() if sure else ():
-            for one in load_gff(files[f"{area}.git"])[0].get("Creature List", []):
+            root = load_gff(files[f"{area}.git"])[0]
+            for kind, one in ((LISTS[name], one) for name in ("Creature List", "Placeable List", "Door List") for one in root.get(name, [])):
                 if said in (meant.words(one.get("Tag", "")), meant.words(creatures.called(one))):
                     x, y = spot_of(one)
-                    return "creature", "", f"{area} > {one['Tag']} at {x:g}, {y:g}"
+                    return kind, "", f"{area} > {str(one['Tag']) or creatures.called(one)} at {x:g}, {y:g}"
         if sure:  # "King Alaric" is the King, as long as there is only one whose name fits into the other
             words, every = {*said.split()}, {n[:-4]: {*meant.words(creatures.called(load_gff(d)[0])).split()} - {"the"} for n, d in files.items() if n.endswith(".utc")}
             near = [code for code, its in every.items() if its and (its <= words or words <= its)]

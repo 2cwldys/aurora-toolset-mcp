@@ -10,6 +10,9 @@ Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does 
 The answer names the way of what is new. The ways of the lines after it can be others then, so do one step after the other. "conversation > smith" alone is the whole talk: `{"Add": "Halt!"}` one more line
 at the top, Normal End and Aborted, Prevent Zoom, `{"Copy To": "New Name"}`, `{"Remove": true}`.
 
+**One sentence over a sign, a chest, a locked door or somebody:** `set_properties("Hall > SIGN", {"Popup Text": "The mill is closed."})`. It makes the small talk and hangs in what begins it. A click on a placeable begins a talk
+only with a script on its OnUsed, so "Conversation" does the same. "" takes it off again.
+
 **Names that the game fills in**, each exactly so: `<FirstName>`, `<LastName>`, `<FullName>`, `<race>`, `<class>`, `<Deity>`, `<Level>`, `<sir/madam>`, `<lord/lady>`, `<lad/lass>`, `<man/woman>`, `<he/she>`, `<him/her>`, `<his/her>`,
 `<brother/sister>`, `<day/night>`, `<quarterday>` (morning, afternoon, evening, night), `<GameTime>`, `<alignment>`. With a capital letter for the beginning of a sentence: `<Sir/Madam>`. All of them stand in stringtokens.2da. Never
 make one up: players read `<UNRECOGNIZED TOKEN>` then, and the answer says LOOK.

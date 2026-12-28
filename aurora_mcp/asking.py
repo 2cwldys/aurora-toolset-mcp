@@ -35,6 +35,7 @@ import modelbox
 import ownsets
 import palette
 import plans
+import popwords
 import rawfields
 import reading
 import reckoning
@@ -331,6 +332,9 @@ def filled(kind, fields, on, placed="", area=""):
     if kind == "creature" and (bag := next((one for one in tabs.get("Advanced", ()) if one["label"] == "Add Items"), None)):  # beside what they wear, where people look for it
         tabs["Advanced"].remove(bag)
         tabs.setdefault("Inventory", []).append(bag | {"title": "Carries"})
+    if placed and kind in popwords.KINDS and (beside := next((those for those in tabs.values() for one in those if one["label"] == "Conversation"), None)):
+        at = next(n for n, one in enumerate(beside) if one["label"] == "Conversation")
+        beside.insert(at + 1, {"label": "Popup Text", "kind": "text", "title": "Words that float over it", "now": popwords.said(on.files, fields), "most": popwords.MOST})
     if placed:
         try:
             tabs["Location"] = [field_of(label, asks, asks.now(fields, field, on), on) for label, (field, asks) in stands(placed, area, on.files, on.haks).items()]

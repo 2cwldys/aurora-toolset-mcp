@@ -1056,6 +1056,15 @@ class ByHand(unittest.TestCase):
         doors = load_gff(read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")["hall.git"])[0]["Door List"]
         self.assertEqual([str(one["LinkedTo"]) for one in doors], [str(one["Tag"]) for one in reversed(doors)])
 
+    def test_words_float_over_a_chest(self):
+        saw, folder = self.seen("with_overit.mjs")
+        self.assertEqual((saw["errors"], saw["said"], saw["before"], saw["after"]), ([], "", "", "The mill is closed."))
+        self.assertIn("“The mill is closed.”", saw["row"])
+        files = read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")
+        its = load_gff(files["hall.git"])[0]["Placeable List"][1]
+        self.assertEqual((str(its["OnUsed"]), int(its["Useable"])), ("nw_g0_convplac", 1))  # a click begins it
+        self.assertIn(f"{its['Conversation']}.dlg", files)
+
     def test_a_portrait_a_loading_screen_and_a_look_are_chosen_by_their_pictures(self):
         saw, _ = self.seen("with_faces.mjs")
         self.assertEqual((saw["errors"], saw["said"]), ([], ""))
