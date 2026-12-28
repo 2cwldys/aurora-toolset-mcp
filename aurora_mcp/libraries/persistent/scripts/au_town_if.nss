@@ -312,7 +312,7 @@ void VaultMain(object oPC, string sTown)
     Offers(oPC, "Give me all of my gold.", "bank|out|0");
 }
 
-#include "au_build_if"
+#include "au_build_if_inc"
 
 // ---- which page ------------------------------------------------------------------------------------------------------------------
 void Shows(object oPC, string sPage)

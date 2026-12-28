@@ -151,7 +151,7 @@ string Looks(object oItem)
     return sAll == "" ? "There is no magic in it." : "Its magic:" + sAll;
 }
 
-#include "au_build_do"
+#include "au_build_do_inc"
 
 // Somebody clicked on something to put it there: sPlace is a front, "vault:WHO" or "town:KEY"
 string Laid(object oPC, object oItem, string sDoes)

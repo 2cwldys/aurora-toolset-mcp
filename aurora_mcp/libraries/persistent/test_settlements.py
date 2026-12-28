@@ -550,7 +550,7 @@ class InTheModule(unittest.TestCase):
             self.assertEqual(before, dict(module.files()))
 
     def test_the_compiled_scripts_are_those_of_the_sources(self):
-        shared = b"".join(source(f"{name}.nss") for name in ("au_town_inc", "au_build_inc", "au_build_do", "au_build_if"))
+        shared = b"".join(source(f"{name}.nss") for name in ("au_town_inc", "au_build_inc", "au_build_do_inc", "au_build_if_inc"))
         for line in (SCRIPTS / "compiled.txt").read_text().splitlines():
             if line.strip() and not line.startswith("#"):
                 name, given = line.split()[:2]

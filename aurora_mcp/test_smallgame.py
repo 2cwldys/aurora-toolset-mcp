@@ -284,7 +284,11 @@ def sounds():
 # ---- its scripts --------------------------------------------------------------------------------
 # What scripts can call, by the kind of what they get for it, each with the kinds of what it takes. What has a = can be left out
 FUNCTIONS = {
-    "void": "ActionCloseDoor(object,int=FALSE) SetCommandable(int,object=OBJECT_SELF) ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
+    "itemproperty": "GetFirstItemProperty(object) GetNextItemProperty(object)",
+    "sqlquery": "SqlPrepareQueryCampaign(string,string)",
+    "void": "ActionStartConversation(object,string='',int=FALSE,int=TRUE) EnterTargetingMode(object,int=OBJECT_TYPE_ALL,int=MOUSECURSOR_MAGIC,int=MOUSECURSOR_NOMAGIC) SetCalendar(int,int,int) "
+        "SetTime(int,int,int,int) SqlBindObject(sqlquery,string,object,int=FALSE) SqlBindString(sqlquery,string,string) WriteTimestampedLogEntry(string) "
+        "ActionCloseDoor(object,int=FALSE) SetCommandable(int,object=OBJECT_SELF) ActionDoCommand(action) ActionMoveToLocation(location,int=FALSE) ActionMoveToObject(object,int=FALSE,float=1.0f) ActionPlayAnimation(int,float=1.0,float=0.0) ActionSit(object) "
         "ApplyEffectAtLocation(int,effect,location,float=0.0f) ApplyEffectToObject(int,effect,object,float=0.0f) AssignCommand(object,action) ClearAllActions(int=FALSE,object=OBJECT_SELF) "
         "DelayCommand(float,action) DeleteLocalInt(object,string) DestroyObject(object,float=0.0f) ExecuteScript(string,object=OBJECT_SELF) FloatingTextStringOnCreature(string,object,int=TRUE,int=TRUE) "
         "JumpToLocation(location) JumpToObject(object,int=1) PlaySound(string) PlayVoiceChat(int,object=OBJECT_SELF) RemoveEffect(object,effect) SetFacing(float,object=OBJECT_SELF) "
@@ -299,7 +303,10 @@ FUNCTIONS = {
         "SetMapPinEnabled(object,int) SetMaxHenchmen(int) SetPlotFlag(object,int) StartNewModule(string) SetCampaignString(string,string,string,object=OBJECT_INVALID) "
         "DeleteLocalString(object,string) PopUpDeathGUIPanel(object,int=TRUE,int=TRUE,int=0,string='') SetName(object,string='') SetXP(object,int) TakeGoldFromCreature(int,object,int=FALSE) "
         "RemoveJournalQuestEntry(string,object,int=TRUE,int=FALSE) SetCustomToken(int,string)",
-    "int": "GetAbilityScore(object,int,int=FALSE) GetIsSkillSuccessful(object,int,int) GetSkillRank(int,object=OBJECT_SELF,int=FALSE) d100(int=1) GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
+    "int": "DestroyArea(object) GetCurrentHitPoints(object=OBJECT_SELF) GetGoldPieceValue(object) GetHasInventory(object) GetIdentified(object) GetIsDMPossessed(object) "
+        "GetIsItemPropertyValid(itemproperty) GetItemCursedFlag(object) GetItemPropertyCostTable(itemproperty) GetItemPropertyCostTableValue(itemproperty) GetItemPropertySubType(itemproperty) "
+        "GetItemPropertyType(itemproperty) SqlGetInt(sqlquery,int) SqlStep(sqlquery) d20(int=1) "
+        "GetAbilityScore(object,int,int=FALSE) GetIsSkillSuccessful(object,int,int) GetSkillRank(int,object=OBJECT_SELF,int=FALSE) d100(int=1) GetEffectType(effect,int=FALSE) GetGold(object=OBJECT_SELF) GetLastSpell() GetMaxHitPoints(object=OBJECT_SELF) GetXP(object) "
         "BeginConversation(string='',object=OBJECT_INVALID) FindSubString(string,string,int=0) FloatToInt(float) GetAbilityModifier(int,object=OBJECT_SELF) GetCalendarDay() GetCalendarMonth() GetCalendarYear() GetCasterLevel(object) "
         "GetCommandable(object=OBJECT_SELF) GetCurrentAction(object=OBJECT_SELF) GetGender(object) GetHasFeat(int,object=OBJECT_SELF,int=FALSE) GetHitDice(object) GetIsDead(object) GetIsDusk() "
         "GetIsEffectValid(effect) GetIsInCombat(object=OBJECT_SELF) GetIsNight() GetIsObjectValid(object) GetIsPC(object) GetIsReactionTypeFriendly(object,object=OBJECT_SELF) GetLastRestEventType() "
@@ -311,7 +318,9 @@ FUNCTIONS = {
         "GetItemStackSize(object) GetLastPerceptionSeen() GetLastPerceptionVanished() GetLastSpellHarmful() GetObjectHeard(object,object=OBJECT_SELF) GetObjectSeen(object,object=OBJECT_SELF) GetPlotFlag(object=OBJECT_SELF) "
         "GetWeather(object) HashString(string) StringToInt(string) GetIsDawn() GetIsDay() GetIsEncounterCreature(object=OBJECT_SELF) "
         "GetFactionEqual(object,object=OBJECT_SELF) NuiCreate(object,json,string='',string='') GetMaxHenchmen() SetEventScript(object,int,string)",
-    "object": "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
+    "object": "CreateArea(string,string='',string='') GetFirstArea() GetFirstObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetLastPlayerToSelectTarget() GetNextArea() "
+        "GetNextObjectInArea(object=OBJECT_INVALID,int=OBJECT_TYPE_ALL) GetTargetingModeSelectedObject() SqlGetObject(sqlquery,int,location,object=OBJECT_INVALID,int=FALSE) "
+        "GetItemPossessedBy(object,string) GetLastUnlocked(object=OBJECT_SELF) GetItemActivated() GetItemActivatedTarget() GetItemActivator() GetItemPossessor(object,int=FALSE) GetLastPlayerDied() GetModuleItemLost() GetObjectByUUID(string) "
         "CreateItemOnObject(string,object=OBJECT_SELF,int=1,string='') GetArea(object) GetAreaOfEffectCreator(object=OBJECT_SELF) GetAttackTarget(object=OBJECT_SELF) GetClickingObject() "
         "GetEnteringObject() GetFirstInPersistentObject(object=OBJECT_SELF,int=OBJECT_TYPE_CREATURE,int=PERSISTENT_ZONE_ACTIVE) GetFirstItemInInventory(object=OBJECT_SELF) "
         "GetFirstObjectInShape(int,float,location,int=FALSE,int=OBJECT_TYPE_CREATURE,vector=[0.0,0.0,0.0]) GetLastPCRested() GetLastRespawnButtonPresser() GetLastUsedBy() GetLocalObject(object,string) "
@@ -337,18 +346,22 @@ FUNCTIONS = {
         "EffectSummonCreature(string,int=VFX_NONE,float=0.0f,int=0,int=VFX_IMP_UNSUMMON,object=OBJECT_INVALID) EffectTemporaryHitpoints(int) EffectTrueSeeing() EffectUltravision() "
         "EffectVisualEffect(int,int=FALSE,float=1.0f,vector=[0.0,0.0,0.0],vector=[0.0,0.0,0.0]) GetFirstEffect(object) GetNextEffect(object) SupernaturalEffect(effect) TagEffect(effect,string)",
     "event": "EventSpellCastAt(object,int,int=TRUE)",
-    "string": "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
+    "string": "FloatToString(float,int=18,int=9) GetResRef(object) GetStringByStrRef(int,int=GENDER_MALE) SqlGetError(sqlquery) SqlGetString(sqlquery,int) "
+        "Get2DAString(string,string,int) GetEffectTag(effect) GetLocalString(object,string) GetStringLeft(string,int) GetStringLowerCase(string) GetStringRight(string,int) GetStringUpperCase(string) "
         "GetSubString(string,int,int) IntToString(int) "
         "GetName(object,int=FALSE) GetObjectUUID(object) GetSubRace(object) GetTag(object) IntToHexString(int) ObjectToString(object) GetScriptParam(string) GetEventScript(object,int) "
         "GetCampaignString(string,string,object=OBJECT_INVALID) GetModuleName() GetPCPublicCDKey(object,int=FALSE)",
-    "float": "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
+    "float": "GetGroundHeight(location) cos(float) sin(float) "
+        "GetDistanceBetweenLocations(location,location) GetDistanceToObject(object,object=OBJECT_SELF) GetFacing(object) GetFacingFromLocation(location) GetLocalFloat(object,string) HoursToSeconds(int) "
         "IntToFloat(int) RoundsToSeconds(int) "
         "SetObjectVisualTransform(object,int,float,int=OBJECT_VISUAL_TRANSFORM_LERP_NONE,float=0.0,int=TRUE,int=OBJECT_VISUAL_TRANSFORM_DATA_SCOPE_BASE,int=OBJECT_VISUAL_TRANSFORM_BEHAVIOR_DEFAULT,int=0) "
         "TurnsToSeconds(int) "
         "GetDistanceBetween(object,object) StringToFloat(string)",
     "location": "GetStartingLocation() GetLocalLocation(object,string) GetLocation(object) GetSpellTargetLocation() Location(object,vector,float)",
     "vector": "GetPosition(object) GetPositionFromLocation(location) Vector(float=0.0f,float=0.0f,float=0.0f)"}
-NUMBERS = ("ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
+NUMBERS = ("DAMAGE_POWER_ENERGY=6 EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN=10014 EVENT_SCRIPT_MODULE_ON_MODULE_LOAD=3002 EVENT_SCRIPT_MODULE_ON_PLAYER_TARGET=3018 MOUSECURSOR_MAGIC=29 MOUSECURSOR_NOMAGIC=31 "
+           "SKILL_BLUFF=23 SKILL_PERFORM=11 "
+           "ABILITY_CHARISMA=5 ACTION_MOVETOPOINT=0 AC_DEFLECTION_BONUS=4 AC_DODGE_BONUS=0 AC_NATURAL_BONUS=1 AC_VS_DAMAGE_TYPE_ALL=4103 ANIMATION_FIREFORGET_BOW=105 ANIMATION_FIREFORGET_DODGE_DUCK=115 "
            "ANIMATION_FIREFORGET_DODGE_SIDE=114 ANIMATION_FIREFORGET_DRINK=113 ANIMATION_FIREFORGET_GREETING=107 ANIMATION_FIREFORGET_HEAD_TURN_LEFT=100 ANIMATION_FIREFORGET_PAUSE_BORED=103 "
            "ANIMATION_FIREFORGET_PAUSE_SCRATCH_HEAD=102 ANIMATION_FIREFORGET_READ=112 ANIMATION_FIREFORGET_SALUTE=104 ANIMATION_FIREFORGET_SPASM=116 ANIMATION_FIREFORGET_TAUNT=108 "
            "ANIMATION_FIREFORGET_VICTORY1=109 ANIMATION_FIREFORGET_VICTORY2=110 ANIMATION_FIREFORGET_VICTORY3=111 ANIMATION_LOOPING_DEAD_BACK=17 ANIMATION_LOOPING_GET_LOW=12 ANIMATION_LOOPING_GET_MID=13 "

@@ -1,4 +1,4 @@
-// au_build_if: what is said at a plot and at the house on it. It is a part of au_town_if. The library "persistent" wrote it, see au_build_inc. It may be changed: compile au_town_if then.
+// au_build_if_inc: what is said at a plot and at the house on it. It is a part of au_town_if. The library "persistent" wrote it, see au_build_inc. It may be changed: compile au_town_if then.
 #include "au_build_inc"
 
 void PlotMain(object oPC, string sTown, string sId)

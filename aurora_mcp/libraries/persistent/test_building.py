@@ -95,7 +95,7 @@ class InTheModule(unittest.TestCase):
         signs = [one for one in git["Placeable List"] if variables_of(one).get("AU_FRONT") == "plot"]
         self.assertEqual((len(signs), own["AU_BUILD_COST"], own["AU_BUILD_WAR"]), (4, 1000, 0))
         self.assertEqual({(variables_of(one)["AU_PRICE"], variables_of(one)["AU_RENT"]) for one in signs}, {(500, 50)})
-        self.assertTrue(all(name in files for name in ("au_b_15366.utp", "au_b_627.utp", "au_m_beam.uti", "au_town.ncs", "au_build_do.nss")))
+        self.assertTrue(all(name in files for name in ("au_b_15366.utp", "au_b_627.utp", "au_m_beam.uti", "au_town.ncs", "au_build_do_inc.nss")))
         self.assertEqual(building.looked_over(partcheck.of_files(files)), [])
 
     def test_houses_stand_in_nobodys_way(self):

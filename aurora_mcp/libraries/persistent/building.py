@@ -1,5 +1,5 @@
 """Puts plots into a module on which players build houses of their own: free ground for them, a sign and a waypoint for each, the inside that each house is a copy of, and what is needed for building. buildwords.py understands the sentence,
-scripts/au_build_do.nss does it in the game. What players have built lies in the campaign database au_town, and nothing here touches that"""
+scripts/au_build_do_inc.nss does it in the game. What players have built lies in the campaign database au_town, and nothing here touches that"""
 import math
 import re
 
@@ -30,7 +30,7 @@ MATERIAL = {"au_m_beam": ("Wooden Beam", 40, 114, "For the frame of a house."), 
             "au_m_rope": ("Linen Rope", 15, 103, "For the scaffolding."), "au_m_stone": ("Cut Stone", 25, 62, "For the foundation of a house."), "au_m_mortar": ("Mortar", 20, 125, "It holds stones together."),
             "au_m_glass": ("Window Glass", 30, 24, "For the windows of a house."), "au_m_paint": ("Paint", 25, 95, "The last thing that a house needs."), "au_m_pie": ("Meat Pie", 10, 99, "Hungry workers don't build.")}
 WARES = {"MIX": "mortar quicklime varnish glue plaster resin cement", "ART": "glass paint carving curtain picture statue tapestry window candle"}
-SCRIPTS = ("au_build_inc.nss", "au_build_do.nss", "au_build_if.nss")
+SCRIPTS = ("au_build_inc.nss", "au_build_do_inc.nss", "au_build_if_inc.nss")
 WATER = re.compile(r"\b(?:river|lake|sea|shore|water\w*|stream|brook|creek|pond|canal|bank|coast)\b", re.I)
 
 

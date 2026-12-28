@@ -111,7 +111,7 @@ def outside_of(module, those):
 
 # ---- what is written -------------------------------------------------------------------------------------------------------------
 def script_files():
-    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss", "au_build_inc.nss", "au_build_do.nss", "au_build_if.nss")}
+    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss", "au_build_inc.nss", "au_build_do_inc.nss", "au_build_if_inc.nss")}
 
 
 def talk_file():

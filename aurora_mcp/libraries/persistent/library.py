@@ -348,12 +348,20 @@ def hears(wish, so_far=()):
     return [*those, *(one for one in buildwords.hears(wish) if not any(other.start <= one.start < other.end for other in those))]
 
 
+def town_faults(files, haks=()):
+    """[(where, what)] of the settlements and plots. A plan, a story or a share may hand on some files of a module, without the one that has its variables: then nothing is known of them"""
+    if not files.get(towns.FILE):
+        return []
+    module = partcheck.of_files(files, haks)
+    return [*towns.looked_over(module), *building.looked_over(module)]
+
+
 def town_remarks(files, haks, area, wish):
-    return [(partcheck.MUST, what) for module in (partcheck.of_files(files, haks),) for where, what in (*towns.looked_over(module), *building.looked_over(module)) if where == area]
+    return [(partcheck.MUST, what) for where, what in town_faults(files, haks) if where == area]
 
 
 def town_loose(files):
-    return [what for module in (partcheck.of_files(files),) for _, what in (*towns.looked_over(module), *building.looked_over(module))]
+    return [what for _, what in town_faults(files)]
 
 
 tilesense.REMARKS.append(town_remarks)

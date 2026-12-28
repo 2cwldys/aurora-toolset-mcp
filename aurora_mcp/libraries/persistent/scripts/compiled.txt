@@ -1,3 +1,3 @@
 # The .ncs was compiled from the source with this hash, both scripts together with au_town_inc, see test_settlements.py. After a change of the source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes
-au_town 7f5ca1608c92c70e6f7f37887636faf9b480adf2371a36e887263084be3e56de
-au_town_if 570bd648f22c067da8add973aff4531f32289d5d992752dc7f3ac3a5b9029a65
+au_town 1debf397c1199f08f73b707227a98e95cca8b19c265652cdf76a588b9352f66f
+au_town_if c3d832de32d45274f3187b7e81fa470cfeb71ad380a8b6090b044e5344e77798

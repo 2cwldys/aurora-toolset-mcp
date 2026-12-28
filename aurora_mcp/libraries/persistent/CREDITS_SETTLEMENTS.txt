@@ -24,7 +24,7 @@ What this is about
     study/building.md
     townwords.py, towns.py, townasked.py, buildwords.py, building.py
     scripts/au_town_inc.nss, scripts/au_town.nss, scripts/au_town_if.nss
-    scripts/au_build_inc.nss, scripts/au_build_do.nss, scripts/au_build_if.nss
+    scripts/au_build_inc.nss, scripts/au_build_do_inc.nss, scripts/au_build_if_inc.nss
 
 None of their files are in here. The pages and the scripts are written anew: the ideas are learned, the code
 is our own. The pages name scripts, tables and variables, so that you find them in your own copy. None of those named here had a part in this library, and they

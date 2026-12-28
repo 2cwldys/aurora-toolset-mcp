@@ -1,4 +1,4 @@
-// au_build_do: what happens on the plots on which players build. It is a part of au_town. The library "persistent" wrote it, see au_build_inc. It may be changed: compile au_town then.
+// au_build_do_inc: what happens on the plots on which players build. It is a part of au_town. The library "persistent" wrote it, see au_build_inc. It may be changed: compile au_town then.
 //
 // The order matters whenever something is taken away: first the database has it, then what lies inside goes into the storage of the owner, then everybody inside is set in front of the door, and at last the house goes. If the server stops in
 // between, nothing is lost and nothing is there twice.
