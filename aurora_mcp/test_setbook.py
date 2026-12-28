@@ -171,6 +171,23 @@ class Tables(unittest.TestCase):
         self.assertEqual((Tileset(groups.data()).group_tiles, text.lower().count("tile0="), text.count("Columns=")), ([[0, 1]], 1, 1))
         self.assertEqual(len(setbook.sections("[GENERAL]\nName=A\n[TILES]")), 3)
 
+    def test_only_what_somebody_touches_is_looked_at(self):
+        """The game's own files have tiles that lean by 45 degrees and grounds that nobody listed, and 30 of them could not be copied. A house with a tile too few couldn't even get another name"""
+        odd = RAW.replace("Model=tiny_0\nWalkMesh=msb01\nTopLeft=Grass", "Model=long_gone\nWalkMesh=msb01\nTopLeft=Room").replace("PathNode=A\n", "PathNode=A\nOrientation=45\n", 1).replace("Columns=1\nTile0=1", "Columns=2\nTile0=412")
+        its = book("tiles", odd.encode())
+        its.change([{"row": "new", "copy_of": 0, "set": {"PathNode": "C"}}, {"row": 0, "set": {"Top": "Road"}}], THERE.__contains__)
+        new = dict(zip(its.columns, its.rows[2]))
+        self.assertEqual([new[one] for one in ("Model", "TopLeft", "Orientation", "PathNode")], ["long_gone", "Room", "45", "C"])
+        for touched, why in (({"TopLeft": "Room"}, "has the grounds"), ({"Orientation": 45}, "0, 90, 180 or 270"), ({"Model": "long_gone"}, "no model long_gone")):
+            with self.subTest(touched), self.assertRaisesRegex(ValueError, why):
+                book("tiles", odd.encode()).change([{"row": "new", "copy_of": 1, "set": touched}], THERE.__contains__)
+        groups = book("groups", odd.encode())
+        groups.change([{"row": 0, "set": {"Name": "Hut", "StrRef": 12}}, {"row": "new", "copy_of": 0, "set": {"Name": "Shed"}}], THERE.__contains__)
+        self.assertEqual(groups.rows, [["Hut", "12", "1", "2", "412"], ["Shed", "12", "1", "2", "412"]])
+        for touched, why in (({"Rows": 2}, "take 4 tiles, not 1"), ({"Tiles": "0 412"}, "no tile 412")):
+            with self.subTest(touched), self.assertRaisesRegex(ValueError, why):
+                book("groups", odd.encode()).change([{"row": 0, "set": touched}], THERE.__contains__)
+
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))
         import io

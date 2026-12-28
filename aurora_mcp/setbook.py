@@ -192,7 +192,7 @@ class Book:
                 raise ValueError("Only the Value can be changed here. Nothing was changed.")
             for at, value in cells.items():
                 row[at] = value
-            self.fits(int(which), {self.columns[at] for at in cells} if one.get("row", "new") != "new" else {*self.columns}, exists)
+            self.fits(int(which), {self.columns[at] for at in cells} if one.get("row", "new") != "new" or like is not None else {*self.columns}, exists)  # what comes from the row that is copied stays as it is
             said.append(f"row {which}: " + ", ".join(f"{self.columns[at]} {was[at] or 'empty'} -> {row[at] or 'empty'}" for at in cells) + (f" (a copy of row {like})" if like is not None else ""))
             self.write(int(which), {self.columns[at] for at in cells} if self.whose[int(which)] else {*self.columns})
         return said
@@ -236,13 +236,13 @@ class Book:
             whole("Rows", 1, 32)
             whole("Columns", 1, 32)
             tiles, many = its["Tiles"].split(), len(self.many("TILE"))
-            if wrong := next((one for one in tiles if not re.fullmatch(r"-1|\d+", one) or int(one) >= many), None):
+            if wrong := next((one for one in tiles if "Tiles" in touched and (not re.fullmatch(r"-1|\d+", one) or int(one) >= many)), None):
                 raise no(f"there is no tile {wrong}, they go from 0 to {many - 1}, and -1 leaves a spot as it is")
-            if len(tiles) != int(its["Rows"] or 1) * int(its["Columns"] or 1):
+            if {"Rows", "Columns", "Tiles"} & touched and len(tiles) != int(its["Rows"] or 1) * int(its["Columns"] or 1):
                 raise no(f"{its['Rows']} rows of {its['Columns']} take {int(its['Rows'] or 1) * int(its['Columns'] or 1)} tiles, not {len(tiles)}. Set Rows, Columns and Tiles in one step")
         elif self.part == "grounds":
             one_of("Kind", {"terrain": "terrain", "crosser": "crosser"}, "the kinds")
-            if not its["Name"]:
+            if not its["Name"] and (not self.whose[n] or "Name" in touched):
                 raise no("it needs a name, for tiles and rules use that")
             if self.whose[n] and {"Kind", "Name"} & touched:
                 raise no("its kind and its name stay, for tiles and rules use them. What people see is the text with the number StrRef")
