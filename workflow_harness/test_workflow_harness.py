@@ -1,6 +1,7 @@
 """Tests of the workflow error harness: with a made-up project and a made-up GitHub, without git and without the internet"""
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -230,9 +231,21 @@ class Here(unittest.TestCase):
             self.assertLessEqual(ended, began, drawn)
         every = all_tests.parts(HERE.parent, github=True)
         draws = [one.name for one in every if one.draws]
-        self.assertLessEqual({"test_by_hand 1/3", "test_by_hand 2/3", "test_by_hand 3/3", "aurora_mcp/test_page.py"}, {*draws})
+        self.assertIn("aurora_mcp/test_page.py", draws)
         shares = [sum(one.draws for one in all_tests.portion(every, f"{n}/6")) for n in range(1, 7)]
         self.assertLessEqual(max(shares) - min(shares), 1, draws)
+
+    def test_what_has_a_job_of_its_own_on_github_runs_there_and_only_there(self):
+        """The browser tests ran twice, and the second time beside the two longest other files. In the end all three were cut off, and main stayed red"""
+        there, here = ({one.command[3] for one in all_tests.parts(HERE.parent, github=github)} for github in (True, False))
+        self.assertEqual(here - there, {*all_tests.APART})  # here all of them run
+        for file, workflow in all_tests.APART.items():
+            text = (HERE.parent / ".github" / "workflows" / workflow).read_text("utf-8")
+            its = [job for job, steps in what_changed.steps_of(text).items() if file in steps.replace("\\", "/")]
+            self.assertTrue(its, f"{workflow} has no job for {file}, so nobody runs it on GitHub")
+            if file in harness.PARTS:  # and all of its parts
+                part = re.search(r"part: (\[.+?\])", text)
+                self.assertEqual(json.loads(part[1]), [f"{n + 1}/{harness.PARTS[file]}" for n in range(harness.PARTS[file])])
 
     def test_as_soon_as_a_game_runs_the_rest_goes_slowly(self):
         """Half of the processor is for a check that somebody waits for, and not for one beside a game that began meanwhile"""
