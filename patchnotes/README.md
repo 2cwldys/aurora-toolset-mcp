@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 536 | 2026-12-28 | [Chests with a different treasure each time](0536-chests-with-a-different-treasure-each-time.md) |
 | 535 | 2026-12-28 | [Write the texts of your module's own talk table](0535-write-the-texts-of-your-module-s-own-talk-table.md) |
 | 534 | 2026-12-28 | [Two areas beside each other](0534-two-areas-beside-each-other.md) |
 | 533 | 2026-12-28 | [A finished area gets another tileset, with all that stands in it](0533-a-finished-area-gets-another-tileset-with-all-that.md) |
