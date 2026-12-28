@@ -484,7 +484,7 @@ the guards attack whoever steals from the chest | script nw_o2_itemstolen
 only elves get this answer | script xp1_pciself
 the beggar runs away when a fight breaks out | script nw_c2_commoner1
 lanterns that burn only at night | script nw_o2_torchonoff
-the boss drops good treasure | script nw_c2_bossdie
+the boss drops good treasure | guide recipes ~ Boss loot | script nw_c2_bossdie
 he heals the party for free | script nw_d1_templeheal
 how do i give my chest a german name too | guide colors ~ In other languages | lesson toolset ~ In more than one language
 my players speak polish can the npc talk be translated | guide colors ~ In other languages | lesson toolset ~ In more than one language

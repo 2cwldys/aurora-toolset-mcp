@@ -304,6 +304,8 @@ guide module ~ Static (no scripts: many placeables make it slow; static objects
 guide module ~ Avoid OnHeartbeat: heartbeat scripts make the server slow
 guide module ~ Limit live creatures: too many creatures at once
 guide module ~ Area Statistics: how many objects are in the area; lights do not look right after moving
+guide module ~ XP Scale: too little experience for a kill; players rise too slowly; more or fewer points for monsters
+guide module ~ respawn: where do the dead wake up; somebody died and comes back at the wrong place
 guide monsters ~ party's level: which monsters fit my group; monsters for beginners; enemies for level 10
 guide monsters ~ Challenge rating (CR): what is CR; how strong is it; difference of level and challenge rating
 guide monsters ~ Go up through the area: harder towards the end; where do strong monsters belong
@@ -394,6 +396,7 @@ guide recipes ~ Respawning chest: treasure comes back; chest refills; new loot a
 guide recipes ~ Locked door with key: door opens only with a key; key disappears after use; need the right key; you need a key message
 guide recipes ~ Merchant: open the store by a line of the talk; script that opens a shop
 guide recipes ~ compiled in memory: ready script; example code; copy and paste script; script templates
+guide recipes ~ Boss loot: what a boss should drop; rich treasure from the last monster of a dungeon; good loot for whoever beats the dragon
 guide scripts ~ make_script: write a script; new script; let claude write code; script for me; quickest way to a script
 guide scripts ~ change_script: change one line of a script; edit a script; correct a script; add something to a script
 guide scripts ~ compile_script: compile; script has errors; does it compile
@@ -636,7 +639,7 @@ about store: is there something like that somewhere; steal the castle of another
 about study_2da: explain this table; what does the column mean; which values are allowed
 about study_movements: which animations does a creature have; how does a troll walk; length of an animation
 about type_text: type into a field
-about update_original: put it into my real module; replace the original; take over the work; it is good, finish it; copy back
+about update_original: put it into my real module; bring what is finished into my own file; replace the original; take over the work; it is good, finish it; copy back
 about verify_creature: does he hold the sword; check an npc
 about verify_custom_content: check the haks of my module; is the order right
 about verify_loot: check the treasure; are the chests filled; do the containers work
