@@ -3,14 +3,13 @@ import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, worked, begin } = atHand({ call, run, shot }, 'with_shared');
+  const { until, worked, tab, begin } = atHand({ call, run, shot }, 'with_shared');
   const out = {};
   await begin(process.argv[5]);
   const row = (key, more = '') => run(`document.querySelector('#tree [data-key="${key}"]').dispatchEvent(new MouseEvent('click', { bubbles: true${more} }))`);
   const [one, two] = ['thing:hall/placeable/0', 'thing:hall/placeable/1'];
   /** What the engine says of both */
   const both = (label) => run(`return import('./page/small.js').then(async ({ read }) => { const all = []; for (const key of ['${one}', '${two}']) all.push((await read('settings', key)).tabs.flatMap(({ fields }) => fields).find((field) => field.label === '${label}').now); return all; })`);
-  const tab = async (name) => { await until(`[...document.querySelectorAll('.tabs button')].some((each) => each.innerText === '${name}')`); await run(`[...document.querySelectorAll('.tabs button')].find((each) => each.innerText === '${name}').click()`); };
   const input = (label) => `document.querySelector('.field input#f_${label.replace(/\W+/g, '_')}, [data-label="${label}"] input, input[data-label="${label}"]')`;
   if (!await run(`return Boolean(document.querySelector('#tree [data-key="${one}"]'))`)) await row('in:hall/placeable');
   await row(one);

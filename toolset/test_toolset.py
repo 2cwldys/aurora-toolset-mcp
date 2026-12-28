@@ -204,6 +204,16 @@ class Page(unittest.TestCase):
                 got = subprocess.run([NODE, "--check", str(path)], capture_output=True, text=True, creationflags=NO_WINDOW)
                 self.assertEqual(got.returncode, 0, got.stderr)
 
+    def test_a_tab_is_waited_for_before_it_is_clicked(self):
+        """Right after a click in the tree the page of what was chosen before still stands there. On a quick computer a test looked for its tab too soon, and a push had to wait for it"""
+        hasty = []
+        for path in HERE.glob("with_*.mjs"):
+            text = path.read_text("utf-8")
+            for found in re.finditer(r"\.tabs button'\)\]\.find\(\(\w+\) => \w+\.innerText === '([^']+)'\)\.click\(\)", text):
+                if found[1] != "${tab}" and f"=== '{found[1]}')\")" not in text[max(0, found.start() - 200):found.start()]:  # with_together.mjs goes through those that are there
+                    hasty.append(f"{path.name}: {found[1]}")
+        self.assertEqual(hasty, [], "atHand() has tab(name) for it")
+
     def test_each_part_that_the_page_looks_for_is_there(self):
         """A button without its place in the page stops all of it"""
         page = (HERE / "page" / "index.html").read_text("utf-8")

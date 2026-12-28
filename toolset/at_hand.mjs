@@ -18,12 +18,19 @@ export function atHand({ call, run, shot }, name) {
     await until(`window.began > ${before}`);
     await calm();
   };
+  /** This tab in front. Right after something else was chosen the page of what was chosen before still stands there, with other tabs: a quick computer looked for one that wasn't there yet */
+  const tab = async (name) => {
+    const its = `[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === '${name}')`;
+    await calm();
+    await until(its);
+    await run(`${its}.click()`);
+  };
   /** Chooses it in the tree, and waits for its own page at the right, with this tab in front: the page of what was chosen before may have a tab of the same name */
-  const opens = async (key, tab) => {
+  const opens = async (key, name) => {
     await run(`document.querySelector('#tree [data-key="${key}"]').click()`);
     await until(`$('right').dataset.of === '${key}'`);
     await calm();
-    if (tab) await run(`[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === '${tab}').click()`);
+    if (name) await tab(name);
   };
   const press = async (key) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key }); };
   const mouse = (type, [x, y], more = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: 1, ...more });
@@ -43,7 +50,7 @@ export function atHand({ call, run, shot }, name) {
     await until("document.documentElement?.dataset.shown === 'area:hall'");
     await calm();
   };
-  return { until, calm, worked, opens, press, mouse, begin, screen };
+  return { until, calm, worked, tab, opens, press, mouse, begin, screen };
 }
 
 /** The same with fingers, and a look at each page: whether they meet every button of it */

@@ -3,7 +3,7 @@ import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, begin } = atHand({ call, run, shot }, 'with_hear');
+  const { until, calm, tab, begin } = atHand({ call, run, shot }, 'with_hear');
   const out = {};
   await begin(process.argv[5]);
   await run("window.heard = []; HTMLMediaElement.prototype.play = function () { window.heard.push(this.getAttribute('src')); this.dataset.on = 1; return Promise.resolve(); }; HTMLMediaElement.prototype.pause = function () { window.stopped = (window.stopped ?? 0) + 1; }");
@@ -33,9 +33,7 @@ drive(async ({ call, run, shot }) => {
   await shot('with_hear_2');
 
   await run("$('search').value = ''; $('search').dispatchEvent(new Event('input')); document.querySelector('#tree [data-key=\"area:hall\"]').click()");
-  await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Audio')");
-  await calm();
-  await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Audio').click()");
+  await tab('Audio');
   await run("document.querySelector('#right [data-label=\"Music, Day\"]').click()");
   await until("$('ask').open && document.querySelector('.picks .hear')");
   out.music = await run("return document.querySelectorAll('.picks .hear').length === document.querySelectorAll('.picks > div').length");

@@ -2324,6 +2324,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A test clicked a tab that wasn't there yet** (`toolset/with_choices.mjs`): right after a click in the tree the page of what was chosen before still stands at the right, with its own tabs. The test
+  waited for any tab, a computer with much to do was a moment slower, and a push that was otherwise green had to go back. Each test takes `tab(name)` of `at_hand.mjs` now, which waits for exactly that
+  tab. Test: test_a_tab_is_waited_for_before_it_is_clicked
 - **A new script took the name of an old one, and the old one was gone.** For an agent `make_script` writes over a script of that name, which is what it is for. A person who types a name for something
   new doesn't mean that. The page asks first whether the name is taken, and Undo brings back what was lost before.
 - **Edit beside a script ended in "There is no list code of nw_c2_default5".** The page looked for it in the module alone, and most of the scripts that hang on a creature are the game's. What stands
