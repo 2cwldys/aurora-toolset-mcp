@@ -2413,6 +2413,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A script was made from the tree on a narrow screen, and the tree was all that one saw** (`toolset/page/desk.js`): what is new was chosen, but only a tap on something led to it. Now one is led to
+  what one has made, too. Test: `test_a_phone_finds_files_and_chooses_from_lists`.
+- **A file was tapped on a narrow screen, and nothing seemed to happen** (`toolset/page/allfiles.js`, `toolset/page/narrow.css`): two parts of a window that stand side by side stand below one another
+  there, so what the tap brought was below the edge. The page goes there by itself now, and the window scrolls as one thing instead of three in one another. The buttons that end it stay at the lower
+  edge. Test: `test_a_phone_finds_files_and_chooses_from_lists`.
 - **A form of a narrow window went sideways** (`toolset/page/narrow.css`): a list to choose from is as wide as its longest answer, also when that one isn't seen, and a column of a grid grows with it.
   So the column is `minmax(0, 1fr)` there, and a list never wider than the form. Test: `test_a_phone_has_the_bar_the_windows_and_the_sets`.
 - **A window that was narrow for a moment came back with thin lists** (`toolset/page/sides.js`): the list at the left was 200 pixels wide in place of 296, for its width is never more than 45 percent

@@ -51,6 +51,13 @@ export function withFingers({ call, run, shot }, { until, calm }, name) {
     if (typeof at === 'string') { await shot(`${name}_stuck`); throw new Error(`${what} ${at}`); }
     await touch(at);
   };
+  /** The same with the button that is called so, wherever it is */
+  const button = async (words, where = '#ask') => {
+    await run(`for (const one of document.querySelectorAll('[data-tapped]')) delete one.dataset.tapped;
+      const its = [...document.querySelectorAll('${where} button')].find((one) => (one.querySelector('b') ?? one).innerText === ${JSON.stringify(words)});
+      if (its) its.dataset.tapped = ''`);
+    await tap('[data-tapped]');
+  };
   const part = () => run('return document.body.dataset.part');
   const pages = {};
   /** What a finger would miss on this page, and what goes beyond the edge of the screen */
@@ -73,5 +80,5 @@ export function withFingers({ call, run, shot }, { until, calm }, name) {
     await shot(`${name}_${page}`);
   };
   const to = async (one) => { await tap(`#parts [data-part=${one}]`); await until(`document.body.dataset.part === '${one}'`); };
-  return { fingers, touch, tap, part, pages, measured, to };
+  return { fingers, touch, tap, button, part, pages, measured, to };
 }

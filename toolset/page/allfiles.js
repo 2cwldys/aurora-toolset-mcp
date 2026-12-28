@@ -3,6 +3,7 @@
 import { $, during, element, notice, read, thingsOf } from './small.js';
 import { show } from './handover.js';
 import { quiet, voices } from './hear.js';
+import { small } from './narrow.js';
 import { Pictures } from './pictures.js';
 
 const DOTS = 720; // of the picture of one of them, each way
@@ -45,6 +46,8 @@ export async function allFiles(go, back) {
     many.textContent = !got.many ? 'No file is called so.' : got.many > got.rows.length ? `${thousands(got.many)} files, and the first ${got.rows.length} stand here. Type a part of the name.` : `${thousands(got.many)} ${got.many === 1 ? 'file' : 'files'}`;
   }
 
+  const shown = () => { if (small.matches) one.scrollIntoView({ block: 'nearest' }); }; // there it stands below the list
+
   async function open(name) {
     at = name;
     quiet();
@@ -61,6 +64,7 @@ export async function allFiles(go, back) {
     if (its.hear) parts.push(voices(its.hear));
     if (its.text !== undefined) parts.push(element('pre', its.text + (its.more ? '\n...' : '')));
     one.replaceChildren(...parts);
+    shown();
     if (its.see) await seen(name, its.see);
   }
 
@@ -81,6 +85,7 @@ export async function allFiles(go, back) {
     drawn.setAttribute('role', 'img');
     drawn.setAttribute('aria-label', `How ${name} looks`);
     place.replaceWith(drawn);
+    shown();
   }
 
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });

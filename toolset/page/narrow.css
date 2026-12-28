@@ -105,5 +105,17 @@
   dialog, dialog:is(.wide, .form, .hand) { max-width: calc(100vw - 16px); padding: 16px 14px; }
   dialog .answers { flex-wrap: wrap; }
   dialog.form form { grid-template-columns: minmax(0, 1fr); }
+  .broad { scroll-padding-bottom: 76px; }
+  .broad .answers { position: sticky; bottom: -16px; margin: 8px 0 -16px; padding: 8px 0 16px; background: var(--card); } /* what one chooses can be long, and the answer below it stays within reach */
+  .broad :is(.chosen, .grows, .onefile, .haks.long) { height: auto; } /* one thing scrolls and not three in one another */
+  .broad :is(.chosen, .onefile) { max-height: none; padding: 0; overflow: visible; }
+  #ask.broad .haks.long { max-height: 30dvh; }
+  .broad .grows { min-height: 60px; }
+  .broad .acts:has(> input) { flex-wrap: wrap; }
+  .broad .acts input { flex-basis: 100%; }
+  #ask.broad .acts input + select { flex: 1; max-width: none; margin: 0; }
+  .broad .onefile canvas { height: auto; max-height: 38dvh; }
+  .pieces .one p button { min-width: 44px; }
+  #ask a.button { display: inline-flex; align-items: center; min-height: 44px; }
   #ask select { max-width: calc(100% - 4px); } /* a list is as wide as its longest answer, also when nobody sees that one */
 }

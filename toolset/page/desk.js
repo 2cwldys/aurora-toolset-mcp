@@ -111,6 +111,9 @@ function showFields(key) {
   return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
 }
 
+/** On a narrow screen one is led to what was chosen. Who picks several stays where the next one is */
+const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length ? 'middle' : 'right'); };
+
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
   if (key !== chosen) await script.leave(); // what was written there goes into the module first
@@ -122,7 +125,7 @@ async function choose(key, go = false) {
   tree.choose(rowOf(key));
   showFields(key).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
   const [how, what] = shownFor(key);
-  if (go && !(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(how ? 'middle' : 'right'); // who picks several stays where the next one is
+  if (go) leads(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how === 'talk') await lines(key);
   else if (how === 'script') await code(key);
@@ -250,6 +253,7 @@ async function done(tool, given, hand, fresh) {
   if (theirs) await light(had).catch(wrong);
   else if (fresh === true && worked && given.steps) await gather(tree.keys().filter((key) => !had.has(key))).catch(wrong);
   else if (fresh === true && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
+  if (fresh === true && worked && document.body.dataset.part === 'left') leads(chosen); // it was made from the tree, and nobody would see it there
   return worked;
 }
 

@@ -438,6 +438,20 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["put"]["more"], saw["undone"]), (3, 0))
             self.assertIn("The yard put there", saw["put"]["undo"])
 
+    def test_a_phone_finds_files_and_chooses_from_lists(self):
+        saw, _ = self.seen("with_phone_lists.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak": {"oak_song.nss": b"// of oak\r\nvoid main() { }\r\n"}})
+        with self.subTest("a finger meets every button, and no window is wider than the screen"):
+            self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
+            self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
+            self.assertEqual(set(saw["pages"]), {"files", "read", "model", "options", "script", "pieces", "chosen", "text"})
+            self.assertGreaterEqual(saw["link"], 43.5)
+        with self.subTest("what a tap brings is seen at once, although it stands below the list"):
+            self.assertEqual((saw["song"], saw["chest"]), ([1, 1, "// of oak\nvoid main() { }\n"], [1, 1]))
+            self.assertEqual((saw["piece"], saw["condition"], saw["answer"]), (1, 1, 1))
+            self.assertEqual(saw["made"], ["middle", "middle"])  # a script and a conversation that were made from the tree
+        with self.subTest("and it works as in a wide window"):
+            self.assertEqual((saw["web"], saw["grows"]), ("it never looks on the web, and doesn't ask", True))
+
     def test_the_window_goes_on_when_its_engine_dies(self):
         saw, _ = self.seen("with_fallen.mjs")
         self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))

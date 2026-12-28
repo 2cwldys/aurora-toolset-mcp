@@ -6,15 +6,8 @@ import { atHand, withFingers } from './at_hand.mjs';
 drive(async ({ call, run, shot }) => {
   const NAME = 'with_phone_windows';
   const { until, calm, worked, begin } = atHand({ call, run, shot }, NAME);
-  const { fingers, touch, tap, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, NAME);
+  const { fingers, touch, tap, button, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, NAME);
   const out = { pages };
-  /** The button that is called so, wherever it is */
-  const button = async (words, where = '#ask') => {
-    await run(`for (const one of document.querySelectorAll('[data-tapped]')) delete one.dataset.tapped;
-      const its = [...document.querySelectorAll('${where} button')].find((one) => (one.querySelector('b') ?? one).innerText === ${JSON.stringify(words)});
-      if (its) its.dataset.tapped = ''`);
-    await tap('[data-tapped]');
-  };
   const search = (words) => run(`$('search').value = '${words}'; $('search').dispatchEvent(new Event('input'))`);
   await begin(process.argv[5], true);
 
