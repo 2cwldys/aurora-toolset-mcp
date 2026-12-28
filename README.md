@@ -59,6 +59,8 @@
 
 <br>
 
+<a href="https://2cwldys.github.io/aurora-toolset-mcp/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/search_wiki_dark.svg"><img src="docs/images/search_wiki_light.svg" alt="Search the wiki: a field with a magnifying glass" title="Search the wiki: it answers while you type" width="260"></picture></a>
+
 <a href="https://github.com/2cwldys/aurora-toolset-mcp/wiki"><img src="docs/images/wiki_book.webp" alt="Wiki: a giant book with a ruby of twenty sides, a golden goblet with rubies, scrolls, ink and quill, and coins" title="Open the wiki" width="300"></a>
 
 <br>
