@@ -1,6 +1,6 @@
 // A conversation by hand: begun with its first line, typed on line by line, moved, copied, led on, taken away and played through, with the buttons and with the keys. In a real browser without a window,
 // see test_by_hand.py
-import { drive } from '../aurora_mcp/phone_browser.mjs';
+import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 const url = process.argv[5];
@@ -37,6 +37,9 @@ drive(async ({ call, run, shot }) => {
   await until("document.documentElement.dataset.shown === 'talk:the_bed.dlg'");
   await calm();
   out.begun = await state();
+  await run("window.drawn = 0; for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const real = WebGL2RenderingContext.prototype[name]; WebGL2RenderingContext.prototype[name] = function draw(...all) { window.drawn += this.canvas.id === 'view'; return real.apply(this, all); }; }");
+  await sleep(400);
+  out.rests = await run('return window.drawn');
 
   await choose('1');
   await button('Add an answer');
@@ -140,5 +143,7 @@ drive(async ({ call, run, shot }) => {
 
   for (let n = 0; n < 12 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
   out.undone = await run("return $('undo').disabled");
+  await run("window.drawn = 0; document.querySelector('#tree [data-key=\"area:hall\"]').click()");
+  await until("document.documentElement.dataset.shown === 'area:hall' && window.drawn > 0");
   return out;
 });

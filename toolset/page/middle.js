@@ -36,6 +36,7 @@ export class Middle {
     this.world.scene.add(this.world.camera, this.frame, this.ring, this.frames, this.lines);
     this.clear();
     this.world.onframe = () => this.follow();
+    this.world.unseen = () => !$('read').hidden || !$('shown').hidden;
     new ResizeObserver(() => this.world.fit()).observe($('stage'));
     this.hands();
   }

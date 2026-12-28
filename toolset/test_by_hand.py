@@ -597,6 +597,7 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["errors"], [])
             self.assertEqual([saw["asked"][0], saw["asked"][2]], ["Ada", "ADA"])
             self.assertEqual((saw["begun"]["lines"], saw["begun"]["undo"]), (["1 | Welcome! A bed?"], "Undo: New conversation The bed (Ctrl+Z)"))
+            self.assertEqual(saw["rests"], 0)  # the area isn't drawn while nobody can see it
         with self.subTest("a line is typed where it will stand, and is chosen then"):
             self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
             self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])

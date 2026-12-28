@@ -98,6 +98,7 @@ export class World {
     this.aside = 0; // so many pixels at the right are covered, and what is played shall not happen behind them
     this.clock = new THREE.Timer();
     this.onframe = () => {};
+    this.unseen = () => false; // whether something lies over all of it. Then nothing is drawn: without a graphics card that would take the processor from what one does there
     this.ondraw = () => {};
     this.ray = new THREE.Raycaster();
     this.lit('day');
@@ -520,7 +521,7 @@ export class World {
     this.controls.update();
     this.misty();
     if (this.torch.intensity) this.torch.position.copy(this.camera.position).lerp(this.middle ?? this.camera.position, 0.45).add(new THREE.Vector3(0, (this.wide ?? 1) * 0.5, 0));
-    this.renderer.render(this.scene, this.camera);
+    if (!this.unseen()) this.renderer.render(this.scene, this.camera);
     this.onframe();
   }
 

@@ -2426,6 +2426,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **What nobody sees is drawn sixty times a second.** The area stood hidden behind a conversation, a script or a table, and the picture of it went on. With a graphics card nobody notices that. Without
+  one it took the whole processor, and a test that writes a conversation didn't get done in four minutes on GitHub. `world.unseen` says whether something lies over all of it, and then nothing is
+  drawn.
 - **A new field is shown empty and refuses to be empty.** *Keep these as a set, called* had no name yet and called that a fault, so whoever cleared the box got an error. What a window shows can be
   given back as it is: `test_what_is_shown_can_be_given_back_as_it_is` in test_panels.py tries it with every field, so it runs whenever a field is new.
 - **A line is written, and the page doesn't show it.** The engine died while the page read it again, so what had been there before stayed on the screen. A question that only wants to know something
