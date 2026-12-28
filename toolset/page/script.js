@@ -1,6 +1,6 @@
 // A script in the middle: its code to be written, with colors, line numbers and the functions of the game at hand. It is written and compiled with F7 or Ctrl+S, and when one leaves it: then the lines that the
 // compiler doesn't understand stand below it, and a click goes there. What the compiler and the engine say of it comes from make_script, which an agent calls, too
-import { $, element, notice, quieten, read } from './small.js';
+import { $, element, notice, outside, quieten, read } from './small.js';
 import { Trial } from './try.js';
 
 const WORDS = /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|\b\d+(?:\.\d+)?f?\b|#include\b|\b[A-Za-z_]\w*\b/g;
@@ -96,7 +96,7 @@ export class Script {
   /** does(tool, given, hand, next): one step in the module, next hears what the engine said */
   /** opens(name, line): another script, at that line. finds(word): where else it stands */
   constructor(place, { does, opens, finds }) {
-    Object.assign(this, { place, does, opens, finds, from: [], file: '', was: '', faults: [], known: new Map() });
+    Object.assign(this, { place, does, opens, finds, from: [], file: '', was: '', faults: [], known: new Map(), lent: new Set() });
     addEventListener('beforeunload', (event) => { if (this.open()) event.preventDefault(); });
     document.addEventListener('insert', ({ detail }) => { if (this.box?.isConnected) this.insert(detail); });
     addEventListener('beforeprint', () => this.paper());
@@ -133,7 +133,10 @@ export class Script {
     this.goes.addEventListener('click', () => this.tries());
     const seek = element('button', 'Find', { type: 'button', title: 'Find and replace in this script (Ctrl+F, F3 for the next one). Ctrl+/ makes the marked lines a comment' });
     seek.addEventListener('click', () => this.seek(this.finder.hidden));
-    bar.append(this.save, this.goes, seek, this.help);
+    this.other = element('button', 'Other editor', { type: 'button' });
+    this.other.addEventListener('click', () => this.lends().catch((err) => notice(err.message, { bad: true })));
+    this.lies();
+    bar.append(this.save, this.goes, seek, this.other, this.help);
     this.box = element('textarea', undefined, { value: code, spellcheck: false, wrap: 'off', autocapitalize: 'off' });
     this.box.setAttribute('aria-label', `The code of ${this.name}. Esc, and then Tab, leaves it`);
     this.under = element('pre');
@@ -320,18 +323,44 @@ export class Script {
     try { await this.trial.show(this.file); } catch (err) { notice(err.message, { bad: true }); }
   }
 
+  // ---- in an editor of their own -------------------------------------------------------------
+  /** Into the program that opens such files on this computer, or no longer */
+  async lends() {
+    const { name } = this;
+    if (this.lent.has(name)) { await outside({ do: 'end', name }); notice(`${name} is only here again. What you saved in the other editor is in the module.`, { long: 6000 }); return; }
+    await this.write();
+    await outside({ do: 'open', name, code: this.box.value });
+    notice(`${name} opens in your other editor. Each time you save it there, it goes into the module and is compiled. If your computer asks which program shall open it, choose the one that you write with.`, { long: 12000 });
+  }
+
+  /** names: the scripts that lie there now */
+  lies(names) {
+    if (names) this.lent = new Set(names);
+    if (!this.other) return;
+    const there = this.lent.has(this.name);
+    this.other.setAttribute('aria-pressed', there);
+    this.other.title = there ? 'It lies in your other editor, too. Press this to end that' : 'Opens it in the program that opens .nss files on this computer, such as VS Code. What you save there goes into the module and is compiled';
+  }
+
+  /** It was saved there, and is in the module. said: what the compiler says. both: it had been changed here as well */
+  returned(name, said, both) {
+    if (this.name === name && this.box?.checkVisibility() && !this.open()) this.hear(said);
+    else { const [first] = this.told(said, name); notice(first ? `${name} came from your other editor, and does not compile yet${first[0] ? `. Line ${first[0]}` : ''}: ${first[1]}` : `${name} came from your other editor, and is compiled.`, { bad: Boolean(first), long: 8000 }); }
+    if (both) notice(`${name} had been changed here, too, while the module was closed there. What you saved in the other editor counts now, and Undo brings back what stood here.`, { long: 15000 });
+  }
+
   /** Before something else is shown here */
   async leave() {
     if (this.open()) await this.write();
   }
 
   /** The mistakes in an answer: [[line, or 0 if it is in none of these, what is wrong, why that may be]] */
-  told(said) {
+  told(said, name = this.name) {
     const out = [];
     for (const [, file, line, words, more] of said.matchAll(/^(\w+)\.nss\((\d+)\): (?:ERROR: )?(.+)((?:\n {2}.+)*)/gm)) {
       const cause = more.match(/^ {2}(?:Likely cause: )(.+)/m)?.[1] ?? '';
       const plain = words[0] + words.slice(1).toLowerCase();
-      if (file === this.name) out.push([Number(line), plain, cause]);
+      if (file === name) out.push([Number(line), plain, cause]);
       else out.push([0, `${plain}, in line ${line} of ${file}, which it takes in`, cause]);
     }
     return out.length || !said.includes('NOT COMPILED') ? out : [[0, said.split('\n').slice(1, 3).join(' ') || said.split('\n')[0]]];

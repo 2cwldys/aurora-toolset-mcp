@@ -270,6 +270,58 @@ class Page(unittest.TestCase):
         self.assertEqual(json.loads(got.stdout or "null"), [["C:\\P\\Microsoft\\Edge\\Application\\msedge.exe", f"--app={at}", "--user-data-dir=own"], ["explorer.exe", at], ["xdg-open", at], False], got.stderr)
 
 
+class Lent(unittest.TestCase):
+    """outside.mjs: a script lies as a file in an editor of the person's own. Without a window, and no program is started"""
+    def plays(self, steps):
+        """steps: JavaScript with its = the module {name: code}, at(name) = its file, made() -> a new one that follows it, told = what the page heard"""
+        with tempfile.TemporaryDirectory(prefix="lent_", ignore_cleanup_errors=True) as folder:
+            got = subprocess.run([NODE, "--input-type=module", "-e", f"""import {{ Outside, opener, starts }} from {json.dumps((HERE / 'outside.mjs').as_uri())};
+                import {{ readFileSync, writeFileSync, existsSync, readdirSync }} from 'node:fs';
+                const its = {{ greet: 'void main() {{}}\\n' }}, told = [], took = [], opened = [], out = {{}}, wait = (ms) => new Promise((done) => setTimeout(done, ms));
+                let falls = 0;
+                const made = () => new Outside({json.dumps(folder)}, {{ often: 15, news: (what) => told.push(what), opens: (path) => {{ opened.push(path); return true; }}, code: async (name) => its[name] ?? null,
+                  takes: async (name, code) => {{ if (falls-- > 0) throw new Error('fell'); took.push([name, code]); its[name] = code; return 'COMPILED'; }} }});
+                const one = made(), at = (name, by = one) => by.path(name), until = async (what) => {{ for (let n = 0; n < 400 && !what(); n += 1) await wait(10); if (!what()) throw new Error('never: ' + what); }};
+                await one.begins('The Gilded, Oak & Sons');
+                await one.open('greet', its.greet);
+                {steps}
+                one.stops();
+                console.log(JSON.stringify(out));"""], capture_output=True, text=True, encoding="utf-8", creationflags=NO_WINDOW, timeout=60)
+            self.assertEqual(got.returncode, 0, got.stderr[-1500:])
+            return json.loads(got.stdout)
+
+    def test_each_editor_may_save_in_its_own_way(self):
+        """With a mark at the front, in the letters of an old Windows, with the line ends of Windows, or first as an empty file"""
+        out = self.plays("""writeFileSync(at('greet'), '\\ufeff// Caf\\u00e9\\r\\nvoid main() {}\\r\\n'); await until(() => took.length === 1);
+            writeFileSync(at('greet'), Buffer.from('// Caf\\u00e9 2\\n', 'latin1')); await until(() => took.length === 2);
+            writeFileSync(at('greet'), ''); await wait(80); writeFileSync(at('greet'), '// 3\\n'); await until(() => took.length === 3);
+            writeFileSync(at('greet'), '// 3\\r\\n\\r\\n'); await wait(80); out.took = took;""")
+        self.assertEqual(out["took"], [["greet", "// Caf\u00e9\nvoid main() {}\n"], ["greet", "// Caf\u00e9 2\n"], ["greet", "// 3\n"]])  # and saved without a change it is no step
+
+    def test_what_was_saved_while_the_module_was_closed_comes_in_when_it_opens(self):
+        out = self.plays("""one.stops(); writeFileSync(at('greet'), '// late\\n'); its.greet = '// changed here, too\\n';
+            const two = made(); await two.begins('The Gilded, Oak & Sons'); await until(() => took.length); await until(() => told.some((what) => what.back));
+            out.took = took; out.told = told.find((what) => what.back); out.names = told.filter((what) => what.names).at(-1).names; await two.ends('greet'); out.left = existsSync(at('greet', two)); two.stops();
+            const three = made(); await three.begins('Another one'); out.other = three.names;""")
+        self.assertEqual((out["took"], out["told"], out["names"]), ([["greet", "// late\n"]], {"back": "greet", "said": "COMPILED", "both": True}, ["greet"]))
+        self.assertEqual((out["left"], out["other"]), (False, []))
+
+    def test_an_engine_that_falls_over_it_is_asked_once_more(self):
+        out = self.plays("falls = 2; writeFileSync(at('greet'), '// 1\\n'); await until(() => took.length === 1); await wait(60); out.took = took;")
+        self.assertEqual(out["took"], [["greet", "// 1\n"]])
+
+    def test_a_script_that_is_gone_from_the_module_is_not_followed_any_more(self):
+        out = self.plays("delete its.greet; await one.follows(); out.names = one.names; out.left = existsSync(at('greet')); out.told = told.at(-1);")
+        self.assertEqual(out, {"names": [], "left": False, "told": {"names": []}})
+
+    def test_only_a_name_of_the_game_becomes_a_file_and_the_computer_says_what_opens_it(self):
+        out = self.plays("""out.wrong = []; for (const name of ['../x', 'a b', 'c:x', '', 'a_name_of_17_lett']) await one.open(name, '').catch((err) => out.wrong.push(err.message.slice(-26)));
+            out.opened = opened.map((path) => path.split(/[\\\\/]/).slice(-2)); out.windows = opener('C:\\\\a, b\\\\x.nss', 'win32'); out.linux = opener('/a b/x.nss', 'linux'); out.started = starts('x', { TOOLSET_WINDOW: 'address' });""")
+        self.assertEqual(out["wrong"], ["is no script of this module"[-26:]] * 5)
+        self.assertRegex("/".join(out["opened"][0]), r"^The Gilded_ Oak _ Sons_[0-9a-f]{8}/greet\.nss$")
+        self.assertEqual((out["windows"], out["linux"], out["started"], len(out["opened"])), (["explorer.exe", '"C:\\a, b\\x.nss"'], ["xdg-open", "/a b/x.nss"], False, 1))
+
+
 class Started(unittest.TestCase):
     """toolset.cmd: which Node.js it takes, and that none is fetched without a yes"""
     def setUp(self):

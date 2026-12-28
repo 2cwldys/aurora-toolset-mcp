@@ -900,6 +900,19 @@ The script grows at the right as you choose, with a line of explanation above ea
 
 **Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
+**You already have an editor that you like?** Press ***Other editor***. The script opens in the program that opens `.nss` files on your computer, such as Visual Studio Code or Notepad++.
+If your computer asks which one that shall be, choose it once.
+
+<div align="center">
+<img src="../../docs/images/toolset_other_editor.webp" alt="The script greet in the window. Of the buttons above it, Save and compile, Try it, Find and Other editor, the last one is lit. A message says: greet opens in your other editor. Each time you save it there, it goes into the module and is compiled" width="80%">
+</div>
+
+- **Each save there** goes into the module, is compiled, and is one step for Undo. A mistake is told here, with its line.
+- **What changes here** goes into the file, also by Undo or by your agent. Your editor shows it anew.
+- **Several scripts** can lie there at once, and you can go on with something else here meanwhile.
+- **You closed this window first?** Save in the editor all the same. It comes in when you open the module again.
+- **The end:** press the button once more. The file is taken away, and the script is in the module.
+
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
 
 ## Give ten guards the same scripts

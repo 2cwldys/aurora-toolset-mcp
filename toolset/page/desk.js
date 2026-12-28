@@ -750,6 +750,8 @@ news.addEventListener('message', ({ data }) => {
   if (what.shown !== undefined) preview.at(what);
   if (what.said) inRow(() => answered(what.said)).catch(wrong);
   if (what.written) written(what.written).catch(wrong);
+  if (what.outside?.names) script.lies(what.outside.names);
+  if (what.outside?.back) inRow(async () => { await during('Showing what is new', renewed()); script.returned(what.outside.back, what.outside.said, what.outside.both); }).catch(wrong);
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;

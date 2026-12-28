@@ -310,6 +310,20 @@ class ByHand(unittest.TestCase):
         with self.subTest("a new item stays in the palette, and nothing hangs at the mouse over a place that isn't drawn"):
             self.assertEqual(saw["after"], ["", "Undo: A new item: Lantern of the Deep (Ctrl+Z)"])
 
+    def test_a_script_lies_in_another_editor_and_comes_back_with_each_save(self):
+        saw, _ = self.seen("with_other_editor.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertTrue(saw["lent"]["same"])
+        self.assertIn("Each time you save it there, it goes into the module and is compiled", saw["lent"]["told"])
+        with self.subTest("each save there is one step here"):
+            self.assertIn("Compiled, and in the module.", saw["saved"]["told"])
+            self.assertEqual(saw["saved"]["undo"].partition(" (")[0], "Undo: The script greet, from the other editor")
+        with self.subTest("a mistake stands below the script, with its line, and is told if something else is looked at"):
+            self.assertRegex(" ".join(saw["broken"]), r"^Line \d+ ")
+            self.assertEqual(saw["away"], "greet came from your other editor, and is compiled.")
+        with self.subTest("what changes in the window goes there, Undo as well, and nothing is left of it in the end"):
+            self.assertEqual((saw["follows"], saw["undone"], saw["ended"]), (True, True, True))
+
     def test_a_tile_gets_its_light_and_movement_with_the_mouse(self):
         def with_lamps(files):
             return files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "lamps")}

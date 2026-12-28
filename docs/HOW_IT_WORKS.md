@@ -257,7 +257,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 `previewer\` is the preview page: `server.mjs` its server for Node.js, `page\` the page, `three\` the library that draws, `phone\` the page for the phone.
 
 `toolset\` is a toolset of our own: a window in which a person works on their module with no agent and no other toolset. `toolset.cmd` calls `start.py`, which finds Node.js and starts `main.mjs`. That serves `page\` to this computer only and
-hands on what is done there to a server of ours, which `engine.mjs` starts for this window alone. `window.mjs` shows it in the browser of this computer without its bars. The world in the middle is drawn by the code of `previewer\page`, and each button
+hands on what is done there to a server of ours, which `engine.mjs` starts for this window alone. `window.mjs` shows it in the browser of this computer without its bars. `outside.mjs` lets a script lie in an editor of the person's own, and brings back what they save there. The world in the middle is drawn by the code of `previewer\page`, and each button
 calls the tool that an agent would call. `test_toolset.py` tries all that is around the page with a pretend engine, and `test_by_hand.py` works in the real page with the real engine on a module of a made-up game (`by_hand.mjs`).
 
 `window\` is the window of the local agent: `window.py` serves its page to this computer only and hands the talk on, `page\` is that page, `test_window.py` its tests. It is neither engine nor library, but a screen for the talk:

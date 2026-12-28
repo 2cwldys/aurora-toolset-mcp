@@ -2558,6 +2558,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What came from outside made a step, and the step wanted to write outside again** (`outside.mjs`, `main.mjs: called`): two things that wait for each other never end. All of it goes one after the
+  other in one line, and `called` doesn't wait for the files to follow. Test: `test_a_script_lies_in_another_editor_and_comes_back_with_each_save`.
+- **An editor empties a file before it fills it, or writes a new one and gives it the old name** (`toolset/outside.mjs`): who looks in between finds nothing, and an empty script would go into the
+  module. An empty or missing file counts as not written yet. Editors also save in the letters of an old Windows, with a mark at the front, or with other line ends: only what is different after that
+  is a step. Test: `test_each_editor_may_save_in_its_own_way`.
 - **The tileset says that each tile has every light and every movement** (`tilelook.py`): `MainLight1=1`, `SourceLight2=1` and `AnimLoop3=1` stand in the .set for all of them, also for a bare wall. A
   window that believes it has seven settings that do nothing. What a tile has is in its model: parts that end in ml1, ml2, sl1 and sl2, and the movements animloop01 to 03. Test:
   `test_the_window_shows_what_this_tile_has_and_what_it_shows_can_be_given_back`.

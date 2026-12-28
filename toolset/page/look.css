@@ -231,7 +231,7 @@ html[data-beside] #desk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 :is(#read .code, .grows, .foreign pre) .known { color: #f0dc9c; }
 #read .offer { position: absolute; left: 10px; top: 12px; z-index: 3; display: grid; padding: 4px; background: #232838; border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 45%); font: 14px/1.5 Consolas, "DejaVu Sans Mono", monospace; }
 #read .offer button { padding: 1px 10px; border-radius: 5px; text-align: left; }
-#read .offer button[aria-pressed=true] { background: var(--press); color: var(--light); }
+#read .acts button[aria-pressed=true], #read .offer button[aria-pressed=true] { background: var(--press); color: var(--light); }
 #read .faults { margin-top: 8px; padding: 6px; border: 1px solid #a8584a; border-radius: 9px; background: #2a1c1c; }
 #read .faults > * { display: block; width: 100%; padding: 4px 8px; text-align: left; line-height: 1.45; }
 #read .faults i { display: block; font-size: 13px; font-style: normal; color: var(--soft); }

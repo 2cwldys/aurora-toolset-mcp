@@ -111,4 +111,6 @@ export async function call(tool, given = {}, more = {}) {
 }
 /** A file of this computer goes to the engine as it is, with others of the same pile -> {folder: where they lie} */
 export const put = async (pile, file) => got(await fetch(`put/${pile}/${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).catch(lost));
+/** do: 'open' lays a script into the person's own editor, 'end' takes it back from there, see outside.mjs */
+export const outside = async (what) => got(await fetch('outside', { method: 'POST', body: JSON.stringify(what) }).catch(lost));
 export const reply = (number, answer) => fetch('answer', { method: 'POST', body: JSON.stringify({ number, answer }) });
