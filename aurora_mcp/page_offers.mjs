@@ -3,7 +3,7 @@ import { drive } from './phone_browser.mjs';
 
 const [url, what] = process.argv.slice(5);
 
-drive(async ({ call, run, until, shot }) => {
+drive(async ({ call, run, until, shot, go }) => {
   const size = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   /** What a click in the middle of it would hit */
   const hits = (id) => run(`const box = $('${id}').getBoundingClientRect(); const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return Boolean(at && at.closest('#${id}'))`);
@@ -11,7 +11,7 @@ drive(async ({ call, run, until, shot }) => {
   const toggle = () => run("const one = document.querySelector('#switches button'); return [one.getAttribute('aria-checked'), one.textContent]");
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await size(1280, 800);
-  await call('Page.navigate', { url });
+  await go(url);
   await until(what === 'change' ? 'document.documentElement.dataset.ready' : "document.documentElement.dataset.ready && document.querySelector('#switches button')");
   const out = {};
   if (what === 'offer') {

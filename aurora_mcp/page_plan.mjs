@@ -4,11 +4,11 @@ import { drive } from './phone_browser.mjs';
 
 const url = process.argv[5];
 
-drive(async ({ call, run, until, shot, errors }) => {
+drive(async ({ call, run, until, shot, errors, go }) => {
   const size = (width, height) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await size(1280, 800);
-  await call('Page.navigate', { url });
+  await go(url);
   await until("document.documentElement.dataset.ready && !$('plan').hidden");
   const seen = "[...document.querySelectorAll('#around button, #plan .grid button')].filter((one) => one.getClientRects().length)";
   const place = (name) => `${seen}.find((one) => one.title.startsWith('${name}'))`;
