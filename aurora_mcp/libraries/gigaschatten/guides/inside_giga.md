@@ -1,6 +1,6 @@
 <!-- wiki: 🌗 | How Gigaschatten works | Each system with its numbers: homes, death, gods, languages, subraces, magic, court, arena, crafts, portals, and what is saved under what | The whole module -->
 # How Gigaschatten works
-What its scripts do, in our own words, read from version 4 of the module by Gigaschatten, the original creator, with additions by Mithreas. A copy that somebody has changed can have other numbers: `read_script` shows them. How to build with it stands in the guide `gigaschatten`.
+What its scripts do, in our own words, read from version 4 of the module by Gigaschatten, the original creator, with additions by Mithreas. A copy that somebody has changed can have other numbers: `read_script` shows them. Every name (database, variables, tags, blueprints, scripts, talks, gods with their alignments) stands in the study page "gigaschatten_systems", in the parts "Reference". How to build with it stands in the guide `gigaschatten`.
 
 ## Real time or time of the game
 - **Real time:** rent of homes and shops, trials (15 minutes) and penalties of the court, fights in the arena (4 minutes), the wait before one may come back to life, stealing from players (once in 5 minutes).
@@ -8,7 +8,7 @@ What its scripts do, in our own words, read from version 4 of the module by Giga
 
 ## Server and database
 - Needs both expansions, from version 1.69 on, no hak and no database program. Characters have to lie on the server (server vault).
-- All is saved in the campaign database of the game: many small files in the folder `database` of the user folder, `.sqlite3` in the Enhanced Edition. One for each system (time, bank, places, letters, gods, crafts, recipes), and one for each area, chest, board, court and class of homes. The library script of a system names its file.
+- All is saved in the campaign database of the game: many small files in the folder `database` of the user folder, `.sqlite3` in the Enhanced Edition. One for each system (time, bank, places, letters, gods, crafts, recipes), and one for each area, chest, board, court and class of homes. The names of all files and their keys: guide("study gigaschatten_systems: reference: database").
 - A character is known by CD key and name, together 32 letters, so 23 for the name. With another name or key their gold in the bank, home and crafts are gone. The value for playing a role goes by the key only.
 - Tags of areas, chests and boards at most 25 letters: they are part of the name of a file.
 - Back up the module, `database` and `servervault` together, with the server off. Never take away only the file of the time: rent and penalties would then never end.

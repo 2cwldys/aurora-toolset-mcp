@@ -44,4 +44,4 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 - **Subraces, wear of things, magic of high level, emotes and tools of a dungeon master** come with the module, and need nothing from you but gods with presence.
 - **What is saved, where, and how to back it up** stands in the guide `inside_giga` at "Server and database".
 - **Its quests aren't finished:** use `make_quest`.
-- **How each system works,** with its numbers, stands in the guide `inside_giga`.
+- **How each system works,** with its numbers, stands in the guide `inside_giga`. Every name in it, from the database to the last blueprint, stands in the study page "gigaschatten_systems", in the parts "Reference".
