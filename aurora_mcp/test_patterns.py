@@ -1,4 +1,5 @@
 """runtime\\python.exe aurora_mcp\\test_patterns.py        needs neither the game nor the toolset"""
+import ast
 import marshal
 import os
 import re
@@ -138,6 +139,19 @@ class Kept(unittest.TestCase):
     def test_a_wrong_pattern_says_so_as_always(self):
         with self.assertRaises(re.error):
             patterns.Kept(self.file)("(", 0)
+
+    def test_words_from_a_set_stand_in_the_same_order_in_each_program(self):
+        """sorted({...}, key=len) leaves words of one length as they come, and that is another order each time: no program found its pattern in the file, and each put its own beside the others"""
+        anyhow = lambda node: any(isinstance(one, (ast.Set, ast.SetComp)) or isinstance(one, ast.Call) and getattr(one.func, "id", getattr(one.func, "attr", "")) in ("set", "names_in") for one in ast.walk(node))
+        found, home = [], Path(__file__).resolve().parent
+        for path in sorted(home.rglob("*.py")):
+            text = path.read_text("utf-8")
+            for node in ast.walk(ast.parse(text)) if not path.name.startswith("test_") and ("key=len" in text or re.search(r"join\(\{", text)) else ():
+                if isinstance(node, ast.Call) and node.args and (
+                        getattr(node.func, "id", "") == "sorted" and any(one.arg == "key" and getattr(one.value, "id", "") == "len" for one in node.keywords) and anyhow(node.args[0])
+                        or getattr(node.func, "attr", "") == "join" and isinstance(node.args[0], (ast.Set, ast.SetComp, ast.BinOp)) and anyhow(node.args[0])):
+                    found.append(f"{path.relative_to(home).as_posix()}:{node.lineno}")
+        self.assertEqual(found, [], "sort them with key=lambda one: (len(one), one)")
 
     def test_the_server_starts_with_them(self):
         import shelf  # noqa: F401

@@ -29,7 +29,7 @@ ELSEWHERE = r"emblems?|crests?|signs?|symbols?|chest|breast|front|back|tabard|su
 PICTURE = rf"(?:{ELSEWHERE}) (?:with|bearing|showing)(?: \w+){{0,3}}? ?$", rf"(?: \w+){{0,2}}? (?:on|across|over)(?: \w+){{0,2}}? (?:{ELSEWHERE})\b| (?:emblem|crest|sign|symbol)\b| princ"  # what stands before or behind a crown that nobody has on the head
 DYES = {"skin": "skin", "hair": "hair", "tattoo": "tattoo1", "tattoos": "tattoo1"}
 FILLS = r"(?:an?|the|one|two|pair|pairs|of|with|and|or|his|her|its|their|very|own|colou?r(?:ed|s)?|new|nice|own-made|matching|same|like|in|on|has|have|having|give|him|it|them|made)"
-SHADE = "|".join(sorted({*colors.NAMED, *colors.ISH, *OWN, "dark", "light", "deep", "pale", "bright", "vivid", "grey"}, key=len, reverse=True))
+SHADE = "|".join(sorted({*colors.NAMED, *colors.ISH, *OWN, "dark", "light", "deep", "pale", "bright", "vivid", "grey"}, key=lambda one: (len(one), one), reverse=True))
 TIPS = r"tips?|spades?|points?|spikes?|thorns?|ridges?|plates?|prongs?|end"
 TIP = rf"{TIPS}|tipped|spiked"
 COLOR_OF = r"(?<![\w-])(?:in |of )?(?:the |same )*colou?r of (?:his|her|its|their|the) (skin|hair|tattoos?)(?![\w-])"

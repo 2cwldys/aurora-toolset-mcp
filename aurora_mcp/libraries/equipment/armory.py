@@ -25,7 +25,7 @@ from module_check import load_gff
 from shelf import Thing
 
 SHADES = "|".join(sorted({*colors.NAMED, *colors.ISH, *("dark light deep pale bright vivid dull shiny polished grey steel iron gold golden silver silvery bronze copper brass mithral adamantine gunmetal ivory bone charcoal ebony"
-                                                         " crimson scarlet ice icy blood midnight forest royal sky sea emerald ruby sapphire jade obsidian ash ashen snow sand rust rusty").split()}, key=len, reverse=True))
+                                                         " crimson scarlet ice icy blood midnight forest royal sky sea emerald ruby sapphire jade obsidian ash ashen snow sand rust rusty").split()}, key=lambda one: (len(one), one), reverse=True))
 TINTS = {"ice blue": "#a9c8dc", "icy blue": "#a9c8dc", "ice": "#8fb4cc", "icy": "#8fb4cc", "frost blue": "#8fb4cc", "midnight blue": "#1c2440", "midnight": "#1c2440", "forest green": "dark green", "ebony": "black", "obsidian": "black",
          "mithral": "silver", "blood": "dark red", "bone": "#cfc3a4", "ash": "gray", "charcoal": "dark gray"}
 METALS = ("steel", "iron", "gold", "golden", "silver", "silvery", "bronze", "copper", "brass", "mithral", "adamantine", "gunmetal")
@@ -796,7 +796,7 @@ def made(rows, tools):
 
 def group_in(text, known):
     """(the words, its name) of a set made here that somebody shall wear: "in the full Frostguard set" """
-    for group in sorted({one.group for one in known if one.group}, key=len, reverse=True):
+    for group in sorted({one.group for one in known if one.group}, key=lambda one: (len(one), one), reverse=True):
         if hit := re.search(rf"\s*,?\s*(?:in|with|wearing|and|has|wears)?\s*(?:the |a |all of the )?(?:full |whole |complete |matching )?{re.escape(group)}(?:'s)? (?:set|armou?r|outfit|gear|suit)\b", text, re.I):
             return hit[0], group
     return None

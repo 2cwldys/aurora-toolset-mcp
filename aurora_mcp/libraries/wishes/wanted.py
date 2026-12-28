@@ -72,7 +72,7 @@ def spots(wish, creatures=(), placeables=(), haks=()):
             return
         clause = re.split(r"[,.;:]|\b(?:and|with|in|at|by|on|for|where|who)\b", before)[-1]
         found.append((start, low[start:end], what, many_before(clause), role))
-    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=len, reverse=True)) or "(?!)"
+    animals = "|".join(sorted((re.escape(w[:-1]) + "(?:f|ves)" if w.endswith(("lf", "rf")) else re.escape(w) + "s?" for w in {*furniture.names_in(creatures), *beasts(creatures)}), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     trades = "|".join((*(kind.words for kind in people.KINDS.values()), *(job.words for job in people.JOBS), people.TITLES, people.CHILD, OTHERS.removesuffix(r"|\w+keepers?")))
     races = r"humans?|dwar(?:f|fs|ves)|elf|elves|gnomes?|halflings?|orcs?|half-(?:elf|elves|orcs?)"  # only as a noun: "two dwarves", not "a dwarven hall"
     for words in (trades, animals, races):
@@ -81,7 +81,7 @@ def spots(wish, creatures=(), placeables=(), haks=()):
     for start, end, role in furniture.spans(low):
         if furniture.one_of(low[start:end]) not in furniture.VAGUE:
             take(start, end, "thing", role)
-    things = "|".join(sorted((re.escape(w) for w in furniture.names_in(placeables) if w.split()[0] not in furniture.VAGUE), key=len, reverse=True)) or "(?!)"
+    things = "|".join(sorted((re.escape(w) for w in furniture.names_in(placeables) if w.split()[0] not in furniture.VAGUE), key=lambda one: (len(one), one), reverse=True)) or "(?!)"
     for hit in re.finditer(rf"(?<![\w-])(?:{things})s?(?![\w-])", low):
         take(*hit.span(), "thing")
     return sorted(found)

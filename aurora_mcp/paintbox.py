@@ -256,7 +256,7 @@ def in_order(text):
     """What is said about runes and gems after them goes before them, where every maker reads it: "runes that glow blue", "runes carved into its head with a blue glow", "blue runes that glow" -> "glowing blue runes".
     Only for a part of something, since "an orb that glows" is about all of it. Two colors, "silver runes that glow blue", stay as they are"""
     text = re.sub(RUNIC, r"rune\1", text)
-    for pattern, lit in said_after("|".join(sorted({*colors.NAMED, *colors.ISH, *known().colors}, key=len, reverse=True))):
+    for pattern, lit in said_after("|".join(sorted({*colors.NAMED, *colors.ISH, *known().colors}, key=lambda one: (len(one), one), reverse=True))):
         def first(m, lit=lit):
             own, color = m["own"], next(filter(None, map(m.groupdict().get, ("one", "two", "three"))), None)
             if own and color and own != color or not re.search(r"^(?:its|the)?\s*$|,|\b(?:with|has|have|having|bear(?:s|ing)?|cover(?:s|ed)|carved|set|and|by|in|of|whose|its)\b", text[:m.start()]):

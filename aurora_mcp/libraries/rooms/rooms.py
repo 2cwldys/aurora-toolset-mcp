@@ -152,7 +152,7 @@ def number_in(text, default=1):
     return max((NUMBERS[w] for w in re.findall(r"[a-z]+", text) if w in NUMBERS), default=default)
 
 
-EXACT = re.compile(rf"\b(?:\d+|only|just|exactly|{'|'.join({*NUMBERS} - {'no', 'a', 'an', 'few', 'several', 'some', 'many', 'another'})})\b")
+EXACT = re.compile(rf"\b(?:\d+|only|just|exactly|{'|'.join(sorted({*NUMBERS} - {'no', 'a', 'an', 'few', 'several', 'some', 'many', 'another'}))})\b")
 LIGHTS = ("torch", "candle", "standing light", "brazier", "campfire")  # "a torch in each room" puts none out
 
 

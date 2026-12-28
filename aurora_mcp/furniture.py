@@ -328,7 +328,7 @@ def names_in(rows):
 def ready_made(sentence, placeables=()):
     """What the game has by itself of the thing that a sentence is about, in words that furnish knows, or "": "open book" for "a worn logbook with odd marks" """
     head = re.split(r"\b(?:with|of|in|on|that|which|who|and|for|from|near|by|at)\b|[,.;:(]", re.sub(r"^\W*(?:an?|the|some)\s+", "", sentence.lower()))[0].strip()
-    those, words = sorted(names_in(placeables) - set(VAGUE), key=len, reverse=True), head.split()
+    those, words = sorted(names_in(placeables) - set(VAGUE), key=lambda one: (len(one), one), reverse=True), head.split()
     for text in (head, " ".join(words[-1:])):
         if roles := spans(text):
             return text[slice(*roles[-1][:2])]

@@ -472,6 +472,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **Every program reads 750 MB when it starts, and writes them again when it ends** (`patterns.py`): the file with the translated search patterns had a limit by their number only. Some of them carry the
   names of all that stands in an area, 300 KB each, and nobody asks for them again. Now it holds 40 MB at most, and eight large ones of each line of code. Nobody writes for a few new ones, or within a minute
   after somebody else. Tests: `test_patterns_with_the_names_of_a_module_do_not_fill_the_file` and the three below it.
+- **No program found its own search pattern again** (`skies/aloft.py`, `life/doing.py` and 11 other places): `"|".join(sorted({...}, key=len))` leaves words of one length as they come out of the set, and that is
+  another order at each start. The same pattern was translated anew each time, and was in the file up to 1000 times. Sort them with `key=lambda one: (len(one), one)`. Test:
+  `test_words_from_a_set_stand_in_the_same_order_in_each_program`.
 - **Seventeen topics of one library counted as shown, although none of their own functions had run** (`libraries/persistent/readyparts.py`): what a topic leaves out was a little `lambda` in the
   library that has the hook, and that one runs for everybody. What can be left out is `None` there now, and is asked for before it is called. Test: `test_each_part_is_known_by_functions_of_its_own`.
 - **Green in parts, red as a whole** (`writs/test_writs.py`): the file had always been run in five parts at the same time, to be quicker. In one piece, as GitHub runs it, six of its tests failed:
