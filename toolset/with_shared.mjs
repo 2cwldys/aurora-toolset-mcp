@@ -15,6 +15,7 @@ drive(async ({ call, run, shot }) => {
   if (!await run(`return Boolean(document.querySelector('#tree [data-key="${one}"]'))`)) await row('in:hall/placeable');
   await row(one);
   await row(two, ', ctrlKey: true');
+  await until("$('right').dataset.of?.startsWith('things:')"); // the page of the first one has the same tabs
   await tab('Basic');
   out.head = await run("return document.querySelector('#right header h2').innerText");
   out.tabs = await run("return [...document.querySelectorAll('.tabs button')].map((each) => each.innerText)");

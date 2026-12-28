@@ -211,6 +211,7 @@ export class Middle {
     const to = this.seat(this.goal, from.turn);
     to.turn = from.turn + Math.atan2(Math.sin(to.turn - from.turn), Math.cos(to.turn - from.turn)); // the short way around
     this.news.flight = { from, to, share: 0 };
+    document.documentElement.toggleAttribute('data-flies', true); // from now on, and not only from the next picture on. hands.js takes it away again
   }
 
   /** From where one sees it well: from before it and a little above, if nothing is between and no leaves or walls fill the picture. Else from the next best side, and at last from high up */

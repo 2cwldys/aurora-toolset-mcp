@@ -4,10 +4,10 @@ import { goes, sleep, tells } from '../aurora_mcp/phone_browser.mjs';
 
 export function atHand({ call, run, shot }, name) {
   const [go, says] = [goes(call), tells(run)];
-  const until = async (what, seconds = Number(process.env.STUCK_AFTER ?? 60)) => {
+  const until = async (what, seconds = Number(process.env.STUCK_AFTER ?? (process.env.CI ? 120 : 60))) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if (await run(`return Boolean(${what})`)) return;
     await shot(`${name}_stuck`);
-    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo')}`);
+    throw new Error(`never: ${what}. The page says: ${await says('work', 'notice', 'hint', 'undo', 'ask')}. No answer so far to: ${await run("return [...window.asks ?? []].join(', ') || 'nothing'")}`);
   };
   const calm = async () => { await sleep(50); await until("!$('work').classList.contains('busy')"); };
   /** Does something that sets the page to work, and waits until that is done */
@@ -18,6 +18,13 @@ export function atHand({ call, run, shot }, name) {
     await until(`window.began > ${before}`);
     await calm();
   };
+  /** Chooses it in the tree, and waits for its own page at the right, with this tab in front: the page of what was chosen before may have a tab of the same name */
+  const opens = async (key, tab) => {
+    await run(`document.querySelector('#tree [data-key="${key}"]').click()`);
+    await until(`$('right').dataset.of === '${key}'`);
+    await calm();
+    if (tab) await run(`[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === '${tab}').click()`);
+  };
   const press = async (key) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key }); };
   const mouse = (type, [x, y], more = {}) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: 1, ...more });
   /** The window of the module "yard", with its hall in the picture */
@@ -26,10 +33,11 @@ export function atHand({ call, run, shot }, name) {
     await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await go(url);
     await until('document.documentElement?.dataset.ready');
+    await run("const real = window.fetch; window.asks = new Set(); window.fetch = async (what, ...more) => { const one = Object(`${what} ${String(more[0]?.body ?? '').slice(0, 120)}`); asks.add(one); try { return await real(what, ...more); } finally { asks.delete(one); } }"); // whoever gets stuck says what it waits for
     await run("window.began = 0; new MutationObserver((all) => { window.began += all.filter((one) => !/\\bbusy\\b/.test(one.oldValue ?? '')).length; }).observe($('work'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true })");
     await run("[...document.querySelectorAll('#first .rows button')].find((one) => one.innerText.startsWith('yard')).click()");
     await until("document.documentElement?.dataset.shown === 'area:hall'");
     await calm();
   };
-  return { until, calm, worked, press, mouse, begin };
+  return { until, calm, worked, opens, press, mouse, begin };
 }

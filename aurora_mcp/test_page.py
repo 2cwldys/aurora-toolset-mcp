@@ -98,7 +98,7 @@ class Drawn(unittest.TestCase):
             self.skipTest("needs Node.js 22 and a browser")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url, *more], capture_output=True, text=True, encoding="utf-8",
-                                 creationflags=browser.NO_WINDOW, timeout=300)
+                                 creationflags=browser.NO_WINDOW, timeout=900 if os.environ.get("CI") else 300)
         self.assertEqual(got.returncode, 0, got.stderr[-3000:])
         return json.loads(got.stdout)
 

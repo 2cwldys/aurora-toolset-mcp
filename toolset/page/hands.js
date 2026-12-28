@@ -46,12 +46,10 @@ export class Hands {
   /** The camera flew somewhere, and the mouse lay still: then something else is below it than before, and what is in the hand goes there */
   watch() {
     const { world, news } = this.middle, before = world.onframe;
-    let flew = false;
     world.onframe = (...all) => {
       before?.(...all);
       const flies = Boolean(news.flight);
-      if (flew === flies) return;
-      flew = flies;
+      if (document.documentElement.hasAttribute('data-flies') === flies) return;
       document.documentElement.toggleAttribute('data-flies', flies);
       if (!flies && this.held && this.last?.target.closest('#view, #signs')) this.over(this.last);
     };
@@ -63,6 +61,7 @@ export class Hands {
     const { left, top, width, height } = $('view').getBoundingClientRect();
     const { world } = this.middle;
     if (!world.ground) return null;
+    world.camera.updateMatrixWorld(); // it may stand somewhere else since the last picture was drawn, and on a slow computer that is long ago
     this.ray.setFromCamera(new THREE.Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2), world.camera);
     const hits = this.ray.intersectObject(world.ground, true).filter(({ face, point }) => face && !world.renderer.clippingPlanes.some((plane) => plane.distanceToPoint(point) < 0)); // what is cut off is no ground
     return (hits.find(({ face, object }) => face.normal.clone().transformDirection(object.matrixWorld).y > 0.5) ?? hits[0])?.point ?? null;

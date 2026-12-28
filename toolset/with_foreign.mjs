@@ -5,15 +5,12 @@ import { atHand } from './at_hand.mjs';
 const CHEST = 'thing:hall/placeable/0';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, begin } = atHand({ call, run, shot }, 'with_foreign');
+  const { until, calm, worked, opens, begin } = atHand({ call, run, shot }, 'with_foreign');
   const out = {};
   const field = (label) => `document.querySelector('.fields [data-label="${label}"]')`;
   const beside = (label) => `${field(label)}.parentElement.querySelector('button')`;
   const scripts = async () => {
-    await run(`document.querySelector('[data-key="${CHEST}"]').click()`);
-    await until("[...document.querySelectorAll('.tabs button')].some((one) => one.textContent === 'Scripts')");
-    await calm();
-    await run("[...document.querySelectorAll('.tabs button')].find((one) => one.textContent === 'Scripts').click()");
+    await opens(CHEST, 'Scripts');
     await until(field('OnOpen'));
   };
   const types = async (label, words) => {

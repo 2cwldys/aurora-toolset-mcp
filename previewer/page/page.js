@@ -563,6 +563,7 @@ $('view').addEventListener('pointermove', (event) => {
     return;
   }
   if (event.buttons || !scene || ((scene.things?.length ?? 0) < 2 && !scene.places)) { $('name').hidden = true; return; }
+  world.camera.updateMatrixWorld(); // see under() in world.js
   ray.setFromCamera(new THREE.Vector2(...spot(event)), world.camera);
   const [hit] = world.models.flatMap((model) => ray.intersectObject(model.root, true).slice(0, 1).map(({ distance }) => ({ distance, model }))).sort((a, b) => a.distance - b.distance);
   const name = hit?.model.about.name ?? place();

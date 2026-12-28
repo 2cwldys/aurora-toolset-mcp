@@ -3,15 +3,12 @@ import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, begin } = atHand({ call, run, shot }, 'with_scriptset');
+  const { until, worked, opens, press, begin } = atHand({ call, run, shot }, 'with_scriptset');
   const out = {};
   const field = (label) => `document.querySelector('.fields [data-label="${label}"]')`;
   /** Its page, with the tab of its scripts in front */
   const goes = async (key) => {
-    await run(`document.querySelector('[data-key="${key}"]').click()`);
-    await until(`document.querySelector('#tree [aria-selected=true]')?.dataset.key === '${key}' && [...document.querySelectorAll('.tabs button')].some((one) => one.textContent === 'Scripts')`);
-    await calm();
-    await run("[...document.querySelectorAll('.tabs button')].find((one) => one.textContent === 'Scripts').click()");
+    await opens(key, 'Scripts');
     await until(field('OnOpen'));
   };
   const types = async (label, words) => {

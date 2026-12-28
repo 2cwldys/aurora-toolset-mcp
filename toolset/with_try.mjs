@@ -3,16 +3,13 @@ import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, begin } = atHand({ call, run, shot }, 'with_try');
+  const { until, opens, begin } = atHand({ call, run, shot }, 'with_try');
   const said = () => run("return [...document.querySelectorAll('#right .trial li')].map((one) => one.innerText.replace(/\\s+/g, ' ').trim())");
   const out = {};
   await begin(process.argv[5]);
   const choose = async (kind) => {
     await run(`document.querySelector('#tree [data-key="in:hall/${kind}"]').click()`);
-    await run(`document.querySelector('#tree [data-key="thing:hall/${kind}/0"]').click()`);
-    await until("[...document.querySelectorAll('#right .tabs button')].some((one) => one.innerText === 'Try')");
-    await calm();
-    await run("[...document.querySelectorAll('#right .tabs button')].find((one) => one.innerText === 'Try').click()");
+    await opens(`thing:hall/${kind}/0`, 'Try');
     await until("document.querySelector('#right .tries input')");
   };
   await choose('trigger');

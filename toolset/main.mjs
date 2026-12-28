@@ -148,6 +148,16 @@ function again() {
   return back;
 }
 
+/** What the page wants to know. If the engine falls meanwhile, the next one is asked once more: nothing is changed by it, and the page would go on showing what was there before */
+async function known(uri) {
+  await again();
+  return engine.read(uri).catch(async (err) => {
+    if (!err.gone) throw err;
+    await again();
+    return engine.read(uri);
+  });
+}
+
 /** A person did something. first: it is said in words, and wants to be shown before it is made. Everything else a person does with their own hand */
 async function called({ tool, given = {}, said = '', hand = '', first = false }) {
   if (tool !== 'open_module' || given.back_to) await again();
@@ -176,8 +186,7 @@ const server = createServer(async (req, res) => {
       if (Object.hasOwn(PLACES, place)) return await file(res, place, rest.join('/'));
       const what = [rest[0], ...(rest.length > 1 ? [encodeURIComponent(rest.slice(1).join('/'))] : [])].join('/');
       if (place !== 'read' || !PANELS.test(what)) return answer(res, 404, 'not here', 'text/plain');
-      await again();
-      const got = await engine.read(`aurora://${what}`);
+      const got = await known(`aurora://${what}`);
       return answer(res, 200, what === 'modules' ? { ...got, last, opened } : got);
     }
     if (req.method !== 'POST' || !own.some((host) => req.headers.origin === `http://${host}`)) return answer(res, 403, 'no', 'text/plain');

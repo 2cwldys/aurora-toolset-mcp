@@ -35,9 +35,16 @@ NODE = shutil.which("node")
 STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
-import faulthandler, os, sys
+import faulthandler, os, shutil, sys, threading, time, traceback
 from pathlib import Path
-faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
+stands = open(Path(sys.argv[2]) / f"stands_{time.time_ns()}.txt", "w", encoding="utf-8")  # an engine that died gets a successor, and each has its own
+faulthandler.enable(stands)  # where it died
+def looks():  # and where it stands. The timer of faulthandler doesn't wait until the others stand still, and that alone killed two of three programs in a trial
+    while True:
+        time.sleep(20)
+        stands.write(f"\\n\\nLooked after {time.perf_counter():.0f} s\\n" + "\\n".join("".join(traceback.format_stack(one)[-6:]) for one in sys._current_frames().values()))
+        stands.flush()
+threading.Thread(target=looks, daemon=True).start()
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
 import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset, turns
@@ -54,6 +61,9 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
     paper.MAY.append(data.parent)
     aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
+    if (data / "where.txt").exists():  # the engine before this one died. On a real computer the modules are still there then
+        for one in Path((data / "where.txt").read_text("utf-8")).glob("yard*"):
+            shutil.copy(one, small.home / "modules")
     (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
     (data / "engine.txt").write_text(str(os.getpid()), "utf-8")
     aurora_mcp.mcp.run()
@@ -76,6 +86,12 @@ with paper.opened(test_smallgame.world(), looks_first=True), mock.patch.object(t
 '''
 
 
+def stood(folder):
+    """Where the engines of this window stood at last, looked at every 20 seconds, or where they died"""
+    all_ = [one.read_text("utf-8").rpartition("Looked after ")[2][-3000:] or "it was over before anybody looked" for one in sorted(folder.glob("stands_*.txt"))]
+    return "\n".join(f"Engine {n} of {len(all_)}: {words}" for n, words in enumerate(all_, 1)) or "No engine ever began"
+
+
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
     def seen(self, script, *more, **given):
@@ -85,7 +101,7 @@ class ByHand(unittest.TestCase):
             if got.returncode != STUCK or turn == 2:
                 break
             print(f"{script}: once more, with everything new.\n{got.stderr[-1500:]}", file=sys.stderr)
-        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nAfter 50 seconds the engine stood here: {stands.read_text('utf-8')[-3000:] if (stands := folder / 'data' / 'stands.txt').is_file() else 'nowhere, it never began: see err.txt'}")
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\n{stood(folder / 'data')}")
         return json.loads(got.stdout), folder
 
     def tried(self, script, *more, before=None, haks=None):
@@ -119,7 +135,9 @@ class ByHand(unittest.TestCase):
         """On a crowded computer of GitHub the browser never answered. The second one came to a window in which the module was open already, and looked for the list of modules"""
         ends = lambda code, out="": SimpleNamespace(returncode=code, stdout=out, stderr="All of it together: nothing came for 480 s")
         (folder := Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))) / "data").mkdir()  # the browser is still closing its files
-        (folder / "stands.txt").write_text("in a queue", "utf-8")
+        (folder / "stands_1.txt").write_text("Looked after 20 s\nin a queue\n\nLooked after 40 s\nin a file\nWindows fatal exception: access violation", "utf-8")
+        (folder / "stands_2.txt").write_text("", "utf-8")
+        self.assertEqual(stood(folder), "Engine 1 of 2: 40 s\nin a file\nWindows fatal exception: access violation\nEngine 2 of 2: it was over before anybody looked")
         for answers, many, good in (((STUCK, 0), 2, True), ((0,), 1, True), ((1,), 1, False), ((STUCK, STUCK), 2, False)):  # what is really wrong is told at once
             with self.subTest(answers), mock.patch.object(self, "tried", side_effect=[(ends(code, '{"errors": []}'), folder.parent) for code in answers]) as tried, contextlib.redirect_stderr(io.StringIO()):
                 if good:
@@ -354,6 +372,13 @@ class ByHand(unittest.TestCase):
         saw, _ = self.seen("with_fallen.mjs")
         self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))
         self.assertRegex(saw["undo"], "^Undo: plc_chest1 put there")
+
+    def test_a_step_during_which_the_engine_dies_leaves_nothing_at_work(self):
+        saw, _ = self.seen("with_dying.mjs")
+        self.assertEqual(saw["errors"], [])
+        (_, first), (_, second), (_, third) = saw["after"]
+        self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
+        self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
 
     def test_somebody_is_made_from_words_without_an_agent(self):
         saw, folder = self.seen("with_words.mjs")

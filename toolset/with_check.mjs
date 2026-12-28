@@ -5,7 +5,7 @@ import { atHand } from './at_hand.mjs';
 const url = process.argv[5];
 
 drive(async ({ call, run, shot }) => {
-  const { until, calm, worked, press, begin } = atHand({ call, run, shot }, 'with_check');
+  const { until, worked, opens, press, begin } = atHand({ call, run, shot }, 'with_check');
   const spot = (key) => run(`const { read } = await import('./page/small.js'); return (await read('settings', '${key}')).tabs.flatMap(({ fields }) => fields).filter(({ label }) => ['X', 'Y'].includes(label)).map(({ now }) => now)`);
   const lines = () => run("return [...document.querySelectorAll('#faults section:first-child > *')].map((one) => [one.tagName, one.className, [...one.childNodes].map((part) => part.textContent.trim()).filter(Boolean).join(' | ')])");
   const looked = async (act) => { // each look has a number of its own
@@ -19,10 +19,7 @@ drive(async ({ call, run, shot }) => {
   const both = async () => [await spot('thing:hall/creature/0'), await spot('thing:hall/creature/1')];
   const goes = async (kind, n, x) => { // X in its window of settings
     await run(`document.querySelector('[data-key="in:hall/${kind}"]').click()`);
-    await run(`document.querySelector('#tree [data-key="thing:hall/${kind}/${n}"]').click()`);
-    await calm();
-    await until("document.querySelector('.tabs button')");
-    await run("[...document.querySelectorAll('.tabs button')].find((one) => one.innerText === 'Location').click()");
+    await opens(`thing:hall/${kind}/${n}`, 'Location');
     await until("document.querySelector('.fields [data-label=X]')");
     await run("document.querySelector('.fields [data-label=X]').focus()");
     await run(`document.activeElement.value = '${x}'`);

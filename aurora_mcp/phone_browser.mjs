@@ -8,6 +8,10 @@ export const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 /** Never the clipboard of whoever runs the tests */
 export const NOTHING = '<script>navigator.clipboard && (navigator.clipboard.writeText = async () => { throw new Error("no"); }); document.execCommand = () => false;</script>';
 
+/** AURORA_NO_CARD=1 draws without the graphics card, as on GitHub: a picture takes so long there that a click comes before the next one. Together with AURORA_SLOW_BROWSER=6 it is as slow as that.
+ * How much longer than here everything may take: on GitHub two of these programs share a slow computer, which stood still for 40 s once, and nothing was wrong */
+const LONGER = process.env.CI ? 3 : 1;
+
 /** Something never answered. "It took too long" helped nobody, so it says what was waited for */
 export class Stuck extends Error {}
 
@@ -43,7 +47,7 @@ export const tells = (run) => async (...parts) => {
 /** Starts it, does the work, and tells as JSON what that returns. seconds: how long all of it may take. AURORA_ONE_BROWSER=240: so many seconds, and no second browser, for what the first one did to the
  * program behind the page is still there. It ends with 75 then, and whoever began it begins all of it anew.
  * work({call, run, go, says, until, touch, shot, open, type, errors}) */
-export async function drive(work, seconds = 130) {
+export async function drive(work, seconds = 130 * LONGER) {
   let code = 0;
   const own = Number(process.env.AURORA_ONE_BROWSER);
   try {
@@ -58,7 +62,7 @@ export async function drive(work, seconds = 130) {
 
 async function once(work, turn, seconds) {
   const [program, folder, pictures = ''] = process.argv.slice(2);
-  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', 'about:blank'],
+  const browser = spawn(program, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(folder, `browser${turn}`)}`, '--mute-audio', '--no-first-run', '--disable-extensions', '--disable-sync', '--allow-file-access-from-files', ...(process.env.AURORA_NO_CARD ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), 'about:blank'],
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   let [text, kind, close] = ['', 'no browser yet', async () => {}];
   let broke;
@@ -89,10 +93,10 @@ async function once(work, turn, seconds) {
     };
     /** Whether it is so by now. While the browser goes to another page there is nothing to ask for a moment, not even a document: that is "not yet" and no fault */
     const now = (what) => run(`return Boolean(${what})`).catch((err) => { if (err instanceof Stuck) throw err; return err.message; });
-    const until = async (what, seconds = 40) => {
+    const until = async (what, seconds = 40 * LONGER) => {
       let said = false;
       for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(50)) if ((said = await now(what)) === true) return;
-      throw new Error(`never: ${what}${said ? `. ${said}` : ''}`);
+      throw new Error(`never: ${what}${said ? `. ${said}` : ''}. The page says: ${await says('state', 'note', 'title')}`);
     };
     const [go, says] = [goes(call), tells(run)];
     const touch = (type, x, y) => call('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

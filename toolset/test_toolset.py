@@ -35,6 +35,9 @@ heard = []
 while one := hears():
     way, its = one.get("method"), one.get("params") or {}
     if way == "initialize": say(id=one["id"], result={"protocolVersion": its["protocolVersion"], "capabilities": {}, "serverInfo": {"name": "pretend", "version": "1"}})
+    elif way == "resources/read" and (falls := os.path.join(os.path.dirname(os.path.abspath(__file__)), "falls")) and os.path.exists(falls):
+        if not os.path.getsize(falls): os.remove(falls)  # only this once
+        sys.exit(5)
     elif way == "resources/read": say(id=one["id"], result={"contents": [{"uri": its["uri"], "text": json.dumps({"read": its["uri"]})}]})
     elif way == "tools/call":
         name, answer = its["name"], None
@@ -145,6 +148,16 @@ class Page(unittest.TestCase):
             self.call("fall")
             self.assertEqual(json.loads(self.ask(f"/{self.word}/read/module")[1]), {"read": "aurora://module"})  # it is enough that the page looks: it does so by itself every few seconds
             self.assertEqual(self.call("place")["heard"], ["open_module", "place"])
+
+    def test_who_only_wants_to_know_something_is_not_told_that_the_engine_fell(self):
+        with self.running():
+            look = lambda: json.loads(self.ask(f"/{self.word}/read/module")[1])
+            self.call("open_module", given={"module": "yard"})
+            (self.folder / "falls").touch()
+            self.assertEqual(look(), {"read": "aurora://module"})
+            self.assertEqual(self.call("place")["heard"], ["open_module", "place"])  # the next one has the module, too
+            (self.folder / "falls").write_text("each time", "utf-8")
+            self.assertIn("has ended (5)", look()["trouble"])  # it falls over just that question, so it isn't asked again and again
 
     def test_a_module_over_which_the_engine_falls_is_not_opened_again_and_again(self):
         with self.running():

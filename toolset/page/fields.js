@@ -26,6 +26,7 @@ export class Fields {
   clear() {
     this.key = '';
     this.place.replaceChildren();
+    delete this.place.dataset.of;
   }
 
   /** Several things at once: who they are, and below it what all of them have. What is different in them says so */
@@ -75,6 +76,7 @@ export class Fields {
     }
     const body = element('div', undefined, { className: 'fields' });
     body.setAttribute('role', 'tabpanel');
+    this.place.dataset.of = key; // until then it is the page of what was chosen before
     this.place.replaceChildren(...(top ?? [head]), ...about.notes.map((words) => element('p', words, { className: 'word' })), ...(about.tabs.length ? [tabs, body] : []));
     if (!about.tabs.length) return;
     this.turn(about.tabs.some(({ name }) => name === this.tab[about.kind]) ? this.tab[about.kind] : about.tabs[0].name, false);

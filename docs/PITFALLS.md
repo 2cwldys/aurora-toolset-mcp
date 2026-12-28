@@ -433,6 +433,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The report of a test speaks of the wrong engine.** The one that died got a successor, which wrote its own report over the first one: it stood there idle, and nothing seemed wrong. Each has a file
+  of its own now, and the test tells all of them.
+- **A look at where a program stands kills it.** `faulthandler.dump_traceback_later` reads what the other threads do without making them wait. In a trial with four busy threads and a hundred looks a
+  second it ended two of three programs with an access violation (3221225477). It stood in the engine of our browser tests and came after 50 seconds, so only a test on a slow computer lasts long enough. A thread that writes `sys._current_frames()` does no harm, and `faulthandler.enable` still says where a program died.
 - **A test waited for 240 seconds, and what it said then was a fault in its own report.** It read three parts of the page, and just then another page was open that has none of them. So nobody learned
   what it had waited for. A report asks for nothing that may be missing: `tells` in phone_browser.mjs. And why a page can't be opened stands only in the answer of `Page.navigate`: `goes` reads it, and
   a page that will never come is said at once.
@@ -2422,6 +2426,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A line is written, and the page doesn't show it.** The engine died while the page read it again, so what had been there before stayed on the screen. A question that only wants to know something
+  goes to the next engine once more (`known` in [main.mjs](../toolset/main.mjs)). A step isn't done twice: the page looks what became of it.
+- **A test types into the page of what was chosen before.** Two things have the same tabs, so waiting for a tab called *Try* is over at once, and then the new page replaces what was typed. The right
+  side says whose page it is (`$('right').dataset.of`), and `opens(key, tab)` in [at_hand.mjs](../toolset/at_hand.mjs) waits for that.
+- **A click lands beside what is under the mouse, on a slow computer only.** three.js works out where the camera stands (`matrixWorld`) when a picture is drawn. Whoever moves the camera at once and
+  asks for the spot below the mouse before the next picture gets the old one. Without a graphics card a picture takes long. `camera.updateMatrixWorld()` comes before each
+  `setFromCamera`, and `data-flies` is set when a flight begins, not with its first picture.
 - **A person read which tool an agent should take now.** After a new conversation the window said `set_properties("AREA > NAME", ...) gives it to somebody`. What the engine answers is written for
   agents, too: `forPeople` in desk.js leaves out sentences that name a tool. And an answer that begins with *Set and saved* is not shown at all, so a step that does many things at once has to say
   itself how many.

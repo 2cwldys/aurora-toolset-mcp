@@ -527,6 +527,7 @@ export class World {
   /** What is under a point of the picture, -1 to 1: {at, up, the number of the thing among those of the scene or -1, its mesh, face and the share of each corner, the names of
       the part and of all it hangs on, its picture}, or null. At glows and at what is hidden one looks past */
   under(x, y) {
+    this.camera.updateMatrixWorld(); // it may stand somewhere else since the last picture was drawn, and on a slow computer that is long ago
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
     const { ray } = this.ray;
     const solid = ({ object, face, point }) => {

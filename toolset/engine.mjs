@@ -32,7 +32,7 @@ export class Engine {
     const gone = (why) => {
       if (this.worker !== worker) return;
       this.worker = this.starting = null;
-      const err = new Error(why);
+      const err = Object.assign(new Error(why), { gone: true }); // whoever only wanted to know something can ask the next one
       for (const { failed } of this.waiting.values()) failed(err);
       this.waiting.clear();
       this.ended(why);
