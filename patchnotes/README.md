@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 561 | 2026-12-28 | [Folders of your own in the palette](0561-folders-of-your-own-in-the-palette.md) |
+| 560 | 2026-12-28 | [A server that does not answer holds nothing back](0560-a-server-that-does-not-answer-holds-nothing-back.md) |
+| 559 | 2026-12-28 | [Every chest in the cellar but the old one, in one call](0559-every-chest-in-the-cellar-but-the-old-one-in-one-c.md) |
 | 558 | 2026-12-28 | [The file with your choices no longer grows with each of them](0558-the-file-with-your-choices-no-longer-grows-with-ea.md) |
 | 557 | 2026-12-28 | [What can't work is said before your yes](0557-what-can-t-work-is-said-before-your-yes.md) |
 | 556 | 2026-12-28 | [A sentence is taken as you mean it](0556-a-sentence-is-taken-as-you-mean-it.md) |
