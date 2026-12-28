@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 516 | 2026-12-28 | [How players come to houses of their own, and a trade for builders](0516-how-players-come-to-houses-of-their-own-and-a-trad.md) |
+| 515 | 2026-12-28 | [Words float over a sign when a player clicks it](0515-words-float-over-a-sign-when-a-player-clicks-it.md) |
+| 514 | 2026-12-28 | [Beards and hair have strands like the hair beside them](0514-beards-and-hair-have-strands-like-the-hair-beside.md) |
 | 513 | 2026-12-28 | [Doors lead to each other with one choice, and a barrel stands on a crate](0513-doors-lead-to-each-other-with-one-choice-and-a-bar.md) |
 | 512 | 2026-12-28 | [Your agent gets its previews seconds sooner](0512-your-agent-gets-its-previews-seconds-sooner.md) |
 | 511 | 2026-12-28 | [The server starts sooner, and its store of search patterns stays small](0511-the-server-starts-sooner-and-its-store-of-search-p.md) |
