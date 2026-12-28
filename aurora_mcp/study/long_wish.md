@@ -57,6 +57,21 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 You can cross a demand out: the preview page sends `Leave out: "a dog"`, and you may type it too. The demand is then no longer counted.
 
+## All of it in one call
+
+In fast mode, or when you say *"just get it done"*, an agent doesn't send thirty calls one after the other. It sends one, `do_steps`, with all of them in it, for as many areas as you like. An inn with an innkeeper and two guards, a sword, a forest with a camp and wolves, a crypt with skeletons and the quest that leads there are ten steps in one call. On paper they took **ten seconds** on our computer, and the module is opened once for all of them, not ten times.
+
+| What happens | What you get |
+|---|---|
+| One step can't be done, such as *"a dragon"* where the game has none of that name | `Step 3: NOT DONE:` and why. The other nine are there. Only that one is put right and sent again |
+| A step takes something away, and one before it failed | It waits. Moving a chest is a copy there and a remove here: without the copy the chest would be lost |
+| An area could not be made | What belongs into it waits, too, and doesn't land in the area before |
+| A new inside has no rooms, and something comes into it | It gets an empty hall, for all of it would be wall |
+| You say something in the meantime | It stops after the step that is at work, and says how far it came |
+| Three steps or more | Each answers in short. What stands there, where, and what was not understood is always told |
+
+At the normal pace the same call shows you all ten steps as one preview, and nothing is made before your yes.
+
 ## Add to it
 
 A new kind of words, such as *"the bell rings at noon"*, needs a library that hears them and, if a file can tell, checks them. It is one file in `aurora_mcp/libraries` that adds to three lists of `demands.py`: `HEARS` (finds the words), `CHECKS` (says there, missing or wrong) and `PLACED` (names the area and writes the call). `libraries/wishes/library.py` shows how. See [making your own](your_own.md).
@@ -80,6 +95,9 @@ Each of these happened with the wish above.
 - Say `LEFT OUT`, `LEFT OVER` and `NOT POSSIBLE` to the user in plain words. They mean that a step or a word was not made.
 - What the check calls *"No library can check"* needs eyes: look at the picture, or say that it is untested.
 - Ask once, after all of it. Nothing is made before the user's yes.
+- Give all that you know to one `do_steps`: `[{"tool": "new_area", "name": "Inn", ...}, {"tool": "make_person", "area": "Inn", ...}, ...]`. Name the area in each step. Read the last line first: `9 of 10 steps done. NOT DONE: step 3.` Then send step 3 alone, put right.
+- Its answers leave out the numbers of tiles and how each thing is changed later. The same tool alone tells them, and the guide of its library.
+- Not as a step: what waits for the user's answer (`make_it`, `open_module`, `fast_mode`) and `do_steps` itself.
 
 ## Where to go next
 
