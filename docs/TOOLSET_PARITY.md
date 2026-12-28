@@ -16,25 +16,25 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 87 %.** 216 of 266 things, 33 partly, 17 not yet. Of what the Aurora toolset has it is 89 %, and of what Moonglow has 88 %.
+**By hand: 88 %.** 220 of 266 things, 31 partly, 15 not yet. Of what the Aurora toolset has it is 90 %, and of what Moonglow has 89 %.
 
-**By an agent: 94 %.** 210 of 233 things, 19 partly, 4 not yet.
+**By an agent: 94 %.** 211 of 233 things, 18 partly, 4 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
 | The module and its file | 14 | 100 % | 100 % |
 | What is in it | 9 | 100 % | 100 % |
-| Looking at an area | 18 | 83 % | 85 % |
+| Looking at an area | 18 | 86 % | 85 % |
 | What stands in an area | 35 | 88 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 96 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
-| Conversations | 18 | 88 % | 92 % |
+| Conversations | 18 | 97 % | 96 % |
 | Scripts | 16 | 84 % | 91 % |
 | Journal, factions and plots | 9 | 94 % | 94 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 69 % | 86 % |
-| The window itself | 8 | 68 % | 100 % |
+| The window itself | 8 | 81 % | 100 % |
 <!-- /counted -->
 
 ## The module and its file
@@ -77,8 +77,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Several areas beside each other | windows | tabs, Split Editor | not yet | - | |
 | Hear the area | Environment > Play Ambient Sound, Play Ambient Music, Play Placed Sounds | Audio | partly | partly | each sound and each piece of music by itself: `hear.js: voices`, `make_sound` lets the user hear it on the preview page |
 | A grid on the ground | Environment > Display Grid | Overlays > Grid | partly | - | while a piece of ground is at the mouse: `ground.js: grid` |
-| The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | partly | - | `middle.js: home` and `middle.js: near` only |
 | Shadows and fog on or off | Environment > Display Shadows, Fog | Lighting | partly | - | on in the light that players see, off in "Bright": `middle.js: bright` |
+| The same with keys or buttons | keys, View > Interface Panels > Visual Camera Controls | W, A, S, D | yes | - | `steer.js: key`, `middle.js: home`, `middle.js: near` |
 | Look through roofs and walls | Environment > Fade Geometry: Never, Object Mode Only, Always | Lighting > Fade Geometry | yes | - | `layers.js: lid` |
 | A map of it as a picture | - | Export Minimap | yes | partly | by hand from above in 3D: `ruler.js: plan`; `area_map` draws it in letters |
 | Measure a way | - | Ruler | yes | yes | `ruler.js: words`, `area_map` |
@@ -268,9 +268,9 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Bookmarks | Bookmark | Bookmarks | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
-| Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Bookmarks | Bookmark | Bookmarks | yes | - | `talk.js: mark` |
+| Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | yes | yes | in all of them at once, and a click goes to the line: `everywhere.js: look`, `everywhere.js: replace`, `look_up`, `set_properties` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | yes | partly | as a text for proofreaders and translators: `talk.js: text`, `set_properties` reads it in |
 | Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
@@ -361,10 +361,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | not yet | - | |
 | Messages of what happened | View > Interface Panels > Message Log | Log | partly | - | for some seconds: `small.js: notice` |
-| All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs and the fields: `tree.js: typed`; not the camera |
+| All of it with keys alone | keys for most menus | Keyboard | partly | - | the tree, the tabs, the fields and the camera: `tree.js: typed`, `steer.js: key`; what is put into an area needs the mouse |
 | Welcome, help and about | Welcome, Help > Neverwinter Nights Website, About | Help > User Manual, About | partly | yes | `first.js: first`, `guide` |
+| Show and hide bars and panels | View > Toolbars: File, Display, Select Mode, Filters, Preview, View > Interface Panels > Toolbar | View | yes | - | all at once: `sides.js: roomy` |
 | A list of all commands | - | Command Palette | yes | - | Ctrl+K: `commands.js: commands` |
 | Make panels wider | drag | drag | yes | - | `sides.js: sides` |
 | Dark and light | - | Options > General | yes | - | as the computer has it: `look.css: prefers-color-scheme` |

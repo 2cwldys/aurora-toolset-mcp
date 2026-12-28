@@ -602,6 +602,9 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["answer"]["lines"][1:], saw["answer"]["at"]), (["1.1 | Yes."], "line:the_bed.dlg/1.1"))
             self.assertEqual(saw["typed"]["lines"], ["1 | Welcome! A bed?", "1.1 | Yes.", "1.1.1 | Sleep well.", "1.2 | No."])
             self.assertEqual(saw["typed"]["undo"], "Undo: the_bed, a line after 1.1 (Ctrl+Z)")
+        with self.subTest("a marked line is found again, and keeps its mark where it goes"):
+            self.assertEqual(saw["marked"], [["Sleep well.", "No."], "1.1.1", "1.1", ["No.", "Sleep well."], ["Sleep well."]])
+            self.assertEqual(saw["follows"], [["1.1"], ["1.1.1"], ["1.1"]])  # by what stands below it, though both say nothing; with other words; and one that is gone
         with self.subTest("what is below a line is folded, with its button and with the keys"):
             self.assertEqual(saw["folded"], ["1 true", "1.1 false 1 line below", "1.2"])
             self.assertEqual((saw["unfolded"], saw["closed"]), (["1 true", "1.1 true", "1.1.1", "1.2"], ["1 false 3 lines below"]))
@@ -1143,6 +1146,24 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["hung"], saw["entered"]), (["OnEnter steps_in"], ["Over the player floats: The floor creaks."]))
         self.assertEqual((saw["found"], saw["cast"]), (["Big Spark level 2, harmful"], ["Ada loses 10 hit points: 128 damage"]))
         self.assertEqual(saw["saved"], ["Ada loses 5 hit points: 128 damage"])  # the small game has no names for its values. The same with another answer to "What if?"
+
+    def test_the_camera_goes_with_keys_alone(self):
+        saw, _ = self.seen("with_steer.mjs")
+        self.assertEqual(saw["errors"], [])
+        for there, back in (("d", "a"), ("ArrowRight", "ArrowLeft")):  # to the right: so all that is seen goes to the left
+            self.assertLess(saw[there][0], -20, saw)
+            self.assertGreater(saw[back][0], 20, saw)
+        self.assertGreater(saw["w"][1], 10, saw)  # what one goes to comes down in the picture
+        self.assertLess(saw["s"][1], -10, saw)
+        self.assertGreater(saw["+"][2], 1.1, saw)
+        self.assertLess(saw["-"][2], 0.9, saw)
+        self.assertGreater(abs(saw["e"][0]) + abs(saw["e"][1]), 5, saw)
+        self.assertNotEqual(saw["PageUp"][1], 0)
+        self.assertEqual((saw["ctrl"], saw["typed"]), ([0, 0, 1], [0, 0, 1]))  # a letter in the search is a letter
+        with self.subTest("only the picture, and all around it comes back as it was"):
+            self.assertEqual((saw["all"][:5], saw["all"][6]), ([True] * 5, "search"))
+            self.assertEqual((saw["roomy"][:5], saw["roomy"][5:]), ([False] * 5, [1280, "view"]))  # the list with the caret is gone, so the keys are at the picture
+            self.assertEqual(saw["back"][:6], saw["all"][:6])
 
     def test_where_it_is_used_and_a_click_goes_there(self):
         finds = b'void main()\r\n{\r\n    object oAda = GetObjectByTag("ADA");\r\n    SpeakString("Ada");\r\n}\r\n'

@@ -1,0 +1,46 @@
+// The camera with keys alone: where the signs in the picture go while a key is held. Then only the picture, and all of it again. In a real browser without a window, see test_by_hand.py
+import { drive, sleep } from '../aurora_mcp/phone_browser.mjs';
+import { atHand } from './at_hand.mjs';
+
+drive(async ({ call, run, shot }) => {
+  const { until, begin } = atHand({ call, run }, 'with_steer');
+  const out = {};
+  await begin(process.argv[5]);
+  await until("document.querySelectorAll('#signs > *').length > 2 && !document.documentElement.hasAttribute('data-flies')");
+  /** Where they are once the picture is still, for it comes to rest softly */
+  const signs = async () => {
+    const seen = () => run("return [...document.querySelectorAll('#signs > *')].map((one) => { const { left, top } = one.getBoundingClientRect(); return [left, top]; })");
+    for (let before = await seen(), n = 0; ; n += 1, await sleep(100)) {
+      const now = await seen();
+      if (n && JSON.stringify(now) === JSON.stringify(before) || n > 80) return now;
+      before = now;
+    }
+  };
+  const key = (type, code, letter, more = {}) => call('Input.dispatchKeyEvent', { type, code, key: letter, ...more });
+  const middle = (all) => [0, 1].map((n) => all.reduce((sum, one) => sum + one[n], 0) / all.length);
+  const wide = (all) => Math.max(...all.map(([x]) => x)) - Math.min(...all.map(([x]) => x));
+  const held = async (code, letter, more) => {
+    const before = await signs();
+    await key('keyDown', code, letter, more);
+    await sleep(350);
+    await key('keyUp', code, letter);
+    const after = await signs();
+    const [from, to] = [middle(before), middle(after)];
+    return [Math.round(to[0] - from[0]), Math.round(to[1] - from[1]), Number((wide(after) / wide(before)).toFixed(2))];
+  };
+  await run("$('view').focus()");
+  for (const [code, letter] of [['KeyW', 'w'], ['KeyS', 's'], ['KeyD', 'd'], ['KeyA', 'a'], ['ArrowRight', 'ArrowRight'], ['ArrowLeft', 'ArrowLeft'], ['Slash', '-'], ['BracketRight', '+'], ['PageUp', 'PageUp'], ['PageDown', 'PageDown'], ['KeyE', 'e'], ['KeyQ', 'q']]) out[letter] = await held(code, letter);
+  out.ctrl = await held('KeyS', 's', { modifiers: 2 });
+  await run("$('search').focus()");
+  out.typed = await held('KeyW', 'w');
+
+  const looks = () => run("return ['kit', 'left', 'right', 'wide-left', 'wide-right'].map((one) => $(one).checkVisibility()).concat(Math.round($('view').getBoundingClientRect().width), document.activeElement.id)");
+  out.all = await looks();
+  await run("$('roomy').click()");
+  out.roomy = await looks();
+  await shot('with_steer_roomy');
+  await key('keyDown', 'KeyH', 'h');
+  await key('keyUp', 'KeyH', 'h');
+  out.back = await looks();
+  return out;
+});

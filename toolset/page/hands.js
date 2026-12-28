@@ -48,7 +48,7 @@ export class Hands {
     const { world, news } = this.middle, before = world.onframe;
     world.onframe = (...all) => {
       before?.(...all);
-      const flies = Boolean(news.flight);
+      const flies = Boolean(news.flight || this.middle.steers); // by itself, or with the keys of steer.js
       if (document.documentElement.hasAttribute('data-flies') === flies) return;
       document.documentElement.toggleAttribute('data-flies', flies);
       if (!flies && this.held && this.last?.target.closest('#view, #signs')) this.over(this.last);

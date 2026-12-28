@@ -8,7 +8,23 @@ import { happened, question } from './try.js';
 
 const above = (way) => way.split('.').slice(0, -1).join('.');
 const other = (who) => (who === 'npc' ? 'player' : 'npc');
+const MARKS = new Map(); // {file: {ways: those of its marked lines, rows: all its lines as they were then}}, as long as the window is open
 const NOTES = { when: (one) => `when ${one}`, does: (one) => `runs ${one}`, quest: (one) => `journal: ${one}`, sound: (one) => `sound ${one}`, comment: () => 'note' };
+
+/** Where marked lines are after a step: they keep to what is said there and below, for their way is another one as soon as something is put in before them. rows: {way, who, words, leads} */
+export function followed(marks, before, after) {
+  const said = ({ who, words, leads }) => JSON.stringify([who, words, leads]);
+  const whole = (rows, { way }) => rows.filter((one) => one.way === way || one.way.startsWith(`${way}.`)).map((one) => one.way.slice(way.length) + said(one)).join('\n');
+  const find = (one) => {
+    for (const same of [(row) => whole(after, row) === whole(before, one), (row) => said(row) === said(one)]) {
+      const all = after.filter((row) => row.who === one.who && same(row));
+      if (all.length) return all.find(({ way }) => way === one.way) ?? all[0];
+    }
+    return before.length === after.length && after.find(({ way }) => way === one.way); // it has other words now
+  };
+  const now = new Set(marks.map((way) => before.find((one) => one.way === way)).filter(Boolean).map(find).filter(Boolean).map(({ way }) => way));
+  return after.map(({ way }) => way).filter((way) => now.has(way));
+}
 
 export class Talk {
   /** go(key): something was chosen here. does(tool, given, hand, next): one step in the module, next(what was said) is the key that is chosen then. has(key): whether that is in the module */
@@ -20,6 +36,7 @@ export class Talk {
 
   get name() { return this.file.replace(/\.dlg$/, ''); }
   key(way = this.way) { return way ? `line:${this.file}/${way}` : `talk:${this.file}`; }
+  get marks() { return MARKS.get(this.file)?.ways ?? []; }
   at(way) { return this.rows.find((row) => row.way === way); }
   below(way) { return this.rows.filter((row) => row.way !== '' && above(row.way) === way); }
   /** Whether a line above it is folded, so that it isn't seen */
@@ -36,6 +53,7 @@ export class Talk {
     if (this.file !== file) { this.held = null; this.playing = false; this.shut.clear(); }
     this.file = file;
     this.rows = rows.map(([way, who, words, speaker, leads, has]) => ({ way, who, words, speaker, leads, has }));
+    if (MARKS.has(file)) { const { ways, rows: before } = MARKS.get(file); MARKS.set(file, { ways: followed(ways, before, this.rows), rows: this.rows }); }
     if (this.held && !this.at(this.held.way)) this.held = null;
     while (way && !this.at(way)) way = above(way);
     this.choose(way);
@@ -84,7 +102,7 @@ export class Talk {
       row.setAttribute('aria-expanded', !shut);
       row.append(fold);
     }
-    row.append(element('i', way), element('b', who === 'player' ? 'Player' : speaker || 'They'));
+    row.append(element('i', way, this.marks.includes(way) ? { className: 'kept', title: 'Marked. F2 goes from mark to mark' } : {}), element('b', who === 'player' ? 'Player' : speaker || 'They'));
     row.append(words ? put(element('span'), words) : element('span', ends ? '(the talk ends)' : who === 'player' ? '(Continue)' : '(says nothing)', { className: 'silent' }));
     const notes = element('span', undefined, { className: 'notes' });
     if (leads) { const to = element('button', `goes on at ${leads}`, { type: 'button', title: 'Show me that line' }); to.dataset.to = leads; notes.append(to); }
@@ -122,6 +140,8 @@ export class Talk {
       add('Copy', 'With all below it (Ctrl+C)', () => this.take());
       add('Take away', 'With all below it (Delete)', () => this.away());
     }
+    if (line) add(this.marks.includes(this.way) ? 'Unmark' : 'Mark', 'To find it again (Ctrl+F2)', () => this.mark());
+    if (this.marks.some((way) => way !== this.way)) add('Next mark', 'F2, and Shift+F2 for the one before', () => this.leap());
     if (this.held && this.home() !== null) {
       add('Paste', `Another one like ${this.held.way} (Ctrl+V)`, () => this.paste('Copy To'));
       if (this.home()) add('Paste as link', `It goes on at ${this.held.way} from here, too (Ctrl+Shift+V)`, () => this.paste('Leads To'));
@@ -183,6 +203,21 @@ export class Talk {
   fold(way, shut = !this.shut.has(way)) {
     if (shut) this.shut.add(way); else this.shut.delete(way);
     if (this.hides(this.way)) this.go(this.key(way)); else this.draw();
+  }
+
+  /** The chosen line is marked, or no longer */
+  mark(way = this.way) {
+    if (!way) return;
+    const { marks, rows } = this;
+    MARKS.set(this.file, { ways: rows.map((one) => one.way).filter((one) => (one === way) !== marks.includes(one)), rows });
+    this.draw();
+  }
+
+  /** To the next marked line, or the one before, and around */
+  leap(by = 1) {
+    if (!this.marks.length) { notice('No line is marked. Ctrl+F2 marks the chosen one.', { long: 5000 }); return; }
+    const all = this.rows.map(({ way }) => way), here = all.indexOf(this.way), where = this.marks.map((way) => all.indexOf(way));
+    this.go(this.key(all[(by > 0 ? where.find((n) => n > here) : where.findLast((n) => n < here)) ?? where.at(by > 0 ? 0 : -1)]));
   }
 
   /** Exactly these are folded */
@@ -268,7 +303,7 @@ export class Talk {
     const choose = (row) => row && this.go(this.key(row.way));
     const name = `${event.ctrlKey ? 'Ctrl+' : ''}${event.shiftKey ? 'Shift+' : ''}${event.key.length === 1 ? event.key.toLowerCase() : event.key}`;
     const keys = { Insert: () => { if (!line?.leads) this.ask(this.way); }, ArrowDown: () => choose(rows[n + 1]), ArrowUp: () => choose(rows[n - 1]), ArrowLeft: () => choose(this.at(above(this.way))),
-      ArrowRight: () => choose(this.below(this.way)[0]) };
+      ArrowRight: () => choose(this.below(this.way)[0]), F2: () => this.leap(), 'Shift+F2': () => this.leap(-1), 'Ctrl+F2': () => this.mark() };
     if (line && this.below(line.way).length) Object.assign(keys, { '-': () => this.fold(line.way, true), '+': () => this.fold(line.way, false) });
     if (line) Object.assign(keys, { 'Shift+Insert': () => this.ask(this.way, true), Enter: () => this.write(), Delete: () => this.away(), 'Ctrl+c': () => this.take(), 'Ctrl+x': () => this.take(true),
       'Ctrl+ArrowUp': () => { if (!this.way.endsWith('.1') && this.way !== '1') this.move('up'); }, 'Ctrl+ArrowDown': () => { if (this.below(above(this.way)).at(-1).way !== this.way) this.move('down'); } });

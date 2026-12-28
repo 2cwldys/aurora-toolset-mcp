@@ -2348,6 +2348,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A mark, a fold or anything else that belongs to a line of a talk sits on another line after a step** (`talk.js: followed`): the way of a line, such as 1.2, is its place and not its name. Compare
+  what is said there and below it before and after the step. Two answers that only say Continue differ only by what follows them.
+- **Keys for the camera that are fine here are all over the keyboard in France** (`toolset/page/steer.js`): W, A, S and D are meant as four keys beside each other, so `event.code` counts, which is the
+  place of a key. + and - are meant as signs, and they stand elsewhere on each keyboard, one of them only with Shift: there `event.key` counts. A key that goes down in one window and up in another
+  never ends, so `blur` lets go of all.
 - **Whoever is moved leaves behind those who call it.** A journal entry that got another number was still written under its old one by the conversations, so players would have got nothing. Look for
   everybody who names a thing before it moves: take along what is data (`books.followed`), and name what is somebody's own code instead of changing it.
 - **A new script took the name of an old one, and the old one was gone.** For an agent `make_script` writes over a script of that name, which is what it is for. A person who types a name for something

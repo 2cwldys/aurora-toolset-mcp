@@ -56,6 +56,34 @@ drive(async ({ call, run, shot }) => {
   out.typed = await state();
   await shot('with_talks_lines');
 
+  // marked lines: they are found again, and keep to their words when another line comes before them
+  const marks = () => run("return [...document.querySelectorAll('#read .line > i.kept')].map((one) => one.parentElement.querySelector('span').innerText)");
+  const at = () => run("return document.documentElement.dataset.shown.split('/')[1]");
+  await run("$('read').focus()");
+  await keys('F2', 2);
+  await choose('1.1.1');
+  await button('Mark');
+  out.marked = [await marks()];
+  await run("$('read').focus()");
+  await keys('F2');
+  await until("document.documentElement.dataset.shown.endsWith('/1.2')");
+  await keys('F2', 8);
+  await until("document.documentElement.dataset.shown.endsWith('/1.1.1')");
+  out.marked.push(await at());
+  await button('Next mark');
+  await until("document.documentElement.dataset.shown.endsWith('/1.2')");
+  await calm();
+  await worked(() => keys('ArrowUp', 2));
+  out.marked.push(await at(), await marks());
+  await worked(() => keys('ArrowDown', 2));
+  await button('Unmark');
+  out.marked.push(await marks());
+  out.follows = await run(`const { followed } = await import('./page/talk.js');
+    const rows = (all) => all.map(([way, words, who = 'npc']) => ({ way, words, who }));
+    const before = rows([['1', 'Hail'], ['1.1', '', 'player'], ['1.1.1', 'Bye'], ['1.2', '', 'player'], ['1.2.1', 'Stay']]);
+    return [followed(['1.2'], before, rows([['1', 'Hail'], ['1.1', '', 'player'], ['1.1.1', 'Stay']])), followed(['1.1.1'], before, before.map((one) => (one.way === '1.1.1' ? { ...one, words: 'Farewell' } : one))),
+      followed(['1.1.1', '1.2'], before, rows([['1', 'Hail'], ['1.1', '', 'player'], ['1.1.1', 'Stay']]))];`);
+
   const folded = () => run("return [...document.querySelectorAll('#read .line')].map((one) => `${one.dataset.way} ${one.getAttribute('aria-expanded') ?? ''} ${one.querySelector('.notes')?.innerText ?? ''}`.trim())");
   await choose('1.1.1');
   await run("document.querySelector('#read [data-fold=\"1.1\"]').click()"); // the chosen line goes out of sight with it, so the folded one is chosen
@@ -141,7 +169,7 @@ drive(async ({ call, run, shot }) => {
   await until("document.querySelector('#right h2')?.innerText === 'The Millers'");
   out.side = [await run("return document.querySelector('#right h2').innerText"), await run("return $('notice').classList.contains('bad') ? $('notice').innerText : ''")];
 
-  for (let n = 0; n < 12 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
+  for (let n = 0; n < 20 && !await run("return $('undo').disabled"); n += 1) await worked(() => run("$('undo').click()"));
   out.undone = await run("return $('undo').disabled");
   await run("window.drawn = 0; document.querySelector('#tree [data-key=\"area:hall\"]').click()");
   await until("document.documentElement.dataset.shown === 'area:hall' && window.drawn > 0");

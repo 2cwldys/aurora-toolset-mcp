@@ -2,7 +2,7 @@
 import { Acts } from './acts.js';
 import { Ahead } from './ahead.js';
 import { Everywhere } from './everywhere.js';
-import { sides } from './sides.js';
+import { roomy, sides } from './sides.js';
 import { Layers } from './layers.js';
 import { Check } from './check.js';
 import { Fields, forget } from './fields.js';
@@ -22,6 +22,7 @@ import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
 import { Tables } from './tables.js';
+import { Steer } from './steer.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
 import { quest, shortly } from './questform.js';
@@ -33,6 +34,7 @@ let module = null;
 let chosen = '';
 let middle = null;
 let hands = null;
+let steer = null;
 let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
@@ -480,6 +482,7 @@ async function enter(at = '') {
   ahead.clear();
   if (!hands) {
     hands = new Hands(middle, does);
+    steer = new Steer(middle, () => $('view').checkVisibility() && $('read').hidden && !$('shown').checkVisibility());
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
     narrow.holds(hands, middle, tree);
@@ -599,7 +602,8 @@ addEventListener('keydown', (event) => {
   if (event.ctrlKey && event.altKey && event.code === 'KeyA') { event.preventDefault(); another().catch(wrong); return; }
   if (event.ctrlKey && ['z', 'y'].includes(event.key.toLowerCase())) { event.preventDefault(); step(event.key.toLowerCase() === 'y' || event.shiftKey ? 'redo' : 'undo'); return; }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
-  const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
+  if (steer?.key(event)) { event.preventDefault(); return; }
+  const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];
   if (keys && !event.ctrlKey) { event.preventDefault(); keys(); }
 });
 

@@ -19,6 +19,8 @@ Here you say nothing, you click. This is what is there today:
 | Begin a new one | Give it a name and say in a few words what its first place is: "Tavern: a bar, a kitchen, stairs down" |
 | Find something | Type it into the search at the top left: a name, a tag, a kind such as "door" |
 | Look at an area | Click it. Drag to turn, scroll to come closer, and click on whatever stands there |
+| Go through the area with the keys | **W A S D** or the arrows, **Q** and **E** to turn, **+** and **-** to come closer and go back. [More of it](#walk-the-camera-with-the-keys) |
+| Have all the room for the picture | *Picture only* below it, or **H**. Once more, and the lists are back |
 | Put something there | **The bar at the top:** *Creatures*, *Placeables*, *Doors*, *Items* and so on. At the left you see what there is, each with a small picture of what it really looks like. Choose something, and it hangs at your mouse. Each click puts one there, Esc ends it |
 | Make something new | Say it below the palette, such as "a red-haired cook in a green dress", press *Somebody*, *Something* or *Furniture*, and click where it shall be. You see it before it is made |
 | Shape the ground | *Ground* in the bar: choose water, trees, a hill or a road, and paint with the mouse. *Buildings* has houses, bridges and mills |
@@ -284,6 +286,24 @@ Each is one step with one **Undo**. Whatever stands on a slope stays on the grou
 
 Tick **Where one can walk** under **Show**. The ground turns green where people get to from where they come in. **Red** is ground on which somebody could stand, but no way leads there: a door is missing, or a room was forgotten, as here at the left. Furniture isn't counted, so look yourself whether a table blocks a door.
 
+## Walk the camera with the keys
+
+As in the Aurora toolset and in Moonglow, and nothing is chosen or moved by it. Hold a key as long as you want to go on:
+
+| Keys | What the camera does |
+|---|---|
+| **W** **S**, or up and down | Goes on, and back |
+| **A** **D**, or left and right | Goes to the side |
+| **Q** **E** | Turns around what is in the middle |
+| **+** **-** | Comes closer, and goes back |
+| **Page Up** **Page Down** | Looks from higher up, and from lower down |
+| **Shift** with any of them | Three times as fast |
+| **F**, **Home** | Goes to what is chosen, and shows all of it |
+
+Two at once work, too: W and E walk around a house. W, A, S and D are four keys beside each other on every keyboard, whatever is printed on them. In the lists at the left the arrows and the Page keys go through the rows, as always.
+
+**H** takes the lists and the bar away, so that only the picture is left. What was chosen stays chosen.
+
 ## Hide what is in the way
 
 Forty barrels stand in front of the trigger you are looking for. **Show**, at the right end of the row below the picture, takes them out of your sight for a while.
@@ -484,6 +504,13 @@ Marta shall offer a bed, and let the player say no.
 A copied line brings all with it that stands below. So does Delete, and Undo gets it back.
 
 **A long talk** gets short with the little arrow before a line: what stands below it folds away, and the line says how many those are. The keys - and + do the same. *Fold all* leaves only the beginning, and *Unfold all* brings everything back.
+
+**A line you want to come back to** gets a mark: choose it and press *Mark*, or Ctrl+F2. Its number stands on gold then. **F2** goes to the next mark and Shift+F2 to the one before, as in a script. A mark stays with its words, also when you put other lines before it. Marks are only for you:
+they aren't in the module, and they are gone when you close the window.
+
+<div align="center">
+<img src="../../docs/images/toolset_talk_marks.webp" alt="A talk about a mill, line by line. The numbers of two lines stand on gold: Bless you, take the lantern with you, and the chosen one, TODO, how much, ask the others first. Above are the buttons Unmark and Next mark" width="80%">
+</div>
 
 **Whoever hears it shall be meant?** Put the cursor where the name belongs, and choose it from **Names** above the box: *their first name*, *sir or madam*, *morning or evening*, their race, their class, their god. In the box
 stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well, madam!* When you play the talk through, it is filled in, too.

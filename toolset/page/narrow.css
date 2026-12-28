@@ -55,6 +55,7 @@
   #does { flex-wrap: wrap; justify-content: center; }
   #tools { justify-content: flex-start; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; backdrop-filter: none; background: var(--ground); } /* one line that goes sideways, for two of them cost the picture too much. With the filter #layers would be cut off by it */
   #tools > button { flex: none; order: 1; }
+  #roomy { display: none; } /* one part fills the screen anyway */
   #tools > .several { order: 0; }
   #tools > [data-light] { order: 2; } /* what one needs less often stands behind */
   :is(#does, #tools, #fingers) button { padding: 5px 9px; font-size: 14px; }

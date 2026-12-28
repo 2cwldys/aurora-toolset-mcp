@@ -72,6 +72,8 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 
 /* ---- the desk: tree, picture, settings ---- */
 #desk { display: grid; position: relative; grid-template-columns: var(--left, 296px) minmax(0, 1fr) var(--right, 348px); grid-template-rows: 58px minmax(0, 1fr); min-height: 0; }
+#desk[data-roomy] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#desk[data-roomy] > :is(#kit, #left, #right, .wide) { display: none; }
 #left { display: flex; flex-direction: column; min-height: 0; background: var(--ground); border-right: 1px solid var(--line); }
 #sides { padding: 10px 10px 0; border: 0; }
 #search { width: auto; margin: 8px 10px; }
@@ -167,6 +169,7 @@ body { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
 #read .line[aria-selected=true] { outline: 2px solid var(--gold); }
 #read .line.held { outline: 2px dashed var(--soft); }
 #read .line > i { font-size: 11.5px; font-style: normal; color: var(--faint); }
+#read .line > i.kept { padding: 0 5px; color: var(--dark); background: var(--gold); border-radius: 3px; }
 #read .line > b { font-size: 12.5px; font-weight: 600; color: var(--gold); }
 #read .line.player > b { color: #a9c6ec; }
 #read .line > span:not(.notes) { flex: 1 1 60%; overflow-wrap: anywhere; }
