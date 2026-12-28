@@ -54,7 +54,8 @@ drive(async ({ call, run, shot }) => {
   await measured('chosen');
   await to('right');
   await measured('settings');
-  for (let n = 1; n < await run("return document.querySelectorAll('#right .tabs button').length"); n += 1) { await tap(`#right .tabs button:nth-child(${n + 1})`); await until("document.querySelector({ Raw: '#right .raws summary', Used: '#right .used' }[document.querySelector('#right .tabs [aria-selected=true]').innerText] ?? '#right')"); // these two are read by themselves await measured(`settings_${n}`); }
+  // The tabs Raw and Used are read by themselves, a moment later than the others
+  for (let n = 1; n < await run("return document.querySelectorAll('#right .tabs button').length"); n += 1) { await tap(`#right .tabs button:nth-child(${n + 1})`); await until("document.querySelector({ Raw: '#right .raws summary', Used: '#right .used' }[document.querySelector('#right .tabs [aria-selected=true]').innerText] ?? '#right')"); await measured(`settings_${n}`); }
   await to('left');
   await tap('#tree [data-key=module]');
   await until("document.body.dataset.part === 'right'");
