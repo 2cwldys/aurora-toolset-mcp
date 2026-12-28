@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 520 | 2026-12-28 | [Duel pits from one sentence](0520-duel-pits-from-one-sentence.md) |
 | 519 | 2026-12-28 | [Faces of our own, and hair that looks like hair](0519-faces-of-our-own-and-hair-that-looks-like-hair.md) |
 | 518 | 2026-12-28 | [Plots where your players build houses, and what City of Winds teaches](0518-plots-where-your-players-build-houses-and-what-cit.md) |
 | 517 | 2026-12-28 | [A file that was just taken away counts as not found](0517-a-file-that-was-just-taken-away-counts-as-not-foun.md) |
