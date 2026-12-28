@@ -11,6 +11,9 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 499 | 2026-12-28 | [The toolset of our own works on a narrow screen, with fingers](0499-the-toolset-of-our-own-works-on-a-narrow-screen-wi.md) |
+| 498 | 2026-12-28 | [What was red on GitHub: a click on a slow computer, and an engine that a test had killed](0498-what-was-red-on-github-a-click-on-a-slow-computer.md) |
+| 497 | 2026-12-28 | [Does your module survive a save? The toolset says so](0497-does-your-module-survive-a-save-the-toolset-says-s.md) |
 | 496 | 2026-12-28 | [All scripts of somebody go to another one with one click](0496-all-scripts-of-somebody-go-to-another-one-with-one.md) |
 | 495 | 2026-12-28 | [The first step in an area no longer waits for the game's tables](0495-the-first-step-in-an-area-no-longer-waits-for-the.md) |
 | 494 | 2026-12-27 | [The options stand in a window of our toolset](0494-the-options-stand-in-a-window-of-our-toolset.md) |
