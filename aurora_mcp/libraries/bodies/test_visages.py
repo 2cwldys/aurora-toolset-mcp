@@ -101,6 +101,14 @@ class Paint(unittest.TestCase):
         self.face = facewords.face_of("", "pmh0", 1)
         self.light = visages.painted(self.face)[0]
 
+    def test_no_line_runs_down_the_middle_of_the_face(self):
+        """At its very edge a picture shows the other edge, too: the game had a dark line from the forehead to the chin, and our own drawing had none"""
+        light, _ = visages.painted(visages.Face())
+        _, laid, _ = visages.net(visages.Surface(visages.Face()))
+        self.assertGreater(min(u for u, _ in laid[:len(visages.ROWS)]) * visages.SIDE, 4)
+        for row in light[60:200]:
+            self.assertLess(max(row[:6]) - min(row[:6]), 40)
+
     def test_the_light_comes_from_above(self):
         """It came from below: the nose had a shining tip and everybody a dark moustache, like a doll with a lamp under its chin"""
         its = Surface(self.face)

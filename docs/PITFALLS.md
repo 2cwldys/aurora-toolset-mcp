@@ -632,6 +632,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A dark line ran down the middle of each new face, in the game and on the page, but not in our own quick drawing:** half a face lies on the picture and is mirrored, and its middle lay at the very
+  edge. There the graphics card mixes in the other edge. Keep what is seen five dots away from the edge (`visages.MIDDLE`), and look at every new model on the real page before you call it done.
 - **Heads of ours looked long and narrow beside those of the game:** the height of a head of the game is measured with its hair, and ours grew on top of that. The skull is 0.93 of it, and the eyes lie
   in the middle of the head (`visages.settled`).
 - **Rings like those of a tree in the hair:** where the picture begins anew within one surface, all its strands are squeezed into that surface. `Lock.grid` gives each surface its own piece of the

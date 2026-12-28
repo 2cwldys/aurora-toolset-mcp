@@ -1,0 +1,95 @@
+<!-- study: feature | 🧔 | Faces, hair and beards | Everybody in your module can have a face that nobody else has | faces | faces_people.webp -->
+# Faces, hair and beards
+
+The game has a few dozen heads for each race, and after ten villagers your players know them all. Describe a face, and somebody gets one that nobody else in the world has. For women and men, and for every race.
+
+<img src="../../../../docs/images/faces_people.webp" alt="Six people in a row, each with a face and hair of their own" width="100%">
+
+## Say it like this
+
+| You want | Say |
+|---|---|
+| Somebody of their own | *"an innkeeper with a face of her own"* |
+| A face you have in mind | *"a guard with a gaunt face, a hooked nose and thin lips"* |
+| Hair | *"a clerk with red hair combed back"*, *"a maid with long blonde hair and bangs"* |
+| A beard | *"a dwarf with a braided red beard"* |
+| To change one thing | *"give Marta fuller lips"* |
+| Somebody else | *"give the guard another face"* |
+
+## Step by step
+
+**1. Describe somebody.** What you don't mention is left to chance, so two guards with the same words are still two people.
+
+```python
+new_area(name="The Gilded Goose", tileset="City Interior 2")
+make_person(who="an innkeeper named Marta with a round face, full lips and brown hair in a bun", area="The Gilded Goose")
+```
+
+**2. Look at the page.** It shows the head on the body it belongs to, in the colors of skin and hair. Turn it to the side: noses and chins are best seen there.
+
+**3. Change what you don't like, one thing at a time.** The rest of the face stays.
+
+```python
+make_person(who="thinner eyebrows and a smaller nose", name="Marta")
+```
+
+**4. Try other hair.** These are ours, and each of them grows on every head:
+
+<img src="../../../../docs/images/faces_hair.webp" alt="Hair combed back, parted, tousled, long, with bangs and as a bob cut, each from the front and from the side" width="100%">
+
+<details><summary><b>All words for a face</b></summary>
+
+| | Words |
+|---|---|
+| The whole face | gaunt, narrow, broad, round, long, heart-shaped, sharp-edged, delicate, weathered, wrinkled |
+| Mood | friendly, grim, sad |
+| Eyes | big, small, narrow, slanted, deep-set, far apart, close together |
+| Eyebrows | thick, thin, a heavy brow |
+| Nose | big, small, hooked, broad, narrow |
+| Mouth | full or thin lips, a wide or small mouth |
+| Jaw and chin | a strong or narrow jaw; a pointed, strong or weak chin |
+| Cheeks and forehead | high cheekbones, hollow cheeks; a high, low or sloping forehead |
+| Skin | freckles, stubble, scars, war paint, painted lips and eyelids |
+| Ears | big, pointed |
+
+</details>
+
+<details><summary><b>All hair and beards</b></summary>
+
+| | Words |
+|---|---|
+| Hair | long, long and wavy, with bangs, bob cut, parted, combed back, tousled, cropped, ponytail, braid, two braids, bun, topknot, mohawk, dreadlocks, bald |
+| Beard | full, long, braided, forked in two braids, goatee, moustache, handlebar moustache, clean-shaven |
+
+</details>
+
+> [!NOTE]
+> A new head goes into your own hak, and your players need that hak. There is room for 55 new heads for each race and sex.
+
+## How a face comes about
+
+Nothing of the game's own art is in these heads. What we took from it are measures: how high the eyes lie, how dark a cheek is beside a nose, how much lighter a strand of hair is than the one beside it.
+
+1. **Your words become measures.** *"A hooked nose"* bends its ridge, *"gaunt"* takes away what lies over the cheekbones. There are more than thirty of them.
+2. **Chance makes a person of it.** Seven of the measures you didn't mention become strong, the others differ a little. One remembers a face by a few things that stand out.
+3. **A net is bent into that shape,** with most of its corners where the eyes, the nose and the mouth are.
+4. **The skin is painted for that shape.** Light falls from above, as on the heads of the game, and the picture gets the same share of light and dark.
+5. **Hair, beards, scars and crowns grow on it** as on any other head.
+
+## When it goes wrong
+
+| What you see | Why | What helps |
+|---|---|---|
+| Somebody has a face of the game | The words told only a mood or a trade | Say one thing about the face, or *"a face of his own"* |
+| The new hair is not there | A helmet or a hood hides the whole head | Take it off |
+| The beard is much brighter than you like | Hair and beard share the one hair color of a person | Choose another hair color. *"A bright white beard"* leaves the shading away |
+
+## For agents
+
+- No tool of its own: put the words into `make_person`, as the user said them. For somebody who is there, name them.
+- Let the user look before you go on. A face is a matter of taste, and *"another face"* costs seconds.
+- One change for each call, so that the user sees what it did.
+
+```python
+make_person(who="another face with high cheekbones", name="Marta")
+```

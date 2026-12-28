@@ -5,7 +5,7 @@
 If the game has a head that fits the words, somebody gets that one. What it lacks grows on a head of the game, for every race and both sexes, and moves along when they walk if it is long.
 | | Forms |
 |---|---|
-| Hair | ponytail, braid, two braids, mohawk, topknot, bun, dreadlocks, long, long and wavy, cropped |
+| Hair | long, long and wavy, with bangs, bob cut, parted, combed back, tousled, cropped, ponytail, braid, two braids, bun, topknot, mohawk, dreadlocks |
 | Beard | full, long, braided, forked in two braids, goatee, moustache, handlebar moustache |
 | Scar | over the eye, on the cheek, across the nose, over the lips, on the chin, on the forehead, marks of claws; "left" or "right" |
 | Ears | pointed, long, of a cat or wolf on top of the head |

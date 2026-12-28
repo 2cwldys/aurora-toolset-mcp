@@ -1,7 +1,7 @@
 # What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
 
 guide faces ~ If the game has a head: new head; other face; beautiful face; ugly head
-guide faces ~ Hair: hairstyle; long hair; ponytail; mohawk; braids; bald; curly; bangs
+guide faces ~ Hair: hairstyle; long hair; ponytail; mohawk; braids; bald; curly; bangs; combed back; messy hair; parting; bob
 guide faces ~ Beard: long beard; moustache; goatee; braided beard; stubble; shave him
 guide faces ~ Scar: scars in the face; claw marks; burned face; wound
 guide faces ~ Ears: elf ears; cat ears; pointed ears

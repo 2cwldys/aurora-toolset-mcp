@@ -82,6 +82,7 @@ HAIRLINE = ((0, 0.6), (26, 0.63), (45, 0.5), (62, 0.4), (76, 0.02), (88, 0.12), 
 
 
 SWEPT = ((0, 0.66), (20, 0.7), (40, 0.62), (60, 0.44), (76, 0.02), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.42), (180, -0.6))
+PULLED = ((0, 0.6), (22, 0.63), (42, 0.52), (60, 0.38), (76, 0.02), (88, 0.12), (104, 0.24), (124, 0.02), (145, -0.34), (180, -0.5))
 PARTED = ((0, 0.62), (24, 0.52), (42, 0.38), (60, 0.2), (76, -0.12), (92, -0.16), (110, -0.22), (145, -0.48), (180, -0.6))
 TOUSLED = ((0, 0.5), (26, 0.46), (45, 0.36), (62, 0.24), (76, -0.04), (92, 0.0), (110, -0.1), (145, -0.45), (180, -0.6))
 OPEN = ((0, 0.74), (16, 0.68), (34, 0.54), (52, 0.36), (70, 0.1), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.38), (180, -0.52))  # it falls to both sides
@@ -343,6 +344,11 @@ def curtain(lock, skull, long_, first=74, thick=0.012, wave=0.0, many=22, taper=
     return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.85 * max(0.0, t - 0.35) / 0.65, both=True, spread=3.0, laid=lock.laid)
 
 
+def pulled(lock, skull):
+    """Hair that is held together behind the head: tight, and away from the face"""
+    return cap(lock, skull, 0.005, PULLED, 7, full=0.006, tufts=0.25, comb="back")
+
+
 def cropped(skull, much):
     return cap(Lock(), skull, 0.004 * much, full=0.007 * much, tufts=0.5, comb="back").done()
 
@@ -375,15 +381,15 @@ def fringed(skull, much):
 
 
 def ponytail(skull, much):
-    size, lock = skull.size, cap(Lock(("band", dark)), skull, 0.006)
-    root = skull.on(180, 0.74, -0.004)
+    size, lock = skull.size, pulled(Lock(("band", dark)), skull)
+    root = skull.on(180, 0.74, 0.004)
     path = [root] + [add(root, spot, size) for spot in ((0, -0.035, 0.012), (0, -0.066, -0.02), (0, -0.075, -0.09 * much), (0, -0.066, -0.2 * much))]
     lock.tube(path, ((0, (0.013 * size,) * 2), (0.12, (0.012 * size,) * 2), (0.4, (0.024 * size, 0.017 * size)), (0.8, (0.017 * size, 0.012 * size)), (1, (0.003, 0.003))), soft=lambda t: (t - 0.2) * 1.2, rings=9)
     return lock.tube([add(root, (0, -0.012, 0.004), size), add(root, (0, -0.028, 0.010), size)], ((0, (0.0155 * size,) * 2), (1, (0.0155 * size,) * 2)), "band", rings=2).done()
 
 
 def braid(skull, much, sides=(0,)):
-    size, lock = skull.size, cap(Lock(("braid", plaited(11)), ("band", dark)), skull, 0.006)
+    size, lock = skull.size, pulled(Lock(("braid", plaited(11)), ("band", dark)), skull)
     for side in sides:
         root = skull.on(180 - 62 * side, 0.02 if side else 0.25)
         ways = ((0.012 * side, -0.02, -0.02), (0.029 * side, -0.024, -0.1 * much), (0.03 * side, 0.05, -0.27 * much)) if side else ((0, -0.03, -0.01), (0, -0.051, -0.1 * much), (0, -0.045, -0.27 * much))
@@ -396,7 +402,7 @@ def braid(skull, much, sides=(0,)):
 
 
 def bun(skull, much):
-    size, lock = skull.size, cap(Lock(("braid", plaited(5))), skull, 0.006)
+    size, lock = skull.size, pulled(Lock(("braid", plaited(5))), skull)
     root = skull.on(180, 0.62, -0.006)
     way, ball = unit(limbs.less(root, skull.middle)), 0.037 * size * much ** 0.5
     return lock.tube([root, add(root, way, ball * 0.8), add(root, way, ball * 1.55)], ((0, (ball * 0.6,) * 2), (0.45, (ball,) * 2), (0.85, (ball * 0.78,) * 2), (1, (ball * 0.45,) * 2)), "braid", rings=6, sides=9).done()

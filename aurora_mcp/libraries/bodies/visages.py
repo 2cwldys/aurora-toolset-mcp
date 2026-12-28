@@ -196,15 +196,18 @@ TURNS = (0, 4.5, 9, 14, 20, 27, 35, 45, 57, 70, 84, 100, 120, 145, 180)
 ROWS = (0, 0.05, 0.1, 0.16, 0.2, 0.225, 0.25, 0.27, 0.3, 0.355, 0.385, 0.43, 0.49, 0.53, 0.57, 0.61, 0.65, 0.7, 0.77, 0.84, 0.9, 0.95, 0.98, 1.0)
 
 
+MIDDLE = 5 / 256  # the middle of the face lies a little inside of the picture. At its very edge the other edge shines through, as a dark line from the forehead to the chin
+
+
 def across(turn):
     """Where a direction lies on the picture, 0 to 1: the front gets most of it"""
     turn = min(180.0, abs(turn))
-    return 0.86 * (turn / 90) ** 0.8 * 0.72 if turn <= 90 else 0.6192 + 0.36 * (turn - 90) / 90
+    return MIDDLE + (0.6192 - MIDDLE) * (turn / 90) ** 0.8 if turn <= 90 else 0.6192 + 0.36 * (turn - 90) / 90
 
 
 def turned(u):
     """The other way round: the direction of a place on the picture"""
-    return 90 * (u / 0.6192) ** 1.25 if u <= 0.6192 else min(180.0, 90 + (u - 0.6192) / 0.36 * 90)
+    return 90 * (max(0.0, u - MIDDLE) / (0.6192 - MIDDLE)) ** 1.25 if u <= 0.6192 else min(180.0, 90 + (u - 0.6192) / 0.36 * 90)
 
 
 def upward(t):
@@ -290,7 +293,7 @@ def painted(face):
     turns = [turned((n + 0.5) * step) for n in range(SIDE)]
     rows = [min(0.985, max(0.0, ((k + 0.5) * step - 0.17) / 0.81)) for k in range(SIDE)]  # from below
     spots = [[surface.place(turn, t, True) for turn in turns] for t in rows]
-    light, dye = [[0.0] * SIDE for _ in rows], [[0] * SIDE for _ in rows]
+    light, dye, edge = [[0.0] * SIDE for _ in rows], [[0] * SIDE for _ in rows], round(MIDDLE * SIDE)
     for k in range(SIDE):
         up, down = spots[min(SIDE - 1, k + 1)], spots[max(0, k - 1)]
         for n in range(SIDE):
@@ -299,7 +302,7 @@ def painted(face):
             nx, ny, nz = a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
             size = -math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0  # to the outside: the other way round the light would come from below
             nx, ny, nz = nx / size, ny / size, nz / size
-            if n == 0:
+            if n <= edge:
                 nx = 0.0
             sun = max(0.2, 0.4 + 0.3 * max(0.0, ny) + (0.42 if nz > 0 else 0.3) * nz + 0.06 * abs(nx))
             sun *= 1 - 0.24 * even((turns[n] - 34) / 60)  # the front of a face is lit, its sides aren't: that gives it edges
@@ -308,6 +311,7 @@ def painted(face):
     for k in range(SIDE):  # where the rows meet in one point there is no direction
         if k < first or k > last:
             light[k] = [v * (0.7 if k < first else 1) for v in light[first if k < first else last]]
+        light[k][:edge] = [light[k][edge]] * edge
     hollows(light, spots, surface, rows)
     graded(light, face)
     features(surface, light, dye, turns, rows)
