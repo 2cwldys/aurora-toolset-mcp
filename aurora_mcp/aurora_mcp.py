@@ -77,6 +77,7 @@ import flags
 import following
 import footprint
 import furniture
+import haklist
 import gamesounds
 import inbox
 import ingame
@@ -3592,7 +3593,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
     if its := setbook.meant(table):
         files, done = setbook.changed(*its, changes, hak, module_haks())
         path, fresh = hakbox.write(hak, files, backups=DATA / "backups")
-        return f"{'Made' if fresh else 'Changed'} {path}, {its[0]}.set, {its[1]}:\n" + "\n".join(done) + after_hak(path)
+        return f"{'Made' if fresh else 'Changed'} {path}, {its[0]}.set, {its[1]}:\n" + "\n".join(done) + covered(path, files) + after_hak(path)
     found, origin = hakbox.read_table(table, module_haks())
     name = hakbox.table_name(table)
     mine = hakbox.files_of(hakbox.hak_path(hak), missing=())
@@ -3600,7 +3601,7 @@ def change_2da(table: str, changes: list[Row], hak: str) -> str:
         found, origin = hakbox.Table(hakbox.contents(hakbox.hak_path(hak))[name]), f"{hak}.hak, which the module doesn't use yet"
     done = hakbox.change_table(found, changes)
     path, fresh = hakbox.write(hak, {name: found.data()}, backups=DATA / "backups")
-    return f"{'Made' if fresh else 'Changed'} {path}, {name} starting from {origin}:\n" + "\n".join(done) + after_hak(path)
+    return f"{'Made' if fresh else 'Changed'} {path}, {name} starting from {origin}:\n" + "\n".join(done) + covered(path, [name]) + after_hak(path)
 
 
 def texts_changed(changes, hak):
@@ -3643,9 +3644,11 @@ def make_hak(hak: str, files: list[str] | None = None, remove: list[str] | None 
             add[path.name.lower()] = path.read_bytes()
     if not add and not remove:
         raise ToolError("Nothing to add or remove")
+    if remove:
+        haklist.may_go(hakbox.own_name(hak), {*map(str.lower, remove)} - {*add}, own_files(), module_haks())
     path, fresh = hakbox.write(hak, add, remove or (), DATA / "backups")
     return (f"{'Made' if fresh else 'Changed'} {path}: " + "; ".join(([f"{len(add)} files added or replaced ({', '.join(list(add)[:12])}{' ...' if len(add) > 12 else ''})"] if add else [])
-            + ([f"removed {', '.join(remove)}"] if remove else [])) + after_hak(path))
+            + ([f"removed {', '.join(remove)}"] if remove else [])) + covered(path, add) + after_hak(path))
 
 
 followed: list[str] = []
@@ -3663,6 +3666,15 @@ def follow_up(path):
 hakbox.after.append(follow_up)
 hakbox.after.append(lambda path: walk.forget())  # or a new thing, whose size and place in the table nobody has read yet
 hakbox.after.append(lambda path: ledger.look_again())
+
+
+def covered(path, files):
+    """What was put into a hak below another one that has it as well changes nothing in the module, and that is hard to find out"""
+    if not (higher := haklist.above(path.stem, files, module_haks())):
+        return ""
+    (file, first), more = next(iter(higher.items())), len(higher) - 1
+    return (f"\nTell the user: {file}{f' and {more} more' if more else ''} {'are' if more else 'is'} in {first}.hak, too. That one lies above {path.name}, so it counts, and the module sees nothing of this. "
+            f"Do it in {first}.hak, or put {path.name} above it.")
 
 
 def after_hak(path):

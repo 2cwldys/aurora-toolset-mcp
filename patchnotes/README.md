@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 542 | 2026-12-28 | [Delete pressed twice takes only one thing away](0542-delete-pressed-twice-takes-only-one-thing-away.md) |
 | 541 | 2026-12-28 | [Pictures are part of the one fast call](0541-pictures-are-part-of-the-one-fast-call.md) |
 | 540 | 2026-12-28 | [A dead server no longer holds up an update](0540-a-dead-server-no-longer-holds-up-an-update.md) |
 | 539 | 2026-12-28 | [Drop your files in, and it is a hak](0539-drop-your-files-in-and-it-is-a-hak.md) |

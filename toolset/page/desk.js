@@ -318,7 +318,7 @@ function does(tool, given, hand, fresh = false) {
 const SEEN = /^(?:Step \d+: )?([^:]+ \([\w-]+\)\.$|All \d+ steps done|(Set and saved|Saved [\w-]+|OK): |OK, as planned|Placed in .* nothing more to do|It is in the working copy |.+: \d+ in \S+ already, at |Made as shown: |Written into |.+ is now one of the haks of the module, |To change it: |To place: |\d+ placed cop(y|ies) of )/; // an agent has to read it, but who is here sees it
 
 const HEAR = /not used|not understood|leads? nowhere|\b(LOOK|NOT|NO ROOM|LEFT OUT|FAILED)\b/;
-const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only|find_(?:sounds|blueprints)|make_(?:person|monster|thing))\b/;
+const AGENTS = /\b(area_map|describe_tile\w*|where_fits|shape_terrain|verify_\w+|plan_only|find_(?:sounds|blueprints)|make_(?:person|monster|thing)|close_toolset|add_haks)\b/;
 const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|make_[a-z]+)\b/;
 
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */

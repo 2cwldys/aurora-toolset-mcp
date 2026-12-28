@@ -7,6 +7,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **"[Errno 13] Permission denied" and a path of two lines.** Another program had the hak open so that nobody else may read it. `hakfile.Held` names it and says what to do, and is both an `OSError`
+  and a `ValueError`, for some who can go on without it catch the one and some the other.
+- **The list of haks kept a tileset that is in use, and "Take out" let it go.** The same loss has more than one door: a file taken out, a whole hak, another order. What must not happen is asked in one
+  function (`haklist.only_there`), and each door calls it.
+- **The change is done, and in the module nothing is different.** It went into a hak below another one that has the same file. `covered` says it now for every table, tileset and file that is put into
+  a hak.
+- **One Thumbs.db in a dropped folder held up two hundred files.** The page let every ending of three letters through, and the engine refused all of it at the end, when what was sent was thrown away
+  again. What decides whether a file is good stands in one place, the engine (`hakbox.ENDINGS`, `NAME`), and the page asks for it before it sends anything.
 - **A building that is only in the `.set` can't be placed.** People and the toolset find a group through the palette file `CODEpalstd.itp`, by the model of its first tile. Whoever adds a group writes
   both files (`setbook.py: changed`).
 - **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
@@ -2409,6 +2417,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **A longsword after the picture of a dagger.** What was painted ahead lay in one folder for all wishes. The user stopped the call, wished for something else, and the second picture lay where the
+  first was looked for. Each wish has its own folder and its own promise (`painting.py: READY`, a Future): whoever asks for the same waits for just that one, and what went wrong with it is said at its
+  own turn.
 - **Two pictures in one call, and both weapons looked like the second.** That would come of painting all of them first: which picture counts is one file for all, the one taken last. So only the
   painting goes ahead, into a folder of its own, and it is taken when its step is there. The next picture begins after that (`painting.py: ahead`).
 - **What takes long and needs another part of the computer goes on beside the rest.** A picture of 13 seconds had to be asked for in a call of its own, before the one call with all the rest, and the

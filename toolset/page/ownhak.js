@@ -5,15 +5,18 @@ import { show } from './handover.js';
 
 const MOST = 200; // rows of a list that are shown at once. The search finds the others
 const NAMED = /^\w{1,16}\.[a-z0-9]{2,3}$/i; // as the game takes a file
-const HAK = /^\w[\w-]{0,31}$/;
+const HAK = /^\w{1,16}$/; // and a hak: whoever hears it only after all files were sent has to bring them again
 const BOXES = { hak: 'is a hak itself: put it into your hak folder, and add it in the list of haks', erf: 'comes in with File, Bring in an .erf', mod: 'is a whole module', zip: 'is packed: unpack it first', rar: 'is packed: unpack it first', '7z': 'is packed: unpack it first' };
 const note = (words) => element('p', words, { className: 'note' });
 const files = (many) => (many === 1 ? '1 file' : `${many} files`);
 
 for (const one of ['dragover', 'drop']) addEventListener(one, (event) => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault(); }); // beside its place a file would open here instead of the toolset
 
-/** Why a file can't go into a hak, or nothing */
-const fault = (name) => BOXES[name.split('.').at(-1).toLowerCase()] ?? (NAMED.test(name) ? '' : 'has a name that the game can\'t read: up to 16 letters, digits and underscores, and an ending');
+/** Why a file can't go into a hak, or nothing. endings: those that the game takes. One Thumbs.db in a folder would hold up all the others */
+const fault = (name, endings) => {
+  const ending = name.split('.').at(-1).toLowerCase();
+  return BOXES[ending] ?? (!NAMED.test(name) ? 'has a name that the game can\'t read: up to 16 letters, digits and underscores, and an ending' : endings.includes(ending) ? '' : `is nothing for the game: it takes no .${ending}`);
+};
 
 /** All files of what was dropped, those in its folders, too */
 async function dropped(items) {
@@ -63,7 +66,7 @@ export class OwnHak {
     find.addEventListener('input', draw);
     draw();
     told();
-    bar.append(find, ...(ours ? [button('Put files in', 'From this computer', () => this.bring(hak, rows.map(([file]) => file))), out] : []), copy);
+    bar.append(find, ...(ours ? [button('Put files in', 'From this computer', () => this.bring(hak, rows.map(([file]) => file), its.endings)), out] : []), copy);
     show(hak, [element('p', `${files(many)}, ${size < 0.1 ? 'less than 0.1' : size} MB, made ${ours ? 'here' : 'by somebody else'}.${both ? ` ${both} of them ${both === 1 ? "doesn't" : "don't"} count, for a hak above has the same.` : ''}`, { className: 'word' }), bar, box],
       [['Back', this.back], ['Close', null]]);
     $('ask').classList.add('broad');
@@ -72,22 +75,22 @@ export class OwnHak {
 
   /** A new one. It needs a file, for an empty hak brings nothing */
   async fresh() {
-    const { into } = await read('choices', 'own hak');
-    await this.bring('', [], into);
+    const { into, endings } = await read('choices', 'own hak');
+    await this.bring('', [], endings, into);
   }
 
   /** Files of this computer go into it. hak: '' for a new one, whose name is asked for. held: what is in it already */
-  async bring(hak, held, name = '') {
-    const chosen = new Map(), input = element('input', undefined, { type: 'file', multiple: true, hidden: true }), named = element('input', undefined, { value: name, maxLength: 32, autocomplete: 'off', spellcheck: false });
+  async bring(hak, held, endings, name = '') {
+    const chosen = new Map(), twice = new Set(), input = element('input', undefined, { type: 'file', multiple: true, hidden: true }), named = element('input', undefined, { value: name, maxLength: 16, autocomplete: 'off', spellcheck: false });
     const place = element('div', undefined, { className: 'drop' }), list = element('div', undefined, { className: 'haks' }), pick = element('button', 'Choose files', { type: 'button' }), label = element('label', 'Its name', { className: 'named' });
-    const good = () => [...chosen.values()].filter((file) => !fault(file.name));
+    const good = () => [...chosen.values()].filter((file) => !fault(file.name, endings));
     const draw = () => {
       list.hidden = !chosen.size;
       list.replaceChildren(...[...chosen].slice(0, MOST).map(([key, file]) => {
-        const row = element('div'), about = element('p'), why = fault(file.name), away = element('button', '\u00d7', { type: 'button', title: `Without ${file.name}` });
-        about.append(element('b', file.name), element('span', why ? `${why}. It stays out` : held.includes(key) ? 'instead of the one that is in it' : '', { className: why ? 'broken' : '' }));
+        const row = element('div'), about = element('p'), why = fault(file.name, endings), away = element('button', '\u00d7', { type: 'button', title: `Without ${file.name}` });
+        about.append(element('b', file.name), element('span', why ? `${why}. It stays out` : [twice.has(key) ? 'two of them are called so, and the last one goes in' : '', held.includes(key) ? 'instead of the one that is in it' : ''].filter(Boolean).join(', '), { className: why ? 'broken' : '' }));
         away.setAttribute('aria-label', away.title);
-        away.addEventListener('click', () => { chosen.delete(key); draw(); });
+        away.addEventListener('click', () => { chosen.delete(key); twice.delete(key); draw(); });
         row.append(about, away);
         return row;
       }), ...(chosen.size > MOST ? [note(`And ${chosen.size - MOST} more.`)] : []));
@@ -95,7 +98,7 @@ export class OwnHak {
       go.disabled = !good().length || !hak && !HAK.test(named.value.trim());
       go.textContent = good().length ? `Put ${files(good().length)} in` : 'Put them in';
     };
-    const take = (some) => { for (const file of some) chosen.set(file.name.toLowerCase(), file); draw(); };
+    const take = (some) => { for (const file of some) { const key = file.name.toLowerCase(), was = chosen.get(key); if (was && (was.size !== file.size || was.lastModified !== file.lastModified)) twice.add(key); chosen.set(key, file); } draw(); };
     pick.addEventListener('click', () => input.click());
     input.addEventListener('change', () => { take(input.files); input.value = ''; });
     named.addEventListener('input', draw);
@@ -120,10 +123,13 @@ export class OwnHak {
   async out(hak, those) { await this.write(hak, { remove: those }, `${files(those.length)} out of ${hak}`); }
 
   async copy(from, those, { into: [own, there] }) {
-    const hak = own === from ? '' : own, input = element('input', undefined, { value: hak, maxLength: 32, autocomplete: 'off', spellcheck: false }), label = element('label', 'The hak of your own', { className: 'named' });
+    const hak = own === from ? '' : own, input = element('input', undefined, { value: hak, maxLength: 16, autocomplete: 'off', spellcheck: false }), label = element('label', 'The hak of your own', { className: 'named' });
     label.append(input);
     show(`Copy ${files(those.length)}`, [element('p', `${those.slice(0, 8).join(', ')}${those.length > 8 ? ' ...' : ''}. ${from} stays as it is.`, { className: 'word' }), label, note('Somebody made them. Ask whether you may pass them on in a hak of yours.')],
       [['Back', () => this.look(from)], ['Copy them', () => { const name = input.value.trim(); this.write(name, { files: those.map((file) => `${from} > ${file}`) }, `${files(those.length)} into ${name}`, !there || name !== own).catch((err) => notice(err.message, { bad: true, long: 12000 })); }, true]]);
+    const named = () => { document.querySelector('#ask .answers .first').disabled = !HAK.test(input.value.trim()); };
+    input.addEventListener('input', named);
+    named();
     input.select();
   }
 

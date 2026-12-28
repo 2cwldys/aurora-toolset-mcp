@@ -17,10 +17,12 @@ drive(async ({ call, run, shot }) => {
   await button('New hak');
   await until("$('ask').open && document.querySelector('#ask .drop')");
   out.first = await run("return [document.querySelector('#ask .named input').value, document.querySelector('#ask .answers .first').disabled]");
-  await drop([['MyLamp.2da', '2DA V2.0\r\n\r\n   Label\r\n0  Brass\r\n'], ['hello.nss', 'void main() {}\n'], ['a_name_that_is_too_long.tga', 'x'], ['pack.zip', 'x']]);
-  await until("document.querySelectorAll('#ask .haks b').length === 4");
+  await drop([['MyLamp.2da', '2DA V2.0\r\n\r\n   Label\r\n0  Brass\r\n'], ['hello.nss', 'void main() {}\n'], ['a_name_that_is_too_long.tga', 'x'], ['pack.zip', 'x'], ['Thumbs.db', 'x'], ['hello.nss', 'void main() { }\n']]);
+  await until("document.querySelectorAll('#ask .haks b').length === 5");
   out.dropped = await rows('.haks');
   await shot('with_ownhak_drop');
+  const first = (name) => run(`const box = document.querySelector('#ask .named input'); box.value = '${name}'; box.dispatchEvent(new Event('input')); return document.querySelector('#ask .answers .first').disabled`);
+  out.names = [await first('a_name_that_is_too_long'), await first('my-hak'), await first('yard_own')];
   await worked(() => button('Put 2 files in'));
   await until("$('ask').open && document.querySelector('#ask .held [data-value=\"mylamp.2da\"]')");
   out.made = [await run("return document.querySelector('#ask h2').innerText"), await rows('.held'), await mine()];
@@ -41,6 +43,7 @@ drive(async ({ call, run, shot }) => {
   await button('Copy into a hak of my own: 1 file');
   await until("$('ask').open && document.querySelector('#ask .named input')");
   out.asks = await run("return document.querySelector('#ask .named input').value");
+  out.copies = [await first('my hak'), await first(out.asks)];
   await worked(() => button('Copy them'));
   await until("$('ask').open && document.querySelector('#ask .held [data-value=\"lamps.2da\"]')");
   out.both = [await run("return document.querySelector('#ask h2').innerText"), await rows('.held'), await mine()];

@@ -1,10 +1,14 @@
 """Pictures of how something could look, before it is made: the painter of this computer (tools/extra_pictures.py) paints some from the user's words, they take one on the preview page, and the agent models
 after it. Only for a user who turned image help on. Nothing of what they say leaves this computer: only the painter itself is fetched, once, after their yes"""
+import concurrent.futures
 import contextlib
+import itertools
 import json
 import math
+import os
 import re
 import shutil
+import time
 from pathlib import Path
 
 import allowed
@@ -23,7 +27,8 @@ from shelf import bench
 SETTING, UPDATES, NET = "image help", "image updates", "painter"
 PAINTER = fetching.Fetched("pictures", NET, UPDATES)
 ROUNDS = []  # what was painted since this program began
-READY = {}  # {(what, place): its files}: painted before its turn came, see ahead
+READY = {}  # {(what, place): a Future of its files and what the painter was told}: begun before its turn came, see ahead
+NUMBERS = itertools.count(1)
 MANY, MOST, KEPT = 3, 4, 60   # pictures for one wish, at most so many, and so many of those that were taken are kept
 GROWN, SHORT, LONG = "times as large, times as long", 0.6, 1.5  # what a picture's file says of the thing on it, see keep, and the limits for both: a hand has to hold it
 AT_ONCE, STRONGER = 12, 1.6  # so many rounds within one call. Who says "bigger", and not "twice as big", sees it twice: as usual, and so much stronger
@@ -223,10 +228,11 @@ def painted(what, like, place, different, many):
         found[0].save(home() / "like.jpg", quality=95)
         by = [home() / "like.jpg"]
     shutil.rmtree(folder, ignore_errors=True)
-    early, words = READY.pop((what, place), ()) if (many, by, different) == (1, [], "") else (), ""
-    if early and all(file.is_file() for file in early):
+    early = READY.pop((what, place), None) if (many, by, different) == (1, [], "") else None
+    files, words = early.result() if early else ([], "")  # what went wrong with it is said here, at its own turn
+    if files and all(file.is_file() for file in files):
         folder.mkdir(parents=True, exist_ok=True)
-        files = [Path(shutil.move(file, folder / file.name)) for file in early]
+        files = [Path(shutil.move(file, folder / file.name)) for file in files]
     else:
         files, words = strokes(what, place, different, by, many, folder)
     return kept_round(what, files, words=words, like=like, place=place)
@@ -244,13 +250,22 @@ def strokes(what, place, different, by, many, folder):
 
 
 def ahead(what="", like="", place="", different="", take=0, **_):
-    """In fast mode one picture is painted while the steps before it are done. Not after something in the module, for that may only come there with one of these steps"""
+    """In fast mode one picture is painted while the steps before it are done. Not after something in the module, for that may only come there with one of these steps.
+    Each wish has its own folder: whoever is stopped in the middle and wishes for something else never gets the picture of before. The painter itself waits for its turn on the graphics card"""
     what = " ".join(what.split())
+    had = READY.get((what, place))
+    if had and not (had.done() and had.exception()):  # it is at work already, for a call that was stopped
+        return
     if not what or like or different or take or settings.of(SETTING) != "on" or not PAINTER.it.installed() or turns.game() or wording.refused(what):
         return
-    folder = home() / "ahead"
-    shutil.rmtree(folder, ignore_errors=True)
-    READY[what, place] = strokes(what, place, "", [], 1, folder)[0]
+    for old in (home() / "ahead").glob("*"):  # nobody came for it
+        if time.time() - old.stat().st_mtime > 24 * 3600:
+            shutil.rmtree(old, ignore_errors=True)
+    READY[what, place] = its = concurrent.futures.Future()
+    try:
+        its.set_result(strokes(what, place, "", [], 1, home() / "ahead" / f"{os.getpid()}_{next(NUMBERS)}"))
+    except Exception as err:
+        its.set_exception(err)
 
 
 def changed(base, what, different, many, changes=()):
