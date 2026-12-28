@@ -53,7 +53,7 @@ For a module that is built with Gigaschatten there is more, see [Gigaschatten](.
 
 **Towns that players run,** with votes, taxes from store fronts, homes and goods, from one sentence: the settlement library, see [Settlements](settlements.md) and [Inside a settlement](settlements_inside.md).
 
-**Houses that players build,** and a trade for builders that needs all other crafts: how it is done stands in [Houses that players build](building.md).
+**Houses that players build,** and a trade for builders that needs all other crafts: say *"six plots by the river where players can build houses"*. What comes of it stands in [Houses that players build](building.md).
 
 ## Step by step
 

@@ -12,8 +12,8 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 >
 > None of their files are in this project, and none of those named here answers for this page. The whole credit is in [CREDITS_SETTLEMENTS.txt](../CREDITS_SETTLEMENTS.txt).
 
-> [!IMPORTANT]
-> **This page is knowledge, not a button.** No single sentence makes a building site yet. Your agent knows the way and writes the scripts for your module with you.
+> [!TIP]
+> **One sentence makes it.** *"Six plots by the river where players can build houses"* brings the plots, the building sites, the houses with their inside, the upkeep and the rules for tearing down. All of it stays over a restart, with no NWNX and no hak.
 
 <div align="center">
 <img src="../../../../docs/images/build_stages.webp" alt="Three stages on a meadow: a sign with logs and firewood, then scaffolding, then a finished half-timbered house" width="90%">
@@ -23,14 +23,20 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 
 ## Say it like this
 
-| You ask | What you get |
+| You say | What you get |
 |---|---|
-| *"My players shall build their own houses. How do we do that?"* | Questions about your server, then the way that fits it |
-| *"Plan six plots by the river, with room for a house on each"* | The area with the places, and a sign at each |
-| *"What does a cottage cost to build, so that every craft is needed?"* | A list of parts, by stage and by craft |
-| *"Which houses does the game have that a script can put up?"* | The seven below, with their size |
-| *"Can a house be torn down, or burned in a war?"* | Who may do it, what it costs, and what stays of it |
-| *"Write the script for the building site"* | A script for your module, compiled and saved |
+| *"Six plots by the river where players can build houses"* | A sign and flat, free ground for each, as near to the water as there is room |
+| *"500 gold each, 50 gold a week"* | What a plot costs, and the upkeep of a finished house. *"No upkeep"* works, too |
+| *"Millbrook becomes a settlement: a mayor, 10 % tax, six plots for houses"* | Both at once. The town sells the plots, and the gold goes into its treasury |
+| *"A small house needs material worth 3000 gold"* | Dearer or cheaper to build. A large one takes twice as much, a tower four times |
+| *"A stage takes 3 days"* | More work. The usual are 2 days for each of the four stages |
+| *"Each player can have two houses"* | The usual is one, counted by the player and not by the character |
+| *"The town can't tear down houses"* | Only the owner and a dungeon master can |
+| *"Houses can be raided in a war"* | Raids are off until you say so. *"Nobody can raid houses"* takes it back |
+| *"Inside, the houses look like Small House"* | Your own area is the inside of all of them |
+| *"Two more plots"*, *"no plots"* | More of them, or none |
+
+What a player does then: click on the sign, choose a house, bring material, work. Everything is in the talk at the sign and at the house.
 
 ## How it goes
 
@@ -41,13 +47,15 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 
 ## Three ways, from easy to hard
 
+The sentence makes the second one. The other two are for a world that wants it differently: your agent writes the scripts for them with you.
+
 | | What is done beforehand | What the script does | Good for |
 |---|---|---|---|
 | **1. Behind scaffolding** | The real house stands in the area, its door is locked, its inside is made | Takes the scaffolding away and unlocks the door | A first try, and small servers |
 | **2. On a plot** | A place is marked, nothing stands there | Puts up the house, and makes its inside when somebody comes in | Most servers |
 | **3. Anywhere** | Only the area is open for it | Also looks whether the ground is flat, free and allowed | Wilderness, many players |
 
-**Begin with the first.** Nobody sees the difference from outside, the house has a real door, and it can't stand crooked. The finished house is then a home like any other: with Gigaschatten or a [settlement](settlements.md) it can be set up with a sentence.
+**With scripts of your own begin with the first.** Nobody sees the difference from outside, the house has a real door, and it can't stand crooked. The finished house is then a home like any other: with Gigaschatten or a [settlement](settlements.md) it can be set up with a sentence.
 
 ## Houses that the game brings along
 
@@ -57,23 +65,25 @@ Somebody buys a plot by the river. For a week there is scaffolding on it, and pe
 
 They are placeables, so a script can put them up. They are part of the Enhanced Edition: **your players need no hak.** Numbers are rows of `placeables.2da`. The ground is what nobody can walk through, in meters.
 
-| Row | Name in the table | Ground | |
-|---|---|---|---|
-| 15366 | Building - House, Medieval 1 | 4 x 7 | Narrow, with a chimney |
-| 15367 | Building - House, Medieval 2 | 6 x 6 | An arch as the way in |
-| 15368 | Building - House, Medieval 3 | 5 x 6 | With a small tower |
-| 15369 | Building - House, Medieval 4 | 7 x 7 | Round, of stone |
-| 15370 | Building - House, Medieval 5 | 11 x 5 | Long: more than one tile |
-| 15371 | Building - House, Medieval 6 | 6 x 7 | Wide roof |
-| 15372 | Building - Tower, Medieval 8 | 8 x 8 | A keep for a guild |
+| Row | Name in the table | Ground | Size, for the builder | |
+|---|---|---|---|---|
+| 15366 | Building - House, Medieval 1 | 4 x 7 | Small | Narrow, with a chimney |
+| 15367 | Building - House, Medieval 2 | 6 x 6 | Small | An arch as the way in |
+| 15368 | Building - House, Medieval 3 | 5 x 6 | Small | With a small tower |
+| 15369 | Building - House, Medieval 4 | 7 x 7 | Large | Round, of stone |
+| 15370 | Building - House, Medieval 5 | 11 x 5 | Large | Long: more than one tile |
+| 15371 | Building - House, Medieval 6 | 6 x 7 | Large | Wide roof |
+| 15372 | Building - Tower, Medieval 8 | 8 x 8 | Tower | A keep for a guild |
 
 For the building site: scaffolding (627 small, 628 large), a woodpile (108), a log (635), tents for the first night (434, 435), rough stone fences (15373 to 15375).
 
 - Roofs reach farther than the ground does. Leave 3 m more on each side.
-- Their doorways look in different directions. Preview each one before you turn it.
+- Their doorways look in different directions: to the south at 15367, 15369 and 15370, to the west at 15371, to the east at the others. The script turns each one to the street.
 - They don't open, and nobody can look in. Inside is an area of its own.
 
 ## Step by step
+
+What the scripts of the sentence do, and what to think of when you write your own.
 
 ### 1. Decide who may build, and how much
 Ask this first. It can't be changed later without a quarrel.
@@ -89,7 +99,7 @@ Ask this first. It can't be changed later without a quarrel.
 A waypoint for the middle of each house, turned the way its front shall look, and a sign beside it. Number them, and **never use a number again**: everything that is kept hangs on it.
 
 ### 3. The building site
-The player buys the plot at the sign, and scaffolding goes up. The site is a placeable with an inventory. What is put in is counted, taken away and written down **at once**. The sign says what is still missing.
+The player buys the plot at the sign, and wood and a log lie there. Then they click on things in their bag, one after the other. Each is counted, taken away and written down **at once**, and of a stack only as much as is needed. The sign says what is still missing. From the second stage on there is scaffolding.
 
 | Kept for each house | Why |
 |---|---|
@@ -120,7 +130,7 @@ One chest for each house, saved under the number of the house, with a limit such
 At the start all plots are read, and each gets its sign, its scaffolding or its house. Insides come with the first visitor. Who left the game inside a house now stands nowhere: send them in front of their door.
 
 ### 8. Upkeep, and the end
-Each real week costs something, in gold or in material. In Legends of the Old Republic a city that owes for 30 days is taken away at the next start. **Tell the owner beforehand,** and put what lay there into a storage. Losing the house is a story. Losing the sword from the chest is a reason to leave.
+Each real week costs something. With the sentence a house stands for 30 days for which nobody pays, and its owner hears about it when they come into the game. In Legends of the Old Republic a city that owes for 30 days is taken away at the next start. **Tell the owner beforehand,** and put what lay there into a storage. Losing the house is a story. Losing the sword from the chest is a reason to leave.
 
 ## A trade for builders
 
@@ -133,7 +143,7 @@ The idea came from a player: a craft that **depends on all the others**. A smith
 
 ### What each craft gives
 
-The six are those of Gigaschatten. With other crafts take what comes close.
+The six are those of Gigaschatten. With other crafts take what comes close. **The site knows material by its name:** wood, stone, iron, cloth, food, mortar, glass, paint and their like. So whatever your crafts make is of use, and nine finished things are there as well, from *Wooden Beam* to *Meat Pie*. Give them to a shop, a chest or a craft.
 
 | Craft | Parts for a house |
 |---|---|
@@ -144,9 +154,21 @@ The six are those of Gigaschatten. With other crafts take what comes close.
 | **Art** | Glass, carvings, the sign above the door |
 | **Cooking** | A meal for the workers, for each stage |
 
-### A cottage, stage by stage
+### What the site asks for
 
-An example of ours. Change the numbers, but keep this: **no stage is made by one craft alone.**
+Of all the material of a house, in hundredths of its worth. A small one takes 1,000 gold, so each hundredth is 10 gold.
+
+| Stage | Wood | Stone | Metal | Cloth | Mortar | Glass and paint | Food |
+|---|---|---|---|---|---|---|---|
+| **1. Foundation** | | 15 | | 3 | 5 | | 2 |
+| **2. Frame** | 18 | | 4 | 3 | | | 2 |
+| **3. Walls and roof** | 15 | | 4 | | 4 | | 2 |
+| **4. Doors, windows, paint** | 4 | | 6 | 5 | | 8 | |
+| **Mending a damaged house** | 12 | | 5 | | 5 | 3 | |
+
+### A cottage in pieces
+
+An example of ours, for recipes of your own. Change the numbers, but keep this: **no stage is made by one craft alone.**
 
 | Stage | Material | Crafts |
 |---|---|---|
@@ -159,10 +181,18 @@ An example of ours. Change the numbers, but keep this: **no stage is made by one
 
 ### What the builder does
 Without a craft of their own the builder is only a collector. So:
-- **When a stage has its material, it is worked on.** A few points each day, and several may help.
-- **A builder has a rank,** which rises with each stage. It decides what one may build: a hut, a house, a tower.
+- **When a stage has its material, it is worked on.** Once each real day, and several may help.
+- **A builder has a rank,** which rises with each day of work. It decides what one may build:
+
+| Rank | From | A day counts as | May work on |
+|---|---|---|---|
+| Helper | the beginning | 1 | Small houses |
+| Builder | 4 days' worth of work | 2 | Large houses, too |
+| Master of the trade | 16 | 3 | Towers, too |
+| Master builder | 48 | 4 | All |
+
 - **The building site is the workstation.** It needs no recipe book.
-- **Owner and builder are two people.** The owner pays into the site, and the builder gets the gold stage by stage. Then nobody runs away with it.
+- **Owner and builder are two people.** The owner puts gold into the site, and whoever works gets their part of it each day. Then nobody runs away with it.
 
 ### With Gigaschatten
 - **The parts are recipes** in the six crafts that are there, made by a dungeon master in the area for trade. A recipe takes up to five different materials and gives up to five things.
@@ -172,16 +202,16 @@ Without a craft of their own the builder is only a collector. So:
 
 ## Tearing down, raiding, burning
 
-**Yes, a house can be destroyed,** and you decide by whom. A house that nobody can ever touch makes a war of towns a play. A house that anybody can burn at four in the morning empties the server.
+**Yes, a house can be destroyed,** and you decide by whom, with a sentence: *"the town can't tear down houses"*, *"houses can be raided in a war"*. A house that nobody can ever touch makes a war of towns a play. A house that anybody can burn at four in the morning empties the server.
 
 ### Who may do it
 
 | Who | When | What it costs |
 |---|---|---|
-| **The owner** | Always | Half of the material comes back |
+| **The owner** | Always | Half of what the material was worth comes back, in gold |
 | **The town** | A leader decides, it is written down for all to read, and three real days go by | What the owner paid for the plot |
-| **An enemy** | Only in war between two towns, and only while somebody of the other side is in the game | Work and time: an hour of siege, not a minute |
-| **Fire or storm** | A dungeon master, or by chance | Only damage, never the whole house |
+| **An enemy** | Only in war between two towns, once a day for an hour, and only while somebody of the other side is in the game | The house has to be beaten down twice: 200 hit points for a small one, 800 for a tower |
+| **Fire or storm** | A dungeon master, at the sign | Only damage at first |
 | **Nobody comes any more** | 30 days without upkeep | Nothing |
 
 ### Step by step down
@@ -190,8 +220,8 @@ A house doesn't vanish at one blow. It goes down as it went up, stage by stage:
 | State | What one sees | What it means |
 |---|---|---|
 | **Whole** | The house | Nobody can harm it |
-| **Damaged** | Smoke and flames (15197, 151), scaffolding | The door doesn't lock. A builder mends it with a quarter of the material |
-| **A ruin** | Rubble (338, 343, 730), or a ruined building (15184) | Nobody gets in. The plot still belongs to the owner, for two weeks |
+| **Damaged** | Smoke and flames (15197, 151), scaffolding | The door doesn't lock. It is mended with a quarter of the material and half the work |
+| **A ruin** | Rubble (343, 730, 731) | Nobody gets in. The plot still belongs to the owner, for two weeks, and the foundation holds: on it goes with the frame |
 | **Cleared** | The sign on the empty plot | Whoever wants it can buy it |
 
 In City of Winds a piece of furniture that is smashed leaves **remains**. The same craft mends it, for at most 25 points, however dear it was. If the remains are smashed as well, it is gone.
@@ -201,10 +231,10 @@ In City of Winds a piece of furniture that is smashed leaves **remains**. The sa
 - **The house has hit points,** and `SetHardness` decides how much each blow does. Its events OnDamaged and OnDeath tell the script when a state is over.
 - **A house of the tileset can't be broken.** Where the house stands behind scaffolding from the beginning, its door is what gives way, and rubble and smoke are set in front of it.
 - **The order matters.** First the new state goes into the database. Then what lies inside goes into the storage of the owner. Then everybody inside is set in front of the door. Then the inside is destroyed, and at last the house itself. If the server stops in between, nothing is lost and nothing is there twice.
-- **Never the things of the player.** Raiders get a share of the treasury or of the goods, not the sword from the chest.
+- **Never the things of the player.** Whoever makes a ruin of a house gets a twentieth of the treasury, 500 gold at most, and not the sword from the chest.
 
 ### Breaking in without destroying
-In City of Winds a locked home offers a stranger four ways: pick the lock, bash the door, cast Knock, or disarm the trap first. Better locks and traps cost the owner more upkeep. A guard close by sees the picking and hears the bashing. That fits a built house, too.
+In City of Winds a locked home offers a stranger four ways: pick the lock, bash the door, cast Knock, or disarm the trap first. Better locks and traps cost the owner more upkeep. A guard close by sees the picking and hears the bashing. The sentence doesn't make that. For a built house of your own it is worth a script.
 
 ## With a settlement
 
@@ -217,7 +247,7 @@ In City of Winds a locked home offers a stranger four ways: pick the lock, bash 
 | **The banished** | Lose the way to their house, not the house. After 30 days of no upkeep it goes the way of all others |
 | **Goods** | Wood, metal, cloth and stone for the site can be bought at the market of the town |
 | **Its own buildings** | Walls, a storehouse, a bridge: building sites for which the leaders ask. That gives them something to spend the taxes on |
-| **War** | Allows raids. A settlement sends its enemies out at the gate, so for the hour of a raid they have to be let in |
+| **War** | Allows raids, if you said so. The leaders order one at their own clerk, under "Our neighbors". For that hour the guards let the enemy in, and afterwards send them out |
 | **The book** | Who bought, who built, who burned it down: all of it stands on the notice board |
 
 ## With Gigaschatten
@@ -249,6 +279,7 @@ In City of Winds a locked home offers a stranger four ways: pick the lock, bash 
 
 | What you see | Why | What helps |
 |---|---|---|
+| All houses but the last are gone after a restart | A value was read inside of `DelayCommand`. The game reads it only when the time comes, and the row is gone by then | Put it into a variable first, then delay |
 | The house has vanished after the server was started again | It was never written down | Write first, then build. Look into the database after the first house |
 | Material was lost at the restart | Only the finished stage was kept | Write down each piece as it goes in |
 | Everybody gets in | The visitor was compared with themselves, not with the owner | Test with a second player, always |
@@ -274,12 +305,17 @@ In City of Winds a locked home offers a stranger four ways: pick the lock, bash 
 ```python
 guide("towns")
 preview(what="Building - House, Medieval 2")
-use_ready_part(what="the door of the cottage is a home for rent for 100 gold a week")
+use_ready_part(what="six plots by the river where players can build houses, 500 gold each, 50 gold a week")
+use_ready_part(what="houses can be raided in a war")
+use_ready_part(what="how is it?")
 ```
 
-- **Say at once that this is built with scripts of its own,** not with a ready tool.
-- **Ask in one message:** how many players, how many houses at most, whether NWNX runs, which crafts there are, and whether there is a settlement. Then suggest the first way.
-- **For the first way:** build the village with houses that have an inside. Lock the door, set scaffolding in front, and write one script for the site with `make_script`. When the last stage is full, it removes the scaffolding, unlocks the door and remembers that. At the start of the module the same script reads the database and does it again.
+- **Hand on the user's own words.** `use_ready_part` finds the ground, makes the inside and puts in the scripts. It says NOT DONE or STILL OPEN if something is missing: tell the user.
+- **The material has to come from somewhere.** The blueprints are `au_m_beam`, `au_m_board`, `au_m_iron`, `au_m_rope`, `au_m_stone`, `au_m_mortar`, `au_m_glass`, `au_m_paint` and `au_m_pie`. Offer a shop with `make_shop`, or recipes.
+- **In the module:** the sign has the variables `AU_PRICE`, `AU_RENT` and `AU_SIZE`, the waypoint `AU_PLOT_` and its number is the middle of the house. Both can be moved. The rules are `AU_BUILD_COST`, `_WORK`, `_MOST`, `_TOWN`, `_WAR` and `_INSIDE` in the module. The scripts are `au_build_inc`, `au_build_do` and `au_build_if`, parts of `au_town` and `au_town_if`: compile those two after a change.
+- **In the database `au_town`:** `front` has the owner and until when it is paid, `house` the look, the state and the stage, `part` what was brought, `builder` the ranks, `raid` the raids.
+- **For another way than this** ask in one message: how many players, whether NWNX runs, which crafts there are, and what shall be different.
+- **Behind scaffolding:** build the village with houses that have an inside. Lock the door, set scaffolding in front, and write one script for the site with `make_script`. When the last stage is full, it removes the scaffolding, unlocks the door and remembers that. At the start of the module the same script reads the database and does it again.
 - **A home for rent is not a home that was built.** `use_ready_part` sets up a door for rent. For an owner who builds, the script of the site decides who may come in.
 - `CreateObject` makes no doors and no triggers. `CopyObject` can copy both.
 - `GetIsInSubArea` tells whether somebody has walked into a trigger, not whether a point lies in it. For building anywhere, choosing the spot is `EnterTargetingMode`, and the answer comes in the event OnPlayerTarget with `GetTargetingModeSelectedPosition`.
@@ -288,4 +324,4 @@ use_ready_part(what="the door of the cottage is a home for rent for 100 gold a w
 - `CreateArea` takes the area as it was built, `CopyArea` as it is now. `DestroyArea` gives -2 while players are inside.
 - `SetTile` can put a real building of the tileset into an area while the game runs. The things on that tile keep their height, and people may get stuck. Only with nobody near.
 - Recipes in Gigaschatten are made in the running game and not in the toolset. Write the list for the dungeon master.
-- Rows and sizes were read in the game of December 2026. The numbers for a cottage are ours. What stands about the other worlds was read in their sources.
+- Rows and sizes were read in the game of December 2026. The numbers for houses are ours. What stands about the other worlds was read in their sources.

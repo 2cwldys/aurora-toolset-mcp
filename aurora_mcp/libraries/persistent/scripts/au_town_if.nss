@@ -4,6 +4,7 @@
 // The talk has one line and twelve answers, all of them only tokens. For the line this script makes the page that comes next, for each answer it says whether there is one. au_town does what was chosen.
 // Pages are made of Says and Offers: change a sentence here, or add an answer with something that Chosen in au_town knows.
 #include "au_town_inc"
+#include "au_build_inc"
 
 void Says(string sText)
 {
@@ -125,6 +126,8 @@ void Office(object oPC, string sTown)
         Offers(oPC, "Somebody shall be no citizen any more.", "page|folk|strip");
     if (nMay & MAY_FRONTS)
         Offers(oPC, "Who has rented what?", "page|fronts");
+    if (nMay & MAY_FRONTS && BuildRule("TOWN") && Plots(sTown) > 0)
+        Offers(oPC, "The houses that players built.", "page|built");
     if (nMay & MAY_ABROAD && FindSubString(GetLocalString(GetModule(), "AU_TOWNS"), ",") >= 0)
         Offers(oPC, "Our neighbors.", "page|towns");
     if (nMay & 64)
@@ -225,6 +228,8 @@ void Town(object oPC, string sTown, string sOther)
     Says(State(sOther) + (Tied(sOther, sTown, "war") ? " They are at war with us." : "") + (Tied(sOther, sTown, "trade") ? " We may trade there." : ""));
     Offers(oPC, bTrade ? "They shall not trade here any more." : "They may trade here.", "decide|" + (bTrade ? "untie|" : "tie|") + sOther + "|trade");
     Offers(oPC, bWar ? "No more war from us." : "War!", bWar ? "decide|untie|" + sOther + "|war" : "page|war|" + sOther);
+    if ((bWar || Tied(sOther, sTown, "war")) && BuildRule("WAR") && Plots(sOther) > 0)
+        Offers(oPC, "We raid their houses, for an hour.", "decide|raid|" + sOther);
     if (sMaster == "")
         Offers(oPC, "They shall protect us, for a tenth of what comes in.", "page|master|" + sOther);
     Offers(oPC, "Back.", "page|towns");
@@ -307,6 +312,8 @@ void VaultMain(object oPC, string sTown)
     Offers(oPC, "Give me all of my gold.", "bank|out|0");
 }
 
+#include "au_build_if"
+
 // ---- which page ------------------------------------------------------------------------------------------------------------------
 void Shows(object oPC, string sPage)
 {
@@ -318,6 +325,10 @@ void Shows(object oPC, string sPage)
             FrontMain(oPC, sTown, sFront, sKind);
         else if (sKind == "vault")
             VaultMain(oPC, sTown);
+        else if (sKind == "plot")
+            PlotMain(oPC, sTown, sFront);
+        else if (sKind == "chest")
+            ChestMain(oPC, sFront);
         else if (sKind == "market")
             Shows(oPC, "market");
         else if (sKind == "board")
@@ -326,6 +337,8 @@ void Shows(object oPC, string sPage)
             ClerkMain(oPC, sTown);
         return;
     }
+    if (BuiltShows(oPC, sTown, sFront, sWhat, sOne))
+        return;
     if (sWhat == "office")
         Office(oPC, sTown);
     else if (sWhat == "folk")
@@ -375,7 +388,7 @@ void Shows(object oPC, string sPage)
     else if (sWhat == "fronts")
     {
         Says("Whom do we ask to leave? What lies there goes into their storage.");
-        if (Lists(oPC, "SELECT id, name || ', ' || CASE WHEN kind='stall' THEN 'a store front' ELSE 'a home' END FROM front WHERE town=@a AND owner<>'' ORDER BY name", "decide|evict|", sTown) == 0)
+        if (Lists(oPC, "SELECT id, name || ', ' || CASE WHEN kind='stall' THEN 'a store front' ELSE 'a home' END FROM front WHERE town=@a AND kind<>'plot' AND owner<>'' ORDER BY name", "decide|evict|", sTown) == 0)
             Says("Nothing is rented.");
         Offers(oPC, "Back.", "page|office");
     }

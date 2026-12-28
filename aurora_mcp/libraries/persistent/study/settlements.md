@@ -134,7 +134,7 @@ Who took how much out of the treasury, who was banished by whom. This is what yo
 
 ## Houses that players build, and a trade for it
 
-**No sentence makes these yet,** and no player can found a town of their own. But your agent knows how it is done: a plot, a building site that asks for material, and a house that is still there after a restart. A trade for builders needs all other crafts, so everybody in town has something to bring. The town sells the plots, and its own walls and storehouses are building sites, too.
+**A sentence makes these, too:** *"six plots by the river where players can build houses, 500 gold each"*. Players buy a plot, bring material, work on it, and the house is still there after a restart. A trade for builders needs all other crafts, so everybody in town has something to bring. The town sells the plots, and you decide whether it can have a house torn down, or enemies can raid it. Only a town of their own no player can found.
 
 **[Houses that players build](building.md)** tells all of it, with the houses that the game brings along and what a cottage costs.
 

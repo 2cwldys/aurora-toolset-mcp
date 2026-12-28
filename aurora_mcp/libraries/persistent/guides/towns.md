@@ -26,7 +26,7 @@ Give it the user's own words. The area has to be there: make the village first, 
 - What the leaders have decided in the game stays when the server starts again. A new sentence about the tax counts once more.
 - A line NOT DONE or STILL OPEN goes to the user. So does what nobody said, such as how long a vote lasts.
 - Trade, war and protection between towns come by themselves in the game as soon as there are two.
-- **Not in it:** towns that players found themselves, and houses that they build. For the houses see below. Say so.
+- **Houses that players build** are in it: see below. **Not in it:** towns that players found themselves. Say so.
 
 ## What belongs to it in City of Winds
 | Part | In City of Winds | Leave it out at first? |
@@ -55,23 +55,31 @@ Ask in one message: how many players are there on a good evening, which towns, o
 - With fewer than 10 regular players leave votes away: "a dungeon master names the leader".
 
 ## Houses that players build, and a trade for builders
-**No tool makes these. You write the scripts with the user.** `guide("study building")` has all of it: plots, stages, what is kept, the faults, a list of parts. Suggest the first way:
-1. **Behind scaffolding:** the house stands there with its inside, the door is locked. The script takes material at the site, writes down each piece at once, and at the end removes the scaffolding and unlocks the door. At the start of the module it does so again from the database.
-2. **On a marked plot:** the script puts up a placeable house (rows 15366 to 15372, in the game itself, no hak). `CreateArea` makes its inside at the first visit, and the script sets every way out.
-3. **Anywhere:** also look whether the ground is flat, free and allowed.
+**`use_ready_part` makes these from a sentence, too:** "six plots by the river where players can build houses, 500 gold each, 50 gold a week". Alone, or together with a settlement. It finds flat, free ground, and brings the signs, the building sites, the houses, their inside, a storage and nine kinds of material. All of it is kept in the database `au_town`.
 
-- `CreateObject` makes no doors: the house itself is clicked, or a door that is a placeable.
-- Compare the visitor with the owner in the database. Keep things by the number of the house, never by the name of its area: copies are named anew at each start.
-- **Razing:** the house keeps its plot flag, so nobody can harm it, until a raid is allowed. Who may: the owner (half of the material back), the town after three days' notice, an enemy only in war and while somebody defends it, a dungeon master. First the database, then what lies inside into a storage, then everybody out, then rubble (rows 338, 730, 15184). The plot stays with the owner for two weeks.
-- **With a settlement:** plots cost a fee for the treasury, the right for store fronts decides about plots and razing, everything goes into the book of the town. Enemies are sent out at the gate, so a raid needs an hour in which they are let in.
+| Words | What comes of it |
+|---|---|
+| "six plots by the river", "along the road", "near the well" | How many, and where. "Players can build their own houses": four |
+| "500 gold each", "50 gold a week", "no upkeep" | The price of a plot, and the upkeep of a finished house |
+| "a small house needs material worth 3000 gold", "a stage takes 3 days" | 1,000 gold and 2 days otherwise. A large house: twice as much. A tower: four times |
+| "each player can have two houses" | One otherwise |
+| "the town can't tear down houses", "houses can be raided in a war", "nobody can raid houses" | Who may destroy one. The owner and a dungeon master always can. Raids are off at first |
+| "inside, the houses look like Small House" | An area of the module as the inside of all |
+| "two more plots", "a plot costs 800 gold", "no plots" | Changes |
+
+- **In the game:** click on the sign, choose a house, click on material in the bag, work there once a day. Four stages, each needs several crafts. Whoever works gets better: helper, builder, master of the trade, master builder. Large houses take a builder, towers a master.
+- **Material is known by its name:** wood, stone, iron, cloth, food, mortar, glass, paint. The blueprints are au_m_beam to au_m_pie. Say to the user that a shop, a chest or a craft has to give them out, and offer `make_shop`.
+- **Razing:** the owner (half of the worth back), the leaders of the town after three days, an enemy within the hour of a raid, a dungeon master at the sign. Whole, damaged, a ruin, cleared. What lies inside goes into the storage of the owner.
+- **With a settlement:** the price and the upkeep go into the treasury, the right for store fronts decides about razing, everything goes into the book of the town.
+- **For another way,** such as a house of the tileset behind scaffolding, or building anywhere, write scripts with the user: `guide("study building")`.
 - **With Gigaschatten:** a home there is free again when its owner stays away, so give a built one a long time. Its furniture is saved under the tag of the area: the same tag each time, and it is there again.
-- **The trade needs all other crafts:** beams, nails, mortar, rope, glass, meals. With Gigaschatten they are recipes of its six crafts. No seventh craft: the building site keeps the rank of the builder.
+- **The trade needs all other crafts:** beams, nails, mortar, rope, glass, meals. With Gigaschatten they are recipes of its six crafts, and what comes of them counts at the site by its name. No seventh craft: the database keeps the rank of the builder.
 
 ## What goes wrong
 With the settlements of `use_ready_part`:
 - **Nobody can be sent out:** the waypoint `AU_OUT_` and the key of the town is missing. Make an area outside and say "the banished of Millbrook are sent out".
 - **"STILL OPEN: no more house is left":** no door there leads into an empty house. Name the door, or make a house.
-- **A changed script does nothing:** `au_town` and `au_town_if` both have to be compiled after a change of `au_town_inc`.
+- **A changed script does nothing:** `au_town` and `au_town_if` both have to be compiled after a change of `au_town_inc` or one of the `au_build_` scripts.
 - **The database is read only by the game.** To begin anew, delete `au_town.sqlite3` in the folder `database` of the server, and only after the user agrees: all citizens and all goods are gone then.
 
 With one of your own, or that of City of Winds:

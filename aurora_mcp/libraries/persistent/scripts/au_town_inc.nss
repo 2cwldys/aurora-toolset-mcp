@@ -18,7 +18,7 @@
 //   AU_GOODS_FOOD ...    words in the names of things that count as food, with spaces. Also _WOOD, _CLOTH, _METAL and _STONE
 // A leader can change the tax later. It counts until another one is written into the module.
 //
-// Whatever belongs to a settlement has AU_TOWN = KEY: its areas, its clerk, its board. A front has AU_FRONT, too: "stall", "home", "vault", "market" or "board", AU_FRONT_KEY: which one it is, and AU_RENT: gold for each real week.
+// Whatever belongs to a settlement has AU_TOWN = KEY: its areas, its clerk, its board. A front has AU_FRONT, too: "stall", "home", "vault", "market", "board" or "plot", for which see au_build_inc, AU_FRONT_KEY: which one it is, and AU_RENT: gold for each real week.
 // The door of a home has the same AU_FRONT_KEY as its sign. The waypoint AU_OUT_KEY is where the banished find themselves.
 
 const string BASE = "au_town";
@@ -157,6 +157,10 @@ void Ready()
     Put("CREATE TABLE IF NOT EXISTS tie(town TEXT, other TEXT, kind TEXT, PRIMARY KEY(town,other,kind))");
     Put("CREATE TABLE IF NOT EXISTS keeps(who TEXT PRIMARY KEY, area TEXT, x TEXT, y TEXT, z TEXT, f TEXT, hp INTEGER)");
     Put("CREATE TABLE IF NOT EXISTS clock(n INTEGER PRIMARY KEY, y INTEGER, m INTEGER, d INTEGER, h INTEGER)");
+    Put("CREATE TABLE IF NOT EXISTS house(id TEXT PRIMARY KEY, look INTEGER, state TEXT DEFAULT '', stage INTEGER DEFAULT 1, work INTEGER DEFAULT 0, put INTEGER DEFAULT 0, wages INTEGER DEFAULT 0, raze INTEGER DEFAULT 0)");
+    Put("CREATE TABLE IF NOT EXISTS part(house TEXT, kind TEXT, has INTEGER, PRIMARY KEY(house,kind))");
+    Put("CREATE TABLE IF NOT EXISTS builder(who TEXT PRIMARY KEY, name TEXT, points INTEGER DEFAULT 0, day INTEGER DEFAULT 0)");
+    Put("CREATE TABLE IF NOT EXISTS raid(town TEXT PRIMARY KEY, by TEXT, until INTEGER DEFAULT 0, last INTEGER DEFAULT 0)");
     string sLeft = GetLocalString(oModule, "AU_TOWNS");
     while (sLeft != "")
     {
@@ -233,7 +237,8 @@ string TurnedAway(object oPC, string sTown)
         return "";
     if (Many("SELECT COUNT(*) FROM banned WHERE town=@a AND who=@b", sTown, sWho))
         return "You are banished from " + TownName(sTown) + ".";
-    if (sHome != "" && sHome != sTown && (Tied(sTown, sHome, "war") || Tied(sHome, sTown, "war")))
+    if (sHome != "" && sHome != sTown && (Tied(sTown, sHome, "war") || Tied(sHome, sTown, "war"))
+        && Many("SELECT COUNT(*) FROM raid WHERE town=@a AND by=@b AND until>strftime('%s','now')+0", sTown, sHome) == 0)  // for the hour of a raid they get in
         return TownName(sTown) + " is at war with " + TownName(sHome) + ".";
     return "";
 }
@@ -401,12 +406,12 @@ void Due(string sTown)
         else
             Put("UPDATE town SET week=week+" + S(WEEK) + ", decay=0 WHERE key=@a", sTown);
     }
-    string sFront = Text("SELECT id FROM front WHERE town=@a AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
+    string sFront = Text("SELECT id FROM front WHERE town=@a AND kind<>'plot' AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
     while (sFront != "")
     {
         Write(sTown, Text("SELECT name FROM front WHERE id=@a", sFront) + " has not paid, and what they rented is free again.");
         Free(sFront);
-        sFront = Text("SELECT id FROM front WHERE town=@a AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
+        sFront = Text("SELECT id FROM front WHERE town=@a AND kind<>'plot' AND owner<>'' AND until<" + S(nNow) + " LIMIT 1", sTown);
     }
     Put("DELETE FROM motion WHERE town=@a AND at<" + S(nNow - WEEK), sTown);
 }

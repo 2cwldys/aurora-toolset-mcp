@@ -4,6 +4,8 @@ Settlements that players run are ours, with scripts of our own: townwords.py rea
 CREDITS_SETTLEMENTS.txt"""
 import re
 
+import building
+import buildwords
 import demands
 import module_check
 import partcheck
@@ -33,22 +35,30 @@ def asks(given):
     return bool(LOOK.search(what) or questing.ASKS.search(what) or townasked.ABOUT.search(what) and only_asks(what))
 
 
-@here.tool(whole=True, takes=townasked.takes, doing="Sets up what a persistent world needs", looks=asks)
+def takes(pieces, where):
+    return townasked.takes(pieces, where) or buildwords.takes(pieces, where)
+
+
+@here.tool(whole=True, takes=takes, doing="Sets up what a persistent world needs", looks=asks)
 def use_ready_part(what: str) -> str:
     """Towns, homes.
 
-    Towns that players run: "Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts", then "the tax is 15 %", "how is it?", "take the settlement off". Ready parts that the module brings along, such as Gigaschatten's: "the door of the mill
+    Towns that players run: "Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts", then "the tax is 15 %", "six plots where players build houses", "take the settlement off". Ready parts of the module, such as Gigaschatten's: "the door of the mill
     becomes a home for rent, 500 gold, 7 days", "what does this module have?", "look over what is set up"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = partsetup.opened(questing.opened(work, haks))
     there = towns.keys(module)
     if LOOK.search(what):
-        found = partcheck.looked_over(module) + [(partcheck.MUST, where, said) for where, said in towns.looked_over(module)]
-        return "\n".join(f"{('Maybe', 'Maybe', 'Question', 'WRONG')[weight]}: {said}." for weight, _, said in found) or "Everything that is set up leads somewhere, gives something and has a number of its own. Whether it works in the game only a visit there shows."
+        found = partcheck.looked_over(module) + [(partcheck.MUST, where, said) for where, said in (*towns.looked_over(module), *building.looked_over(module))]
+        return "\n".join(f"{('Maybe', 'Maybe', 'Question', 'WRONG')[weight]}: {said}." for weight, _, said in found) or "Everything that is set up leads somewhere, gives something and has a number of its own."
+    rest, ours = ("", []) if only_asks(what) else buildwords.parted(what, bool(building.plots_of(module)))
+    if ours:
+        return plots(work, haks, rest, ours, what)
     if is_about_a_town(module, there, what):
         return settle(work, haks, there, what)
     if questing.ASKS.search(what):
-        return "\n".join([*partsetup.told(module, what), *(line for key in there for line in towns.told(module, key))])
+        ours = [*(line for key in there for line in towns.told(module, key)), *building.told(module, "")]
+        return "\n".join([*(partsetup.told(module, what) if not ours or partsetup.ready(module.files).parts else ()), *ours])
     if (hit := READY.search(what)) and (code := partsetup.area_called(module, hit["area"] or hit["other"])):
         lines = partsetup.area_ready(module, code)
     else:
@@ -70,6 +80,81 @@ def loose(files):
 
 tilesense.REMARKS.append(remarks)
 shelf.LOOSE.append(loose)
+
+
+# ---- plots on which players build --------------------------------------------------------------------------------------------------
+def plots(work, haks, rest, ours, what):
+    """Plots are made, changed or taken away, after the settlement of which the same words speak -> what was done"""
+    order = buildwords.read(ours)
+    order = order._replace(more=order.more or bool(order.near and order.plots > 0))  # "two plots by the well" are two there, and those by the river stay
+    if order.lost and order._replace(lost=()) == buildwords.Order():
+        raise ValueError(f"Not understood: {'; '.join(order.lost)}. Say it like this: \"six plots by the river where players can build houses, 500 gold each, 50 gold a week\". Nothing was changed.")
+    module = partsetup.opened(questing.opened(work, haks))
+    head = townasked.WHERE.match(what)
+    lines = [settle(work, haks, towns.keys(module), rest)] if rest and is_about_a_town(module, towns.keys(module), rest) else [f"NOT DONE, not understood: {rest}."] if rest and not head else []
+    module = partsetup.opened(questing.opened(work, haks))
+    has = building.plots_of(module)
+    at = plot_area(module, head["area"] if head else "", what, has)
+    key = str(towns.variables_of(module.git(at)).get("AU_TOWN", ""))
+    mine = building.plots_of(module, key)
+    wanted = (0 if mine else building.USUAL) if order.plots == -2 else order.plots if order.more else 0 if order.plots < 0 else max(0, order.plots - len(mine))
+    first = towns.variables_of(mine[0][1]) if mine else {"AU_PRICE": building.PRICE, "AU_RENT": building.UPKEEP}
+    price, upkeep = order.price if order.price >= 0 else int(first["AU_PRICE"]), order.upkeep if order.upkeep >= 0 else int(first["AU_RENT"])
+    if not mine and not wanted:
+        raise ValueError("There is no plot yet on which players could build. Say how many, and where: \"six plots by the river where players can build houses\". Nothing was changed.")
+    if 0 <= order.plots < len(mine) and not order.more:
+        lines.append(f"{building.gone(module, key, len(mine) - order.plots)} of {len(mine)} plots taken away. Tell the user: a house that a player has built there is not shown any more. What lay in it stays in the database, and comes back with a plot of the same number.")
+    if len(mine) + wanted > building.MOST:
+        raise ValueError(f"More than {building.MOST} plots in one place are too many: each house has an area of its own inside. Nothing was changed.")
+    if wanted or building.plots_of(module):
+        building.begins(module, order)
+        lines += building.placed(module, at, key, wanted, order.near, order.size, price, upkeep) if wanted else []
+        for where, one in building.plots_of(module, key):
+            module.git(where, changes=True)
+            towns.with_variables(one, {"AU_PRICE": price, "AU_RENT": upkeep})
+        lines += inside_of_all(work, haks, module, order, at, key)
+        module = partsetup.opened(questing.opened(work, haks))
+    lines += [f"NOT DONE, not understood: {one}." for one in order.lost] + building.told(module, key)
+    if not mine:
+        lines.append("Tell the user: the material can be anything whose name says wood, stone, iron, cloth, food, mortar, glass or paint, so all crafts are of use. Nine such things are in the module now, au_m_beam to au_m_pie: "
+                     "make_shop can sell them, or a chest can hold them. Raids in a war are off until a sentence says \"houses can be raided in a war\".")
+    return "\n".join([*filter(None, lines), *brought_town(work, module)])
+
+
+def plot_area(module, said, what, has):
+    """The area for the plots: the one that is named, the one where plots are, the settlement, or the only one under the open sky"""
+    if said and not (code := partsetup.area_called(module, said)):
+        raise ValueError(f"No area is called {said!r}. There are: {', '.join(module.titles.values())}. Nothing was changed.")
+    if said:
+        return code
+    named = [area for area, names in module.called.items() for name in names if re.search(rf"\b(?:in|at|of|to|for)\s+(?:the\s+)?{re.escape(name)}(?!\w)", what, re.I)] + [area for area, names in module.called.items() for name in names if re.match(rf"\s*{re.escape(name)}(?!\w)", what, re.I)]
+    town = [area for key in towns.keys(module) for area in towns.areas_of(module, key) if not towns.is_inside(module, area)]
+    outside = [area for area in sorted(module.titles) if not towns.is_inside(module, area)]
+    for those in (named, [area for area, _ in has], town if len(towns.keys(module)) == 1 else [], outside if len(outside) == 1 else []):
+        if those:
+            return those[0]
+    raise ValueError(f"In which area shall the plots be? There are: {', '.join(module.titles.values()) or 'none yet'}. Nothing was changed.")
+
+
+def inside_of_all(work, haks, module, order, at, key):
+    """The area of which each house is a copy inside, and a storage for what is left when a house is gone"""
+    out, now = [], str(towns.info(module).get("AU_BUILD_INSIDE", ""))
+    if order.inside and not (now := partsetup.area_called(module, order.inside)):
+        raise ValueError(f"No area is called {order.inside!r}, so houses can't look like it inside. There are: {', '.join(module.titles.values())}. Nothing was changed.")
+    now = now or partsetup.area_called(module, building.INSIDE)
+    if not any(towns.variables_of(one).get("AU_FRONT") == "vault" for area in module.titles for one in module.git(area).get("Placeable List") or ()):
+        _, spot = towns.put_front(module, at, key, "", "vault")
+        out.append(f"Storage at {spot[0]:.0f}, {spot[1]:.0f} m: whoever loses a house finds there what lay in it.")
+    if now not in module.titles:
+        brought_town(work, module)
+        out.append(bench.first("new_area", name=building.INSIDE, rooms="a living room with a fireplace, a bedroom").split("\n")[0])
+        module = partsetup.opened(questing.opened(work, haks))
+        now = partsetup.area_called(module, building.INSIDE)
+    if order.inside or not towns.info(module).get("AU_BUILD_INSIDE"):
+        building.furnished(module, now)
+        out.append(f"Inside, each house is a copy of {module.titles[now]}. Change that one, and all of them change.")
+    brought_town(work, module)
+    return out
 
 
 # ---- settlements that players run --------------------------------------------------------------------------------------------------
@@ -105,12 +190,13 @@ def settle(work, haks, there, what):
     area, what = (hit["area"], what[hit.end():]) if hit else ("", what)
     order = townwords.read(what)
     if only_asks(what):
-        return "\n".join(line for key in there for line in towns.told(module, key)) or f"No settlement is run by players here yet. Say {EXAMPLE}. guide('towns') has all that can be said."
+        return "\n".join(line for key in there for line in (*towns.told(module, key), *building.told(module, key))) or "\n".join(building.told(module, "")) or f"No settlement is run by players here yet. Say {EXAMPLE}. guide('towns') has all that can be said."
     key = town_meant(module, there, order, what, area)
     if townwords.AWAY.search(what):
         if not key:
             raise ValueError(f"Which one? {names(module, there)}. Nothing was changed.")
         name = towns.name_of(module, key)
+        building.gone(module, key)
         towns.off(module, key)
         return "\n".join([f"{name} is a place like any other again. What players had there stays in the database au_town of the server. Its people stay, too.", *brought_town(work, module)])
     said = bool(order.rules or order.homes or order.rent or order.clerk or order.more or any(getattr(order, kind) >= 0 for kind, _ in FRONTS))
@@ -146,7 +232,7 @@ def settle(work, haks, there, what):
         lines.append(towns.keeps(module, order.keeps))
     if GO_THERE.search(what) or new is False and order.found:
         lines += towns.sent_away(module, key)
-    lines += [f"NOT DONE, not understood: {one}." for one in order.lost] + towns.told(module, key)
+    lines += [f"NOT DONE, not understood: {one}." for one in order.lost] + towns.told(module, key) + building.told(module, key)
     if new:
         lines += [f"Tell the user: nobody said {', '.join(nobody_said(order))}. A sentence changes each of them." if nobody_said(order) else ""]
     return "\n".join([*filter(None, lines), *brought_town(work, module)])
@@ -248,24 +334,31 @@ def nobody_said(order):
 def brought_town(work, module):
     done = module.done()
     ifo = done.pop(towns.FILE, None)
-    uses = towns.keys(module) or towns.info(module).get("AU_TOWN_KEEPS")
-    module.plan.drv.check.kept |= done | (towns.script_files() | towns.blueprints() | {f"{towns.TALK}.dlg": towns.talk_file()} if uses else {})
+    uses, built = towns.used(module), building.blueprints() if "AU_BUILD_COST" in towns.info(module) else {}
+    module.plan.drv.check.kept |= done | (towns.script_files() | towns.blueprints() | {f"{towns.TALK}.dlg": towns.talk_file()} | built if uses else {})
     told = work.brought(module.plan, "")
     if ifo and ifo != work.drv.check.files().get(towns.FILE):
         work.while_closed({towns.FILE: ifo})
     return told
 
 
+def hears(wish, so_far=()):
+    """demands.WHOLE: a settlement, and plots on which players build. Said together they are one call"""
+    those = townasked.hears(wish)
+    return [*those, *(one for one in buildwords.hears(wish) if not any(other.start <= one.start < other.end for other in those))]
+
+
 def town_remarks(files, haks, area, wish):
-    return [(partcheck.MUST, what) for where, what in towns.looked_over(partcheck.of_files(files, haks)) if where == area] if towns.FILE in files else []  # a plan may only have the area itself
+    return [(partcheck.MUST, what) for module in (partcheck.of_files(files, haks),) for where, what in (*towns.looked_over(module), *building.looked_over(module)) if where == area]
 
 
 def town_loose(files):
-    return [what for _, what in towns.looked_over(partcheck.of_files(files))] if towns.FILE in files else []
+    return [what for module in (partcheck.of_files(files),) for _, what in (*towns.looked_over(module), *building.looked_over(module))]
 
 
 tilesense.REMARKS.append(town_remarks)
 shelf.LOOSE.append(town_loose)
-demands.WHOLE.append(townasked.hears)
+demands.WHOLE.append(hears)
+demands.CHECKS.append(buildwords.checks)
 demands.CHECKS.append(townasked.checks)
 module_check.CHAINS.append({towns.SCRIPT: towns.NEXT})

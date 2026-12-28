@@ -111,7 +111,7 @@ def outside_of(module, those):
 
 # ---- what is written -------------------------------------------------------------------------------------------------------------
 def script_files():
-    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss")}
+    return {name: (SCRIPTS / name).read_bytes().replace(b"\r\n", b"\n") if name.endswith(".nss") else (SCRIPTS / name).read_bytes() for name in ("au_town.nss", "au_town.ncs", "au_town_if.nss", "au_town_if.ncs", "au_town_inc.nss", "au_build_inc.nss", "au_build_do.nss", "au_build_if.nss")}
 
 
 def talk_file():
@@ -149,13 +149,31 @@ def next_id(module, key, letter):
     return next(one for n in range(1, 999) if (one := f"{key}_{letter}{n}") not in taken)
 
 
-def begins(module, key, name, area):
-    """The settlement itself: its areas, where the banished go, and the scripts at the events"""
+def wired(module):
+    """The scripts at the events of the module -> its file"""
     root = module.root(FILE)
     module.changed.add(FILE)
     for event in EVENTS:
         root.setdefault(event, gff.ResRef(""))
         module_check.in_front(root, event, SCRIPT)
+    return root
+
+
+def used(module):
+    """Whether anything here still needs the scripts: a settlement, places that are kept, or plots on which players build"""
+    return bool(keys(module) or info(module).get("AU_TOWN_KEEPS") or "AU_BUILD_COST" in info(module))
+
+
+def unwired(module):
+    if not used(module):
+        module.changed.add(FILE)
+        for event in EVENTS:
+            module_check.taken_out(module.root(FILE), event, SCRIPT)
+
+
+def begins(module, key, name, area):
+    """The settlement itself: its areas, where the banished go, and the scripts at the events"""
+    root = wired(module)
     with_variables(root, {f"AU_TOWN_{key}": name, "AU_TOWNS": ",".join([*keys(module), key])} | {f"AU_GOODS_{kind}": words for kind, words in WARES.items() if f"AU_GOODS_{kind}" not in info(module)})
     those, told = with_houses(module, area), []
     for one in those:
@@ -334,25 +352,20 @@ def off(module, key):
             module.git(area, changes=True)["WaypointList"] = gff.List([one for one in git["WaypointList"] if str(one.get("Tag", "")) != f"AU_OUT_{key}"])
     root, left = module.root(FILE), [one for one in keys(module) if one != key]
     module.changed.add(FILE)
-    with_variables(root, {"AU_TOWNS": ",".join(left) or None}, lambda name: name == f"AU_TOWN_{key}" or name.startswith(f"AU_TOWN_{key}_") or not left and name.startswith("AU_GOODS_"))
-    if not left and not info(module).get("AU_TOWN_KEEPS"):
-        for event in EVENTS:
-            module_check.taken_out(root, event, SCRIPT)
+    with_variables(root, {"AU_TOWNS": ",".join(left) or None}, lambda name: name == f"AU_TOWN_{key}" or name.startswith(f"AU_TOWN_{key}_") or not left and "AU_BUILD_COST" not in info(module) and name.startswith("AU_GOODS_"))
+    unwired(module)
 
 
 def keeps(module, on):
     root = module.root(FILE)
     module.changed.add(FILE)
-    for event in EVENTS:
-        root.setdefault(event, gff.ResRef(""))
-        if on:
-            module_check.in_front(root, event, SCRIPT)
-        elif not keys(module):
-            module_check.taken_out(root, event, SCRIPT)
+    if on:
+        wired(module)
     more = {}
     if on and not info(module).get("AU_CAMPAIGN") and "au_quest.ncs" in module.files:  # the library campaigns keeps the quests in it
         more["AU_CAMPAIGN"] = re.sub(r"\W", "", str(next(iter(full_names({"LocName": root.get("Mod_Name")})), "")).lower())[:16] or "world"
     with_variables(root, {"AU_TOWN_KEEPS": 1 if on else None} | more)
+    unwired(module)
     return ("Where players stand, their wounds and the time of day are kept over a restart." + (" So is how far they are in their quests." if more or info(module).get("AU_CAMPAIGN") else "")) if on else "Places and the time are not kept over a restart any more."
 
 

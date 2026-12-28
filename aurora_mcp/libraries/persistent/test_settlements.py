@@ -3,6 +3,7 @@ database, without the game, by the machine for scripts of the library "life". Wh
 import functools
 import hashlib
 import io
+import math
 import re
 import sqlite3
 import sys
@@ -36,7 +37,7 @@ from module_check import load_gff, packed, variables_of  # noqa: E402
 if not shelf.SHELF:
     shelf.load()
 SCRIPTS, NOBODY = HERE / "scripts", Object.INVALID
-LOADS, ENTERS, LEAVES, AIMS, COMES, USED, KNOCKS = 3002, 3004, 3005, 3018, 4002, 9012, 10014
+LOADS, ENTERS, LEAVES, AIMS, COMES, USED, KNOCKS, DIES = 3002, 3004, 3005, 3018, 4002, 9012, 10014, 9002
 WEEK, DAY = 604800, 86400
 MORE = """
 void SetCustomToken(int n, string s); sqlquery SqlPrepareQueryCampaign(string a, string b); void SqlBindInt(sqlquery q, string a, int n); void SqlBindString(sqlquery q, string a, string b); void SqlBindObject(sqlquery q, string a, object o, int b=FALSE);
@@ -65,7 +66,10 @@ void ActionStartConversation(object o, string s="", int a=FALSE, int b=TRUE); st
 void SetTime(int a, int b, int c, int d); string GetResRef(object o); object GetFirstArea(); object GetNextArea(); int GetCurrentHitPoints(object o=OBJECT_SELF); effect EffectDamage(int n, int a=8, int b=0); void SetLocked(object o, int b);
 void ActionOpenDoor(object o, int b=FALSE); void DeleteLocalString(object o, string s); object GetWaypointByTag(string s); object GetItemPossessor(object o, int b=FALSE); object GetLastUsedBy(); object GetEnteringObject(); object GetExitingObject();
 int GetObjectType(object o); int GetItemStackSize(object o); void TakeGoldFromCreature(int n, object o, int b=FALSE); int GetGold(object o=OBJECT_SELF); void SendMessageToPC(object o, string s); int FindSubString(string a, string b, int n=0);
-int GetStringLength(string s); string GetStringLeft(string s, int n); string GetSubString(string s, int a, int b); float StringToFloat(string s); int StringToInt(string s); int GetIsDM(object o);
+int GetStringLength(string s); string GetStringLeft(string s, int n); string GetSubString(string s, int a, int b); float StringToFloat(string s); int StringToInt(string s); int GetIsDM(object o); object GetObjectByTag(string s, int n=0); object CreateArea(string a, string b="", string c="");
+int DestroyArea(object o); object GetFirstObjectInArea(object o=OBJECT_INVALID, int n=-1); object GetNextObjectInArea(object o=OBJECT_INVALID, int n=-1); void SetPlotFlag(object o, int n); float GetGroundHeight(location l); void SetName(object o, string s="");
+void SetItemStackSize(object o, int n); void WriteTimestampedLogEntry(string s); object GetLastKiller(); object CreateObject(int n, string s, location l, int b=FALSE, string t=""); float cos(float f); float sin(float f); float IntToFloat(int n);
+int EVENT_SCRIPT_PLACEABLE_ON_DEATH=9002; string GetTag(object o); void SetLocalObject(object o, string s, object v); object GetLocalObject(object o, string s); void DeleteLocalObject(object o, string s);
 """
 
 
@@ -119,13 +123,18 @@ class Town(test_scripts.World):
         self.areas = {}
         for name in sorted(files):
             if name.endswith(".git"):
-                root = load_gff(files[name])[0]
-                self.areas[name[:-4]] = area = self.new(name=name[:-4], tag=name[:-4].upper(), code=name[:-4], fields=load_gff(files[f"{name[:-4]}.are"])[0])
-                self.vars |= {(area, key): value for key, value in variables_of(root).items()}
-                for kind in ("Creature List", "Placeable List", "WaypointList", "Door List"):
-                    for one in root.get(kind) or ():
-                        who = self.new(name=towns.questing.name_of(one), tag=str(one.get("Tag", "")), at=spot(area), fields=one, area=area, kind=kind)
-                        self.vars |= {(who, key): value for key, value in variables_of(one).items()}
+                self.areas[name[:-4]] = self.opens(name[:-4], name[:-4].upper(), name[:-4])
+
+    def opens(self, code, tag, title):
+        """An area of the module, or one more copy of it"""
+        root = load_gff(self.files[f"{code}.git"])[0]
+        area = self.new(name=title, tag=tag, code=code, fields=load_gff(self.files[f"{code}.are"])[0])
+        self.vars |= {(area, key): value for key, value in variables_of(root).items()}
+        for kind in ("Creature List", "Placeable List", "WaypointList", "Door List"):
+            for one in root.get(kind) or ():
+                who = self.new(name=towns.questing.name_of(one), tag=str(one.get("Tag", "")), at=spot(area), fields=one, area=area, kind=kind)
+                self.vars |= {(who, key): value for key, value in variables_of(one).items()}
+        return area
 
     def new(self, **about):
         self.next += 1
@@ -134,7 +143,7 @@ class Town(test_scripts.World):
 
     # ---- what happens
     def runs(self, event, me=None, **about):
-        fields = {LOADS: "Mod_OnModLoad", ENTERS: "Mod_OnClientEntr", LEAVES: "Mod_OnClientLeav", AIMS: "Mod_OnPlrTarget", COMES: "OnEnter", USED: "OnUsed", KNOCKS: "OnFailToOpen"}
+        fields = {LOADS: "Mod_OnModLoad", ENTERS: "Mod_OnClientEntr", LEAVES: "Mod_OnClientLeav", AIMS: "Mod_OnPlrTarget", COMES: "OnEnter", USED: "OnUsed", KNOCKS: "OnFailToOpen", DIES: "OnDeath"}
         script, begun = str((self.beings[me]["fields"] if me else self.root).get(fields[event]) or ""), len(self.did)
         assert script == "au_town", (event, script)
         self.script("au_town", me or self.module, event=event, **about)
@@ -151,7 +160,8 @@ class Town(test_scripts.World):
         """Somebody comes into the game"""
         who = self.new(name=name, tag="", pc=True, uuid=f"u-{name}", key=key or f"k-{name}", gold=gold, hp=30, area=self.areas[area], at=spot(self.areas[area]), **more)
         self.runs(ENTERS, who=who)
-        self.runs(COMES, me=self.areas[area], who=who)
+        if str(self.beings[self.areas[area]]["fields"].get("OnEnter") or ""):  # an area without a settlement asks nobody
+            self.runs(COMES, me=self.areas[area], who=who)
         self.passes(3)
         return who
 
@@ -248,12 +258,20 @@ class Town(test_scripts.World):
     GetScriptParam = lambda self, name: self.said_with.get(name, "")
     GetPCSpeaker = lambda self: self.speaker
     SetCustomToken = lambda self, n, text: self.tokens.__setitem__(n, text)
-    GetLastPlayerToSelectTarget = GetEnteringObject = GetExitingObject = GetClickingObject = GetLastUsedBy = lambda self: self.event["who"]
+    GetLastKiller = GetLastPlayerToSelectTarget = GetEnteringObject = GetExitingObject = GetClickingObject = GetLastUsedBy = lambda self: self.event["who"]
     GetTargetingModeSelectedObject = lambda self: self.event["at"]
     GetModule = lambda self: self.module
     GetIsDM = lambda self, who: int(bool(self.one(who).get("dm")))
     GetIsDMPossessed = GetItemCursedFlag = GetHasInventory = lambda self, who: 0
     GetPlotFlag = lambda self, who: int(bool(self.one(who).get("plot")))
+    SetPlotFlag = lambda self, who, on: self.beings[who].__setitem__("plot", bool(on))
+    SetName = lambda self, who, name="": self.beings[who].__setitem__("name", name)
+    SetItemStackSize = lambda self, it, n: self.beings[it].update(worth=self.beings[it]["worth"] * n // self.beings[it].get("stack", 1), stack=n)
+    GetItemStackSize = lambda self, it: self.beings[it].get("stack", 1)
+    GetGroundHeight = lambda self, where: 0.0
+    WriteTimestampedLogEntry = lambda self, text: self.did.append(("log", text))
+    IntToFloat = lambda self, n: float(n)
+    cos, sin = (lambda self, f: math.cos(math.radians(f))), (lambda self, f: math.sin(math.radians(f)))
     GetIdentified = lambda self, it: int(not self.one(it).get("unknown"))
     GetGoldPieceValue = lambda self, it: self.beings[it]["worth"]
     GetItemPossessor = lambda self, it, *_: next((who for who, one in self.beings.items() if it in one["items"]), NOBODY)
@@ -290,6 +308,32 @@ class Town(test_scripts.World):
     EffectDamage = lambda self, n, *_: Effect(n)
     ApplyEffectToObject = lambda self, how, effect, who, *_: self.beings[who].__setitem__("hp", self.beings[who]["hp"] - effect.type)
     DestroyObject = lambda self, it, *_: self.waits.append((self.now, lambda: self.destroyed(it)))
+
+    def GetObjectByTag(self, tag, n=0):
+        those = [who for who, one in self.beings.items() if one["tag"] == tag]
+        return those[n] if n < len(those) else NOBODY
+
+    def CreateObject(self, kind, code, where, _, tag):
+        fields = load_gff(self.files[f"{code}.utp"])[0]  # what isn't in the module can't be put there
+        return self.new(name=towns.questing.name_of(fields), tag=tag or str(fields["Tag"]), at=where, area=where.area, fields=fields, kind="Placeable List", plot=bool(fields["Plot"]), row=int(fields["Appearance"]))
+
+    def CreateArea(self, code, tag, title):
+        return self.opens(code, tag, title) if f"{code}.git" in self.files else NOBODY
+
+    def DestroyArea(self, area):
+        if any(one.get("pc") and one.get("area") == area for one in self.beings.values()):
+            return -2
+        for who in [who for who, one in self.beings.items() if one.get("area") == area]:
+            self.beings.pop(who)
+        self.beings.pop(area, None)
+        return 1
+
+    def GetFirstObjectInArea(self, area, *_):
+        self.inside = [who for who, one in self.beings.items() if one.get("area") == area]
+        return self.GetNextObjectInArea(area)
+
+    def GetNextObjectInArea(self, *_):
+        return self.inside.pop(0) if self.inside else NOBODY
 
     def destroyed(self, it):
         for one in self.beings.values():
@@ -506,7 +550,7 @@ class InTheModule(unittest.TestCase):
             self.assertEqual(before, dict(module.files()))
 
     def test_the_compiled_scripts_are_those_of_the_sources(self):
-        shared = source("au_town_inc.nss")
+        shared = b"".join(source(f"{name}.nss") for name in ("au_town_inc", "au_build_inc", "au_build_do", "au_build_if"))
         for line in (SCRIPTS / "compiled.txt").read_text().splitlines():
             if line.strip() and not line.startswith("#"):
                 name, given = line.split()[:2]

@@ -197,6 +197,10 @@ def floor_of(module, area):
     ground, half = module.plan.ground(area), (-0.4, -0.4, 0.4, 0.4)
     marks = [tuple(float(one[axis]) for axis in ("XPosition", "YPosition")) for one in module.git(area, False).get("WaypointList") or ()]
     ground.things += [(x, y, 0, half) for x, y in (*ground.small, *marks)]
+    for one in module.git(area, False).get("WaypointList") or ():
+        if str(one.get("Tag", "")).startswith("AU_PLOT_"):  # a house of a player will stand there, see building.py
+            wide = float(variables_of(one).get("AU_ROOM", 40)) / 10 * 0.7
+            ground.things.append((float(one["XPosition"]), float(one["YPosition"]), 0, (-wide, -wide, wide, wide)))
     return ground
 
 

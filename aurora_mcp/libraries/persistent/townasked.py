@@ -2,6 +2,7 @@
 run it, or that it is where they start, or that it has citizens, votes, taxes or store fronts"""
 import re
 
+import buildwords
 import townwords
 from demands import MISSING, THERE, Demand
 from module_check import load_gff, variables_of
@@ -19,6 +20,11 @@ TAIL = re.compile(r"(?:[\s,;:]|\b(?:and|but|with|also)\b)+$", re.I)
 ONWARD = re.compile(rf"\s*(?:it|its|the\s+(?:town|settlement|citizens?|leaders?|mayor|tax(?:es)?|treasury|vote|council)|citizens?|taxes|a\s+vote|they\s+vote|nobody\s+can\s+be\s+banished|store\s*fronts?)\b", re.I)
 
 
+def read(words):
+    """What it says about the settlement. The same call makes plots on which players build, so those words aren't lost"""
+    return townwords.read(buildwords.parted(words)[0])
+
+
 def hears(wish, so_far=()):
     """demands.WHOLE"""
     out, at = [], 0
@@ -32,11 +38,11 @@ def hears(wish, so_far=()):
         more = wish[hit.end():end]
         its = re.match(r"\s*(?:,?\s*(?:with|where|led\s+by|called|named|:)\s*).+", more, re.I | re.S)
         if its:
-            order = townwords.read(f"a settlement {more}")
+            order = read(f"a settlement {more}")
             parts = [one for one in townwords.PART.split(more) if one]
             while parts and order.lost:  # up to the last part that is about it: "a settlement with taxes, and a dragon in a cave"
                 more = TAIL.sub("", more[:more.rfind(parts.pop())])
-                order = townwords.read(f"a settlement {more}")
+                order = read(f"a settlement {more}")
             words = wish[hit.start():hit.end() + len(more)]
         first, name = hit.start(), ""
         if its := NAMED.search(wish[:first]):
@@ -44,7 +50,7 @@ def hears(wish, so_far=()):
         stop = hit.start() + len(words.rstrip(" ,.;"))
         while (nxt := SENTENCE.match(wish, stop + len(re.match(r"[.!?;]*", wish[stop:])[0]))) and ONWARD.match(wish, nxt.end()):
             its = next((one.start() for one in SENTENCE.finditer(wish, nxt.end())), len(wish))
-            if townwords.read(wish[nxt.end():its]).lost:
+            if read(wish[nxt.end():its]).lost:
                 break
             stop = its
         words = wish[first:stop].rstrip(" ,.;!\n")
@@ -59,7 +65,7 @@ def takes(pieces, where):
     """shelf.Tool.takes: words about a settlement among those for a new place"""
     said = ". ".join(piece.strip(" .") for piece in pieces)
     those = hears(said)
-    return {"what": f"In {where['area']}: {said}" if where.get("area") else said} if those and not those[0].start and not townwords.read(said).lost else None
+    return {"what": f"In {where['area']}: {said}" if where.get("area") else said} if those and not those[0].start and not read(said).lost else None
 
 
 def checks(demand, files, areas):

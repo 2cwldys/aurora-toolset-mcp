@@ -5,6 +5,7 @@
 // It runs at the events of the module (load, enter, leave, target), of the areas of a settlement (enter), of boards and fronts (used), of the doors of homes (fail to open), and for each answer in the talk au_town.
 // What stood at these events before runs first: AU_NEXT_TOWN, and for the module AU_NEXT_TOWN_LOAD, _IN, _OUT and _AIMS.
 #include "au_town_inc"
+#include "au_build_inc"
 
 void Tell(object oPC, string sText)
 {
@@ -150,6 +151,8 @@ string Looks(object oItem)
     return sAll == "" ? "There is no magic in it." : "Its magic:" + sAll;
 }
 
+#include "au_build_do"
+
 // Somebody clicked on something to put it there: sPlace is a front, "vault:WHO" or "town:KEY"
 string Laid(object oPC, object oItem, string sDoes)
 {
@@ -161,12 +164,20 @@ string Laid(object oPC, object oItem, string sDoes)
         return GetName(oItem) + " can't be given away.";
     if (GetHasInventory(oItem))
         return "No bags. Take out what is in it.";
-    if (!GetIdentified(oItem) && sDoes != "keep")
+    if (!GetIdentified(oItem) && sDoes != "keep" && sDoes != "chest")
         return "Nobody knows yet what this is. Have it identified first.";
+    if (sDoes == "build")
+        return PartIn(oPC, oItem, sFront);
     int nWorth = GetGoldPieceValue(oItem), nPrice, nGold;
     string sKind;
     if (sDoes == "keep")
         sPlace = "vault:" + Who(oPC);
+    if (sDoes == "chest")
+    {
+        if (!Welcome(oPC, sFront) || FrontOf(GetArea(oPC)) + GetLocalString(GetArea(oPC), "AU_HOUSE") != sFront)
+            return "You are not in that house any more.";
+        sPlace = "house:" + sFront;
+    }
     if (sDoes == "give" || sDoes == "trade")
     {
         sPlace = "town:" + sTown;
@@ -196,7 +207,7 @@ string Laid(object oPC, object oItem, string sDoes)
         GiveGoldToCreature(oPC, nGold);
         return sName + ": the town pays you " + S(nGold) + " gold.";
     }
-    return sName + (sDoes == "sell" ? " is for sale now, for " + S(nPrice) + " gold." : sDoes == "keep" ? " is kept for you." : ": the town thanks you.");
+    return sName + (sDoes == "sell" ? " is for sale now, for " + S(nPrice) + " gold." : sDoes == "keep" ? " is kept for you." : sDoes == "chest" ? " lies in the chest." : ": the town thanks you.");
 }
 
 void Aims(object oPC, string sWhat, int nKinds, string sText)
@@ -251,6 +262,10 @@ void Carry(string sTown, string sDoes, string sSays)
         Put("UPDATE folk SET town='', leads=0, rights=0, pay=0, runs=0, vote='' WHERE who=@a AND town=@b", sWho, sTown);
     else if (sWhat == "evict")
         Free(sWho);
+    else if (sWhat == "raze")
+        Put("UPDATE house SET raze=strftime('%s','now')+" + S(NOTICE) + " WHERE id=@a", sWho);
+    else if (sWhat == "unraze")
+        Put("UPDATE house SET raze=0 WHERE id=@a", sWho);
     else if (sWhat == "tie")
         Put("INSERT OR IGNORE INTO tie(town,other,kind) VALUES(@a,@b,@c)", sTown, sWho, Part(sDoes, 2));
     else if (sWhat == "untie")
@@ -267,6 +282,8 @@ void Carry(string sTown, string sDoes, string sSays)
         Put("UPDATE town SET term_end=strftime('%s','now')+" + S(Rule(sTown, "TERM") * DAY) + " WHERE key=@a", sTown);
     }
     Write(sTown, sSays);
+    if (sWhat == "raid" && NoRaid(sTown, sWho) == "")  // a council may have signed it later than it was asked for
+        RaidBegins(sTown, sWho);
     if (sWhat == "ban" || (sWhat == "tie" && Part(sDoes, 2) == "war"))
         TurnAll(sTown);
     if (sWhat == "tie" && Part(sDoes, 2) == "war")
@@ -283,9 +300,9 @@ int MayFor(string sWhat)
         return MAY_BAN;
     if (sWhat == "strip")
         return MAY_CITIZENS;
-    if (sWhat == "evict")
+    if (sWhat == "evict" || sWhat == "raze" || sWhat == "unraze")
         return MAY_FRONTS;
-    if (sWhat == "tie" || sWhat == "untie" || sWhat == "master")
+    if (sWhat == "tie" || sWhat == "untie" || sWhat == "master" || sWhat == "raid")
         return MAY_ABROAD;
     return 64;
 }
@@ -306,6 +323,12 @@ string Said(string sTown, string sDoes)
         return sName + " is no citizen any more.";
     if (sWhat == "evict")
         return Text("SELECT name FROM front WHERE id=@a", sWho) + " has to give up what they rented.";
+    if (sWhat == "raze")
+        return "The house of " + Text("SELECT name FROM front WHERE id=@a", sWho) + " will be torn down in three days.";
+    if (sWhat == "unraze")
+        return "The house of " + Text("SELECT name FROM front WHERE id=@a", sWho) + " may stay.";
+    if (sWhat == "raid")
+        return "A raid on " + TownName(sWho) + "!";
     if (sWhat == "tie")
         return sMore == "war" ? "War with " + TownName(sWho) + "!" : TownName(sWho) + " may trade here.";
     if (sWhat == "untie")
@@ -333,6 +356,16 @@ void Decide(object oPC, string sTown, string sDoes)
     if ((sWhat == "ban" || sWhat == "strip") && Leads(sFor, sTown) && !IsMaster(oPC) && !Leads(sWho, Text("SELECT master FROM town WHERE key=@a", sTown)))
     {
         Answer(oPC, "Nobody can do that to a " + Leader(sTown) + ".");
+        return;
+    }
+    if ((sWhat == "raze" || sWhat == "unraze") && (!BuildRule("TOWN") || TownOfPlot(sFor) != sTown || Owner(sFor) == ""))
+    {
+        Answer(oPC, "The town can't do that.");
+        return;
+    }
+    if (sWhat == "raid" && NoRaid(sTown, sFor) != "")
+    {
+        Answer(oPC, NoRaid(sTown, sFor));
         return;
     }
     if (sWhat == "ban" && CanBeBanned(sTown) < 1)
@@ -568,6 +601,13 @@ void Chosen(object oPC, string sDoes)
         Bank(oPC, sOne, StringToInt(Part(sDoes, 2)));
     else if (sWhat == "front")
         Front(oPC, sTown, sFront, sOne, From(sDoes, 2));
+    else if (sWhat == "build")
+        Built(oPC, sTown, sFront, sOne, Part(sDoes, 2));
+    else if (sWhat == "chest" && sOne == "take" && Welcome(oPC, sFront))
+    {
+        Fetched(oPC, StringToInt(Part(sDoes, 2)), "house:" + sFront);
+        Page(oPC, "chest");
+    }
     else if (sWhat == "vault" && sOne == "take")
     {
         Fetched(oPC, StringToInt(Part(sDoes, 2)), "vault:" + Who(oPC));
@@ -597,8 +637,9 @@ void Keep(object oPC)
 {
     if (!GetIsObjectValid(GetArea(oPC)) || GetIsDead(oPC))
         return;
-    vector v = GetPosition(oPC);
-    sqlquery q = Ask("INSERT OR REPLACE INTO keeps(who,area,x,y,z,f,hp) VALUES(@a,@b,@x,@y,@z,@f," + S(GetCurrentHitPoints(oPC)) + ")", Who(oPC), GetResRef(GetArea(oPC)));
+    object oIn = GetLocalString(GetArea(oPC), "AU_HOUSE") == "" ? oPC : SignOf(GetLocalString(GetArea(oPC), "AU_HOUSE"));  // the inside of a built house is gone after a restart: they wake up in front of it
+    vector v = GetPosition(oIn);
+    sqlquery q = Ask("INSERT OR REPLACE INTO keeps(who,area,x,y,z,f,hp) VALUES(@a,@b,@x,@y,@z,@f," + S(GetCurrentHitPoints(oPC)) + ")", Who(oPC), GetResRef(GetArea(oIn)));
     SqlBindString(q, "@x", FloatToString(v.x));
     SqlBindString(q, "@y", FloatToString(v.y));
     SqlBindString(q, "@z", FloatToString(v.z));
@@ -736,6 +777,7 @@ void main()
         Ready();
         if (GetLocalInt(GetModule(), "AU_TOWN_KEEPS"))
             Clock();
+        AllStand();
     }
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_ENTER)
     {
@@ -745,6 +787,8 @@ void main()
         Seen(oPC, "");
         if (GetLocalInt(GetModule(), "AU_TOWN_KEEPS") && IsPlayer(oPC))
             DelayCommand(2.0, Returns(oPC));
+        if (IsPlayer(oPC))
+            DelayCommand(8.0, Reminds(oPC));
     }
     else if (nEvent == EVENT_SCRIPT_MODULE_ON_CLIENT_EXIT)
     {
@@ -770,6 +814,7 @@ void main()
             return;
         Ready();
         Due(sTown);
+        DueBuilt();
         Seen(oPC, sTown);
         Turn(oPC, sTown);
         if (Home(Who(oPC)) == sTown && Many("SELECT vote_end FROM town WHERE key=@a", sTown) > 0)
@@ -778,11 +823,25 @@ void main()
     else if (nEvent == EVENT_SCRIPT_DOOR_ON_FAIL_TO_OPEN)
     {
         Before("AU_NEXT_TOWN");
-        Knocks(GetClickingObject(), OBJECT_SELF);
+        if (GetLocalString(OBJECT_SELF, "AU_FRONT") == "out")
+            ToDoor(GetClickingObject(), FrontOf(OBJECT_SELF));
+        else
+            Knocks(GetClickingObject(), OBJECT_SELF);
     }
     else if (nEvent == EVENT_SCRIPT_PLACEABLE_ON_USED)
     {
         Before("AU_NEXT_TOWN");
+        if (GetLocalString(OBJECT_SELF, "AU_FRONT") == "out")
+        {
+            ToDoor(GetLastUsedBy(), FrontOf(OBJECT_SELF));
+            return;
+        }
+        if (GetLocalString(OBJECT_SELF, "AU_FRONT") == "plot")
+        {
+            Ready();
+            DueBuilt();
+        }
         ActionStartConversation(GetLastUsedBy(), "au_town", TRUE, FALSE);
-    }
+    }    else if (nEvent == EVENT_SCRIPT_PLACEABLE_ON_DEATH)
+        Broken(OBJECT_SELF, GetLastKiller());
 }
