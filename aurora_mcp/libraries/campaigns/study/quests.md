@@ -27,6 +27,7 @@ By hand such a quest is a journal, a conversation with five beginnings, a ring, 
 | "the smith needs five iron ingots from the Old Mine" | Collect so many. They lie in several chests there |
 | "the hunter wants ten wolf pelts" | Hunt wolves. Those of the area carry the pelts |
 | "the captain wants the goblin chief in the Old Crypt dead" | Fight. Is there no goblin chief yet? Then one is made, as an enemy, in the farthest corner |
+| "the mayor asks to clear the Old Crypt of its skeletons, for 200 gold" | Fight all of them. An ambush that waits there counts, too |
 | "the priest asks the players to bring a letter to Rolf" | Carry it. They get the letter when they say yes |
 | "the captain asks the players to talk to the hermit" | Go and speak with somebody |
 | "Marta asks you to find her daughter in the Old Crypt and bring her home" | The daughter comes along, and it is done when she stands near Marta |
