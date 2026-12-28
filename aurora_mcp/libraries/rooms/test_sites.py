@@ -79,6 +79,16 @@ class Sites(unittest.TestCase):
     def test_tracks_of_an_animal_are_no_rails(self):
         self.assertNotIn("tracks", self.calls("A forest with a cave. Bear tracks lead to it.")["Forest"]["rooms"])
 
+    def test_what_a_rule_speaks_of_is_no_place(self):
+        """The rules of a town take a whole sentence, and "three store" was made a room out of it"""
+        wish = "Millbrook has three store fronts for players, and a dragon in a cave"
+        rule = demands.Demand("Millbrook has three store fronts for players", "rule", start=0)
+        self.assertEqual(wish[slice(*sites.first_place(wish, [rule]))], "a cave")
+        for words, place in (("a chest where players can store gold", None), ("a store with three shelves", "a store"), ("players may store gold in a tavern", "a tavern")):
+            with self.subTest(words):
+                found = sites.first_place(words, [])
+                self.assertEqual(found and words[slice(*found)], place)
+
     def test_a_place_without_a_known_word_is_what_stands_before_the_list(self):
         self.assertEqual([*self.calls("Make a printing house after a flood: two wet presses, a clerk and a cat.")], ["Printing House"])
         self.assertEqual([*self.calls("Please build me a bakery: an oven and a baker.")], ["Bakery"])

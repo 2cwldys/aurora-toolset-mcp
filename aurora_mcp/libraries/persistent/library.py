@@ -258,11 +258,11 @@ def brought_town(work, module):
 
 
 def town_remarks(files, haks, area, wish):
-    return [(partcheck.MUST, what) for where, what in towns.looked_over(partcheck.of_files(files, haks)) if where == area]
+    return [(partcheck.MUST, what) for where, what in towns.looked_over(partcheck.of_files(files, haks)) if where == area] if towns.FILE in files else []  # a plan may only have the area itself
 
 
 def town_loose(files):
-    return [what for _, what in towns.looked_over(partcheck.of_files(files))]
+    return [what for _, what in towns.looked_over(partcheck.of_files(files))] if towns.FILE in files else []
 
 
 tilesense.REMARKS.append(town_remarks)

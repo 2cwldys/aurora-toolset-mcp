@@ -443,6 +443,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test lost a line of its own log** (`workflow_harness/test_workflow_harness.py`): two programs had opened one file to add to it. On Windows each writes where the end was when it looked, so one
+  wrote over the line of the other, once in many runs. Programs that run side by side each get a file of their own.
 - **Words that stand everywhere take answers away from other questions.** Tables with "placeable" in each of their rows, and a guide full of "account", "delete" and "class", were found by questions
   that had nothing to do with them. The common part of a name stands once above the table, and below it only what differs. Run `test_questions.py` after each new passage.
 - **A test is green here and red on GitHub, for it asked the game's own tables** (`test_enacting.py`): the choices of the script wizard come from classes.2da, and only a computer with the game has
@@ -924,6 +926,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Three store fronts" became a room** (`aurora_mcp/libraries/rooms/sites.py: first_place`): a library had heard the whole sentence as a rule, and the rooms looked for a place in it all the same.
+  What another library has taken as a whole is no place, and neither is a verb: who "can store gold" needs no shop.
 - **"The guard" is a creature and also a conversation** (`uses.py`): blueprint `guard.utc` and talk `guard.dlg` have the same name, and whoever looked for that name alone found both. In a file the
   field says which kind is meant. A script and a variable don't say it, so those lines are told for each.
 - **Other words for an entry of the journal took its translations away**: the text was written anew instead of changed. Whoever writes a name or a text says it with `tongues.say(what is there, the
@@ -1583,6 +1587,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A preview of furniture broke off since there are settlements** (`aurora_mcp/libraries/persistent/library.py: town_remarks`): whoever adds a remark about an area gets the files of a plan, and that
+  may be this area alone, without `module.ifo`. Ask first whether the file is there.
 - **A faction can't just be cut out of repute.fac** (`books.py: without`): people, chests, doors, triggers and encounters know it by its number, in each area and in each blueprint, and so do the pairs
   of who thinks what of whom and the later factions that came from it. All that is behind it moves up by one, or half the village changes sides. The number 4294967295 means none and stays.
 - **"Always this folder" stood for a whole drive.** The user was asked about a folder that nobody had made yet, such as `D:\inn`, and their "always" was noted for the next one above it that exists:
@@ -2606,6 +2612,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **A second try that is red after one second** (`workflow_harness/push_queue.py: once_more`): GitHub keeps what it found of a commit, and whoever asks again reads the old answer. A real second try
+  needs another commit, and an empty one is enough: here everything is skipped then, and there all jobs run.
 - **"Let git bring it together" is wrong once somebody has fetched.** Then their work lies in the folder already, and saving yours over it takes theirs away. What both had last is kept beside the
   module, so both sides are compared with it, field by field, and only the very same field is a question.
 - **A push that changed the docs was red here, because the wiki didn't say the same yet** (`workflow_harness/every_workflow.py`): the wiki is published after the push, so before one it always lags

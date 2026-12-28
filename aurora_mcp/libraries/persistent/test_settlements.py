@@ -27,6 +27,7 @@ import shelf  # noqa: E402
 import test_scripts  # noqa: E402
 import test_shops  # noqa: E402
 import test_smallgame  # noqa: E402
+import tilesense  # noqa: E402
 import townasked  # noqa: E402
 import towns  # noqa: E402
 import townwords  # noqa: E402
@@ -467,6 +468,12 @@ class InTheModule(unittest.TestCase):
         root["Creature List"] = type(root["Creature List"])([one for one in root["Creature List"] if "AU_TOWN" not in variables_of(one)])
         found = towns.looked_over(partcheck.of_files(files | {"millbrook.git": packed(root, FileMagic(b"GIT "))}))
         self.assertTrue(any("clerk" in what or "office" in what for _, what in found), found)
+
+    def test_an_area_alone_has_nothing_to_say_about_towns(self):
+        """A plan that only shows an area comes without the settings of the module, and every preview of furniture broke off there"""
+        files = {name: data for name, data in village(FIRST)[0].items() if name != towns.FILE}
+        mine = [ask for ask in (*tilesense.REMARKS, *shelf.LOOSE) if ask.__name__ in ("town_remarks", "town_loose")]
+        self.assertEqual([ask(files, *((), "millbrook", "") if ask.__name__ == "town_remarks" else ()) for ask in mine], [[], []])
 
     def test_changes_leave_the_rest(self):
         files, told = village(FIRST, "the tax is 15 % and a council of three leads it", "two more store fronts, a market for goods, no storage", "a store front costs 80 gold a week")

@@ -16,7 +16,7 @@ from demands import Demand
 NOUNS = rf"(?:{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?)"
 WRITTEN = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\s[^.;!?\n]*\b(?:that|which|how|about|from)\b[^.;!?\n]*$", re.I)  # what a letter tells of is not here
 TRACKS = re.compile(r"\b(?:wol(?:f|ves)|bear|animal|foot|goblin|orc|deer|troll)\s*(?:tracks|prints)$", re.I)  # of whoever went there: no rails
-NOUN = re.compile(rf"(?<![\w'’-]){NOUNS}(?![\w'’-]|\s+days?\b)", re.I)  # on market day one is on a square
+NOUN = re.compile(rf"(?<![\w'’-])(?!(?:(?<=\bto )|(?<=\bcan )|(?<=\bmay )|(?<=\bcould ))store\b){NOUNS}(?![\w'’-]|\s+days?\b)", re.I)  # on market day one is on a square, and who can store gold needs no shop
 OF = re.compile(rf"\s+of\s+(?:(?:the|an?)\s+)?(?:(?:ancient|old|young|great|mighty|evil|dark|dead|lost|mad|wild|giant|{demands.SHADES})\s+)*[\w'’-]+", re.I)  # "the lair of an ancient red dragon"
 LIES = re.compile(r"\s+(?:(?:that|which)\s+(?:stands?|lies|is)\s+)?(?:(?:deep|high|far)\s+)?(?:in|on|at|by|near|under|beside|inside|within|above|at the (?:edge|foot) of)\s+(?=an?\s)", re.I)  # "a lodge deep in a snowy forest"
 ROCK = re.compile(r"an?\s+(?:[\w-]+\s+){0,2}(?:mountain|volcano|hill|cliff|rock|iceberg|glacier|tree)\b", re.I)  # what lies inside of it has no open sky around it
@@ -118,7 +118,7 @@ def first_place(wish, some):
     """(start, end) of the words for the place itself: those before the list of what is in it, or else the first ones that name any"""
     if (hit := MADE.match(wish)) and any(one.kind == "area" and one.start == hit.start("what") and one.end == hit.end("what") for one in some) and not NOUN.search(hit["what"]):
         return hit.span("what")
-    folk = [(one.start, one.end) for one in some if one.kind in ("person", "looks", "thing", "loot", "talk")]  # what a letter tells of is no place here, and "a kitchen table" is no kitchen
+    folk = [(one.start, one.end) for one in some if one.kind in ("person", "looks", "thing", "loot", "talk", "rule")]  # what a letter tells of is no place here, and "a kitchen table" is no kitchen
     for begin, end in sentences(wish):
         for hit in NOUN.finditer(wish, begin, end):
             if all(hit.end() <= a or hit.start() >= b for a, b in folk) and not re.match(r"['’]", wish[hit.end():]):
