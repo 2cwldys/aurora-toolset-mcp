@@ -7,7 +7,7 @@ import { Ground } from './ground.js';
 import { Many } from './many.js';
 import { HINT, Ruler } from './ruler.js';
 import { MOST, Scatter } from './scatter.js';
-import { $, element, lookOf, notice, quieten, read } from './small.js';
+import { $, element, lookOf, notice, quieten, read, still } from './small.js';
 
 const STEP = 15; // degrees for each press of a key
 const LATER = 700; // milliseconds after the last of them, until all together are one step
@@ -251,7 +251,7 @@ export class Hands {
   down(event) {
     this.flush();
     this.from = [event.clientX, event.clientY];
-    if (event.button || !this.middle.area || !$('read').hidden || event.target.closest('#tools, #does')) return;
+    if (event.button || !this.middle.area || !$('read').hidden || event.target.closest('#tools, #does, #fingers')) return;
     if (this.held?.kind === 'ground') {
       const spot = this.land(event);
       if (!spot) return;
@@ -260,7 +260,7 @@ export class Hands {
       event.target.setPointerCapture?.(event.pointerId);
       return;
     }
-    if (event.shiftKey && Scatter.can(this.held) && this.ghost.children.length) {
+    if ((event.shiftKey || this.whole) && Scatter.can(this.held) && this.ghost.children.length) {
       const spot = this.spot(event);
       if (!spot) return;
       const { things, world } = this.middle;
@@ -304,7 +304,7 @@ export class Hands {
         $('name').hidden = true;
         return;
       }
-      if (this.ground.first) this.ground.drag(spot, event.shiftKey);
+      if (this.ground.first) this.ground.drag(spot, event.shiftKey || this.whole);
       this.says(event, this.ground.over(spot));
     } else if (this.scatter.on) {
       const spot = this.spot(event);
@@ -333,7 +333,7 @@ export class Hands {
       this.ghost.position.copy(spot);
       this.says(event, `${this.held.title}: ${spot.x.toFixed(1)}, ${(-spot.z).toFixed(1)}`);
     } else if (this.drag) {
-      if (!this.drag.moved && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5) return;
+      if (!this.drag.moved && still(event, this.from)) return;
       const spot = this.spot(event);
       if (!spot) return;
       this.drag.moved = true;
@@ -357,12 +357,12 @@ export class Hands {
       return;
     }
     if (this.scatter.on) { await this.scattered(); return; }
-    const still = this.from && Math.hypot(event.clientX - this.from[0], event.clientY - this.from[1]) < 5;
+    const stays = this.from && still(event, this.from);
     if (this.held) {
-      const spot = still && !event.target.closest('#tools, #does') && this.snapped(this.spot(event));
+      const spot = stays && !event.target.closest('#tools, #does, #fingers') && this.snapped(this.spot(event));
       if (this.ruler.on) { if (spot) { this.ruler.add(spot); this.says(event, this.ruler.words(spot)); } return; }
       if (spot && this.corners.one) {
-        const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && Math.hypot(event.clientX - this.click.x, event.clientY - this.click.y) < 5; // that a pointer was quick only a mouse event would say
+        const twice = event.timeStamp - (this.click?.at ?? -1e9) < 400 && still(event, [this.click.x, this.click.y]); // that a pointer was quick only a mouse event would say
         this.click = twice ? null : { at: event.timeStamp, x: event.clientX, y: event.clientY };
         await this.drawn(this.corners.add(spot, twice));
         return;

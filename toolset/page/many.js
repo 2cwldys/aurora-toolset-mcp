@@ -1,5 +1,6 @@
 // Several things at once: chosen one after the other with Shift or Ctrl, or all in a frame, and then moved, turned, copied or taken away together. However many they are, it is one step for Undo
 import * as THREE from 'three';
+import { forFingers, small } from './narrow.js';
 import { $, KINDS, element, read } from './small.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -208,16 +209,19 @@ function arranging(arrange) {
   return box;
 }
 
+/** The same words for fingers, which have a button for what Ctrl is */
+const told = (words) => (small.matches ? `${forFingers(words)} With "Pick several" each tap adds one more.` : words);
+
 /** The right side for several: who they are, each with a button that leaves it out. rows: [{key, title, tag, where}] */
 export function about(rows, leave, go, arrange, keep) {
   const words = 'Drag one of them, and all come along. The buttons below the picture are for all of them, too. Shift or Ctrl and a click adds one more, and Shift with the mouse held down draws a frame.';
-  return [heading(rows, [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')), element('p', words, { className: 'word' }), arranging(arrange), keeping(keep), listed(rows, leave, go)];
+  return [heading(rows, [rows[0].where, counted(rows.map(({ key }) => key))].filter(Boolean).join(' \u00b7 ')), element('p', told(words), { className: 'word' }), arranging(arrange), keeping(keep), listed(rows, leave, go)];
 }
 
 /** The same for whole areas, or for blueprints. away: takes all of them away, null where that isn't offered */
 export function bunched(rows, leave, go, away) {
   const what = rows[0].key.startsWith('area:') ? 'areas' : 'blueprints', out = [heading(rows, `${rows.length} ${what}`)];
-  out.push(element('p', `What you set below is set in all of them, and one Undo takes it back. Ctrl and a click at the left adds one more, Shift takes all up to there.${away ? ' Who stands in an area already changes, too.' : ''}`, { className: 'word' }));
+  out.push(element('p', told(`What you set below is set in all of them, and one Undo takes it back. Ctrl and a click at the left adds one more, Shift takes all up to there.${away ? ' Who stands in an area already changes, too.' : ''}`), { className: 'word' }));
   if (away) {
     const box = element('div', undefined, { className: 'acts' }), button = element('button', 'Take all away', { type: 'button' });
     button.addEventListener('click', away);

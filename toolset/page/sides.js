@@ -7,8 +7,9 @@ export function sides() {
   for (const [side, { is, least, most, way, name }] of Object.entries(SIDES)) {
     const bar = element('div', undefined, { id: `wide-${side}`, className: 'wide', tabIndex: 0, title: `${name}. Double click: as before` });
     for (const [key, value] of [['role', 'separator'], ['aria-orientation', 'vertical'], ['aria-label', name], ['aria-valuemin', least], ['aria-valuemax', most]]) bar.setAttribute(key, value);
-    let now = is, from = null;
+    let now = is, wish = is, from = null;
     const set = (wide) => {
+      wish = wide;
       now = Math.round(Math.max(least, Math.min(most, innerWidth * 0.45, wide))); // the area keeps some room in any window
       $('desk').style.setProperty(`--${side}`, `${now}px`);
       bar.setAttribute('aria-valuenow', now);
@@ -21,6 +22,7 @@ export function sides() {
       const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key];
       if (by) { set(now + by * way); event.preventDefault(); event.stopPropagation(); }
     });
+    addEventListener('resize', () => set(wish)); // a window that was small in between gets back what it had
     set(is);
     $('desk').append(bar);
   }

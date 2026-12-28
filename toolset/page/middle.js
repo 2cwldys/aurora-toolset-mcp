@@ -4,7 +4,7 @@ import { News } from '../view/news.js';
 import { read as leaf } from '../view/reading.js';
 import { World, spot } from '../view/world.js';
 import { EDGE, dots } from './corners.js';
-import { $, KINDS, element, read, sign } from './small.js';
+import { $, KINDS, adds, element, read, sign, still } from './small.js';
 
 const GOLD = new THREE.Color('#ffd27a');
 const FROM = [-14, 50, 0.94]; // degrees around, degrees down, how near
@@ -107,7 +107,7 @@ export class Middle {
       const button = element('button', undefined, { type: 'button', title: `${KINDS[mark.kind][0]}: ${mark.name}` });
       button.setAttribute('aria-label', button.title);
       button.append(sign(mark.kind));
-      button.addEventListener('click', (event) => this.chosen(key, event.shiftKey || event.ctrlKey));
+      button.addEventListener('click', (event) => this.chosen(key, adds(event)));
       const middle = mark.round ? mark.round.reduce((all, [x, y, z]) => all.add(spot(x, y, z)), new THREE.Vector3()).divideScalar(mark.round.length) : spot(...mark.at);
       return { key, button, at: middle.setY(middle.y + 0.1) };
     });
@@ -309,9 +309,9 @@ export class Middle {
     view.addEventListener('pointerdown', (event) => { down = [event.clientX, event.clientY]; this.news.flight = null; });
     view.addEventListener('wheel', () => { this.news.flight = null; }, { passive: true });
     view.addEventListener('pointerup', (event) => {
-      if (!down || event.button || document.documentElement.dataset.held || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
+      if (!down || event.button || document.documentElement.dataset.held || !still(event, down)) return;
       const thing = this.thingAt(event);
-      const more = event.shiftKey || event.ctrlKey;
+      const more = adds(event);
       if (thing) this.chosen(thing.key, more);
       else if (this.area && !more) this.chosen(`area:${this.area}`); // who misses one of many by a hair doesn't lose the others
     });

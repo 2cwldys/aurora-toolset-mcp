@@ -2433,6 +2433,25 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A click lands beside what is under the mouse, on a slow computer only.** three.js works out where the camera stands (`matrixWorld`) when a picture is drawn. Whoever moves the camera at once and
   asks for the spot below the mouse before the next picture gets the old one. Without a graphics card a picture takes long. `camera.updateMatrixWorld()` comes before each
   `setFromCamera`, and `data-flies` is set when a flight begins, not with its first picture.
+- **A script was made from the tree on a narrow screen, and the tree was all that one saw** (`toolset/page/desk.js`): what is new was chosen, but only a tap on something led to it. Now one is led to
+  what one has made, too. Test: `test_a_phone_finds_files_and_chooses_from_lists`.
+- **A file was tapped on a narrow screen, and nothing seemed to happen** (`toolset/page/allfiles.js`, `toolset/page/narrow.css`): two parts of a window that stand side by side stand below one another
+  there, so what the tap brought was below the edge. The page goes there by itself now, and the window scrolls as one thing instead of three in one another. The buttons that end it stay at the lower
+  edge. Test: `test_a_phone_finds_files_and_chooses_from_lists`.
+- **A form of a narrow window went sideways** (`toolset/page/narrow.css`): a list to choose from is as wide as its longest answer, also when that one isn't seen, and a column of a grid grows with it.
+  So the column is `minmax(0, 1fr)` there, and a list never wider than the form. Test: `test_a_phone_has_the_bar_the_windows_and_the_sets`.
+- **A window that was narrow for a moment came back with thin lists** (`toolset/page/sides.js`): the list at the left was 200 pixels wide in place of 296, for its width is never more than 45 percent
+  of the window, and only that smaller number was kept. What somebody wants and what fits just now are two numbers: the first one is kept, and with each new size of the window it is asked again what
+  fits. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **A message covered the buttons of a narrow window for up to 15 seconds** (`toolset/page/narrow.js`): there it stands above, for below there are the buttons that matter most, and so it lay over
+  Module and Palette. The buttons above showed through its words as well. A tap puts it away now, and so does going to another part of the window. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **A small window inside a bar was cut off by the bar** (`toolset/page/narrow.css`, `#layers` in `#tools`): what scrolls cuts off what stands out of it. `position: fixed` leads out of that, but not
+  as long as the bar has a `backdrop-filter`: that makes the bar the frame of all that is fixed in it. So on a narrow screen the bar has a plain ground. Test:
+  `test_a_phone_has_the_bar_the_windows_and_the_sets`.
+- **A tap for the corner of a trigger was swallowed** (`toolset/page/narrow.css`): a sign of the area lay under the finger, and with its room for a fingertip it covers more ground than one sees. While
+  something is held the signs let taps through, for then a tap means the spot. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **All three names in the bar below stood on the first button** (`toolset/page/narrow.js`): `querySelector('[data-part=middle] i')` asked inside the bar, but a selector is matched against the whole
+  page, and `body` has a `data-part` of its own. Then the first `i` fits every time. With `:scope >` in front only the children of the bar count. Test: `test_a_phone_can_do_what_the_wide_window_can`.
 - **A person read which tool an agent should take now.** After a new conversation the window said `set_properties("AREA > NAME", ...) gives it to somebody`. What the engine answers is written for
   agents, too: `forPeople` in desk.js leaves out sentences that name a tool. And an answer that begins with *Set and saved* is not shown at all, so a step that does many things at once has to say
   itself how many.

@@ -368,6 +368,108 @@ class ByHand(unittest.TestCase):
             modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
+    def test_a_phone_can_do_what_the_wide_window_can(self):
+        saw, folder = self.seen("with_phone.mjs")
+        with self.subTest("a finger meets every button, and no page is wider than the screen"):
+            self.assertEqual(saw["errors"], [])
+            self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
+            self.assertGreater(len(saw["pages"]), 9)
+            self.assertEqual(saw["signs"], [])
+        with self.subTest("one part fills the screen, and what is chosen in the tree leads to it"):
+            self.assertEqual([saw["pages"][name]["part"] for name in ("area", "tree", "settings")], ["middle", "left", "right"])
+            self.assertEqual(saw["folded"], {"part": "left", "fewer": True, "again": True})
+            self.assertEqual((saw["thing"]["part"], saw["thing"]["names"]), ("middle", ["On Paper", "Hall", saw["thing"]["title"]]))
+            self.assertEqual(saw["module"], "right")  # there is nothing of it to look at
+        with self.subTest("a tap shows it there, and nothing is written before the button"):
+            self.assertEqual((saw["held"]["part"], saw["held"]["buttons"], saw["held"]["ready"]), ("middle", ["Put it here", "Turn left", "Turn right", "Many", "Stop"], False))
+            self.assertEqual(saw["held"]["hint"], "Tap where plc_chest1 shall stand.")
+            self.assertRegex(saw["shown"]["there"], r"^plc_chest1: -?\d+\.\d, -?\d+\.\d$")
+            self.assertEqual((saw["shown"]["ready"], saw["shown"]["undo"]), (True, ""))
+            self.assertRegex(saw["put"]["undo"], "^Undo: plc_chest1 put there")
+            self.assertEqual((saw["put"]["ready"], saw["put"]["there"]), (False, ""))  # the next one waits for the next tap
+        with self.subTest("two fingers turn it and come closer, one goes over the ground"):
+            turned, larger = saw["pinched"]
+            self.assertGreater(larger, 1.2)
+            self.assertGreater(turned, 8)
+            self.assertAlmostEqual(saw["went"][1], 0.5, delta=0.2)  # the ground goes with the finger
+            self.assertLess(abs(saw["went"][0] - 1), 0.25)
+            self.assertEqual(saw["looked"], "")
+        with self.subTest("a finger moves what is chosen, and with a second one it stays where it was"):
+            self.assertRegex(saw["moved"], "^Undo: .* moved to ")
+            self.assertEqual((saw["second"]["undo"], saw["second"]["at"]), (saw["moved"], saw["second"]["was"]))
+        with self.subTest("many stand along the way of a finger, but not with a second one, and a tap shows one as before"):
+            self.assertEqual((saw["strewn"]["second"], saw["strewn"]["tap"]["more"], saw["strewn"]["tap"]["ready"]), (0, 0, True))
+            self.assertRegex(saw["strewn"]["tap"]["there"], r"^plc_chest1: -?\d")
+            self.assertGreater(saw["strewn"]["many"], 3)
+            self.assertEqual((saw["strewn"]["said"], saw["strewn"]["there"]), (f"plc_chest1: {saw['strewn']['many']}", ""))
+            self.assertRegex(saw["strewn"]["undo"], "^Undo: .* scattered")
+        with self.subTest("the ground is painted with one finger, and all between with a button instead of Shift"):
+            self.assertEqual(saw["brush"]["buttons"], ["All between", "Stop"])
+            self.assertEqual(saw["brush"]["hint"], "Tap or drag. Two fingers turn the picture.")
+            self.assertEqual(saw["unpainted"], saw["brush"]["undo"])
+            self.assertRegex(saw["pool"], "^Undo: Water painted")
+        with self.subTest("a building shows where it would stand, too"):
+            self.assertRegex(saw["stairs"]["there"], r"^Stairs Down 1: tile \d+, \d+$")
+            self.assertRegex(saw["stairs"]["undo"], "^Undo: Stairs Down 1 put there")
+        with self.subTest("a trigger is drawn with taps and buttons"):
+            self.assertEqual((saw["corners"]["hint"], saw["corners"]["buttons"]), ("Tap each corner of New Generic.", ["Done", "Take one back", "Stop"]))
+            self.assertRegex(saw["trigger"]["undo"], "^Undo: New Generic drawn")
+            self.assertEqual(saw["trigger"]["corners"], 3)
+        with self.subTest("all of it is undone, and the module is as it was"):
+            self.assertEqual(saw["undone"], "")
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
+        with self.subTest("a wide window has nothing of it"):
+            self.assertEqual(saw["wide"], {"left": [0, 104, 296, 696], "middle": [296, 104, 636, 696], "right": [932, 104, 348, 696], "bar": [0, 0, 1280, 46], "parts": False, "fingers": False,
+                                           "hint": "Click where plc_chest1 shall stand. The keys , and . turn it. With Shift, drag to scatter many. Esc ends it."})
+
+    def test_a_phone_has_the_bar_the_windows_and_the_sets(self):
+        """What came later into the wide window alone: a bar that is cut at the edge, windows over all of it, and several things at once, for which a finger has no Ctrl"""
+        saw, _ = self.seen("with_phone_windows.mjs", haks={"oak": {"oak_chest.utp": test_haklist.chest("Oak Chest")}})
+        with self.subTest("a finger meets every button, and no window is wider than the screen"):
+            self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
+            self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
+            self.assertEqual(set(saw["pages"]), {"ground", "file", "another", "earlier", "bring", "give", "pack", "haks", "new_area", "layers", "map", "way", "doors", "door", "sounds", "music", "bunch", "several", "many", "keep", "sets"})
+        with self.subTest("the bar goes sideways under the finger, and a kind leads to its palette"):
+            self.assertEqual((saw["bar"]["goes"], saw["bar"]["went"]), (True, True))
+            self.assertLess(saw["bar"]["high"], 66)  # the picture needs the room
+            self.assertEqual(saw["kinds"], {"placeable": "Search placeables (/)", "creature": "Search creatures (/)", "ground": "Search ground (/)"})
+            self.assertEqual(saw["start"], ["Put it here", "Turn left", "Turn right", "Stop"])
+        with self.subTest("what the picture shows is chosen over the picture"):
+            self.assertEqual((saw["layers"], saw["hidden"]), (True, "Show (1 hidden)"))
+        with self.subTest("a tap for each corner of a way, and the line below says how long it is"):
+            self.assertEqual((saw["way"]["buttons"], saw["way"]["hint"]), (["Take one back", "Stop"], "Tap where the way begins, and each corner of it."))
+            begins, one, both, back = saw["way"]["said"]
+            self.assertRegex(begins, r"^Begins here: \d")
+            self.assertRegex(one, r"^[1-9][\d.]* m\. Running: ")
+            self.assertRegex(both, r"^[1-9][\d.]* m, all of it ")
+            self.assertEqual(back, one)
+        with self.subTest("to listen is not to take"):
+            self.assertEqual(saw["heard"], {"part": "left", "hand": ""})
+        with self.subTest("each tap adds one, and as a set they are put somewhere else with one tap and a button"):
+            self.assertEqual((saw["prints"]["part"], saw["prints"]["head"]), ("left", "2 chosen"))
+            self.assertRegex(saw["prints"]["how"], '^What you set below .*"Pick several"')
+            self.assertEqual(saw["picked"], {"part": "left", "many": 3})
+            self.assertRegex(saw["how"], 'come along.*"Pick several"')
+            self.assertNotIn("Shift", saw["how"])  # a finger has none
+            self.assertEqual(saw["held"], {"part": "middle", "several": "false"})
+            self.assertEqual((saw["put"]["more"], saw["undone"]), (3, 0))
+            self.assertIn("The yard put there", saw["put"]["undo"])
+
+    def test_a_phone_finds_files_and_chooses_from_lists(self):
+        saw, _ = self.seen("with_phone_lists.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")}, haks={"oak": {"oak_song.nss": b"// of oak\r\nvoid main() { }\r\n"}})
+        with self.subTest("a finger meets every button, and no window is wider than the screen"):
+            self.assertEqual((saw["errors"], saw["bad"]), ([], ""))
+            self.assertEqual({name: page["faults"] for name, page in saw["pages"].items() if page["faults"]}, {})
+            self.assertEqual(set(saw["pages"]), {"files", "read", "model", "options", "script", "pieces", "chosen", "scripts", "foreign", "text"})
+            self.assertGreaterEqual(saw["link"], 43.5)
+        with self.subTest("what a tap brings is seen at once, although it stands below the list"):
+            self.assertEqual((saw["song"], saw["chest"]), ([1, 1, "// of oak\nvoid main() { }\n"], [1, 1]))
+            self.assertEqual((saw["piece"], saw["condition"], saw["answer"]), (1, 1, [1, 1]))
+            self.assertEqual(saw["made"], ["middle"] * 3)  # a script that was made from the tree, a copy of one of the game, and a conversation
+        with self.subTest("and it works as in a wide window"):
+            self.assertEqual((saw["web"], saw["grows"]), ("it never looks on the web, and doesn't ask", True))
+
     def test_the_window_goes_on_when_its_engine_dies(self):
         saw, _ = self.seen("with_fallen.mjs")
         self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))

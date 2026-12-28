@@ -14,12 +14,13 @@ import { haks } from './haks.js';
 import { Hands } from './hands.js';
 import { BUNCH, MOST, alike, asSet, flipped, toggled } from './many.js';
 import { Middle } from './middle.js';
+import { Narrow } from './narrow.js';
 import { Palette, kit } from './palette.js';
 import { foreign } from './foreign.js';
 import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
-import { $, call, during, element, notice, quieten, read, reply } from './small.js';
+import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
 import { Tables } from './tables.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
@@ -40,6 +41,7 @@ const palette = new Palette((one) => { preview.front(false); hold(one).catch(wro
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong));
 const fields = new Fields($('right'), change, (key, title) => acts.of(key, title));
 const preview = new Preview();
+const narrow = new Narrow(() => preview.front(false));
 tree.added = (key) => ({ areas: another, talks: talking, scripts: scripting, quests: questing, factions: siding })[key]().catch(wrong);
 const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => does(...step), has: (key) => tree.way(key).length > 0 });
 const itsHaks = () => during('Looking into your hak folder', haks(more, tables, reread)).catch(wrong);
@@ -111,6 +113,9 @@ function showFields(key) {
   return fields.many(middle.many.map(nodeOf), (one) => gather(toggled(middle.many, one)).catch(wrong), (one) => alone(one, true).catch(wrong), (how) => hands.many.arrange(how).catch(wrong), () => keepSet().catch(wrong));
 }
 
+/** On a narrow screen one is led to what was chosen. Who picks several stays where the next one is */
+const leads = (key) => { if (!(several.on && /^(thing|area|blueprint):/.test(key))) narrow.to(shownFor(key).length ? 'middle' : 'right'); };
+
 /** go: it was chosen somewhere else than in the picture, so the camera goes there */
 async function choose(key, go = false) {
   if (key !== chosen) await script.leave(); // what was written there goes into the module first
@@ -122,6 +127,7 @@ async function choose(key, go = false) {
   tree.choose(rowOf(key));
   showFields(key).catch((err) => { if (!err.message.includes("isn't in the module any more")) wrong(err); }); // Undo was quicker, and shows by itself what is left
   const [how, what] = shownFor(key);
+  if (go) leads(key);
   if (how === 'page') await during('Reading', middle.page(what, (one) => choose(one, true).catch(wrong)));
   else if (how === 'talk') await lines(key);
   else if (how === 'script') await code(key);
@@ -249,6 +255,7 @@ async function done(tool, given, hand, fresh) {
   if (theirs) await light(had).catch(wrong);
   else if (fresh === true && worked && given.steps) await gather(tree.keys().filter((key) => !had.has(key))).catch(wrong);
   else if (fresh === true && worked) await choose(tree.keys().find((key) => !had.has(key)) ?? chosen).catch(wrong);
+  if (fresh === true && worked && document.body.dataset.part === 'left') leads(chosen); // it was made from the tree, and nobody would see it there
   return worked;
 }
 
@@ -467,6 +474,7 @@ async function enter(at = '') {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
     hands.buttons();
+    narrow.holds(hands, middle, tree);
     sides();
     new Layers(middle, hands, () => { if (module.start?.[0]) alone(`thing:${module.start[0]}/start/0`, true).catch(wrong); else notice('Players begin nowhere yet. Press Start in the bar and click where.'); });
   }
@@ -560,6 +568,7 @@ async function more(...step) {
 /** One of the buttons above the area: its palette is open at the left, and an area is there to put it into */
 async function placing(kind) {
   await into();
+  narrow.to('left');
   await side('palette', kind);
 }
 $('own').addEventListener('click', () => own(palette.kind).catch(wrong));

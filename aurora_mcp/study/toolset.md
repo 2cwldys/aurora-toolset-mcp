@@ -650,6 +650,33 @@ Your agent can do more in the module than this window yet. [The whole list](../.
 
 Press **Help** at the top and type a word, such as `tavern` or `shop`. The pages that fit are named while you type, and a slip such as `tavren` still finds them. It needs no net and sends nothing. The pages that it links to are on GitHub.
 
+## On a narrow screen
+
+Is the window as narrow as a phone, one part fills it: the tree, the picture or the settings. The bar at the bottom changes between them, and below each name stands what is chosen. Whoever chooses something in the tree is led to the picture by itself. All that the wide window can is there, too:
+
+<img src="../../docs/images/toolset_narrow.webp" alt="The toolset on a narrow screen, four times: a harbor seen from above between two bars that go sideways, a palette in which somebody looks for a well, the harbor with the button Put it here below it, and the settings of the area" width="100%">
+
+| You want to | Your fingers |
+|---|---|
+| Go over the area | One finger |
+| Turn it, come closer | Two fingers: move both, or spread them |
+| Choose something | Tap on it, or on its name in the tree. The arrow beside a name only opens it |
+| Look for what you can put there | The bar above the picture. It goes sideways under your finger, and each button leads to its palette |
+| Put something there | Choose it in the palette, tap where it shall stand, turn it if you like, then **Put it here** |
+| Scatter many of it: trees, bones | **Many**, then draw the way with one finger. Each looks somewhere else, and one Undo takes all of them back |
+| Move what is chosen | Put a finger on it and pull. A second finger calls that off |
+| Choose several things | **Pick several**, above the tree or below the picture. Each tap adds one or takes it out again. All of them stand under **Settings**, and there you keep them as a set. Whole areas and blueprints go the same way, above the tree |
+| Paint the ground | One finger. **All between** fills everything from where you begin to where you end |
+| Draw a trigger or an encounter | A tap for each corner, then **Done**. **Take one back** is for a slip |
+| See it by day or at night, hide something | The row below the picture. It goes sideways, too |
+| Know how far it is | **Show**, **Measure a way**, then a tap for each corner. The line below says how long the way is up to there |
+| Find any file, choose a script from a list, read one of the game, set the options | The same windows as on a wide screen. What you tap in a list stands below it, and the page goes there by itself |
+| Put a message away | Tap on it |
+| Undo | The arrow at the top |
+| Check, hand over, get help | Above the tree |
+
+The window still opens only on the computer it runs on: a phone in your hand doesn't reach it. When you are away, [mobile mode](previewer.md#on-your-phone) shows you pictures, and you say what shall change.
+
 ## Armor and weapons from Blender
 
 What somebody wears can be a model of your own: boots, a helmet, a breastplate, a shield, a hammer. You ask your agent for a start, shape it in Blender, and it comes back as an item that every people can wear. It is shown to you first, here in the window, too. [Equipment, slot by slot](../libraries/equipment/study/slot_by_slot.md) has each place on the body.

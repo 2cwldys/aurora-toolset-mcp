@@ -7,6 +7,7 @@
 <title>Toolset</title>
 <link rel="icon" href="view/icon.svg">
 <link rel="stylesheet" href="page/look.css">
+<link rel="stylesheet" href="page/narrow.css">
 <link rel="stylesheet" href="view/find.css">
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
@@ -57,6 +58,7 @@
     <article id="read" tabindex="0" hidden></article>
     <p id="name" hidden></p>
     <p id="hint" role="status" hidden></p>
+    <div id="fingers" role="toolbar" aria-label="With what is in your hand"><p id="there" role="status" hidden></p></div>
     <div id="does" role="toolbar" aria-label="With what is chosen" hidden></div>
     <div id="tools" role="toolbar" aria-label="View" hidden>
       <button type="button" data-light="work" title="Bright enough to see all of it. The others are the light that players see">Bright</button><button type="button" data-light="day">Day</button><button type="button" data-light="dusk">Dusk</button><button type="button" data-light="night">Night</button>
@@ -73,6 +75,7 @@
   </section>
   <aside id="right" aria-label="Settings"></aside>
 </div>
+<nav id="parts" aria-label="What fills the screen"><button type="button" data-part="left"><b>Module</b><i></i></button><button type="button" data-part="middle"><b>View</b><i></i></button><button type="button" data-part="right"><b>Settings</b><i></i></button></nav>
 <iframe id="shown" title="What your agent shows you" hidden></iframe>
 
 <dialog id="ask"></dialog>

@@ -1,5 +1,5 @@
 // The module as a tree: areas with all that stands in them, blueprints, conversations, scripts, quests and factions. Rows are only made for what is open, for a large module has thousands
-import { $, KINDS, element, sign } from './small.js';
+import { $, KINDS, adds, element, sign } from './small.js';
 
 const ORDER = ['creature', 'placeable', 'door', 'waypoint', 'store', 'merchant', 'trigger', 'encounter', 'sound', 'item'];
 const MOST = 300; // rows that a search shows
@@ -31,7 +31,7 @@ export class Tree {
   /** chosen(key, more): a row was clicked. more: 'one' with Ctrl, 'all' with Shift, which means all up to there. none: what stands there if a search finds nothing */
   constructor(place, chosen, none = 'Nothing in this module is called so.') {
     Object.assign(this, { place, chosen, none, many: [], all: [], more: [], open: new Set(['areas']), key: '', words: '' });
-    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.press(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row'), event.shiftKey ? 'all' : event.ctrlKey ? 'one' : ''); });
+    place.addEventListener('click', (event) => { if (event.target.closest('.add')) this.press(event.target.closest('.row').dataset.key); else this.clicked(event.target.closest('.row'), event.shiftKey ? 'all' : adds(event) ? 'one' : ''); });
     place.addEventListener('keydown', (event) => this.typed(event));
   }
 
