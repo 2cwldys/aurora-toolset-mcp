@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 503 | 2026-12-28 | [Everything about Gigaschatten, down to its database](0503-everything-about-gigaschatten-down-to-its-database.md) |
 | 502 | 2026-12-28 | [A whole quest from a few questions](0502-a-whole-quest-from-a-few-questions.md) |
 | 501 | 2026-12-28 | [Names and texts in more than one language](0501-names-and-texts-in-more-than-one-language.md) |
 | 500 | 2026-12-28 | [Journal entries go where you want them](0500-journal-entries-go-where-you-want-them.md) |
