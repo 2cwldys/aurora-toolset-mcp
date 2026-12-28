@@ -9,12 +9,12 @@ import everywhere
 import filenames
 import reading
 from filelist import named
-from module_check import load_gff
+from module_check import NAMES, load_gff
 
 STRING = re.compile(r'//[^\n]*|/\*.*?\*/|"([^"\n]*)"', re.S)
 SILENT = {"Tag", "Mod_Tag", "Comment", "Comments", "Area_Name"}  # what something is called itself, and what nobody but the builder reads. The list of all areas says nothing either
 INSIDE = {"ItemList", "Equip_ItemList"}
-MANY = re.compile(r"\s*[;,|]\s*")  # "wolf1;wolf2" in a variable or a script are two
+MANY = re.compile(r"\s*[;,|]\s*")  # "wolf1;wolf2" in a variable or a script are two. Those with only a space between are in module_check.NAMES
 SPOKEN = re.compile(r"\b(?:\w*Speak\w*|FloatingText\w*|SendMessage\w*|Print\w*|WriteTimestampedLogEntry)\s*\([^()]*$")  # what is said there is a word, and no name
 FACTION = {"FactionID", "Faction"}
 HOW = {"Conversation": "says it", "LinkedTo": "leads there", "KeyName": "opens with it", "Quest": "a line is about it", "Speaker": "says a line", "Mod_Entry_Area": "players begin there", "EquippedRes": "wears or holds it",
@@ -148,9 +148,10 @@ def used(files, key):
         root = lines = None
         for way, field, its in _said(name, files[name]):
             how = _how(name, way, field, one, its)
-            if not how and names and field == "Value" and isinstance(its, str) and names & {*MANY.split(its.lower())}:
+            if not how and names and field == "Value" and isinstance(its, str) and names & {*MANY.split(its.lower()), *its.lower().split()}:
                 root = root or load_gff(files[name])[0]
-                how = f"its variable {_variable(way, field, root)}" if "VarTable" in way else ""
+                called = _variable(way, field, root)
+                how = f"its variable {called}" if called and (called in NAMES or names & {*MANY.split(its.lower())}) else ""
             if not how:
                 continue
             lines = everywhere.lines_of(name, files[name]) if lines is None else lines

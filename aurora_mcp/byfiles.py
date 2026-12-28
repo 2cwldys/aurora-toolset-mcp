@@ -448,7 +448,7 @@ class Open(plans.Still):
         if call and self.past and self.past[-1].call == call:
             last = self.past.pop()
             one = Step(call, words, one.before | last.before, last.after | one.after, (last.order[0], one.order[1]), (last.head[0], one.head[1]))
-        self.past = [*self.past, one][-STEPS:]
+        self.past = [*self.past, *([one] if one.before != one.after else [])][-STEPS:]  # a call that was taken back in its middle is no step
         self.at = len(self.past)
 
     def goes_on(self, had):
@@ -482,6 +482,18 @@ class Open(plans.Still):
             raise ValueError(why)
         self.at += -1 if back else 1
         return words
+
+    def as_it_was(self, files):
+        """A step was refused in its middle, and parts of it are in the file: all files are as they were before it, to the last byte"""
+        was, head, kept = self.on_disk, self.head, self.check.kept
+        kept.clear()
+        kept.update(files)
+        self.noted, self.codes = {}, {}
+        if not self.nothing_to_save():
+            passed, why = self.put_down()
+            if not passed:
+                raise RuntimeError(why)
+            self.remember(was, head)
 
     def close(self):
         """What is in here is in the file"""
@@ -675,6 +687,9 @@ class Work(sheets.Sheets):
     def while_closed(self, files, gone=()):
         self.drv.take(files)
         self.drv.drop(gone)
+
+    def put_back(self, before):
+        self.drv.as_it_was(before)
 
     def taken_in(self, area, made, start=None):
         self.drv.take(made)

@@ -675,6 +675,15 @@ class Files(Window):
         called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Remove": True})
         self.assertEqual(len(there()), 1)
 
+    def test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk(self):
+        """"Nothing was changed", and the file had two of three: what was taken back was only what this program had in mind"""
+        before, undo = self.sum(), aurora_mcp.session.can("undo")
+        for what, values, why in (("placeable/0; creature/0; door/0", {"By Chance": "2 of: nw_wswdg001"}, "not in a door"), ("placeable/0", {"By Chance": "2 of: nw_wswdg001", "Plot": True, "Hit Points": "many"}, "Hit Points"),
+                                  ("placeable/0", {"Copy To": "12, 12", "Hit Points": "many"}, "Hit Points"), ("trigger/0", {"Corners": "20, 20; 24, 20; 24, 24", "Load": "all"}, "Load")):
+            with self.subTest(what), self.assertRaisesRegex(Exception, why):
+                called("set_properties", by_hand("x"), what=f"hall > {what}", values=values)
+            self.assertEqual((self.sum(), aurora_mcp.session.can("undo")), (before, undo), what)
+
     def test_a_chest_and_a_guard_hold_things_by_chance(self):
         """Aurora has a window for such a list, and the game never did anything with it"""
         chest, its = "hall/placeable/0", lambda: load_gff(read_module(self.file)["hall.git"])[0]["Placeable List"][0]

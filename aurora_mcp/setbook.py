@@ -6,10 +6,12 @@ import re
 from nwn import gff
 from nwn.types import FileMagic
 
+import colortext
 import gfftree
 import hakbox
 import palette
 import tablebook
+import tilebook
 from module_check import load_gff
 from terrain import found_file
 
@@ -39,6 +41,7 @@ SETTINGS = {"Interior": "1 for rooms, 0 for the open", "HasHeightTransition": "1
 KINDS = {"terrain": ("TERRAIN TYPES", "TERRAIN"), "crosser": ("CROSSER TYPES", "CROSSER"), "primary": ("PRIMARY RULES", "PRIMARY RULE"), "secondary": ("SECONDARY RULES", "SECONDARY RULE")}
 OWN = {"tiles": ("TILES", "TILE"), "groups": ("GROUPS", "GROUP")}
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+MEASURED = re.compile(r"Transition|SelectorHeight|Density|Height|(?:Ambient|Diffuse)(?:Red|Green|Blue)")  # settings that are a number: with a word in one of them nobody can read the file any more
 
 
 def meant(table):
@@ -48,13 +51,13 @@ def meant(table):
 
 
 def sections(data):
-    """[[name, its lines]] in the order of the file. The first one is what stands above them"""
-    parts = re.split(r"(?m)^\[([^\]\n]+)\][ \t]*\n", (data if isinstance(data, str) else data.decode("cp1252", "replace")).replace("\r\n", "\n").replace("\r", "\n"))
-    return [["", parts[0]], *map(list, zip(parts[1::2], parts[2::2]))]
+    """[[name, its lines]] in the order of the file. The first one is what stands above them. A name is found as terrain.Tileset finds it: what stands behind it is a comment, and gets a line of its own"""
+    parts = re.split(r"(?m)^\[(.+)\]([^\n]*)(?:\n|\Z)", (data if isinstance(data, str) else data.decode(colortext.WHOLE)).replace("\r\n", "\n").replace("\r", "\n"))
+    return [["", parts[0]], *([name, (f"; {more.strip().lstrip(';# ')}\n" if more.strip() else "") + body] for name, more, body in zip(parts[1::3], parts[2::3], parts[3::3]))]
 
 
 def joined(parts):
-    return "".join(f"[{name}]\n{body}" if name else body for name, body in parts).replace("\n", "\r\n").encode("cp1252", "replace")
+    return "".join(f"[{name}]\n{body}" if name else body for name, body in parts).replace("\n", "\r\n").encode(colortext.WHOLE, "replace")
 
 
 def entry(name, resref):
@@ -94,9 +97,60 @@ def palette_with(data, new, hide):
     return out.getvalue()
 
 
+def leaves(rows):
+    """What can be placed in a palette, in the order of tilebook.walked"""
+    for row in rows:
+        if "RESREF" in row:
+            yield row
+        yield from leaves(row.get("LIST", ()))
+
+
+def faces(data):
+    """[(its row, what people call it, the model of its first tile or "")] of each group"""
+    groups, out = Book(data, "groups"), []
+    for one in groups.rows:
+        its = dict(zip(groups.columns, one))
+        first = next((tile for tile in (its["Tiles"] or "").split() if tile != "-1"), "")
+        out.append((its, called(its), next((value.lower() for key, value in groups.body(f"TILE{first}").items() if key.lower() == "model"), "")))
+    return out
+
+
+def gone_along(name, haks, was, now, data):
+    """A palette finds a building by the model of its first tile, and has a name of its own for it. was, now: the tileset before and after a change -> (its palette after it, what was done there)"""
+    before, after, said = faces(was), faces(now), []
+    other = [n for n, (old, new) in enumerate(zip(before, after)) if old[1:] != new[1:]]
+    said += [f"people still see \"{new[1]}\", which is the text with the number {new[0]['StrRef']}. Without a StrRef its Name counts" for n, (old, new) in enumerate(zip(before, after)) if n not in other and old[0]["Name"] != new[0]["Name"]]
+    if not other:
+        return data, said
+    tileset, (root, _), places = tilebook.read(name, haks, {f"{name}.set": was, f"{name}palstd.itp": data}), load_gff(data), {}
+    rest = [*tileset.entries]
+    for row, (path, model) in zip(leaves(root["MAIN"]), tilebook.walked(root["MAIN"], [])):
+        if rest and rest[0]["path"] == path and model in {tileset.models.get(tile) for tile in tileset.group_tiles[rest[0]["group"]]}:
+            places.setdefault(rest.pop(0)["group"], []).append(row)
+    for n in other:
+        (_, had, _), (its, title, model) = before[n], after[n]
+        if not model:
+            said.append(f"LOOK: {title} has no tile any more, so nobody can place it")
+        elif n not in places:
+            said.append(f"{title} has no entry in the palette, so nothing was changed there")
+        else:
+            for row in places[n]:
+                row["RESREF"] = gff.ResRef(model)
+                if title != had:
+                    number = its["StrRef"] or ""
+                    new = {"STRREF": gff.Dword(int(number))} if number.isdigit() and palette.text_of(int(number)) else {"NAME": gff.CExoString(title)}
+                    for key in ("NAME", "STRREF"):
+                        row.pop(key, None)
+                    row |= new
+            said.append(f"its entry in the palette goes along: {title}")
+    out = io.BytesIO()
+    gfftree.write(out, root, FileMagic(b"ITP "))
+    return out.getvalue(), said
+
+
 def values(body):
     """[(key, value)] of a part, as they are written"""
-    return [(key.strip(), value.strip()) for line in body.split("\n") if not line.lstrip().startswith(";") for key, equals, value in (line.partition("="),) if equals]
+    return [(key.strip(), value.strip()) for line in body.split("\n") if not line.lstrip().startswith((";", "#")) for key, equals, value in (line.partition("="),) if equals]
 
 
 class Book:
@@ -172,7 +226,8 @@ class Book:
         """changes: as change_2da takes them. exists(file): whether the module's haks or the game have it -> [what was done]"""
         said = []
         for one in changes:
-            which, like, cells = one.get("row", "new"), one.get("copy_of"), {self.column(name): self.cell(value) for name, value in (one.get("set") or {}).items()}
+            which, like = hakbox.row_number(one.get("row", "new")), hakbox.row_number(one.get("copy_of"), "copy_of")
+            cells = {self.column(name): self.cell(value) for name, value in (one.get("set") or {}).items()}
             if which == "new":
                 if self.part == "general":
                     raise ValueError("Here every line has its place, and none can be added. Nothing was changed.")
@@ -190,14 +245,14 @@ class Book:
                 raise ValueError("Only the Value can be changed here. Nothing was changed.")
             for at, value in cells.items():
                 row[at] = value
-            self.fits(int(which), {self.columns[at] for at in cells} if one.get("row", "new") != "new" else {*self.columns}, exists)
+            self.fits(int(which), {self.columns[at] for at in cells} if one.get("row", "new") != "new" or like is not None else {*self.columns}, exists)  # what comes from the row that is copied stays as it is
             said.append(f"row {which}: " + ", ".join(f"{self.columns[at]} {was[at] or 'empty'} -> {row[at] or 'empty'}" for at in cells) + (f" (a copy of row {like})" if like is not None else ""))
             self.write(int(which), {self.columns[at] for at in cells} if self.whose[int(which)] else {*self.columns})
         return said
 
     @staticmethod
     def cell(value):
-        value = "" if value is None else str(value).strip()
+        value = "" if value is None else colortext.writable(str(value).strip())
         if re.search(r"[\n\r\[\]=]", value):
             raise ValueError(f"A line of a tileset can't hold brackets, = or line breaks: {value!r}. Nothing was changed.")
         return value or None
@@ -215,6 +270,8 @@ class Book:
         def whole(column, low=0, high=10 ** 9):
             if column in touched and column in its and not (re.fullmatch(r"-?\d+", its[column]) and low <= int(its[column]) <= high):
                 raise no(f"{column} takes a whole number{f' from {low} to {high}' if high < 10 ** 9 else ''}, not {its[column] or 'nothing'}")
+        if "StrRef" in touched and not re.fullmatch(r"-1|\d*", its.get("StrRef", "")):
+            raise no(f"StrRef is the number of a text, or -1, not {its['StrRef']}. A name in words goes into Name")
         if self.part == "tiles":
             if "Model" in touched and not (its["Model"] and exists(f"{its['Model'].lower()}.mdl")):
                 raise no(f"there is no model {its['Model'] or 'without a name'} in the module's haks or the game. A tile without one breaks every area that has it. Put the model into your hak first" if its["Model"] else "a tile needs a model, and none can go: areas name tiles by their number")
@@ -232,13 +289,13 @@ class Book:
             whole("Rows", 1, 32)
             whole("Columns", 1, 32)
             tiles, many = its["Tiles"].split(), len(self.many("TILE"))
-            if wrong := next((one for one in tiles if not re.fullmatch(r"-1|\d+", one) or int(one) >= many), None):
+            if wrong := next((one for one in tiles if "Tiles" in touched and (not re.fullmatch(r"-1|\d+", one) or int(one) >= many)), None):
                 raise no(f"there is no tile {wrong}, they go from 0 to {many - 1}, and -1 leaves a spot as it is")
-            if len(tiles) != int(its["Rows"] or 1) * int(its["Columns"] or 1):
+            if {"Rows", "Columns", "Tiles"} & touched and len(tiles) != int(its["Rows"] or 1) * int(its["Columns"] or 1):
                 raise no(f"{its['Rows']} rows of {its['Columns']} take {int(its['Rows'] or 1) * int(its['Columns'] or 1)} tiles, not {len(tiles)}. Set Rows, Columns and Tiles in one step")
         elif self.part == "grounds":
             one_of("Kind", {"terrain": "terrain", "crosser": "crosser"}, "the kinds")
-            if not its["Name"]:
+            if not its["Name"] and (not self.whose[n] or "Name" in touched):
                 raise no("it needs a name, for tiles and rules use that")
             if self.whose[n] and {"Kind", "Name"} & touched:
                 raise no("its kind and its name stay, for tiles and rules use them. What people see is the text with the number StrRef")
@@ -255,6 +312,10 @@ class Book:
             raise no(f"{its['Setting']} is one of {', '.join(grounds.values())}")
         elif its["Setting"] in ("Interior", "HasHeightTransition", "Grass") and its["Value"] not in ("0", "1"):
             raise no(f"{its['Setting']} is 0 or 1")
+        elif MEASURED.fullmatch(its["Setting"]) and not (NUMBER.fullmatch(its["Value"]) and (its["Setting"] != "Transition" or float(its["Value"]) > 0)):
+            raise no(f"{its['Setting']} is a number{' of meters above 0' if its['Setting'] == 'Transition' else ''}, such as {'5' if its['Setting'] == 'Transition' else '0.5'}, not {its['Value'] or 'nothing'}")
+        elif its["Setting"] == "DisplayName" and not re.fullmatch(r"-1|\d+", its["Value"]):
+            raise no(f"DisplayName is the number of a text, or -1. A name in words goes into UnlocalizedName, not {its['Value'] or 'nothing'}")
         elif its["Setting"] in ("Name", "Type", "Version"):
             raise no(f"{its['Setting']} belongs to the file itself")
 
@@ -271,8 +332,9 @@ class Book:
             return
         count, stem = OWN.get(self.part) or KINDS[row["Kind"].lower()]
         if whose is None:
+            self.counted(count, stem)
             name = whose = self.whose[n] = f"{stem}{len(self.many(stem))}"
-            last = [at for at, (its, _) in enumerate(self.parts) if re.fullmatch(rf"{stem}\d+(?:DOOR\d+)?|{count}", its.upper())][-1]
+            last = self.last(count, stem)
             self.parts[last][1] = self.parts[last][1].rstrip("\n") + "\n\n"
             self.insert(last + 1, [name, ""])
             self.lines(count, {"Count": str(len(self.many(stem)))})
@@ -280,7 +342,7 @@ class Book:
         if self.part == "groups" and "Tiles" in touched:
             tiles = row["Tiles"].split()
             body = self.parts[self.at[whose]][1]
-            self.parts[self.at[whose]][1] = "".join(line + "\n" for line in body.rstrip("\n").split("\n") if line and not re.match(r"tile\d+\s*=", line, re.I)) + "\n"
+            self.parts[self.at[whose]][1] = "".join(line + "\n" for line in body.rstrip("\n").split("\n") if line and not re.match(r"\s*tile\d+\s*=", line, re.I)) + "\n"
             given |= {f"Tile{k}": tile for k, tile in enumerate(tiles)}
         if self.part == "tiles" and "Doors" in touched:
             spots = self.spots(row["Doors"] or "")
@@ -291,6 +353,21 @@ class Book:
                 self.insert(self.at[whose] + 1 + k, [f"{whose}DOOR{k}", "".join(f"{key}={value}\n" for key, value in zip(("Type", "X", "Y", "Z", "Orientation"), (spot[4], *spot[:4]))) + "\n"])
             given["Doors"] = str(len(spots))
         self.lines(whose, given)
+
+    def last(self, count, stem):
+        """Where the last part of this kind stands, or None"""
+        return max((at for at, (its, _) in enumerate(self.parts) if re.fullmatch(rf"{stem}\d+(?:DOOR\d+)?|{count}", its.upper())), default=None)
+
+    def counted(self, count, stem):
+        """A file without buildings, second rules or crossers often leaves out the part that counts them. It comes in front of the first one, or behind what stands before it in every other file"""
+        if count in self.at:
+            return
+        before = [*KINDS.values(), *OWN.values()]
+        at = min((self.at[name] for name in self.many(stem)), default=None)
+        if at is None:
+            at = next((there + 1 for one in reversed(before[:before.index((count, stem))]) if (there := self.last(*one)) is not None), len(self.parts))
+        self.parts[at - 1][1] = self.parts[at - 1][1].rstrip("\n") + "\n\n" if at > 1 else self.parts[at - 1][1]
+        self.insert(at, [count, f"Count={len(self.many(stem))}\n\n"])
 
     def index(self):
         self.at = {name.upper(): n for n, (name, _) in enumerate(self.parts)}
@@ -304,7 +381,7 @@ class Book:
         body = self.parts[self.at[name]][1]
         for key, value in given.items():
             line = f"{key}={value or ''}"
-            changed, there = re.subn(rf"(?mi)^{re.escape(key)}[ \t]*=.*$", lambda _: line, body, count=1)
+            changed, there = re.subn(rf"(?mi)^([ \t]*){re.escape(key)}[ \t]*=.*$", lambda hit: hit[1] + line, body, count=1)
             body = changed if there else body.rstrip("\n") + f"\n{line}\n\n" if value else body
         self.parts[self.at[name]][1] = body.lstrip("\n")
 
@@ -411,24 +488,20 @@ def changed(name, part, changes, hak, haks):
             return wanted in mine or bool(found_file(wanted, haks))
         except (ValueError, OSError):
             return False
-    had = len(book.rows)
+    had, was = len(book.rows), book.data()
     said = book.change(changes, exists)
     files = {file: book.data()}
+    if part not in ("tiles", "groups"):
+        return files, said
+    pal = f"{name}palstd.itp"
+    try:
+        old = mine[pal] if pal in mine and not used else found_file(pal, haks)[0]
+    except (ValueError, OSError):
+        return files, said
+    data, more = gone_along(name, haks, was, files[file], old)
     if part == "groups" and len(book.rows) > had:  # else nobody could place it
-        pal = f"{name}palstd.itp"
-        try:
-            old = mine[pal] if pal in mine and not used else found_file(pal, haks)[0]
-        except (ValueError, OSError):
-            return files, said
-        rows, models = [dict(zip(book.columns, one)) for one in book.rows[had:]], opened_in(files[file])
-        new = [("Groups" if len(one["Tiles"].split()) > 1 else "Features", called(one), models[int(next(tile for tile in one["Tiles"].split() if tile != "-1"))]) for one in rows if {*one["Tiles"].split()} - {"-1"}]
-        files[pal] = palette_with(old, new, ())
-        said += [f"{title} stands in the palette below {folder} or Added" for folder, title, _ in new]
-    return files, said
-
-
-def opened_in(data):
-    """[the model of each tile]"""
-    book = Book(data, "tiles")
-    at = book.column("Model")
-    return [(one[at] or "").lower() for one in book.rows]
+        rows = faces(files[file])[had:]
+        new = [("Groups" if len(its["Tiles"].split()) > 1 else "Features", title, model) for its, title, model in rows if model]
+        data = palette_with(data, new, ()) if new else data
+        more += [f"{title} stands in the palette below {folder} or Added" for folder, title, _ in new] + [f"LOOK: {title} has no tile that is there, so nobody can place it" for _, title, model in rows if not model]
+    return files | ({pal: data} if data != old else {}), said + more

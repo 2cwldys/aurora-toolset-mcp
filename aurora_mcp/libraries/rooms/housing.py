@@ -3,6 +3,7 @@ import contextlib
 import math
 import re
 
+import fixed
 import furniture
 import insides
 import interiors
@@ -213,11 +214,13 @@ def into_room(plan, area, words, where, anew, recipe, asks, lost):
     if anew:
         root, kind = load_gff(kept[f"{area}.git"])
         its = lambda one: inside(float(one["X"]), float(one["Y"]), tiles)
-        stay = [one for one in root.get("Placeable List", ()) if not (its(one) and placed.plain(one, store))]
-        left = sum(map(its, stay))
+        stay = [one for one in root.get("Placeable List", ()) if not its(one) or fixed.is_so(one) or not placed.plain(one, store)]
+        held = [str(one.get("Tag", "")) for one in stay if its(one) and fixed.is_so(one)]
+        left = sum(map(its, stay)) - len(held)
         gone = len(root.get("Placeable List", ())) - len(stay)
         out += [f"{gone} thing{' that stood there is' if gone == 1 else 's that stood there are'} gone" +
                 (f", {left} stay{'s' * (left == 1)}: a script, a conversation or something in {'it' if left == 1 else 'them'}" if left else "")] * bool(gone or left)
+        out += [f"Fixed in place, so {'it stays' if len(held) == 1 else 'they stay'}: {', '.join(held)}"] * bool(held)
         root["Placeable List"] = gff.List(stay)
         plan.kept(f"{area}.git", root, kind)
         if goal.set.interior and n:

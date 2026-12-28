@@ -56,6 +56,13 @@ def _whole(name):
 codecs.register(_whole)
 
 
+def writable(text):
+    """The same text. A ValueError if it has letters that no table and no tileset of the game can hold: they came out as question marks, and the answer showed them whole"""
+    if strange := "".join(dict.fromkeys(one for one in text if not one.encode(WHOLE, "ignore"))):
+        raise ValueError(f"The game has no letters {', '.join(strange)}, so {text!r} can't be written like that. Nothing was changed.")
+    return text
+
+
 # ---- from words to the game's signs --------------------------------------------------------------------------
 def rgb(what):
     """(red, green, blue) of "red", "#f80", "#ff8800", "rgb(255, 136, 0)" or "emote". None if it is no color"""

@@ -9,10 +9,14 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
 import bychance  # noqa: E402
 import fieldbook  # noqa: E402
+import filenames  # noqa: E402
+import parcel  # noqa: E402
+import release  # noqa: E402
 import terrain  # noqa: E402
 import test_scripts  # noqa: E402
 import test_smallgame  # noqa: E402
-from module_check import scripts_of, variables_of  # noqa: E402
+import uses  # noqa: E402
+from module_check import load_gff, packed, scripts_of, variables_of, with_variables  # noqa: E402
 from nwn import gff  # noqa: E402
 from nwn.nwscript import Object  # noqa: E402
 from nwn.nwscript.comp import Compiler  # noqa: E402
@@ -140,6 +144,29 @@ class Words(unittest.TestCase):
             bychance.put("creature", guard, "Guard", "Ruby; again after 5 minutes", self.on)
         with self.assertRaisesRegex(ValueError, "not in a door"):
             bychance.put("door", guard, "Gate", "Ruby", self.on)
+
+
+class Named(unittest.TestCase):
+    """The items stand in a variable, and whoever looks for what a thing needs only looked into its fields"""
+    def setUp(self):
+        chest = gff.Struct(9, Tag=gff.CExoString("CHEST"), TemplateResRef=gff.ResRef("chest"), OnOpen=gff.ResRef(SCRIPT), VarTable=gff.List())
+        with_variables(chest, {bychance.ITEMS: "our_ruby our_ruby our_gem", "AU_CHANCE_OPEN": "creaks", "sFriend": "our_ruby our_gem"})
+        made = lambda kind, **fields: packed(gff.Struct(0xFFFFFFFF, **fields), kind)
+        self.files = {"hall.are": made(b"ARE "), "hall.git": made(b"GIT ", **{"Placeable List": gff.List([chest])}), "our_ruby.uti": made(b"UTI ", TemplateResRef=gff.ResRef("our_ruby")), "our_gem.uti": made(b"UTI "),
+                      "our_coin.uti": made(b"UTI "), "creaks.nss": b"void main() {}", f"{SCRIPT}.nss": b"void main() {}"}
+
+    def test_what_may_lie_in_it_belongs_to_it(self):
+        """Whoever kept the chest in a set, or brought its area into another module, had a list of items that weren't there, and an item could be taken away without a word"""
+        asked = release.references(self.files)
+        self.assertEqual([asked.get(one) for one in (("uti", "our_ruby"), ("uti", "our_gem"), ("ncs", "creaks"), ("uti", "our_coin"))], [{"hall"}] * 3 + [None])
+        self.assertEqual({*parcel.chosen(["hall"], self.files)}, self.files.keys() - {"our_coin.uti"})
+        self.assertEqual([row[:3] for row in uses.used(self.files, "blueprint:our_gem.uti")["rows"]], [["thing:hall/placeable/0", "CHEST", "its variable AU_CHANCE_ITEMS, in hall"]])
+
+    def test_an_item_that_gets_another_name_is_still_drawn(self):
+        root = load_gff(self.files["hall.git"])[0]
+        self.assertTrue(filenames.renamed(root, {"our_ruby": "our_rub2", "creaks": "creak2"}))
+        has = variables_of(root["Placeable List"][0])
+        self.assertEqual((has[bychance.ITEMS], has["AU_CHANCE_OPEN"], has["sFriend"]), ("our_rub2 our_rub2 our_gem", "creak2", "our_ruby our_gem"))
 
 
 if __name__ == "__main__":

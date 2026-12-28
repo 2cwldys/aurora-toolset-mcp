@@ -2442,7 +2442,7 @@ class Jobs:
                     try:
                         return done + self.properties(f"{to} > {kind}/{n}", rest, wears)
                     except Exception:  # half a step is none: a setting was refused, and the other one doesn't stay behind
-                        self.while_closed({name: before[name] for name in (f"{to}.git", f"{to}.gic") if name in before})
+                        self.put_back(before)
                         raise
                 self.saved()
                 return done
@@ -2454,8 +2454,7 @@ class Jobs:
                     try:
                         return done + self.properties(f"{area} > {kind}/{n}", rest, wears)
                     except Exception:
-                        now = self.drv.check.files()
-                        self.while_closed({name: before[name] for name in before if before[name] != now.get(name)}, [name for name in now if name not in before])
+                        self.put_back(before)
                         raise
                 self.saved()
                 return done
@@ -2466,7 +2465,7 @@ class Jobs:
                     try:
                         return done + self.properties(f"{area} > {kind}/{n}", rest, wears)
                     except Exception:
-                        self.while_closed({name: before[name] for name in (f"{area}.git", f"{area}.gic") if name in before})
+                        self.put_back(before)
                         raise
                 self.saved()
                 return done
@@ -2549,6 +2548,12 @@ class Jobs:
         """Files that the toolset holds in its memory as long as it has the module open, such as the journal, go in while it is closed. gone: names of those that go out"""
         self.renewed(lambda: handover.into_module(self.drv.module, files, gone=gone))
 
+    def put_back(self, before):
+        """Half a step is none: the module is as it was before it, also on the disk, for each part of a step was saved by itself"""
+        now = self.drv.check.files()
+        self.while_closed({name: before[name] for name in before if before[name] != now.get(name)}, [name for name in now if name not in before])
+        self.saved()
+
     def together(self, area, names, values, wears=()):
         """The same settings for several things of an area, or how they stand to each other, see lining.py. All of it is done or nothing"""
         if len(names) > lining.MOST:
@@ -2576,8 +2581,7 @@ class Jobs:
                 if own or values or wears:
                     said.append(f"{creatures.called(found[those.index((kind, n))]) or kind}: {', '.join(self.properties(f'{area} > {kind}/{n}', {**own, **values}, wears))}")
         except Exception:
-            now = self.drv.check.files()
-            self.while_closed({name: before[name] for name in before if before[name] != now.get(name)}, [name for name in now if name not in before])
+            self.put_back(before)
             raise
         return said[::-1]
 

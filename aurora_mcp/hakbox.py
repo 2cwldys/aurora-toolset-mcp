@@ -13,6 +13,7 @@ from nwn import environ, erf
 from nwn.res import RESTYPE_MAP, extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
+import colortext
 import footprint
 import terrain
 from hakfile import Hak, readable
@@ -33,7 +34,7 @@ after = Hook("hakbox.after")  # called with the path of every hak that was writt
 class Table:
     """A 2da table. An empty cell is None. Lines are kept as they are read: some tables in use are a little out of shape."""
     def __init__(self, data):
-        lines = [line for line in data.decode("cp1252", "replace").replace("\r", "").split("\n") if line.strip()]
+        lines = [line for line in data.decode(colortext.WHOLE).replace("\r", "").split("\n") if line.strip()]
         if not lines or not lines[0].strip().upper().startswith("2DA V2"):
             raise ValueError("That is not a 2da table")
         self.default = lines.pop(1).strip() if len(lines) > 1 and lines[1].upper().lstrip().startswith("DEFAULT:") else None
@@ -58,7 +59,7 @@ class Table:
         grid = [["", *self.columns]] + [[str(n), *map(say, row)] for n, row in enumerate(self.rows)]
         across = [max(len(row[i]) for row in grid if i < len(row)) if len(grid) < 3000 else 0 for i in range(max(map(len, grid)))]  # 15000 rows: no padding
         lines = [" ".join(cell.ljust(across[i]) for i, cell in enumerate(row)).rstrip() for row in grid]
-        return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode("cp1252")
+        return "\r\n".join(["2DA V2.0", self.default or "", *lines, ""]).encode(colortext.WHOLE)
 
     def copy(self):
         """One that may be changed"""
@@ -212,12 +213,19 @@ def new_row(table):
     return len(table.rows) - 1
 
 
+def row_number(said, what="row"):
+    """"new", None or a number as it stands in a change. A word there is none of ours"""
+    if said in ("new", None) or re.fullmatch(r"-?\d+", str(said).strip()):
+        return said
+    raise ValueError(f"{what} takes the number of a row{'' if what != 'row' else ', or \"new\"'}, not {said!r}. Nothing was changed.")
+
+
 def change_table(table, changes):
     """Changes rows and adds new ones. -> what was done, in words"""
     done = []
     for change in changes:
         cells = {table.column(name): value for name, value in (change.get("set") or {}).items()}
-        which, like = change.get("row", "new"), change.get("copy_of")
+        which, like = row_number(change.get("row", "new")), row_number(change.get("copy_of"), "copy_of")
         if which == "new":
             if like is not None and not 0 <= int(like) < len(table.rows):
                 raise ValueError(f"copy_of: there is no row {like}")
@@ -229,7 +237,7 @@ def change_table(table, changes):
             raise ValueError(f"Row {which}: set says what to change, such as {{\"{table.columns[0]}\": \"...\"}}")
         before = list(table.rows[int(which)])
         for at, value in cells.items():
-            value = None if value is None or str(value).strip() in ("", "****") else str(value).strip()
+            value = None if value is None or str(value).strip() in ("", "****") else colortext.writable(str(value).strip())
             if value and ('"' in value or "\n" in value):
                 raise ValueError(f"A cell can't hold quotation marks or line breaks: {value!r}")
             table.rows[int(which)][at] = value

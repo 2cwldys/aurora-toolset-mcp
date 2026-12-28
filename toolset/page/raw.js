@@ -1,5 +1,6 @@
 // The tab "Raw" of whatever is chosen: every value as it stands in its file, by the name it has there. For what no other tab has a place for. aurora_mcp/rawfields.py reads and writes them, and an agent does
 // the same with set_properties("file > hall.git > Creature List/0", {"HitPoints": 12})
+import { once } from './once.js';
 import { element, read } from './small.js';
 
 const MORE = 400; // entries of a list that come at once
@@ -70,8 +71,11 @@ export class Raw {
     return button;
   }
 
+  gone = once((...about) => this.set(...about));
+
   away(file, base, path, name) {
-    const button = this.does('\u00d7', `Take ${name} away`, file, base, { Remove: path });
+    const title = `Take ${name} away`, button = element('button', '\u00d7', { type: 'button', title });
+    button.addEventListener('click', () => this.gone(file, base, { hand: title }, { Remove: path }));
     button.className = 'away';
     button.setAttribute('aria-label', button.title);
     return button;

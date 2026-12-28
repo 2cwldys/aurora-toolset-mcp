@@ -1549,6 +1549,14 @@ class ByHand(unittest.TestCase):
         page = (HERE / "page" / "preview.js").read_text("utf-8")
         self.assertIn("$('shown').src = shown ? `${shown}${own ? '?alone' : ''}#whole` : 'about:blank';", page)  # it is loaded from the agent's own server
 
+    def test_delete_pressed_twice_takes_only_one_away(self):
+        """A thing, an entry of a list and a line of a talk go by their number, and the next one has it as soon as the first is gone"""
+        saw, _ = self.seen("with_twice.mjs")
+        self.assertEqual((saw["errors"], saw["had"], saw["back"]), ([], ["Chest", "Chest"], ["Chest", "Chest"]))
+        self.assertEqual(saw["left"], [["Chest"], "Undo: Chest taken away (Ctrl+Z)"])
+        self.assertEqual(saw["raw"][0], ["Chest"])
+        self.assertEqual([one.split(" ", 1)[1] for one in saw["talk"]], ["They Well?", "Player Two.", "Player Three."])
+
 
 if __name__ == "__main__":
     unittest.main()

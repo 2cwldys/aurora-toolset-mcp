@@ -22,6 +22,7 @@ SAYS = {  # what stands beside the items, and in which words
     "gold": re.compile(r"[;,]?\s*(?:and\s+)?\b(?:up to|at most)\s+(?P<n>\d+)\s+gold(?: pieces| coins)?\b", re.I),
     "again": re.compile(r"[;,]?\s*(?:(?:filled|full)\s+)?\bagain\s+(?:after|every)\s+(?P<n>\d+)\s*min(?:ute)?s?\b", re.I)}
 module_check.CHAINS.append({SCRIPT: KEEPS})
+module_check.NAMES[ITEMS] = "uti"
 
 
 def understood(said, on):

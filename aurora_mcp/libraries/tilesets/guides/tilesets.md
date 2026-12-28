@@ -37,9 +37,10 @@ other haks are not touched. Without a code the change holds in every module that
 ## Its file
 The .set of a tileset is five tables for `read_2da` and `change_2da`: `"ttr01 tiles"`, `"ttr01 groups"`, `"ttr01 grounds"`, `"ttr01 rules"`, `"ttr01 general"`. `contains`, `rows` and `columns` keep the answer short.
 - A building out of tiles that are there: `change_2da("ttr01 groups", [{"row": "new", "set": {"Name": "Twin barns", "Rows": 1, "Columns": 2, "Tiles": "138 139"}}], hak)`. Tiles go row by row from the south west, -1 leaves a spot as it is. It joins the palette by itself.
+- Another name or other tiles for one that is there: its entry in the palette goes along. People see the text with the number StrRef; with `"StrRef": -1` its Name counts.
 - A new tile: `{"row": "new", "copy_of": 12, "set": {"Model": "my_tile"}}`. Its model has to be in the hak before.
 - Doors: `"0, -5, 0, 180, 0"` is x, y, z, angle and kind, with a semicolon between two.
-- What would break an area is refused with the reason. Tiles, groups and grounds are only added, never taken out.
+- What would break an area is refused with the reason, but only what you change is checked: the game's own files break some of these rules. Tiles, groups and grounds are only added, never taken out.
 
 ## Difficult places: in a cliff, a castle, a wall, the water
 A finished house can't be pushed into a cliff: the rock would show in its rooms and its door would be blocked. `build_into` makes a new tile instead: a copy

@@ -20,6 +20,26 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A file that counts wrongly is left as it is, except where somebody writes.** Some tilesets of the game say `Doors=0` for a tile and then describe its door. When a whole row was written back, that
   number became right, and with it a file was "changed" in twenty places that nobody had touched. Only what was touched is written, and a test compares the file letter for letter (`setbook.py:
   write`).
+- **A house got another first tile, and was gone from the palette** (`setbook.py: gone_along`): the palette finds a building by the model of its first tile and has a name of its own for it, and only new
+  buildings were written there. In the City Exterior of the game 88 of 89 were left, and a new name was seen nowhere. The entry goes along with its building now, also when a tile gets another model,
+  and the answer says if there is none. Test: `test_the_palette_goes_along_with_its_building`.
+- **"Łódź" in the answer, "?ód?" in the file** (`colortext.py: writable`): the game writes one byte for a letter and has no Ł. A tileset put a question mark there without a word, and a table gave
+  Python's own "'charmap' codec can't encode character". Both refuse it now and name the letters. They also read all 256 bytes: five of them are no letter for Python, and a table of somebody else
+  that had one could not be changed at all. Test: `test_letters_that_the_game_has_not_are_refused`.
+- **A tile of the game could not be copied, for the game's own files break the rules** (`setbook.py: change`): 30 tiles in five tilesets lean by 45 degrees, stand on a ground that their file doesn't
+  list, or have half a door. The whole row was looked at, and so was a house that names a tile that isn't there, when somebody only gave it another name. Only what a person touches is checked, and
+  what comes from the row that is copied stays as it is. Test: `test_only_what_somebody_touches_is_looked_at`.
+- **A new tile got the number of one that was there** (`setbook.py: sections`): its name in the file had a comment behind it, `[TILE1] ; the second`, and so it was none here, though `terrain.Tileset`
+  and the areas knew it. Two readers of one file have to agree on what a part of it is. Spaces before a line are fine as well: they made a second `Tile0` beside the first. Test:
+  `test_a_tile_is_one_here_if_it_is_one_for_everybody_else`.
+- **The first building of a tileset ended in "list index out of range"** (`setbook.py: counted`): a new part of the file goes behind the last one like it, and a tileset without buildings has none, not
+  even the part that counts them. That part is made then, where every other file has it. Test: `test_the_first_one_of_its_kind_brings_the_part_that_counts_them`.
+- **A word in the place of a number, and no area on that ground could be read any more** (`setbook.py: fits`): *Transition* took "high", for only the settings with a 0 or a 1 were checked, and whoever
+  reads a tileset turns it into meters. A setting that is a number takes nothing else, and the number of a text says where a name in words goes. A row is named by its number, too: "first" gave
+  Python's own words (`hakbox.py: row_number`). Test: `test_a_word_in_the_place_of_a_number_is_refused`.
+- **A chest from another module holds nothing** (`module_check.py: NAMES`): what lies in it by chance stands in a variable, and whoever asked what a thing needs only looked into its fields. So the items
+  stayed behind, and one could be taken away without a word. A variable that names files says so in `NAMES`, and the script that another one keeps there counts by itself. Sets, areas for another module,
+  *Used* and *Remove* all ask `named_in`. Test: `test_what_may_lie_in_it_belongs_to_it`.
 - **An empty text is a missing name** (`talktable.py`): tables, areas and people have only the number of a text, so one that is emptied is gone everywhere, and the toolset stops at a class without a
   name. `talktable.used` finds who shows it, in the module's tables, files and scripts, and then it stays. Its row is never given to another text either.
 - **"No such file or directory" in the middle of something else** (`terrain.found_file`): the list of the game's files is made only once, and somebody takes one out of the override folder afterwards.
@@ -39,6 +59,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   takes all of it for new. `roundtrip.around(…, today=True)` therefore saves like one that had been saved before.
 - **A module writes down what its haks bring.** The names of their blueprints stand in its own palette files, so a hak that was replaced on the disk went on under its old names, however fresh the hak
   itself was read. *Read again* in the list of haks, or `set_properties("module", {"Haks": "the same ones"})`, lists what lies in them now.
+- **"Nothing was changed", and half of it is in the file** (`jobs.py: put_back`): three things were to get the same setting, the third refused it, and the first two were taken back only in memory. Each
+  part of a step is saved by itself, so whoever takes back a step saves once more. What was done and taken back in one call is no step for *Undo* either. Test:
+  `test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk`.
 - **Two windows opened one module in the same second, and one of them got "the file is in use"** (`aurora_mcp/copies.py: laid`): both wrote the backup of that second, under the same name. A copy is
   written beside its place now and put there in one go, and a file that another program has open is tried again for five seconds. So nobody finds half a backup either. Test:
   `test_nextdoor.Together.test_a_module_is_opened_while_another_program_writes_the_same_backup`.
@@ -2105,6 +2128,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The guests of a wedding sit in one another** (`BEHIND` in `arrange.py`): benches came to the free spots nearest to the middle, and a bench is half a meter deep, so the second row stood right at the back of the
   first one. A piece of furniture has room for itself only; what somebody does with it needs its own. A bench or a pew keeps 0.6 m free behind it now, unless the room is too full for that. Test:
   `test_who_sits_in_the_second_row_has_room_for_their_knees`.
+- **The throne that was fixed in place was gone with the old furniture** (`libraries/rooms/housing.py`, `placed.py`): `set_properties` asked whether a thing may be moved, and `furnish(anew=true)` takes
+  things out of the area itself. Whoever writes the list of what stands there asks `fixed.is_so`, and says what stayed. Test: `test_what_is_fixed_in_place_stays_when_the_room_is_furnished_anew`.
 - **"A bed in the last chamber" stands in the largest one** (`in_rooms` in `libraries/rooms/housing.py`): `furnish` took a room only from `where`. What stood in `what` was dropped without a word, and
   a small model writes the user's sentence there. Now it is heard, also two rooms in one sentence, and a room that isn't there is an error that lists those there are. Test:
   `test_the_room_may_stand_in_the_same_words`.
@@ -2657,6 +2682,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The window has a field, and its tool refuses it** (`asking.py`): a ring had a "Torso" and a sword a "Cloth 1", because the list of settings has those of all items. What an item is made of decides
   now which fields it has. A test takes each field of each kind of thing, writes back just what is shown, and nothing may be different afterwards. Tests: test_what_is_shown_can_be_given_back_as_it_is,
   test_an_item_shows_what_it_is_made_of
+- **Delete pressed twice took the next thing, too** (`toolset/page/once.js`): a chest in an area, an entry of a list and a line of a talk are named by their number. Steps wait for each other, and the
+  second press had the number from before the first was written: that of the next one by then, and one Undo only brought that back. What takes something away goes through `once()`, which does nothing
+  until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
 - **A file that falls beside its place opens in the browser, and the toolset is gone.** The whole window catches `dragover` and `drop` of files, not only the frame for them (`ownhak.js`).
