@@ -33,7 +33,7 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops of pl
 | Water to drink | "Put a well in the village" |
 
 > [!TIP]
-> **[Inside Gigaschatten](gigaschatten_systems.md)** goes through all systems one by one: homes, death, gods, court, arena, crafts and more, with their numbers and what breaks them.
+> **[Inside Gigaschatten](gigaschatten_systems.md)** goes through all systems one by one: homes, death, gods, the server and its database, languages and emotes, subraces, magic, monsters, court, arena, crafts, the tools of a dungeon master and more, with their numbers and what breaks them.
 
 Everything on the page [Persistent worlds](../../persistent/study/persistent.md) holds here, too: the time, several at once, places, and saying it once more.
 
@@ -64,6 +64,8 @@ Everything on the page [Persistent worlds](../../persistent/study/persistent.md)
 - **Portals:** one in each area. Players use each once, and then it is in their list, under the name of its area.
 - **Encounters and bosses** are set by a dungeon master in the game, for each area, and are saved.
 - **Recipes** are made in the game, in the area for them.
+- **Players speak 14 languages** with a sign before their words, such as `-el` for Elven. [How it goes, and who speaks what](gigaschatten_systems.md#languages-emotes-and-what-players-say).
+- **Quests** lie in its scripts, but aren't finished. Let your agent make yours: *"make a quest"*.
 - **The arena** needs an entry, an exit, a board and four waypoints. All are blueprints of the module, but its demo areas have no arena.
 
 </details>

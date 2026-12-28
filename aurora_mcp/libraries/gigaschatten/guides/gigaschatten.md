@@ -12,6 +12,14 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 5. **Each area needs a tag of its own.** Things are saved under it.
 6. At the end `use_ready_part(what="look over what is set up")`.
 
+## Make it your own
+- **Start from the module and bring the user's areas in:** `store("take", "MyModule > Old Mill")`. Work in a copy, and run `compile_script("*")` once before the first change: what fails then was so before.
+- **Without a script:** areas, treasure, recipes, prices, people, a new `GS_CLASS` for castles or inns, items with a tag that begins with `I_`.
+- **With a line in a script:** turn off wear, gods for strong magic, the limit of things by level. **Prefer renaming** a god, language or craft to adding one.
+- **Never** take away the talk about subraces: by its skin the module knows who is new.
+- The Vault page says "Open - Free & open only if project also open". Tell the user before they publish or close a changed version.
+- Every place for each change: `guide("study gigaschatten_systems: make it your own")`.
+
 ## What stays as it is
 - The areas for the server, the dead, the inventory, the recipes and the dungeon masters.
 - The scripts at the events of the module.
@@ -40,4 +48,8 @@ Gigaschatten is a module full of tools for persistent worlds: homes, shops, craf
 - **Encounters and bosses** are set by a dungeon master in the game, for each area, and are saved.
 - **Recipes** are made in the game, in the area for them.
 - **The arena** needs an entry, an exit, a board and four waypoints whose tags begin with that of the arena. All are blueprints of the module, and fit each other as they are. Its demo areas have no arena.
-- **How each system works,** with its numbers, stands in the guide `inside_giga`.
+- **Languages:** players speak 14 of them with a sign before their words. Items teach them: put these into a shop or a chest.
+- **Subraces, wear of things, magic of high level, emotes and tools of a dungeon master** come with the module, and need nothing from you but gods with presence.
+- **What is saved, where, and how to back it up** stands in the guide `inside_giga` at "Server and database".
+- **Its quests aren't finished:** use `make_quest`.
+- **How each system works,** with its numbers, stands in the guide `inside_giga`. Every name in it, from the database to the last blueprint, stands in the study page "gigaschatten_systems", in the parts "Reference".
