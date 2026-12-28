@@ -250,6 +250,7 @@ class Switcher:
         self.about, self.ties = None, None
         self.played = {}  # {(key, look, the haks): its clips for the phone}
         self.parts = {}  # {(key, look): the parts of its page} of what was read for the phone
+        self.told = {}  # {the id of a scene: (the state of its file, its title, its area, whether it is only shown so far)}
         self.lock, self.listed = threading.RLock(), None  # listed: (the stamp that the rows are of, whether that is all of them)
         page.wants, page.pictured, camera.texts = self.wanted, self.pictured, self.texts
         camera.clips = self.clips
@@ -263,7 +264,7 @@ class Switcher:
         """After a step, and when the page opens. Costs nothing without a page or if nothing is another"""
         self.worked = time.time()
         if self.page.runs and self.now(driver, haks, wish):
-            self.ask({"list": True})
+            self.ask({"list": True, "step": True})
 
     def now(self, driver, haks=lambda: (), wish=None):
         """Takes the state of the module -> whether it is a new one"""
@@ -377,6 +378,10 @@ class Switcher:
             with self.turn:
                 if not self.wants:
                     self.turn.wait(1 if self.smalls_wait() or idle else None)
+                step = bool(self.wants) and all(one.get("step") for one in self.wants)
+            if step:  # nobody has clicked, and of ten steps in a row one list is enough
+                following.lets_go_first(self.busy, lambda: any(not one.get("step") for one in [*self.wants]))
+            with self.turn:
                 what = self.wants.pop(next((n for n, one in enumerate(self.wants) if one.get("draw")), 0)) if self.wants else None  # a click goes first
             try:
                 if what and what.get("draw"):
@@ -470,23 +475,30 @@ class Switcher:
 
     def previews(self, state):
         """[[key, title, words, group, small picture, whether it still waits, "", ""]] of what the user has not said yes to, the newest first. One that was shown anew since then doesn't wait any more"""
-        out, since = [], {}  # since: {what it shows: what became of it later}
+        out, since, told = [], {}, {}  # since: {what it shows: what became of it later}
         for one in reversed(self.recipes.all()):
             here = {}
             for scene in dict.fromkeys(reversed([*one.get("scenes", ()), one["scene"]])):
                 try:
-                    about = json.loads(flags.file_of(self.page.folder, scene).read_text("utf-8"))
+                    now = (file := flags.file_of(self.page.folder, scene)).stat()
+                    if (row := self.told.get(scene)) and row[0] == (now.st_mtime_ns, now.st_size):
+                        told[scene] = row
+                    else:  # a scene of an area is large, and there are hundreds
+                        about = json.loads(file.read_text("utf-8"))
+                        told[scene] = (now.st_mtime_ns, now.st_size), about.get("title"), about.get("area"), about.get("state") == "preview"
                 except (OSError, ValueError):  # tidied away
                     continue
-                title = about.get("title") or one["title"]
-                of = about.get("area") or title.lower()
+                _, title, area, waits = told[scene]
+                title = title or one["title"]
+                of = area or title.lower()
                 here.setdefault(of, f"made since, as {one['number']}" if one.get("made") else f"{one['number']} came after it")
-                if one.get("made") or about.get("state") != "preview":
+                if one.get("made") or not waits:
                     continue
                 later = since.get(of, "")
                 words = f"Preview {one['number']}" + (f", {later}" if later else ", asked just now" if one["number"] == state["number"] else "")
                 out.append([f"scene:{scene}", title, words, EARLIER if later else OTHERS, scene if self.shrunk(self.page.folder / "shots" / f"{scene}.jpg", scene) else "", 0 if later else 1, "", ""])
             since = here | since
+        self.told = told
         return sorted(out, key=lambda row: row[3] == EARLIER)
 
     def since(self, module, kinds, looks):

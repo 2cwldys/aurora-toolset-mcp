@@ -1717,6 +1717,26 @@ class Follows(Planned):
         self.follower.after(self.driver)
         self.assertEqual(len(self.shown), 3)
 
+    def test_of_ten_steps_in_a_row_only_the_last_state_is_drawn(self):
+        """It drew each of them while the next one was made, and in one program only one thread computes at once: ten steps with an open page took three times as long as without one"""
+        work = []
+        self.follower.at_work = lambda: bool(work)
+        self.saved(scenes_=0)
+        work.append(1)
+        for n in range(3):
+            self.plan.place(self.area, [{"kind": "placeable", "what": "Barrel", "x": 5 + 5 * n, "y": 5}])
+            self.saves += 1
+            self.follower.after(self.driver, "Old Mill")
+            time.sleep(0.15)
+        self.assertEqual((self.shown, bool(self.follower.wanted)), ([], True))
+        work.clear()
+        self.saves -= 1
+        self.assertEqual(self.saved("Old Mill")["news"]["words"], "New: 3 × Barrel")
+        work.append(1)  # a call that takes longer: who looks sees something of it
+        self.keg(0)
+        with mock.patch.object(following, "LATEST", 0.2):
+            self.assertEqual(self.saved("Old Mill", scenes_=2)["said"], "Gone: Barrel")
+
     def test_the_area_the_step_was_in_goes_first(self):
         other = self.plan.new_area("Barn", self.set, 3, 3)
         self.saved(scenes_=0)

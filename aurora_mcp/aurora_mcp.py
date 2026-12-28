@@ -4523,6 +4523,7 @@ follower = following.Follower(page)
 phone = phones.Phone(page, follower)
 hand = switcher.Switcher(page, phone, recipes, lock.locked)
 recipes.told = lambda one: phone.ticked(page.asked(one))
+follower.at_work = lambda: lock.locked() and not phone.on  # the phone gets the picture of a step along with its answer
 
 
 def at_hand():

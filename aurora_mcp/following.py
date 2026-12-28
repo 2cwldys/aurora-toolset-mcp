@@ -10,6 +10,7 @@ import scenes
 from module_check import load_gff
 
 PAUSE = 1.2  # seconds between two pictures, so that a page has time to show one
+LATEST = 3  # seconds for which it lets a tool go first that is at work
 KEPT = 3  # scenes of an area that stay: a page may still be loading one of them
 
 
@@ -23,6 +24,17 @@ def areas_in(files):
     return {name[:-4]: (data, files.get(f"{name[:-4]}.git", b"")) for name, data in files.items() if name.endswith(".are")}
 
 
+def lets_go_first(at_work, over=lambda: False):
+    """Waits until no tool has been at work for a moment: of ten steps in a row only the last state is drawn. After LATEST seconds it goes on in any case, for who looks wants to see something. over: something else is wanted"""
+    begun, seen = time.monotonic(), None
+    while (now := time.monotonic()) - begun < LATEST and not over():
+        if at_work():
+            seen = now
+        elif seen is None or now - seen > 0.1:
+            return
+        time.sleep(0.02)
+
+
 class Follower:
     """page: a browser.Browser"""
     def __init__(self, page):
@@ -30,6 +42,7 @@ class Follower:
         self.wanted, self.thread, self.stamp, self.trouble = None, None, None, ""
         self.busy, self.then = False, lambda module, files, haks, scene: None  # then: is told what was saved, and the scene of it, if there is one
         self.known = {}  # module: what areas_in said when it was looked at last
+        self.at_work = lambda: False  # whether a tool is at work. It would have only half of the time then, for in one program only one thread computes at once
         self.written = {}  # (module, area): the scenes made for it, the newest last
 
     def after(self, driver, area="", haks=lambda: ()):
@@ -53,6 +66,8 @@ class Follower:
             with self.turn:
                 while not self.wanted:
                     self.turn.wait()
+            lets_go_first(self.at_work)
+            with self.turn:
                 job, self.wanted, self.busy = self.wanted, None, True
             try:
                 scene = self.show(*job)
