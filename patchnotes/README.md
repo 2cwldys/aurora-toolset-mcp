@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 506 | 2026-12-28 | [Every value of a thing, in a tab of its own](0506-every-value-of-a-thing-in-a-tab-of-its-own.md) |
 | 505 | 2026-12-28 | [Every setting of your server, and combat modes that stay on](0505-every-setting-of-your-server-and-combat-modes-that.md) |
 | 504 | 2026-12-28 | [A module in git, and nobody's work is lost](0504-a-module-in-git-and-nobody-s-work-is-lost.md) |
 | 503 | 2026-12-28 | [Everything about Gigaschatten, down to its database](0503-everything-about-gigaschatten-down-to-its-database.md) |
