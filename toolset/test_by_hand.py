@@ -636,6 +636,23 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
+    def test_a_conversation_goes_out_as_a_text_and_comes_in_again(self):
+        saw, folder = self.seen("with_textpage.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["begun"], "Nobody has it yet.")  # and not which tool an agent would take now
+        with self.subTest("a file that each program for texts opens"):
+            self.assertEqual((saw["gone"]["name"], saw["gone"]["bytes"]), ("the_bed.txt", [0xEF, 0xBB, 0xBF]))
+            self.assertIn("\r\n[1] Welcome! A bed?\r\n", saw["gone"]["text"])
+        with self.subTest("what is other and what is new comes in, as one step"):
+            self.assertEqual(saw["lines"], ["1 Welcome! Do you want a bed?", "1.1 Yes, please.", "1.1.1 Sleep well.", "1.2 No.", "1.2.1 Then farewell, and mind the step."])
+            self.assertIn("read in from a text", saw["undo"])
+            self.assertIn("4 lines are new: 1.1, 1.1.1, 1.2, 1.2.1", saw["told"])
+            self.assertIn("    [1.2] > No.\r\n        [1.2.1] Then farewell,\r\n        and mind the step.", saw["again"])
+            self.assertEqual(saw["back"], ["1 Welcome! A bed?"])
+        with self.subTest("another file changes nothing"):
+            self.assertIn("No line with its number in brackets", saw["wrong"])
+            self.assertEqual(saw["still"], saw["back"])
+
     def test_a_script_is_chosen_from_a_list_instead_of_written(self):
         saw, folder = self.seen("with_wizard.mjs")
         self.assertEqual(saw["errors"], [])

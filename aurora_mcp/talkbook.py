@@ -34,7 +34,7 @@ OF_LINK = ("Active", "ConditionParams")  # what belongs to the way to a line and
 MOST = 4000  # lines of one talk that are shown
 YES = ("true", "yes", "1", "on")
 DOES = {"add": "add", "addbelow": "add", "addbefore": "before", "addafter": "after", "remove": "remove", "delete": "remove", "takeaway": "remove", "move": "move", "moveto": "move", "copyto": "copy",
-        "copy": "copy", "leadsto": "link", "linkto": "link", "link": "link"}
+        "copy": "copy", "leadsto": "link", "linkto": "link", "link": "link", "readin": "page"}
 
 
 class Spot(NamedTuple):
@@ -212,6 +212,52 @@ def rows(data):
     return out
 
 
+# ---- as a text, to be proofread or translated somewhere else --------------------------------------
+BEFORE_IT = re.compile(r"^\s*\[\s*(\d+(?:\.\d+)*)\b([^\]\n]*)\](?: (.*)|(.*))$")  # "[1.2 Berta] No."
+HOW = """Change the words behind the brackets, and leave the numbers as they are. > is what the player says.
+A line with a new number is added, such as [1.3] below [1.2]. A line that is missing here stays as it is.
+Then read this file in again, where you wrote it out."""
+
+
+def page(data, name):
+    """The whole talk as a text that people can read, and that changed() takes in again: {"Read In": text}"""
+    out = [f"The conversation {name}", *HOW.splitlines(), ""]
+    talk = Talk(data)
+    for way, whose, _, speaker, leads, _ in rows(data):
+        deep = "    " * way.count(".")
+        if leads:
+            out.append(f"{deep}[{way} goes on at {leads}]")
+            continue
+        first, *more = colortext.read(says(talk.at(way).line)).split("\n")
+        out.append(f"{deep}[{way}{f' {plain}' if (plain := re.sub(r'[^\w -]', '', speaker)) else ''}] {'> ' if whose == 'player' else ''}{first}".rstrip())
+        out += [f"{deep}{'| ' if not one.strip() or one.startswith('| ') or BEFORE_IT.match(one) else ''}{one}" for one in more]
+        if not way.count("."):
+            out.insert(-1 - len(more), "")
+    return "\n".join([*out, ""])
+
+
+def lines_in(text):
+    """{way: words} of such a text. What stands before the first number is for people"""
+    out, now, deep = {}, None, 0
+    for row in text.replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff").split("\n"):
+        if its := BEFORE_IT.match(row):
+            now, deep = its[1], len(row) - len(row.lstrip())
+            if now in out:
+                raise ValueError(f"[{now}] stands twice in this text, so it isn't clear which words count. Nothing was changed.")
+            out[now] = None if re.match(r" goes on at \d", its[2]) else [(its[3] or its[4] or "").strip()]
+        elif now and out[now] is not None and row.strip():
+            row = row[deep:] if not row[:deep].strip() else row.lstrip()
+            out[now].append(row.removeprefix("| ").rstrip() if row.rstrip() != "|" else "")
+    if not out:
+        raise ValueError('No line with its number in brackets is in this text, such as "[1.2] No." Write a conversation out first: then you see how it looks. Nothing was changed.')
+    return {way: "\n".join(rows) for way, rows in out.items() if rows is not None}
+
+
+def even(words):
+    """Without the blanks at the end of a line, which programs for texts take away"""
+    return "\n".join(row.rstrip() for row in words.split("\n")).strip()
+
+
 def called(name, files):
     """The file of a conversation, by its name"""
     code = name.strip().lower().removesuffix(".dlg")
@@ -352,6 +398,32 @@ class talk_steps:
         link = talk.put(links, talk.twin(spot.part, int(spot.link["Index"])))
         link |= {name: copy.deepcopy(spot.link[name]) for name in OF_LINK if name in spot.link}
         return f"{next(its for its, one, *_ in talk.walk() if one is link)} is there, as {way} is, with all below it"
+
+    @staticmethod
+    def page(talk, way, text, on):
+        """All words of a text as page() writes it. Only what is other than now is set"""
+        if way:
+            raise ValueError("A text is read into the whole conversation, and not into one line. Nothing was changed.")
+        other, new, lost = [], [], []
+        for at, words in lines_in(text).items():
+            above, _, n = at.rpartition(".")
+            try:
+                links, part = talk.under(above)
+            except (ValueError, IndexError):
+                lost.append(at)
+                continue
+            words = words.removeprefix(">").strip() if part == ANSWERS else words
+            if not 1 <= int(n) <= len(links):
+                if int(n) == len(links) + 1:
+                    new.append(talk_steps.new(talk, links, part, words, on))
+                else:
+                    lost.append(at)
+            elif not talk.leads(at) and even(words) != even(colortext.read(says(line := talk.at(at).line))):
+                fieldbook.set_in("line", line, {"Text": words}, on)
+                other.append(at)
+        some = lambda those: ", ".join(those[:12]) + (f" and {len(those) - 12} more" if len(those) > 12 else "")
+        told = [f"{len(those)} line{'s' * (len(those) != 1)} {'is' if len(those) == 1 else 'are'} {what}: {some(those)}" for those, what in ((other, "in other words now"), (new, "new")) if those] or ["all words are as they were"]
+        return "; ".join(told) + (f". LOOK: {some(lost)} {'has' if len(lost) == 1 else 'have'} no place in this talk and {'was' if len(lost) == 1 else 'were'} left out. A new line takes the next free number" if lost else "")
 
     @staticmethod
     def link(talk, way, said, _):

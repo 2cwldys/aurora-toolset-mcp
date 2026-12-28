@@ -16,7 +16,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 83 %.** 204 of 266 things, 35 partly, 27 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 84 %.
+**By hand: 83 %.** 205 of 266 things, 35 partly, 26 not yet. Of what the Aurora toolset has it is 87 %, and of what Moonglow has 84 %.
 
 **By an agent: 91 %.** 202 of 233 things, 24 partly, 7 not yet.
 
@@ -29,7 +29,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
-| Conversations | 18 | 83 % | 92 % |
+| Conversations | 18 | 88 % | 92 % |
 | Scripts | 16 | 81 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
 | Haks, tables and other content | 12 | 45 % | 87 % |
@@ -268,10 +268,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Write it out, and read it in | Export, Import | Export, Import Conversation | yes | partly | as a text for proofreaders and translators: `talk.js: text`, `set_properties` reads it in |
 | Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |

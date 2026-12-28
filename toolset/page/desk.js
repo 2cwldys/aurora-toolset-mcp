@@ -216,6 +216,9 @@ const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|ma
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
+/** The same words without the sentences that tell an agent which tool comes next. A line that is nothing else stays */
+const forPeople = (said) => said.split('\n').map((line) => line.split(/(?<=[^\d]\.) /).filter((one) => !TOOLS.test(one)).join(' ') || line).join('\n');
+
 /** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
 const plainly = (why) => why.replace(/\n+All about this tool:.*$/s, '').replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
   .split(/(?<=[.?!]) /).filter((one, n) => !n || !AGENTS.test(one)).join(' ');
@@ -229,7 +232,7 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);

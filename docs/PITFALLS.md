@@ -2411,6 +2411,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **A person read which tool an agent should take now.** After a new conversation the window said `set_properties("AREA > NAME", ...) gives it to somebody`. What the engine answers is written for
+  agents, too: `forPeople` in desk.js leaves out sentences that name a tool. And an answer that begins with *Set and saved* is not shown at all, so a step that does many things at once has to say
+  itself how many.
 - **A choice in a list can be a word that the game doesn't have.** The script wizard offered `VFX_FNF_HOLY_STRIKE`, but the game calls it `VFX_FNF_STRIKE_HOLY`: that one choice would never have
   compiled, while all the others did. Whatever offers constants is tested with each of them, through the compiler, and not only with the first one.
 - **"There is nothing to be seen" hid that something went wrong.** The window for all files took each fault while drawing for a model without a body, so nobody could tell a wrong folder from an empty

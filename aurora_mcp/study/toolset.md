@@ -477,6 +477,22 @@ stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well
 
 The list is the game's own, with what a hak of yours adds to it. What it doesn't have, players read as `<UNRECOGNIZED TOKEN>`. So your agent hears of it at once: *the game knows no `<sir/lady>`, `<sir/madam>` is one*.
 
+## Give a conversation to a proofreader
+
+Your talk has sixty lines, and a friend shall translate it, or your word processor shall look for mistakes. Choose the conversation itself in the tree, and press **As a text**.
+
+1. **Write it out** gives you a text file. Each line of the talk stands behind its number, `>` is what the player says, and colors have their names.
+2. **Change the words** with any program. A new number adds a line, such as `[1.3]` below `[1.2]`. Leave the other numbers as they are.
+3. **Read one in** takes it back. Only what is other changes, you read how many lines that were, and one **Undo** takes all of it back.
+
+<div align="center">
+<img src="../../docs/images/toolset_textpage.webp" alt="The window the_bed as a text, with the buttons Write it out and Read one in. Below stands the talk: 1, Welcome! Do you want a bed? 1.1, the player says: Yes, please. 1.1.1, Sleep well. And so on" width="86%">
+</div>
+
+A line that is missing in the file stays in the talk, so nothing gets lost if somebody sends back only a part. Scripts, sounds and the journal stay where they are, too.
+
+**For an agent** the same is `set_properties("conversation > the_bed", {"Read In": "[1] Welcome! ..."})`.
+
 ## Let a list write your script
 
 You want a lever that gives 50 experience, but only once for each player? You need no line of code for that.
