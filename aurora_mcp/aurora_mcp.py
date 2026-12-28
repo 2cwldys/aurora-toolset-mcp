@@ -44,6 +44,7 @@ import skeletons
 from nwn import environ, gff
 from nwn.types import FileMagic
 
+import allfiles
 import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
@@ -115,6 +116,7 @@ import roomsense
 import release
 import rulebook
 import scenes
+import scriptwizard
 import seen
 import settings
 import skills
@@ -130,6 +132,7 @@ import toolset  # it hangs itself up in editors.EDITORS, as the usual one
 import byfiles  # noqa: F401  and so does this one, after it
 import tilesense
 import tryout
+import turns
 import unused
 import viewpoint
 import walk
@@ -2569,6 +2572,8 @@ def make_script(name: str, code: str):
     drv, script = now(), name.lower().removesuffix(".nss")
     if not re.fullmatch(r"\w{1,16}", script):
         raise ToolError("The name has 1 to 16 letters, digits and _")
+    if code.lstrip().startswith("{"):  # chosen from the list of the script wizard, see guide("scripts")
+        code = scriptwizard.chosen(script, code, module_haks())
     open_script(script)
     write_script(script, code)
     told = compile_script(script)
@@ -3312,8 +3317,11 @@ def install_custom_content(source: str, into_module: bool = False):
 
 @tool
 def look_in_hak(hak: str, contains: str = "") -> str:
-    """What an installed hak holds: its tilesets, which rows its .2da tables change, which files of the game it replaces,
-    and what it fights over with the module's other haks (only the highest one counts). contains: list the files with this in their name."""
+    """What a hak holds: its tilesets, which rows its .2da tables change, which files of the game it replaces,
+    and what it fights over with the module's other haks. contains: list the files with this in their name;
+    hak="all": those of module, haks and game."""
+    if hak.strip().lower() == "all":
+        return allfiles.told(contains, own_files(), module_haks())
     return hakbox.look(hak, module_haks(), contains)
 
 
@@ -6677,6 +6685,15 @@ def its_faults(who: str) -> str:
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile
     except (ToolError, ValueError, LookupError, OSError, RuntimeError) as err:
         return json.dumps({"trouble": str(err)}, ensure_ascii=False)
+
+
+@mcp.resource("aurora://ready/{key}", mime_type="application/json")
+def its_first_steps(key: str) -> str:
+    """A small piece of what the next change will need is got ready, see panels.ready. It never waits and lets everybody go first: while anything else is at work, or a game runs, it only says "wait\""""
+    with lock.if_free() as free:
+        if not free or not turns.quiet() or turns.game():
+            return json.dumps({"wait": True})
+    return in_json(lambda module: panels.ready(key, module, tuple(module_haks()), DATA / "stage"))
 
 
 @mcp.resource("aurora://handover", mime_type="application/json")

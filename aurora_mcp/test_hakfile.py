@@ -83,6 +83,15 @@ class Looking(unittest.TestCase):
         written(self.path, lamp=table("Oil 4"), post=b"two")
         self.assertEqual(hakbox.read_table("lamp", ("lamps",))[0].rows, [["Oil", "4"]])
 
+    def test_a_line_without_quotes_is_read_the_quick_way_and_gives_the_same(self):
+        """appearance.2da has 15000 lines, and nearly none has a quote. Both ways are asked for the same table here"""
+        lines = ["0 Oil 3", "1  Wax\t****  ", '2 "Old oil" 4', '3 "" "5"', "4 Gas", "5 Tar 6 7 8", '6 a"b 9', '7 "open end', "9 Fat 1"]
+        table = hakbox.Table("\r\n".join(["2DA V2.0", "", " Label Glow", *lines]).encode())
+        self.assertEqual(table.rows, [["Oil", "3"], ["Wax", None], ["Old oil", "4"], [None, "5"], ["Gas", None], ["Tar", "6", "7", "8"], ['a"b', "9"], ["open end", None], ["Fat", "1"]])
+        self.assertEqual([note.split(":")[0] for note in table.notes], ["row 5 has more cells than there are columns", "line 8 is labelled '9'"])
+        slow = hakbox.Table("\r\n".join(["2DA V2.0", "", " Label Glow", *(f'{line} "" ""' if len(line.split()) < 3 and '"' not in line else line for line in lines[:2])]).encode())
+        self.assertEqual(slow.rows, table.rows[:2])
+
     def test_a_table_that_is_as_it_was_isnt_even_read(self):
         """For eleven people the tables were read 478 times. A hak from just now is read each time: a second save within the same tick of the clock would look the same"""
         table = lambda label: f"2DA V2.0\r\n\r\n Label\r\n0 {label}\r\n".encode()

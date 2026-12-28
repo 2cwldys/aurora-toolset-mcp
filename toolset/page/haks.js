@@ -1,6 +1,7 @@
 // The haks of the module: which it has, which of them wins, and what else lies in the game's hak folder. Nothing is written before "Take these"
 import { element, notice, read } from './small.js';
 import { show } from './handover.js';
+import { allFiles } from './allfiles.js';
 
 const MOST = 120; // rows of the folder that are shown at once. The search finds the others
 
@@ -48,5 +49,5 @@ export async function haks(does, tables, again) {
     if (Object.keys(values).length) does('set_properties', { what: 'module', values }, `Haks: ${mine.join(', ') || 'none'}`);
   };
   show('Haks of this module', [element('p', 'A hak brings new looks, creatures, things, sounds or whole tilesets. If two have the same file, the upper one wins.', { className: 'word' }), list, label,
-    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it. After you have put a newer file over an old one: "Read again".`, { className: 'note' })], [['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Read again', () => again(rows.map(([name]) => name).join(', '))], ['Cancel', null], ['Take these', take, true]]);
+    element('h3', 'In your hak folder'), find, rest, element('p', `A new one? Put its .hak file into ${folder} and open this window again. If a .tlk came with it, that belongs into the folder tlk beside it. After you have put a newer file over an old one: "Read again".`, { className: 'note' })], [['All files', () => allFiles(tables.go, tables.back).catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Tables', () => tables.pick().catch((err) => notice(err.message, { bad: true, long: 12000 }))], ['Read again', () => again(rows.map(([name]) => name).join(', '))], ['Cancel', null], ['Take these', take, true]]);
 }

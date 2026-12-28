@@ -1,5 +1,6 @@
 // The page of the toolset: which module is open, what is chosen in it, and what is shown of that at the left, in the middle and at the right
 import { Acts } from './acts.js';
+import { Ahead } from './ahead.js';
 import { Everywhere } from './everywhere.js';
 import { sides } from './sides.js';
 import { Layers } from './layers.js';
@@ -30,6 +31,7 @@ let module = null;
 let chosen = '';
 let middle = null;
 let hands = null;
+let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
@@ -131,6 +133,7 @@ async function choose(key, go = false) {
       await during('Drawing. The first time a place takes a moment', middle.show(what));
       if (!$('palette').hidden) await palette.ground(middle.area);
     }
+    if (what.startsWith('area:')) ahead.want(what);
     if (chosen === key) middle.choose(key, go);
   }
 }
@@ -219,6 +222,9 @@ const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|ma
 /** What a person has to hear of an answer: what was left out or needs their eye, and nothing about how an agent goes on */
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
+/** The same words without the sentences that tell an agent which tool comes next. A line that is nothing else stays */
+const forPeople = (said) => said.split('\n').map((line) => line.split(/(?<=[^\d]\.) /).filter((one) => !TOOLS.test(one)).join(' ') || line).join('\n');
+
 /** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
 const plainly = (why) => why.replace(/\n+All about this tool:.*$/s, '').replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
   .split(/(?<=[.?!]) /).filter((one, n) => !n || !AGENTS.test(one)).join(' ');
@@ -232,7 +238,7 @@ async function done(tool, given, hand, fresh) {
     worked = !/^(STOPPED at step|NOT PLACED|FAILED|LEFT OUT|NOTHING WAS CHANGED)/m.test(said);
     theirs = said.includes('An agent has changed this module: '); // it was quicker than our look at it
     const more = ['make_script', 'change_2da'].includes(tool) ? '' : tool === 'triage' ? said.split('\n').filter((line) => /^(NOT MENDED|NOTHING)\b/.test(line)).join('\n') : ['new_area', 'shape_terrain'].includes(tool) || /^\d+ doors? in .+ leads? nowhere/m.test(said) ? heard(said) : said.split('\n').filter((line, n, all) => line.trim() && !SEEN.test(line) && !(/^(Made|Changed) '/.test(line) && all.slice(n + 1).some((later) => /^(Made|Changed) '/.test(later)))).join('\n');
-    if (more) notice(more.replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
+    if (more) notice(forPeople(more).replace(/ Tell the user\.$/gm, ''), { bad: !worked, long: Math.min(15000, 4000 + more.length * 40) });
   } catch (err) {
     wrong(new Error(plainly(err.message)));
     hands.ground.refused(err.message);
@@ -284,6 +290,7 @@ async function into() {
 async function hold(one) {
   await into();
   await hands.take(one);
+  if (one.kind === 'encounter' && one.code) ahead.want(`encounter:${one.code}`); // it takes a while to draw its corners
 }
 
 /** A new area, and it is shown as soon as it is there. If a door or a placeable is chosen, it can lie behind that */
@@ -444,6 +451,8 @@ async function enter(at = '') {
   $('desk').hidden = $('steps').hidden = $('doors').hidden = false;
   $('first').hidden = true;
   middle ??= new Middle((key, more) => (more ? gather(toggled(these(), key)) : alone(key)).catch(wrong));
+  ahead ??= new Ahead(middle.world, () => $('work').classList.contains('busy'));
+  ahead.clear();
   if (!hands) {
     hands = new Hands(middle, does);
     Object.assign(hands, { freed: () => palette.free(), gathered: (keys) => gather(keys).catch(wrong), wished: (one, x, y) => { const spot = { area: middle.area, x, y }; return inRow(() => say(one.way, one.way.given(one.words, spot), spot)).catch(wrong); }, called: (key) => tree.way(key).at(-1), size: (area) => module.areas.find(({ code }) => code === area)?.size ?? [1, 1] });
@@ -593,7 +602,7 @@ news.addEventListener('message', ({ data }) => {
   if (what.ask) question(what.ask);
   if (what.answered) $('ask').close();
   if (what.far && $('work').classList.contains('busy')) $('work').textContent = `${what.far.words || 'At work'}${what.far.done ? ` (${Math.round(what.far.done * 100)} %)` : ''}`;
-  if (what.ended) notice(what.ended, { bad: true, long: 15000 });
+  if (what.ended) { notice(what.ended, { bad: true, long: 15000 }); ahead?.fell(); }
 });
 news.addEventListener('error', () => { if (news.readyState === EventSource.CLOSED) notice('The toolset is not there any more. Close this window and start it again.', { bad: true, long: 60000 }); });
 

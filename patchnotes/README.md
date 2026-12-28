@@ -11,6 +11,11 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 495 | 2026-12-28 | [The first step in an area no longer waits for the game's tables](0495-the-first-step-in-an-area-no-longer-waits-for-the.md) |
+| 494 | 2026-12-27 | [The options stand in a window of our toolset](0494-the-options-stand-in-a-window-of-our-toolset.md) |
+| 493 | 2026-12-27 | [A conversation goes out as a text and comes in again](0493-a-conversation-goes-out-as-a-text-and-comes-in-aga.md) |
+| 492 | 2026-12-27 | [A script is chosen from a list instead of written](0492-a-script-is-chosen-from-a-list-instead-of-written.md) |
+| 491 | 2026-12-27 | [Every file that a module can use is found and seen in our toolset](0491-every-file-that-a-module-can-use-is-found-and-seen.md) |
 | 490 | 2026-12-27 | [Pushes wait in a line](0490-pushes-wait-in-a-line.md) |
 | 489 | 2026-12-27 | [Pack a module for players](0489-pack-a-module-for-players.md) |
 | 488 | 2026-12-27 | [The bar in the wiki searches while you type](0488-the-bar-in-the-wiki-searches-while-you-type.md) |

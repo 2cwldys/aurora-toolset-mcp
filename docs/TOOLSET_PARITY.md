@@ -16,23 +16,23 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 82 %.** 202 of 266 things, 35 partly, 29 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
+**By hand: 84 %.** 206 of 266 things, 35 partly, 25 not yet. Of what the Aurora toolset has it is 87 %, and of what Moonglow has 85 %.
 
-**By an agent: 91 %.** 201 of 233 things, 25 partly, 7 not yet.
+**By an agent: 91 %.** 202 of 233 things, 24 partly, 7 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
-| The module and its file | 14 | 78 % | 91 % |
+| The module and its file | 14 | 85 % | 91 % |
 | What is in it | 9 | 83 % | 87 % |
 | Looking at an area | 18 | 83 % | 85 % |
 | What stands in an area | 35 | 88 % | 94 % |
 | The ground | 17 | 85 % | 85 % |
 | Settings windows | 76 | 93 % | 96 % |
 | Palettes, blueprints and wizards | 21 | 85 % | 95 % |
-| Conversations | 18 | 83 % | 92 % |
-| Scripts | 16 | 75 % | 91 % |
+| Conversations | 18 | 88 % | 92 % |
+| Scripts | 16 | 81 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
-| Haks, tables and other content | 12 | 37 % | 83 % |
+| Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 61 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
@@ -43,7 +43,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 |---|---|---|---|---|---|
 | Save it as a folder of files, for git | - | File > Save As Folder, Save As nasher Project | not yet | not yet | |
 | Bring together what two people changed | - | `mg` as a merge driver | not yet | yes | `share_work` |
-| Say what the program shall do by itself | Tools > Options | Tools > Options | not yet | yes | `prefer` |
+| Say what the program shall do by itself | Tools > Options | Tools > Options | yes | yes | `options.js: options`, `prefer` |
 | Save it under another name | File > Save As | File > Save As | yes | yes | `files.js: another`, `save_module` |
 | Go back to how it was earlier | - | recovery copies, .bak | yes | yes | `files.js: earlier`, `open_module` |
 | Bring in an .erf | File > Import | File > Import, Import Files, Import Folder | yes | yes | `files.js: bring`, `install_custom_content`, `store` |
@@ -268,10 +268,10 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Write it out, and read it in | Export, Import | Export, Import Conversation | not yet | partly | `inspect_module` says its text |
 | Bookmarks | Bookmark | Bookmarks | not yet | - | |
 | Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | partly | partly | by the name of a conversation: `tree.js: search`, `look_up` |
+| Write it out, and read it in | Export, Import | Export, Import Conversation | yes | partly | as a text for proofreaders and translators: `talk.js: text`, `set_properties` reads it in |
 | Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |
@@ -291,11 +291,11 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Script wizard | Script Wizard | Script Wizard | not yet | yes | `make_script` |
 | Use another editor for it | Options > External Editor | External Editor | not yet | - | |
 | Windows of one's own in the game | - | New NUI Window | not yet | not yet | |
 | Words that finish themselves, go to where one is defined | completion | F2, F12, Shift+F12 | partly | - | they finish themselves: `script.js: names` |
 | A script for a field, chosen or opened | ..., Edit | Script fields | partly | yes | chosen in a list: `fields.js: pick`, `set_properties` |
+| Script wizard | Script Wizard | Script Wizard | yes | yes | chosen from a list, and it grows beside it: `scriptwizard.js: scriptWizard`, `make_script` |
 | Bookmarks, undo in the text | Toggle Bookmark, F5, Delete Bookmark, Undo, Redo | Bookmarks | yes | - | `script.js: mark` |
 | Print it | Print | - | yes | - | `script.js: paper` |
 | Compile all of them | Build > Build Module | Build > Compile All Scripts | yes | yes | `files.js: compiled`, `compile_script` |
@@ -326,7 +326,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| All files, and where each is from | - | Tools > Resource Browser | not yet | partly | `look_in_hak`, `find_textures` |
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
@@ -335,6 +334,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
 | Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| All files, and where each is from | - | Tools > Resource Browser | yes | yes | its picture, model, sound or text beside it: `allfiles.js: allFiles`, `look_in_hak` |
 | Changed haks count without opening the module anew | - | Reload Resources | yes | yes | *Read again* in the list of haks: `desk.js: reread`, `show_in_game` |
 | Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
 | Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |

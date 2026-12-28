@@ -39,6 +39,7 @@ while one := hears():
     elif way == "tools/call":
         name, answer = its["name"], None
         heard.append(name)
+        if name == "open_module" and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bad")): sys.exit(4)
         if name == "fall": print("a table is missing", file=sys.stderr, flush=True); sys.exit(3)
         if name == "ask":
             say(id="q", method="elicitation/create", params={"message": "Shall it?", "requestedSchema": {"type": "object", "properties": {"word": {"type": "string", "enum": ["Yes", "Never"]}}}})
@@ -139,6 +140,19 @@ class Page(unittest.TestCase):
             thread.join(30)
             self.assertIn("The engine has ended (3).", found[-1]["ended"])
             self.assertEqual(json.loads((self.data / "toolset.json").read_text("utf-8")), {"last": "yard"})
+            self.assertEqual(self.call("place")["heard"], ["open_module", "place"])  # a new one, and it has the module before anything is done in it
+            self.assertEqual(self.call("place")["heard"], ["open_module", "place", "place"])
+            self.call("fall")
+            self.assertEqual(json.loads(self.ask(f"/{self.word}/read/module")[1]), {"read": "aurora://module"})  # it is enough that the page looks: it does so by itself every few seconds
+            self.assertEqual(self.call("place")["heard"], ["open_module", "place"])
+
+    def test_a_module_over_which_the_engine_falls_is_not_opened_again_and_again(self):
+        with self.running():
+            self.call("open_module", given={"module": "yard"})
+            (self.folder / "bad").touch()
+            self.call("fall")
+            self.assertIn("has ended (4)", self.call("place")["trouble"])
+            self.assertEqual(self.call("place")["heard"], ["place"])
 
     def test_a_question_goes_to_the_page_and_its_answer_back(self):
         with self.running():

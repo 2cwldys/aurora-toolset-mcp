@@ -127,6 +127,17 @@ Each step in the window is saved at once, so there is no button for that. **File
 
 **For an agent** the same is `save_module(name="Harbor at night")`, `open_module("Harbor", back_to="20 minutes")`, `install_custom_content("mill.erf", into_module=true)`, `compile_script("*")`, `inspect_module("unused")` and `make_hak("mill.erf", files=["The Old Mill"])`.
 
+## The options
+
+Shall the preview page open by itself? Do natural voices read your talks? May your agent look something up on the web? **File**, and then **Options** has all of these in one list, each with what your choice means.
+
+<div align="center">
+<img src="../../docs/images/toolset_options.webp" alt="The window Options. For each line, such as Preview, Yes, Development and Web, a list to choose from, and below it what the choice means" width="86%">
+</div>
+
+- **It counts at once**, in all your modules, and for your agent, too. The agent keeps the same list with `prefer`.
+- **Some things only you change**, with your own hand in the file `settings.txt` beside the README: where your game lies, and that only your own click counts as a yes once you have chosen so. No agent can take that back.
+
 ## Your own haks
 
 A hak brings new looks, creatures, things, sounds or whole tilesets. To use one:
@@ -170,6 +181,21 @@ Most of what the game knows stands in tables, the `.2da` files: how fast a troll
 
 **For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
+## Find any file
+
+What does the wolf look like, which sounds does it have, and does one of your haks change it? Press **Haks**, and then **All files**.
+
+1. **Type a part of the name**, such as *wolf*. The list has all that your module can use: its own files first, then those of its haks, then those of the game. Each line says what it is and where it is from.
+2. **Only one kind?** Choose it beside the search: models, pictures, sounds and music, scripts, tables, blueprints.
+3. **Click on a line.** At the right you see the picture or the model, hear the sound, or read the script.
+4. *From oak, and also in ash* means that two haks have a file of this name. The game takes the one from oak, because it stands higher.
+
+<div align="center">
+<img src="../../docs/images/toolset_allfiles.webp" alt="The window All files. The search c_wolf found 65 files: pictures, a model, voices and sounds, each from the game. The model is chosen, and the wolf stands beside the list" width="100%">
+</div>
+
+**For an agent** the same is `look_in_hak("all", contains="wolf")`.
+
 ## Furnish a room
 
 Here is a storeroom for the tavern, with nothing but the mouse.
@@ -186,6 +212,8 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 6. **Too many?** Delete takes the chosen one away, and Undo brings it back with all that was in it.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
+
+While you only look, the toolset gets ready what your next step needs: the tables of the game, the ground of the area, and the creatures of an encounter that is in your hand. So the first thing you put somewhere is there almost as quickly as the tenth. It gives way as soon as you click or type, and it rests while a game runs or your agent builds.
 
 ## Listen before you take it
 
@@ -461,6 +489,40 @@ stands `Sleep well, <sir/madam>!`, and below it what a player reads: *Sleep well
 </div>
 
 The list is the game's own, with what a hak of yours adds to it. What it doesn't have, players read as `<UNRECOGNIZED TOKEN>`. So your agent hears of it at once: *the game knows no `<sir/lady>`, `<sir/madam>` is one*.
+
+## Give a conversation to a proofreader
+
+Your talk has sixty lines, and a friend shall translate it, or your word processor shall look for mistakes. Choose the conversation itself in the tree, and press **As a text**.
+
+1. **Write it out** gives you a text file. Each line of the talk stands behind its number, `>` is what the player says, and colors have their names.
+2. **Change the words** with any program. A new number adds a line, such as `[1.3]` below `[1.2]`. Leave the other numbers as they are.
+3. **Read one in** takes it back. Only what is other changes, you read how many lines that were, and one **Undo** takes all of it back.
+
+<div align="center">
+<img src="../../docs/images/toolset_textpage.webp" alt="The window the_bed as a text, with the buttons Write it out and Read one in. Below stands the talk: 1, Welcome! Do you want a bed? 1.1, the player says: Yes, please. 1.1.1, Sleep well. And so on" width="86%">
+</div>
+
+A line that is missing in the file stays in the talk, so nothing gets lost if somebody sends back only a part. Scripts, sounds and the journal stay where they are, too.
+
+**For an agent** the same is `set_properties("conversation > the_bed", {"Read In": "[1] Welcome! ..."})`.
+
+## Let a list write your script
+
+You want a lever that gives 50 experience, but only once for each player? You need no line of code for that.
+
+1. **The + beside *Scripts***, a name, and then *Something shall happen* below *I choose from a list*. For a line of a talk that is only said sometimes, take the other one.
+2. **When?** In a conversation, when somebody uses a thing, steps into a trigger, opens or unlocks a chest, or when a creature dies. And each time, or only once.
+3. **Add what happens:** give or take an item, gold or experience, write into the journal, open a shop or a door, bring the player somewhere, let a creature appear, heal, attack, and more. It happens from top to bottom.
+4. **But only if:** the player has an item, enough gold, a level, a class or a race, is good at a skill, has come so far in a quest, or it is night. All of these, or one of them. A tick turns one around.
+5. **Make it.** The script opens in the editor, already compiled. Press **Try it** to read what it does.
+
+<div align="center">
+<img src="../../docs/images/toolset_wizard.webp" alt="The window What shall happen. At the left the chosen parts: says Well done, but only if the player has 100 gold or it is night. At the right the finished script in colors, with a line of explanation above each part" width="100%">
+</div>
+
+The script grows at the right as you choose, with a line of explanation above each part. So it is also a good way to learn: change it afterwards as you like. Tags of your quests, shops, waypoints and doors are offered as you type.
+
+**For an agent** the same goes with `make_script`: a choice in braces instead of code. `guide("scripts")` has the list. So a small model on your own computer doesn't have to write code for it.
 
 ## Write a script
 

@@ -1,6 +1,7 @@
 // The File window: the module under another name, how it was earlier, and .erf files in and out. Nothing is written before the last button of each
 import { call, during, element, notice, read } from './small.js';
 import { show } from './handover.js';
+import { options } from './options.js';
 
 const MOST = 150; // rows that are shown at once. The search finds the others
 const lower = (words) => words[0].toLowerCase() + words.slice(1);
@@ -42,6 +43,7 @@ export const WAYS = [
   ['Pack it for players', 'A folder and a .zip with all that the module needs, and a text for them'],
   ['Compile all scripts', 'As after a change in one that others take in'],
   ['What nobody uses', 'Scripts, talks, blueprints and areas that nothing else names'],
+  ['Options', 'What the program does by itself, and when it asks'],
   ['Another module', 'All modules of your game, and a new one']];
 
 /** on: {name of the module, does(tool, given, hand), open(name), back(moment), modules(), go(key), renew(), all()}. at: one of WAYS that is wanted at once */
@@ -49,7 +51,7 @@ export function files(on, at = '') {
   const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
   const home = () => files(on);
   const list = element('div', undefined, { className: 'ways' });
-  const runs = [another, earlier, bring, give, pack, compiled, idle, on.modules, on.all];
+  const runs = [another, earlier, bring, give, pack, compiled, idle, () => options(home), on.modules, on.all];
   if (at) { Promise.resolve(runs[WAYS.findIndex(([title]) => title === at)]()).catch(wrong); return; }
   for (const [n, [title, words]] of [...WAYS, ['All that you can do now', 'In one list, to be found by a word (Ctrl+K)']].entries()) {
     const run = runs[n];

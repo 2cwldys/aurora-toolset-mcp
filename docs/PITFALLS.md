@@ -431,6 +431,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A test was only green while nobody played.** What is got ready ahead waits while a game runs or something heavy is at work, and its tests asked the real computer for that: green at night, red
+  beside the owner's game. In a test `turns.game` and `turns.quiet` say what the test wants, also in the engine that a browser test starts.
 - **"All of it together: nothing came for 240 s", and the browser had answered all the time** (`toolset/test_by_hand.py`, `aurora_mcp/phone_browser.mjs`): GitHub's computer ran other tests beside it
   and was six times slower than ours. What is really stuck shows itself by one answer that doesn't come within 45 s, so the time for all of it together may be long. Measure a long browser test with
   `AURORA_SLOW_BROWSER=6` before you give it more steps.
@@ -2425,6 +2427,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   something is held the signs let taps through, for then a tap means the spot. Test: `test_a_phone_can_do_what_the_wide_window_can`.
 - **All three names in the bar below stood on the first button** (`toolset/page/narrow.js`): `querySelector('[data-part=middle] i')` asked inside the bar, but a selector is matched against the whole
   page, and `body` has a `data-part` of its own. Then the first `i` fits every time. With `:scope >` in front only the children of the bar count. Test: `test_a_phone_can_do_what_the_wide_window_can`.
+- **A person read which tool an agent should take now.** After a new conversation the window said `set_properties("AREA > NAME", ...) gives it to somebody`. What the engine answers is written for
+  agents, too: `forPeople` in desk.js leaves out sentences that name a tool. And an answer that begins with *Set and saved* is not shown at all, so a step that does many things at once has to say
+  itself how many.
+- **A choice in a list can be a word that the game doesn't have.** The script wizard offered `VFX_FNF_HOLY_STRIKE`, but the game calls it `VFX_FNF_STRIKE_HOLY`: that one choice would never have
+  compiled, while all the others did. Whatever offers constants is tested with each of them, through the compiler, and not only with the first one.
+- **"There is nothing to be seen" hid that something went wrong.** The window for all files took each fault while drawing for a model without a body, so nobody could tell a wrong folder from an empty
+  model. Say what went wrong in the place where the picture would stand, and don't remember it: the next click may go well.
+- **When the engine of the window had died, the next click said that no module was open** (`toolset/main.mjs`): which one it was should have come back by itself, but it was forgotten at the very
+  moment the engine ended, and its test had only looked whether the name was still written down for the next start. The page looks every few seconds anyway, so the next engine has the module before
+  somebody clicks. A module over which the engine falls is tried only once. Tests: `test_an_engine_that_fell_comes_back_with_the_same_module`,
+  `test_a_module_over_which_the_engine_falls_is_not_opened_again_and_again`, `test_the_window_goes_on_when_its_engine_dies`.
+- **All models of an encounter were loaded ahead, and the first look at it still stood still for a moment** (`toolset/page/ahead.js`): the graphics card needs a program for each kind of material, and
+  creatures that aren't there yet are drawn pale, which is a kind of its own. So its programs were made at that moment. What is got ready has to be ready as it will be drawn: `pale` first, then
+  `compileAsync`. The test counts the programs that are made after that. Test: `test_triggers_and_encounters_are_drawn_corner_by_corner`.
 - **What the engine says to an agent isn't for a person.** Somebody asked our toolset for krakens, and it told them to use `make_monster`. A sentence of an answer that names an agent's tool is left
   out before the window shows it, unless it is the first one, and then nobody is left without a reason (`desk.js: plainly`).
 - **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is

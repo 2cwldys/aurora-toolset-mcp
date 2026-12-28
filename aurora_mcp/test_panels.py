@@ -22,13 +22,16 @@ import byfiles  # noqa: E402
 import checkup  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
+import hakbox  # noqa: E402
 import modfile  # noqa: E402
 import outlines  # noqa: E402
 import ownsets  # noqa: E402
+import panels  # noqa: E402
 import paper  # noqa: E402
 import test_sheets  # noqa: E402
 import test_smallgame  # noqa: E402
 import toolset  # noqa: E402
+import turns  # noqa: E402
 import ways  # noqa: E402
 import whatswrong  # noqa: E402
 import whole
@@ -266,6 +269,70 @@ class Shown(Window):
         self.assertEqual(reads(aurora_mcp.its_choices, field["from"])["rows"][0], ["", "(none)"])
         self.change("thing:hall/placeable/0", {"OnOpen": ""})
         self.assertEqual((lost(), self.fields("thing:hall/placeable/0")[1]["OnOpen"]["now"]), ([], ""))
+
+
+class Readied(Window):
+    """What the next change needs is got ready while nobody does anything. It changes nothing but how long that takes"""
+    BARREL = {"area": "hall", "things": [{"kind": "placeable", "what": "Chest", "x": 45, "y": 45}]}
+
+    def setUp(self):
+        super().setUp()
+        for name, now in (("game", ""), ("quiet", True)):  # whoever runs these tests may be playing meanwhile, or have other work at it
+            self.enterContext(mock.patch.object(turns, name, return_value=now))
+
+    def through(self, key):
+        """-> (how many calls it took, the models that were named)"""
+        at, calls, models = 0, 0, []
+        while at is not None:
+            got = reads(aurora_mcp.its_first_steps, f"{key}/{at}")
+            self.assertTrue(got["next"] is None or got["next"] > at, got)
+            at, calls, models = got["next"], calls + 1, models + got["models"]
+        return calls, models
+
+    def test_the_first_change_reads_no_table_any_more_and_gives_the_same_files(self):
+        before = self.sum()
+        hakbox.at_hand.clear()
+        hakbox.apart.cache_clear()
+        called("place", by_hand("Chest"), **self.BARREL)
+        cold, needed = read_module(self.file), hakbox.apart.cache_info().misses
+        called("open_module", module="yard", back_to="undo")
+        self.assertEqual(self.sum(), before)
+        hakbox.at_hand.clear()
+        hakbox.apart.cache_clear()
+        aurora_mcp.walk.forget()
+        self.through("area:hall")
+        self.assertEqual(self.sum(), before)
+        known = hakbox.apart.cache_info().misses
+        called("place", by_hand("Chest"), **self.BARREL)
+        self.assertGreater(needed, 0)
+        self.assertEqual(hakbox.apart.cache_info().misses, known, "a table that the first change needs is not in panels.TABLES")
+        self.assertEqual(read_module(self.file), cold)
+
+    def test_whoever_comes_with_an_encounter_is_drawn_before_it_is_there(self):
+        fields = {"CreatureList": [{"ResRef": "nw_goblina"}, {"ResRef": "nw_goblina"}, {"ResRef": "nobody_has_it"}]}
+        goblin = next(name for name in panels.hakbox.base() if name.endswith(".utc"))
+        fields["CreatureList"][0]["ResRef"] = fields["CreatureList"][1]["ResRef"] = goblin[:-4]
+        real = panels.scenes.Stage.fields
+        with mock.patch.object(panels.scenes.Stage, "fields", lambda on, file: fields if file == "gang.ute" else real(on, file)):
+            _, models = self.through("encounter:gang")
+        self.assertEqual(len(models), 1)  # each of them once
+        self.assertTrue((aurora_mcp.DATA / "stage" / models[0]).is_file())
+
+    def test_everybody_goes_first(self):
+        first = lambda: reads(aurora_mcp.its_first_steps, "area:hall/0")
+        with mock.patch.object(panels, "ready", side_effect=AssertionError("it was not quiet")):
+            with aurora_mcp.lock:
+                self.assertEqual(first(), {"wait": True})
+            with mock.patch.object(turns, "game", return_value="nwmain.exe"):
+                self.assertEqual(first(), {"wait": True})
+            with mock.patch.object(turns, "quiet", return_value=False):
+                self.assertEqual(first(), {"wait": True})
+        self.assertIn("next", first())
+
+    def test_a_piece_that_fails_is_told_where_somebody_needs_it(self):
+        with mock.patch.object(panels.hakbox, "read_table", side_effect=ValueError("no such table")):
+            self.assertGreater(reads(aurora_mcp.its_first_steps, "area:hall/0")["next"] or 99, 0)
+        self.assertIn("trouble", reads(aurora_mcp.its_first_steps, "area:no_such_place/0"))
 
 
 class Changed(Window):

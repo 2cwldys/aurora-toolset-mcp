@@ -2,6 +2,7 @@
 
     row:soundset/12, row:ambientmusic/3, row:ambientsound/7   a row of a table that says how something sounds, as a long list has it
     blueprint:nw_bell.uts                                     a blueprint, of the module, its haks or the game
+    file:as_an_wolf.wav                               any sound that there is
     thing:harbor/sound/0, thing:harbor/creature/2             what stands in an area
 A thing without a sound gives nothing. Nothing is changed. Engine."""
 import re
@@ -45,6 +46,8 @@ def of(key, on):
     """on: a scenes.Stage with the files of the module"""
     if (hit := re.fullmatch(r"row:(\w+)/(\d+)", key)) and hit[1] in (*TABLES, *VOICED):
         return of_row(on, hit[1], int(hit[2]))
+    if hit := re.fullmatch(r"file:([\w-]+)\.(?:wav|bmu|mp3)", key):
+        return of_files(on, [hit[1]])
     if hit := re.fullmatch(r"blueprint:(\w+)\.(uts|utc|utp)", key):
         if fields := on.fields(f"{hit[1]}.{hit[2]}"):
             return of_fields(on, fields, {"uts": "sound", "utc": "creature", "utp": "placeable"}[hit[2]])

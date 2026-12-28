@@ -78,11 +78,12 @@ export const read = async (what, key) => got(await fetch(`read/${what}${key === 
 
 const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; // the blueprints that have a look of their own
 export const looks = (kind) => kind in ENDS || kind === 'ground' || kind === 'set';
+const sceneOf = async (key) => fetch(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+export const thingsOf = async (key) => (await sceneOf(key)).things ?? [];
 /** What stands there if somebody puts it into an area, as the things of a scene */
 export async function lookOf(kind, code) {
   if (!looks(kind)) return [];
-  const { scene } = await read('look', ['ground', 'set'].includes(kind) ? `${kind}:${code}` : `blueprint:${code}.${ENDS[kind]}`);
-  const { things = [], tiles = [] } = await fetch(`scenes/${scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+  const { things = [], tiles = [] } = await sceneOf(['ground', 'set'].includes(kind) ? `${kind}:${code}` : `blueprint:${code}.${ENDS[kind]}`);
   if (kind === 'set') return things; // it stands on a tile of its own only so that it is an area
   return [...tiles.flatMap(({ model, spots }) => spots.map(([x, y, z, turns]) => ({ model, at: [x, y, z], turn: turns * 90 }))), ...things];
 }

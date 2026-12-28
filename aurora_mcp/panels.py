@@ -8,18 +8,23 @@ drawn from it (toolset/), and anybody's could be. It is given as MCP resources i
     aurora://heard/KEY      how something sounds, as files that a page plays, see hearing.py
     aurora://page/KEY       a talk, a script, a quest, a shop or an encounter, to be read
     aurora://settings/KEY   all that is set in one of them, by the names that the toolset gives it, and the tool that changes it, see asking.py
+    aurora://ready/KEY/N    nothing to be shown: the Nth piece of what the next change will need is got ready, see ready()
     aurora://choices/NAME   a long list for such a setting, or a chart of colors
 
 A KEY says what is meant: "area:harbor", "thing:harbor/placeable/12", which is the number in its list in the file of the area, "blueprint:osric.utc", "talk:osric.dlg", "script:au_gate.nss", "quest:RATS", "faction:1".
 Here nothing is ever changed: that is done with the same tools that an agent calls. Engine."""
 import functools
+import gc
 import json
 import math
+import time
 from pathlib import Path
 
 import barelooks
 import creatures
+import demands
 import following
+import hakbox
 import ownsets
 import palette
 import plans
@@ -29,6 +34,7 @@ import switcher
 import tilebook
 import tilesense
 import tryout
+import walk
 from module_check import LISTS, load_gff
 
 ROWS = {kind: name for name, kind in LISTS.items()}  # "placeable": "Placeable List"
@@ -156,6 +162,8 @@ class Looks:
         if kind == "blueprint" and code[-3:] in switcher.LOOKED_AT and (fields := on.fields(code) or barelooks.fields(code, haks)):
             title = scenes.palette_name(fields)
             return self.kept(key, on, on.together(code[:-4].replace(":", "_"), title, tryout.pieces(on, code[-3:], fields, title, both=True), state="saved"))
+        if kind == "file":  # any model or picture that there is, see allfiles.py
+            return self.kept(key, on, on.together("one_file", code, [on.any(code[:-4], code) if code.endswith(".mdl") else on.picture(code)], state="saved"))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)
@@ -182,6 +190,51 @@ class Looks:
         made = had if same else made
         self.last[key] = look, made
         return {"scene": made, "folder": str(on.folder)}
+
+
+# ---- what the next change will need ------------------------------------------------------------------------------------------
+TABLES = ("appearance", "placeables", "doortypes", "genericdoors", "portraits", "skills", "encdifficulty")  # each first change in an area looks into some of them
+MOMENT = 0.02  # seconds: whoever clicks meanwhile waits for one piece at most, and small ones go together for so long
+
+
+def settled():
+    """Now and then Python looks through all that it holds for what nobody needs any more. With the tables of the game that is a pause of its own, and it came in the middle of somebody's step. What was read by
+    now stays anyway, so it is left out of that from now on"""
+    gc.collect(1)
+    gc.freeze()
+
+
+def pieces(key, session, haks, folder):
+    """The work that the first change in an area does besides its own, or that the first look at an encounter does, in small pieces: [call]. What they give is remembered where it is made, so nobody has to
+    know of this. Only one that makes a model gives something, a scenes.Piece"""
+    kind, _, code = key.partition(":")
+    files = session.check.files()
+    on = scenes.Stage(folder, haks, None, files)
+    do = functools.partial
+    if kind == "area" and f"{code}.are" in files:
+        its = plans.Plan(on.own, on.haks).tileset(code)
+        tiles = dict.fromkeys(its.models.get(int(tile["Tile_ID"]), "") for tile in load_gff(files[f"{code}.are"])[0]["Tile_List"])
+        return [*(do(hakbox.read_table, name, haks) for name in TABLES), do(demands.apart, "a barrel"), do(walk.Walk, files[f"{code}.are"], its, haks, files[f"{code}.git"]),
+                *(do(walk.sheet, model, haks, free) for model in tiles for free in (False, True)), settled]
+    if kind == "encounter" and (fields := on.fields(f"{code}.ute")):
+        beasts = {str(one.get("ResRef", "")).lower(): None for one in fields.get("CreatureList", ())}
+        return [do(on.creature, its, scenes.palette_name(its), scenes.WAITS) for beast in beasts if (its := on.fields(f"{beast}.utc"))]
+    raise ValueError(f"There is nothing to get ready for {key}")
+
+
+def ready(key, session, haks, folder):
+    """Does the next of these pieces. key: "area:harbor/4", with the number that the last answer has named -> {"next": the number for the next time, None: all is done, "models": the files that were made or
+    found, which the window can load by now}. Nothing goes by an order that has to be kept, and what fails here is told where somebody needs it"""
+    key, _, at = key.rpartition("/")
+    todo, at, models, until = pieces(key, session, haks, folder), int(at), [], time.perf_counter() + MOMENT
+    while at < len(todo) and time.perf_counter() < until:
+        try:
+            made = todo[at]()
+        except (ValueError, LookupError, OSError):
+            made = None
+        models += [made.thing["model"]] if isinstance(made, scenes.Piece) else []
+        at += 1
+    return {"next": at if at < len(todo) else None, "models": models}
 
 
 def page(key, session, haks, about, folder):

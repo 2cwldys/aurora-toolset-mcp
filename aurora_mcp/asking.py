@@ -17,6 +17,7 @@ from collections import Counter
 
 from nwn.gff import Byte, Dword, Int, Word
 
+import allfiles
 import barelooks
 import books
 import colors
@@ -37,6 +38,8 @@ import reckoning
 import tablebook
 import talkbook
 import terrain
+import scriptwizard
+import settings as prefer  # settings() is something else here
 import tilebook
 import tokens
 import unused
@@ -533,6 +536,16 @@ def choices(name, session, haks):
         return {"colors": ["#%02x%02x%02x" % shade for shade in colors.seen(layer, haks)]}
     if name == "haks" and session:
         return haklist.listed(files, haks, str(session.check.fields("module.ifo").get("Mod_CustomTlk", "")))
+    if asked := re.fullmatch(r"files of ([\w ]*?) ?with (.*)", name):  # of the module, its haks and the game
+        return allfiles.found(asked[1], asked[2], files, haks)
+    if name.startswith("file "):  # one of them: where it is from, and what is in it
+        return allfiles.one(name.removeprefix("file "), files, haks, finder(session, files, haks))
+    if name == "options":  # what the user likes, for all modules
+        return {"rows": prefer.listed()}
+    if name == "wizard":  # a script out of pieces that are chosen from a list
+        return scriptwizard.asked(files, haks)
+    if asked := re.fullmatch(r"wizard code (\w+) (\{.*\})", name, re.S):
+        return {"code": scriptwizard.code(asked[1], json.loads(asked[2]), haks)}
     if name == "tables":  # the .2da of the game and the haks
         return {"rows": tablebook.listed(haks)}
     if name.startswith("table "):
@@ -572,6 +585,8 @@ def choices(name, session, haks):
         return {"rows": rows, "many": many}
     if name.startswith("lines of ") and (talk := name.removeprefix("lines of ")) in files:  # a whole conversation, see talkbook.rows
         return {"rows": talkbook.rows(files[talk])}
+    if name.startswith("page of ") and (talk := name.removeprefix("page of ")) in files:  # the same as a text, to be proofread or translated somewhere else
+        return {"text": talkbook.page(files[talk], talk[:-4])}
     if name.startswith("ground of ") and f"{(code := name.removeprefix('ground of '))}.are" in files:
         its = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks))
         return {"rows": ground(its), "tileset": its.file}

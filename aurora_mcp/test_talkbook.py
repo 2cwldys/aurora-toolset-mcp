@@ -46,6 +46,30 @@ class Lines(unittest.TestCase):
         talk.counted()
         self.assertEqual(talk.packed(), self.files["inn.dlg"])
 
+    def test_a_talk_is_written_out_as_a_text_and_read_in_again(self):
+        self.do("1.1", {"Text": "Yes, <gold>please</gold>.\n\n[2] beds!", "Add": "Berta! Two beds!"})
+        self.do("1.1.2", {"Speaker": "BERTA"})
+        self.do("1.2.1", {"Leads To": "1.1"})
+        before, text = self.files["inn.dlg"], talkbook.page(self.files["inn.dlg"], "inn")
+        for row in ("[1] Welcome! A bed?", "    [1.1] > Yes, <gold>please</gold>.", "    | ", "    | [2] beds!", "        [1.1.2 BERTA] Berta! Two beds!", "        [1.2.1.1 goes on at 1.1]".replace("        ", "            "), "[2] Go away."):
+            self.assertIn(row, text.split("\n"))
+        self.assertEqual(self.do("", {"Read In": text}), ["all words are as they were"])
+        self.assertEqual(self.files["inn.dlg"], before)
+        with self.subTest("what is other is set, what is new is added, and what is missing stays"):
+            other = text.replace("A bed?", "Un lit ?").replace("[2] Go away.", "").replace("    [1.2] > No.", "    [1.2] > No,\n    not today.") + "\n    [1.3] > What's new?\n        [1.3.1] Nothing.\n    [1.9] > Lost.\n"
+            for ends in ("\n", "\r\n"):  # an editor of Windows ends them otherwise, and writes a mark at the beginning
+                self.files["inn.dlg"] = before
+                told = self.do("", {"Read In": "\ufeff" + other.replace("\n", ends)})
+                self.assertEqual(told, ["2 lines are in other words now: 1, 1.2; 2 lines are new: 1.3, 1.3.1. LOOK: 1.9 has no place in this talk and was left out. A new line takes the next free number"])
+                self.assertEqual([one for one in self.lines() if one.split()[0] in ("1", "1.2", "1.3", "1.3.1", "2")], ["1 Welcome! Un lit ?", "1.2 No,\nnot today.", "1.3 What's new?", "1.3.1 Nothing.", "2 Go away."])
+                self.whole()
+        with self.subTest("what can't be meant is said, and nothing is changed"):
+            now = self.files["inn.dlg"]
+            for words, said in (("Hello!", "No line with its number"), ("[1] A\n[1] B", "stands twice")):
+                self.assertRaisesRegex(ValueError, said, self.do, "", {"Read In": words})
+            self.assertRaisesRegex(ValueError, "not into one line", self.do, "1", {"Read In": text})
+            self.assertEqual(self.files["inn.dlg"], now)
+
     def test_a_line_is_added_below_before_and_after(self):
         self.assertEqual(self.do("1.1", {"Add": "In the attic."}), ["1.1.2 is there"])
         self.assertEqual(self.do("1.1", {"Add Before": "How much?"}), ["1.1 is there"])

@@ -366,6 +366,7 @@ shown comes as `{"trouble": "why, in words"}`.
 | `aurora://settings/KEY` | All that is set in one thing by tabs: each field with its name, its kind, what it is now and what there is to choose, and the tool that changes it |
 | `aurora://choices/NAME` | A long list for such a field, or a chart of colors. The field names it as `from` |
 | `aurora://check/own`, `aurora://check/moonglow` | What is wrong with the module and where, said by us or by Moonglow if it is here |
+| `aurora://ready/KEY/N` | Nothing to be shown. It does the Nth small piece of what the next change in the area KEY will need, or of how the encounter KEY (`encounter:nw_goblins`) looks, and says which `next` one there is, `null` at the end. Whoever asks for it while nobody clicks makes the first change as quick as the others. `{"wait": true}`: something else is at work, or a game runs |
 | `aurora://handover` | Where the module lies, how the user's own one is beside it, and which toolsets are here that could open it |
 
 A KEY says what is meant: `area:harbor`, `thing:harbor/placeable/12` (its number in the list of the area's file), `blueprint:osric.utc`, `talk:osric.dlg`, `script:au_gate.nss`, `quest:RATS`, `faction:1`, `module`. A slash in it is

@@ -16,6 +16,7 @@ both have `appearance.2da` don't add up, the lower one is simply ignored. That i
 
 ## Find out
 - `list_custom_content`: installed haks, and which the module uses, in which order.
+- `look_in_hak("all", contains="dragon")`: files of the module, its haks and the game with this in their names, and where each is from.
 - `look_in_hak(hak)`: its tilesets, which rows its tables change or add, which files of the game it replaces, and what it fights over with the
   module's other haks. `contains` finds single files.
 - A hak with models and no blueprint: no palette lists them, and `find_blueprints` does, as `look:1234` (`look:t12` for a door of doortypes.2da). `place` with `{"kind": "placeable", "what": "look:1234", ...}` makes a plain

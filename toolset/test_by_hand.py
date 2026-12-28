@@ -35,18 +35,18 @@ NODE = shutil.which("node")
 STUCK = 75  # what phone_browser.mjs ends with if the browser never answered
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))  # on GitHub a missing browser is a fault, see .github/workflows/previewer.yml
 GAME = '''
-import faulthandler, sys
+import faulthandler, os, sys
 from pathlib import Path
 faulthandler.dump_traceback_later(50, file=open(Path(sys.argv[2]) / "stands.txt", "w"))  # a start that never ends says in which line it stands
 from unittest import mock
 sys.path.insert(0, sys.argv[1])
-import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset
+import find_game, test_panels, test_smallgame, aurora_mcp, paper, toolset, turns
 from nwn import gff
 data, page = Path(sys.argv[2]), aurora_mcp.page
 earnest = {name: getattr(aurora_mcp, name) for name in ("looks_first", "open_module", "close_toolset")}
 real = {name: getattr(page, name) for name in ("show", "ask", "tell")}
 wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int(3), CreatureList=gff.List([gff.Struct(0, Appearance=gff.Int(7), CR=gff.Float(1), ResRef=gff.ResRef("nw_wolf"), SingleSpawn=gff.Byte(0))]))
-with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True):
+with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True), mock.patch.object(turns, "game", lambda: ""), mock.patch.object(turns, "quiet", lambda: True):  # whoever runs this may be playing meanwhile
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
     for name, do in earnest.items():
@@ -55,6 +55,7 @@ with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgen
     aurora_mcp.session, aurora_mcp.DATA, page.folder = None, data, data / "stage"
     (small.home / "modules" / "yard.mod").write_bytes(test_panels.yard())
     (data / "where.txt").write_text(str(small.home / "modules"), "utf-8")
+    (data / "engine.txt").write_text(str(os.getpid()), "utf-8")
     aurora_mcp.mcp.run()
 '''
 AGENT = '''
@@ -316,8 +317,11 @@ class ByHand(unittest.TestCase):
         saw, folder = self.seen("with_corners.mjs")
         mine = lambda name, kind: [one for one in saw[name]["lies"] if one["kind"] == kind][len([one for one in saw["first"]["lies"] if one["kind"] == kind]):]
         near = lambda some, those: self.assertTrue(len(some) == len(those) and all(min(abs(a - x) + abs(b - y) for a, b, *_ in some) < 0.2 for x, y in those), (some, those))
-        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
+        with self.subTest("what comes next is got ready while nobody does anything, once, and never while they hold a button down"):
             self.assertEqual(saw["errors"], [])
+            self.assertGreater(saw["ahead"]["hall"], 0)
+            self.assertEqual(saw["ahead"], {"hall": saw["ahead"]["hall"], "held": 0, "wolves": 1, "again": 0, "programs": 0})  # what the graphics card needs for pale wolves was made while nobody clicked, too
+        with self.subTest("a trigger is drawn with a click for each corner, and lies where they were"):
             self.assertIn("Click each corner of New Generic", saw["hint"])
             self.assertRegex(saw["back"], "^Corner 4: ")
             self.assertEqual(saw["close"], "Click: the outline is done")
@@ -433,6 +437,11 @@ class ByHand(unittest.TestCase):
             self.assertEqual(saw["held"], {"part": "middle", "several": "false"})
             self.assertEqual((saw["put"]["more"], saw["undone"]), (3, 0))
             self.assertIn("The yard put there", saw["put"]["undo"])
+
+    def test_the_window_goes_on_when_its_engine_dies(self):
+        saw, _ = self.seen("with_fallen.mjs")
+        self.assertEqual((saw["errors"], saw["engine"]), ([], {"another": True, "asked": True, "module": "yard"}))
+        self.assertRegex(saw["undo"], "^Undo: plc_chest1 put there")
 
     def test_somebody_is_made_from_words_without_an_agent(self):
         saw, folder = self.seen("with_words.mjs")
@@ -723,6 +732,68 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["tables"][0].startswith("lamps"))
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
+
+    def test_how_the_program_behaves_is_chosen_in_the_window(self):
+        saw, folder = self.seen("with_options.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertGreater(saw["many"], 12)  # those of the libraries, too
+        self.assertEqual((saw["before"][0], saw["after"]), ("ask", ["offline", False, "it never looks on the web, and doesn't ask"]))
+        self.assertEqual(saw["again"][0], saw["after"])
+        with self.subTest("what only the user's own hand in the file changes stands fast"):
+            self.assertTrue(saw["folder"][1] and saw["again"][1][:2] == ["button", True])
+            self.assertIn("by hand in settings.txt", saw["again"][1][2])
+        with self.subTest("what can't be is said, and what was before still counts"):
+            self.assertIn("has to be a page", saw["wrong"][0])
+            self.assertEqual(saw["wrong"][1], "browser")
+
+    def test_a_conversation_goes_out_as_a_text_and_comes_in_again(self):
+        saw, folder = self.seen("with_textpage.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["begun"], "Nobody has it yet.")  # and not which tool an agent would take now
+        with self.subTest("a file that each program for texts opens"):
+            self.assertEqual((saw["gone"]["name"], saw["gone"]["bytes"]), ("the_bed.txt", [0xEF, 0xBB, 0xBF]))
+            self.assertIn("\r\n[1] Welcome! A bed?\r\n", saw["gone"]["text"])
+        with self.subTest("what is other and what is new comes in, as one step"):
+            self.assertEqual(saw["lines"], ["1 Welcome! Do you want a bed?", "1.1 Yes, please.", "1.1.1 Sleep well.", "1.2 No.", "1.2.1 Then farewell, and mind the step."])
+            self.assertIn("read in from a text", saw["undo"])
+            self.assertIn("4 lines are new: 1.1, 1.1.1, 1.2, 1.2.1", saw["told"])
+            self.assertIn("    [1.2] > No.\r\n        [1.2.1] Then farewell,\r\n        and mind the step.", saw["again"])
+            self.assertEqual(saw["back"], ["1 Welcome! A bed?"])
+        with self.subTest("another file changes nothing"):
+            self.assertIn("No line with its number in brackets", saw["wrong"])
+            self.assertEqual(saw["still"], saw["back"])
+
+    def test_a_script_is_chosen_from_a_list_instead_of_written(self):
+        saw, folder = self.seen("with_wizard.mjs")
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual([one.partition(":")[0] for one in saw["kinds"]], ["I choose from a list", "I write it myself"])
+        with self.subTest("it says what is still missing, and can't be made before"):
+            self.assertEqual(saw["empty"], ["The script grows here, as you choose.", True])
+            self.assertEqual(saw["lacks"], '"opens a shop" lacks an answer: Its tag')
+        with self.subTest("it grows beside the choices"):
+            for line in ("GiveXPToCreature(oPC, 75);", 'SpeakString("Well done!");', "(GetGold(oPC) >= 100)", "&& (GetIsNight())"):
+                self.assertIn(line, saw["both"])
+            self.assertTrue(saw["joined"] and saw["colored"] >= 5)
+        with self.subTest("it stands in the module, compiled and without a fault"):
+            code, faults = saw["reward"]
+            self.assertEqual((faults, saw["may"][1]), ([], []))
+            for line in ("object oPC = GetLastUsedBy();", "|| (GetIsNight())", "// Only once for each player", "// Gives the player 75 experience"):
+                self.assertIn(line, code)
+            self.assertRegex(saw["may"][0], r"return !\(GetLevelByClass\(\d+, oPC\) >= 1\);")
+            self.assertLessEqual({"reward.nss", "reward.ncs", "may_enter.ncs"}, {*read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")})
+
+    def test_any_file_of_the_module_its_haks_and_the_game_is_found_and_seen(self):
+        """A script is read, a model and a picture are drawn, a sound can be heard, and a table opens from there"""
+        saw, _ = self.seen("with_allfiles.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")},
+                           haks={"oak": {"lamps.2da": b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n", "oak_song.nss": b"// of oak\r\nvoid main() { }\r\n"}})
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertIn("from the module", saw["first"])
+        self.assertRegex(saw["kinds"][0], r"^All kinds \([\d,]+\)$")
+        self.assertEqual(saw["oak"], ["oak_song.nss script \u00b7 from oak"])
+        self.assertIn("// of oak\nvoid main() { }", saw["song"])
+        self.assertRegex(saw["model"][0], r"plc_chest1\.mdl\s+Model, \d+ (?:KB|bytes), from the game\.")
+        self.assertGreater(min(saw["model"][1], saw["picture"]), 3)
+        self.assertEqual((saw["fits"], saw["sound"], saw["kept"]), (True, True, "Sounds and music"))
 
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""

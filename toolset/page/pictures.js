@@ -12,9 +12,9 @@ const [SIDE, ABOVE, HIGH] = [30, 17, 38].map(THREE.MathUtils.degToRad); // from 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export class Pictures {
-  /** look(key) -> what stands there, as in a scene. busy(): whether a step is at work */
-  constructor(list, look, busy) {
-    Object.assign(this, { list, look, busy, known: new Map(), wanted: new Set(), at: false });
+  /** look(key) -> what stands there, as in a scene. busy(): whether a step is at work. dots: how large each is, both ways */
+  constructor(list, look, busy, dots = DOTS) {
+    Object.assign(this, { list, look, busy, dots, known: new Map(), wanted: new Set(), at: false });
     this.eye = new IntersectionObserver((those) => {
       for (const { target, isIntersecting } of those) if (isIntersecting) this.wanted.add(target); else this.wanted.delete(target);
       this.work();
@@ -58,13 +58,13 @@ export class Pictures {
     const those = await this.look(key);
     const [thing] = those;
     if (!thing) return null;
-    const made = element('canvas', undefined, { width: DOTS, height: DOTS, className: 'small' });
+    const { dots } = this, made = element('canvas', undefined, { width: dots, height: dots, className: 'small' });
     const pen = made.getContext('2d');
     if (thing.card) {
       const flat = Object.assign(new Image(), { src: `pictures/${thing.card}` });
       await flat.decode();
-      const by = Math.min(DOTS / flat.width, DOTS / flat.height);
-      pen.drawImage(flat, (DOTS - flat.width * by) / 2, (DOTS - flat.height * by) / 2, flat.width * by, flat.height * by);
+      const by = Math.min(dots / flat.width, dots / flat.height);
+      pen.drawImage(flat, (dots - flat.width * by) / 2, (dots - flat.height * by) / 2, flat.width * by, flat.height * by);
       return made;
     }
     this.loader ??= new GLTFLoader(); // one of its own: what was looked at in passing isn't kept in the memory, as the models of an area are
@@ -76,8 +76,7 @@ export class Pictures {
     placed(model.root, { ...thing, at: [AWAY, 0, 0] });
     pen.drawImage(this.taken(model.root, thing, key.startsWith('put:item/')), 0, 0);
     model.gone();
-    const dots = pen.getImageData(0, 0, DOTS, DOTS).data;
-    const seen = dots.some((dot, n) => n % 4 === 3 && dot > 60); // some things of the game are there to be used and not to be seen
+    const seen = pen.getImageData(0, 0, dots, dots).data.some((dot, n) => n % 4 === 3 && dot > 60); // some things of the game are there to be used and not to be seen
     scene.traverse(({ geometry, material: its }) => { geometry?.dispose(); its?.map?.dispose(); its?.dispose?.(); });
     return seen ? made : null;
   }
@@ -96,7 +95,7 @@ export class Pictures {
     pen.drawImage(this.taken(all, {}, false, HIGH), 0, 0);
     all.removeFromParent();
     all.traverse(({ geometry, material: its }) => { geometry?.dispose(); its?.map?.dispose(); its?.dispose?.(); });
-    return pen.getImageData(0, 0, DOTS, DOTS).data.some((dot, n) => n % 4 !== 3 && dot > 40) ? made : null; // solid rock is nothing but black
+    return pen.getImageData(0, 0, this.dots, this.dots).data.some((dot, n) => n % 4 !== 3 && dot > 40) ? made : null; // solid rock is nothing but black
   }
 
   /** small: something one takes, and not somebody who wears it. above: from how high up it is seen */
@@ -104,7 +103,7 @@ export class Pictures {
     if (!this.camera) {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       Object.assign(this.renderer, { outputColorSpace: THREE.LinearSRGBColorSpace, toneMapping: THREE.NoToneMapping });
-      this.renderer.setSize(DOTS, DOTS, false);
+      this.renderer.setSize(this.dots, this.dots, false);
       this.camera = new THREE.PerspectiveCamera(20, 1, 0.01, 1000);
       this.scene = new THREE.Scene();
       this.sun = new THREE.DirectionalLight(0xffffff, Math.PI * 0.75);
