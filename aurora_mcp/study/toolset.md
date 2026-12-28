@@ -618,6 +618,24 @@ A brush raises hills quickly. For a terrace of exactly three steps, numbers are 
 
 **For an agent:** one step does the same: `shape_terrain(area, [{"do": "level", "corners": [[4, 4, 1], [5, 4, 2], [6, 4, 2]]}])`, each corner with its own level.
 
+## Another tileset under it
+
+A finished summer village shall become a winter one. Choose the area and press the name of its ***Tileset***. The list begins with those in which nearly all of it stays:
+
+<div align="center">
+<img src="../../docs/images/toolset_winter.webp" alt="Twice the same village from above. At the left it stands in green grass with a road, a stream with a bridge, five houses, a wood and a cliff. At the right all of it is at the same place, in snow, and the roofs are white" width="100%">
+</div>
+
+- Roads, streams, hills and buildings stay where they are, each as it looks in the other tileset. So does everybody and everything that stands there.
+- Ground with another name follows by itself: Grass is Snow in *Rural Winter*.
+- Things keep standing on their ground, also where a hill is lower in the other tileset. Doors go to the doorway of the new house.
+- What has no like there is said. A house that the other tileset doesn't have leaves plain ground.
+- *Undo* takes all of it back in one step.
+
+A tileset that looks quite different works too, such as *City Exterior* for a village. Then fewer buildings stay. For falling snow choose a ***Mood*** at *Visual*.
+
+**For an agent:** `set_properties("Millbrook", {"Tileset": "Rural Winter"})`, or as the first step before others: `shape_terrain("Millbrook", [{"do": "tileset", "what": "Rural Winter, water as snow"}])`. The words behind the comma say what one ground becomes.
+
 ## Who works where
 
 Three of you build on one module, and two change the same tavern on the same evening. With **File > Who works where** that doesn't happen:

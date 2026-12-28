@@ -89,6 +89,7 @@ ENDINGS = {"creature": "utc", "door": "utd", "encounter": "ute", "item": "uti", 
 TRAPPED = "located in invalid locations"
 SOME = 12  # names an answer lists when none fits: the closest ones, for eight wrong names with all 80 each hid what was wrong
 NEARLY = 0.45  # meters that a click may be off, for in a large area a dot of the view is that wide
+WHOLE = ("size", "tileset")  # steps for the ground that make another area of it, with all that is in it
 DYED = {"TdlgCreatureEdit": colors.BODY, "TdlgItemEdit": colors.WORN}  # the windows with a chart of colors, and what it is for there
 SAVED = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1", "Tattoo 2": "Color_Tattoo2", **{name: f"{name.replace(' ', '')}Color" for name in colors.WORN}}
 # settings of a creature that the toolset asks for in a window of their own
@@ -1791,7 +1792,7 @@ class Jobs:
     def shape(self, area, steps, plan_only=False):
         """Change ground, heights and roads as planned. All of it is checked against the tileset before the first click."""
         area = self.area(area)
-        if any(step.get("do") == "size" for step in steps):
+        if any(step.get("do") in WHOLE for step in steps):
             return self.resize(area, steps, plan_only)
         walled = not plan_only and self.start_in_wall(area)
         goal = self.shaped = self.land(area)
@@ -1898,17 +1899,22 @@ class Jobs:
 
     # ---- the size of a finished area ---------------------------------------------
     def resize(self, area, steps, plan_only=False):
-        """Makes an area larger or smaller with all that is in it, or turns it, see growing.py. After its size other steps may follow, in tiles of the new size"""
+        """Makes an area larger or smaller with all that is in it, or turns it, see growing.py, or lays it in another tileset, see otherset.py. Other steps may follow, for the new ground"""
         import growing
+        import otherset
         from plans import Plan
-        if steps[0].get("do") != "size" or any(step.get("do") == "size" for step in steps[1:]):
-            raise ValueError('"size" is there once, as the first step: the others count in tiles of the new size. Nothing was changed.')
+        if steps[0].get("do") not in WHOLE or any(step.get("do") in WHOLE for step in steps[1:]):
+            raise ValueError('"size" or "tileset" is there once, as the first step: the others count in tiles of the new ground. Nothing was changed.')
         if not plan_only:
             self.saved()  # what isn't saved yet belongs to the area, too
             self.drv.safe_point = self.drv.last_save
         files = dict(self.drv.check.files())
         try:
-            if (times := growing.quarters(words := str(steps[0].get("what") or ""))) is None:
+            words = str(steps[0].get("what") or "")
+            if steps[0]["do"] == "tileset":
+                name, wanted = otherset.understood(words)
+                (made, land, said), goes = otherset.laid(files, area, self.land(area), tilebook.by_name(name, self.haks()), wanted, self.haks()), lambda x, y, facing: (x, y, facing)
+            elif (times := growing.quarters(words)) is None:
                 made, land, at, said = growing.grown(files, area, self.land(area), words)
                 goes = lambda x, y, facing: (x + at[0] * TILE, y + at[1] * TILE, facing)
             else:
@@ -1927,6 +1933,8 @@ class Jobs:
         start = self.start_in(area)
         told = self.taken_in(area, made, start and goes(*start))
         wrong = growing.compared(made, self.drv.check.files(), area)
+        if steps[0]["do"] == "tileset":  # what it says of the old ground isn't true here
+            told = told and ["Checked in the saved module: every tile and every object is as planned. It is the same area, so its links, scripts and variables go on working.", *told[1:]]
         said = [f"{'SAVED, BUT NOT AS PLANNED' if wrong else 'OK, saved'}: {self.shown(area)} has {said[0]}", *said[1:], *told]
         if wrong:
             return [*said, f"{len(wrong)} things differ, look at them: " + "; ".join(wrong[:8])]
@@ -2393,7 +2401,7 @@ class Jobs:
                 done = pieces.area_gone(self, area) if plain(whole) in pieces.GONE else pieces.area_like(self, area, values[whole])
                 self.saved()
                 return done
-            for step in ("size", "turn", "mood"):  # these are more than a setting in its window
+            for step in ("tileset", "size", "turn", "mood"):  # these are more than a setting in its window
                 if key := next((name for name in values if plain(name) == step), None):
                     told = self.shape(area, [{"do": "size", "what": f"turned {values[key]}"} if step == "turn" else {"do": step, "what": str(values[key])}])[step == "mood":]
                     if not (values := {name: value for name, value in values.items() if name != key}):

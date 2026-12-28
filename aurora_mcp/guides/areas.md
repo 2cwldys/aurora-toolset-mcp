@@ -11,7 +11,7 @@ The first area of a module also gets the start location, where somebody can stan
 `make_it()` builds it in one go. The looks of single ground tiles, such as where a tree stands, are dealt anew by the toolset. By hand:
 1. `choose_menu` "area wizard": type the name, `choose_item` the tileset (Next stays grey until then), Next, `set_field` Width and Height, Next.
 2. On the last page tick "Launch Area Properties Dialog" (xbLaunchAreaDialog) to set the properties below at once, Finish.
-3. `save_module`, then `fit_view`. The file name and tag are made from the name. The tileset can't be changed later.
+3. `save_module`, then `fit_view`. The file name and tag are made from the name and stay.
 An interior starts as a small room or as solid wall: paint more, and give it an exit from Features ("Door Inn" for an inn room,
 "Corridor Exit" ...) away from the area's edge, or the edge stays open.
 Exterior tilesets: ttr01 (rural), ttf01/ttf02 (forest), tcn01/tcm02 (city), tts01 (snow), ttd01 (desert), ttu01, tno01, trm02.
@@ -48,6 +48,8 @@ hills run out, roads, streams and walls lead on to the new border, woods and wat
   `plan_only=True` shows it as a picture before.
 - **It moved?** New ground in the west or south moves the old one, and the answer says by how many meters. Objects go along. Scripts with fixed positions don't: the answer lists them, so change these.
 - **Smaller:** what would lie outside is named, and nothing is done. Ask the user, then say "8 x 8, drop what lies outside". A building that the new border would cut through has to go first.
+- **Another tileset:** `set_properties("Millbrook", {"Tileset": "Rural Winter"})` lays a finished area in another one, such as a village in the snow, and all that stands there stays. What has
+  no like there is said after "LOOK": tell the user. "Rural Winter, water as snow" says what one ground becomes. `list_tilesets` names them all.
 - The most is 32 x 32. Larger than that: a second area with a transition (guide transitions).
 - What was before lies in the backups: `open_module(back_to="last")` or a time.
 - Not by hand with "resize" in the toolset's menu: it knows only north and east, leaves the new tiles bare, and drops what stands outside without a word.

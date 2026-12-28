@@ -13,12 +13,12 @@ settings can't all be changed isn't called "yes", and where the game is installe
 
 What your agent shows you appears in the window, too: the same preview page as in the browser, with all its buttons.
 
-**What comes next, in this order:** another tileset under an area, several areas beside each other.
+**What comes next, in this order:** several areas beside each other.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 93 %.** 244 of 267 things, 12 partly, 11 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 94 %.
+**By hand: 94 %.** 245 of 267 things, 12 partly, 10 not yet. Of what the Aurora toolset has it is 95 %, and of what Moonglow has 94 %.
 
-**By an agent: 95 %.** 217 of 234 things, 13 partly, 4 not yet.
+**By an agent: 95 %.** 218 of 234 things, 13 partly, 3 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -26,7 +26,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | What is in it | 9 | 100 % | 100 % |
 | Looking at an area | 18 | 91 % | 85 % |
 | What stands in an area | 35 | 98 % | 95 % |
-| The ground | 17 | 91 % | 88 % |
+| The ground | 17 | 97 % | 94 % |
 | Settings windows | 77 | 98 % | 98 % |
 | Palettes, blueprints and wizards | 21 | 90 % | 95 % |
 | Conversations | 18 | 97 % | 96 % |
@@ -137,8 +137,8 @@ What your agent shows you appears in the window, too: the same preview page as i
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Another tileset under it | - | Edit > Change Tileset | not yet | not yet | |
 | Lights and movements of a tile | right click > Tile Properties | Tile Properties | partly | partly | whole rooms get their light from words, at "Mood": `settings: area/Visual`, `shape_terrain` |
+| Another tileset under it | - | Edit > Change Tileset | yes | yes | those in which most of it stays come first, and all that stands there stays: `settings: area/Basic`, `set_properties`, `shape_terrain` |
 | Heights of tiles in a table | - | Edit > Tile Heights | yes | yes | a number for each corner, and what is too steep is marked: `levels.js: levels`, `shape_terrain` |
 | Another tile that fits there, too | click again | Shift and right click | yes | yes | in the palette at Ground, also mixed or plain, and with Shift for many: `ground.js: end`, `shape_terrain` |
 | Settings of several areas together | - | Edit > Edit Areas Together | yes | yes | `desk.js: bundle`, `do_steps` |

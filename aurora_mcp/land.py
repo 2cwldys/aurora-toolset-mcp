@@ -15,7 +15,7 @@ AROUND = ((0, 1), (1, 1), (1, 0), (0, 0))  # corners of a tile, clockwise from t
 SIDES = ((0, 1), (1, 0), (0, -1), (-1, 0))  # north, east, south, west: the order of its edges
 SIDE_NAMES = ("north", "east", "south", "west")
 LIKE = {"paint": '"what": "Water", "box": [2, 2, 5, 5]', "path": '"what": "Road", "tiles": [[0, 2], [7, 5]]', "rooms": '"what": "a hall and three small chambers"', "mood": '"what": "stormy night"',
-        "light": '"what": "torchlight", "room": 1', "look": '"what": "trees", "box": [2, 2, 5, 5]', "erase": '"tiles": [[4, 3]]', "remove": '"tiles": [[4, 3]]', "size": '"what": "20 x 16"'}  # for who left something out
+        "light": '"what": "torchlight", "room": 1', "look": '"what": "trees", "box": [2, 2, 5, 5]', "erase": '"tiles": [[4, 3]]', "remove": '"tiles": [[4, 3]]', "size": '"what": "20 x 16"', "tileset": '"what": "Rural Winter"'}  # for who left something out
 
 
 def edge(x, y, side):

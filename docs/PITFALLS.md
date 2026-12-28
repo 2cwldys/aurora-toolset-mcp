@@ -2004,6 +2004,13 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A tile that is lifted by itself fits the flat ground, too.** Tiles are looked up by their corners counted from the lowest, so a tile whose lowest corner is 1 has the same shape as one at 0. Put on
+  flat ground it stands one step too high, and its height can't be less than 0. Take those whose lowest corner is no higher than the ground first.
+- **An area is called by its title as often as by its file name.** A step looked for the start of the players in an area with the file name "Millbrook", found none, and left the start behind when the
+  area grew in the west. Turn the name into the file name (`self.area(area)`) before you compare it with anything in the module, not only before you change something.
+- **In another tileset the same ground lies at another height.** A step is 5 m in Rural, 4 m in City Exterior and 2 m in Castle Exterior, Rural, and flat grass lies at 0 m in Rural, at 1 m in Tropical
+  and at 5 m in Medieval Rural 2. A chest that kept its height was buried or hung in the air. Whoever changes the tileset of an area moves each thing by the difference between the old ground and the
+  new one under it, and the start of the players too: `otherset.raised`.
 - **Terraces, one corner after the other.** With a step for each corner the ground beside it followed each time, and took back what the step before had made. Give all of them in one step: `{"do":
   "level", "corners": [[x, y, level], ...]}`. No tile takes more than one level of difference, across neither.
 - **"max() iterable argument is empty" and "list index out of range" in an area that is all wall** (`make_encounter`, `make_quest`): a new area inside has no floor until it gets rooms, and only

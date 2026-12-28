@@ -509,6 +509,18 @@ class ByHand(unittest.TestCase):
         self.assertEqual(second, ["1 They Welcome! A bed?", *first[1:], f"1.{len(first)} Player Said at choices/lines"])  # it was written before the engine died. Of the first one nobody knows, for it died over just that
         self.assertEqual(third, [*second, f"1.{len(second)} Player Said at settings/"])
 
+    def test_a_hall_gets_another_tileset_from_a_list(self):
+        """The one in which most of it stays is the first in the list, and all that stands in the hall stays there"""
+        usual = test_smallgame.world().files
+        old = re.search(rb"UnlocalizedName=(.+)", usual["tkeep.set"])[1].strip()
+        other = {name.replace("tkeep", "tnewk"): data.replace(b"UnlocalizedName=" + old, b"UnlocalizedName=New Keep").replace(b"TKEEP", b"TNEWK") for name, data in usual.items() if name.startswith("tkeep")}
+        saw, _ = self.seen("with_tilesets.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "newer")}, haks={"newer": other})
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual((saw["before"], saw["after"], saw["back"]), ("Keep", "New Keep", "Keep"))
+        self.assertEqual(saw["first"], ["New Keep", "Nearly all of it stays \u00b7 tnewk"])
+        self.assertIn("Tileset", saw["undo"])
+        self.assertEqual(saw["things"], "10")
+
     def test_the_heights_of_an_area_are_written_into_a_table(self):
         """Two terraces in one step. A number that no tile has changes nothing, and what was written is still there"""
         with mock.patch.dict(os.environ):  # it sets up a made-up game of its own, and this window has one already

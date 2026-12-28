@@ -855,6 +855,15 @@ class AllAround(Window):
                 self.assertEqual(begins(), wanted)
 
 
+    def test_where_players_begin_comes_along_when_an_agent_names_the_area_by_its_title(self):
+        """The step looked for the start in an area with the file name "The Hall", and there is none"""
+        begins = lambda: [round(float(load_gff(read_module(self.file)["module.ifo"])[0][f"Mod_Entry_{one}"])) for one in "XY"]
+        title, (x, y) = str(aurora_mcp.session.check.fields("hall.are", "Name")), begins()
+        self.assertNotEqual(title, "hall")
+        self.assertIn("OK", called("shape_terrain", by_hand("ground"), area=title, steps=[{"do": "size", "what": "2 more in the west"}]))
+        self.assertEqual(begins(), [x + 20, y])
+
+
 class Leaning(Window):
     """Its picture is turned and shifted, and it stays where it stands"""
     def now(self, key):

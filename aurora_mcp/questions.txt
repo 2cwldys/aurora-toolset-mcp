@@ -5,7 +5,8 @@
 
 guide areas ~ use what the user asked for: size of a new area; how large should it be; small, medium or huge area; biggest possible area
 guide areas ~ area wizard: create a new map by hand; new area with the wizard
-guide areas ~ tileset can't be changed later: change the tileset of an area; switch a forest to winter; copy or duplicate an area; rename the area; delete an area
+guide areas ~ lays a finished area in another one: change the tileset of an area; switch a forest to winter; the same area in another season; new look for the whole map
+guide areas ~ are made from the name and stay: copy or duplicate an area; rename the area; delete an area
 guide areas ~ text before a colon: name of the area that players see; rename an area
 guide areas ~ Customize Environment: weather in the area; rain; snow; storm; fog color; how far can one see; sun and moon light; always night; always day; day and night change; wind
 guide areas ~ Audio: background noise of an area; music in the settings of an area; battle music; sound volume of the area

@@ -42,6 +42,19 @@ def load(name, haks=()):
     return _load(name.lower().removesuffix(".set"), haks, now)
 
 
+def by_name(name, haks=()):
+    """A tileset by its code or by the name people see. A ValueError says which there are"""
+    haks = list(haks)
+    try:
+        return load(name, haks)
+    except ValueError:
+        every_ = {n: title(n, haks) for n in every(haks)}
+        hits = [n for n, one in every_.items() if one.lower() == name.lower()] or [n for n, one in every_.items() if name.lower() in one.lower()]
+        if len(hits) == 1:
+            return load(hits[0], haks)
+        raise ValueError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{n} {every_[n]}" for n in hits or every_)) from None
+
+
 def title(name, haks=()):
     """The name that people see, without reading all of the tileset: that takes a tenth of a second, and a game has dozens"""
     haks = tuple(haks)

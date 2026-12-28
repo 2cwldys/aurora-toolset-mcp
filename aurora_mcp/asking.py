@@ -32,6 +32,7 @@ import itemeffects
 import leadsto
 import levels
 import modelbox
+import otherset
 import ownsets
 import palette
 import plans
@@ -426,6 +427,7 @@ def settings(key, session, haks):
         ground, things = (load_gff(files[f"{code}.{ending}"])[0] for ending in ("are", "git"))
         tabs = filled("area", with_sounds(ground, things), on)
         tabs.setdefault("Basic", []).append({"label": "Size", "kind": "text", "now": f"{int(ground['Width'])} x {int(ground['Height'])}", "note": "In tiles of 10 m, or \"4 more in the west\". All that stands there stays where it is."})
+        tabs["Basic"] += laid_with(str(ground.get("Tileset", "")).lower(), haks)
         tabs["Basic"].append({"label": "Turn", "kind": "list", "now": "", "title": "Turn all of it", "rows": [["", ""], ["left", "a quarter to the left"], ["right", "a quarter to the right"], ["around", "around"]], "note": "Its ground, with all that stands on it."})
         tabs = with_mood(tabs)
         return sheet(palette.spoken(ground.get("Name")) or code, "area", "set_properties", {"what": code}, tabs) | {"levels": hilly(ground, haks)}
@@ -548,6 +550,15 @@ def heights(data, tileset):
     return {"rows": [[high for _, high in line] for line in lines], "ground": [[say(name) for name, _ in line] for line in lines], "step": round(tileset.step, 2), "stands": [[*spot, name] for spot, name in sorted(stands.items())]}
 
 
+def laid_with(code, haks):
+    """[the field for the tileset of an area], or nothing if it is in no hak that is there"""
+    try:
+        its = tilebook.title(code, haks)
+    except (ValueError, OSError):
+        return []
+    return [{"label": "Tileset", "kind": "list", "now": code, "shown": its, "from": f"tilesets like {code}", "note": "Another look for the same ground, such as a winter. What has no like there is said."}]
+
+
 def hilly(ground, haks):
     """Whether the ground of an area can be raised"""
     try:
@@ -642,6 +653,11 @@ def choices(name, session, haks):
         return {"rows": [[one, "#%02x%02x%02x" % shade, "color" if one in colortext.NAMED else "style" if one in colortext.STYLES else "also"] for one, shade in colortext.KNOWN.items()]}
     if name == "text names":  # what the game fills in, such as <FirstName>
         return {"rows": [list(one) for one in tokens.table(tuple(haks)) if one[1]]}
+    if name.startswith("tilesets like "):  # for an area that is there, those in which most of it stays first
+        old = tilebook.load(name.removeprefix("tilesets like "), list(haks))
+        rows = [(otherset.alike(old, one), one) for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks)) if one.file != old.file]
+        return {"rows": [[one.file.lower().removesuffix(".set"), one.title, "Nearly all of it stays" if much > 0.8 else "A part of it stays" if much > 0.4 else "inside" if one.interior else "outside"]
+                         for much, one in sorted(rows, key=lambda row: (-round(row[0], 1) if row[0] > 0.4 else 0, row[1].title))]}
     if name == "tilesets":  # for a new area
         return {"rows": sorted(([one.file, one.title, "inside" if one.interior else "outside"] for one in (tilebook.load(code, list(haks)) for code in tilebook.every(haks))), key=lambda row: row[1])}
     if name.startswith("ways of ") and f"{(code := name.removeprefix('ways of '))}.git" in files:  # where one can walk

@@ -1801,7 +1801,7 @@ def furnish(area: str, what: str, where: str = "", anew: bool = False):
 
 
 class Ground(TypedDict):
-    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light", "size"]
+    do: Literal["paint", "raise", "lower", "level", "path", "erase", "remove", "clear", "look", "rooms", "mood", "light", "size", "tileset"]
     what: NotRequired[str]  # paint: a terrain such as "Water". path: what crosses tiles, such as "Road", "Stream", "Corridor".
     # look: what the tiles should show, a word from describe_tiles such as "trees" or "rocks"; "varied" for no repeats, "bare" for nothing
     # rooms: "a crypt with six chambers, one large". mood: "dark, blue mist". light: "torchlight", "dim blue", "none". size: "20 x 16"
@@ -1823,6 +1823,7 @@ def shape_terrain(area: str, steps: list[Ground], plan_only: bool = False):
     what they show. size stands alone or is the first step, and all that is in the area stays.
     size: {"do": "size", "what": "20 x 16"} (the old ground stays in the southwest), "20 x 16, the old ground in the middle", "4 more in the west, 2 in the north". The steps
     after it count in tiles of the new size, so one call makes room for a harbor and paints it. Smaller: "8 x 8", and "8 x 8, drop what lies outside" if the user said so.
+    tileset: {"do": "tileset", "what": "Rural Winter"} lays the same area in another one, first step too. "Rural Winter, water as snow" if one ground shall be another.
     rooms: {"do": "rooms", "what": "a cave with five chambers, one large, a small pool, stairs down in the north", "box": [0, 0, 16, 16]}. Without a box it is the whole
     area. It names each room with its number, its middle in meters and the rooms next to it. Words: number and size of rooms, bedroom, kitchen, library, jail, taproom;
     lake, chasm, pit, lava, a bridge, tracks, ledges (Underdark); maze, in a row, loops; entrance in the south, stairs up; "over a chasm" for islands with bridges; "plan 2" for another one.
@@ -3176,13 +3177,9 @@ def tileset_by(name, haks=None):
     """By its code or by the name people see. haks: others than those of the module, such as one that it gets later"""
     haks = module_haks() if haks is None else haks
     try:
-        return tilebook.load(name, haks)
-    except ValueError:
-        every = {n: tilebook.title(n, haks) for n in tilebook.every(haks)}
-        hits = [n for n, title in every.items() if title.lower() == name.lower()] or [n for n, title in every.items() if name.lower() in title.lower()]
-        if len(hits) == 1:
-            return tilebook.load(hits[0], haks)
-        raise ToolError(f"{'Several tilesets are' if hits else 'No tileset is'} called {name!r}: " + "; ".join(f"{n} {every[n]}" for n in hits or every)) from None
+        return tilebook.by_name(name, haks)
+    except ValueError as err:
+        raise ToolError(str(err)) from None
 
 
 def corners_of(area):

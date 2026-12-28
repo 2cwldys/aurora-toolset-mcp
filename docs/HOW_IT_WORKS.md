@@ -75,6 +75,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `exchange.py` | What people who work on the same module hand to each other: a pack with all that belongs to a part of it, the earlier versions, and what taking one in would change, with numbers and names out of each other's way |
 | `land.py` | Plans ground, heights and roads from the tileset's own tiles, before anything is clicked |
 | `growing.py` | A finished area made larger or smaller, with all that is in it |
+| `otherset.py` | The same area in another tileset, with all that is in it |
 | `pieces.py` | One thing in an area taken away, or put there once more: what led to it, the notes about it and the spawn points of an encounter go along |
 | `moods.py` | Light, fog, weather, sky, music and sounds of an area from words, and which tiles are lit |
 | `furniture.py` | Which blueprint is the chair, the throne, the bar of which style, and the words for them |
@@ -216,7 +217,7 @@ agent > aurora_mcp.py (tools) > driver.py (session, checks) > background.py (mes
 | `skills.py` | Notes and recorded clicks, in `agent_data` |
 | `find_game.py` | Finds the game's folders: from `settings.txt`, the registry (only read), the usual places, the lists of Steam, Heroic, Lutris and Bottles on Linux, or by asking |
 | `guides\` | What the agent reads for each kind of task |
-| `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow, and of new modules |
+| `test_pitfalls.py`, `test_slips.py`, `test_lookup.py`, `test_moonglow.py`, `test_growing.py`, `test_otherset.py`, `test_newmodule.py` | Tests of faults, refused calls, looking up, restarts, backups and the search, of areas that grow or get another tileset, and of new modules |
 | `test_catalog.py`, `test_plainwords.py`, `test_questions.py`, `test_reference.py` | Tests of what `look_up` understands and of the file that all servers share, also with three of them at once, some hundred real questions with the place that answers each, and the search in the game's scripts |
 | `test_meant.py`, `test_colors.py`, `test_nearest.py`, `test_ontop.py` | Tests of names as people write them, of the color that two words mean, of what the game has nothing of, and of small things that stand on others |
 | `test_ways.py` | Tests of the ways through an area: doorways, fences, how wide it is somewhere, and which course a way takes |
@@ -308,6 +309,10 @@ only where there is a tile for it. After saving, the area is read back and compa
 
 ## Making an area larger
 The toolset can change the size, too, but its new ground is bare, it only grows to the north and east, and what stands outside of a smaller area is gone. So `growing.py` writes the area anew: the old tiles
+
+Another tileset is written the same way, by `otherset.py`. The number of a tile means nothing in the other tileset, so each is looked up by its four corners and by what crosses its edges: grass beside
+water with a road over it. Names that mean the same ground are counted as one, Grass and Snow. Of several tiles that fit it takes the one whose model is counted alike, for sister tilesets number their
+models the same way, and so the tree stays at its corner. A building is looked for by its name and size. Things move up or down by the difference between the old ground and the new one under them.
 as they are, the objects at their places, moved along with the ground. The new corners take what lies next to them: heights go down step by step, woods and water reach out for a few tiles,
 and what crosses the old border leads straight on. Where the tileset has no tile for that, corners are tried until there is one. Tried on over 500 areas of the original campaigns.
 
