@@ -117,6 +117,8 @@ class Hex(extras.Extra):
             done = self.called("transcribe", there, timeout=timeout)
         except subprocess.TimeoutExpired:
             raise Problem(f"Hex took longer than {timeout} seconds, so it was stopped, and nothing was written down. Say it in shorter pieces, or look at which speech model is chosen in Hex") from None
+        except OSError as err:  # it was there a moment ago, or something of Linux is missing
+            raise Problem(f"Hex could not be started: {err.strerror or err}. Nothing was written down. Was it taken away just now?") from None
         if done.returncode:
             raise Problem(f"Hex wrote nothing down: {plain(done.stderr or done.stdout)[-300:] or f'it ended with {done.returncode}'}. If you have never opened Hex, open it once: it fetches its speech model then")
         return plain(done.stdout)

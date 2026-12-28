@@ -56,6 +56,11 @@ class Writing(Hexed):
         with self.assertRaisesRegex(extras.Problem, r"^Hex wrote nothing down: No speech model is installed\. If you have never opened Hex, open it once"):
             self.hex.write_down(self.recording())
 
+    def test_one_that_is_gone_when_it_is_started(self):
+        """The page only said "[WinError 2] The system cannot find the file specified" """
+        with mock.patch.object(self.hex, "program", lambda: [str(self.folder / "gone.exe")]), self.assertRaisesRegex(extras.Problem, r"^Hex could not be started: .+\. Nothing was written down\."):
+            self.hex.write_down(self.recording())
+
     def test_one_that_hangs_is_stopped(self):
         self.there(waits=60)
         with self.assertRaisesRegex(extras.Problem, "longer than 1 seconds, so it was stopped"):

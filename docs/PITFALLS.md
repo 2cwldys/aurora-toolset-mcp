@@ -2496,6 +2496,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **"[WinError 2] The system cannot find the file specified" stood under the box of somebody who had only spoken** (`write_down` in `extra_hex.py`): a program can be gone between the look whether it
+  is there and its start, and on Linux the way to it can be missing. What Windows says of a start says neither which program nor what to do. Whoever starts one names it, and says what became of the
+  wish. Test: `test_extra_hex.Writing.test_one_that_is_gone_when_it_is_started`.
 - **A program that was installed just now isn't there for whoever runs already** (`paths` in `extra_hex.py`): each program keeps the PATH that it was started with, so the engine, the page and the
   agent would only find Hex after a new start. The registry knows the PATH of now, for all users and for this one. And a `hex.exe` in the folder one happens to be in is never taken: Windows looks
   there first. Test: `test_extra_hex.Found.test_one_that_was_just_installed_is_found`.

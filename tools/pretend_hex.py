@@ -8,6 +8,7 @@ What it was asked it writes beside its answers, into asked.json: [[command, how 
 For the pages in a real browser servers(folder) gives what the environment of their servers holds: aurora_mcp/dictation.py as it is, but Hex is there as soon as answers.json lies in this folder, a yes fetches nothing
 and only says that something is on its way, and the settings are kept in there, too."""
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -37,6 +38,7 @@ def dictates(folder):
     folder, hexed = Path(folder), dictation.EAR.it
     settings.FILE, hexed.home, hexed.unfit = folder / "settings.txt", folder / "hex", lambda: ""
     hexed.program = lambda: words(folder / "answers.json") if (folder / "answers.json").is_file() else None
+    os.environ["AURORA_HEX"] = "made up"  # so it is started like any other program also where Linux is behind Wine
     dictation.begins = lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or "It is on its way."
     return dictation
 
