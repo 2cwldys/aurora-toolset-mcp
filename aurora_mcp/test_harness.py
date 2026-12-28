@@ -25,7 +25,7 @@ for sub in ("hak", "tlk", "modules"):
     (HOME / sub).mkdir()
 os.environ["NWN_HOME"] = str(HOME)
 os.environ.pop("AURORA_TRIAL", None)  # the folders of this game are made up
-os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "INSTRUMENTS", "MOONGLOW")})  # what the user has fetched besides (tools/) has no part in a test
+os.environ.update({f"AURORA_{name}_HOME": str(HOME / name.lower()) for name in ("PICTURES", "VOICES", "INSTRUMENTS", "MOONGLOW", "HEX")} | {"AURORA_HEX": "[]"})  # what the user has fetched besides (tools/) has no part in a test
 
 from mcp import Client
 from nwn import FileMagic, GenderedLanguage, erf, gff

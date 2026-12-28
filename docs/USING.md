@@ -785,6 +785,7 @@ The numbers are in `limits.ini`, beside `setup.cmd`. Change one and save, and wh
 |---|---|---|
 | `[big tasks]` textures, tilesets, all tests of the project | 2 | 25 % |
 | `[small tasks]` one file of tests, a quick check | 3 | 5 % |
+| `[voice input]` what you say into the microphone beside a box is written down. You wait for it, so it has a line of its own | 2 | 50 % |
 | `[graphics card]` what needs most of its memory for a while, such as a model that speaks | 1 | 25 % |
 | `[local model]` the local agent's model. It mostly works on the graphics card | one for each local agent | 50 % |
 

@@ -266,7 +266,7 @@ calls the tool that an agent would call. `test_toolset.py` tries all that is aro
 keeps and cleans up its talks. `toolbox.py` sorts the server's tools for small models: a few strong ones are always there, the others in groups that open by a word of the user, by what an answer names, or when the model asks.
 `trials.py` measures how well a model builds, with `saved.py`, which says what a saved module holds, and the hard wishes in `hardones.py`. `linux\aurora.sh` runs everything through Wine, `linux\outside.sh` starts programs of Linux for it, and `linux\server.sh` goes into the folder of each server.
 
-`tools\` holds what can be fetched besides: a painter, natural voices, recorded instruments, the Moonglow toolset, and Node.js for the toolset of our own. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_actors.py`, `extra_voices.py`, `extra_instruments.py`, `extra_moonglow.py` and `extra_node.py` say what each is made of
+`tools\` holds what can be fetched besides: a painter, natural voices, recorded instruments, the Moonglow toolset, Hex for speaking instead of typing, and Node.js for the toolset of our own. `extras.py` asks, downloads, checks, tries a newer one and deletes, the same for all. `extra_pictures.py`, `extra_actors.py`, `extra_voices.py`, `extra_instruments.py`, `extra_moonglow.py`, `extra_hex.py` and `extra_node.py` say what each is made of
 and what it can do, and the `.json` beside each names every file with its checksum. `actors.py` and `kokoro.py` speak, each in a process of its own. `install_NAME.cmd` and `.sh` are for people.
 
 ## Clicks without a mouse

@@ -2494,6 +2494,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A program that was installed just now isn't there for whoever runs already** (`paths` in `extra_hex.py`): each program keeps the PATH that it was started with, so the engine, the page and the
+  agent would only find Hex after a new start. The registry knows the PATH of now, for all users and for this one. And a `hex.exe` in the folder one happens to be in is never taken: Windows looks
+  there first. Test: `test_extra_hex.Found.test_one_that_was_just_installed_is_found`.
+- **"Hex wasn't fetched", in the very moment in which it arrived** (`state` in `dictation.py`): it looked whether Hex is here, not yet, and then how far it is, and that note was just gone. Both were
+  true, each a moment apart. Whoever asks two things that change one after the other asks first for the one that ends first. Test: `test_dictation.Asked.test_it_arrives_between_two_looks`.
 - **The first friend gets in, and the second is turned away** (`friends.py`): a server that is told on its command line where the files of NWSync are loads its module anew when the last player has left, by
   default, and from then on tells nobody about them. Whoever comes alone downloads, leaves for that, comes back and lacks the haks. Found by the makers of Moonglow in the real game (their findings, "A module
   reloaded when empty is advertised without NWSync"). The line for the server has `-reloadwhenempty 0`, and the answer says why. Test: `test_friends.Friends.test_what_is_left_for_the_user`.
