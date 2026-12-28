@@ -27,7 +27,9 @@ def had(on, fields):
 
 
 def bench(on):
-    return growths.Shelf("", on.table, on.data_of, shelf.bench.data / "stage" / "sway")
+    one = growths.Shelf("", on.table, on.data_of, shelf.bench.data / "stage" / "sway")
+    one.paints = False
+    return one
 
 
 def rows(on, fields, start=0):
@@ -49,7 +51,7 @@ def words_for(start, values):
 
 
 def look(on, fields, start, values):
-    """The fields as they would be. Only our own paint: the painter would take twenty seconds for each step of a slider"""
+    """The fields as they would be. Only our own paint, or what the painter has made of just this face before: it would take twenty seconds for each step of a slider. make_person asks it, once"""
     one = bench(on)
     out, _ = growths.dressed({"face": heads.heard(words_for(start, values), growths.SIZES, growths.wanted_color)["face"]}, {}, fields, (), one)
     on.pictures.files.update(one.files)

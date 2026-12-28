@@ -141,6 +141,7 @@ class Shelf:
         self.also = {} if also is None else also  # of others in the same step
         self.tables, self.find, self.folder, self.files, self.rows = tables, find, Path(folder), {}, {}
         self.skin = ""  # what is to be said about the paint of the last face
+        self.paints = True  # whether the painter may be asked for a face. Not while somebody only looks
 
     def has(self, file):
         return file in self.there or file in self.files or file in self.also or self.anywhere and bool(self.find(file))

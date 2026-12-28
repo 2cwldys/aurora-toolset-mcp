@@ -242,7 +242,7 @@ def of(shelf, words, body, seed):
     if data := shelf.get(f"{name}.plt"):
         rows = [data[24 + 2 * SIDE * k:24 + 2 * SIDE * (k + 1)] for k in range(SIDE)]
         return ([[float(v) for v in row[::2]] for row in rows], [[int(n == modelbox.DYES.index("hair")) for n in row[1::2]] for row in rows]), ""
-    picture, said = painting(face, words, body, seed, name)
+    picture, said = painting(face, words, body, seed, name, getattr(shelf, "paints", True))
     if not picture:
         return None, said
     paint = laid(face, picture)
@@ -250,13 +250,15 @@ def of(shelf, words, body, seed):
     return paint, said
 
 
-def painting(face, words, body, seed, name):
-    """-> (what the painter made of our head or None, what to say about it). It is kept: what was shown is what is made"""
+def painting(face, words, body, seed, name, anew=True):
+    """-> (what the painter made of our head or None, what to say about it). It is kept: what was shown is what is made. anew: whether one may be painted that isn't there yet"""
     from PIL import Image
     folder = bench.data / "faces"
     if (kept := folder / f"{name}.png").is_file():
         with Image.open(kept) as one:
             return one.convert("RGB"), "painted by the painter of this computer"
+    if not anew:
+        return None, ""
     if why := why_not(words):
         return None, why.strip()
     progress.say("Paints the face")

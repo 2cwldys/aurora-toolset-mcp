@@ -2708,6 +2708,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `checkVisibility()` alone doesn't know what is only `visibility: hidden`: ask with `visibilityProperty`.
 - **"The toolset is not there any more", and it was there** (`toolset/main.mjs: PANELS`): with many sliders moved the request was longer than the 300 letters that a look may have, and the page takes
   each refusal for a window that has ended. A look may be as long as a question now. A test moves all sliders at once: one alone never shows it.
+- **Every step of a slider painted a new face** (`libraries/bodies/faceshape.py: bench`): with image help on, a look at a face with another jaw went the same way as making it, and that asks the painter:
+  twenty seconds and one more kept picture for each step. The comment said it wouldn't, and no test had a painter. A shelf for a look says so itself now (`growths.Shelf.paints`), and only what was
+  painted of just this face before is shown. Test: `test_a_slider_never_wakes_the_painter_and_making_it_does_once`.
 - **A message was read after it had gone** (`toolset/page/small.js: notice`): it stays for five seconds, and a computer of GitHub looked later than that. In a test of the page messages stay thirty
   times as long (`window.patience`, set by `at_hand.mjs`). Whoever writes a page test of their own sets it, too.
 - **Nothing of somebody who has a conversation could be saved any more** (`popwords.py: put`): the window gives every field back as it showed it, and the empty "Popup Text" was answered with "that is
