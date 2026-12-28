@@ -355,7 +355,7 @@ class Asking(unittest.TestCase):
     def test_who_is_stuck_hears_it_without_asking(self):
         first, second, third = (self.ask([], "read_2da", table="gondolas")[1] for _ in range(3))
         self.assertNotIn(lookup.STUCK, first)
-        self.assertRegex(second, rf"\({lookup.STUCK}, since it came twice: about read_2da .*from the open module's haks in their order")
+        self.assertRegex(second, rf"\({lookup.STUCK}, since it came twice: about read_2da .*from the module's haks, else its own")
         self.assertNotIn(lookup.STUCK, third)  # once is enough
         self.assertEqual(self.web.asked, [])
         import agent
