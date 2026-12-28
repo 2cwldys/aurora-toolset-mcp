@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 509 | 2026-12-28 | [Choose by the picture, and look closely at one area](0509-choose-by-the-picture-and-look-closely-at-one-area.md) |
 | 508 | 2026-12-28 | [The right mouse button, the camera with the keys, and marks in a talk](0508-the-right-mouse-button-the-camera-with-the-keys-an.md) |
 | 507 | 2026-12-28 | [Who still needs this? A tab that tells you](0507-who-still-needs-this-a-tab-that-tells-you.md) |
 | 506 | 2026-12-28 | [Every value of a thing, in a tab of its own](0506-every-value-of-a-thing-in-a-tab-of-its-own.md) |
