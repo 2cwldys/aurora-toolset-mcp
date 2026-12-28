@@ -81,6 +81,14 @@ class Gear(unittest.TestCase):
         self.assertEqual([wardrobe.found("dagger", [*some])["resref"] for some in ((row("nw_hen_gri3qt"), row("nw_wswdg001")), (row("nw_wswdg001"), row("mine", "Custom")), (row("nw_hen_gri3qt"),))], ["nw_wswdg001", "mine", "nw_hen_gri3qt"])
         self.assertIsNone(wardrobe.found("dagger", []))
 
+    def test_an_item_of_the_module_comes_before_what_its_name_means_elsewhere(self):
+        """A module with a "Robe" of its own: whoever should wear it got the robe of a conjurer"""
+        game, own = [{"path": ["Armor", name], "resref": code, "tab": "Standard"} for name, code in (("Conjurer's Robe", "nw_cloth005"), ("Longsword", "nw_wswls001"))], {"path": ["Special", "Robe"], "resref": "templerobe", "tab": "Custom"}
+        self.assertEqual([wardrobe.found("robe", rows)["resref"] for rows in (game, [*game, own])], ["nw_cloth005", "templerobe"])
+        wear = wardrobe.understood("a dark red robe", [*game, own])
+        self.assertEqual((wear.row["resref"], wear.slot, bool(wear.dyes)), ("templerobe", None, True))
+        self.assertEqual(wardrobe.found("sword", [*game, own | {"resref": "sword"}])["resref"], "nw_wswls001")  # its file name alone is nobody's word for it
+
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")

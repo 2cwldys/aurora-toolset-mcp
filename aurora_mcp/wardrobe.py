@@ -106,7 +106,10 @@ def slot_of(words):
 
 
 def found(words, rows):
-    """The palette's row for a blueprint name or a name in the palette, the module's own first, and what a henchman of the game looks for last"""
+    """The palette's row for a blueprint name or a name in the palette, the module's own first, and what a henchman of the game looks for last. One of the module with exactly this
+    name comes before what the word means elsewhere: a "Robe" of its own is no Conjurer's Robe"""
+    if own := next((r for r in rows if r["tab"] == "Custom" and r["path"][-1].lower() == words), None):
+        return own
     words = COMMON.get(words, words).lower()
     hits = [r for r in rows if r["resref"].lower() == words] or [r for r in rows if r["path"][-1].lower() == words]
     return min(hits, key=lambda r: (r["tab"] != "Custom", r["resref"].lower().startswith("nw_hen_")), default=None)

@@ -1959,6 +1959,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   the new shirt has feet of its own. New clothes get the pieces for the boots, gloves and belt that are kept, and no model is made again: `once_more`, `test_another_shirt_keeps_the_boots`.
 - **"Two daggers" are those that a henchman of the game wants back** (`wardrobe.py`): the palette of the game has two things with the name "Dagger", and the first one lies under "Plot Item", so nobody
   can sell it. What such a henchman looks for (`nw_hen_...`) is only taken if nothing else has that name: `wardrobe.found`, `test_a_dagger_is_no_henchmans`.
+- **Whoever should wear the "Robe" of the module got the robe of a conjurer** (`wardrobe.py: found`): plain words such as robe, sword and shield were turned into the name of the game's item before anybody
+  looked whether the module has one with exactly that name. Its own comes first now. Test: test_an_item_of_the_module_comes_before_what_its_name_means_elsewhere
 - **"Black instead" for the boots of one changes the armor of two** (`equipment/outfits.py`): both had "Boots with Spurs", and a name that means several things was taken for the name of a whole set. A
   thing gets the name of its wearer in front now if that name is there already, and several of one name are changed one by one: `test_the_boots_of_two_are_told_apart`.
 - **"White gloves" are not used, or worn and nobody sees them** (`equipment/dressing.py`): the game shows boots, gloves, bracers and a belt only as pieces of what somebody wears on the body, and that
