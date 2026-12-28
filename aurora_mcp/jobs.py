@@ -2581,14 +2581,21 @@ class Jobs:
             n = next(n for n, one in enumerate(root[listed]) if one == entry and (kind, n) not in those)
             those.append((kind, n))
         found = [root[next(name for name, its in LISTS.items() if its == kind)][n] for kind, n in those]
-        each = [{} for _ in those]
+        each, stay = [{} for _ in those], []
         if how := next((name for name in values if plain(name) in lining.CALLED), None):
             if stays := next((one for (kind, _), one in zip(those, found) if kind == "door"), None):
                 raise ValueError(f"{creatures.called(stays) or stays.get('Tag', 'A door')} stays in its doorway: leave doors out. Nothing was changed.")
-            each = lining.arranged(values[how], [spot_of(one) for one in found], [None if kind in FLAT else lining.facing(kind, one) for (kind, _), one in zip(those, found)])
+            title = lambda one: creatures.called(one) or str(one.get("Tag", ""))
+            free = [n for n, one in enumerate(found) if not fixed.refused(one, "", {"arrange": True, **{plain(name): value for name, value in values.items()}})]
+            stay = [f"{title(one)} is fixed in place and stays as it stands" for n, one in enumerate(found) if n not in free]
+            if stay and len(free) < 2:
+                raise ValueError(f"{'; '.join(stay)}. It takes two others or more to arrange them. Nothing was changed.")
+            ways = lining.arranged(values[how], [spot_of(found[n]) for n in free], [None if those[n][0] in FLAT else lining.facing(those[n][0], found[n]) for n in free])
+            for n, own in zip(free, ways):
+                each[n] = own
             values = {name: value for name, value in values.items() if name != how}
             if not any(each) and not values and not wears:
-                return ["They stand like that already"]
+                return ["They stand like that already", *stay]
         for one, own in zip(found, each):
             if why := fixed.refused(one, creatures.called(one) or str(one.get("Tag", "")), {plain(name): value for name, value in {**own, **values}.items()}):
                 raise ValueError(why)
@@ -2600,7 +2607,7 @@ class Jobs:
         except Exception:
             self.put_back(before)
             raise
-        return said[::-1]
+        return said[::-1] + stay
 
     def in_full(self, what):
         """'AREA > TAG' for the tag or the name of a placed object alone"""

@@ -695,6 +695,23 @@ class Files(Window):
         put("hall > placeable/0; placeable/1", **{"Fixed in Place": True, "Facing": 90})
         self.assertEqual([variables_of(one).get("AU_FIXED") for one in self.chests()], [1, 1])
 
+    def test_what_is_fixed_stays_and_the_others_line_up_without_it(self):
+        """One fixed chair, and the whole row was refused"""
+        chest = "hall > placeable/0"
+        for spot in ("12, 12", "14, 17", "21, 13"):
+            called("set_properties", by_hand("x"), what=chest, values={"Copy To": spot})
+        called("set_properties", by_hand("x"), what=chest, values={"Fixed in Place": True})
+        there = lambda: [(round(float(one["X"]), 2), round(float(one["Y"]), 2)) for one in self.chests()]
+        was, all_of_them = there(), "hall > placeable/0; placeable/2; placeable/3; placeable/4"
+        said = called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row"})
+        self.assertEqual(there(), [was[0], was[1], (12, 13), (14, 13), (21, 13)], said)
+        self.assertIn("Chest is fixed in place and stays as it stands", said)
+        self.assertIn("fixed in place and stays", called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row"}))
+        with self.assertRaisesRegex(Exception, "Chest is fixed in place and stays as it stands. It takes two others or more to arrange them. Nothing was changed"):
+            called("set_properties", by_hand("x"), what="hall > placeable/0; placeable/2", values={"Arrange": "in one row"})
+        called("set_properties", by_hand("x"), what=all_of_them, values={"Arrange": "in one row", "Fixed in Place": False})
+        self.assertEqual(there()[0], (was[0][0], 13))
+
     def test_a_step_that_is_refused_in_its_middle_leaves_nothing_on_the_disk(self):
         """"Nothing was changed", and the file had two of three: what was taken back was only what this program had in mind"""
         before, undo = self.sum(), aurora_mcp.session.can("undo")

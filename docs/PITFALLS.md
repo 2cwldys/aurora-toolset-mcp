@@ -144,6 +144,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **"Put it at 20 and fix it there" fixed the thing and then refused to move it** (`jobs.py`, `fixed.py`): the mark was written first, and the rest of the same call met it. The other way round, a thing that was
   fixed before could be moved if the call only said once more that it is fixed. With true the mark comes last now, with false first, and only what was fixed before the call is refused. Test:
   test_one_call_moves_a_thing_and_fixes_it_there
+- **One thing that is fixed in place kept a whole row from lining up** (`jobs.py`, `together`): the call was refused for all of them. The fixed one stays, the others are arranged without it, and the answer
+  names it. Test: test_what_is_fixed_stays_and_the_others_line_up_without_it
 - **Things from a hak lost their blueprint in a chest or a bag** (`whole.py`): whoever opens a chest, a shop or somebody's bag looks for a thing's blueprint by the name that stands inside of the file,
   and in some haks that is another one than the name of the file. A thing that is laid in is called after its file now. Test: test_a_thing_is_called_after_its_file
 - **"Tables don't add up, so rows are lost", in the notes of a release whose tables had been merged** (`order` in `rulebook.py`): it looked only whether two haks have a table of the same name. After
