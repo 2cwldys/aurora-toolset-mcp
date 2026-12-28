@@ -170,6 +170,21 @@ Most of what the game knows stands in tables, the `.2da` files: how fast a troll
 
 **For an agent** the same is `read_2da`, `study_2da` and `change_2da("placeables", [{"row": "new", "copy_of": 12, "set": {"Label": "Mill"}}], "yard_own")`, and then `add_haks`.
 
+## Find any file
+
+What does the wolf look like, which sounds does it have, and does one of your haks change it? Press **Haks**, and then **All files**.
+
+1. **Type a part of the name**, such as *wolf*. The list has all that your module can use: its own files first, then those of its haks, then those of the game. Each line says what it is and where it is from.
+2. **Only one kind?** Choose it beside the search: models, pictures, sounds and music, scripts, tables, blueprints.
+3. **Click on a line.** At the right you see the picture or the model, hear the sound, or read the script.
+4. *From oak, and also in ash* means that two haks have a file of this name. The game takes the one from oak, because it stands higher.
+
+<div align="center">
+<img src="../../docs/images/toolset_allfiles.webp" alt="The window All files. The search c_wolf found 65 files: pictures, a model, voices and sounds, each from the game. The model is chosen, and the wolf stands beside the list" width="100%">
+</div>
+
+**For an agent** the same is `look_in_hak("all", contains="wolf")`.
+
 ## Furnish a room
 
 Here is a storeroom for the tavern, with nothing but the mouse.

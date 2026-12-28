@@ -520,6 +520,19 @@ dialog .word { margin-top: 12px; padding: 10px 12px; border-radius: 9px; backgro
 #ask .word + [type=search] { margin-top: 4px; }
 #ask .haks.pick.long button span { flex: 0 1 60%; text-align: right; }
 #ask .haks.pick.long button:disabled { opacity: 1; cursor: default; }
+dialog.hand.broad { width: min(1040px, 94vw); }
+.broad .acts { display: flex; gap: 8px; margin: 4px 0 8px; }
+.broad .acts input { flex: 1; width: auto; min-width: 0; margin: 0; }
+.broad .acts select { flex: none; max-width: 46%; margin: 0; }
+.allfiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.allfiles .haks.long { height: 50vh; margin-bottom: 4px; }
+.allfiles .haks.pick.long button { display: block; }
+.allfiles .haks.pick.long button span { display: block; text-align: left; }
+.onefile { height: 54vh; margin-top: 6px; overflow-y: auto; overflow-wrap: anywhere; }
+.onefile h3 { margin: 0 0 2px; }
+.onefile canvas { display: block; width: auto; height: 41vh; max-width: 100%; aspect-ratio: 1; margin: 0 auto; object-fit: contain; border-radius: 9px; background: repeating-conic-gradient(#1a1e28 0 25%, #222734 0 50%) 0 0 / 24px 24px; }
+.onefile pre { margin: 8px 0 0; padding: 10px 12px; overflow-x: auto; border-radius: 9px; background: #11141b; font: 12px/1.5 Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; overflow-wrap: normal; }
+@media (max-width: 760px) { .allfiles { grid-template-columns: minmax(0, 1fr); } .allfiles .haks.long { height: 30vh; } .onefile { height: auto; max-height: 40vh; } }
 #own { width: 100%; margin-bottom: 10px; color: var(--gold); }
 dialog img.plan { display: block; max-width: 100%; max-height: 62vh; margin: 8px auto; border-radius: 8px; background: #000; }
 #paper { display: none; }

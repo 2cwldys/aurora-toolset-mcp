@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** new blueprints of the kinds that words don't make yet.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 82 %.** 202 of 266 things, 35 partly, 29 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
+**By hand: 82 %.** 203 of 266 things, 35 partly, 28 not yet. Of what the Aurora toolset has it is 86 %, and of what Moonglow has 83 %.
 
-**By an agent: 91 %.** 201 of 233 things, 25 partly, 7 not yet.
+**By an agent: 91 %.** 202 of 233 things, 24 partly, 7 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -32,7 +32,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Conversations | 18 | 83 % | 92 % |
 | Scripts | 16 | 75 % | 91 % |
 | Journal, factions and plots | 9 | 72 % | 83 % |
-| Haks, tables and other content | 12 | 37 % | 83 % |
+| Haks, tables and other content | 12 | 45 % | 87 % |
 | Check, build and play | 13 | 61 % | 77 % |
 | The window itself | 8 | 68 % | 100 % |
 <!-- /counted -->
@@ -326,7 +326,6 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| All files, and where each is from | - | Tools > Resource Browser | not yet | partly | `look_in_hak`, `find_textures` |
 | Texts of the module's own talk table | - | Tools > Talk Table | not yet | partly | `make_rule` |
 | Make and change tilesets | Set File Editor, a program of its own | Tools > Tilesets | not yet | yes | `make_tileset`, `change_tileset` |
 | Compile models | - | Build > Compile Models | not yet | partly | what is made is written ready for the game: `make_placeable` |
@@ -335,6 +334,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Look into a hak, make one, change one | nwhak, a program of its own | Tools > Haks | partly | yes | what lies in it, and its tables: `tables.js: look`, `look_in_hak`, `make_hak` |
 | Look at any model of the game | - | model viewer | partly | yes | what is a blueprint of the module: `middle.js: show`, `preview` |
 | Pictures for an area while it loads | Select Load Screen | Loading Screen | partly | yes | from a list with names: `settings: area/Advanced`, `loading_screen` |
+| All files, and where each is from | - | Tools > Resource Browser | yes | yes | its picture, model, sound or text beside it: `allfiles.js: allFiles`, `look_in_hak` |
 | Changed haks count without opening the module anew | - | Reload Resources | yes | yes | *Read again* in the list of haks: `desk.js: reread`, `show_in_game` |
 | Where haks fight over the same file | Hak Pak Conflict Analysis | Check for Conflicts | yes | yes | `tables.js: look`, `check_haks`, `look_in_hak` |
 | Read and change a table (.2da) | - | Tools > 2DA File | yes | yes | `tables.js: show`, `read_2da`, `change_2da` |

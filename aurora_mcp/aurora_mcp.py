@@ -44,6 +44,7 @@ import skeletons
 from nwn import environ, gff
 from nwn.types import FileMagic
 
+import allfiles
 import allowed
 if os.environ.get(allowed.TRIAL):
     allowed.trial_only(os.environ[allowed.TRIAL])  # before anything else can write
@@ -3312,8 +3313,11 @@ def install_custom_content(source: str, into_module: bool = False):
 
 @tool
 def look_in_hak(hak: str, contains: str = "") -> str:
-    """What an installed hak holds: its tilesets, which rows its .2da tables change, which files of the game it replaces,
-    and what it fights over with the module's other haks (only the highest one counts). contains: list the files with this in their name."""
+    """What a hak holds: its tilesets, which rows its .2da tables change, which files of the game it replaces,
+    and what it fights over with the module's other haks. contains: list the files with this in their name;
+    hak="all": those of module, haks and game."""
+    if hak.strip().lower() == "all":
+        return allfiles.told(contains, own_files(), module_haks())
     return hakbox.look(hak, module_haks(), contains)
 
 

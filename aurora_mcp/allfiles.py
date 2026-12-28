@@ -3,6 +3,7 @@ from collections import Counter
 
 import gamesounds
 import hakbox
+import reading
 import rulebook
 import tablebook
 
@@ -69,6 +70,17 @@ def found(group, words, own, haks):
     return {"rows": [[name, kind_of(name), said(where[name])] for name in first], "many": len(where), "groups": [[name, counts[name]] for name in (*GROUPS, REST) if counts[name]]}
 
 
+def told(words, own, haks, most=60):
+    """The same for an agent, in lines"""
+    if not words.strip():
+        raise ValueError('Among so many files only a search helps: contains="dragon", or a part of the name with its ending, "dragon .mdl"')
+    its = found("", words, own, haks)
+    if not its["many"]:
+        return f"No file in the module, its haks or the game has {words!r} in its name."
+    more = f" Here are {most}: name it more closely." if its["many"] > most else ""
+    return "\n".join([f"{its['many']} files with {words!r} in their names ({', '.join(f'{n} {name.lower()}' for name, n in its['groups'])}).{more}", *(f"- {name}: {kind}, {where}" for name, kind, where in its["rows"][:most])])
+
+
 def said(its):
     return f"from {its[0]}" + (f", and also in {' and '.join(its[1:])}" if len(its) > 1 else "")
 
@@ -87,4 +99,10 @@ def one(name, own, haks, find):
         out = {"see": f"file:{name}"}
     elif OF.get(ending) == "Sounds and music":
         out = {"hear": f"file:{name}"}
+    if ending == "2da":
+        out["opens"] = f"table:{name[:-4]}"
+    elif its[0] == "the module" and ending in GROUPS["Blueprints"]:
+        out["opens"] = f"blueprint:{name}"
+    elif its[0] == "the module" and ending in ("are", "dlg", "nss"):
+        out["opens"] = reading.key_of(name)
     return {"kind": kind_of(name), "where": its, "said": said(its), "size": len(data), **out}

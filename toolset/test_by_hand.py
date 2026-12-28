@@ -636,6 +636,19 @@ class ByHand(unittest.TestCase):
         self.assertTrue(saw["whole"][0] and saw["straight"], saw["whole"])
         self.assertRegex(saw["found"], r"^\d+ of \d+ rows$")
 
+    def test_any_file_of_the_module_its_haks_and_the_game_is_found_and_seen(self):
+        """A script is read, a model and a picture are drawn, a sound can be heard, and a table opens from there"""
+        saw, _ = self.seen("with_allfiles.mjs", before=lambda files: files | {"module.ifo": test_haklist.with_haks(files["module.ifo"], "oak")},
+                           haks={"oak": {"lamps.2da": b"2DA V2.0\r\n\r\n   Label Light\r\n0  Brass 3\r\n", "oak_song.nss": b"// of oak\r\nvoid main() { }\r\n"}})
+        self.assertEqual((saw["errors"], saw["said"]), ([], ""))
+        self.assertIn("from the module", saw["first"])
+        self.assertRegex(saw["kinds"][0], r"^All kinds \([\d,]+\)$")
+        self.assertEqual(saw["oak"], ["oak_song.nss script \u00b7 from oak"])
+        self.assertIn("// of oak\nvoid main() { }", saw["song"])
+        self.assertRegex(saw["model"][0], r"plc_chest1\.mdl\s+Model, \d+ (?:KB|bytes), from the game\.")
+        self.assertGreater(min(saw["model"][1], saw["picture"]), 3)
+        self.assertEqual((saw["fits"], saw["sound"], saw["kept"]), (True, True, "Sounds and music"))
+
     def test_haks_come_into_the_module_with_a_click(self):
         """What they bring is in the palette at once, the upper one wins, and Undo takes them out again"""
         saw, _ = self.seen("with_haks.mjs", haks={name.lower(): {"oak_chest.utp": test_haklist.chest(f"{name} Chest")} for name in ("Oak", "Ash", "Elm")})

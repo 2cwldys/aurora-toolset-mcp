@@ -2411,6 +2411,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **"There is nothing to be seen" hid that something went wrong.** The window for all files took each fault while drawing for a model without a body, so nobody could tell a wrong folder from an empty
+  model. Say what went wrong in the place where the picture would stand, and don't remember it: the next click may go well.
 - **What the engine says to an agent isn't for a person.** Somebody asked our toolset for krakens, and it told them to use `make_monster`. A sentence of an answer that names an agent's tool is left
   out before the window shows it, unless it is the first one, and then nobody is left without a reason (`desk.js: plainly`).
 - **What was cut out could have been lost** (`toolset/page/hands.js: cut`): a thing that Ctrl+X takes away at once is gone when somebody changes their mind or closes the window. It stays where it is
