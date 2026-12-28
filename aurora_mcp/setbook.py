@@ -279,8 +279,9 @@ class Book:
             return
         count, stem = OWN.get(self.part) or KINDS[row["Kind"].lower()]
         if whose is None:
+            self.counted(count, stem)
             name = whose = self.whose[n] = f"{stem}{len(self.many(stem))}"
-            last = [at for at, (its, _) in enumerate(self.parts) if re.fullmatch(rf"{stem}\d+(?:DOOR\d+)?|{count}", its.upper())][-1]
+            last = self.last(count, stem)
             self.parts[last][1] = self.parts[last][1].rstrip("\n") + "\n\n"
             self.insert(last + 1, [name, ""])
             self.lines(count, {"Count": str(len(self.many(stem)))})
@@ -299,6 +300,21 @@ class Book:
                 self.insert(self.at[whose] + 1 + k, [f"{whose}DOOR{k}", "".join(f"{key}={value}\n" for key, value in zip(("Type", "X", "Y", "Z", "Orientation"), (spot[4], *spot[:4]))) + "\n"])
             given["Doors"] = str(len(spots))
         self.lines(whose, given)
+
+    def last(self, count, stem):
+        """Where the last part of this kind stands, or None"""
+        return max((at for at, (its, _) in enumerate(self.parts) if re.fullmatch(rf"{stem}\d+(?:DOOR\d+)?|{count}", its.upper())), default=None)
+
+    def counted(self, count, stem):
+        """A file without buildings, second rules or crossers often leaves out the part that counts them. It comes in front of the first one, or behind what stands before it in every other file"""
+        if count in self.at:
+            return
+        before = [*KINDS.values(), *OWN.values()]
+        at = min((self.at[name] for name in self.many(stem)), default=None)
+        if at is None:
+            at = next((there + 1 for one in reversed(before[:before.index((count, stem))]) if (there := self.last(*one)) is not None), len(self.parts))
+        self.parts[at - 1][1] = self.parts[at - 1][1].rstrip("\n") + "\n\n" if at > 1 else self.parts[at - 1][1]
+        self.insert(at, [count, f"Count={len(self.many(stem))}\n\n"])
 
     def index(self):
         self.at = {name.upper(): n for n, (name, _) in enumerate(self.parts)}

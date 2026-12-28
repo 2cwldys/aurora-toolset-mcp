@@ -138,6 +138,23 @@ class Tables(unittest.TestCase):
             self.done("general", change)
         self.done("groups", {"row": 0, "set": {"StrRef": None}})
 
+    def test_the_first_one_of_its_kind_brings_the_part_that_counts_them(self):
+        """A tileset without buildings has no [GROUPS] at all, and the first one ended in "list index out of range" """
+        for part, gone, row, before, head, after in (
+                ("groups", RAW[RAW.index("[GROUPS]"):], {"Name": "Hut", "Rows": 1, "Columns": 1, "Tiles": "0"}, "[TILE1DOOR0]", "[GROUPS]\r\nCount=1\r\n\r\n[GROUP0]", ""),
+                ("rules", "[SECONDARY RULES]\nCount=0\n\n", {"Kind": "secondary", "Placed": "Water", "PlacedHeight": 0, "Adjacent": "Grass", "AdjacentHeight": 0, "Changed": "Grass", "ChangedHeight": 0},
+                 "[PRIMARY RULE0]", "[SECONDARY RULES]\r\nCount=1\r\n\r\n[SECONDARY RULE0]", "[TILES]"),
+                ("grounds", "[CROSSER TYPES]\nCount=1\n\n[CROSSER0]\nName=Road\n\n", {"Kind": "crosser", "Name": "Wall"}, "[TERRAIN1]", "[CROSSER TYPES]\r\nCount=1\r\n\r\n[CROSSER0]", "[PRIMARY RULES]"),
+                ("groups", "[GROUPS]\nCount=1\n\n", {"Name": "Hut", "Rows": 1, "Columns": 1, "Tiles": "0"}, "[TILE1DOOR0]", "[GROUPS]\r\nCount=2\r\n\r\n[GROUP0]", "[GROUP1]")):
+            with self.subTest(head):
+                self.assertIn(gone, RAW)
+                its = book(part, RAW.replace(gone, "").replace("\n", "\r\n").encode())
+                its.change([{"row": "new", "set": row}], THERE.__contains__)
+                text = its.data().decode()
+                self.assertEqual([one for one in (before, head, after) if one not in text], [])
+                self.assertEqual(sorted((before, head, after or "~"), key=lambda one: text.find(one) if one in text else len(text)), [before, head, after or "~"])
+                self.assertEqual(len(Tileset(its.data()).tiles), 2)
+
     def test_a_new_group_stands_in_the_palette(self):
         root = gff.Struct(0xFFFFFFFF, MAIN=gff.List([gff.Struct(0, NAME=gff.CExoString("Features"), ID=gff.Byte(0), LIST=gff.List([])), gff.Struct(0, NAME=gff.CExoString("Groups"), ID=gff.Byte(1), LIST=gff.List([]))]))
         import io
