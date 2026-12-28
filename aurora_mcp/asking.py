@@ -38,6 +38,7 @@ import reckoning
 import tablebook
 import talkbook
 import terrain
+import scriptsets
 import scriptwizard
 import settings as prefer  # settings() is something else here
 import tilebook
@@ -247,7 +248,8 @@ def leans(kind):
 
 
 TITLES = {"Rotation X": "Turned like a top", "Rotation Y": "Leans to its front", "Rotation Z": "Leans to its side", "Translation X": "Shifted to its side", "Translation Y": "Shifted to its front or back",
-          "Translation Z": "Shifted up or down", "Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait"}
+          "Translation Z": "Shifted up or down", "Z": "Height above the ground", "Facing": "Facing (0 north, 90 west, 180 south)", "X": "X, from the west", "Y": "Y, from the south", "Add Items": "Items", "Portrait": "Portrait",
+          "Script Set": "Take all from a kept set", "Keep Script Set": "Keep these as a set, called"}
 
 
 def field_of(label, asks, now, on, more=None):
@@ -381,7 +383,7 @@ def in_common(all_tabs):
     for tab, fields in all_tabs[0].items():
         for field in fields:
             same = [one.get((tab, field["label"])) for one in others]
-            if field["kind"] not in SHARED or field["label"] == "Category" or any(one is None or one["kind"] != field["kind"] for one in same):  # where the palette shows it is a matter of the blueprint
+            if field["kind"] not in SHARED or field["label"] in ("Category", "Keep Script Set") or any(one is None or one["kind"] != field["kind"] for one in same):  # where the palette shows it is a matter of the blueprint
                 continue
             if any(one["now"] != field["now"] for one in same):
                 field = {**field, "now": False if field["kind"] in ("tick", "one") else "", "mixed": True}
@@ -564,6 +566,8 @@ def choices(name, session, haks):
         return filelist.packs()
     if name.startswith("inside "):
         return {"lines": filelist.inside(name.removeprefix("inside "))}
+    if name == "Script Set":  # when there are too many of them for a short list
+        return {"rows": [[value, *names] for value, names in scriptsets.listed()]}
     if name == "sets":  # of the user's own, for every module
         return {"rows": ownsets.listed()}
     if name == "parts":  # what of the module could go into one
@@ -596,6 +600,8 @@ def choices(name, session, haks):
         return {"rows": Land(data, its).room_for(tilebook.find(its, asked[2])[0]["group"])}
     if name.startswith("code of ") and (script := name.removeprefix("code of ")) in files:
         return {"code": colortext.read(files[script].decode(colortext.WHOLE).replace("\r\n", "\n")), "faults": getattr(session, "faults_in", lambda _: [])(script[:-4])}
+    if name.startswith("code of "):  # it hangs somewhere, and the module doesn't have it
+        return allfiles.code(name.removeprefix("code of "), files, haks, finder(session, files, haks))
     if (asked := re.fullmatch(r"run of (\w+)\.nss(?: (\{.*\}))?", name, re.S)) and session and compiler.TRIES:  # what it does, played without the game. In the braces: what somebody answered to its questions
         given = json.loads(asked[2] or "{}")
         return compiler.TRIES[-1](asked[1], files, finder(session, files, haks), given, given.pop("by", None))  # by: "hall/trigger/0", who runs it

@@ -15,6 +15,7 @@ import { Hands } from './hands.js';
 import { BUNCH, MOST, alike, asSet, flipped, toggled } from './many.js';
 import { Middle } from './middle.js';
 import { Palette, kit } from './palette.js';
+import { foreign } from './foreign.js';
 import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
@@ -33,6 +34,7 @@ let hands = null;
 let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
+const has = (key) => tree.way(key).length > 0;
 const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) hands?.free(); (more ? picked(key, more) : alone(key, true)).catch(wrong); }); // into another area one takes along what hangs at the mouse
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong));
@@ -43,7 +45,7 @@ const talk = new Talk($('read'), { go: (key) => choose(key, true).catch(wrong), 
 const itsHaks = () => during('Looking into your hak folder', haks(more, tables, reread)).catch(wrong);
 const tables = new Tables($('read'), { go: (key) => choose(key, true).catch(wrong), does: (...step) => more(...step), back: itsHaks });
 const script = new Script($('read'), { does: (...step) => does(...step) });
-Object.assign(fields, { go: (key) => choose(key, true).catch(wrong), begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
+Object.assign(fields, { go: (key, hang, asks) => (key.startsWith('script:') && !has(key) ? elsewhere(key.slice(7, -4), hang, asks) : choose(key, true)).catch(wrong), has, begins: async (field) => (await scripting(field.label === 'Appears When', false))?.name });
 /** The row at the left that a key belongs to: a line has none of its own */
 const rowOf = (key) => (key.split('/')[1] === 'start' ? 'module' : key.startsWith('line:') ? `talk:${key.slice(5).split('/')[0]}` : key);
 const nodeOf = (key) => { const node = tree.way(rowOf(key)).at(-1); return key.startsWith('line:') ? { where: node?.title } : node; };
@@ -220,7 +222,7 @@ const TOOLS = /\b(new_area|link_areas|find_blueprints|set_properties|add_haks|ma
 const heard = (said) => said.split('\n').flatMap((line) => line.split(/(?<=[^\d]\.) /).filter((one) => HEAR.test(one.replace(/^Not /, 'not ')) && !TOOLS.test(one))).join('\n');
 
 /** The same words without the sentences that tell an agent which tool comes next. A line that is nothing else stays */
-const forPeople = (said) => said.split('\n').map((line) => line.split(/(?<=[^\d]\.) /).filter((one) => !TOOLS.test(one)).join(' ') || line).join('\n');
+const forPeople = (said) => said.replace(/^(There is no \w+ \w+ yet): write_\w+ makes it$/gm, '$1').split('\n').map((line) => line.split(/(?<=[^\d]\.) /).filter((one) => !TOOLS.test(one)).join(' ') || line).join('\n');
 
 /** Why something wasn't done, for a person: they see which tiles are meant, and an agent's way out is none of theirs */
 const plainly = (why) => why.replace(/\n+All about this tool:.*$/s, '').replace(/^Step \d+: /, '').replace(/tile \(\d+, \d+\): ([^;.]+)(?:; tile \(\d+, \d+\): \1)*/g, '$1').replace(/^Nothing was placed\. '(?:[^']+ > )?([^']+)': .*? can't stand at tile \(\d+, \d+\) with \d turns: /, "$1 can't stand there: ").replace(/ (?:Nearest places where it fits|It fits nowhere).*$/s, '')
@@ -306,10 +308,21 @@ async function talking() {
   if (given) await does('write_conversation', given, `New conversation ${given.name}`, true);
 }
 
-/** go: it is shown at once -> {name, code} */
-async function scripting(asks = false, go = true) {
+/** A script that isn't the module's own, see foreign.js. hang(name): it takes the place of the one that hangs there, and only then it is shown. asks: it answers yes or no, for a line of a talk */
+async function elsewhere(name, hang, asks = false) {
+  if ($('ask').open) return;
+  const shown = async (its) => { await hang?.(its); await choose(`script:${its}.nss`, true); };
+  await foreign(name, {
+    taken: (one) => has(`script:${one}.nss`),
+    begin: async () => { const given = await scripting(asks, false, name); if (given) await shown(given.name); },
+    copy: async (its, code) => { if (await does('make_script', { name: its, code }, `Own copy of ${name}: ${its}`)) await shown(its); },
+  });
+}
+
+/** go: it is shown at once. called: a name that fits -> {name, code} */
+async function scripting(asks = false, go = true, called = '') {
   if ($('ask').open) return null;
-  const given = await newScript(asks);
+  const given = await newScript(asks, called, (name) => has(`script:${name}.nss`));
   return given && await does('make_script', given, `New script ${given.name}`, go) ? given : null;
 }
 

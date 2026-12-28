@@ -56,6 +56,15 @@ class Files(unittest.TestCase):
             its = self.asked("files of Tables with ")
         self.assertEqual((len(its["rows"]), its["many"] > 1), (1, True))
 
+    def test_a_script_is_read_wherever_it_lies(self):
+        self.assertEqual(self.asked("code of oak_song.nss"), {"code": "// of oak\nvoid main() { }", "from": "oak"})
+        self.does("make_script", name="mine", code="void main()\n{\n}\n")
+        self.assertIn("void main()", self.asked("code of mine.nss")["code"])
+        hak(self.small.home, "ash", {"ash_song.ncs": b"NCS V1.0"})
+        allfiles.places.cache_clear() if hasattr(allfiles.places, "cache_clear") else None
+        self.assertEqual(self.asked("code of ash_song.nss"), {"code": None, "from": "ash"})  # only the compiled one is there
+        self.assertEqual(self.asked("code of nobody.nss"), {"code": None, "from": ""})
+
     def test_an_agent_finds_them_in_the_same_way(self):
         self.assertEqual(self.does("look_in_hak", hak="all", contains="oak_song"), "1 files with 'oak_song' in their names (1 scripts).\n- oak_song.nss: script, from oak")
         self.assertIn("- lamps.2da: table, from oak, and also in ash", self.does("look_in_hak", hak="All", contains=".2da"))

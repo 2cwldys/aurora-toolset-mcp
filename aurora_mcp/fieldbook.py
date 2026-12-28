@@ -22,6 +22,7 @@ import hakbox
 import module_check
 import moods
 import palette
+import scriptsets
 import whole
 from terrain import found_file
 
@@ -656,6 +657,13 @@ def events(names):
     return {label: Setting(field or label, script, tuple(also)) for label, field, *also in those}
 
 
+def scripts(names):
+    """The events of a tab of their own, with a set of scripts for all of them, see scriptsets.py"""
+    those = events(names)
+    given = asked(scriptsets.give(those, script, Fields), "list", lambda *_: "" if scriptsets.files() else None, rows=lambda _: [("", ["Choose one"]), *scriptsets.listed()])
+    return {"Script Set": Setting("", given), **those, "Keep Script Set": Setting("", asked(scriptsets.keep(those, Fields), "text", lambda *_: "", most=40))}
+
+
 NAME, TAG = ("name", "displayname"), Setting("Tag", tag)
 VARIABLES = {"Variables": Setting("VarTable", variables, ("local variables", "variable"))}
 COMMENTS = {"Comments": {"Comments": Setting("Comment", text, ("comment", "notes"))}}
@@ -676,7 +684,7 @@ def situated(kind, basic, advanced, more="", tabs=None):
     return {"Basic": {"Name": Setting("LocName", words, NAME), "Tag": TAG, **basic, "Hit Points": Setting("HP", several(number(Short, 0, 32767), "CurrentHP"), ("hp",)),
                       "Hardness": Setting("Hardness", number(Byte, 0, 250)), **SAVES, "Plot": Setting("Plot", yes), "Category": Setting("PaletteID", folder(kind), ("palettecategory",))},
             "Lock": LOCK, "Trap": {"Is Trapped": Setting("TrapFlag", yes, ("trapped",)), **TRAP}, **(tabs or {}),
-            "Scripts": events("OnClose=OnClosed OnDamaged OnDeath OnHeartbeat OnLock OnPhysicalAttacked=OnMeleeAttacked OnOpen OnSpellCastAt OnUnLock=OnUnlock|OnUnlocked OnUserDefined " + more),
+            "Scripts": scripts("OnClose=OnClosed OnDamaged OnDeath OnHeartbeat OnLock OnPhysicalAttacked=OnMeleeAttacked OnOpen OnSpellCastAt OnUnLock=OnUnlock|OnUnlocked OnUserDefined " + more),
             "Advanced": {"Belongs To Faction": Setting("Faction", side(Dword), ("faction",)), "Conversation": Setting("Conversation", talk, ("dialog", "dialogue", "talk")), "Portrait": Setting("PortraitId", picture, ("picture",)),
                          "No Interrupt": Setting("Interruptable", no, ("interrupt",)), **advanced, **VARIABLES},
             "Description": {"Description": Setting("Description", paragraphs)}, **COMMENTS}
@@ -714,7 +722,7 @@ KINDS = {
         "Basic": {"Name": Setting("LocalizedName", words, NAME), "Tag": TAG, "Trigger Type": Setting("Type", trigger), "Category": Setting("PaletteID", folder("trigger"), ("palettecategory",))},
         "Area Transition": {"Destination Tag": Setting("LinkedTo", linked, ("linked to", "destination", "leads to")), **WAY, "Loading Screen": Setting("LoadScreenID", WAITS, ("load screen",))},
         "Trap": {"Is Trapped": Setting("TrapFlag", yes, ("trapped",)), **TRAP},
-        "Scripts": events("OnClick OnEnter=ScriptOnEnter OnExit=ScriptOnExit OnHeartbeat=ScriptHeartbeat OnUserDefined=ScriptUserDefine"),
+        "Scripts": scripts("OnClick OnEnter=ScriptOnEnter OnExit=ScriptOnExit OnHeartbeat=ScriptHeartbeat OnUserDefined=ScriptUserDefine"),
         "Advanced": {"Faction": Setting("Faction", side(Dword)), "Key Tag": Setting("KeyName", tag, ("key", "key name")), "Auto-Remove Key": Setting("AutoRemoveKey", yes, ("automatically remove key after use",)),
                      "Cursor": Setting("Cursor", row(Byte, "cursors", "Label")), "Highlight Height": Setting("HighlightHeight", number(Float, 0, 10)), "Portrait": Setting("PortraitId", picture), **VARIABLES}, **COMMENTS},
     "encounter": {
@@ -722,7 +730,7 @@ KINDS = {
                   "Maximum Creatures": Setting("MaxCreatures", number(Int, 1, 64)), "Spawn Option": Setting("SpawnOption", one_of(Int, "Continuous", "Single Shot|Single|Once")),
                   "Category": Setting("PaletteID", folder("encounter"), ("palettecategory",))},
         "Creature List": {"Creatures": Setting("CreatureList", beasts, ("creature list", "monsters"))},
-        "Scripts": events("OnEnter=OnEntered OnExhausted OnExit OnHeartbeat OnUserDefined"),
+        "Scripts": scripts("OnEnter=OnEntered OnExhausted OnExit OnHeartbeat OnUserDefined"),
         "Advanced": {"Active": Setting("Active", yes), "Encounter Respawns": Setting("Reset", yes), "Respawn Time (seconds)": Setting("ResetTime", number(Int, 0, 32000), ("respawn time",)),
                      "Number of Times To Respawn": Setting("Respawns", number(Int, -1, 32000)), "Infinite Respawn": Setting("", always_again, ("infinite respawns", "respawninfinite")), "Player Triggered Only": Setting("PlayerOnly", yes, ("player only",)),
                      "Faction": Setting("Faction", side(Dword)), **VARIABLES}, **COMMENTS},
@@ -761,7 +769,7 @@ KINDS = {
                        **{f"{name} Bonus": Setting(field, number(Short, -100, 250), (f"save{name}bonus", f"{name} save")) for name, field in (("Fortitude", "fortbonus"), ("Reflex", "refbonus"), ("Will", "willbonus"))},
                        "Movement Rate": Setting("WalkRate", row(Int, "creaturespeed", "Name", "Label"), ("speed",))},
         "Classes": {"Package": Setting("StartingPackage", row(Byte, "packages", "Name", "Label"), ("starting package",))},
-        "Scripts": events("OnBlocked=ScriptOnBlocked OnCombatRoundEnd=ScriptEndRound OnConversation=ScriptDialogue OnDamaged=ScriptDamaged OnDeath=ScriptDeath OnDisturbed=ScriptDisturbed "
+        "Scripts": scripts("OnBlocked=ScriptOnBlocked OnCombatRoundEnd=ScriptEndRound OnConversation=ScriptDialogue OnDamaged=ScriptDamaged OnDeath=ScriptDeath OnDisturbed=ScriptDisturbed "
                           "OnHeartbeat=ScriptHeartbeat OnPerception=ScriptOnNotice OnPhysicalAttacked=ScriptAttacked|OnMeleeAttacked OnRested=ScriptRested OnSpawn=ScriptSpawn|OnSpawnIn "
                           "OnSpellCastAt=ScriptSpellAt|OnSpellCast OnUserDefined=ScriptUserDefine"),
         "Advanced": {"No Interrupt": Setting("Interruptable", no, ("interrupt",)), "Treasure Model": Setting("BodyBag", row(Byte, "bodybag", "Name", "LABEL")),
@@ -771,7 +779,7 @@ KINDS = {
                      "Add Items": Setting("ItemList", bag(add=True)), "Remove Items": Setting("ItemList", bag(gone=True)), **VARIABLES}, **COMMENTS},
     "module": {
         "Basic": {"Name": Setting("Mod_Name", words, NAME), "Tag": Setting("Mod_Tag", tag)},
-        "Events": events("OnAcquireItem=Mod_OnAcquirItem OnActivateItem=Mod_OnActvtItem OnClientEnter=Mod_OnClientEntr OnClientLeave=Mod_OnClientLeav OnCutsceneAbort=Mod_OnCutsnAbort OnHeartbeat=Mod_OnHeartbeat "
+        "Events": scripts("OnAcquireItem=Mod_OnAcquirItem OnActivateItem=Mod_OnActvtItem OnClientEnter=Mod_OnClientEntr OnClientLeave=Mod_OnClientLeav OnCutsceneAbort=Mod_OnCutsnAbort OnHeartbeat=Mod_OnHeartbeat "
                          "OnModuleLoad=Mod_OnModLoad OnModuleStart=Mod_OnModStart OnPlayerChat=Mod_OnPlrChat OnPlayerDeath=Mod_OnPlrDeath OnPlayerDying=Mod_OnPlrDying OnPlayerEquipItem=Mod_OnPlrEqItm "
                          "OnPlayerLevelUp=Mod_OnPlrLvlUp OnPlayerRespawn=Mod_OnSpawnBtnDn OnPlayerRest=Mod_OnPlrRest OnPlayerUnEquipItem=Mod_OnPlrUnEqItm OnUnAcquireItem=Mod_OnUnAqreItem "
                          "OnUserDefined=Mod_OnUsrDefined OnPlayerTarget=Mod_OnPlrTarget OnPlayerGuiEvent=Mod_OnPlrGuiEvt OnPlayerTileAction=Mod_OnPlrTileAct OnNuiEvent=Mod_OnNuiEvent"),
@@ -790,7 +798,7 @@ KINDS = {
                   "Environmental Audio Effects": Setting("EnvAudio", row(Int, "soundeax", "Description", "Label"), ("environmental audio",)),
                   **{f"Music, {when}": Setting(f"Music{when}", row(Int, "ambientmusic", "Description", "DisplayName", "Resource")) for when in ("Battle", "Day", "Night")},
                   "Music, Playing Delay": Setting("MusicDelay", number(Int, 0, 3600000))},
-        "Events": events("OnEnter OnExit OnHeartbeat OnUserDefined"),
+        "Events": scripts("OnEnter OnExit OnHeartbeat OnUserDefined"),
         "Advanced": {"Tag": TAG, "No Rest": Setting("NoRest", yes), "Player vs. Player": Setting("PlayerVsPlayer", one_of(Byte, "No PvP|None", "Party Protected|Party", "Full PvP|Full", "Default (use server setting)|Default|Server"), ("pvp",)),
                      "Check Modifier - Listen": Setting("ModListenCheck", number(Int, -100, 100), ("modifier listen check", "listen")),
                      "Check Modifier - Spot": Setting("ModSpotCheck", number(Int, -100, 100), ("modifier spot check", "spot")),
@@ -854,7 +862,7 @@ def set_in(kind, fields, values, on):
     if lost := [name for name, one in those.items() if not one]:
         raise ValueError(f"No setting called {', '.join(map(repr, lost))}. Nothing was changed. There are: {listed(kind)}")
     new, told = gff.Struct(getattr(fields, "struct_id", NOBODY), **fields), []
-    for name, value in sorted(values.items(), key=lambda pair: those[pair[0]].how not in FIRST):
+    for name, value in sorted(values.items(), key=lambda pair: getattr(those[pair[0]].how, "turn", int(those[pair[0]].how not in FIRST))):
         one = those[name]
         try:
             what = one.how(value, on, new, one.field)

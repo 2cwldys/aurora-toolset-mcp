@@ -535,6 +535,8 @@ The script grows at the right as you choose, with a line of explanation above ea
 <img src="../../docs/images/toolset_script.webp" alt="A script of five lines in the editor, in which a bracket is missing in line 4. The number 4 is red, and below stands: Line 4, Unknown state in compiler. Above the text stands what GetGold wants and what it does" width="100%">
 </div>
 
+**A script of the game** hangs on most creatures already. *Open* beside its name shows you its code, in colors. It stays as it is. *Make my own copy* puts the same code under a name of your own into your module, hangs it there instead, and opens it in the editor. If nobody has written the script yet, *Open* begins it under that name.
+
 **A line to come back to?** Click its number, or press Ctrl+F2, and it is marked in gold. F2 goes from mark to mark, Shift+F2 back. Ctrl+P prints the script alone, black on white, with its line numbers.
 
 <div align="center">
@@ -544,6 +546,28 @@ The script grows at the right as you choose, with a line of explanation above ea
 **Find and replace** opens with *Find* or Ctrl+F. Enter and F3 go to the next one, *Replace* changes the one that is marked, and *All* changes all of them in one step. A word in small letters is found in capitals, too. Ctrl+/ makes the marked lines a comment, and takes that back. For a word in all scripts and texts at once, see [Find a word, and change it everywhere](#find-a-word-and-change-it-everywhere).
 
 If you go on to something else, what you typed is saved. Nothing gets lost, and Undo knows each of these steps.
+
+## Give ten guards the same scripts
+
+You have a guard who behaves just right, with five scripts on it. The next guard shall get all of them, and so shall those in your next module.
+
+<img src="../../docs/images/toolset_scriptset.webp" alt="The tab Scripts of a chest. At the top stands Take all from a kept set, below it the events, of which OnClose and OnOpen have a script" width="42%" align="right">
+
+1. Click the guard, and then **Scripts** at the right.
+2. At the end of the list, below **Keep these as a set, called**, type a name such as `Town guards`, and press **Enter**.
+3. Click another guard. At the top of its scripts, choose the set below **Take all from a kept set**.
+
+All of its events now have what the set holds, and one **Undo** takes that back. An event that is empty in the set is empty here too. If you choose several guards at once, all of them get it with the same click.
+
+**It fits other things, too.** A door has no *OnSpawn*, so it takes what it has, and you read what was left out. An area and the module itself have such a list as well.
+
+**In another module** the set is there, but it only holds names. If a script is missing there, you read which one, and *Open* beside it begins it. To bring the scripts along, use *Give away as an .erf* here and *Bring in an .erf* there, both in the [File menu](#the-file-menu).
+
+The sets are small `.ini` files in `workspace/script_sets`, with the event names that Aurora uses. A set you no longer want is gone when you delete its file.
+
+**For an agent:** `set_properties("Hall > GUARD", {"Keep Script Set": "Town guards"})`, and `{"Script Set": "Town guards"}` for the others. A single event beside it counts more: `{"Script Set": "Town guards", "OnDeath": "captain_falls"}`. `edit_blueprint` takes both, too.
+
+<br clear="right">
 
 ## Try it at once
 
