@@ -62,7 +62,7 @@ class Page(http.server.ThreadingHTTPServer):
         self.word, self.open, self.cameras, self.shown, self.at_open = word or secrets.token_urlsafe(18), set(), set(), None, threading.Lock()  # cameras: hidden pages that only take pictures
         self.drawn = None  # what a page has drawn since it was to be shown. The first picture counts: an agent reads it while another page draws the same
         self.asked = None  # the question that lies over each page until the user answers it
-        self.unseen = set()  # hidden ones that draw what the agent sees once. No open pages: their line stays for seconds after their browser was ended
+        self.unseen = set()  # hidden ones that draw what the agent sees. No open pages: their line stays for seconds after their browser was ended
         self.switches = None  # what the user can turn on there
         self.places = {name: os.path.realpath(path) for name, path in (("page", self.page), ("three", HERE / "three"), *((name, Path(folder) / name) for name in ("scenes", "models", "pictures", "sounds", "switch", "shots", "albums", "find")))}
         self.url = f"http://127.0.0.1:{self.server_address[1]}/{self.word}/"
@@ -246,6 +246,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 return self.answer(400, b"not understood")
             say(flags=flags[:40] if isinstance(flags, list) else [], scene=scene)
+        elif way[0] == "came":  # a hidden page has heard of the next picture
+            say(came=True)
         elif way[0] == "trouble":
             say(trouble=data.decode("utf-8", "replace")[:1500], scene=scene)
         else:

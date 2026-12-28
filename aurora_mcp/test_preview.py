@@ -1075,7 +1075,9 @@ class Pages(Tried):
                 line.request("GET", f"/{secret}/news{how}")
                 news = line.getresponse()
                 while text := news.readline():
-                    if text.startswith(b"data: ") and (scene := json.loads(text[6:]).get("show")):
+                    if text.startswith(b"data: ") and (scene := (what := json.loads(text[6:])).get("show")) and not (how and what.get("seen")):
+                        if how:
+                            self.ask(port, f"/{secret}/came/", "POST", b"", Origin=f"http://127.0.0.1:{port}")
                         time.sleep(waits)
                         place, body = ("picture", b"drawn " + scene.encode()) if draws else ("trouble", b"no light")
                         self.ask(port, f"/{secret}/{place}/{scene}", "POST", body, Origin=f"http://127.0.0.1:{port}")
@@ -1127,6 +1129,99 @@ class Pages(Tried):
             for name in ("a-1", "a-2"):
                 self.assertEqual(page.show(name, 20, how="off")[0].read_bytes(), b"drawn " + name.encode())
         self.assertEqual(did, ["starts", "ends", "is gone"] * 2)
+
+    def staying(self, page, **more):
+        """Browsers without a window that may wait for the next picture -> [what became of them]. more: how each of them reads, by its number, else it draws"""
+        did = []
+
+        def hidden(url, folder, gently):
+            n = len([one for one in did if one[1] == "starts"])
+            one = self.UNSEEN(kill=lambda: (did.append((n, "ends")), setattr(one.poll, "return_value", 1)), stays=not gently)
+            did.append((n, "starts"))
+            self.reader(url, **more.get(f"n{n}", {}))
+            return one
+        self.enterContext(mock.patch.object(browser, "hidden", hidden))
+        self.enterContext(mock.patch.object(browser, "roomy", lambda: True))
+        return did
+
+    def seen_to(self, what, seconds=20):
+        until = time.time() + seconds
+        while not what() and time.time() < until:
+            time.sleep(0.02)
+        self.assertTrue(what())
+
+    def test_the_browser_that_nobody_sees_stays_for_the_next_picture(self):
+        """Each picture of a preview took three seconds, and all but a tenth of a second of that was a new browser that started"""
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        did, told = self.staying(page), []
+        tell = page.tell
+        page.tell = lambda **what: told.append(what) or tell(**what)
+        for name, how in (("a-1", "off"), ("a-2", "address"), ("a-3", "off")):
+            self.assertEqual(page.show(name, 20, how=how)[0].read_bytes(), b"drawn " + name.encode())
+        self.assertEqual((did, page.is_open), ([(0, "starts")], False))
+        self.assertEqual((page.show("a-4", 20, how="address", picture=False)[0], page.show("a-5", 20, how="")[0]), (None, None))  # nobody needs those, so nobody draws them
+        self.assertEqual(told[-2:], [{"show": "a-4", "seen": True}, {"show": "a-5", "seen": True}])
+        self.assertEqual(page.show("a-6", 20, how="off")[0].read_bytes(), b"drawn a-6")
+        self.assertEqual(sorted(one.name for one in (self.folder / "shots").iterdir()), ["a-1.jpg", "a-2.jpg", "a-3.jpg", "a-6.jpg"])
+        page.close()
+        self.assertEqual(did, [(0, "starts"), (0, "ends")])
+
+    def test_the_browser_that_waits_ends_when_it_is_not_wanted(self):
+        """After a while, once somebody has the page open, and before a game that fills the screen. The next picture is there in any case"""
+        page, way = self.browser(opens=lambda url: self.fail("it opened a window")), []
+        did = self.staying(page)
+        with mock.patch.object(browser, "LOOKS", 0.05), mock.patch.object(browser, "in_the_way", lambda: "".join(way)):
+            draws = lambda name, how="off": self.assertEqual(page.show(name, 20, how=how)[0].read_bytes(), b"drawn " + name.encode())
+            draws("a-1")
+            with mock.patch.object(browser, "IDLE", 0):
+                self.seen_to(lambda: did[-1] == (0, "ends"))
+            draws("a-2")
+            way.append("a game is running")
+            self.seen_to(lambda: did[-1] == (1, "ends"))
+            draws("a-3", "browser")  # with little of the graphics card, so it doesn't stay
+            self.assertEqual(did[-2:], [(2, "starts"), (2, "ends")])
+            way.clear()
+            draws("a-4")
+            self.assertEqual(did[-1], (3, "starts"))
+            with mock.patch.object(browser, "roomy", lambda: False):  # other programs need the memory
+                self.seen_to(lambda: did[-1] == (3, "ends"))
+            draws("a-5")
+            self.reader(page.url)
+            self.seen_to(lambda: did[-1] == (4, "ends"))
+            draws("a-6")
+            self.assertEqual((did[-1], page.pages), ((4, "ends"), 1))
+
+    def test_one_that_waited_and_hears_nothing_any_more_is_replaced(self):
+        page = self.browser(opens=lambda url: self.fail("it opened a window"))
+        did, waiting = self.staying(page), lambda: page.waiting
+        self.assertEqual(page.show("a-1", 20, how="off")[0].read_bytes(), b"drawn a-1")
+        waiting().poll.return_value = 1  # it has ended by itself
+        self.assertEqual(page.show("a-2", 20, how="off")[0].read_bytes(), b"drawn a-2")
+        self.assertEqual([one for _, one in did], ["starts", "ends", "starts"])
+        tell = page.tell
+        page.tell = lambda **what: tell(**what, **({"seen": True} if what == {"show": "a-3"} else {}))  # it doesn't draw, and says nothing
+        with mock.patch.object(browser, "HEARS", 0.5), mock.patch.object(browser, "COMING", 60):
+            begun = time.time()
+            self.assertEqual(page.show("a-3", 60, how="off")[0].read_bytes(), b"drawn a-3")
+        self.assertLess(time.time() - begun, 40)
+        self.assertEqual(did[-2:], [(1, "ends"), (2, "starts")])
+        page.start = lambda: self.fail("still there")
+        page.close()
+
+    def test_only_some_browsers_wait_so_that_others_can_draw(self):
+        """Each has a folder of its own, and there are only so many of them"""
+        self.assertGreaterEqual(browser.FOLDERS - browser.STAYING, 4)
+        started, job = [], object()
+        for one, tied, gently, stays in ((0, job, False, True), (browser.STAYING - 1, job, False, True), (browser.STAYING, job, False, False), (0, None, False, False), (0, job, True, False)):  # nobody would end one that isn't tied to its server
+            with mock.patch.object(browser, "on_windows", lambda: "edge"), mock.patch.object(browser, "free", lambda folder, one=one: browser.folders(folder)[one]), mock.patch.object(browser, "tied", lambda program, tied=tied: tied), \
+                    mock.patch.object(browser.subprocess, "Popen", lambda call, **more: started.append(call) or mock.Mock(spec=["pid"])):
+                self.assertIs(browser.hidden("http://x", self.folder, gently=gently).stays, stays)
+        self.assertEqual(len(started), 5)
+        if os.name == "nt":
+            with mock.patch.object(browser, "ROOM", 1):
+                self.assertTrue(browser.roomy())
+            with mock.patch.object(browser, "ROOM", 2**60):
+                self.assertFalse(browser.roomy())
 
     def test_nobody_waits_for_a_browser_that_has_ended(self):
         page, came, begun = self.browser(opens=lambda url: self.fail("it opened a window")), [], time.time()

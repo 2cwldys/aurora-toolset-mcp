@@ -31,7 +31,11 @@ OPENING = 20  # seconds that a browser may take to open the page
 OLD, MOST = 14 * 86400, 600 * 2**20  # what the folder keeps: seconds, bytes
 FRESH = 3600  # seconds: what is so new may belong to a scene that is only just being written
 SMALLS = 3000  # small pictures of what a module has, see switcher.py
-FOLDERS = 4  # so many browsers without a window can draw at once: each needs a folder of its own
+STAYING, IDLE = 3, 120  # so many browsers without a window, of all agents together, may wait for their next picture, and so many seconds. To start one takes three seconds
+FOLDERS = 4 + STAYING  # so many can be there at once, for each needs a folder of its own: four can draw while others wait
+ROOM = 4 * 2**30  # bytes of memory that have to be free for it, for such a browser has 600 MB
+LOOKS = 2  # so often it looks whether it is still wanted, in seconds
+HEARS = 5  # seconds in which one that waited has to say that it has heard of the next picture
 BUSY = {1: "nobody is logged in", 2: "something fills the whole screen", 3: "a game is running", 4: "a presentation is running"}
 
 
@@ -56,6 +60,19 @@ def in_the_way():
         return BUSY.get(state.value, "") if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 else ""
     except (AttributeError, OSError):
         return ""
+
+
+class Memory(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_uint32), ("used", ctypes.c_uint32), *((name, ctypes.c_uint64) for name in ("all", "free", "all_paged", "free_paged", "all_virtual", "free_virtual", "more"))]
+
+
+def roomy():
+    """Whether so much memory is free that a browser may wait in it, also beside a game"""
+    now = Memory(length=ctypes.sizeof(Memory))
+    try:
+        return bool(ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(now))) and now.free >= ROOM
+    except (AttributeError, OSError):  # not Windows
+        return False
 
 
 def seen_in(folder):
@@ -182,9 +199,14 @@ def tied(process):
         return job
 
 
+def folders(folder):
+    """Those for browsers without a window"""
+    return [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+
+
 def free(folder):
     """The folder for a browser without a window: the first that no other one has. The browser of another agent may be drawing just now"""
-    every = [folder / "hidden", *(folder / f"hidden_{n}" for n in range(2, FOLDERS + 1))]
+    every = folders(folder)
     for one in every:
         try:
             (one / "lockfile").unlink(missing_ok=True)  # Chrome and Edge keep it open for as long as they run, and so Windows doesn't let it go
@@ -207,6 +229,7 @@ def hidden(url, folder, gently=False):
         return outside.Program(call, most=120)
     program = subprocess.Popen(call, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
     program.job = tied(program)  # one left behind by a server that broke off would keep its folder for good
+    program.stays = bool(program.job) and not gently and own in folders(folder)[:STAYING]  # whether it may wait for the next picture
     return program
 
 
@@ -231,6 +254,7 @@ class Browser:
         self.wants, self.pictured, self.showing = lambda what: None, lambda scene, path: None, lambda: None  # for the list of all there is: the page asks for something, has drawn a scene, is about to show one
         self.cameras, self.camera_counts = 0, False  # hidden pages that only take pictures, and whether they are somebody who looks: then the user has only the phone
         self.came = False  # whether the browser without a window that draws just now has reached the page
+        self.waiting, self.used = None, 0.0  # the one that has drawn a picture and stays for the next, and since when
         self.answered, self.news = set(), ""  # scenes to which the user has said something, and one that the page only told of
 
     @property
@@ -262,6 +286,7 @@ class Browser:
     def start(self):
         if self.server and self.server.poll() is None:
             return
+        self.leaves()  # its page belongs to the server that has ended
         self.folder.mkdir(parents=True, exist_ok=True)
         tidy(self.folder)
         self.url, self.pages = "", 0
@@ -344,9 +369,12 @@ class Browser:
             self.said.get_nowait()
         self.since = self.since if self.scene == scene else float("inf")
         self.scene, said, why, unseen = scene, "", "", None
-        self.tell(show=scene)
+        flat, self.came = self.as_it_is(scene) if picture else None, False
+        if self.waiting and (self.pages or self.waiting.poll() is not None):
+            self.leaves()
+        there = self.waiting if picture and not flat and how else None
+        self.tell(show=scene, **({"seen": True} if self.waiting and not there else {}))  # seen: nobody needs a picture of it
         self.showing()
-        flat = self.as_it_is(scene) if picture else None
 
         def begin():
             self.came = False
@@ -355,8 +383,11 @@ class Browser:
             self.in_toolset(how)
         else:
             why, said = self.comes(how)
+            if why and there:  # it draws with the graphics card
+                self.leaves()
+                there = None
             if picture and not flat and (said or how == "off"):
-                unseen = begin()
+                unseen = there or begin()
             if not unseen and (said or how in ("off", "")):
                 return flat, said
         if flat or not picture:
@@ -415,10 +446,37 @@ class Browser:
         stage.saved(whole, shots / f"{scene}-all.jpg", "JPEG", quality=88)
         return shots / f"{scene}-all.jpg"
 
+    def leaves(self):
+        """The browser that waits for the next picture ends"""
+        waiting, self.waiting = self.waiting, None
+        if waiting:
+            gone(waiting)
+
+    def waits(self, unseen):
+        """The browser that has just drawn stays for a while: most of what a preview took was to start one. Its page draws nothing meanwhile"""
+        self.used = time.monotonic()
+        if self.waiting is unseen:
+            return
+        self.waiting = unseen
+        needless = lambda: self.pages or time.monotonic() - self.used > IDLE or in_the_way() or not roomy()
+
+        def watch():
+            while self.waiting is unseen:
+                time.sleep(LOOKS)
+                if needless() and self.turn.acquire(blocking=False):  # else it draws just now
+                    try:
+                        over = self.waiting is unseen and needless()
+                        self.waiting = None if over else self.waiting
+                    finally:
+                        self.turn.release()
+                    if over:
+                        gone(unseen)  # nobody waits for that: the next one has another folder
+        threading.Thread(target=watch, daemon=True).start()
+
     def drawn(self, scene, seconds, begin, unseen=None):
         """Waits for the page's picture -> (its file or None, what went wrong). unseen: the browser that nobody sees and that draws it, begin: starts one. This happens here once nobody draws it any
         more: the user closed the page meanwhile, the browser ended at once, as that of another agent took the same folder in the same moment, or it runs and never comes to the page"""
-        begun = time.time()
+        begun, shot = time.time(), None
         until, seen, more = begun + seconds, 0, 3  # seen: when a page was open last
         try:
             while (now := time.time()) < until:
@@ -427,20 +485,26 @@ class Browser:
                 try:
                     what = self.said.get(timeout=min(until - now, 0.2))
                 except queue.Empty:
-                    stuck = unseen and not alone and more and not self.came and now - begun > COMING  # one that came is only slow: it keeps its time
+                    stuck = unseen and not alone and more and not self.came and now - begun > (HEARS if unseen is self.waiting else COMING)  # one that came is only slow: it keeps its time
                     if stuck:
                         gone(unseen)
+                    if (alone or stuck) and unseen and unseen is self.waiting:
+                        self.waiting = None
                     if alone or stuck:
                         unseen, more, begun = more and begin(), more - 1, time.time()
                         if not unseen:
                             break
                     continue
                 if what.get("scene") == scene and "picture" in what:
-                    return Path(what["picture"]), ""
+                    shot = Path(what["picture"])
+                    return shot, ""
                 if what.get("scene") == scene and "trouble" in what:
                     return None, f"The page can't show it: {what['trouble'][:300]}"
         finally:
-            if unseen:
+            if unseen and shot and getattr(unseen, "stays", False) is True:
+                self.waits(unseen)
+            elif unseen:
+                self.waiting = None if unseen is self.waiting else self.waiting
                 gone(unseen)
         return None, "The page has not drawn it yet." if self.pages else f"The page is not open. Its address: {self.url}"
 
@@ -495,6 +559,7 @@ class Browser:
         return None
 
     def close(self):
+        self.leaves()
         if self.server and self.server.poll() is None:
             try:
                 self.server.stdin.close()  # that ends it

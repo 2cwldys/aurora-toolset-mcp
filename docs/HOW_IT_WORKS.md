@@ -427,8 +427,9 @@ The Aurora toolset knows no lock. If it has the module open for an agent and the
 
 ## Mobile mode
 The preview page has a second use: opened with `?camera` in a browser without a window, it draws nothing by itself and only takes the pictures it is told to. That page stays open as long as mobile mode is on,
-so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws one picture for the agent opens the page with `?unseen` and is ended after it. Neither of them
-counts as an open page.
+so a picture takes a fraction of a second. It ends with the server, whatever happens to that. A browser that draws the pictures for the agent while nobody has the page open comes with `?unseen`. To start one takes longer than all
+else in a preview, so it stays for two minutes after each picture (`Browser.waits`), and draws nothing meanwhile. It ends with the server, once somebody opens the page, before a program that fills the screen, and when memory is short.
+Neither of them counts as an open page.
 
 After a save `following.py` has made the scene and knows what is new. `phone.py` lets the camera fly there, writes the names into the picture, and adds a line to the answer of the tool. The answer waits two
 seconds for it at most; a later picture comes with the next one.
