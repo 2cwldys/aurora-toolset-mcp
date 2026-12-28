@@ -20,12 +20,14 @@ import { foreign } from './foreign.js';
 import { field, filled, newArea, newFaction, newQuest, newScript, newTalk } from './newarea.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
+import { onceItDraws } from '../view/world.js';
 import { $, call, during, element, notice, quieten, read, reply, several } from './small.js';
 import { Tables } from './tables.js';
 import { Talk } from './talk.js';
 import { Tree, nodes } from './tree.js';
 import { WIZARDS, opensShop, wizard } from './wizards.js';
 
+try { sessionStorage.removeItem('tries'); } catch { /* see index.html */ }
 const LOOKS = new Set(['utc', 'uti', 'utp', 'utd']); // blueprints that one can look at
 const READS = new Set(['utm', 'ute']); // and those that are a list of others
 let module = null;
@@ -467,7 +469,7 @@ async function enter(at = '') {
   await during('Reading the module', known());
   $('desk').hidden = $('steps').hidden = $('doors').hidden = false;
   $('first').hidden = true;
-  middle ??= new Middle((key, more) => (more ? gather(toggled(these(), key)) : alone(key)).catch(wrong));
+  middle ??= await onceItDraws(() => new Middle((key, more) => (more ? gather(toggled(these(), key)) : alone(key)).catch(wrong)), (words) => (words ? notice(words, { long: 600000 }) : quieten()));
   ahead ??= new Ahead(middle.world, () => $('work').classList.contains('busy'));
   ahead.clear();
   if (!hands) {

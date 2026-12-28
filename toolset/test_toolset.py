@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -182,6 +183,24 @@ class Page(unittest.TestCase):
                 self.ask(f"/{self.word}/answer", json.dumps({"number": question["number"], "answer": answer}).encode())
                 thread.join(60)
                 self.assertEqual(said[0]["answer"], told)
+
+    def test_a_preview_that_is_slow_to_answer_stays_and_one_that_ended_goes(self):
+        """On a slow computer the page of a preview didn't answer for three seconds, and the window took it away while somebody looked at it"""
+        with socket.create_server(("127.0.0.1", 0)) as busy, self.running(TOOLSET_LOOKS="0.5"):  # it hears, and never answers
+            found, hears = self.news("nothing")
+            url = f"http://127.0.0.1:{busy.getsockname()[1]}/a_word_of_its_own/"
+            for _ in range(100):  # until the page is there
+                if json.loads(self.ask(f"/{self.word}/show", json.dumps({"url": url}).encode())[1])["shown"]:
+                    break
+                time.sleep(0.1)
+            time.sleep(4.5)
+            self.assertEqual([one["shown"] for one in found if "shown" in one], [url])
+            busy.close()
+            for _ in range(200):
+                if found[-1].get("shown") == "":
+                    break
+                time.sleep(0.1)
+            self.assertEqual([one["shown"] for one in found if "shown" in one], [url, ""])
 
     def test_without_a_page_it_ends_by_itself(self):
         with self.running(TOOLSET_FIRST="0.5"):

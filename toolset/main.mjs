@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { connect } from 'node:net';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Engine } from './engine.mjs';
@@ -23,6 +24,7 @@ const SHOWN = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[\w-]{10,60}\/$/; // the page of 
 const WORD = process.env.TOOLSET_WORD ?? randomBytes(18).toString('base64url'); // every address begins with it, and only who was told it gets in
 const ALONE = Number(process.env.TOOLSET_ALONE ?? 30); // seconds without any page, after which nobody is there any more
 const FIRST = Number(process.env.TOOLSET_FIRST ?? 180); // and before the first one came: a browser can take its time on a busy computer
+const LOOKS = Number(process.env.TOOLSET_LOOKS ?? 4); // and so often it looks whether an agent's preview is still there
 const MOST = 1024 * 1024; // bytes that a page may send at once
 const KINDS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.glb': 'model/gltf-binary',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
@@ -130,9 +132,13 @@ async function end() {
   process.exit(0);
 }
 
-/** An agent's page is there as long as its server is */
+/** An agent's page is there as long as its server is. Only a door that is shut says that it ended: one that is slow to answer is busy, and closing its page would take away what somebody is just looking at */
 async function still() {
-  if (!shown || await fetch(`${shown}page/icon.svg`, { signal: AbortSignal.timeout(3000) }).then((got) => got.body?.cancel() ?? true, () => null) !== null) return;
+  const page = shown;
+  if (!page || await new Promise((done) => {
+    const line = connect(Number(new URL(page).port), '127.0.0.1', () => { line.destroy(); done(true); });
+    line.on('error', (err) => done(err.code !== 'ECONNREFUSED'));
+  }) || shown !== page) return; // another one may have come meanwhile
   shown = '';
   tell({ shown });
 }
@@ -226,6 +232,6 @@ server.listen(Number(process.env.TOOLSET_PORT ?? 0), '127.0.0.1', () => {
   leave(FIRST);
 });
 setInterval(() => { for (const page of pages) page.write(': still here\n\n'); }, 20000).unref();
-setInterval(still, 4000).unref();
+setInterval(still, LOOKS * 1000).unref();
 engine.start().catch((err) => tell({ ended: err.message })); // so it is ready when somebody clicks
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end);

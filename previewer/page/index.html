@@ -9,6 +9,15 @@
 <link rel="icon" href="page/icon.svg">
 <link rel="stylesheet" href="page/look.css">
 <link rel="stylesheet" href="page/find.css">
+<script nonce="{nonce}">// A part that didn't come, as when the network changes at that very moment, left the page empty for good. So it is loaded anew, a few times, and then it says so. The count begins anew as soon as all is there (page.js, desk.js)
+addEventListener('error', ({ target }) => {
+  if (target?.tagName !== 'SCRIPT') return;
+  let tries = 9;
+  try { tries = Number(sessionStorage.getItem('tries') ?? 0) + 1; sessionStorage.setItem('tries', tries); } catch { /* then nobody could count */ }
+  if (tries < 7) { setTimeout(() => location.reload(), tries * 400); return; }
+  document.getElementById('notice').textContent = 'A part of this page could not be loaded. Load it anew with F5.';
+  document.getElementById('notice').classList.add('on');
+}, true);</script>
 <script type="importmap" nonce="{nonce}">{"imports": {"three": "./three/three.module.js", "three/": "./three/"}}</script>
 </head>
 <body>

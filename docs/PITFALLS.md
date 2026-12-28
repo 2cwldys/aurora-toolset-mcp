@@ -433,6 +433,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A red browser test only said what the page didn't show** (`phone_browser.mjs`, `run.trouble`): the fault itself, such as a file that didn't come, stands in the browser's log, which nobody read. It
+  is part of the report now. And a test that is green alone can be red beside another one: both share the processor. `AURORA_NO_CARD=1 AURORA_SLOW_BROWSER=6` with 5 % of the processor for two at a
+  time showed what one alone never did.
 - **The report of a test speaks of the wrong engine.** The one that died got a successor, which wrote its own report over the first one: it stood there idle, and nothing seemed wrong. Each has a file
   of its own now, and the test tells all of them.
 - **A look at where a program stands kills it.** `faulthandler.dump_traceback_later` reads what the other threads do without making them wait. In a trial with four busy threads and a hundred looks a
@@ -2431,6 +2434,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   test_an_item_shows_what_it_is_made_of
 
 ## The toolset's windows
+- **"Nothing here yet" for good, and not a word why** (`previewer/page/world.js`, `onceItDraws`; `index.html` of both windows; `page.js`, `surely`): a browser can't draw for a moment after its drawing
+  program has fallen, and when the network changes it drops what is on its way, on this computer, too. The page asked once for each. It asks again now, and says what is wrong if that doesn't help. To
+  see it: `BLIND` in `phone_browser.mjs`, and `Network.setBlockedURLs`.
+- **What was shown in the window was gone after a few seconds, on a slow computer only** (`toolset/main.mjs`, `still`): the page of the preview had three seconds to answer, or it counted as closed.
+  Slow isn't gone. Only a door that is shut says that a program has ended, and that is known at once, however busy it is (`test_a_preview_that_is_slow_to_answer_stays_and_one_that_ended_goes`).
 - **On a slow computer a word written on the preview page did nothing, and none after it either:** the engine waited 0.8 seconds for the window's answer, and took a window that was slower for one that
   had fallen. A server that the window has started itself waits 30 seconds and never gives it up; an agent's asks a slow one again, and gives up after three times or when nobody listens there. A time
   limit says that somebody is slow, not that they are gone: only a refused connection says that.

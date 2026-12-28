@@ -99,8 +99,25 @@ class Drawn(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             got = subprocess.run([NODE, str(Path(__file__).with_name(script)), program, folder, os.environ.get("AURORA_CARD_PICTURES", ""), self.page.url, *more], capture_output=True, text=True, encoding="utf-8",
                                  creationflags=browser.NO_WINDOW, timeout=900 if os.environ.get("CI") else 300)
-        self.assertEqual(got.returncode, 0, got.stderr[-3000:])
+        heard = [self.page.said.get_nowait() for _ in range(self.page.said.qsize())] if got.returncode else ()
+        self.assertEqual(got.returncode, 0, f"{got.stderr[-3000:]}\nThe page told: {[one for one in heard if 'trouble' in one]}")
         return json.loads(got.stdout)
+
+    def test_a_browser_that_cannot_draw_for_a_moment_shows_it_later(self):
+        """The program with which a browser draws had fallen on a slow computer. The page asked for it only once, stayed empty for good, and said nothing"""
+        self.page.start()
+        self.page.tell(show=self.scene)
+        saw = self.used("page_undrawn.mjs")
+        self.assertEqual((saw["errors"], saw["blind"]["ready"], saw["blind"]["on"]), ([], "", True))
+        self.assertIn("Your browser can't draw at this moment", saw["blind"]["says"])
+        self.assertEqual(saw["later"], {"ready": self.scene, "on": False, "says": "", "views": 1})
+
+    def test_a_part_that_does_not_come_is_asked_for_again(self):
+        """A network that changes breaks off what is on its way, on this computer, too. One missing part left the page empty for good, and a scene that didn't come was never asked for again"""
+        self.page.start()
+        self.page.tell(show=self.scene)
+        saw = self.used("page_parts.mjs", self.scene)
+        self.assertEqual(saw, {"errors": [], "late": self.scene, "left": None, "then": self.scene})
 
     def test_search_finds_the_pages_of_the_wiki_while_somebody_types(self):
         self.page.start()

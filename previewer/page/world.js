@@ -64,6 +64,26 @@ export function namesOf(piece, whole) {
   return names;
 }
 
+/** make(), as soon as this browser can draw. Right after the program with which it draws has fallen it can't for some seconds, and a page that asked only once stayed empty for good, without a word.
+ * slow(words): what to say if it takes long, and slow('') as soon as it goes */
+export async function onceItDraws(make, slow) {
+  const words = "Your browser can't draw at this moment, so there is nothing to see yet. It is tried again and again. If it stays so, close this page and open it anew, and look in the settings of the browser whether graphics acceleration is on.";
+  for (let n = 1; ; n += 1) {
+    try {
+      const made = make();
+      if (n > 4) slow('');
+      return made;
+    } catch (err) {
+      if (!/WebGL context/.test(err?.message)) throw err;
+    }
+    if (n === 4) slow(words);
+    if (n === 14) console.error(`UNDRAWN: ${words}`); // who drives this browser takes another one
+    const canvas = document.getElementById('view');
+    canvas.replaceWith(canvas.cloneNode()); // what failed on it still listens there
+    await new Promise((done) => { setTimeout(done, Math.min(n * 300, 2000)); });
+  }
+}
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
