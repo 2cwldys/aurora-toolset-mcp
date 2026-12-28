@@ -225,4 +225,4 @@ look_up("extended warehouse of a settlement")
 - **The code isn't here.** Who wants it takes it from Mithreas's repository. It has no license file: Mithreas has allowed to learn from it for this project. For using it on a server the user asks Mithreas.
 - Say that these numbers are those of July 2025, and that a server may have changed them.
 - What stands under "When it goes wrong" was read, not seen in the game. Say so.
-- `inc_citizen` alone doesn't run: it needs finance, time, factions, homes, Z-Dialog, NWNX and MySQL. For Gigaschatten, plan something smaller: guide `settlements`.
+- `inc_citizen` alone doesn't run: it needs finance, time, factions, homes, Z-Dialog, NWNX and MySQL. For Gigaschatten, plan something smaller: guide `towns`.

@@ -496,3 +496,6 @@ the town should get a part of what the player shops sell | guide towns ~ Store f
 how can a town throw out a criminal player and keep him out | guide towns | lesson settlements*
 turn my village into a town with a council and taxes | guide towns | lesson settlements*
 why has my new town no leader any more | guide towns ~ bankrupt | lesson settlements*
+my players want to put up a home of their own with wood and nails | lesson building | guide towns
+a job for a builder who needs the smith the tailor and the cook | lesson building | guide towns
+the house that my player built has vanished since the server was started again | lesson building ~ goes wrong | guide towns

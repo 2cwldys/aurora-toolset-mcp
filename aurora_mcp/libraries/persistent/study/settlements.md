@@ -135,23 +135,9 @@ Who took how much out of the treasury, who was banished by whom. This is what yo
 
 ## Houses that players build, and a trade for it
 
-**No sentence makes these yet,** and no player can found a town of their own. This is what we know about it.
+**No sentence makes these yet,** and no player can found a town of their own. But your agent knows how it is done: a plot, a building site that asks for material, and a house that is still there after a restart. A trade for builders needs all other crafts, so everybody in town has something to bring. The town sells the plots, and its own walls and storehouses are building sites, too.
 
-With *Persistent House Building* a player uses a permit in a marked field. A ghost of the house stands there for four seconds, then a building site. Four times wood, and the house has a door, an inside and a pin on the map. In a settlement it becomes more: the town decides where one may build, takes a fee, and needs walls and storehouses itself.
-
-**A trade for builders that needs all others** fits Gigaschatten well. A recipe there takes up to five things, and other crafts may have made them:
-
-| For a house | From |
-|---|---|
-| Beams | Carpentry |
-| Nails, hinges, a lock | Forging |
-| Curtains, rope | Tailoring |
-| Paint for the door | Art or alchemy |
-| Bread for the workers | Cooking |
-
-Nobody can do all of it alone. **Begin with recipes in the crafts that are there.** A seventh craft of its own touches skills, points, conversations and tools as well.
-
-If you take that package as it is, look at these first. We found them by reading version 0.2: with saving switched on the line that saves a new house names six fields and gives seven values, a house that is half built loses its progress at a restart, and the door lets everybody in.
+**[Houses that players build](building.md)** tells all of it, with the houses that the game brings along and what a cottage costs.
 
 ## When it goes wrong
 

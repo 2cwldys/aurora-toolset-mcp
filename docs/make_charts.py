@@ -60,6 +60,8 @@ PARTS = {"read": ("📜", "Its scripts are read", "what each part is for"), "say
 GIGA = {"open": ("📂", "Your copy", "of the module"), "area": ("🗺️", "A new area", "with a tag of its own"), "ready": ("⚙️", "Made ready", "the scripts it needs"), "parts": ("🏘️", "Ready parts", "homes, shops, crafts")}
 TOWN = {"shops": ("🏪", "Shops and homes", "pay taxes"), "bank": ("💰", "The treasury", "less what decays"), "goods": ("🌾", "Goods are used up", "bought if they lack"), "well": ("✅", "Nothing missing", "the decay is gone"), "decay": ("🍂", "Something missing", "it decays more")}
 TOWN_VOTE = {"call": ("📣", "A challenge", "after a year"), "vote": ("🗳️", "Thirty days", "one vote for each"), "count": ("⚖️", "The next who asks", "ends the vote"), "lead": ("🏛️", "In office", "for a year")}
+BUILD = {"plot": ("🪧", "A plot", "bought from the town"), "ask": ("🏗️", "The site", "says what is missing"), "bring": ("🧰", "All crafts", "bring their part"), "work": ("🔨", "The builder", "works on the stage"),
+         "house": ("🏠", "The house", "upkeep each week")}
 GIGA_HOUR = {"gods": ("🙏", "The gods", "gain power"), "body": ("🍞", "The players", "hungry, thirsty, tired"), "clean": ("🧹", "Empty areas", "are cleaned"), "save": ("💾", "The time", "is saved")}
 GIGA_DEATH = {"dies": ("⚔️", "A player dies", "in a fight"), "god": ("🙏", "Their god", "hears them"), "up": ("🌅", "Up again", "where they fell"), "dead": ("👻", "Area of the dead", "25 xp for each level"),
               "gate": ("🌀", "The soul gate", "50 xp and more for each"), "stone": ("🪦", "The tombstone", "that they used last")}
@@ -221,6 +223,11 @@ CHARTS = {
     "settlement_vote": (TOWN_VOTE, "A citizen calls a challenge. For thirty days of the game each citizen has a vote. The next who asks after that ends the vote, and whoever has the most votes is in office for a year", {
         "": ((830, 160), {"call": (110, 80, 160, 92), "vote": (313, 80, 170, 92), "count": (516, 80, 176, 92), "lead": (719, 80, 160, 92)}, [("call.r", "vote.l", "", "over"), ("vote.r", "count.l", "", "over"), ("count.r", "lead.l", "", "over")]),
         "tall": ((360, 540), {"call": (180, 62, 184, 92), "vote": (180, 200, 184, 92), "count": (180, 338, 184, 92), "lead": (180, 476, 184, 92)}, [("call.b", "vote.t", "", "right"), ("vote.b", "count.t", "", "right"), ("count.b", "lead.t", "", "right")])}),
+    "building": (BUILD, "A player buys a plot. The building site asks for material, and all crafts bring it. When a stage is full it is worked on, then the next one begins. After the last stage the house stands, and each week it costs upkeep", {
+        "": ((830, 236), {"plot": (88, 128, 148, 88), "ask": (252, 128, 148, 88), "bring": (416, 128, 148, 88), "work": (580, 128, 148, 88), "house": (744, 128, 148, 88)}, [
+            ("plot.r", "ask.l", "", "over"), ("ask.r", "bring.l", "", "over"), ("bring.r", "work.l", "", "over"), ("work.r", "house.l", "", "over"), ("work.t", "ask.t", "the next stage", (416, 50, "middle"))]),
+        "tall": ((360, 600), {"plot": (180, 54, 176, 80), "ask": (180, 172, 176, 80), "bring": (180, 290, 164, 80), "work": (180, 408, 176, 80), "house": (180, 538, 170, 84)}, [
+            ("plot.b", "ask.t", "", "right"), ("ask.b", "bring.t", "", "right"), ("bring.b", "work.t", "", "right"), ("work.b", "house.t", "", "right"), ("work.r", "ask.r", "the|next|stage", (314, 276, "start"))])}),
     "giga": (GIGA, "You open a copy of the module and make a new area with a tag of its own. It gets the scripts that every area there needs, and then the ready parts are set up in it. Then the next area", {
         "": ((850, 220), {"open": (104, 82, 196, 88), "area": (320, 82, 176, 88), "ready": (534, 82, 186, 88), "parts": (746, 82, 176, 88)}, [
             ("open.r", "area.l", "", "over"), ("area.r", "ready.l", "", "over"), ("ready.r", "parts.l", "", "over"), ("parts.b", "area.b", "and the next area", (533, 196, "middle"))]),

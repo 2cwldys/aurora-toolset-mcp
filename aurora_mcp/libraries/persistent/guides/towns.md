@@ -26,7 +26,7 @@ Give it the user's own words. The area has to be there: make the village first, 
 - What the leaders have decided in the game stays when the server starts again. A new sentence about the tax counts once more.
 - A line NOT DONE or STILL OPEN goes to the user. So does what nobody said, such as how long a vote lasts.
 - Trade, war and protection between towns come by themselves in the game as soon as there are two.
-- **Not in it:** towns that players found themselves, houses that they build, a trade for builders. Say so.
+- **Not in it:** towns that players found themselves, and houses that they build. For the houses see below. Say so.
 
 ## What belongs to it in City of Winds
 | Part | In City of Winds | Leave it out at first? |
@@ -53,6 +53,16 @@ Ask in one message: how many players are there on a good evening, which towns, o
 4. **Trade and hostility** last.
 
 - With fewer than 10 regular players leave votes away: "a dungeon master names the leader".
+
+## Houses that players build, and a trade for builders
+**No tool makes these. You write the scripts with the user, and they are tried in the game.** `guide("study building")` has all of it: plots, stages, what is kept, the faults, a list of parts. Suggest the first way:
+1. **Behind scaffolding:** the house stands there with its inside, the door is locked. The script takes material at the site, writes down each piece at once, and at the end removes the scaffolding and unlocks the door. At the start of the module it does so again from the database.
+2. **On a marked plot:** the script puts up a placeable house (rows 15366 to 15372, in the game itself, no hak). `CreateArea` makes its inside at the first visit, and the script sets every way out.
+3. **Anywhere:** also look whether the ground is flat, free and allowed.
+
+- `CreateObject` makes no doors: the house itself is clicked, or a door that is a placeable.
+- Compare the visitor with the owner in the database. Keep things by the number of the house, never by the name of its area: copies are named anew at each start.
+- **The trade needs all other crafts:** beams, nails, mortar, rope, glass, meals. With Gigaschatten they are recipes of its six crafts. No seventh craft: the building site keeps the rank of the builder.
 
 ## What goes wrong
 With the settlements of `use_ready_part`:

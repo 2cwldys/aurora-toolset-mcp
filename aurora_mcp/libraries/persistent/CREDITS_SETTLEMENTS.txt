@@ -8,15 +8,19 @@ citizens, votes, rights, taxes, the treasury, the goods, the market and banishme
 Mithreas gave the consent to learn from it for this project. Thank you!
 
 Also thanks to
-- Zunath and all who made Star Wars: Legends of the Old Republic, for the way of its cities.
+- Zunath and all who made Star Wars: Legends of the Old Republic, for the way of its cities and houses.
     https://github.com/zunath/SWLOR_NWN (MIT License)
-- Snafulator, for Persistent House Building.
+- Snafulator, for Persistent House Building: the permit, the ghost of a house, the building site.
     https://neverwintervault.org/project/nwn1/script/persistent-house-building
+- Gigaschatten, for the crafts and the furniture that players set down. Those who worked on them in
+  City of Winds, for the remains that can be mended.
+    The page of the module is named in the library gigaschatten, in its LICENSE.txt
 
 What this is about
     guides/towns.md
     study/settlements.md
     study/settlements_inside.md
+    study/building.md
     townwords.py, towns.py, townasked.py
     scripts/au_town_inc.nss, scripts/au_town.nss, scripts/au_town_if.nss
 
