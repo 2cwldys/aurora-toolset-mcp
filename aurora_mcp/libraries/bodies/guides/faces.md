@@ -11,8 +11,12 @@ If the game has a head that fits the words, somebody gets that one. What it lack
 | Ears | pointed, long, of a cat or wolf on top of the head |
 | Teeth, nose, eyes | tusks, fangs; a broken, hooked or big nose; an eye patch, "over the right eye" |
 | War paint | a band over the eyes, stripes on the cheeks, running down from the eyes, on the chin, a skull: "blue war paint in stripes" |
+| A face of its own | gaunt, narrow, broad, round, long, heart-shaped, sharp-edged, delicate, weathered, wrinkled, friendly, grim, sad; a strong or narrow jaw, a pointed, strong or weak chin, high cheekbones, hollow cheeks, a high, low or sloping forehead, a heavy brow, thick or thin eyebrows; deep-set, big, small, narrow or slanted eyes; full or thin lips, a wide or small mouth; a big, hooked, small, broad or narrow nose; big ears, freckles, stubble |
 | Crown | crown, spiked crown, circlet, tiara, diadem, in any metal: "a crowned king", "a queen with a silver tiara", "a crown of iron" |
 
+- **A face of its own:** `make_person("a guard with a gaunt face, a hooked nose and thin lips")`. As soon as the words describe a face, somebody gets one that nobody else has, for every race and both sexes; "with a face of his own" is
+  enough. Two people with the same words are two people. `make_person("give Marta fuller lips")` changes only her lips, "another face" makes somebody else of her. Hair, beards, scars, tusks, horns and crowns grow on it as on any other head.
+  If nothing is said about hair it gets some, and a dwarf a beard; "bald" and "clean-shaven" say otherwise. A mood alone, such as "a grim guard", keeps a head of the game.
 - **Color:** hair and beard share the one hair color that a person has, war paint has the color of the tattoos. The toolset's own fields for skin, hair and tattoos change them later.
 - **Light and dark:** new hair and new beards take over the strands of the hair on the same head, so that both look like one person's. On a bald head they get those of the game's own hair, and a full beard thins out into stubble before the ear. Whoever wants one bright even
   color says so: "a flat white beard", "a bright white beard", "a ponytail without shading".
@@ -23,4 +27,4 @@ If the game has a head that fits the words, somebody gets that one. What it lack
   head on which it can grow, and the answer says so. "bald" or "clean-shaven" takes new hair or a new beard off again.
 - A new head has a number from 200 on in the user's hak, and everybody with the same face and hair takes the same one. There is room for 55 for each race and sex. Horns (guide tails) sit on the same heads.
 - A helmet or a hood hides the whole head in the game, new hair too.
-- **What words can't do:** a wholly new human face: that needs a model, see the guide models. Heads of lizards come with a body of their own, see the guide races.
+- **What words can't do:** the face of a certain real person, and nobody is copied here. Heads of lizards come with a body of their own, see the guide races.

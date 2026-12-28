@@ -6,6 +6,7 @@ import re
 from typing import NamedTuple
 
 import faceforms
+import facewords
 import hairforms
 import limbs
 import modelbox
@@ -16,7 +17,7 @@ TABLES = {"hair": hairforms.HAIR, "beard": hairforms.BEARDS, "scar": faceforms.S
 HAIRY = 0.6  # so much of a loose piece is painted as hair, then it is hair
 NOUNS = {"beard": r"beard(?:ed|s)?|mou?stach\w*|mustached?|goatee|whiskers|clean shaven|beardless", "scar": r"scar(?:s|red)?|claw ?marks", "ears": r"ears?|eared", "teeth": r"tusk(?:s|ed)?|fang(?:s|ed)?", "nose": r"noses?|nosed",
          "eye": r"eye ?patch|patch over|one eyed", "paint": r"war ?paint(?:ed)?|face ?paint|painted (?:face|(?:on|across|over)(?: (?:the|his|her|its|their))? (?:face|eyes?|cheeks?|brows?|forehead|chin|mouth|nose))",
-         "hair": r"hair(?:ed|s)?|pony ?tail(?:ed|s)?|braids?|plaits?|pig ?tails|dread ?locks|dreadlocked|dreads|matted locks|mohawk|mohican|iroquois|bun|chignon|top ?knot|scalp ?lock|crew ?cut|buzz ?cut|bald(?: headed)?|hairless|shave[dn] head"}
+         "hair": r"hair(?:ed|s)?|pony ?tail(?:ed|s)?|braids?|plaits?|pig ?tails|dread ?locks|dreadlocked|dreads|matted locks|mohawk|mohican|iroquois|bun|chignon|top ?knot|scalp ?lock|crew ?cut|buzz ?cut|bald(?: headed)?|hairless|shave[dn] head|bangs|bob cut|page ?boy|(?:side|middle|center) parting"}
 NONE = r"\b(?:no|not|without|remove|removes|loses?|shaved? off|cuts? off)\b"
 OFF = {"beard": rf"{NONE}|\bclean shaven\b|\bbeardless\b", "hair": rf"{NONE}|\bbald\b|\bhairless\b|\bshave[dn] head\b"}
 FLAT = r"\b(?:flat|solid|even|pure|unshaded|bright white|glowing)\b|\b(?:no|without) (?:any )?(?:shading|shadows?|strands)\b"  # who says so gets hair of one bright color
@@ -44,6 +45,8 @@ def heard(text, sizes, shade):
                 continue
             if what in out and out[what].form:
                 used.append(piece)
+                if what == "hair" and re.search(hairforms.HAIR["fringe"].words, piece) and out[what].form in ("long", "wavy", "cropped"):  # "long hair with bangs"
+                    out[what] = out[what]._replace(form="bob" if out[what].form == "cropped" else "fringe")
                 continue
             if what in OFF and re.search(OFF[what], re.sub(FLAT, " ", piece)):  # "without shading" isn't without hair
                 out[what] = Wish("none")
@@ -61,6 +64,13 @@ def heard(text, sizes, shade):
             side = "right" if re.search(r"\bright\b", piece) else "left"
             used.append(piece)
             out[what] = Wish(form, shade(piece) if what == "paint" else side if what in ("scar", "eye") else "flat" if what in ("hair", "beard") and re.search(FLAT, piece) else "", "", round(much, 2))
+    if face := facewords.heard(text):
+        out["face"], used = Wish(face[0]), [*used, *(piece for piece in face[1] if piece not in used)]
+        for what, forms in (("nose", ("hooked", "big")), ("ears", ("pointed", "long"))):  # a face of its own has them from the beginning
+            if what in out and out[what].form in forms:
+                del out[what]
+        if "hair" not in out and re.search(r"\bshort(?: \w+){0,2} hair", text.lower()):
+            out["hair"] = Wish("cropped")
     return out | {"said": Wish(" ".join(used))} if out else {}
 
 

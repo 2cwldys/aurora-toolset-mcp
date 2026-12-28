@@ -259,20 +259,34 @@ class Limb:
 
 
 # ---- put onto a model that is there ---------------------------------------------------------------------------------
+SECTORS = 48
+
+
 def seen_from(faces, start):
-    """What outermost() needs of [(spot, spot, spot)], worked out once for all rays that begin there: a head of hair sends thousands of them"""
-    out = []
+    """What outermost() needs of [(spot, spot, spot)], worked out once for all rays that begin there: a head of hair sends thousands of them -> [the surfaces of each sector around the start, for a ray
+    meets none of the others]"""
+    out = [[] for _ in range(SECTORS)]
     for a, b, c in faces:
         e, f, t = less(b, a), less(c, a), less(start, a)
         q = cross(t, e)
-        out.append((*cross(f, e), *cross(f, t), *q, dot(f, q)))
+        one, flat = (*cross(f, e), *cross(f, t), *q, dot(f, q)), [less(p, start)[:2] for p in (a, b, c)]
+        turns = sorted(math.atan2(y, x) / math.tau * SECTORS for x, y in flat)
+        gaps = [(turns[(n + 1) % 3] - turns[n]) % SECTORS or (SECTORS if turns[0] == turns[2] and n == 2 else 0) for n in range(3)]
+        n = max(range(3), key=gaps.__getitem__)  # it lies on the other side of the widest gap
+        if gaps[n] < SECTORS / 2 + 0.01 or min(math.hypot(*p) for p in flat) < 1e-9:  # it lies right above or below the start: every ray could meet it
+            for some in out:
+                some.append(one)
+            continue
+        first = math.floor(turns[(n + 1) % 3] - 0.01)
+        for k in range(first, math.floor(turns[(n + 1) % 3] + SECTORS - gaps[n] + 0.01) + 1):
+            out[k % SECTORS].append(one)
     return out
 
 
 def farthest(seen, way):
     """How far away the last of these surfaces lies that a ray meets, or None. seen: of seen_from"""
     out, (x, y, z) = None, way
-    for ex, ey, ez, tx, ty, tz, qx, qy, qz, depth in seen:
+    for ex, ey, ez, tx, ty, tz, qx, qy, qz, depth in seen[math.floor(math.atan2(y, x) / math.tau * SECTORS) % SECTORS]:
         whole = x * ex + y * ey + z * ez
         if abs(whole) < 1e-12:
             continue

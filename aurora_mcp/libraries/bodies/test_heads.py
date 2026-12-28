@@ -9,10 +9,12 @@ from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]  # the engine, and this library
 import faceforms
+import glb
 import growths
 import hairforms
 import hakbox
 import heads
+import library
 import limbs
 import modelbox
 import modeltext
@@ -70,6 +72,12 @@ class Words(unittest.TestCase):
                 "cat ears": {"ears": "beast"}, "long pointed ears": {"ears": "long"}, "tusks and a hooked nose": {"teeth": "tusks", "nose": "hooked"}, "claw marks on the right cheek": {"scar": "claws"},
                 "blue war paint in stripes": {"paint": "stripes"}, "a white skull painted on his face": {"paint": "skull"}, "a beard in two braids": {"beard": "forked"}}.items():
             self.assertEqual({what: wish.form for what, wish in self.heard(said).items()}, wanted, said)
+
+    def test_ways_to_wear_hair(self):
+        for line, form in {"a clerk with red hair combed back": "swept", "a thief with messy brown hair": "tousled", "a nun with bobbed hair": "bob", "a maid with a page boy": "bob", "a singer with bangs": "fringe", "a maid with long blonde hair and bangs": "fringe",
+                           "a scribe with hair parted on the side": "parted", "a baker with a side parting": "parted", "a witch with shaggy grey hair": "tousled"}.items():
+            self.assertEqual(library.grown(line)[1]["hair"].form, form, line)
+        self.assertNotIn("hair", library.grown("a guard called Bob who parted with his sword")[1] or {})
 
     def test_who_wants_hair_without_strands_says_so(self):
         for said, how in {"a long white beard": "", "a bright red beard": "", "a snow white ponytail": "", "a flat white beard": "flat", "a bright white beard": "flat", "a ponytail without shading": "flat", "a solid black mohawk": "flat"}.items():
@@ -184,7 +192,31 @@ class Shapes(unittest.TestCase):
 
     def test_long_hair_swings_and_short_hair_does_not(self):
         soft = {name: any(part.soft or ()) for name, style in {**hairforms.HAIR, **hairforms.BEARDS}.items() for _, part in style.make(self.skull, 1.0)}
-        self.assertEqual({name for name, much in soft.items() if not much}, {"mohawk", "bun", "cropped", "handlebar", "moustache"})
+        self.assertEqual({name for name, much in soft.items() if not much}, {"mohawk", "bun", "cropped", "swept", "parted", "tousled", "handlebar", "moustache"})
+
+    def test_hair_stands_above_the_skull(self):
+        """It lay on the head like a bathing cap: as thick as a finger is wide it looks like hair"""
+        for name in ("swept", "parted", "tousled", "long", "fringe", "bob"):
+            high = max(p[2] for _, part in hairforms.HAIR[name].make(self.skull, 1.0) for p in part.spots)
+            self.assertTrue(0.01 * self.skull.size < high - self.skull.top < 0.05 * self.skull.size, (name, high - self.skull.top))
+
+    def test_long_hair_begins_inside_of_the_hair_above_it(self):
+        """One saw a line all around the head where it began"""
+        lock = hairforms.cap(hairforms.Lock(), self.skull, 0.01, hairforms.OPEN, 7, 32, 0.008, 0.01, 0.4, "down")
+        first = len(lock.part.spots)
+        hairforms.curtain(lock, self.skull, 0.1)
+        for spot in lock.part.spots[first:first + 23]:
+            way = glb.unit(limbs.less(spot, self.skull.middle))
+            self.assertLess(math.dist(spot, self.skull.middle), limbs.farthest(lock.over, way))
+
+    def test_no_surface_has_all_strands_of_the_picture(self):
+        """Where the picture began anew they were squeezed into one place, like the rings of a tree"""
+        lock = hairforms.Lock().grid([[(0.01 * n, 0, -0.01 * k) for n in range(10)] for k in range(4)], spread=3.0)
+        left, _, wide, _ = lock.sheet.fields["hair"]
+        for face in lock.part.faces:
+            across = [(lock.part.laid[n][0] * lock.sheet.size[0] - left) / wide for n in face]
+            self.assertAlmostEqual(max(across) - min(across), 1 / 3, delta=0.02)
+        self.assertEqual({len(lock.part.spots)}, {len(lock.part.normals), len(lock.part.laid), len(lock.part.soft)})
 
     def test_a_scar_sits_on_its_side(self):
         for side in (1, -1):
@@ -293,6 +325,31 @@ class Making(unittest.TestCase):
         first = self.one.files["pmh0_head201.mdl"].split(b"\n")[0]
         self.assertTrue(b"horns ram" in first and b"crown crown|silver" in first and b"on 22" in first, first)
         self.assertEqual(growths.dressed({"crown": heads.Wish("none")}, {}, who | {"Appearance_Head": 200}, (), self.one)[0], {"Head": 22})
+
+    def test_a_face_of_its_own_stays_when_the_lips_change(self):
+        who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 22, "Color_Skin": 3, "Color_Hair": 5}
+        made = lambda number: {hit[1].decode(): (hit[2].decode(), hit[3].decode()) for hit in growths.NOTE.finditer(self.one.files[f"pmh0_head{number}.mdl"].split(b"\n")[0])}
+        out, told = self.dressed("a gaunt face, thin lips and a mohawk", who)
+        self.assertEqual(out, {"Head": 200})
+        self.assertIn("a gaunt face of its own with thin lips and a mohawk", told[0])
+        self.assertEqual(made(200), {"face": ("gaunt thinlips", "1"), "hair": ("mohawk", "strands")})
+        self.assertEqual({node.values["bitmap"][0] for node in self.seen(200)}, {"pmh0_head200"})
+        self.assertEqual(self.dressed("full lips", who | {"Appearance_Head": 200})[0], {"Head": 201})
+        self.assertEqual(made(201), {"face": ("gaunt fulllips", "1"), "hair": ("mohawk", "strands")})  # the same person
+        self.assertEqual(self.dressed("another face", who | {"Appearance_Head": 201})[0], {"Head": 202})
+        self.assertEqual(made(202), {"face": ("gaunt fulllips", "3"), "hair": ("mohawk", "strands")})  # somebody else
+        self.dressed("bald", who | {"Appearance_Head": 202})
+        self.assertEqual(made(203), {"face": ("gaunt fulllips", "3")})
+        self.dressed("a scar over the left eye", who | {"Appearance_Head": 203})
+        self.assertEqual({*made(204)}, {"scar", "face"})  # and stays so
+        self.assertEqual(self.dressed("a ponytail", who | {"Appearance_Head": 204}, Head=28)[0], {"Head": 205})
+
+    def test_a_face_of_its_own_gets_hair_and_a_dwarf_a_beard(self):
+        """Such a head has none of its own. Without a word everybody would be bald"""
+        _, told = self.dressed("a dwarf with a round face", Appearance="Dwarf", Head=4)
+        self.assertRegex(told[0], "a round face of its own, .*full beard")
+        self.assertRegex(told[0], "hair|ponytail|braid")
+        self.assertNotRegex(self.dressed("a bald, clean-shaven dwarf with a round face", Appearance="Dwarf", Head=4)[1][0], "hair|ponytail|braid|beard")
 
     def test_another_face_is_told(self):
         who = {"Appearance_Type": 6, "Gender": 0, "Appearance_Head": 28, "Color_Skin": 3, "Color_Hair": 5}

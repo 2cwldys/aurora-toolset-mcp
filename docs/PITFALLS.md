@@ -632,6 +632,23 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **Heads of ours looked long and narrow beside those of the game:** the height of a head of the game is measured with its hair, and ours grew on top of that. The skull is 0.93 of it, and the eyes lie
+  in the middle of the head (`visages.settled`).
+- **Rings like those of a tree in the hair:** where the picture begins anew within one surface, all its strands are squeezed into that surface. `Lock.grid` gives each surface its own piece of the
+  picture, and corners there are doubled.
+- **Hair of ours lay on the head like a bathing cap, or like a bowl:** the strands ran from the crown to all sides, and it was as thick everywhere. Hair needs a direction (`hairforms.combed`: back,
+  down from a parting, round), a finger's width of height above the skull, and an uneven edge.
+- **Each new head took three seconds, most of it for finding the ears:** the widest place of the head was looked for again for each of its corners. What is the same for all of them is worked out once
+  before.
+- **An eyebrow and a fold of the skin ran on to the ear:** they were told by how far they lie from the middle of the face, and to the side a head grows no wider. Fade such things out by the direction,
+  too.
+- **Heads looked cut from stone, and their eyes like those of a comic:** shadows with hard edges, a line all around the eye, a light iris with a rim. The heads of the game have soft shadows, a dark
+  line only above the eye, a nearly black iris that touches both lids, and small nostrils with a soft shadow below. Lay both beside each other, in the same colors and the same light, before you change
+  anything: alone every draft looks fine.
+- **All new faces looked the same, although their bones differed:** the skin was dark and even, 84 of 255 in the middle where the game has 131, with half of its contrast. Count light and dark on some
+  pictures of the game first (`visages.TONES`, `MAN`, `WOMAN`) and lay the own ones onto that. And a few things have to be strong in each face: seven, by chance (`visages.varied`).
+- **Faces that are painted with light and shadow looked like dolls, with a shining tip of the nose and a dark moustache:** the direction in which the skin looks was turned round, so the light came
+  from below. Test it: the forehead has to be lighter than what is under the chin. A picture that looks strange everywhere has one reason, not ten.
 - **A dwarf's bare chin was to be seen below his beard** (`hairforms.under`): looked at from the front all was well, and a player looks up at a tall man and down at a dwarf. What is put on a body is
   looked at from the front, from the side and from below, and gets a back where one can see behind it. Test: test_nobody_sees_a_bare_chin_below_a_beard
 - **A new beard sat on the face like a mask** (`libraries/bodies/hairforms.py`): it had a straight edge on the cheek, and it ended before the ear as if it was cut off. Real ones begin flat, follow the

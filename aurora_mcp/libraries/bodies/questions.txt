@@ -11,7 +11,7 @@ guide faces ~ Crown: king with a crown; queen with tiara; crowned; princess
 guide faces ~ Color: color of the hair and beard; white hair
 guide faces ~ For somebody who is there: give him a beard later; other hair for the guard
 guide faces ~ A helmet or a hood hides: hair disappears under the helmet
-guide faces ~ What words can't do: own face as a model; my own face; child's face
+guide faces ~ A face of its own: a new face; every villager looks different; high cheekbones; strong jaw; thinner lips; change her nose; own face
 guide races ~ lizard: lizard people; cat people; wolf man; werewolf; rat man; bird man; animal head; scaly body; dragonborn; minotaur; furry
 guide races ~ Somebody without a race: npc with the body of a lizard; animal legs; hooves
 guide races ~ Armor, weapons, movements: does armor fit my new race

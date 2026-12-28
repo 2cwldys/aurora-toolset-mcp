@@ -24,7 +24,8 @@ class Skull:
         self.nose = max((p for p in spots if abs(p[0]) < 0.02 and self.chin + 0.22 * high < p[2] < self.chin + 0.6 * high), key=lambda p: p[1], default=(0.0, front, self.chin + 0.4 * high))
         self.mouth = self.nose[2] - 0.45 * (self.nose[2] - self.chin)
         self.eyes = self.nose[2] + 0.13 * high
-        ears = [math.degrees(math.atan2(abs(p[0]), p[1] - 0.25 * self.nose[1])) for p in spots if self.mouth < p[2] < self.eyes + 0.1 * high and abs(p[0]) > 0.9 * max(abs(q[0]) for q in spots)]
+        wide = 0.9 * max(abs(p[0]) for p in spots)
+        ears = [math.degrees(math.atan2(abs(p[0]), p[1] - 0.25 * self.nose[1])) for p in spots if self.mouth < p[2] < self.eyes + 0.1 * high and abs(p[0]) > wide]
         self.ear = min(104.0, max(74.0, min(ears, default=90.0) - 5))  # degrees from the front, where whiskers end: right before the ear
         above = [p for p in spots if p[2] > self.eyes]
         self.middle = 0.0, (min(p[1] for p in above) + max(p[1] for p in above)) / 2, self.eyes + 0.2 * (self.top - self.eyes)
@@ -77,14 +78,26 @@ class Skull:
         return rows
 
 
-HAIRLINE = ((0, 0.72), (28, 0.74), (45, 0.58), (62, 0.44), (76, 0.02), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.38), (180, -0.52))  # (degrees from the front, height)
+HAIRLINE = ((0, 0.6), (26, 0.63), (45, 0.5), (62, 0.4), (76, 0.02), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.38), (180, -0.52))  # (degrees from the front, height)
+
+
+SWEPT = ((0, 0.66), (20, 0.7), (40, 0.62), (60, 0.44), (76, 0.02), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.42), (180, -0.6))
+PARTED = ((0, 0.62), (24, 0.52), (42, 0.38), (60, 0.2), (76, -0.12), (92, -0.16), (110, -0.22), (145, -0.48), (180, -0.6))
+TOUSLED = ((0, 0.5), (26, 0.46), (45, 0.36), (62, 0.24), (76, -0.04), (92, 0.0), (110, -0.1), (145, -0.45), (180, -0.6))
+OPEN = ((0, 0.74), (16, 0.68), (34, 0.54), (52, 0.36), (70, 0.1), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.38), (180, -0.52))  # it falls to both sides
+FRINGE = ((0, 0.27), (30, 0.25), (48, 0.2), (62, 0.08), (76, 0.02), (88, 0.12), (104, 0.24), (124, -0.02), (145, -0.38), (180, -0.52))
 
 
 # ---- paint ------------------------------------------------------------------------------------------------------------
-def strands(seed=3, many=46):
-    """Hair that runs along v"""
-    fine, soft, shine = grain(seed, many, 5), grain(seed + 1, 11, 4), grain(seed + 2, 5, 3)
-    return lambda u, v: (108 + 48 * fine(u, v) + 12 * soft(u, v) + 22 * shine(u, v) * math.sin(math.pi * v) - 26 * max(0, 1 - v / 0.1), "hair")
+def strands(seed=3, many=52):
+    """Hair that runs along v: strands that lie in locks, dark between two of them, and that bend a little"""
+    fine, lock, shine, bend = grain(seed, many, 7), grain(seed + 1, 15, 4), grain(seed + 2, 5, 4), grain(seed + 3, 4, 3)
+
+    def paint(u, v):
+        u += 0.022 * bend(u, v)
+        one = lock(u, v)
+        return 108 + 44 * fine(u, v) + 26 * one - 34 * max(0, -one - 0.25) + 26 * shine(u, v) * math.sin(math.pi * v) - 26 * max(0, 1 - v / 0.1), "hair"
+    return paint
 
 
 def plaited(knots, seed=5):
@@ -141,8 +154,9 @@ def as_light_as(pieces, goal):
 class Lock:
     """What grows on a head: one picture and one surface; soft tells how much each corner swings"""
     def __init__(self, *paints):
-        self.sheet, self.part = limbs.Sheet(64 + 32 * len(paints), 256), glb.Part(None, [], [], [], [])
-        self.sheet.field("hair", 64, strands())
+        self.sheet, self.part = limbs.Sheet(96 + 32 * len(paints), 256), glb.Part(None, [], [], [], [])
+        self.sheet.field("hair", 96, strands())
+        self.over, self.laid = [], None  # the surfaces of cap(), see limbs.seen_from, and how its strands run
         for name, paint in paints:
             self.sheet.field(name, 32, paint)
         self.part.soft = []
@@ -155,20 +169,41 @@ class Lock:
         sheet.field("all", sheet.size[0], paint)
         return out
 
-    def grid(self, rows, field="hair", soft=lambda t, n: 0.0, both=False, spread=1.0):
-        """rows: from the root on, each from left to right as seen from outside"""
-        first, out, wide, faces = len(self.part.spots), self.part, len(rows[0]), []
+    def grid(self, rows, field="hair", soft=lambda t, n: 0.0, both=False, spread=1.0, laid=None):
+        """rows: from the root on, each from left to right as seen from outside; spread: how often the picture lies on it from left to right; laid(spot) -> (that far across, that far along the strands), if they run another
+        way than the rows"""
+        first, out, wide, faces, places = len(self.part.spots), self.part, len(rows[0]), [], []
         for k, row in enumerate(rows):
             for n, spot in enumerate(row):
+                u, v = laid(spot) if laid else (n / (wide - 1) * spread, k / (len(rows) - 1))
                 out.spots.append(spot)
-                out.laid.append(self.sheet.at(field, n / (wide - 1) * spread % 1.0001, k / (len(rows) - 1)))
+                places.append((u, v))
                 out.soft.append(min(1.0, max(0.0, soft(k / (len(rows) - 1), n / (wide - 1)))))
         for k in range(len(rows) - 1):
             for n in range(wide - 1):
                 a, b, c, d = first + k * wide + n, first + k * wide + n + 1, first + (k + 1) * wide + n + 1, first + (k + 1) * wide + n
                 faces += [f for f in ((a, c, b), (a, d, c)) if len({out.spots[i] for i in f}) == 3]
-        out.faces += faces
         out.normals += normals(out.spots[first:], [tuple(i - first for i in f) for f in faces])
+        taken, whole = {}, set()
+        for place, face in enumerate(faces):  # each surface lies on the picture in one piece: over its edge all strands of the picture would be squeezed into one place
+            many = [places[n - first][0] for n in face]
+            back = math.floor(min(many) + 1e-6) + max(0.0, max(many) - math.floor(min(many) + 1e-6) - 1)
+            for corner, n in enumerate(face):
+                spot = n, round(back, 4)
+                if spot not in taken:
+                    if n not in whole:
+                        whole.add(n)
+                        taken[spot] = n
+                    else:
+                        taken[spot] = len(out.spots)
+                        out.spots.append(out.spots[n])
+                        out.normals.append(out.normals[n])
+                        out.soft.append(out.soft[n])
+                        places.append(places[n - first])
+                    places[taken[spot] - first] = places[n - first][0], places[n - first][1], back
+            faces[place] = tuple(taken[n, round(back, 4)] for n in face)
+        out.laid += [self.sheet.at(field, min(1.0, max(0.0, u - (back[0] if back else 0))) if back else u % 1, v) for u, v, *back in places]
+        out.faces += faces
         if both:  # seen from inside, too
             many = len(out.spots) - first
             out.spots += [tuple(p - 0.003 * q for p, q in zip(spot, normal)) for spot, normal in zip(out.spots[first:], out.normals[first:])]
@@ -227,31 +262,67 @@ class Style(NamedTuple):
     tag: str = ""  # how a Folk calls it, if the game has heads with just that: they are taken before one is made
 
 
-def cap(lock, skull, thick=0.008, stops=HAIRLINE, rows=6, many=28, part=0.0):
-    """Hair close to the head, from the hairline to the crown. part: how deep it is parted in the middle"""
-    size, out = skull.size, []
+def combed(skull, way, at=0.0, long_=-0.03):
+    """How strands run over a head, for Lock.grid. way: "back" from the forehead to the nape, "round" from the crown to all sides, or "down" from a parting that ends at the crown; at: how far to the right the parting is;
+    long_: how far below the chin they end"""
+    size, (_, y, z) = skull.size, skull.middle
+
+    def laid(spot):
+        a, b, c = spot[0] - at * size, spot[1] - y, spot[2] - z
+        if way == "back":  # around a line from the nose to the nape: to each side as far as it is around it
+            low = c + 0.05 * size
+            return 3 + 4.4 * math.atan2(spot[0], low) / math.pi, min(1.0, max(0.0, math.acos(min(1, max(-1, b / max(1e-6, math.hypot(a, b, low))))) / 2.7 - 0.08))
+        down = min(1.0, math.sqrt(max(0.0, skull.top + 0.03 * size - spot[2]) / (skull.top + 0.03 * size - skull.chin + long_ * size)))
+        if way == "round":
+            return 9 + 1.8 * math.atan2(a, b + 0.01 * size), down
+        if b > 0:  # before the crown to both sides over the forehead, and straight down from the ears on
+            return 9 + 1.8 * math.atan2(b, max(c, 0.0) + 0.06 * size), down
+        return 9 - 1.8 * math.atan2(-b, abs(a) + 1e-6), down
+    return laid
+
+
+def cap(lock, skull, thick=0.008, stops=HAIRLINE, rows=6, many=28, part=0.0, full=0.0, tufts=0.0, comb=None, at=0.0, long_=-0.03, seed=7):
+    """Hair on the head, from the hairline to the crown. part: how deep it is parted; at: how far to the right that is; full: how much higher it stands above than at the sides; tufts: how uneven it is, 1 is a lot; comb, long_: see combed()"""
+    size, out, chance = skull.size, [], random.Random(seed)
+    uneven = [[chance.uniform(-1, 1) for _ in range(many)] for _ in range(rows + 2)]
     for k in range(rows + 1):
         t, row = k / rows, []
         for n in range(many + 1):
-            turn = 180 - 360 * n / many
-            low = through(stops, abs(turn))
-            up = 0.0015 + thick * min(1.0, 2.6 * t) ** 0.7 - (part * t * max(0, 1 - abs(turn) / 14))
-            row.append(skull.on(turn, low + (0.985 - low) * math.sin(math.pi / 2 * t) ** 0.9, up * size))
+            turn, bit = 180 - 360 * n / many, tufts * uneven[k][n % many]
+            low = through(stops, abs(turn)) + (0.07 * bit if not k and not 66 < abs(turn) < 112 else 0)
+            high = low + (0.985 - low) * math.sin(math.pi / 2 * t) ** 0.9
+            up = 0.0015 + thick * min(1.0, 2.6 * t) ** 0.7 + min(1.0, 3 * t) * (full * math.sin(math.pi / 2 * min(1.0, max(0.0, high / 0.8))) + 0.0045 * bit)
+            spot = skull.on(turn, high, up * size)
+            if part and spot[2] > skull.middle[2] and spot[1] > skull.middle[1] - 0.03 * size:
+                down = part * min(1.0, 2 * t) * max(0.0, 1 - abs(spot[0] - at * size) / (0.016 * size))
+                spot = add(spot, unit(limbs.less(spot, skull.middle)), -down * size)
+            row.append(spot)
         out.append(row)
     out = skull.cover(out, 0.001 * size, lambda k, n: k < 2 and 70 < abs(180 - 360 * n / many) < 125)
     top = tuple(sum(p[c] for p in out[-1][:-1]) / many for c in range(3))
     out.append([(top[0], top[1], top[2] + 0.002 * size)] * (many + 1))
-    return lock.grid([row[::-1] for row in out], spread=3.0)
+    lock.over = limbs.seen_from([face for a, b in zip(out, out[1:]) for n in range(many) for face in ((a[n], b[n + 1], a[n + 1]), (a[n], b[n], b[n + 1]))], skull.middle)
+    lock.laid = combed(skull, comb, at, long_) if comb else None
+    return lock.grid([row[::-1] for row in out], spread=3.0, laid=lock.laid)
 
 
 def curtain(lock, skull, long_, first=74, thick=0.012, wave=0.0, many=22, taper=0.25):
     """Hair that hangs down over the ears and the back. long_: how far below the chin; first: degrees from the front where it begins"""
     size, rows, down = skull.size, [], 9
     starts = [first + (360 - 2 * first) * n / many for n in range(many + 1)]
-    edge = [skull.on(turn, 0.72, thick * size) for turn in starts]
+
+    def above(turn, high):
+        """A place right above the hair that is there already"""
+        spot = skull.on(turn, high, (thick + 0.002) * size)
+        way = unit(limbs.less(spot, skull.middle))
+        return add(skull.middle, way, max(math.dist(spot, skull.middle), (limbs.farthest(lock.over, way) or 0) + 0.002 * size))
+    edge = []
+    for turn in starts:  # it comes out of the hair above it, so nobody sees where it begins
+        way = unit(limbs.less(skull.on(turn, 0.62), skull.middle))
+        edge.append(add(skull.middle, way, (limbs.farthest(lock.over, way) or math.dist(skull.on(turn, 0.62), skull.middle)) - 0.0005 * size))
     wide = []
     for turn in starts:  # as far out as the ears
-        spots = [skull.on(turn, high, (thick + 0.002) * size) for high in (0.4, 0.25, 0.1, -0.05, -0.2)]
+        spots = [above(turn, high) for high in (0.4, 0.25, 0.1, -0.05, -0.2)]
         far = max(math.hypot(p[0], p[1] - skull.middle[1]) for p in spots)
         wide.append((far * math.sin(math.radians(turn)), skull.middle[1] + far * math.cos(math.radians(turn)), spots[0][2]))
     low = skull.chin - long_ * size
@@ -269,15 +340,38 @@ def curtain(lock, skull, long_, first=74, thick=0.012, wave=0.0, many=22, taper=
             back = 0.03 * size * max(0.0, -y) * math.sin(min(1.0, s * 1.3) * math.pi / 2)  # over the shoulder blades
             row.append((b[0] * (1 - 0.1 * s) + x * out, b[1] * (1 - 0.05 * s) + y * out - back, b[2] + (end - b[2]) * s))
         rows.append(row)
-    return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.85 * max(0.0, t - 0.35) / 0.65, both=True, spread=3.0)
+    return lock.grid([row[::-1] for row in rows], soft=lambda t, n: 0.85 * max(0.0, t - 0.35) / 0.65, both=True, spread=3.0, laid=lock.laid)
 
 
 def cropped(skull, much):
-    return cap(Lock(), skull, 0.005 * much).done()
+    return cap(Lock(), skull, 0.004 * much, full=0.007 * much, tufts=0.5, comb="back").done()
+
+
+def swept(skull, much):
+    """Combed back, high above the forehead"""
+    return cap(Lock(), skull, 0.006, SWEPT, 7, full=0.017 * much, tufts=0.6, comb="back").done()
+
+
+def parted(skull, much, at=0.028):
+    """A parting on one side, and over the ears"""
+    return cap(Lock(), skull, 0.009, PARTED, 7, 32, 0.009, 0.013 * much, 0.6, "down", at).done()
+
+
+def tousled(skull, much):
+    return cap(Lock(), skull, 0.008, TOUSLED, 6, 26, full=0.016 * much, tufts=2.4, comb="back").done()
 
 
 def long(skull, much, wave=0.0):
-    return curtain(cap(Lock(), skull, 0.011, part=0.004), skull, 0.1 * much + 0.02, wave=wave).done()
+    return curtain(cap(Lock(), skull, 0.010, OPEN, 7, 32, 0.008, 0.010, 0.4, "down", 0.0, 0.1 * much + 0.02), skull, 0.1 * much + 0.02, wave=wave).done()
+
+
+def bob(skull, much):
+    end = -0.035 + 0.03 * (much - 1)
+    return curtain(cap(Lock(), skull, 0.010, FRINGE, 7, 32, full=0.010, tufts=0.5, comb="round", long_=end), skull, end, 62, 0.014, taper=0.0).done()
+
+
+def fringed(skull, much):
+    return curtain(cap(Lock(), skull, 0.010, FRINGE, 7, 32, full=0.010, tufts=0.5, comb="round", long_=0.1 * much + 0.02), skull, 0.1 * much + 0.02, 68).done()
 
 
 def ponytail(skull, much):
@@ -357,6 +451,11 @@ HAIR = {
     "topknot": Style("a topknot", r"top ?knot|samurai (?:hair|knot)|scalp ?lock", topknot, True, tag="topknot"),
     "bun": Style("a bun", r"(?:hair )?bun|chignon|knot of hair", bun, tag="bun"),
     "dreadlocks": Style("dreadlocks", r"dread ?locks|dreads|matted locks", dreadlocks, tag="dreadlocks"),
+    "swept": Style("hair combed back", r"(?:slicked|combed|swept|brushed) back|slick(?:ed)? hair", swept),
+    "parted": Style("parted hair", r"(?:side |middle |center |neatly )?part(?:ed|ing)(?: hair)?", parted),
+    "tousled": Style("tousled hair", r"(?:tousled|messy|unkempt|ruffled|shaggy|spiky|windswept|disheveled|wild)(?: \w+){0,2} hair", tousled),
+    "bob": Style("a bob cut", r"bob(?: cut)|bobbed(?: hair)?|(?:chin|jaw) length(?: hair)?|page ?boy(?: cut)?|hair in a bob", bob),
+    "fringe": Style("bangs", r"bangs|(?:hair (?:\w+ )?)?fringe", fringed),
     "wavy": Style("long wavy hair", r"(?:long )?(?:wavy|curly|flowing)(?: hair)?", lambda skull, much: long(skull, much, 1.0), tag="curly"),
     "long": Style("long hair", r"(?:very )?long(?: straight| loose| open)?(?: hair)?|shoulder[- ]length(?: hair)?|waist[- ]length(?: hair)?", long, tag="long"),
     "cropped": Style("cropped hair", r"cropped(?: hair)?|crew ?cut|buzz ?cut", cropped, tag="short"),
