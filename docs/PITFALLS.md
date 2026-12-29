@@ -2863,6 +2863,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   never `face.normal` with   `matrixWorld` alone. Test: `test_all_that_the_mouse_does_works_with_keys_alone` - **Esc did nothing right after somebody had chosen "Measure a way" with a key**
   (`toolset/page/aim.js: takes`): a list that is hidden keeps the focus until the next picture, and its own Esc came first. Whoever hides a   list and goes on in the picture gives the focus to the
   picture in the same moment
+- **The camera kept away from free floor as if it was a wall** (`previewer/page/world.js: blocked`): it asked `face.normal` with `matrixWorld` which way a tile looks, and that leaves out the turn of
+  each copy, so every floor stood upright and no top of a wall was one. Whoever wants to know where a face of the ground looks asks `looksTo`. Test: `test_a_floor_right_before_the_eye_is_no_wall`.
+  With only that mended the camera went too close, and the king's court showed 2 people instead of 3: the fault had done some good. Free floor close before the eye counts now on purpose, as `FLOOR` of a
+  wall. Whoever changes a weight there measures all places of the camera in many rooms first, looks which place each weight takes, and then at the pictures: `kept.py check --drawn` knows only one room
 - **You worked in the second area, opened a script, took something from the palette, and the first area of the module came** (`desk.js`, `into`): whoever takes something needs an area in the middle,
   and it was looked for from what is chosen. A script lies in no area, so the one where players begin was taken. The area that was seen last comes first now. Kept away by
   `test_a_thing_of_the_palette_is_seen_large_before_it_is_taken`, which has a second area for it.
