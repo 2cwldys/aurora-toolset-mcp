@@ -61,7 +61,7 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 - **The thing** is a plain one of the game with its own name. It can't be sold. Its own look: `edit_blueprint`, or `make_thing` with the same name.
 
 **Then play it to its end**, before you say that it is done: `inspect_module("play: talk to Rolf, 1, 1, go to Smugglers Cave, open the chest, take all, go to The Copper Kettle, talk to Rolf, 1")`. The answer says what
-each step brought, and "Journal: ... (done)" stands there when it ends. More: guide `conversations`, "Play what you built". Fights aren't played, so a quest that counts the dead is only played up to there.
+each step brought, and "Journal: ... (done)" stands there when it ends. More: guide `conversations`, "Play what you built". One that counts the dead is played, too: `"play: talk to Hulda, 1, 1, go to Smugglers Cave, kill all enemies, go to The Copper Kettle, talk to Hulda, 1"` tells "1 / 3", "2 / 3", and what they get.
 
 ## When it goes wrong
 - **"It isn't clear who asks for it".** Say it in this order: who, wants what, where.

@@ -123,7 +123,7 @@ class Told(unittest.TestCase):
         self.assertIn("  (that wasn't open)", self.play("play: close the shop door"))
 
     def test_what_is_not_played_says_so(self):
-        for words, why in {"sell the key": '"sell" isn\'t played here', "attack Tom": '"attack" isn\'t played here', "talk to Hulda, with 5 gold": "is said first", "use the shelf": "Shelf can't be used: its Useable is off"}.items():
+        for words, why in {"sell the key": '"sell" isn\'t played here', "cast light": '"cast" isn\'t played here', "talk to Hulda, with 5 gold": "is said first", "use the shelf": "Shelf can't be used: its Useable is off"}.items():
             self.stands(**{"Placeable List": [test_playthrough.thing("SHELF", LocName=text("Shelf"))]})
             self.assertIn(why, self.play(f"play: {words}")[0], words)
         self.play("play: talk to Hulda, 1")

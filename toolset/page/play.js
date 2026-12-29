@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Model } from '../view/model.js';
 import { spot } from '../view/world.js';
+import { Fights } from './fights.js';
 import { Floor, inside } from './floor.js';
 import { timeOf } from '../view/earshot.js';
 import { Rounds } from './rounds.js';
@@ -15,11 +16,12 @@ const RUNS = 4, WALKS = 1.7; // meters in a second, as in creaturespeed.2da of t
 const REACH = 3.2; // so near one stands to use something
 const TURNS = 9; // how quickly they turn to where they go, and the camera follows a little
 const [FAR, DOWN] = [7.5, 27]; // the camera at first: meters behind them, degrees down
-const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
+const AFTER = [['Walk', 'W A S D, or a click on the ground'], ['Use what is near, or attack an enemy', 'E, or a click on it'], ['Walk slowly', 'Shift'], ['Look around', 'Drag, or Q and Z. The wheel comes closer']];
 const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0], KeyA: [0, -1], ArrowLeft: [0, -1], KeyD: [0, 1], ArrowRight: [0, 1] };
 const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; // what players don't see
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
 const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['closing1', 'open2close', 'closed', 'close'] };
+const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
 const LINES = 7; // so many of what has happened last stand in the picture
 
 const quicker = (now, to, share) => now + Math.atan2(Math.sin(to - now), Math.cos(to - now)) * share; // the short way around
@@ -30,6 +32,7 @@ export class Play {
     Object.assign(this, { middle, go, start, wrong, on: false, held: new Map(), came: new Map(), known: new Map(), sound: false, row: Promise.resolve(), wait: [] });
     this.box = element('section', undefined, { id: 'game', hidden: true });
     this.box.setAttribute('aria-label', 'You play');
+    this.fights = new Fights(this);
     $('stage').append(this.box);
     addEventListener('keyup', (event) => { this.slow = event.shiftKey; this.held.delete(event.code); });
     addEventListener('blur', () => this.held.clear());
@@ -66,7 +69,7 @@ export class Play {
       this.before.hears = middle.ears.ear.on;
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false });
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
       this.rounds.begin(this.area, floor);
       world.scene.add(this.body.root);
@@ -91,6 +94,8 @@ export class Play {
     if (!this.on) return;
     this.on = middle.walks = false;
     for (const one of this.wait.splice(0)) clearTimeout(one);
+    this.lasts?.();
+    this.fights.bodies.clear();
     for (const one of [this.body, ...this.came.values()]) one?.gone?.();
     this.came.clear();
     this.held.clear();
@@ -169,7 +174,8 @@ export class Play {
     const from = [...this.at];
     for (let left = passed; left > 0; left -= 0.05) this.step(Math.min(left, 0.05)); // a slow computer shows few pictures, and nobody shall go through a wall between two of them
     const far = Math.hypot(this.at[0] - from[0], this.at[1] - from[1]);
-    this.moves(far / Math.max(passed, 0.001) < 0.2 ? 'pause1' : this.slow ? 'walk' : 'run');
+    const goes = far / Math.max(passed, 0.001) >= 0.2;
+    if (goes || !this.acts) this.moves(goes ? this.slow ? 'walk' : 'run' : 'pause1');
     this.high += (this.at[2] - this.high) * Math.min(1, passed * 12); // stairs are a slope for whoever looks
     this.put();
     this.body.update(passed);
@@ -180,6 +186,12 @@ export class Play {
     this.nearest();
   }
 
+  /** What they did in a fight is over */
+  rests() {
+    this.acts = false;
+    this.does = '';
+  }
+
   /** which: as the models of people call it. Animals have a c before it */
   moves(which, once = false) {
     const name = [which, `c${which}`].find((one) => this.body.moves.some((move) => move.name === one));
@@ -188,6 +200,7 @@ export class Play {
   }
 
   step(passed) {
+    if (this.down) return;
     const [on, aside] = [...this.held.values()].reduce((all, one) => [all[0] + one[0], all[1] + one[1]], [0, 0]);
     let way = null, left = Infinity;
     if (on || aside) {
@@ -221,7 +234,10 @@ export class Play {
     camera.position.add(moved);
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target)), far = Math.hypot(this.at[0] - x, this.at[1] - y);
     const spin = (this.spin ?? 0) * passed * 1.9;
-    if (spin) from.theta += spin; else if (far && !this.drags) { const aside = Math.sin(this.turn + Math.PI / 2 - from.theta + Math.PI); from.theta += aside * Math.min(1, passed) * 0.9; }
+    if (spin) from.theta += spin; else if (this.acts && !this.drags) { // from behind one would hide the other
+      const back = this.turn - Math.PI / 2 - from.theta, [aside] = [-SIDE, SIDE].map((one) => Math.atan2(Math.sin(back + one), Math.cos(back + one))).sort((a, b) => Math.abs(a) - Math.abs(b));
+      from.theta += aside * Math.min(1, passed * 2.5);
+    } else if (far && !this.drags) { const aside = Math.sin(this.turn + Math.PI / 2 - from.theta + Math.PI); from.theta += aside * Math.min(1, passed) * 0.9; }
     this.looks = (this.looks ?? 0) + 1;
     if (ground && this.looks % 4 === 0) { // from the eye to them, for a wall that one sees from behind isn't drawn
       const eye = target.clone().add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(this.far, from.phi, from.theta)));
@@ -258,7 +274,7 @@ export class Play {
       if (!(kind in DOES) || !this.floor.uses.has(`${kind}/${its.split('/')[2]}`) || !model || model.root.userData.gone) continue;
       all.push([its, kind, model.about.name ?? '', this.floor.from(its.slice(this.area.length + 1), this.at) ?? Math.hypot(model.root.position.x - this.at[0], -model.root.position.z - this.at[1])]);
     }
-    for (const [key, model] of this.came) if (!model.root.userData.gone && model.kind in DOES) all.push([key, model.kind, model.name, Math.hypot(model.root.position.x - this.at[0], -model.root.position.z - this.at[1])]);
+    for (const [key, model] of this.came) if (!model.root.userData.gone && model.kind in DOES && (model.dead ? this.left(key) : !model.fights)) all.push([key, model.kind, model.name, Math.hypot(model.root.position.x - this.at[0], -model.root.position.z - this.at[1])]);
     return all;
   }
 
@@ -270,23 +286,29 @@ export class Play {
   }
 
   nearest() {
-    const [one] = this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
+    const [one] = this.down || this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
     if (said?.[0] === this.close?.[0] && Boolean(said) === !this.use.hidden) return;
     this.close = said;
     this.use.hidden = !said;
+    if (said && this.foe(said[0])) this.fights.fetches(said[0]);
     if (said) this.use.replaceChildren(element('kbd', 'E'), ` ${this.called(said)}`);
   }
 
+  /** Whether one attacks them, and whether there is something left to take from a dead one */
+  foe(key) { return Boolean(this.now?.foes?.includes(key)); }
+  left(key) { return Boolean(this.now?.left?.includes(key)); }
+
   called([key, kind, name]) {
     const leads = this.floor.leads[key.slice(this.area.length + 1)];
-    return `${DOES[kind]} ${name || KINDS[kind][0].toLowerCase()}${leads ? ` to ${leads}` : ''}`;
+    return `${this.left(key) ? 'Search' : this.foe(key) ? 'Attack' : DOES[kind]} ${name || KINDS[kind][0].toLowerCase()}${leads ? ` to ${leads}` : ''}`;
   }
 
   /** They go to it and use it */
   uses(key) {
     const place = this.placeOf(key);
-    if (!place) return;
-    const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); this.deed('uses', key, ...this.at); };
+    if (!place || this.down) return;
+    if (this.foe(key)) this.fights.fetches(key);
+    const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); this.deed(this.foe(key) ? 'fights' : 'uses', key, ...this.at); };
     const far = (this.floor.from(key.slice(this.area.length + 1), this.at) ?? Math.hypot(place[0] - this.at[0], place[1] - this.at[1]));
     if (far < REACH * 0.7) { does(); return; }
     this.walks(place, key.slice(this.area.length + 1) in this.floor.walks ? () => this.uses(key) : does, key); // whoever walks about has gone on meanwhile
@@ -314,8 +336,9 @@ export class Play {
     const world = this.middle.world, view = $('view');
     if (this.now?.talk) return true; // first one answers
     if (thing && this.floor.uses.has(thing.key.slice(7 + this.area.length))) { this.uses(thing.key.slice(6)); return true; }
-    const hit = world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2);
-    if (hit) this.walks([hit.at.x, -hit.at.z]);
+    const hit = world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2, [...this.came.values()].map(({ root }) => root));
+    const [met] = [...this.came].find(([, { root }]) => root === hit?.other) ?? [];
+    if (met && this.usable().some(([key]) => key === met)) this.uses(met); else if (hit) this.walks([hit.at.x, -hit.at.z]);
     return true;
   }
 
@@ -356,7 +379,7 @@ export class Play {
       if (!this.on || id !== this.id) return;
       if (said.lost !== undefined) { known = Math.max(known, this.told); this.told = said.lost; continue; } // the engine was started anew meanwhile, and hears all of it once more
       this.told += some.length;
-      await this.shows(old ? { ...said, lines: [], sounds: [], changes: [], wrong: '', went: null, anew: true } : said); // and what a player has read and heard once isn't told again
+      await this.shows(old ? { ...said, lines: [], sounds: [], changes: [], wrong: '', went: null, fight: null, anew: true } : said); // and what a player has read and heard once isn't told again
     }
   }
 
@@ -365,17 +388,28 @@ export class Play {
     const { lines = [], changes = [], wrong } = said;
     this.now = said;
     if (said.anew) this.settle(said);
-    const at = (seconds, run) => { if (seconds < 0.05) run(); else this.wait.push(setTimeout(() => { if (this.on) run(); }, seconds * 1000)); };
+    const at = (seconds, run) => this.later(seconds, run), { id } = this;
+    if (said.fight) this.fights.shows(said.fight).catch(this.wrong);
+    this.fights.looks();
     for (const [seconds, words, kind] of lines) at(seconds, () => this.says(words, kind));
     if (wrong) this.says(wrong, 'wrong');
     for (const [seconds, key, what] of changes) at(seconds, () => this.become(key, what));
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
+    if (said.fight?.won === false) { // they lie there before they stand somewhere else
+      await new Promise((done) => { this.lasts = done; this.later(said.fight.over, done); });
+      if (!this.on || id !== this.id) return;
+    }
     await this.arrive(said);
     hears(false); // what is in the area to which they have come
     for (const one of said.came ?? []) if (!this.came.has(one.key)) at(said.anew ? 0 : one.since, () => this.comes(one).catch(this.wrong));
     if (said.talk) this.faces(said.talk.key); else this.faces('');
     this.draw();
+  }
+
+  /** In so many seconds, if they still play then */
+  later(seconds, run) {
+    if (seconds < 0.05) run(); else this.wait.push(setTimeout(() => { if (this.on) run(); }, seconds * 1000));
   }
 
   /** The place around them, and what happens there. The window remembers it for the next time */
@@ -405,6 +439,7 @@ export class Play {
       this.area = area;
       for (const one of this.came.values()) one.gone();
       this.came.clear();
+      this.fights.anew();
       await this.go(area);
       this.floor = await this.floorOf(area);
       this.settle(this.now);
@@ -419,6 +454,7 @@ export class Play {
   async again() {
     if (!this.here) { this.box.classList.add('away'); return; }
     this.hides();
+    this.fights.anew();
     this.settle(this.now);
     this.rounds.put();
     this.known = new Map(); // somebody may have another voice by now
@@ -437,14 +473,15 @@ export class Play {
     for (const [key, what] of Object.entries(said?.things ?? {})) this.become(key, what, true);
   }
 
-  ways(key, { open, gone }) {
+  ways(key, { open, gone, dead }) {
     if (!key.startsWith(`${this.area}/`)) return;
     const its = key.slice(this.area.length + 1);
-    if (gone || (open && its.startsWith('door/'))) this.floor.free.add(its); else if (open === false) this.floor.free.delete(its);
+    if (gone || dead || (open && its.startsWith('door/'))) this.floor.free.add(its); else if (open === false) this.floor.free.delete(its);
   }
 
   become(key, what, still = false) {
     this.ways(key, what);
+    if (what.dead) { this.fights.falls(key, still).catch(this.wrong); return; }
     const model = this.came.get(key) ?? this.middle.world.models[this.middle.things.find((one) => one.key === `thing:${key}`)?.at];
     if (!model) return;
     if (what.gone) { model.root.visible = false; model.root.userData.gone = true; }

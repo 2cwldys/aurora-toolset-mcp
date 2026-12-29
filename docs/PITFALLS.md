@@ -2745,6 +2745,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A click on somebody whom a script has brought goes to the ground behind them** (`play.js: click`, `world.js: under`): the picture only looked for what stood in the area from the beginning, and an
+  ambush could be reached by its name in the list, but not by hand. Whatever is drawn beside the scene is given to the question what lies under the mouse. Test:
+  `test_by_hand.ByHand.test_somebody_fights_searches_the_dead_and_wakes_up_at_the_temple`.
+- **Whoever has died lies there for a minute** (`fought.py: falls`): a script at OnPlayerDeath looks every six seconds whether they still lie there, and all that comes later was played before they
+  could press Respawn. Where something else happens next, only so much of the clock is played as passes until then, and the rest comes afterwards. Test:
+  `test_fought.Fought.test_a_script_that_looks_every_few_seconds_lets_nobody_lie_there_for_a_minute`.
+- **Three goblins are dead, and the quest does not know it** (`playthrough.py: hangs`, `fought.py: at_event`): most of our own scripts are one for all that happens to somebody, and ask with
+  `GetCurrentlyRunningEvent()` what it is. Played without the game they heard 0 and did nothing, and nobody noticed, for a script that does nothing is no error. After a talk they were also told by
+  `GetPCSpeaker()` that somebody still talks. Whatever runs a script says which event it is, that nobody talks, and that there are no values of a line. A tool of ours is proven by playing what it made
+  to its end, not by a script of the test. Test: `test_fought.Fought.test_a_script_knows_what_has_happened_and_that_nobody_talks_any_more`.
 - **What happens far away is heard here** (`playthrough.py: hears`): a lever in the hall opens a door in the cellar, and it creaked in the hall. A place is an area and a spot, never the spot alone.
 - **The hall is heard in the cellar** (`earshot.js: again`): two questions were on their way, and the answer to the first one came last. Of several questions about what is there now only the last one
   counts: each takes a number, and whoever comes back with an old one is not listened to.

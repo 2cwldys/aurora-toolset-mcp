@@ -1100,6 +1100,26 @@ class ByHand(unittest.TestCase):
             self.assertRegex(saw["played"], "(?s)^PLAYED.*Ada: The beds are all taken.*with 100 gold")
             self.assertEqual(saw["still"], saw["talk"])
 
+    def test_somebody_fights_searches_the_dead_and_wakes_up_at_the_temple(self):
+        def with_rats(files):
+            root, form = load_gff(plays(files)["hall.git"])
+            rat = lambda name, x, y, *left: gff.Struct(4, **{**root["Creature List"][0], "Tag": gff.CExoString("RAT"), "FirstName": creatures.text(name), "LastName": creatures.text(""), "FactionID": gff.Word(1), "XPosition": gff.Float(x), "YPosition": gff.Float(y),
+                                                             "Conversation": gff.ResRef(""), "ItemList": gff.List([gff.Struct(0, InventoryRes=gff.ResRef(code), Dropable=gff.Byte(1)) for code in left])})
+            root["Creature List"] = gff.List([*root["Creature List"], rat("Gray rat", 25, 20, "dark_green_dress"), rat("Old rat", 30, 20)])
+            root["WaypointList"] = gff.List([*root["WaypointList"], gff.Struct(5, Tag=gff.CExoString("NW_DEATH_TEMPLE"), XPosition=gff.Float(40), YPosition=gff.Float(22), ZPosition=gff.Float(0), XOrientation=gff.Float(1), YOrientation=gff.Float(0))])
+            files["hall.git"] = packed(root, form)
+            return files
+        saw, _ = self.seen("with_play_fights.mjs", before=with_rats)
+        self.assertEqual((saw["errors"], saw["first"]), ([], ["Attack Gray rat", "Attack Old rat"]))
+        with self.subTest("nobody talks to somebody whom they are fighting, and the dead can be searched"):
+            self.assertEqual((saw["fighting"], sorted(saw["dead"])), (["Attack Old rat"], ["Attack Old rat", "Search Gray rat"]))
+        with self.subTest("what is left is taken, and then nothing is"):
+            self.assertEqual((len(saw["holds"]), saw["empty"]), (2, ["Attack Old rat"]))
+        with self.subTest("whoever loses lies there and wakes up at the temple"):
+            self.assertNotEqual(saw["lies"], saw["before"])  # they went to it
+            self.assertEqual((saw["wakes"], saw["again"]), ([40, 22], ["Attack Old rat"]))
+            self.assertIn("You are alive again", saw["last"])
+
     def test_a_guard_walks_the_rounds_while_somebody_plays(self):
         def on_her_rounds(files):
             root, form = load_gff(plays(files)["hall.git"])

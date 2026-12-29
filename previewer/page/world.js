@@ -567,7 +567,7 @@ export class World {
 
   /** What is under a point of the picture, -1 to 1: {at, up, the number of the thing among those of the scene or -1, its mesh, face and the share of each corner, the names of
       the part and of all it hangs on, its picture}, or null. At glows and at what is hidden one looks past */
-  under(x, y) {
+  under(x, y, others = []) {
     this.camera.updateMatrixWorld(); // it may stand somewhere else since the last picture was drawn, and on a slow computer that is long ago
     this.ray.setFromCamera(new THREE.Vector2(x, y), this.camera);
     const { ray } = this.ray;
@@ -580,8 +580,8 @@ export class World {
       for (const mesh of meshes(root)) if (mesh.isSkinnedMesh) Object.assign(mesh, { boundingBox: null, boundingSphere: null }); // it has moved since
       return this.ray.intersectObject(root, true).find(solid);
     };
-    const hits = [...this.models.map(({ root }, thing) => [first(root), thing]), [this.ground && first(this.ground), -1]].filter(([hit]) => hit);
-    const [hit, thing] = hits.sort(([a], [b]) => a.distance - b.distance)[0] ?? [];
+    const hits = [...this.models.map(({ root }, thing) => [first(root), thing]), ...others.map((root) => [first(root), -1, root]), [this.ground && first(this.ground), -1]].filter(([hit]) => hit);
+    const [hit, thing, other] = hits.sort(([a], [b]) => a.distance - b.distance)[0] ?? [];
     if (!hit) {
       const at = this.about?.ground === 'none' ? null : ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
       return at && at.distanceTo(this.middle) < this.wide * 5 ? { at, up: new THREE.Vector3(0, 1, 0), thing: -1, part: [], look: '' } : null;
@@ -591,7 +591,7 @@ export class World {
     const up = new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3());
     if (up.dot(ray.direction) > 0) up.negate();
     const share = THREE.Triangle.getBarycoord(hit.point, a, b, c, new THREE.Vector3()) ?? new THREE.Vector3(1, 0, 0);
-    return { at: hit.point, up, thing, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part: namesOf(hit.object, this.scene), look: hit.object.material.name };
+    return { at: hit.point, up, thing, other, mesh: thing < 0 ? -1 : meshes(this.models[thing].root).indexOf(hit.object), face, share: share.toArray(), part: namesOf(hit.object, this.scene), look: hit.object.material.name };
   }
 
   /** Where the names stand in a picture of this size: whole, and of two that would lie on one another the second goes below the first. seen: whether what they are for is in the picture */

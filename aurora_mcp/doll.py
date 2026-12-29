@@ -218,6 +218,11 @@ def hold(base, item, joint, there, on, scale, notes):
         stage.joined(base, on.pictures.model(name), joint, scale=scale)
 
 
+def armed(fields, on):
+    """The names of all that somebody does in a fight that is only looked at: they wait, strike, are hit, fall and lie there"""
+    return ("pause1", "cpause1", "creadyr", "ca1slashl", "ca1slashr", "ca1stab", "cdamagel", "damages", "ckdbckdie", "kdbckdie", "cdead", "deadbck", *fighting(wardrobe.worn_by(fields, on.item)[0], on.haks))
+
+
 def fighting(worn, haks=()):
     """The movements that go with what it holds"""
     kinds = {slot: wardrobe.base_items(haks).get(int(worn[slot].get("BaseItem", -1)), {}) for slot in (RIGHT, LEFT) if slot in worn}

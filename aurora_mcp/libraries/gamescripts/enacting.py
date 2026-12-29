@@ -49,6 +49,7 @@ class Thing:
     def __init__(self, number, kind, name="", tag="", resref="", area=None, at=(0.0, 0.0, 0.0), has=None, called=""):
         self.number, self.kind, self.name, self.tag, self.resref, self.area, self.at, self.has, self.called = number, kind, name, tag, resref, area, at, dict(has or {}), called
         self.items, self.gold, self.xp, self.facing, self.busy, self.gone = [], 0, 0, 0.0, 0.0, False
+        self.struck, self.hurt, self.dead, self.stays, self.never, self.drops = None, False, None, False, {}, True  # in a fight, see fought.py. dead: None as the module has it, drops: of an item, whether the dead leave it behind
 
     def __str__(self):
         what = {"placeable": "thing"}.get(self.kind, self.kind)
@@ -210,11 +211,15 @@ class World:
             self.deep, self.me = self.deep - 1, before
             self.machine = old or self.machine
 
+    long = LONG  # so far what comes later is played, too
+
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
         left, began = self.runs(script, me or self.me), self.now
         mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits:
+            if self.waits[0][0] > began + self.long and self.long < LONG:
+                break  # it comes with what happens next
             at, _, later, who, runs = heapq.heappop(self.waits)
             if at > began + LONG:
                 self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
@@ -328,6 +333,11 @@ class World:
         return self.tell(f"{self.who(given[0]) if SPEAKS[name] else 'The dungeon masters'} {'reads' if SPEAKS[name] else 'read'}: {text}", "says")
 
     # who runs what, and when
+    event = 0  # which one has brought the script about, if anything has
+
+    def _GetCurrentlyRunningEvent(self, its, *_):
+        return self.event
+
     def _DelayCommand(self, its, wait, later):
         self.wait(wait, later, self.me, self.machine)
 
@@ -530,6 +540,10 @@ class World:
     def _GetLocation(self, its, who):
         one = self.everyone.get(who)
         return Place(one.area, one.at, one.facing, one) if one else Place(None, (0.0, 0.0, 0.0))
+
+    def _GetObjectUUID(self, its, who):
+        """Another one for each, and each time the same"""
+        return f"{who:08x}-0000-0000-0000-{who:012x}" if who in self.everyone else ""
 
     def _Location(self, its, area, at, facing):
         return Place(self.everyone.get(area), at, facing)

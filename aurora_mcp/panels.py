@@ -23,6 +23,7 @@ from pathlib import Path
 import barelooks
 import creatures
 import demands
+import doll
 import fixed
 import following
 import hakbox
@@ -148,7 +149,7 @@ def scene_in(folder, code):
     return json.loads((folder / "scenes" / f"{code}.json").read_text("utf-8"))
 
 
-PLAYS = ("pause1", "walk", "run", "cpause1", "cwalk", "crun")  # what whoever plays does by now
+PLAYS = ("pause1", "walk", "run", "cpause1", "cwalk", "crun")  # what whoever plays does by now, and what doll.armed says
 FEW = 12  # looks of a slider that stay
 
 
@@ -180,7 +181,12 @@ class Looks:
             return self.lately(kind, on, self.kept(key, on, on.together("slid", code.partition("/")[0], [sliding.shown(on, code)], state="saved")))
         if kind == "player":  # whoever walks about in the module, see toolset/page/play.js. code: one of its creatures, or nobody in plain clothes
             fields = on.fields(f"{code}.utc") if code else None
-            return self.kept(key, on, on.together("player", "You", [on.creature(fields, "You", PLAYS) if fields else on.somebody(PLAYS)], state="saved"))
+            does = [*dict.fromkeys((*PLAYS, *doll.armed(fields or {}, on)))]
+            return self.kept(key, on, on.together("player", "You", [on.creature(fields, "You", does) if fields else on.somebody(does)], state="saved"))
+        if kind == "fights":  # somebody of an area with all that they do in a fight. code: AREA/creature/0
+            area, _, n = code.split("/")
+            fields = load_gff(on.own[f"{area}.git"])[0]["Creature List"][int(n)]
+            return self.lately(kind, on, self.kept(key, on, on.together("fights", code, [on.creature(fields, code, [*doll.armed(fields, on)])], state="saved")))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)

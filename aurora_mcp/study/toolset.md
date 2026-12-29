@@ -97,7 +97,7 @@ Many lines? Type a word into the field above the list, and only the lines that h
 
 What is missing isn't shown as a gray button. Today you can't do this in this window:
 
-- fight. You can [play your module](#play-it-while-it-is-still-being-built) right here, with its people, scripts, shops and quests, but nobody strikes a blow. For fights the window lays the module where the game finds it, and tells you what to click there.
+- find out how hard a fight is. You can [play your module](#play-it-while-it-is-still-being-built) right here, with its people, scripts, shops, quests and enemies, but whether you win is for you to say. For a fight with dice the window lays the module where the game finds it, and tells you what to click there.
 
 ## The bar at the top
 
@@ -199,7 +199,8 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 5. **Through a door** you come into the next area.
 6. **Sound** lets you hear all of it: the music and the wind of the place, the brook that gets louder as you come closer, the greeting of whoever you talk to, doors, chests and coins. It is off until you press it.
 7. **People go about their day.** A guard walks from post to post and opens the doors on the way. Whoever you talk to stands still for it. Press **Night**, and those who have a bed go to it, lie down, and get up again with **Day**.
-8. **Stop** ends it. Nothing of what you did is written into the module.
+8. **Attack** an enemy with **E** or a click. It falls, and what it leaves is yours: *Search* it. Whatever hangs at its death happens, so a quest that wants three goblins dead counts them.
+9. **Stop** ends it. Nothing of what you did is written into the module.
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
 
@@ -207,11 +208,11 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 |---|---|
 | **Bag**, **Journal** | What you carry, and your quests as players read them |
 | **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
-| **What if?**, below it | How much gold you begin with, whether it is night, what the dice show. Another answer, and all you did is played again with it |
+| **What if?**, below it | How much gold you begin with, whether you win your fights, what the dice show. Another answer, and all you did is played again with it |
 | **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody can have, a talk without a first line, a script that isn't there, a sound that nobody has |
 
 > [!NOTE]
-> It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. Who walks about are those who patrol, have a post, or have another place at night; that somebody follows or leads you, and what they do when it rains or at a single hour, isn't played.
+> It is played by the toolset itself, not by the game. An enemy waits until you attack, so you can look around first, and nobody throws dice: you win, or you say under *What if?* that you don't. Who walks about are those who patrol, have a post, or have another place at night; that somebody follows or leads you, and what they do when it rains or at a single hour, isn't played.
 
 **Ask for people like these:** *"a town guard with a halberd who patrols from the entrance to the fireplace"*, *"a cook who works at the stove by day and sleeps in a bed at night"*. Then press *Play* and watch them.
 
@@ -219,7 +220,13 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 <img src="../../docs/images/toolset_play_day.webp" alt="Two pictures of the same tavern while somebody plays. Left: a guard in mail with a halberd over her shoulder walks past the player. Right: at night a cook in a white dress lies in her bed, and the player stands beside it" width="100%">
 </div>
 
-**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. No window is needed for that, and no game.
+**What happens to players who die?** Take away the tick at *Do you win your fights?*, and attack somebody. You fall, the module does what it does then, and you wake up where it sends you: at the temple, with less gold, or with your body still lying in the cave.
+
+<div align="center">
+<img src="../../docs/images/toolset_play_fight.webp" alt="Two moments of one fight in a tavern while somebody plays. Left: the player strikes a goblin, which swings its morningstar, and a line says: You attack Goblin. Right: the goblin lies on the floor, and a small window lists what it leaves: a greenstone and a potion of cure light wounds, each with Take, and below them Take all and Close" width="100%">
+</div>
+
+**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. `kill all enemies` and `lose to the wolf` are such steps, too. No window is needed for that, and no game.
 
 ## Play it with others
 
