@@ -21,7 +21,7 @@ import every_workflow  # noqa: E402
 import harness  # noqa: E402
 import what_changed  # noqa: E402
 
-BASH = next((str(path) for path in (Path(os.environ.get("ProgramFiles", "")) / "Git/bin/bash.exe", Path("/bin/bash")) if path.is_file()), None)  # never the bash of System32, which is WSL
+BASH = next((str(path) for path in (Path(os.environ.get("ProgramFiles", "")) / "Git/bin/bash.exe", *([Path("/bin/bash")] if os.name != "nt" else [])) if path.is_file()), None)  # never the bash of System32, which is WSL. Wine sees that of Linux, and can't start it
 
 RED = '''..E.
 ======================================================================

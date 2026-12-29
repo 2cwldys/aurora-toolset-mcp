@@ -3096,6 +3096,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **Three new tests were green on Windows and red through Wine** (`toolset/test_toolset.py: Lent`, `tools/test_extra_hex.py`, `workflow_harness/test_workflow_harness.py: BASH`): there is no Node.js
+  there, its cmd.exe has no version, and   it sees the bash of Linux as a file but can't start it. Ask `skipUnless(NODE, ...)` for each class that starts Node.js, take `sys.executable` as a program
+  that is there everywhere, and look for `/bin/bash` only if   `os.name` isn't "nt". Before a push: `workflow_harness/as_github.py . linux FILE` for each test file that is new
 - **A test borrowed a function from another test, and was red only with GitHub's plain Python** (`workflow_harness/test_docs.py`): the other one loads the engine, and that needs packages which the job
   of the pages doesn't have. What two jobs share stands in a file of its own that imports nothing but what comes with Python: `workflow_harness/doubles.py`. After each new `import` in a test look how
   its job runs it, and try it so: `workflow_harness/as_github.py . plain workflow_harness/test_docs.py`
