@@ -217,7 +217,7 @@ def of_module(files):
     tongues = Counter(tongue for rows in read.values() for _, tongue, _ in rows if tongue is not None)
     if not tables:
         return Report([], ["The game's own texts aren't here, and words are looked up in them"])
-    first = palette.talk_table() and next(iter(tables))
+    first = next(iter(tables))  # that of the game itself. The tables are there, so nobody is asked for the game: a computer of GitHub has none
     lists = {}  # {language as it is noted in the file: its Words}. Many write in their own one and note it as English
     for tongue in [*tongues, None]:
         texts = [text for rows in read.values() for _, one, text in rows if one == tongue]

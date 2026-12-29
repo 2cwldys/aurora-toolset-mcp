@@ -521,6 +521,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **The speller looked for the game although it held the words already, and was red wherever no game is** (`aurora_mcp/spelling.py: of_module`): it asked `palette.talk_table()` only to know that there
+  is a table, and that one raises an error without a game. What is handed over is asked, not the place that it usually comes from. Before a push each new test file runs once as on a computer without
+  the game: `workflow_harness/as_github.py . windows aurora_mcp/test_spelling.py`. Test: `test_spelling.py Spelling.test_a_module_is_looked_through_where_players_read`
 - **Each test that opened a page of the preview read all of the wiki** (`findindex.py: pages`): the page writes the texts of the wiki for its search bar when it starts, out of README.md and docs/. All of
   these tests were green, and still six parts of the big check ended red: their job doesn't name these files, so a change of them would never have run it again. What the tests of the code do without
   (`AURORA_STUDY=none`) has to be left out at the root, not in one test after the other. Whoever lets a page read more when it starts runs one of them with `as_github.py`: only that sees which files
@@ -2845,6 +2848,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A new part of the check in the toolset made an older click test red** (`toolset/test_by_hand.py ByHand.test_a_chest_gets_a_name_and_the_module_is_handed_over`): it took the list of the parts apart
+  as two, and with the speller there are three. Whoever adds a part, a button or a field to something that several tests look at searches them for its name (`grep -n faults toolset/*.mjs
+  toolset/test_by_hand.py`) and runs each of those.
 - **"Failed to fetch" for the largest file of a page, and only sometimes** (`workflow_harness/test_docs.py: Drawn`, `aurora_mcp/phone_browser.mjs: run`): `http.server` speaks HTTP/1.0 unless it is
   told otherwise, and closes the line right after the last byte. On Windows the end of what was still on its way was cut off then: with a file of 3 MB, 12 readers at once, 23 of 48 got all
   but the last 62 KB, and the browser said ERR_CONNECTION_RESET. With `protocol_version = "HTTP/1.1"` and a Content-Length the line stays open, and none of 72 was cut. The server of the preview page

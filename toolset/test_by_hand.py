@@ -182,10 +182,11 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["typing"]["chosen"]["name"], saw["typing"]["held"]), ("The oak chest", "Tag: OAK"))
             self.assertEqual(saw["again"]["name"], "The iron chest")
         with self.subTest("a line of the check leads to the thing"):
-            ours, others = saw["faults"]
+            ours, words, others = saw["faults"]
             self.assertRegex(ours[0], r"^This toolset finds \d+ things\.$")  # the made-up game has none of the game's scripts
             self.assertIn("What only looks odd", ours)
             self.assertIn("The iron chest is empty, and no script fills it | CHEST \u00b7 Hall", ours)
+            self.assertRegex(words[0], r"^Spelling couldn't look at it: words are looked up in the game's own texts")  # the made-up game has none
             self.assertRegex(others[0], r"^Moonglow isn't here\. .*tools/install_moonglow fetches it: \d+ MB")
             self.assertEqual((saw["led"]["key"], saw["led"]["seen"]), ("thing:hall/placeable/0", True))
         with self.subTest("it is in their own module after a yes, and the one of before beside it"):
