@@ -2885,7 +2885,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_thing_of_the_palette_is_seen_large_before_it_is_taken`, which has a second area for it.
 - **A window that was closed went on drawing into the next one** (`toolset/page/slides.js: draw`): all questions of the toolset share one box, so `box.open` is true again as soon as another one is
   opened, also for the one before that still waits for an answer of the engine. Each window has an `open` of its own, and asks that one after each `await`.
-- **A test of the sliders was red on GitHub, and nobody could see why** (`toolset/test_by_hand.py: seen`): the page of a run shows only the last 3000 letters of a failure, and behind the words of the
+- **A test of the sliders was red on GitHub, and nobody could see why** (`toolset/test_by_hand.py: seen`): the page of a run showed only the last 3000 letters of a failure, and behind the words of the
   browser stood three thousand more about where the engine was. What says why goes last. In the same test a wait was over before it began: it looked for a person whose number no longer starts with 0,
   and none ever did. Whoever waits for something new keeps what stands there now, does it, and waits until it is another one. Test: `toolset/test_by_hand.py
   ByHand.test_a_face_is_shaped_with_sliders_while_one_sees_it`
@@ -3155,6 +3155,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   full. Both lists mark them now (`harness.checks: draws`).
 - **A red job said "exit code 1" and nothing else** (`previewer.yml`): only who has an account at GitHub can read what a job has printed. A job that runs one file with tests does it through
   `all_tests.py FILE`: then each test that failed stands on the public page of the run, with its reason.
+- **Of ten failures in one file the page of a run showed only the last one** (`all_tests.py: both_ends`): it had the last 3000 letters of what a file had said, and the first failure is often the one
+  that says why. Now it begins with the first failure, ends with the end, and says how many letters are left out between them and before. How much of each end stays (`ENDS`) was measured in real red
+  runs, for the reason stands early in one kind of test and last in another. Whoever writes a test with a long message puts the reason into its first line or its last ones. Test:
+  `test_of_a_long_failure_both_ends_stand_there`
 - **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
   seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the
