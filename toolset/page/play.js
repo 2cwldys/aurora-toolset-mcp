@@ -370,7 +370,7 @@ export class Play {
       this.held.set(code, WAYS[code]);
       return true;
     }
-    if (code === 'KeyE') { if (talk) { this.box.querySelector('.speaks .answers button')?.click(); } else if (this.close) this.uses(this.close[0]); return true; }
+    if (code === 'KeyE') { if (talk) { this.box.querySelector('.speaks .answers button')?.click(); } else { this.nearest(); if (this.close) this.uses(this.close[0]); } return true; } // what was drawn anew just now knows it only with the next picture
     if (code === 'KeyQ' || code === 'KeyZ') { this.spin = code === 'KeyQ' ? 1 : -1; addEventListener('keyup', () => { this.spin = 0; }, { once: true }); return true; }
     return false;
   }

@@ -62,7 +62,17 @@ drive(async ({ call, run, shot }) => {
   await until(game('.holds'));
   out.chest = { shows: await shows(), at: await at() };
   await shot('with_play_chest');
-  await run("[...document.querySelectorAll('#game .holds button')].find((one) => one.innerText === 'Close').click()");
+  // whoever is quick closes it and opens it again, before the next picture is drawn
+  await run(`
+    new MutationObserver((_, watch) => {
+      if (document.querySelector('#game .holds')) return;
+      watch.disconnect();
+      window.quick = true;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true, cancelable: true }));
+    }).observe($('game'), { childList: true });
+    [...document.querySelectorAll('#game .holds button')].find((one) => one.innerText === 'Close').click();`);
+  await until(`window.quick && ${game('.holds')}`);
+  await press('Escape');
   await until(`!${game('.holds')}`);
   await taps('KeyE', 'e');
   await until(game('.holds'));

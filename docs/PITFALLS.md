@@ -2762,6 +2762,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A key that comes between two pictures was lost.** What stands nearest was looked up once for each picture, and drawing the game anew forgot it until the next one. Whoever closed a chest and
+  pressed E at once pressed for nothing, and on a slow computer that is a long moment. A key looks for itself what it is about (`play.js: key`).
 - **Whoever ran into a talk with a key held down never read it.** A key that is held comes again and again, and each time it ended the talk, also one that waited for the last blow of a fight and that
   nobody had seen. What a key ends goes by what stands before their eyes (`play.js: front`) and not by what the engine has said already, and a repeat of a held key ends nothing.
 - **Where somebody is tells the one, not their key.** A key such as `hall/creature/0` names the area where they were put. Whoever had come along into another area and was sent away there could not be
