@@ -182,6 +182,10 @@ def made(site, offer, said, numbers):
     level, why = level_for(site, offer, shop.had)
     each = offer.each if offer.each is not None else shop.had.each if shop.had else None
     out, extra, by, told = filled(site, shop, offer, some, less, each, level)
+    if not out and not extra and not shop.had and shop.store is None and (instead := usually(site, shop, offer, some)):  # who sells only what nobody has, has a shop all the same
+        some, lacks = [*some, *instead], told
+        out, extra, by, told = filled(site, shop, offer, some, less, each, level)
+        told += [f"instead of that {shop.name} sells {things_said(instead)}, as such people do"] * bool(out) if lacks else []
     if not out and not extra:
         raise ValueError(f"{'; '.join(told) or 'Nothing would be left to sell'}. {f'To close the shop say so: close the shop of {shop.name}' if shop.had else f'Say something else that {shop.name} sells'}. Nothing was changed.")
     trade = terms_of(site, shop, offer)
@@ -197,9 +201,20 @@ def made(site, offer, said, numbers):
     lines = [f"{shop.name} sells {things(len(out) + len(extra))}{' now' * (shop.store is not None)}, for level {level} ({why}):", *stocked(site, out, extra, by, trade[0]["MarkUp"])]
     lines.append(f"Prices are {trade[0]['MarkUp']} % of what a thing is worth. {bought(site, *trade)}")
     lines += [f"The game has no {one.lost or one.said}, so nobody can buy that yet. What you make with make_item can be sold: \"{shop.name} also sells ...\"" for one in (*offer.goods, *offer.more) if not one.title]
+    lines += [f"The game has no {one.said}, so nobody can buy that yet." for one in (*offer.goods, *offer.more) if one.title and not by.get(one)]
     lines += [f"Tell the user: {line}." for line in told if not line.startswith("the game has nothing")]
     lines += [f"Not used: {one.lost!r} of {one.said!r}." for one in (*offer.goods, *offer.more) if one.lost and one.title] + [f"Not used: {offer.lost!r}."] * bool(offer.lost)
     return Made([*lines, *dict.fromkeys(opens)], scripts, new)
+
+
+def usually(site, shop, offer, some):
+    """[Good] that somebody sells who sells nothing of what was asked for: what belongs to their trade, else a bit of everything"""
+    those = next(filter(None, map(goods.of_trade, (offer.who, " ".join(names_of(shop.entry)), made_as(site.files, shop.entry)))), [])
+    return [one for one in those or [goods.good("goods for every day")] if one and one.title not in {old.title for old in some}]
+
+
+def things_said(some):
+    return ", ".join(one.title or one.said for one in some)
 
 
 def wanted(site, shop, offer):
