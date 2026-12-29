@@ -8,7 +8,7 @@
 - **Or only some of them:** *"the inventory and the shop in dark oak with silver edges"*. Ground, edges, light and letters each have a color of their own, and what you don't name stays.
 - **The words change color, too,** on buttons and titles, and they are never too dark to read.
 - **Your own picture** in place of one of the game's, such as on the death screen.
-- **Say it as it comes to you:** *"letters in gold"*, *"silver edges and letters"*, *"black with gold"*, *"without gold"*, *"all windows but the shop"*. If you name two colors for one part, you are told which one counts.
+- **Say it as it comes to you:** *"letters in gold"*, *"silver edges and letters"*, *"black with gold"*, *"without gold"*, *"all windows but the shop"*. If one part is given two colors, you are told which one counts.
 - **"The game's own look again"** takes it back, of one window or of all. A button that two windows share then looks as you wanted it in the other one.
 
 ## What it does for you

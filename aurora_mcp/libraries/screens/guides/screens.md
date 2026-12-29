@@ -18,7 +18,7 @@ The inventory, the shop, the journal, the options, the death screen, the pointer
 | Light | "green light", "red glow" | What is blue in the game |
 | Letters | "gold letters", "pale blue text" | The words on buttons and titles. Dark ones are made brighter, so they can be read |
 
-A color belongs to the part beside it: "gold letters", "letters in gold", "silver edges and letters". What names no part is the ground, and a metal beside a ground is its edges: "black with gold". "without gold" takes gold out. Of two colors for one part the last one counts, and the answer says so.
+A color belongs to the part beside it: "gold letters", "letters in gold", "silver edges and letters". What names no part is the ground, and a metal beside a ground is its edges: "black with gold". "without gold" takes gold out. If one part is given two colors, the last one counts, and the answer says so.
 
 - **What the game itself writes** into a window, such as the names in a list, may keep its own color.
 - **One picture, several windows:** the game uses the same button in many windows. If only one window gets a new look, the answer says which others change with it. All windows at once look best.

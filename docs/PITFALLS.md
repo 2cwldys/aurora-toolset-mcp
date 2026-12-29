@@ -802,7 +802,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **The example of a tool named a picture that not every game has** (`libraries/screens/library.py: game_screens`): `gui_ld_screen` isn't in every installation, and an agent that copies the example gets a refusal.
   An example names what every installation has, such as `dth_deathopts`
 - **"Text in gold" made the ground golden** (`libraries/screens/reskin.py: read`): a color was only looked for before the name of its part. With "in", "with" or behind an "and" the part stood there without a
-  color, and the color without a part, which is the ground. "Without gold" was even mixed into it, and of two colors for one part the last one won in silence. Now a color belongs to the part beside it, on
+  color, and the color without a part, which is the ground. "Without gold" was even mixed into it, and where one part was given two colors, the last one won in silence. Now a color belongs to the part beside it, on
   whichever side, a metal beside a ground is its edges, and what is left out or beaten is said. Whoever reads a wish in plain words tests it the other way round, too: "gold letters" and "letters in gold".
   Test: `test_screens.py Words.test_a_color_belongs_to_the_part_that_was_just_named`
 - **White marble came out dark gray, and only the guide knew why** (`libraries/screens/reskin.py: read`): what a tool does otherwise than it was asked stands in its answer, not only in its guide. So it does for

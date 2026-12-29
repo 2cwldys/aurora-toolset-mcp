@@ -45,7 +45,7 @@ Four things have a color of their own, in any order: the **ground**, the **edges
 - **Letters are never too dark to read.** Ask for black ones and you get gray ones.
 - **Green and red stay** where they mean something, such as the bar of health or a warning.
 - **The pointers of the mouse** change only when you name them: *"silver edges for the pointers"*. Players know by their colors what a click would do.
-- **The last wish counts.** Two colors for the letters in one sentence, or two windows that share a button: the one you said last is seen, and the answer names it.
+- **The last wish counts.** Letters in two colors in one sentence, or two windows that share a button: the one you said last is seen, and the answer names it.
 - **One button, many windows.** The game uses the same picture in several of them. If you change only the shop, the answer tells you where else the new button turns up. All windows at once look best.
 - **How much is it?** About 40 MB for all windows, about 5 MB for two or three. Players load it once.
 
