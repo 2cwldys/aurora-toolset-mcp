@@ -12,6 +12,7 @@ import moods
 import naming
 import rooms
 import roomsense
+import ships
 from demands import Demand
 
 NOUNS = rf"(?:{insides.PUBLIC}|{insides.WORKS}|{insides.SKY.pattern[2:-2]}|{insides.ROOF.pattern[2:-2]}|{rooms.KINDS.pattern[2:-2]}|(?:{'|'.join(words for words, _ in insides.ELSE)})|schools?|academ(?:y|ies)|universit(?:y|ies)|monaster(?:y|ies)|abbeys?|pass|squares?|gates?|arenas?|shores?|coasts?|hideouts?|hide-outs?|mills?|lairs?|dens?|dungeons?|lighthouses?|outposts?)"
@@ -171,6 +172,10 @@ def first_place(wish, some):
 
 def sites(wish, some):
     """[Site], in the order in which they have to be made"""
+    if ship := ships.spoken_of(wish):
+        main = Site(titled(wish[slice(*ship)]), *ship, wish[slice(*ship)], outside=True)
+        inner = ships.rooms_below(wish)
+        return [main, Site("Below Deck", *inner[0][:2], ", ".join(ships.said(inner)) or "a cargo hold", f"{main.name} > {ships.HULL}")] if inner else [main]
     if not (first := first_place(wish, some)):
         return []
     words = wish[slice(*first)]
@@ -335,6 +340,8 @@ def ways_out(wish, main, way):
 
 def belongs(wish, those):
     """-> of(where something is said): the name of its place, "" for all of them"""
+    if len(those) == 2 and those[1].of.endswith(f"> {ships.HULL}"):
+        return ships.belongs(wish, *(one.name for one in those))
     spans, stays, here = [(hit.start("by"), hit.end(), those[0].name) for hit in FROM.finditer(wish) if those[0].outside and any(hit.end() == one.start for one in those[:1])], "", those[0].name if len(those) == 1 or not those[0].level else ""
     main = next((one for one in those if one.start == min(other.start for other in those)), those[0])
     here = "" if main.level else main.name
@@ -486,6 +493,10 @@ def call(wish, site, mine, doors=()):
         door = insides.choices(site.of.split(" > ")[1])
         roof = "" if own[0] in {one[0] for one in door} else own[0]  # a chapel behind the door of a house is no living room
     wild = land_of(wish, site) if site.outside and not site.of else ""
+    if site.outside and ships.spoken_of(wish):
+        wild, parts = ships.FILE, ["a ship"]
+    if site.of.endswith(ships.HULL):
+        parts = [site.words]
     given = {"name": site.name, "tileset": roof or wild, "rooms": ", ".join(parts), "mood": light, "inside_of": site.of}
     return f"new_area({', '.join(f'{key}={quoted(value)}' for key, value in given.items() if value)})"
 
@@ -528,7 +539,7 @@ def settles(wish, some):
     some = [one for one in some if not (one.kind == "area" and re.search(r"\b(?:sea|water|ocean|waves)$", one.words, re.I) and (FETCHED.search(wish[:one.start]) or re.match(r"\s+(?:is|are|can be) heard", wish[one.end:], re.I)))]
     if not (those := sites(wish, some)):
         return some
-    some = [one for one in some if not (one.kind == "person" and those[0].start <= one.start and one.end < those[0].end and re.match(r"['’]s\s", wish[one.end:]))]  # in "a pirate ship's hold" no pirate is asked for
+    some = [one for one in some if not (one.kind == "person" and those[0].start <= one.start and one.end < those[0].end and (re.match(r"['’]s\s", wish[one.end:]) or ships.spoken_of(wish)))]  # in "a pirate ship's hold" no pirate is asked for
     land = surrounds(wish, those[0], some)
     some = [one._replace(kind="", how="", why=demands.UNHEARD) if one is land else one for one in some]
     place = belongs(wish, those)
@@ -554,7 +565,7 @@ def settles(wish, some):
     every = ", then ".join(how for _, how, _ in out)
     levels = ", then ".join(how for site, how, _ in out if site.level > 1)
     for site, how, have in out:
-        if site is not first and site.of and "stairs" not in site.of.lower() and site.level < 2:  # a land may have been made without such a house: then one is put there first
+        if site is not first and site.of and "stairs" not in site.of.lower() and site.level < 2 and not site.of.endswith(ships.HULL):  # a land may have been made without such a house: then one is put there first
             home, inner = site.of.partition(" > ")[0], (insides.fitting(site.name, site.words, "") or [""])[0]
             other = how.replace(f'inside_of="{site.of}"', f'inside_of="{home} > house"')
             other = other if "tileset=" in other or site.of.endswith("> house") or not insides.roofed(inner) else other.replace(f'name="{site.name}"', f'name="{site.name}", tileset="{inner}"', 1)
