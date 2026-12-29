@@ -1,5 +1,6 @@
 """Tests of the guards that walk their rounds while somebody plays (page/rounds.js), on a small ground of their own and without a browser: see rounds_alone.mjs"""
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -119,6 +120,24 @@ class WhereTheyCannotGo(unittest.TestCase):
         got = self.of("gone")
         self.assertGreater(got["had"][0], 4)
         self.assertEqual((got["then"], got["told"]), (got["had"], 0))
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+class WhenSomebodyElseLeadsThem(unittest.TestCase):
+    """A guard who follows the player, and one whom a script sends somewhere"""
+    of = OnTheirRounds.of
+
+    def test_whoever_comes_along_leaves_the_round_and_takes_it_up_again(self):
+        got = self.of("along")
+        self.assertEqual((got["then"], got["told"]), (got["had"], 0), "the player leads them now, see comrades.js")
+        self.assertNotEqual(got["again"], got["had"])
+
+    def test_a_script_sends_them_to_the_same_spot_once_more(self):
+        """They had walked on by then, and the second time counted for nothing"""
+        got = self.of("sent")
+        for on, there in zip(got["on"], got["there"]):
+            self.assertLess(math.dist(there, (15, 2)), 0.5)
+            self.assertGreater(math.dist(on, (15, 2)), 1)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ const walks = {
   beast: { 'creature/0': guard }, sits: { 'creature/0': guard }, talks: { 'creature/0': guard }, meets: { 'creature/0': guard }, door: { 'creature/0': guard }, shut: { 'creature/0': guard }, locked: { 'creature/0': guard }, changed: { 'creature/0': guard },
   evening: { 'creature/0': smith }, inbed: { 'creature/0': smith }, home: { 'creature/0': { ...smith, day: [] } },
   jumps: { 'creature/0': guard }, two: { 'creature/0': guard, 'creature/1': guard }, sleeps: { 'creature/0': guard },
+  along: { 'creature/0': guard }, sent: { 'creature/0': guard },
   wide: { 'creature/0': guard }, nearest: { 'creature/0': { ...guard, day: [[16, 5, null], [4, 5, null], [10, 5, null]] } }, gone: { 'creature/0': guard },
 }[which];
 const people = Object.keys(walks), home = [3, 5];
@@ -54,6 +55,8 @@ const cases = {
   locked: () => ({ far: farthest(40), asked: opened.length }),
   wide: () => [0, Math.PI, Math.PI / 2].map((way) => floor.wide([17, 5], way)),
   nearest: () => ({ rests: rests(40) }),
+  along: () => { const had = goes(2), many = first.played.length, along = (key) => key === 'creature/0'; return { had, then: goes(5, { along }), told: first.played.length - many, again: goes(2) }; },
+  sent: () => { const there = [], on = []; for (let n = 0; n < 2; n += 1) { goes(2); on.push(at()); its.moved('hall', 'creature/0', [15, 2, 0], true); there.push(goes(0.05)); } return { on, there }; },
   gone: () => { const had = goes(2), many = first.played.length; first.root.userData.gone = true; return { had, then: goes(6), told: first.played.length - many }; },
   changed: () => {
     const had = goes(2);

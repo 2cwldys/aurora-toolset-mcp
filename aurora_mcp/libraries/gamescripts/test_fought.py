@@ -583,5 +583,103 @@ class HooksOfAFight(unittest.TestCase):
         self.assertEqual(self.said(self.fights(whom="hall/door/0")), ["HIT", "CRACKED", "BROKEN by the player"])
 
 
+AROUND = """int GetDroppableFlag(object oItem);
+int GetItemStackSize(object oItem);
+int GetFactionEqual(object oFirstObject, object oSecondObject=OBJECT_SELF);
+object GetFirstItemInInventory(object oTarget=OBJECT_SELF);
+effect EffectHeal(int nDamageToHeal);
+"""
+SAYS_HP = 'SpeakString("hit points " + IntToString(GetCurrentHitPoints(GetObjectByTag("WOLF"))));'
+HURTS, HEALS = (f'ApplyEffectToObject(0, {name}({{}}), GetObjectByTag("WOLF"));' for name in ("EffectDamage", "EffectHeal"))
+BESIDE = {
+    "calls_module": "SignalEvent(GetModule(), EventUserDefined(7));",
+    "wants_1005": 'SetLocalInt(OBJECT_SELF, "NW_GENERIC_MASTER", 0x400);',  # NW_FLAG_ATTACK_EVENT, NW_FLAG_DAMAGED_EVENT and NW_FLAG_DEATH_EVENT of x0_i0_spawncond
+    "wants_1006": 'SetLocalInt(OBJECT_SELF, "NW_GENERIC_MASTER", 0x800);',
+    "wants_1007": 'SetLocalInt(OBJECT_SELF, "NW_GENERIC_MASTER", 0x20000);',
+    "drops": """object oItem = CreateItemOnObject("zz_potion"); SetDroppableFlag(oItem, FALSE); int nFirst = GetDroppableFlag(oItem); SetDroppableFlag(oItem, TRUE);
+        SpeakString("dropped " + IntToString(nFirst) + ", then " + IntToString(GetDroppableFlag(oItem)));""",
+    "hurts_and_heals": f"{HURTS.format(12)} {HEALS.format(10)} {SAYS_HP} {HURTS.format(12)} {SAYS_HP} {HEALS.format(50)} {SAYS_HP}",
+    "spares": f'{HURTS.format(12)} SetPlotFlag(GetObjectByTag("WOLF"), FALSE); {SAYS_HP} {HURTS.format(12)} {SAYS_HP}',
+    "how_many": 'SpeakString("so many: " + IntToString(GetItemStackSize(GetFirstItemInInventory(GetObjectByTag("WOLF")))) + ", of nothing: " + IntToString(GetItemStackSize(OBJECT_INVALID)));',
+    "whose_side": """object oPC = GetEnteringObject(); object oAnna = GetObjectByTag("ANNA"); int nBefore = GetFactionEqual(oAnna, oPC); AddHenchman(oPC, oAnna); int nWith = GetFactionEqual(oAnna, oPC);
+        RemoveHenchman(oPC, oAnna); SpeakString("with you: " + IntToString(nBefore) + IntToString(nWith) + IntToString(GetFactionEqual(oAnna, oPC)));""",
+}
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class BesideAFight(unittest.TestCase):
+    """What else scripts ask about around a fight, and what they are told"""
+    play, words, setUp, step, wolf, fights = hall.Plays.play, hall.Plays.words, hall.Plays.setUp, Fought.step, Fought.wolf, Fought.fights
+
+    @classmethod
+    def setUpClass(cls):
+        Fought.setUpClass.__func__(cls)
+        known = cls.files["nwscript.nss"].decode()
+        cls.files["nwscript.nss"] = (known + "".join(line for line in AROUND.splitlines(True) if f" {line.partition('(')[0].split()[-1]}(" not in known)).encode()
+        for name, code in BESIDE.items():
+            cls.files[f"{name}.nss"] = f"void main() {{ {code} }}".encode()
+        for name in BESIDE:
+            cls.files[f"{name}.ncs"] = comp.Compiler(cls.files.get, debug_info=False).compile(name)[0]
+
+    def steps(self, **given):
+        return self.play(["steps", "hall/trigger/0", 5, 5], **given)
+
+    def told(self, script, **wolf):
+        """What this script says when somebody steps on the trigger"""
+        self.step(script, **wolf)
+        return [words.partition("STEP says: ")[2] for words in self.words(self.steps()) if "STEP says: " in words]
+
+    def test_the_module_hears_an_event_that_a_script_signals(self):
+        self.step("calls_module")
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnUsrDefined=gff.ResRef("counts"))
+        self.assertIn("The module says: event 7", self.words(self.steps()))
+
+    def test_the_game_s_own_scripts_tell_of_what_they_were_asked_to(self):
+        """SetSpawnInCondition in OnSpawn asks for one of them, and each has a flag of its own"""
+        fields = {"ScriptAttacked": "nw_c2_default5", "ScriptDamaged": "nw_c2_default6", "ScriptDeath": "nw_c2_default7", "ScriptUserDefine": "counts"}
+        for number in (1005, 1006, 1007):
+            with self.subTest(number):
+                self.wolf(ScriptSpawn=gff.ResRef(f"wants_{number}"), **{name: gff.ResRef(script) for name, script in fields.items()})
+                self.play()  # they come into being
+                self.assertEqual([words for words in self.words(self.fights()) if "event" in words], [f"Wolf says: event {number}"])
+
+    def test_a_script_reads_whether_something_is_dropped(self):
+        self.assertEqual(self.told("drops"), ["dropped 0, then 1"])
+
+    def test_who_is_healed_has_so_much_more_to_lose_and_never_more_than_all(self):
+        self.assertEqual(self.told("hurts_and_heals"), ["hit points 18", "hit points 6", "hit points 20"])
+
+    def test_what_hits_somebody_who_cannot_be_hurt_is_not_kept_for_later(self):
+        self.assertEqual(self.told("spares", Plot=gff.Byte(1)), ["hit points 20", "hit points 8"])
+
+    def test_a_heap_is_as_many_as_lie_in_it(self):
+        self.assertEqual(self.told("how_many", ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), StackSize=gff.Word(5))])), ["so many: 5, of nothing: 0"])
+
+    def test_whoever_dies_behind_a_door_dies_at_once(self):
+        """OnEnter of the next area kills them: that belongs to the step through the door, and not to whatever they do then"""
+        self.done = 0
+        self.now.update(hall.rooms())
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnPlrDeath=gff.ResRef("died"))
+        self.now["cellar.are"] = gff_of(b"ARE ", Name=text("The cellar"), OnEnter=gff.ResRef("strikes_dead"))
+        said = self.play(["uses", "hall/door/0", 5, 4])
+        self.assertEqual((said["area"], [words for words in self.words(said) if words in ("You die", "You remember deaths = 1", "You are alive again")]), ("cellar", ["You die", "You remember deaths = 1", "You are alive again"]))
+        self.assertIs(said["fight"]["won"], False)
+
+    def test_whoever_comes_along_is_on_the_player_s_side_and_nobody_is_asked(self):
+        self.step("whose_side", creatures=[hall.thing("ANNA", FirstName=text("Anna"))])
+        said = self.steps()
+        self.assertIn("STEP says: with you: 010", self.words(said))
+        self.assertEqual([one["words"] for one in said["asked"] if "faction" in one["words"].lower()], [])
+
+    def test_the_dead_come_along_no_more(self):
+        """Also if a script says that the body stays, for then they are there for scripts, and lie where they fell"""
+        self.done = 0
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing("ANNA", FirstName=text("Anna"), ScriptDeath=gff.ResRef("remains"))], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef("joins"))]}))
+        self.assertEqual(self.steps()["along"], ["hall/creature/0"])
+        self.play(["fights", "hall/creature/0", 5, 4, 0])
+        said = self.play(["uses", "hall/door/0", 5, 4])
+        self.assertEqual((said["area"], said["along"], said["came"]), ("cellar", [], []))
+
+
 if __name__ == "__main__":
     unittest.main()
