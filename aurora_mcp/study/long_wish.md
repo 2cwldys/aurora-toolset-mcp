@@ -45,7 +45,7 @@ The libraries add what they know. One hears who is asked for, one things that so
 
 **5. A favor becomes a quest.** *"Marta begs the player to find her son Pim and pays 100 gold"* becomes a conversation in which she asks, a journal entry when you say yes, a second one when it is done, and a script that hands out the gold. *"Pip has lost her slate and gives you 20 gold if you find it"*, *"he asks you to kill it"*, *"Whoever brings the priest the candle gets a potion"* and *"asks for help: her son has been missing for two days"* are quests as well. See [conversations](talk.md).
 
-**6. What somebody knows** is said in their talk. The fishermen get a conversation about the ship.
+**6. What somebody knows, and what happened to them,** is said in their talk. The fishermen get a conversation about the ship. *"The baker, whose bread was stolen"*, *"because they were late"* and *"Tobin is worried about the wolf"* are nothing that one could see, so the baker, the children and Tobin tell it themselves when somebody speaks to them, in your own words.
 
 **7. A chest holds what is named**, and sounds go by who makes them: gulls and waves are placed over the whole area.
 

@@ -29,6 +29,9 @@ ONLY_TOLD = re.compile(r"\b(?:know|find(?:s|ing)? out|found out|learn|tell|ask|w
                        r"|\b(?:knows?|knew|suspects?|remembers?)\s+(?:the|his|her|their|an?)\s+(?:[\w-]+\s+)?$|\b(?:writes?|writing|reads?|reading|dictates?)\s+(?:an?|the|his|her|their|many|some)\s+(?:[\w-]+\s+)?(?:letters?|poems?|notes?|songs?)\s+(?:to|for)\s+(?:[\w'’-]+\s+){0,2}$", re.I)
 PICTURED = re.compile(r"\b(?:portraits?|paintings?|pictures?|statues?|statuettes?|busts?|figurines?|tapestr(?:y|ies)|drawings?|mosaics?|carvings?|reliefs?|effig(?:y|ies)|masks?|songs?|tales?|legends?|stor(?:y|ies)|memor(?:y|ies))\s+of\s+(?:(?:an?|the|his|her|their|our|some|two|three|late|old|young|dead|former|great|first|last)\s+)*(?:[\w-]+\s+){0,2}?$", re.I)  # nobody stands there who hangs on the wall
 TOLD_ABOUT = re.compile(r"\b(?:tell|talk|speak|sing|dream|whisper|gossip|complain|boast|worr|wonder|think)(?:s|ing|y|ies|ying)?\s+(?:[\w'’-]+\s+){0,3}?(?:about|of)\s+(?:(?:an?|the|his|her|their|our)\s+)?(?:[a-z-]+\s+){0,2}?$", re.I)  # nor whoever is only spoken of
+# Nor who is only a part of what somebody went through: "because his wife left him", "who was betrayed by his brother", "who was once a thief"
+WENT_THROUGH = re.compile(r"\bbecause\s+(?:his|her|their)\s+(?:[a-z-]+\s+)?$|(?:\b(?:was|were|been)|,)\s+(?:[a-z]+ly\s+)?[a-z]+(?:ed|en|wn|ught)\s+by\s+(?:his|her|their)\s+(?:[a-z-]+\s+)?$"
+                          r"|\bwho\s+(?:was|were|had\s+been|used\s+to\s+be)\s+(?:(?:once|formerly|never|only|long ago)\s+)*(?:an?\s+)?(?:[a-z-]+\s+)?$", re.I)
 MEAT = re.compile(r"(?<![\w-])(?:fried|grilled|smoked|salted|baked|boiled|stuffed|half-eaten|slaughtered|butchered|skinned|(?:eat|roast|grill|fry|fri|skin|butcher|carv|chew)(?:e?s|ed|e|ing)?(?:\s+on)?)\s+(?:(?:an?|the|some|two|three|whole|half|wild|young|fat|big)\s+)*$", re.I)
 IS_SO = re.compile(r"\b(?:(?:sleep|lie|sit|stand|fall|look|seem|get|play)s?|is|are|was|were|very|half|dead)\s+$", re.I)
 READS = re.compile(r"\b(?:letter|note|book|scroll|diary|sign|map|contract|ledger)s?\b[^.;!?\n]*\b(?:that|which|how|about|from|of)\b[^.;!?\n]*$", re.I)  # who is only written of
@@ -115,7 +118,7 @@ def somebodies(wish, creatures):
     verb = lambda start, end: VERBS.search(wish[start:end]) and WHOM.match(wish[end:]) and (alone(start, end) or re.search(r"[\w'’-]+\s+$", wish[:start]) and not re.search(rf"(?:^|[.,;:]|\b(?:{FIRST}|and|with|of|old|young))\s+$", re.sub(r"\bone\s+$", "x ", wish[:start]), re.I))
     said = lambda start, end: furniture.one_of(wish[start:end].lower())
     found = [(start, end) for start, end in found if not verb(start, end) and not COUNTS.match(wish, start) and not AFTER.match(wish, end) and not READS.search(wish[:start])
-             and not OF_WHOM.search(wish[:start]) and not OF_WHOM.search(wish[:end - len(wish[start:end].split()[-1])]) and not ONLY_TOLD.search(wish[:start]) and not PICTURED.search(wish[:start]) and not TOLD_ABOUT.search(wish[:start]) and not MEAT.search(wish[:start]) and not (re.fullmatch("(?:drunk|wounded|injured|sick)", wish[start:end], re.I) and IS_SO.search(wish[:start]))
+             and not OF_WHOM.search(wish[:start]) and not OF_WHOM.search(wish[:end - len(wish[start:end].split()[-1])]) and not ONLY_TOLD.search(wish[:start]) and not PICTURED.search(wish[:start]) and not TOLD_ABOUT.search(wish[:start]) and not WENT_THROUGH.search(wish[:start]) and not MEAT.search(wish[:start]) and not (re.fullmatch("(?:drunk|wounded|injured|sick)", wish[start:end], re.I) and IS_SO.search(wish[:start]))
              and not (re.match("['’]", wish[end:]) and any(other[0] != start and said(*other) == said(start, end) for other in found))]
     found += [hit.span("more") for hit in MORE_OF.finditer(wish) if not any(a < hit.end() and hit.start() < b for a, b in found)]
     for start, end in sorted(found):
@@ -166,6 +169,11 @@ def hears(wish, so_far=()):
         if not (said := plain.said(one.start, one.start + len(one.words))):
             continue
         start, end = said
+        if re.search(r"[.!?\n]\s", wish[start:end]) and not re.search(r"[.!?\n]\s", one.words):  # "the smith works. The smith, Borin, is a stout man": his name stands in a later sentence
+            (start, end), *more = plain.runs(one.start, one.start + len(one.words))
+            if more and one.kind == "person":
+                begins = max(stop.end() for stop in re.finditer(r"[.!?\n]\s+", wish[:more[-1][0]]))
+                out.append(Demand(wish[begins:more[-1][1]], "looks", about=wish[start:end], start=begins))
         if one.kind == "looks" and (hit := VERB_BEFORE.search(wish[:start])) and plain.text != wish:  # "Olda wears a blue coat" stands in a sentence of its own
             start = hit.start()
         if one.kind == "looks" and (hit := whoswho.WHERE.match(wish, end)):
@@ -176,7 +184,8 @@ def hears(wish, so_far=()):
         for name, full in titled.items():
             how = re.sub(rf"(?<!{re.escape(full.split()[0])} )(?<![\w'’-]){re.escape(name)}(?![\w'’-])", full, how)
         out.append(one._replace(words=wish[start:end], start=start, about=about, how=how))
-    return out
+    told = [(one.start, one.start + len(one.words)) for one in out if one.kind == "looks" and one.about]
+    return [one for one in out if one.kind != "looks" or one.about or not any(a <= one.start and one.start + len(one.words) <= b for a, b in told)]  # "He is called Borin" says it, and "called Borin" not once more
 
 
 def heard(wish, so_far=()):

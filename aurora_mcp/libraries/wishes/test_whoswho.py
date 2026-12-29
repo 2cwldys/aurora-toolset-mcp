@@ -35,7 +35,7 @@ class WhosWho(unittest.TestCase):
         for wish, plain in (("The teacher, Miss Adela Finch, is a strict old woman.", "The teacher Miss Adela Finch, a strict old woman."), ("The teacher, Adela, stands at the door.", "The teacher Adela stands at the door."),
                             ("The harbor master, a nervous man called Olda, waits.", "The harbor master Olda, a nervous man, waits."), ("An old wanderer called Ysolde rests.", "An old wanderer Ysolde rests."),
                             ("A tiny girl with red braids, called Pip, sits there.", "A tiny girl Pip with red braids sits there."), ("The shepherd is Tobin, a pale young man.", "The shepherd Tobin, a pale young man."),
-                            ("The cook is called Marla. Marla stirs the soup.", "The cook Marla stirs the soup."), ("The innkeeper is called Berta. She stands behind the bar.", "The innkeeper Berta stands behind the bar."),
+                            ("The cook is called Marla. Marla stirs the soup.", "The cook Marla stirs the soup."), ("The innkeeper is called Berta. She stands behind the bar.", "The female innkeeper Berta stands behind the bar."),
                             ("Old Benno the caretaker sweeps.", "The old caretaker Benno sweeps."), ("Judge Harrow, a fat man, sits there.", "The judge Harrow, a fat man, sits there."),
                             ("The priest, Father Aldous, prays.", "The priest Aldous prays."), ("Sister Mildred, a young nun, sweeps.", "The nun Mildred, a young nun, sweeps.")):
             self.assertEqual(self.told(wish), plain, wish)
@@ -55,6 +55,29 @@ class WhosWho(unittest.TestCase):
                             ("An old wanderer called Ysolde rests. She wears a yellow scarf around her neck.", [("She wears a yellow scarf around her neck", "An old wanderer called Ysolde")]),
                             ("The shepherd is Tobin, with a wreath of daisies on his head and a crook in his hand.", [("a wreath of daisies on his head", "The shepherd is Tobin"), ("a crook in his hand", "The shepherd is Tobin")])):
             self.assertEqual(self.looks(wish), looks, wish)
+
+    def test_he_or_she_says_what_they_are(self):
+        """An old wanderer who "warms her hands" and has one eye stood there as a man"""
+        for wish, plain in (("An old wanderer called Ysolde rests. She has one eye.", "An old female wanderer Ysolde with one eye rests. "), ("A cook stirs the soup. He sings.", "A male cook stirs the soup. He sings."),
+                            ("A nun prays. She sings.", "A nun prays. She sings."), ("A cook and a maid stand there. She sings.", "A cook and a maid stand there. She sings.")):
+            self.assertEqual(self.told(wish), plain, wish)
+        one = next(one for one in self.heard("A young guard sleeps at the gate. She sings.") if one.kind == "person")
+        self.assertRegex(one.how, 'who="A young female guard sleeps at the gate"')
+
+    def test_a_name_that_comes_later_makes_no_second_one(self):
+        for wish, folk, who in (("A smith works in the forge. He is Borin, an old dwarf.", ["A smith"], "Borin: a male smith, an old dwarf, works"), ("A smith works there. He is called Borin.", ["A smith"], "Borin: A male smith works"),
+                                ("Behind a desk sleeps the teacher. The teacher, Miss Adela Finch, is a strict old woman in green.", ["the teacher"], "Miss Adela Finch: a teacher, a strict old woman in green"),
+                                ("A hut where the miller sleeps. The miller is called Ansgar. He wears a white cap.", ["the miller"], "Ansgar: the male miller in a white cap sleeps")):
+            self.assertEqual(self.folk(wish), folk, wish)
+            self.assertIn(f'who="{who}', next(one.how for one in self.heard(wish) if one.kind == "person"), wish)
+
+    def test_what_stands_behind_what_they_do_is_theirs_too(self):
+        self.assertIn(("and has red hair", "The cook is Marla"), self.looks("A hall with a cook. The cook is Marla. Marla stirs the soup and has red hair.") + self.looks("The cook is Marla. Marla stirs the soup and has red hair."))
+
+    def test_a_guard_is_no_verb(self):
+        """"A young guard stands at the gate" was made from "a young guards stands at the gate" """
+        for wish, who in (("A young guard stands at the gate.", "A young guard stands at the gate"), ("Two dogs sleep and an old man guards the door.", "an old man guards the door")):
+            self.assertIn(who, " ".join(one.how for one in self.heard(wish) if one.kind == "person"), wish)
 
     def test_nobody_gets_clothes_if_it_is_not_clear_whose_they_are(self):
         """Two people were named, and "she" could be either of them: it stays as it was said"""

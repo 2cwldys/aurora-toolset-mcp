@@ -8,6 +8,7 @@ import cast
 import favors
 import furniture
 import palette
+import pasts
 import ready
 import tasks
 from demands import Demand
@@ -137,7 +138,8 @@ def answer(topic, wish, some, who):
         return f"Listen: {re.sub(r'^that ', '', words, flags=re.I)}.", "What do you know?"
     if demand_warns(some, words):
         return f"Beware of {with_the(words)}! I have seen what comes of it, and I would not wish it on anybody.", "What do you warn me of?"
-    return f"I can't stop thinking of {words}. Nobody here speaks of it aloud.", f"Tell me about {with_the(words).split(' that ')[0]}."
+    its = pasts.own_words(words, who)  # "her brother Hal"
+    return f"I can't stop thinking of {its}. Nobody here speaks of it aloud.", f"Tell me about {with_the(re.sub(r'(?i)^my ', 'your ', its)).split(' that ')[0].split(', who ')[0]}."
 
 
 def demand_warns(some, words):
@@ -347,6 +349,12 @@ def settles(wish, some):
             talks[one.start] = Talk(one)
             talks[one.start].greets = bool(GREETS.search(re.split(r"[.;!?\n]", wish[one.end:])[0]))
         return talks[one.start]
+    told = pasts.heard(wish, some)
+    own = {one.start: text for one, text in told}  # what they say of themselves
+    had = {one.start: one.words for one in some if one.kind == "talk" and one.start in own}
+    for one, _ in told:
+        some = [other._replace(how=pasts.without(other.how, one.words, had.get(one.start, ""))) if other.how.startswith("make_person(") and one.about in (other.words, other.about) else other for other in some]
+    some = [*(one for one in some if one.kind != "talk" or one.start not in own), *(one for one, _ in told)]
     folk = [one for one in some if one.kind == "person" and one.many]
     who = lambda words, at=None: next((one for one in folk if one.words == words), None)
     lost = GONE.search(wish)
@@ -356,7 +364,9 @@ def settles(wish, some):
         if one.kind == "talk" and speaker:
             talk = talk_of(speaker)
             mine_[n] = speaker
-            if one.many > 1:
+            if one.start in own:
+                talk.first.append(own[one.start])
+            elif one.many > 1:
                 choice(talk, wish, one, some, talk.first)
             elif asks := ASKS_FOR.search(one.words):
                 at_the_door(talk, asks["what"].lower(), wish)
@@ -374,7 +384,7 @@ def settles(wish, some):
             talk_of(one)
     asked = {n: favor(wish, some, talk_of, folk, one) for n, one in enumerate(some) if one.kind == "quest" and not tasks.QUEST.search(one.words)}
     quests = [n for n, one in enumerate(some) if one.kind == "quest" and n not in asked and not ready.calls(one.how)]  # one that is all in its own words has its call already
-    giver = quest(wish, some, talks, talk_of, some[quests[0]]) if quests else None
+    giver = quest(wish, [one for one in some if one.kind != "talk" or one.start not in own], talks, talk_of, some[quests[0]]) if quests else None
     for talk in talks.values():
         if talk.greets and not talk.first:
             talk.first.append("Welcome! Look around as long as you like, and ask if you need anything.")

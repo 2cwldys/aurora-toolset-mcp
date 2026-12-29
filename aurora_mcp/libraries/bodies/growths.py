@@ -360,11 +360,11 @@ def concerns(wishes, values, before, wears):
     return bool(wishes or values.get("Tail") == "Devil" or values.get("Wings") == "Demon" or ours and (wears or any(name.startswith(("Skin", "Hair", "Tattoo")) for name in values)))
 
 
-def dressed(wishes, values, before, wears, shelf, unused=()):
+def dressed(wishes, values, before, wears, shelf, unused=(), base=None):
     """What somebody gets -> ({"Tail": label, "Wings": label, "Head": number}, [what to say]). wishes: of taken_out; values: as edit_blueprint takes them, with the game's names for what is usual
-    for its race; before: the fields of who is there already, or None; wears: phrases; unused: words that nothing of the game fulfills"""
+    for its race; before: the fields of who is there already, or None; wears: phrases; unused: words that nothing of the game fulfills; base: the fields of the monster that somebody new begins as"""
     out, told, before = {}, [], before or {}
-    letter = LETTERS.get(values.get("Appearance")) or NUMBERS.get(int(before.get("Appearance_Type", 6)), "")
+    letter = LETTERS.get(values.get("Appearance")) or NUMBERS.get(int((before or base or {}).get("Appearance_Type", 6)), "")
     if paint := wishes.get("paint"):
         out["Tattoo"] = paint.color or values.get("Tattoo") or ("" if before else "dark blue")
         values, out = values | {name: color for name, color in out.items() if color}, {name: color for name, color in out.items() if color}

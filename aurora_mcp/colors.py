@@ -20,7 +20,7 @@ SHINY = (*range(56, 62), *range(64, 96))  # two colors in one, like polished met
 ODD = (57, 61, 62, 63)  # one flat color without light and shadow
 AROUND = (180, 186, 200)  # what metal mirrors in the toolset and the game: measured on 38 pictures of a full plate, right to 3 of 255
 # what a word means on one chart, by looking at it and at what the game's own people and armor have
-SKIN = {"pale": 0, "fair": 0, "light": 0, "normal": 1, "human": 1, "natural": 1, "tan": 2, "tanned": 2, "sunburnt": 13, "ruddy": 13, "bronze": 3, "bronzed": 3, "brown": 4, "dark": 6,
+SKIN = {"pale": 0, "fair": 0, "light": 0, "normal": 1, "human": 1, "natural": 1, "tan": 2, "tanned": 2, "sunburnt": 13, "sunburned": 13, "ruddy": 13, "swarthy": 3, "bronze": 3, "bronzed": 3, "brown": 4, "dark": 6,
         "dark brown": 6, "very dark": 7, "ebony": 7, "olive": 9, "drow": 29, "dark elf": 29, "black": 30, "jet black": 63, "pitch black": 63, "coal black": 63, "ashen": 17, "ash": 17, "dead": 18,
         "undead": 18, "zombie": 18, "corpse": 18, "albino": 16, "white": 62, "snow white": 62, "gray": 41, "duergar": 41, "stone gray": 41, "orc": 34, "half-orc": 18, "half orc": 18,
         "goblin": 109, "red": 102, "devil": 102, "devilish": 102, "demon": 103, "demonic": 103, "tiefling": 102, "dark red": 103, "bright red": 90, "blood red": 91, "blue": 137, "pale blue": 20,

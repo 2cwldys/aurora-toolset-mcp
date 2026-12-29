@@ -43,6 +43,7 @@ import lining
 import meant
 import modeltext
 import moods
+import naming
 import ontop
 import openair
 import outlines
@@ -154,6 +155,16 @@ LACKS = Hook("jobs.LACKS", True)  # libraries that know what a wish names and an
 def lacking(wish, area, work):
     """What all of them say"""
     return [line for lacks in LACKS for line in lacks(wish, area, work)]
+
+
+@contextlib.contextmanager
+def blamed(code):
+    """A ValueError in here tells whose it is, as .about: of five people the other four can be made then"""
+    try:
+        yield
+    except ValueError as err:
+        err.about = code
+        raise
 
 
 class NotAsPlanned(RuntimeError):
@@ -474,29 +485,34 @@ class Jobs:
         """Writes the files of creatures, and does not bring them in yet. wanted: see people() -> ({file name: bytes}, [(file name, what is left to be set by the toolset or None if
         it is like that already, the plan of its levels, {slot: palette row}, {layer: color})]). What they need besides stands in self.made"""
         files, haks, ready, later = self.files(), self.haks(), {}, []
-        for code, values, base, wears in wanted:
-            if base and f"{code}.utc" in files:
-                raise ValueError(f"{code} is there already. Nothing was changed.")
-            data = files.get(f"{(base or code).lower()}.utc") or found_file(f"{(base or code).lower()}.utc", haks)[0]
-            now = load_gff(data)[0]
-            rest, climb = self.classes(self.of_parts(dict(values), wears, now), now)
-            puts, _ = self.outfit([*wears, *self.hide(rest)], now, rest, later=True)
-            fields, kind = load_gff(data)
-            turned = any(CHOSEN.get(plain(name)) == "template" for name in rest)  # it would mix the skin it brings with one that is there, and ask for a name
-            ready[f"{code}.utc"], left = creatures.written(fields, kind, code, rest, climb, {slot: row and row["resref"] for slot, row in puts.items() if not (turned and slot in wardrobe.NATURAL)},
-                                                           lambda name: wardrobe.blueprint(name, self.files(), haks), self.files(), haks)
-            dyes, _ = colors.numbers(rest, haks, colors.BODY)
-            if climb or "Template" in left:  # both raise abilities on their way. What somebody said is what stands there in the end
-                left |= {name: value for name, value in rest.items() if creatures.plain(name) in creatures.SCORES}
-            if climb and climb.alignment and "Template" in left:
-                left["Alignment"] = climb.alignment
-            plain_one = lambda fields: {k: v for k, v in fields.items() if k != "Comment"}
-            if not base and not left and not climb and plain_one(load_gff(ready[f"{code}.utc"])[0]) == plain_one(load_gff(files[f"{code}.utc"])[0]):
-                del ready[f"{code}.utc"]  # the same wish once more
-                later.append((code, None, None, {}, {}))
-                continue
-            later.append((code, left, climb, puts, dyes))
+        for one in wanted:
+            with blamed(one[0]):
+                self.draft_of(*one, files, haks, ready, later)
         return ready, later
+
+    def draft_of(self, code, values, base, wears, files, haks, ready, later):
+        """One of them, see drafted()"""
+        if base and f"{code}.utc" in files:
+            raise ValueError(f"{code} is there already. Nothing was changed.")
+        data = files.get(f"{(base or code).lower()}.utc") or found_file(f"{(base or code).lower()}.utc", haks)[0]
+        now = load_gff(data)[0]
+        rest, climb = self.classes(self.of_parts(dict(values), wears, now), now)
+        puts, _ = self.outfit([*wears, *self.hide(rest)], now, rest, later=True)
+        fields, kind = load_gff(data)
+        turned = any(CHOSEN.get(plain(name)) == "template" for name in rest)  # it would mix the skin it brings with one that is there, and ask for a name
+        ready[f"{code}.utc"], left = creatures.written(fields, kind, code, rest, climb, {slot: row and row["resref"] for slot, row in puts.items() if not (turned and slot in wardrobe.NATURAL)},
+                                                       lambda name: wardrobe.blueprint(name, self.files(), haks), self.files(), haks)
+        dyes, _ = colors.numbers(rest, haks, colors.BODY)
+        if climb or "Template" in left:  # both raise abilities on their way. What somebody said is what stands there in the end
+            left |= {name: value for name, value in rest.items() if creatures.plain(name) in creatures.SCORES}
+        if climb and climb.alignment and "Template" in left:
+            left["Alignment"] = climb.alignment
+        plain_one = lambda fields: {k: v for k, v in fields.items() if k != "Comment"}
+        if not base and not left and not climb and plain_one(load_gff(ready[f"{code}.utc"])[0]) == plain_one(load_gff(files[f"{code}.utc"])[0]):
+            del ready[f"{code}.utc"]  # the same wish once more
+            later.append((code, None, None, {}, {}))
+            return
+        later.append((code, left, climb, puts, dyes))
 
     def people(self, wanted, look=True, more=None):
         """Creatures in one go. Their files are written and brought in with the new things of theirs, which stand in self.made; the toolset's own windows do the
@@ -3552,20 +3568,22 @@ class Jobs:
             said.append(f"There is another {asked!r} already, which stays as it is. This one is called {name}")
         if f"{name}.dlg" in files and grows:
             dialogs.carried(lines, files[f"{name}.dlg"])
-        more, before = {}, None
+        more = {}
         if book:
             self.keep_journal(book)
         if (f"{name}.dlg" not in files or grows) and dialogs.writable(lines):
             more[f"{name}.dlg"] = dialogs.written(lines)
-        if code:
-            fields, form = load_gff(files[f"{code}.{ENDINGS[kind]}"])
-            before = load_gff(files[f"{code}.{ENDINGS[kind]}"])[0]
+        alike, others = self.of_that_name(kind, code, speaker), {}
+        for each in filter(None, [code, *alike]):
+            fields, form = load_gff(files[f"{each}.{ENDINGS[kind]}"])
+            others[each] = load_gff(files[f"{each}.{ENDINGS[kind]}"])[0]
             fields["Conversation"], out = gff.ResRef(name), io.BytesIO()
             how, notes = popwords.wakes(kind, fields)  # a sign says nothing by itself
             fields |= how
-            said += notes
+            said += [note for note in notes if note not in said]
             gfftree.write(out, fields, form)
-            more[f"{code}.{ENDINGS[kind]}"] = out.getvalue()
+            more[f"{each}.{ENDINGS[kind]}"] = out.getvalue()
+        before = others.get(code)
         if f"{name}.dlg" not in files and f"{name}.dlg" not in more:
             self.in_the_editor(name, lines)
             if (saved := self.drv.check.files().get(f"{name}.dlg")) and (sounds := dialogs.sounds_of(lines, saved)):  # its list has only those sounds that it has read already
@@ -3579,7 +3597,8 @@ class Jobs:
         if wrong := dialogs.differs(lines, dialogs.lines_in(data)):
             return [f"SAVED as {name}, BUT NOT AS WANTED: {'; '.join(wrong[:6])}", *said]
         if before:
-            said = [f"It belongs to {creatures.called(before) or code} now", *self.renew({code: before}, kind), *said]
+            whose = f"all {len(others)} kinds of {creatures.called(before)}" if alike else creatures.called(before) or code
+            said = [f"It belongs to {whose} now", *self.renew(others, kind), *said]
         elif spot:
             how, notes = popwords.wakes(kind, self.fields_of(spot))
             self.properties(spot, {"Conversation": name, **{field: str(value) if isinstance(value, str) else bool(value) for field, value in how.items()}})
@@ -3636,7 +3655,19 @@ class Jobs:
             near = [code for code, its in every.items() if its and (its <= words or words <= its)]
             if len(near) == 1:
                 return "creature", near[0], ""
+            if (one := naming.singular(re.sub(r"^the ", "", said))) != said:  # "the children" are those who are called Child
+                return self.speaks(one)
         return "", "", ""
+
+    def of_that_name(self, kind, code, who):
+        """"The children" are all of them, also those with another blueprint -> the others of the same name that have no talk yet"""
+        if not code or not who or naming.singular(meant.words(who)) == meant.words(who):
+            return []
+        files, end = self.drv.check.files(), f".{ENDINGS[kind]}"
+        name = meant.words(creatures.called(load_gff(files[f"{code}{end}"])[0]))
+        if name != naming.singular(re.sub(r"^the ", "", meant.words(who))):
+            return []
+        return [n[:-4] for n, data in files.items() if n.endswith(end) and n[:-4] != code and meant.words(creatures.called(its := load_gff(data)[0])) == name and not str(its.get("Conversation") or "")]
 
     def who_is_there(self, area=""):
         """The people of the module, for an answer to a name that nobody has"""

@@ -3,6 +3,8 @@
 **Quickest:** `write_conversation` takes the whole talk at once, with conditions, actions, their parameters, animations and journal entries, and
 compares it after saving. Write and compile its scripts first (`make_script`). Then `set_properties` on the creature: {"Conversation": "NAME"}.
 
+**One sentence more:** `make_person(who="Lene says 'Listen!'")` puts it before her greeting. A quest, a shop or a script in her talk stays. "The children" as `speaker` are all who are called Child.
+
 **One line of a talk that is there:** a line is called by its way from the top. "1" is what they say first, "1.2" the second answer to it, "1.2.1" what they say then. `inspect_module` shows the talk.
 `set_properties("conversation > smith > 1.2", {"Text": "No.", "Appears When": "has_ring"})` sets what stands in its tabs: Text, Speaker, Appears When and Its Values ("nGold = 5"), Action and Action
 Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does with a line goes the same way: `{"Add": "Then farewell."}` a new one below it, "Add Before" and "Add After" beside it,

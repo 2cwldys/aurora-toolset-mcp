@@ -391,6 +391,18 @@ class People(base.WithToolset):
             self.assertEqual((one.values["Gender"], one.unused), (sex, []), sentence)
         self.assertEqual(who("a mermaid").title, "Mermaid")  # she is no maid
 
+    def test_a_word_that_only_makes_another_one_stronger_is_no_color(self):
+        """"A very old man", "a strong man" and "a rich dwarf" were refused: what color is 'very'?"""
+        who = self.society()
+        for sentence in ("a very old man", "a strong man", "a rich dwarf", "a dusty traveler", "a bright young man", "a very tired guard"):
+            self.assertNotIn("Skin", {name: value for name, value in who(sentence).values.items() if value in ("very", "strong", "rich", "dusty", "bright")}, sentence)
+        self.assertEqual([who(sentence).values["Skin"] for sentence in ("a very light woman", "a black man", "a swarthy sailor", "a sunburned farmer")], ["light", "very dark", "swarthy", "sunburned"])
+
+    def test_what_a_beast_does_is_no_part_of_its_name(self):
+        """"The wolf that takes a lamb every night: he ..." stood there as a man of that name"""
+        self.assertEqual([people.name_in(line, lambda words: False) for line in ("the wolf that takes a lamb every night: a wolf", "Bruno, a smith: he sings", "Greyfang: a wolf that kills sheep")],
+                         [("wolf", "that takes a lamb every night, a wolf"), ("Bruno", "a smith: he sings"), ("Greyfang", "a wolf that kills sheep")])
+
     def test_a_wig_is_their_own_hair_and_the_answer_says_so(self):
         one = self.society()("a judge with a white wig")
         self.assertIn("the game knows no wigs", " ".join(one.told))
@@ -782,6 +794,25 @@ class SomeOfThem(unittest.TestCase):
     def test_a_trade_is_no_name(self):
         self.assertEqual(people.one_line_each(["Guard: an old man", "Guard: a young woman", "Mira: a thin girl", "Mira: weeps at the well", "Mira: she has a doll"]),
                          ["Guard: an old man", "Guard: a young woman", "Mira: a thin girl, who weeps at the well. She has a doll"])
+
+    def test_a_setting_that_can_not_be_takes_nobody_along(self):
+        told, *_ = self.module.call("make_person", who="a man with Strength 500\na guard", area="Hall")
+        self.module.yes()
+        self.assertEqual(self.titles(), ["Guard"])
+        self.assertRegex(told, r"NOT MADE: 'a man with Strength 500'\. Strength = 500: it takes a whole number from 0 to 255\.")
+        with self.assertRaisesRegex(Exception, "Strength = 500"):
+            self.module.call("make_person", who="a man with Strength 500", area="Hall")
+
+    def test_who_has_a_quest_keeps_it_when_they_say_something_new(self):
+        self.module.call("make_person", who="Ada: a cook", area="Hall")
+        self.module.yes()
+        self.module.call("write_conversation", name="ada_talk", speaker="Ada", lines=[{"text": "Help me!", "replies": [{"text": "I will.", "quest": "The Pot", "quest_entry": "1: Ada wants her pot back."}]}])
+        self.module.yes()
+        told, *_ = self.module.call("make_person", who="Ada says 'Good morning!'", area="Hall")
+        self.module.yes()
+        self.assertIn("and goes on with what was there: its quest or its shop is still in it", told)
+        self.assertEqual([str(one["Conversation"]) for one in module_check.load_gff(self.module.files()["hall.git"])[0]["Creature List"]], ["ada_talk"])
+        self.assertEqual([line["text"] for line in dialogs.lines_in(self.module.files()["ada_talk.dlg"])], ["Good morning! Help me!"])
 
     def test_who_stood_beside_one_of_those_stands_free(self):
         where = lambda beside: whereto.Where("hall", None, None, beside)

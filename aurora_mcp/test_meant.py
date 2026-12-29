@@ -295,6 +295,18 @@ class Meant(unittest.TestCase):
         self.assertEqual(dialogs.file_for("Old Bess", ["Hi"], real, now="old_bess"), ("old_bess", {}))  # and stays hers if it begins with these words
         self.assertEqual(dialogs.file_for("Old Bess", ["Hi"], real)[0], "old_bess2")  # that of somebody else isn't hers
 
+    def test_a_quest_is_still_there_when_somebody_says_something_new(self):
+        """Lene had a quest, was told to say one sentence more, and got a talk of that sentence alone: nobody could begin her quest any more"""
+        talk = dialogs.understood([{"text": "Is it done?", "if": "quest_at", "replies": ["Yes."]}, {"text": "Help me!", "replies": [{"text": "I will.", "do": "begin_it"}]}])[0]
+        files = {"lene.dlg": dialogs.written(talk)}
+        name, new = dialogs.file_for("Lene", ["Listen!"], files, now="lene")
+        self.assertEqual((name, [line["text"] for line in dialogs.lines_in(new["lene.dlg"])]), ("lene", ["Is it done?", "Listen! Help me!"]))
+        talk[1]["text"] = "Listen! Help me!"
+        self.assertEqual(dialogs.differs(talk, dialogs.lines_in(new["lene.dlg"])), [])  # and nothing else of it is another one
+        self.assertEqual(dialogs.file_for("Lene", ["Listen!"], new, now="lene"), ("lene", {}))  # said twice it is there once
+        name, new = dialogs.file_for("Lene", ["Listen!"], files, now="lene", shared=True)  # the others who have it say what they said before
+        self.assertEqual((name, [*new], [line["text"] for line in dialogs.lines_in(new[name + ".dlg"])]), ("lene2", ["lene2.dlg"], ["Is it done?", "Listen! Help me!"]))
+
     def test_who_of_those_who_look_alike_says_this(self):
         files = {"one.dlg": dialogs.written(dialogs.of_words(["More!"])), "two.dlg": dialogs.written(dialogs.understood([{"text": "Hi", "replies": ["A bed, please."]}])[0])}
         talks = {"tom": "one", "kim": "two", "sam": ""}
@@ -318,6 +330,15 @@ class Meant(unittest.TestCase):
         self.assertIn("There is another", "\n".join(work.conversation("his_talk", ["Rise."], "King Harald")))  # which nobody writes over
         said = "\n".join(work.conversation("marta", ["Hello."], "Marta"))
         self.assertIn("NOBODY HAS IT YET: nobody is called 'Marta'. There are: King Harald (tag KING) hall at 5, 5, House Guard (tag NW_GUARD) hall at 9, 5", said)
+
+    def test_the_children_are_all_who_are_called_child(self):
+        """"The children tell that they were late": seven stood there as Child, and nobody was called children"""
+        files = {f"child{n}.utc": a_file(b"UTC ", **somebody("Child", f"CHILD{n}")) for n in ("", "2")} | {"cook.utc": a_file(b"UTC ", **somebody("Cook", "COOK"))}
+        work = Pretend(files | {"hall.git": an_area(("Child", "CHILD_1", "child", 5, 5), ("Child", "CHILD2_1", "child2", 9, 5))})
+        for who in ("children", "the children"):
+            said = "\n".join(work.conversation("children_talk", [{"text": "We were late.", "replies": ["I see."]}], who))
+            self.assertIn("It belongs to all 2 kinds of Child now", said) if who == "children" else self.assertIn("says exactly that already", said)
+        self.assertEqual([str(load_gff(work.kept[f"{name}.utc"])[0].get("Conversation") or "") for name in ("child", "child2", "cook")], ["children_talk", "children_talk", ""])
 
     def test_scripts_that_nobody_wrote_are_left_out(self):
         work = Pretend({"king.utc": a_file(b"UTC ", **somebody("King", "KING")), "met.ncs": b""})

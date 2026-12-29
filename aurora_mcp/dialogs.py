@@ -320,9 +320,28 @@ def begins(texts, lines):
     return not differs(of_words(texts), lines) or bool(texts and lines) and lines[0]["text"] == texts[0] and len(texts) == 1
 
 
+def at_work(talk):
+    """Whether something happens in a conversation, or it asks for something: a quest, a shop, a script"""
+    return any(line["if"] or line["do"] or line["quest"] or at_work(line["replies"]) for line in talk)
+
+
+def said_first(texts, data):
+    """The same conversation, whose greeting begins with these words now, and nothing else of it is touched. None if it has no greeting that anybody hears"""
+    root, kind = load_gff(data)
+    link = next((one for one in reversed(root.get("StartingList", ())) if not str(one.get("Active", ""))), None)
+    if link is None:
+        return None
+    line, out = root["EntryList"][int(link["Index"])], io.BytesIO()
+    was, words = next(iter(line["Text"].entries.values()), ""), " ".join(texts)
+    if words not in was:
+        line["Text"], line["Sound"] = text(f"{words} {was}".strip()), gff.ResRef("")
+    gfftree.write(out, root, kind)
+    return out.getvalue()
+
+
 def file_for(title, texts, files, now="", shared=False):
     """The conversation of somebody who says this -> (its name, {file name: bytes}, empty if it is there like that). now: the one they have, which is written anew if it only
-    held such lines and nobody else has it (shared); any other stays as it is, and stays theirs if it begins with these words"""
+    held such lines and nobody else has it (shared); any other stays as it is, and stays theirs if it begins with these words. One with a quest or a shop in it is never lost: they say this first in it"""
     lines, now = of_words(texts), now.lower()
     has = lambda name: lines_in(files[f"{name}.dlg"])
     plain_talk = lambda talk: all(not reply["text"] and not reply["do"] and plain_talk(reply["replies"]) for line in talk for reply in line["replies"]) and not any(line["if"] or line["do"] for line in talk) and len(talk) == 1
@@ -330,5 +349,8 @@ def file_for(title, texts, files, now="", shared=False):
     for name in dict.fromkeys((now, wanted)):
         if f"{name}.dlg" in files and (begins(texts, has(name)) if name == now else not differs(lines, has(name))):
             return name, {}
+    if f"{now}.dlg" in files and at_work(has(now)) and (data := said_first(texts, files[f"{now}.dlg"])):
+        name = file_name(title, {name[:-4] for name in files if name.endswith(".dlg")}) if shared else now
+        return name, {} if data == files.get(f"{name}.dlg") else {f"{name}.dlg": data}
     name = now if f"{now}.dlg" in files and not shared and plain_talk(has(now)) else file_name(title, {name[:-4] for name in files if name.endswith(".dlg")})
     return name, {f"{name}.dlg": written(carried(lines, files[f"{name}.dlg"]) if f"{name}.dlg" in files else lines)}

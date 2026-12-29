@@ -4500,11 +4500,12 @@ def crowd_of(lines, name, own, haks, heard=(), talks=None, whole=None):
         if says:
             one = one._replace(named=False)  # that is more than the name, so "Berta greets everybody with 'Hello!'" puts no second Berta there
             now = "" if one.base else speaks(one.code)
+            goes_on = f"{now}.dlg" in own | talks and dialogs.at_work(dialogs.lines_in((own | talks)[f"{now}.dlg"]))
             talk, files = dialogs.file_for(one.title, says, own | talks, now, has.count(now) > 1)
             talks |= files
             if files or talk != now:
                 one = one._replace(values={**one.values, "Conversation": talk}, ready=False)
-            one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}"])
+            one = one._replace(told=[*one.told, f"spoken to, in the conversation {talk}, it says {' Then: '.join(map(repr, says))}{', and goes on with what was there: its quest or its shop is still in it' if goes_on else ''}"])
         crowd.append(one)
         if one.base:  # somebody else in this call shall not get the same file name
             new.add(one.code)
@@ -4672,8 +4673,13 @@ def persons(lines, wheres, lost=(), name="", hak="my_things", heard=None, things
     work, phrases = jobs(), iter(phrases)  # of the module as it is now: for a hak it was opened anew
     if todo or talks:
         work.made = made
-        with footprint.by(shelf.of(shelf.folk().understood)):
-            done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
+        try:
+            with footprint.by(shelf.of(shelf.folk().understood)):
+                done = work.people([(one.code, one.values, one.base, [next(phrases) for _ in one.wears]) for one in todo], more=talks)
+        except ValueError as err:  # it tells whose setting it is, so the others need not go without because of it
+            if not (gone := [n for n, one in enumerate(each) if crowd[[*first].index(one)].code == getattr(err, "about", "")]):
+                raise
+            raise Unmade(err, gone) from err
         same = {one.code for one, (told, _) in zip(todo, done) if told is None}
         crowd = [one._replace(ready=True) if one.code in same else one for one in crowd]
         todo = [one for one in todo if one.code not in same]

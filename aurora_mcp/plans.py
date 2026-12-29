@@ -27,7 +27,7 @@ import shelf
 import tilebook
 import whereto
 import worlds
-from jobs import CALLED, CAME, CHOSEN, ENDINGS, LOOKS, NOT_STILL, Jobs, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
+from jobs import CALLED, CAME, CHOSEN, ENDINGS, LOOKS, NOT_STILL, Jobs, blamed, doors_near, full_names, made_as, middle_of, names_of, spot_of  # noqa: F401
 from land import edge, shape
 from module_check import ModuleCheck, load_gff
 from scenes import adjusted, sized
@@ -103,7 +103,9 @@ class Plan(Jobs):
         """Their files with the classes they will have, and the hit points and the challenge of these. Spells and templates come from the toolset later, and nobody sees them: they stand in self.undone.
         more: other files that come with them, such as what they say. exactly: what was said is what they have with their levels. Else these add to it"""
         (ready, later), asked = self.drafted(wanted), {code: values for code, values, *_ in wanted}
-        has_them("creature", [name for _, left, *_ in later for name in left or ()])
+        for code, left, *_ in later:
+            with blamed(code):
+                has_them("creature", [*(left or ())])
         self.bring_in(ready | (more or {}))
         for code, left, climb, puts, dyes in later:
             if left is not None:

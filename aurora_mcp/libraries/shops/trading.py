@@ -158,6 +158,9 @@ def piece(text, at, wares=(), own=()):
 ABOUT_IT = re.compile(r"\s+(?:is|are|costs?|should|shall)\b", re.I)  # "and everything is 20 percent cheaper" has no goods in it
 
 
+KIND_OF = re.compile(r"(?!(?:give|tell|buy|sell|sing|have|make|offer|play|need|want|know|like|love|hate|do|see|hear|take|help|teach|fight|eat|drink|read|write|the|an?)\b)[a-z-]*[^\Ws] [a-z-]*[^\Ws]s", re.I)  # "lucky charms"
+
+
 def listed(text, at, wares, own, first=True, surely=True):
     """A row of goods from here on -> (where it ends, [Good]). It ends where something else begins: "swords and shields and greets dwarves" """
     out, end, waiting, how = [], at, [], False
@@ -177,7 +180,7 @@ def listed(text, at, wares, own, first=True, surely=True):
             out, end, waiting = [*out, *waiting, one], stop, []
         elif out and unknown(words):
             waiting.append(goods.Good(words, "", lost=words))  # the game has none, but it stands among goods: "swords, lamp oil and ropes"
-            if last and (not re.search(r"[^s\W]s$", words) or A_NAME.fullmatch(words)):  # and at the end of them: "ropes and lamp oil". "swords and sings" is something else
+            if last and (not re.search(r"[^s\W]s$", words) or A_NAME.fullmatch(words) or KIND_OF.fullmatch(words)):  # and at the end of them: "ropes and lamp oil". "swords and sings" is something else
                 out, end, waiting = [*out, *waiting], stop, []
         else:
             break

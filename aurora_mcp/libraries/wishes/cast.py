@@ -99,7 +99,7 @@ def spelled(many):
 
 def trimmed(text):
     """Without the joints that are left at both ends"""
-    text = re.sub(r"\s+", " ", text).strip(" ,;:")
+    text = re.sub(r":\s*(?:he|she|it|they)$", "", re.sub(r"\s+", " ", text).strip(" ,;:"), flags=re.I)  # "the wolf that takes a lamb every night: he asks you ..."
     while (short := re.sub(r"^(?:and|but|while|then)\s+|,?\s+and\s+(?:his|her|their|its)$|,\s+for\s+(?:\w+\s+)?players?\b.*$|,\s+the only one who\b.*$|[\s,]*\b(?:and|but|while|with|who|that|which|is|are|to|for|then|gives?|who gives?|at the end|in the middle|among them)$", "", text, flags=re.I).strip(" ,;:")) != text:
         text = short
     return text
@@ -132,7 +132,7 @@ def plainer(line):
     line = re.sub(r"\bguard(s?)\s+the\s+(?:way|path|road|passage|entrance|exit)s?(?:\s+(?:to|out|in|into)\b.*)?$", r"guard\1 the exit", line, flags=re.I)
     line = re.sub(r"\bguard(s?)\s+the\s+(?=(?:trader|king|queen|lord|lady|man|woman|prisoner|merchant|husband)\b)", r"stand\1 beside the ", line, flags=re.I)
     if re.match(r"(?:[A-Z][\w' ]*:\s*)?(?:an?|the|one)\s", line, re.I):  # one of three who "stand beside him"
-        line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard|patrol|kneel|work|rest)(?=\s|$)(?!\s+on the wall)", lambda hit: hit[1] + "s", line, count=1)
+        line = re.sub(r"(?<!^a )(?<!^A )(?<!^the )\b(stand|sit|wander|walk|sleep|lie|wait|guard(?=\s+(?:the|an?|it|him|her|his|them|their|both|each|every)\b)|patrol|kneel|work|rest)(?=\s|$)(?!\s+on the wall)", lambda hit: hit[1] + "s", line, count=1)
     line = re.sub(r"(\b(?:in|at|into)\s+the\s+[\w-]+)\s+(?:beside|next to|near|behind|above|below)\s+the\s+[\w-]+", r"\1", line)  # "in the kitchen beside the hall" says where the kitchen is
     line = re.sub(r"(\b(?:beside|behind|at)\s+the\s+[\w-]+)\s+(?:in front of|before|behind|near|beside|next to)\s+(?:the|an?)\s+[\w-]+", r"\1", line)  # one place is enough: "beside the cauldron in front of the hut"
     line = re.sub(r"\bsit(s?)\s+at\s+desks?\b", r"sit\1 at the desks", line)

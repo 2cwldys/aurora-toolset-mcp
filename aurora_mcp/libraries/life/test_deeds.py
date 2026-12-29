@@ -81,7 +81,7 @@ class Deeds(unittest.TestCase):
 
     def test_the_reason_is_no_place(self):
         """"At the wall because": no wall of that name was there, and three more children were made"""
-        self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards")])
+        self.assertEqual(self.heard("Three guards stand in a row at the wall because they were late"), [("stand in a row at the wall", "doing", "Three guards"), ("because they were late", "talk", "Three guards")])
 
     def test_who_gives_a_quest_does_nothing_besides(self):
         wish = "An old woman begs the player to find her lost son and pays 100 gold for it"
@@ -98,7 +98,9 @@ class Deeds(unittest.TestCase):
 
     def test_he_and_she_tell(self):
         for said, who in (("he", "an old miner"), ("she", "a queen")):
-            self.assertEqual(self.heard(f"an old miner and a queen. When it rains, {said} tells of the flood"), [("tells of the flood", "talk", who)])
+            self.assertEqual(self.heard(f"an old miner and a queen. When it rains, {said} tells of the flood"), [(f"{said} tells of the flood", "talk", who)])
+        for wish, who in (("A bard sits by the fire. He plays the lute.", "A bard"), ("Two guards stand at the gate. They play dice.", "Two guards"), ("A king and a queen sit there. She reads a book.", "a queen")):
+            self.assertEqual(self.heard(wish)[-1][1:], ("doing", who), wish)  # these were unheard
 
     def test_him_is_who_was_spoken_of(self):
         how = [one.how for one in demands.heard("A king. The queen sits beside him") if one.kind == "doing"]

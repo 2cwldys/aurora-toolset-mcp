@@ -70,7 +70,7 @@ ONE = r"m\b|cm\b|ft\b|x\b|by\b|%|met(?:er|re)|foot|feet|inch|times\b|(?:legged|p
 
 def singular(words):
     """"guards" is a guard, "thieves" a thief, "benches" a bench, "zombies" a zombie"""
-    for many, one in ((r"(m)en$", r"\1an"), (r"(kni|wi)ves$", r"\1fe"), (r"(thie|shea|loa|[eo]l|hal|cal|dwar|scar|whar|hoo|\blea)ves$", r"\1f"), (r"(sta)ves$", r"\1ff"), (r"(ss|\wch|sh|[^a\W]x)es$", r"\1"),
+    for many, one in ((r"(child)ren$", r"\1"), (r"\b(m|l)ice$", r"\1ouse"), (r"(g)eese$", r"\1oose"), (r"(m)en$", r"\1an"), (r"(kni|wi)ves$", r"\1fe"), (r"(thie|shea|loa|[eo]l|hal|cal|dwar|scar|whar|hoo|\blea)ves$", r"\1f"), (r"(sta)ves$", r"\1ff"), (r"(ss|\wch|sh|[^a\W]x)es$", r"\1"),
                       (r"(zomb|pix|gen|aer|brown|cook)ies$", r"\1ie"), (r"([^aeiou\W])ies$", r"\1y"), (r"([^s\W])s$", r"\1")):
         if re.search(many, words, re.I):
             return re.sub(many, one, words, flags=re.I)

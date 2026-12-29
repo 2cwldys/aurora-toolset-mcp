@@ -296,6 +296,13 @@ class Making(unittest.TestCase):
         self.assertEqual(modeltext.read(self.one.files[f"{name}.mdl"]).over, "tw_spade")
         self.assertTrue(all(len(name.rsplit(".", 1)[0]) <= 16 for name in self.one.files))
 
+    def test_a_monster_that_is_new_is_no_human(self):
+        """"A skeleton with a long white beard" got a human head to choose, and was refused: a skeleton has no setting called Head"""
+        _, found = growths.taken_out(" a long white beard ", {})
+        made = lambda looks: growths.dressed(found, {"Skin": "104", "Hair": "16"}, None, (), self.shelf(), (), {"Appearance_Type": looks})
+        self.assertEqual("Head" in made(63)[0], False)
+        self.assertTrue(growths.NUMBERS.get(6))  # and 6 is a human, whom it takes for anybody of whom nothing is known
+
     def test_the_games_own_stays_if_it_is_wanted(self):
         self.assertEqual(self.dressed("the game's devil tail", Tail="Devil"), ({}, []))
         self.assertEqual(self.one.files, {})

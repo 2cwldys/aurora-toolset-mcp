@@ -210,6 +210,8 @@ class Insides(unittest.TestCase):
     def test_a_fire_is_no_lava(self):
         """Any fire was lava: "a hall with a big fire" was refused in a house, and in a cave the fire in the middle became a lake. "A river of lava" was water, and nobody said so"""
         house = pretend("tinns", [(corners, (None,) * 4, ()) for corners in itertools.product(("Wall", "Floor"), repeat=4)], terrains=("Wall", "Floor"))
+        self.assertEqual([housing.fire_as(words, inside) for words, inside in (("a big fire", True), ("the fire", False), ("A fire and two benches", False), ("a fireplace", False), ("a fire trap", True))],
+                         ["a fireplace", "a campfire", "a campfire and two benches", "a fireplace", "a fire trap"])  # the same in a room that is there already
         for words, there in (("a hall with a big fire, a kitchen", {0: ["fireplace"]}), ("a hall, a kitchen where a fire burns", {1: ["fireplace"]}), ("a hall with a fire pit, a kitchen", {0: ["campfire"]})):
             wish = rooms.Wish(words, house, 100)
             self.assertEqual((wish.gap, {n: [name for name, *_ in those] for n, those in wish.asks.items()}), (None, there), words)

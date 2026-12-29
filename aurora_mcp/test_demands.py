@@ -92,6 +92,19 @@ class Demands(unittest.TestCase):
         some = [Demand("a talk", "talk", start=0), Demand("odd", start=3), Demand("a king", "person", start=9), Demand("a throne", "thing", start=20), Demand("a table", "thing", start=12)]
         self.assertEqual([one.words for one in demands.in_order(some)], ["a table", "a throne", "a king", "a talk", "odd"])
 
+    def test_goods_wait_for_their_merchant(self):
+        """"A merchant sells wool" laid the wool next to a merchant who wasn't there yet, and it was refused three times"""
+        cloth = 'place(area="AREA", things=[{"kind": "placeable", "what": "cloth", "next_to": "merchant"}])'
+        some = [Demand("a merchant", "person", start=0, state=demands.MISSING), Demand("wool", "thing", start=17, how=cloth, state=demands.MISSING), Demand("a wolf", "person", start=30, state=demands.MISSING),
+                Demand("a cart", "thing", start=40, state=demands.MISSING), Demand("red", "looks", start=50, about="a wolf", state=demands.MISSING)]
+        self.assertEqual([one.words for one in demands.in_order(some)], ["a cart", "a merchant", "a wolf", "wool", "red"])
+        self.assertEqual([one.words for one in demands.next_ones(some)], ["a cart"])
+        self.assertEqual([one.words for one in demands.next_ones(some[:1] + some[2:3] + some[1:2])], ["a merchant", "a wolf"])
+
+    def test_a_stone_hut_is_no_stone(self):
+        heard_ = self.of("a stone hut and a stone", lambda wish, so_far: [Demand("a stone", "thing", start=0), Demand("a stone hut", "room", start=0), Demand("a stone", "thing", start=16)])
+        self.assertEqual([(one.words, one.start) for one in heard_ if one.kind], [("a stone hut", 0), ("a stone", 16)])
+
     def test_it_can_be_written_down(self):
         some = self.of(WISH, lamps)
         rows = json.loads(json.dumps(demands.plain(some)))

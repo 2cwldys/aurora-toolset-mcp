@@ -21,7 +21,7 @@ FAMILY = {"red": "red|dark orange", "crimson": "red", "scarlet": "red", "blue": 
 DYES = (("Cloth1Color", "Cloth 1"), ("Leather1Color", "Leather 1"), ("Metal1Color", "Metal 1"))
 # where something is worn: (the words of the wish, the numbers of the slots, how the thing is called there, or "" if any one will do)
 PLACES = (("crowns?|circlets?", (1,), "crown|circlet|diadem|tiara"), ("helmets?|helms?|hats?|caps?|masks?", (1,), ""), ("cloaks?|capes?", (64,), ""), ("boots|shoes", (4,), ""), ("gloves|gauntlets|bracers", (8,), ""), ("belts?", (1024,), ""),
-          ("amulets?|necklaces?", (512,), ""), ("rings?", (128, 256), ""), ("(?:chain ?mail|plate(?: mail)?|armou?r)", (2,), "plate|mail|armou?r|chain|half plate|breastplate|cuirass"),
+          ("amulets?|necklaces?|brooch(?:es)?|pendants?|medallions?|lockets?|chains? of office", (512,), ""), ("belts?|sash(?:es)?|girdles?", (1024,), ""), ("rings?", (128, 256), ""), ("(?:chain ?mail|plate(?: mail)?|armou?r)", (2,), "plate|mail|armou?r|chain|half plate|breastplate|cuirass"),
           ("clothe?s|clothing|outfits?|rags|dress(?:es)?|gowns?|robes?|uniforms?|tunics?|tabards?|coats?|aprons?|leathers?|furs?|silks?", (2,), ""))
 METAL = re.compile("plate|mail|steel|armou?r|chain|helm", re.I)
 _last = [None, None]
@@ -89,10 +89,15 @@ def unlike(its, race, sex, fat, called=""):
     return why
 
 
+NAMED = re.compile(r"\b(?:named|called)\s+(?P<name>[A-ZÀ-Þ][\w'’-]+(?:\s+[A-ZÀ-Þ][\w'’-]+)*)")
+
+
 def those(words, files, areas):
     """(who is called so, [who of them is also as it was said], [what is wrong with the others], [what no file can tell])"""
     names, race, sex, fat, left = meant(words)
     there = folk(files, areas)
+    if names and (its := NAMED.search(words) or demands.with_name(words)) and not any(all(re.search(rf"\b(?:{name})(?:s|es)?\b(?!['’]s)", one[0]) for name in names) for one in there):
+        names = [re.escape((its["name"] if isinstance(its, re.Match) else its[1]).lower())]  # "the accused, a thin boy named Wick": whoever is called Wick is meant, whatever else stands in the words
     called = [one for one in there if all(re.search(rf"\b(?:{name})(?:s|es)?\b(?!['’]s)", one[0]) for name in names) and (names or int(one[1].get("Race", 6)) <= 6)]
     good, wrong = [], []
     for one in called:
@@ -139,14 +144,29 @@ def in_color(fields, name, color, haks):
     return any(re.search(FAMILY[color], colors.called(colors.seen(layer, haks)[int(fields[field])])) for field, layer in dyes) if dyes else None
 
 
+def head_words(fields):
+    """What is known of the head somebody has: {"beard", "old", "eyepatch"}, or nothing for one whole model"""
+    race = next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)
+    return faces.words_of(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{people.LETTER[race]}0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)) if race else ()
+
+
 def looks_so(words, one, haks):
     """Whether somebody looks as it was said: "a white beard", "red robes", "halberds" -> (True, False or None if nobody can tell, what they have instead)"""
-    low, fields, wears = words.lower(), one[1], one[2]
+    low, fields, wears = re.sub(r"\bwigs?\b", "hair", words.lower()), one[1], one[2]  # the game has no wig: it is their hair
+    if re.search(r"\b(?:one|single|blind|missing) eye\b|\bone-eyed\b|\beye ?patch", low):
+        has = head_words(fields)
+        return ("eyepatch" in has, "a head with two eyes") if has else (None, "")
     shades = re.findall(rf"\b{demands.SHADES}\b", low)
     if hit := re.search(rf"\b{asked.BODY}\b", low):
         what = hit[0]
         if re.match("wing|tail", what):
             return bool(int(fields.get("Wings_New" if what.startswith("wing") else "Tail_New", 0))), f"no {what}"
+        tone = next(iter(sorted((name for name in (colors.SKIN if what == "skin" else colors.HAIR) if name not in shades and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", low)), key=len, reverse=True)), "") if what in ("skin", "hair") else ""
+        if tone and not (shades and len(tone.split()) < 2):  # "straw-blond hair", "chestnut hair"
+            layer, table = ("Skin", colors.SKIN) if what == "skin" else ("Hair", colors.HAIR)
+            row = min(int(fields.get(f"Color_{layer}", 0)), colors.MOST)
+            alike = {number for name, number in table.items() if name.split()[-1] == tone.split()[-1]}
+            return (True, "") if row in alike else (False, f"{layer.lower()} is {colors.called(colors.seen(layer, haks)[row])}")
         if re.match("skin|hair|beard|m", what) and shades:
             layer = "Skin" if what == "skin" else "Hair"
             row = min(int(fields.get(f"Color_{layer}", 0)), colors.MOST)
@@ -155,15 +175,14 @@ def looks_so(words, one, haks):
             if row not in chosen and not re.search("|".join(FAMILY[shade] for shade in shades), its):
                 return False, f"{layer.lower()} is {its}"
         if re.match("beard|m|bald", what):
-            race = next((name for name, number in NUMBERS.items() if number == int(fields.get("Race", 6))), None)
-            has = faces.words_of(f"p{'f' if int(fields.get('Gender', 0)) else 'm'}{people.LETTER[race]}0", int(fields.get("xAppearance_Head") or fields.get("Appearance_Head") or 0)) if race else ()
+            has = head_words(fields)
             return (bool(has & (faces.BEARDS if what != "bald" else {"bald"})), f"a head without {what}" if what != "bald" else "not bald") if has else (None, "")
         return (True, "") if what in ("skin", "hair") and shades else (None, "")
     if hit := re.search(rf"\b{asked.HELD}\b", low):
         kind, held = furniture.one_of(hit[0].split()[-1]), [wears[slot] for slot in (16, 32) if slot in wears]
         base = lambda its: str(wardrobe.base_items(haks).get(int(its.get("BaseItem", -1)), {}).get("label") or "").lower()
         has = [f"{name} {base(its)}" for name, its in held]
-        kinds = ("torch", "lantern", "lamp") if kind in ("torch", "lantern", "lamp") else (kind,)  # the game has no lantern for a hand
+        kinds = ("torch", "lantern", "lamp") if kind in ("torch", "lantern", "lamp") else (kind, *([wardrobe.COMMON[kind].lower()] if kind in wardrobe.COMMON else ()))  # the game has no lantern for a hand, and a shepherd's crook is a quarterstaff
         return bool(held) if kind == "weapon" else any(one in text for text in has for one in kinds), f"holds {', '.join(name or 'something' for name, _ in held) or 'nothing'}"
     pattern, slots, called = next((place for place in PLACES if re.search(rf"\b(?:{place[0]})\b", low)), ("", (2, 64), ""))
     has = [wears[slot] for slot in slots if slot in wears]

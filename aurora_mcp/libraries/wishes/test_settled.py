@@ -1,5 +1,6 @@
 """Tests of the calls that a whole wish leads to: who comes and how, what they say, what they sell and what they need for it. The palette is made up, neither the game nor the toolset is needed"""
 import io
+import json
 import re
 import sys
 import unittest
@@ -28,6 +29,11 @@ import trimmings  # noqa: E402
 from demands import Demand  # noqa: E402
 
 ROWS = [{"path": ["Animals", name], "resref": name.lower(), "tab": "Standard"} for name in ("Dog", "Bear", "Troll", "Ghoul")]
+
+
+def every(line):
+    """A line of a talk and all that follow it"""
+    return [line, *(each for reply in line.get("replies", ()) for each in every(reply))]
 
 
 class Settled(unittest.TestCase):
@@ -118,6 +124,24 @@ class Settled(unittest.TestCase):
         asked_, = given["lines"][0]["replies"]
         self.assertEqual(asked_["text"], "What do you warn me of?")
         self.assertIn("Beware of the ghouls", asked_["replies"][0]["text"])
+
+    def test_what_a_wish_tells_of_somebody_they_say_themselves(self):
+        """"The baker, whose bread was stolen": nothing in the game can show that, so nobody ever heard of it"""
+        for wish, who, says in (("The baker Oda, whose bread was stolen, shouts.", "The baker Oda", "My bread was stolen."), ("A captain who lost his leg at the bridge drinks.", "A captain", "I lost my leg at the bridge."),
+                                ("Three guards, who were robbed, wait.", "Three guards", "We were robbed."), ("Seven children stand there because they were late.", "Seven children", "We were late."),
+                                ("A shepherd works there. He is worried about the wolf that takes a lamb every night.", "A shepherd", "I am worried about the wolf that takes a lamb every night."),
+                                ("A man who was once a thief prays at the altar.", "A man", "I was once a thief."), ("A knight, betrayed by his brother, sits there.", "A knight", "I was betrayed by my brother."), ("A teacher tells of her brother Hal, who never came back.", "A teacher", "my brother Hal")):
+            talks = self.of(wish, "talk")
+            self.assertEqual([one.about for one in talks], [who], wish)
+            self.assertIn(says, " ".join(one["text"] for line in json.loads(re.search(r"lines=(\[.*\])\)", talks[0].how, re.S)[1]) for one in every(line)), wish)
+            for one in self.of(wish, "person"):
+                self.assertNotRegex(one.how, "stolen|leg|robbed|late|worried|thief|brother", wish)  # and nobody is made from it
+        self.assertEqual(self.of("A dog who was beaten lies there.", "talk"), [])
+
+    def test_who_is_only_in_such_a_story_stands_nowhere(self):
+        for wish, lines in (("A man who was once a thief prays at the altar.", ["A man prays at the altar"]), ("A king drinks because his wife left him.", ["A king drinks"]),
+                            ("A knight, betrayed by his brother, sits there.", ["A knight sits there"])):
+            self.assertEqual([re.sub(r"\s+", " ", re.sub(r"\s*,", "", line)) for line in self.lines(wish)], lines, wish)
 
     def test_a_quest_reaches_the_journal_and_gives_its_reward(self):
         calls = self.calls("A baker asks for help: his flour is gone. Make a quest of it, with a reward.", "quest")

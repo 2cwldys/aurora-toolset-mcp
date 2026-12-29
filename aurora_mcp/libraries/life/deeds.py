@@ -40,7 +40,7 @@ WRITE = "Write that talk yourself, with write_conversation and speaker=\"{who}\"
 PAST = {r"fled|escaped|got away|ran away": r"\b(?:fled|flee\w*|ran|run\w*|escap\w+|got (?:away|out))\b", r"survived": r"\b(?:surviv\w+|alive|lived)\b", r"lost (?:\w+ )?\w+": r"\b(?:lost|lose|gone)\b", r"(?:was|were) (?:robbed|attacked|betrayed|cursed|captured)": r"\b(?:rob\w*|stole\w*|attack\w*|betray\w*|curs\w+|captur\w+|caught)\b"}
 HAPPENED = re.compile(rf"\bwho\s+(?:(?:had|have|has|just|barely)\s+)*(?:{'|'.join(PAST)})\b", re.I)
 CHOICE = re.compile(r"\b(?:the |a )?players? (?!(?:may|can|could)(?: not| never)? rest\b)(?:may|can|could|shall|should|must|has to|have to|is able to|decides?|chooses?)\b[^.;:!?\n]*|\b(?:the )?[\w-]+ (?:lets?|frees?|spares?|pardons?|helps?|gives?)\b[^.;:!?\n]*\bor not\b", re.I)
-SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there)$", re.I)
+SMALL_TALK = re.compile(r"(?:tells?|telling|speaks?|talks?|says?|warns?|asks?|begs?|the|an?|of|about|that|who|what|for|player|players|them|him|her|his|their|its|is|are|was|were|and|to|from|in|on|at|never|came|has|have|with|happened|explains?|complains?|me|you|us|how|why|where|not|or|lets?|may|can|could|shall|should|must|gives?|if|whether|but|this|than|then|there|whose|because|they|she|once)$", re.I)
 
 
 class Again(NamedTuple):
@@ -56,12 +56,16 @@ def spoken_of(wish, so_far):
     folk = [one for one in so_far if one.kind == "person" and one.many]
     taken, out = [(one.start, one.end) for one in so_far if one.kind == "person"], []
     for one in folk[:]:  # "The harbor master tells of a ship", three sentences later. And of "the smith Borin" both, "the smith" and "Borin"
-        noun, *name = demands.known_by(one.words)
+        noun, *name = demands.known_as(one)
         for hit in re.finditer(rf"\b(?:the|his|her|their)\s+(?:[\w-]+\s+)?{re.escape(furniture.one_of(noun))}s?\b(?!['’])" + (rf"|(?-i:\b{re.escape(name[0])}\b)(?!['’])" if name else ""), wish[one.end:], re.I):
             start, end = one.end + hit.start(), one.end + hit.end()
             if all(end <= a or start >= b for a, b in taken):
                 taken.append((start, end))
                 folk.append(Again(one.words, end, start))
+    folk.sort(key=lambda one: one.start)
+    for hit in HE.finditer(wish):  # "A bard sits by the fire. He plays the lute"
+        if (one := who_is(hit[0].lower(), wish, folk, hit.start())) and all(hit.end() <= a or hit.start() >= b for a, b in taken):
+            folk.append(Again(one.words, hit.end(), hit.start()))
     folk.sort(key=lambda one: one.start)
     for one in folk:
         stop = re.search(r"[.;!?\n]", wish[one.end:])  # "Four guards: two at the door" goes on
@@ -72,9 +76,29 @@ def spoken_of(wish, so_far):
     return out
 
 
+HE = re.compile(r"(?<![\w'’-])(?<!\bthat )(?<!\bbecause )(?<!\bif )(?<!\bwhen )(?<!\buntil )(?<!\bwhether )(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwhy )(?<!\bbefore )(?<!\bafter )(?<!\bthan )(?<!\bas )(?<!\bso )(?:he|she|they)(?=\s+[a-z])", re.I)
+A_MAN = re.compile(r"(?:\bm[ae]n|king|lord|\bboys?|father|\bsons?|brothers?|husbands?|grooms?|monks?|uncles?)$", re.I)
+
+
+def who_is(he, wish, folk, at):
+    """Whom "he", "she" or "they" means: the first one who fits in the last sentence that has one, for of him it was told"""
+    fits = [one for one in folk if one.start < at and (he == "they") == (getattr(one, "many", 0) > 1 if isinstance(one, Demand) else not one_of_them(one, folk))
+            and not (he == "he" and SHE.search(one.words) or he == "she" and A_MAN.search(one.words) or he != "they" and ANIMAL.search(one.words))]
+    if not fits:
+        return None
+    begin = max((stop.end() for stop in re.finditer(r"[.;!?\n]", wish[:fits[-1].start])), default=0)
+    fits = [one for one in fits if one.start >= begin]
+    return next((one for one in fits if he != "they" and (SHE if he == "she" else A_MAN).search(one.words)), fits[0])  # of a miner and a queen "she" is the queen
+
+
+def one_of_them(again, folk):
+    """Whether somebody who is spoken of once more is a single one"""
+    return next((one.many == 1 for one in folk if isinstance(one, Demand) and one.words == again.words), True)
+
+
 IT = re.compile(r"\bit\s+(?=[a-z]+s\b)", re.I)
 ANIMAL = re.compile(r"\b(?:wolf|dog|cat|horse|bear|dragon|spider|rat|raven|crow|goat|sheep|cow|pig|bird|snake|lion|tiger|panther|boar|deer|ox|hound|beast|monster|creature|troll|golem|ghost)$", re.I)
-WHEN = re.compile(r"(?:^|[.;!?\n])\s*(?:(?P<day>by day|during the day|in the (?:morning|afternoon)|every (?:day|morning))|(?P<night>at night|by night|in the evenings?|every (?:night|evening)|after dark|at (?:dusk|midnight)))\s*,?\s+(?:(?:the|his|her|their)\s|(?!An?\s)[A-ZÀ-Þ]|(?:he|she|they|everybody|everyone|all)\s)[^.;!?\n]*$")
+WHEN = re.compile(r"(?:^|[.;!?\n]|,|\band)\s*(?:(?P<day>by day|during the day|in the (?:morning|afternoon)|every (?:day|morning))|(?P<night>at night|by night|in the evenings?|every (?:night|evening)|after dark|at (?:dusk|midnight)))\s*,?\s+(?:(?:the|his|her|their)\s|(?!An?\s)[A-ZÀ-Þ]|(?:he|she|they|everybody|everyone|all)\s)[^.;!?\n]*$")
 
 
 def when(wish, start):

@@ -201,12 +201,19 @@ def in_rooms(words, meant, named=False):
     return out
 
 
+def fire_as(words, house):
+    """"A big fire" is a fireplace in a house, and a campfire outside and in a cave, as in a new area"""
+    return re.sub(rooms.A_FIRE.pattern, "a fireplace" if house else "a campfire", words, flags=re.I)
+
+
 def fitted_out(plan, area, words, where="", anew=False):
     """Furniture into a room that is there already, see interiors.wished. where: a room, see room_called, or several, "each cell", and how it lies there: "along the walls". anew: what stands in it goes
     first, if it has no script, no conversation and nothing in it -> [what is told]"""
     if not where and len(those := in_rooms(words, plan.room_meant(area), len(plan.in_order(area, plan.indoors(area), False)) > 1)) > 1:
         return [line for what, room in those for line in fitted_out(plan, area, what, room, anew)]
     words, where = those[0] if not where and those else (words, where)
+    ground = plan.land(area).set
+    words = fire_as(words, ground.interior and not rooms.NATURAL.search(ground.title))
     recipe, asks, lost = interiors.wished(words, plan.blueprints("placeable"))
     if not recipe and not asks and (name := roomsense.name_in(words)) and where and (n := plan.room_called(area, where)[0]):  # nobody knows what stands in "the hall of the chief", but one of the rooms may be it
         plan.name_room(area, n, name)

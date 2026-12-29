@@ -11,8 +11,8 @@ SEATS = {"table": "chairs", "desk": "chairs"}
 AT = re.compile(r"\b(?:at|on|in|around|beside|behind|over|before)\s+(?P<what>(?:an?|some|\w+ (?=\w+s\b))?\s*(?:(?:big|small|long|round|large|wooden|iron|old|low|simple)\s+)*(?P<noun>tables?|desks?|anvils?|forges?|bedrolls?|cages?|bench(?:es)?|stools?|chairs?|beds?|logs?|"
                 r"altars?|bars?|counters?|thrones?|cauldrons?|looms?|pillor(?:y|ies)|stages?|platforms?|podiums?))(?P<with>\s+with\s+(?:an?\s+)?(?:maps?|candles?|food|books?|papers?))?(?![\w'-])", re.I)
 # what one stands at that has no seat: "under an arch of roses", "around the fountain", "next to seven fresh graves"
-LANDMARK = re.compile(rf"\b(?:at|around|round|under|underneath|beneath|before|beside|next to|near|behind|in front of|into)\s+(?P<what>(?P<first>the|an?|{demands.NUMBER.pattern})\s+(?:(?!of\b)[\w-]+\s+){{0,2}}?"
-                      r"(?P<noun>arch(?:es)?|fountains?|statues?|graves?|gravestones?|tombstones?|furnaces?|forges?|pyres?|bonfires?|obelisks?|shrines?)(?:\s+of\s+(?:(?:the|an?)\s+)?[\w-]+)?)(?![\w'-])", re.I)
+LANDMARK = re.compile(rf"\b(?:at|by|around|round|under|underneath|beneath|before|beside|next to|near|behind|in front of|into)\s+(?P<what>(?P<first>the|an?|{demands.NUMBER.pattern})\s+(?:(?!of\b)[\w-]+\s+){{0,2}}?"
+                      r"(?P<noun>arch(?:es)?|fountains?|statues?|graves?|gravestones?|tombstones?|furnaces?|forges?|pyres?|bonfires?|obelisks?|shrines?|fires?|camp ?fires?|fireplaces?|hearths?)(?:\s+of\s+(?:(?:the|an?)\s+)?[\w-]+)?)(?![\w'-])", re.I)
 BURNS = re.compile(r"\b(?P<what>(?:an?|the)\s+(?:(?:big|great|huge|large|small|warm|roaring|bright|blazing)\s+)*(?P<noun>fire|bonfire|pyre))\s+(?:burns?|blazes?|roars?|crackles?)\b|\b(?:burns?|blazes?|roars?|crackles?)\s+(?P<what2>an?\s+(?:(?:big|great|huge|large|small|warm|roaring)\s+)*(?P<noun2>fire|bonfire|pyre))\b", re.I)
 MOST = 8
 BESIDE = 2.6  # meters from the middle of a table to a seat at it
@@ -33,7 +33,8 @@ def landmarks(wish, some):
         many = max(1, demands.number(words, noun))
         made = f'make_thing(what="{words}", area="AREA")'
         inside = fire and noun == "fire" and re.search(r"\b(?:hall|kitchen|parlou?r|living room|common room|chimney|hearth)\b", re.split(r"[.;!?\n]", wish[:start])[-1] + wish[end:end + 60], re.I)
-        how = 'furnish(area="AREA", what="a fireplace")' if inside else made if noun in ("fire", "arch", "grave", "gravestone", "tombstone", "obelisk") else f'furnish(area="AREA", what="{words}")\n{made}'
+        warms = not fire and re.fullmatch("fire|camp ?fire|fireplace|hearth", noun)
+        how = f'furnish(area="AREA", what="a {noun}")' if warms else 'furnish(area="AREA", what="a fireplace")' if inside else made if noun in ("fire", "arch", "grave", "gravestone", "tombstone", "obelisk") else f'furnish(area="AREA", what="{words}")\n{made}'
         some.append(Demand(words, "thing", many, start=start, place=here, how=how))
 
 

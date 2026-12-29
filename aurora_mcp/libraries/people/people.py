@@ -274,6 +274,9 @@ def beings(haks=()):
     return "|".join((*RACES.values(), *(kind.words for kind in KINDS.values()), *(job.words for job in JOBS), TITLES, WOMAN, MAN, CHILD, *(name.lower() + "s?" for name in classes)))
 
 
+TOLD_FIRST = re.compile(r"^\s*(?:the |an? )?(?P<who>[^:,.\"“”]{2,40}?)\s+(?P<what>(?:who|that|which)\s[^:.\"“”]+?)\s*:\s+(?P<rest>\S.*)$", re.S | re.I)  # "the wolf that takes a lamb: a wolf" is called Wolf
+
+
 def name_first(text, haks=()):
     """("Tom the Miller", "the miller, fat") of "Tom the miller, fat", ("Tom", "a fat miller") of "Tom, a fat miller", else None"""
     start = re.match(ASKED, text, re.I)
@@ -286,6 +289,7 @@ def name_first(text, haks=()):
 
 def name_in(text, is_thing, haks=()):
     """-> (the name somebody gave it, "" if none, the text without it). A name behind a thing is that of the thing: "an axe called Doom" becomes "an axe «Doom»" """
+    text = TOLD_FIRST.sub(r"\g<who>: \g<what>, \g<rest>", text)
     if named := re.match(r"\s*[\"“']?([^:,\"“”]{2,40}?)[\"”']?\s*:\s+(\S.*)$", text, re.S):
         return named[1].strip(), named[2]
     if not CALLED.search(text) and (named := name_first(text, haks)):
@@ -441,7 +445,7 @@ class Reader:
 
     def before(self, start, others=r"$^"):
         """-> (the color right before a place, [other words there that fit the pattern]), used up"""
-        color, more, words = [], [], [(m.start(), m[0]) for m in re.finditer(r"\S+", self.text[:start])]
+        color, more, words, said = [], [], [(m.start(), m[0]) for m in re.finditer(r"\S+", self.text[:start])], []
         for n in range(len(words) - 1, -1, -1):
             at, word = words[n]
             if word in shades() or word == "and" and color and n and words[n - 1][1] in shades():
@@ -450,7 +454,14 @@ class Reader:
                 more.append(word)
             else:
                 break
-            self.blank(at, start)
+            said.append((at, at + len(word), word in more))
+        some = color
+        while color and not any(color_of(" ".join(color), layer) for layer in ("Skin", "Hair", "Cloth 1", "Metal 1")):  # "a very light woman" is a light one
+            color = color[1:]
+        if some and not color:  # "a very old man", "a strong man": such a word only says how much there is of a color
+            said = [one for one in said if one[2]]
+        for at, end, _ in said:
+            self.blank(at, end)
         return " ".join(color), more
 
     def colored(self, pattern, layer, others=r"$^"):
@@ -566,7 +577,7 @@ class Reader:
         color, more = self.before(first[0].start(), r"dark|shadow")
         self.scale = next((c for c in DRAGONS if c in color.split()), "")
         if color and first[1] in ("kind", "race", "sex"):  # "a red tiefling", but "a red wizard" is one in red
-            self.skin = self.skin or {"black": "very dark", "white": "pale"}.get(color, color)
+            self.skin = self.skin or color_of({"black": "very dark", "white": "pale", "very light": "pale"}.get(color, color), "Skin")
         else:
             self.tint = self.tint or color or ("black" if more else "")
         jobs = [(hit.end(), hit.end() - hit.start(), n) for n, (hit, what, _) in enumerate(spots) if what == "job"]

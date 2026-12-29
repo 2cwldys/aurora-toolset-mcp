@@ -528,6 +528,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A check that doesn't know another name for it calls it missing.** A wig is hair, a shepherd's crook is a quarterstaff, a brooch lies in the place of the amulet, and "the accused, a thin boy named
+  Wick" is called Wick. A check that wrongly says "wrong" makes the same call again three times.
 - **A click test read an empty line, and only on a busy computer** (`toolset/with_tells.mjs`): the news that words were taken back came before the answer that puts them into the line again. What a
   test reads next is what it waits for, and not a message about it. To see such a place, hold back one answer by 400 ms in the page (`window.fetch`), and run it
 - **`ERR_MODULE_NOT_FOUND` for a file of the preview page, in a test that loads a page file of the toolset with Node alone** (`toolset/test_wizards.py: ASKS`): the server of the window lends the page
@@ -1265,6 +1267,16 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A colon doesn't always end a name.** "The wolf that takes a lamb every night: he asks you ..." made a man called "Wolf That Takes a Lamb Every Night". What stands behind who, that or which is no
+  part of a name.
+- **A guard is no verb.** In "a young guard stands at the gate" the list of deeds found "guard" and made "guards" of it. A word that is both counts as a deed only with something behind it: "guard the
+  door".
+- **"She" tells more than who is meant.** "An old wanderer warms her hands. She has one eye" stood there as a man, for only the eye was taken out of the second sentence. He or she is told where
+  somebody is brought in, too.
+- **A name may come later.** "Behind a desk sleeps the teacher. The teacher, Miss Adela Finch, is a strict old woman" were two people, and "A smith works. He is Borin" as well. The name goes to where
+  somebody is spoken of first (`whoswho.known_before`).
+- **What a wish tells of the past, only they can say.** "The baker, whose bread was stolen", "because they were late", "Tobin is worried about the wolf": nothing in the game shows it, so nobody ever
+  heard of it, and the brother in the story stood there as one more man. It becomes what they answer (`wishes/pasts.py`), in the user's own words.
 - **A sound is no mood.** `new_area(mood="gulls cry")` refused the whole place, for the background knows no gulls. What only `make_sound` can bring stays out of the call for the place.
 - **A group that does two things is not wrong twice.** "Seven children sit at the desks, and three of them stand": the check wanted seven to sit and seven to stand, and the same call was made again
   and again. How many do each stands in the call that brings them.
@@ -1968,6 +1980,15 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **"The children" are all who are called Child.** A talk for "children" belonged to nobody, for each of them is a Child, and the seven had two blueprints. A plural is looked for in the singular, too,
+  and goes to every blueprint of that name.
+- **New words must not cost somebody their quest.** Whoever had a quest and was told to say one sentence more got a new conversation with that sentence, and the quest lay there unused. A talk with a
+  quest, a shop or a script in it (`dialogs.at_work`) keeps everything, and the greeting begins with the new words.
+- **One impossible setting takes nobody along.** "A man with Strength 500" refused the whole crowd. What is wrong with one line is told with that line (`jobs.blamed`), and the others are made.
+- **Somebody new isn't a human before one knows it.** A new skeleton had no fields yet, so its body was taken for the default 6, a human, and it was given a head to choose. Ask the blueprint it begins
+  as (`person.base`).
+- **A word that only makes another one stronger is no color.** "A very old man", "a strong man" and "a rich dwarf" were refused with "what color is 'very'?", for the list of shades also holds the
+  words that stand before a color. A word counts as a color only if `colors.number` takes it for that layer.
 - **A deed that only shows is looked for in what they show.** "Points at the thief", "murmur", "calls out the news" have no movement of their own in the list of deeds. They stand as a line between
   stars, and a check that wanted "points at the thief" to be a place beside him made the baker three times.
 - **"On his head" is no place.** A shepherd with a wreath on his head went to the head of the table. Whoever looks for "on the head, at the end, in the hand" as a place has to leave out what is a part
@@ -2348,6 +2369,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A fire is a thing.** `new_area` knew "a big fire", `furnish` refused it. Both ask the same words now: a fireplace in a house, a campfire outside and in a cave.
+- **Goods wait for their merchant.** Things are made before people, so the wool was to lie next to a merchant who wasn't there, and was refused three times. What stands next to somebody comes when all
+  people are there (`demands.in_order`).
 - **"Three rows of desks" names desks.** What stands behind "of" is mostly no thing of its own, such as the king in "a statue of a king", so nobody knew rows of anything. Words for an order (rows, a
   line, a pair, a heap) are taken off before one looks for the thing.
 - **A house is told by its rooms, and a room by who sleeps there.** "The schoolhouse of a fishing village" lay in the open, for the village was the only word that anybody knew, and its name ended with

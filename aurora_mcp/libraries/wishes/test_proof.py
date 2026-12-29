@@ -108,6 +108,23 @@ class Proof(unittest.TestCase):
         wish = f"Marta, a stout woman with red hair, stands behind the bar. {wish}"  # in this one his call was "a son Pim stands beside the Marta", and he was missing for ever
         self.assertIn(("her son Pim", "there"), self.states(wish, somebody("Pim")))
 
+    def test_whoever_is_named_is_meant(self):
+        """"The accused, a thin boy named Wick": he stood there as Wick, and all that was asked of the accused was missing"""
+        self.assertEqual([one[0] for one in proof.meant_by("The accused, a thin boy named Wick", {"hall.git": area(somebody("Wick"), somebody("Tom"))}, ("hall",))], ["hall"])
+        self.assertEqual(proof.meant_by("The accused, a thin boy named Wick", {"hall.git": area(somebody("Tom"))}, ("hall",)), [])
+
+    def test_what_the_game_has_under_another_name(self):
+        """A wig is hair, a crook is a staff, and whoever has one eye wears a patch"""
+        table = {50: {"label": "quarterstaff"}, 16: {"label": "armor"}}
+        with mock.patch.object(proof.wardrobe, "base_items", lambda haks=(): table):
+            staff = gff.Struct(HAND, LocalizedName=creatures.text("Old Friend"), BaseItem=gff.Int(50))
+            self.assertEqual(self.states("a guard with a crook", somebody("Guard", [staff]))[1], ("a crook", "there"))
+        self.assertEqual([proof.looks_so("a white wig", ("judge", somebody("Judge", hair=row), {}), ())[0] for row in (2, 1)], [True, False])
+        with mock.patch.object(proof.faces, "words_of", lambda body, number: frozenset(["eyepatch"] if number == 7 else ["short"])):
+            self.assertEqual([proof.looks_so("She has one eye", ("x", somebody("Olda", head=head), {}), ())[0] for head in (7, 1)], [True, False])
+        brooch = gff.Struct(512, LocalizedName=creatures.text("Silver Brooch"), BaseItem=gff.Int(19))
+        self.assertIn(proof.looks_so("a brooch at her collar", ("x", somebody("Olda"), {512: ("silver brooch", brooch), 2: ("green dress", brooch)}), ())[0], (True,))
+
     def test_race_sex_and_build(self):
         self.assertEqual(self.states("a dwarf guard", somebody("Guard", race=0)), [("a dwarf guard", "there")])
         self.assertIn("Guard is no dwarf", self.why("a dwarf guard", somebody("Guard")))

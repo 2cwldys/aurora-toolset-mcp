@@ -32,6 +32,10 @@ TRADE = re.compile(rf"(?:(?P<first>{FIRST})\s+)?(?P<name>{ONE})\s+the\s+(?P<noun
 ALONE = re.compile(rf"{START}(?P<who>{THE}\s+{KIND}\s+(?P<name>{NAME})(?:,\s+an?\s+[^.!?;\n]+)?)(?P<end>\.\s+(?P<sub>{ONE}|He|She)\s+)(?={cast.DOES}\b)")
 # "The real thief is the kitchen maid Dora", "Our hero is a baker named Tom", "The murderer is the butler": there are no two
 SAME = re.compile(rf"{START}(?P<who>{THE}\s+{KIND})\s+(?:is|was)\s+(?=(?:{THE}\s+(?:{NOUN}\s+){{1,3}}|(?i:an?)\s+(?:{NOUN}\s+){{1,3}}{SO}\s+){ONE}(?![\w'’-])|{THE}\s+(?:{NOUN}\s+)?(?P<other>{NOUN})\s*(?:[.,;!?\n]|$))")
+# "Behind it sleeps the teacher. The teacher, Miss Adela Finch, is a strict old woman in green": the second sentence only tells who that is
+DEFINES = re.compile(rf"(?:^|(?<=[.!?\n]\s)|(?<=[.!?\n]))(?P<who>{THE}\s+{KIND})(?:\s*,\s+(?P<name>{NAME})\s*,\s+(?:is|was)\s+(?P<what>an?\s[^.!?;\n]+)|\s+(?:is|was)\s+(?:{SO}\s+)?(?P<name2>{NAME})(?:\s*,\s+(?P<what2>an?\s[^.!?;\n]+))?)\s*(?P<end>[.!?]\s*|(?=\n)|$)")
+HE_IS = re.compile(rf"(?<=[.!?\n])\s*(?P<sub>He|She)(?=\s+is\s+(?:{SO}\s+)?{NAME}\s*(?:[.,!?\n]|$))")
+TWO_THINGS = re.compile(rf",?\s+(?:and|but|while)\s+(?:{THE}\s|(?i:he|she|it|they)\s|{ONE})|,\s+(?:and|but)\s")
 CLERGY = {"Sister": "nun", "Father": "priest", "Brother": "monk"}  # "Sister Mildred, a young nun" is nobody's sister
 # "Judge Harrow, a fat man in a red robe"
 RANKED = re.compile(rf"(?<![\w'’-])(?P<rank>{RANK}|{'|'.join(CLERGY)})\s+(?P<name>{ONE})(?=\s*,\s+an?\s)")
@@ -40,6 +44,8 @@ WITH_RANK = re.compile(rf"(?:{RANK}|{'|'.join(CLERGY)})\s+(?P<name>{ONE})")  # "
 WHERE = re.compile(r"\s+(?:around|round|on|at|in|over|upon)\s+(?:his|her|their|its)\s+(?:neck|head|(?:left |right )?hands?|shoulders?|face|feet|belt|back|collar|waist|hips?|side|arms?|fingers?|chest|brow)(?![\w-])", re.I)
 HAS = r"has(?!\s+(?:been|never|not|just|already|to|no|nothing|something|somebody|lost|found|gone|taken|stolen|hidden|come|seen|heard|fled|left|become|got|won|made|sworn|fallen|broken|forgotten|run|given|died|escaped|disappeared|vanished|arrived|returned|killed|worked|lived|waited|promised|refused|decided)\b)"  # "She has lost her slate" is nothing that she wears
 LATER = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?:(?:But|And|Also),?\s+)?(?P<sub>{ONE}|He|She)\s+(?P<does>(?:wears|{HAS}|carries|holds|is\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+[^.!?;\n]+)", re.M)
+# "Marla stirs the soup and has red hair"
+AND_HAS = re.compile(rf"(?:^|(?<=[.!?;\n]))\s*(?P<sub>{ONE}|He|She)\s+(?!(?:is|has|wears)\b)[a-z]+s\b[^.!?;\n]*?(?P<joint>\s*,?\s+and\s+)(?P<does>(?:wears|{HAS})\s+(?!(?:it|them|him|her)\b)[^.!?;\n]+)", re.M)
 PIECE = re.compile(r"(?P<verb>wears|has|carries|holds|is\s+(?:wearing|carrying|holding|dressed\s+in|clad\s+in))\s+(?P<what>.+)$", re.S)
 
 
@@ -58,6 +64,16 @@ class Told(NamedTuple):
         there = [place for place in self.at[start:end] if place >= 0]
         return (min(there), max(there) + 1) if there else None
 
+    def runs(self, start, end):
+        """[(start, end)] in the wish, one for each piece of it that these words were put together from"""
+        out = []
+        for place in (place for place in self.at[start:end] if place >= 0):
+            if out and place == out[-1][1]:
+                out[-1][1] = place + 1
+            else:
+                out.append([place, place + 1])
+        return [tuple(one) for one in out]
+
     def here(self, start, end):
         """(start, end) in this text of what stands so in the wish, or None if it isn't there any more"""
         there = [n for n, place in enumerate(self.at) if start <= place < end]
@@ -66,7 +82,11 @@ class Told(NamedTuple):
 
 def told(wish, somebody):
     """The Told of a wish, and {a name: the same with its title}. somebody(noun) says whether that is a trade or a kind of people: "the village, Oakford, is a quiet place" tells of nobody"""
-    out, titled = Told(wish, (*range(len(wish)),)), {}
+    out, titled = she_or_he(Told(wish, (*range(len(wish)),)), somebody), {}
+    for hit in [*HE_IS.finditer(out.text)][::-1]:  # "A smith works in the forge. He is Borin, an old dwarf"
+        if one := only_one(out.text[:hit.start("sub")], somebody):
+            out = out.put(*hit.span("sub"), f"The {out.text[slice(*one)].split()[-1]}")
+    out = known_before(out, somebody)
     for frame, write in ((RANKED, ranked), (SAME, same), (CALLED_SO, called_so), (BESIDE, beside), (IS_CALLED, lambda out, hit: out.put(hit.end("who"), hit.end(), " ", named(out, hit))), (CALLED, called), (TRADE, trade)):
         at = 0
         while hit := frame.search(out.text, at):
@@ -85,6 +105,26 @@ def told(wish, somebody):
     while hit := WHERE.search(out.text):
         out = out.put(*hit.span())
     return out, titled
+
+
+def known_before(out, somebody):
+    """With a name and with what they are where somebody is spoken of first, and not in a sentence that comes later"""
+    at = 0
+    while hit := DEFINES.search(out.text, at):
+        at = hit.end()
+        what = "what" if hit["what"] else "what2"
+        said = next(iter(re.finditer(rf"(?<![\w'’-])(?i:an?|the|his|her|their|our|my)\s+(?:[a-z-]+\s+){{0,4}}?{re.escape(hit['noun'])}(?![\w'’-])", out.text[:hit.start()])), None)
+        if not said or not somebody(hit["noun"]) or hit[what] and TWO_THINGS.search(hit[what]) or re.match(r"\s+(?:[A-ZÀ-Þ]|(?:called|named|of)\b)|\s*,\s+[A-ZÀ-Þ]", out.text[said.end():]):
+            continue
+        comma = "" if not hit[what] or re.match(r"\s*(?:[.,;:!?\n]|$)", out.text[said.end():]) else ","
+        new = Told("", ()).put(0, 0, " ")
+        new = Told(new.text + out.text[slice(*hit.span("name" if hit["name"] else "name2"))], new.at + out.at[slice(*hit.span("name" if hit["name"] else "name2"))])
+        if hit[what]:
+            new = Told(new.text + ", " + hit[what].rstrip() + comma, new.at + (-1, -1) + out.at[hit.start(what):hit.start(what) + len(hit[what].rstrip())] + (-1,) * len(comma))
+        gone = out.put(*hit.span())
+        out = Told(gone.text[:said.end()] + new.text + gone.text[said.end():], (*gone.at[:said.end()], *new.at, *gone.at[said.end():]))
+        at = hit.start() + len(new.text)
+    return out
 
 
 def ranked(out, hit):
@@ -128,10 +168,35 @@ def trade(out, hit):
     return small(out.put(hit.start(), hit.end(), "The ", *([hit.span("first"), " "] if hit["first"] else []), hit.span("noun"), " ", hit.span("name")), hit.start() + 4)
 
 
+SHE_HE = re.compile(r"(?<=[.!?;\n])\s*(?P<sub>He|She)\s+(?=[a-z])")
+TELLS_SEX = re.compile(r"(?:\w*m[ae]n|\w+ess(?:es)?|kings?|queens?|lords?|lad(?:y|ies)|boys?|girls?|\w*(?:mother|father|daughter|brother|sister)s?|sons?|wi(?:fe|ves)|husbands?|widow(?:er)?s?|brides?|grooms?|nuns?|monks?|abbots?|friars?|\w*maids?|maidens?|princes?|dukes?|barons?|counts?|uncles?|aunts?|witch(?:es)?|wizards?|hags?)", re.I)
+
+
+def only_one(before, somebody):
+    """(start, end) of the only one of whom the last sentence tells, or None"""
+    sentence = re.search(r"[^.!?;\n]+[.!?;\n]\s*$", before)
+    those = [(sentence.start() + one.start(), sentence.start() + end) for one in re.finditer(r"(?<![\w'’-])(?:an?|the)\s+", sentence[0], re.I) if (end := someone(sentence[0], one.end(), somebody))] if sentence else []
+    return those[0] if len(those) == 1 else None
+
+
+def she_or_he(out, somebody):
+    """"An old wanderer warms her hands. She has one eye": then the wanderer is a woman, whatever a sentence of hers is made into"""
+    for hit in [*SHE_HE.finditer(out.text)][::-1]:
+        one = only_one(out.text[:hit.start("sub")], somebody)
+        if not one:
+            continue
+        end = one[1]
+        noun = re.search(r"[\w-]+$", out.text[:end])
+        first = next(re.finditer(rf"(?<![\w'’-])(?i:an?|the)\s+(?:[a-z-]+\s+){{0,4}}?(?P<noun>{re.escape(noun[0])})(?![\w'’-])", out.text[:end]), None)  # where that one is spoken of first
+        if first and not TELLS_SEX.fullmatch(noun[0]) and not re.search(rf"\b(?:fe)?male\b|\b{TELLS_SEX.pattern}\b", first[0], re.I) and not re.match(rf",?\s+an?\s+(?:[a-z-]+\s+){{0,3}}?{TELLS_SEX.pattern}\b", out.text[first.end():], re.I):
+            out = out.put(first.start("noun"), first.start("noun"), "female " if hit["sub"] == "She" else "male ")
+    return out
+
+
 def later(out, somebody):
     """What a sentence of its own says of somebody's clothes and things stands with them: "The caretaker Benno sweeps the floor. He wears a blue cap" """
     at = 0
-    while hit := LATER.search(out.text, at):
+    while hit := min(filter(None, (frame.search(out.text, at) for frame in (LATER, AND_HAS))), key=lambda hit: hit.start("does"), default=None):
         at = hit.end()
         spot = introduced(out.text, hit, somebody)
         pieces = [PIECE.match(out.text[a:b]) and (a, PIECE.match(out.text[a:b])) for a, b in parts(out.text, *hit.span("does"))]
@@ -141,7 +206,7 @@ def later(out, somebody):
         for a, piece in pieces:
             new += [" in " if re.match(r"wears|.*(?:wearing|in)$", piece["verb"], re.S) else " with ", (a + piece.start("what"), a + piece.end("what"))]
         long = len(out.text)
-        moved = out.put(hit.start("sub"), hit.end() + (out.text[hit.end():hit.end() + 1] in ".!;"))  # first what stands further behind
+        moved = out.put(hit.start("joint"), hit.end()) if hit.re is AND_HAS else out.put(hit.start("sub"), hit.end() + (out.text[hit.end():hit.end() + 1] in ".!;"))  # first what stands further behind
         own = Told("".join(one if isinstance(one, str) else out.text[slice(*one)] for one in new), tuple(place for one in new for place in ((-1,) * len(one) if isinstance(one, str) else out.at[slice(*one)])))
         out = Told(moved.text[:spot] + own.text + moved.text[spot:], (*moved.at[:spot], *own.at, *moved.at[spot:]))
         at = max(0, at + len(out.text) - long)
@@ -180,6 +245,6 @@ def someone(text, start, somebody):
             break
         if somebody(hit[0].strip()):
             return start + hit.start() + len(hit[0].rstrip())
-        if not hit[0][-1:].isspace() or re.fullmatch(r"and|with|in|of|who|that|is|at|on", hit[0].strip()):
+        if not hit[0][-1:].isspace() or re.fullmatch(r"and|with|in|of|who|that|is|at|on|where|when|which|the|an?|his|her", hit[0].strip()):
             break
     return 0

@@ -2,6 +2,7 @@
 wish before anybody begins, always in the user's own words. The engine knows nothing of kings and wells: the libraries hear what they know (HEARS). What none of them hears is no less asked for: it
 stays in the list and counts as not met, so nothing is lost in silence. Whether something is "scary" no file can tell: that is for the user's eyes, and stands outside of the count."""
 import functools
+import itertools
 import re
 from typing import NamedTuple
 
@@ -122,7 +123,15 @@ def known_by(words):
     if hit := WHO_IS.match(str(words)):
         return [said[-1], hit["name"].split()[0]]
     names = [word for n, word in enumerate(said) if n and word[:1].isupper() and all(other[:1].isupper() for other in said[n:])]
-    return [*said[:len(said) - len(names)][-1:], *names[:1]] if names else said[-1:]
+    return [*said[:len(said) - len(names)][-1:], *([word for word in names if not re.fullmatch(OF_RANK, word)] or names)[:1]] if names else said[-1:]
+
+
+def known_as(one):
+    """known_by() of a person's demand. Its call may have a name that the wish tells only later: "the smith works. The smith, Borin, is .." """
+    noun, *name = known_by(one.words)
+    title = re.match(rf'make_person\([^)"]*"AREA", who="({A_NAME}):', getattr(one, "how", "") or "") if not name else None
+    words = [word for word in title[1].split() if not re.fullmatch(OF_RANK, word)] if title and noun.lower() not in title[1].lower().split() else []
+    return [noun, *(name or words[:1])]
 
 
 def only_asks(wish):
@@ -143,6 +152,8 @@ def heard(wish):
             continue
     places = {(one.start, one.words) for one in out if one.kind == "area"}
     out = [one for one in out if one.kind != "room" or (one.start, one.words) not in places]  # "a goblin lair in a cave": one cave, and not also one inside of it
+    longer = {(one.start, one.end) for one in out if one.kind in ("room", "area", "thing")}
+    out = [one for one in out if one.kind != "thing" or not any(start == one.start and end > one.end and wish[one.end] == " " for start, end in longer)]  # "a stone hut" is no stone
     return sorted([*out, *unheard(wish, out)], key=lambda one: (one.start, one.end))
 
 
@@ -382,7 +393,8 @@ def next_ones(some, tries=None, most=6, ways=3):
     and what belongs to somebody or something that isn't there at all comes along with it. tries: {(where it begins, its words): how often}"""
     tries, gone = tries or {}, {one.words for one in some if one.kind in ("person", "thing") and not one.about and one.state == MISSING}
     left = [one for one in in_order(some) if one.state in (MISSING, WRONG) and tries.get((one.start, one.words), 0) < ways and one.about not in gone]
-    return [one for one in left if one.kind == left[0].kind and tries.get((one.start, one.words), 0) == tries.get((left[0].start, left[0].words), 0)][:most]
+    left = [*itertools.takewhile(lambda one: one.kind == left[0].kind, left)]  # goods beside a merchant wait until the merchant is there
+    return [one for one in left if tries.get((one.start, one.words), 0) == tries.get((left[0].start, left[0].words), 0)][:most]
 
 
 class Ledger:
@@ -434,7 +446,16 @@ def in_order(some):
         for name in re.findall(r'^new_area\(name="([^"]+)"', one.how):
             makes.setdefault(name, one)
 
+    beside = {}  # what stands next to somebody comes after them: "a merchant sells wool"
+    for one in some:
+        if one.kind in KINDS and (hit := re.search(r'next_to"?\s*[:=]\s*"([^"]+)"', one.how.split("\n")[0])) and one.kind != "person":
+            who = next((each for each in some if each.kind == "person" and each.many and hit[1].lower() in (word.lower() for word in known_as(each))), None)
+            if who and own(who) > own(one):
+                beside[one] = who
+
     def when(one):
+        if one in beside:
+            return own(beside[one])[0], float("inf"), one.start  # when all people are there
         inside = re.match(r'new_area\((?:(?!, then |\n).)*?inside_of="([^">]+?) > ', one.how)
         first = makes.get(inside[1]) if inside else None
         return max(own(one), (*own(first), one.start)) if first and first is not one else own(one)
