@@ -90,6 +90,42 @@ def clear(land):
     return [(x, y) for x in range(wide) for y in range(deep) if all(open_(x + i, y + j) for i in (0, 1) for j in (0, 1))]
 
 
+def over_bridges(plan, area):
+    """{each tile of a bridge: what crosses its sides}. As long as that stays, people get over it"""
+    land = plan.land(area)
+    return {tuple(tile): tuple(land.edges_of(*tile)) for tiles in plan.bridges(area) for tile in tiles}
+
+
+def beside_bridges(plan, area, thing):
+    """place() for one building, but never on a bridge nor where its road goes on: there the ground suits many, and the bridge would be gone. Then it stands as near to that spot as it can -> [what place() tells]"""
+    before, kept, noted = over_bridges(plan, area), dict(plan.drv.check.kept), [*plan.notes]
+    whole = lambda: before.items() <= over_bridges(plan, area).items()
+
+    def back():
+        plan.drv.check.kept.clear()
+        plan.drv.check.kept.update(kept)
+        plan.notes[:] = noted
+    there = plan.standing(area)
+    told = plan.place(area, [thing])[0]
+    if not told or not before or whole():
+        return told
+    new = next((one for one in plan.standing(area) if one not in there), None)
+    back()
+    if new:
+        land, (a, b) = plan.land(area), min(map(tuple, new["covers"]))
+        entry = next(one for one in land.set.entries if land.set.groups[one["group"]]["name"] == new["name"] and len(land.covers(one["group"], a, b, 0)) == len(new["covers"]))
+        near = lambda spot: min(math.dist(tile, (a, b)) for tile in land.covers(entry["group"], *spot))
+        free = [spot for spot in land.spots_for(entry["group"]) if not before.keys() & land.covers(entry["group"], *spot).keys()]
+        for x, y, turns in sorted(free, key=lambda spot: (round(near(spot), 3), spot))[:24]:
+            name = " > ".join(entry["path"]) + (f"#{entry['number']}" if entry["number"] else "")
+            told = plan.place(area, [{one: what for one, what in thing.items() if one != "next_to"} | {"what": name, "x": x, "y": y, "turns": turns}])[0]
+            if told and whole():
+                return told
+            back()
+    plan.notes.append(f"NOT POSSIBLE, {thing['what']}: it would only fit where a bridge is, and the bridge stays")
+    return []
+
+
 def hill(plan, area, what):
     """A building that needs a slope, such as the mouth of a cave: a piece of ground at the edge of the open land is raised for it, away from the way in -> [what place() tells]"""
     land, (_, x, y, *_) = plan.land(area), plan.entry(area)
@@ -203,7 +239,8 @@ def to_the_houses(plan, area, kind, begin):
 def at_the_way_in(plan, area, thing, words, begin):
     """A gate stands where people come in, over the road if there is one, and nobody needs it in the middle of a meadow -> [what place() tells]"""
     land = plan.land(area)
-    on_road = {tile for tile in ((x, y) for x in range(land.size[0]) for y in range(land.size[1])) if [bool(ROAD.search(what)) for what in land.edges_of(*tile)] in ([True, False] * 2, [False, True] * 2)}
+    bridges = over_bridges(plan, area)
+    on_road = {tile for tile in ((x, y) for x in range(land.size[0]) for y in range(land.size[1])) if [bool(ROAD.search(what)) for what in land.edges_of(*tile)] in ([True, False] * 2, [False, True] * 2)} - bridges.keys()
     entry = min(kin(land, thing["what"]), key=lambda entry: bool(ROAD.search(entry["path"][-1])) != bool(on_road))
     for x, y in sorted(on_road or clear(land), key=lambda one: math.dist(one, begin))[:6]:
         if math.dist((x, y), begin) < 1.5:  # players begin there and would stand in it
@@ -216,7 +253,9 @@ def at_the_way_in(plan, area, thing, words, begin):
             pass
         for turns in range(4):
             if told := [line for line in plan.place(area, [thing | {"what": " > ".join(entry["path"]), "x": x, "y": y, "turns": turns}])[0] if "NOT POSSIBLE" not in line]:
-                return told
+                if bridges.items() <= over_bridges(plan, area).items():
+                    return told
+                break  # the ends of its wall would lie on a bridge
         plan.drv.check.kept.clear()
         plan.drv.check.kept.update(kept)
         plan.notes[:] = noted
@@ -249,7 +288,7 @@ def built(plan, area, words):
         if begin and GATE.search(thing["what"]):
             way = road(plan, area) if ROAD.search(words) and way is None else way
             told = at_the_way_in(plan, area, thing, words, begin)
-        told = told or plan.place(area, [thing])[0]
+        told = told or beside_bridges(plan, area, thing)
         if not told and re.search(r"cave|cavern|grotto", thing["what"]) and (told := hill(plan, area, thing["what"])):
             plan.notes[start:] = [line for line in plan.notes[start:] if not ("NOT POSSIBLE" in line and thing["what"] in line)]
         out += told

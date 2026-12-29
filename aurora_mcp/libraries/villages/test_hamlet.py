@@ -33,16 +33,18 @@ def meadow(wood=False):
     return "\n".join(parts).encode()
 
 
-def roads():
-    """The same meadow with a road, a wall and a gate in it, where the road goes through"""
+def roads(stream=False):
+    """The same meadow with a road, a wall and a gate in it, where the road goes through. stream: instead of the wall a stream, and a bridge where the road leads over it"""
     text, ways = meadow(wood=True).decode(), [("Road", "", "", ""), ("Road", "", "Road", ""), ("Road", "Road", "", ""), ("Road", "Road", "Road", ""), ("Road",) * 4, ("Wall", "", "", ""), ("Road", "Wall", "Road", "Wall")]
+    if stream:
+        ways = ways[:5] + [("Stream", "", "", ""), ("Stream", "", "Stream", ""), ("Road", "Stream", "", "Stream"), *[("Road", "Stream", "Road", "Stream")] * 2]
     many = text.count("\nModel=")
-    text = text.replace("[CROSSER TYPES]\nCount=0", "[CROSSER TYPES]\nCount=2\n[CROSSER0]\nName=Road\n[CROSSER1]\nName=Wall").replace(f"[TILES]\nCount={len(NAMES) + 1}", f"[TILES]\nCount={many + len(ways)}")
+    text = text.replace("[CROSSER TYPES]\nCount=0", f"[CROSSER TYPES]\nCount=2\n[CROSSER0]\nName=Road\n[CROSSER1]\nName={'Stream' if stream else 'Wall'}").replace(f"[TILES]\nCount={len(NAMES) + 1}", f"[TILES]\nCount={many + len(ways)}")
     text = text.replace("[TERRAIN TYPES]\nCount=1", "[TERRAIN TYPES]\nCount=2").replace(f"[GROUPS]\nCount={len(NAMES)}", f"[GROUPS]\nCount={len(NAMES) + 1}")
     for n, sides in enumerate(ways, many):
         text += f"\n[TILE{n}]\nModel=tgreen_{n}\nDoors=0\n" + "\n".join(f"{c}=Grass\n{c}Height=0" for c in ("TopLeft", "TopRight", "BottomRight", "BottomLeft")) + "".join(
             f"\n{side}={what}" for side, what in zip(("Top", "Right", "Bottom", "Left"), sides))
-    made = Tileset((text + f"\n[GROUP{len(NAMES)}]\nName=Wall Gate w/ Road\nRows=1\nColumns=1\nTile0={many + len(ways) - 1}").encode())
+    made = Tileset((text + f"\n[GROUP{len(NAMES)}]\nName={'Old Ford' if stream else 'Wall Gate w/ Road'}\nRows=1\nColumns=1\nTile0={many + len(ways) - 1}").encode())
     made.file, made.title, made.haks = "tgreen", "Green", ()
     return made
 
@@ -65,7 +67,7 @@ def world():
     return paper.World(files)
 
 
-GREEN, ROADS = green(), roads()
+GREEN, ROADS, STREAM = green(), roads(), roads(stream=True)
 
 
 class Hamlet(unittest.TestCase):
@@ -123,6 +125,36 @@ class Hamlet(unittest.TestCase):
             land.edge = {edge(4, 4, 0): "road", edge(4, 4, 2): "road"}
             land.paint([(4, 4), (5, 4), (4, 5), (5, 5)], "water")
             self.assertEqual([what for what, *_ in hamlet.named(land, words)], [])  # over a lake, too
+
+    def crossed(self, wide=9):
+        """An area with a road from south to north and a stream from west to east: the bridge lies in the middle, where a house stands best. All around is wood, so that a house fits nowhere as the ground is"""
+        self.plan = plans.Plan({}, (), lambda name: STREAM)
+        self.area = self.plan.new_area("Green", "tgreen", wide, wide)
+        half = wide // 2
+        self.plan.shape(self.area, [{"do": "paint", "what": "Trees", "box": [x, y, x + half - 1, y + half - 1]} for x in (0, half + 2) for y in (0, half + 2)] + [{"do": "path", "what": "Stream", "tiles": [[0, half], [wide - 1, half]]}, {"do": "path", "what": "Road", "tiles": [[half, 0], [half, wide - 1]]}])
+        self.assertEqual(self.plan.bridges(self.area), [[(half, half)]])
+        return hamlet.over_bridges(self.plan, self.area)
+
+    def test_no_building_takes_the_place_of_a_bridge(self):
+        """A temple and a house stood where the bridge had been, and nobody got over the chasm any more"""
+        for words, names in (("a shrine", ["Temple"]), ("a cottage", ["House 1"]), ("three cottages around a well in the middle", ["House 1", "House 1", "Turf House", "Well"])):
+            with self.subTest(words):
+                before = self.crossed()
+                told = "\n".join(hamlet.built(self.plan, self.area, words))
+                self.assertEqual(self.stands(), names, told)
+                self.assertNotIn("where a bridge is", told)
+                after = hamlet.over_bridges(self.plan, self.area)
+                self.assertEqual({tile: after.get(tile) for tile in before}, before, told)  # the road and the stream go on at all four sides
+                spot = next(one["tile"] for one in self.plan.standing(self.area) if one["name"] == names[-1])
+                self.assertLess(abs(spot[0] - 4) + abs(spot[1] - 4), 4, told)  # and still near the middle
+
+    def test_where_only_the_bridge_is_free_the_house_is_missing(self):
+        before = self.crossed()
+        kept = dict(self.plan.drv.check.kept)
+        with mock.patch.object(type(self.plan.land(self.area)), "spots_for", lambda land, group: [(4, 4, 0)]):
+            told = "\n".join(hamlet.built(self.plan, self.area, "a cottage"))
+        self.assertIn("NOT POSSIBLE, cottage: it would only fit where a bridge is", told)
+        self.assertEqual((self.stands(), hamlet.over_bridges(self.plan, self.area), dict(self.plan.drv.check.kept)), ([], before, kept))
 
     def test_that_crossing_is_found_by_the_word_bridge(self):
         """The answer of new_area named the bridge, and "a guard on the bridge" was told that none is there"""
@@ -195,6 +227,18 @@ class Hamlet(unittest.TestCase):
         (x, y), = gate
         self.assertIn((x, y), road)
         self.assertTrue(1.5 < x + abs(y - 5) < 5, gate)  # near the way in, and nobody begins inside of it
+
+    def test_a_gate_stands_beside_the_bridge_and_not_on_it(self):
+        gates = []
+        for bridges in [], [[(2, 5)]]:
+            self.plan = plans.Plan({}, (), lambda name: ROADS)
+            self.area = self.plan.new_area("Green", "tgreen", 12, 12)
+            self.plan.shape(self.area, [{"do": "path", "what": "Road", "tiles": [[0, 5], [9, 5]]}])
+            with mock.patch.object(self.plan, "bridges", lambda area: bridges):
+                told = hamlet.at_the_way_in(self.plan, self.area, {"kind": "building", "what": "gate"}, "a gate", (0, 5))
+            self.assertTrue(told)
+            gates += [tuple(spot) for one in self.plan.standing(self.area) for spot in one["covers"]]
+        self.assertEqual(gates, [(2, 5), (3, 5)])  # the road goes on through it
 
     def test_where_no_hill_can_be_the_ground_stays(self):
         before = dict(self.plan.drv.check.kept)
