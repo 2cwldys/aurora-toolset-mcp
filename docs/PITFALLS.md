@@ -525,6 +525,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A tune that began again by itself looked like a tune that a change had begun anew** (`toolset/with_ears.mjs`): it lasts 1.6 seconds and rests for 4, and on a slow computer one of its own
+  beginnings fell into the moment that was looked at. *Before a test says "nothing begins here", give everything that comes again by itself a pause longer than the test, and hold the test there for
+  some seconds once: it must stay green.*
 - **A proof on the old code that ran the new one**: a new test has to be red with the code as it was. The Python of a working copy puts the engine of ITS folder in front, so a test in another folder
   was run with the wrong one, and was green. Start each folder with its own `runtime`, or put its `aurora_mcp` in front by hand.
 - **A princess was a head without a body** (`local_agent/alone.py: taken`): the module was kept, and the hak with her gown went away with the paper. Whoever keeps a module keeps its haks and texts,

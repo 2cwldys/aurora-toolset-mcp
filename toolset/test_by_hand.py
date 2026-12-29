@@ -1658,7 +1658,7 @@ class ByHand(unittest.TestCase):
         """Its music and its background by day and by night, and the crows as soon as the picture is close to them. What is changed doesn't begin the tune anew"""
         def with_music(files):
             hall = load_gff(files["hall.git"])[0]
-            hall["AreaProperties"] = gff.Struct(100, MusicDay=gff.Int(3), MusicNight=gff.Int(0), MusicDelay=gff.Int(4000), MusicBattle=gff.Int(0), AmbientSndDay=gff.Int(5), AmbientSndNight=gff.Int(6), AmbientSndDayVol=gff.Int(40),
+            hall["AreaProperties"] = gff.Struct(100, MusicDay=gff.Int(3), MusicNight=gff.Int(0), MusicDelay=gff.Int(900000), MusicBattle=gff.Int(0), AmbientSndDay=gff.Int(5), AmbientSndNight=gff.Int(6), AmbientSndDayVol=gff.Int(40),
                                                 AmbientSndNitVol=gff.Int(90), EnvAudio=gff.Int(0))
             turns = load_gff(files["hall.are"])[0]
             turns["DayNightCycle"] = gff.Byte(1)  # where the sun never moves, an area sounds the same under each light
