@@ -11,6 +11,15 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 605 | 2026-12-29 | [Updates of the project come out faster](0605-updates-of-the-project-come-out-faster.md) |
+| 604 | 2026-12-29 | [Hex brings its speech model by itself](0604-hex-brings-its-speech-model-by-itself.md) |
+| 603 | 2026-12-29 | [How far a long wish comes without any model](0603-how-far-a-long-wish-comes-without-any-model.md) |
+| 602 | 2026-12-29 | [Shops sell honey, candles, bread and toys](0602-shops-sell-honey-candles-bread-and-toys.md) |
+| 601 | 2026-12-29 | [A maypole, a rose arch, a torn curtain and 15 more things](0601-a-maypole-a-rose-arch-a-torn-curtain-and-15-more-t.md) |
+| 600 | 2026-12-29 | [A long wish is understood as you say it](0600-a-long-wish-is-understood-as-you-say-it.md) |
+| 599 | 2026-12-29 | [Folders of your own stay in the Aurora toolset](0599-folders-of-your-own-stay-in-the-aurora-toolset.md) |
+| 598 | 2026-12-29 | [A busy toolset gets the time it needs](0598-a-busy-toolset-gets-the-time-it-needs.md) |
+| 597 | 2026-12-29 | [Choose from a list what somebody does all day](0597-choose-from-a-list-what-somebody-does-all-day.md) |
 | 596 | 2026-12-29 | [A frame with the keys catches what it covers, right away](0596-a-frame-with-the-keys-catches-what-it-covers-right.md) |
 | 595 | 2026-12-29 | [A module with a damaged area opens](0595-a-module-with-a-damaged-area-opens.md) |
 | 594 | 2026-12-29 | [People hammer, sweep, dig and play the fiddle: a library of movements that the game doesn't have](0594-people-hammer-sweep-dig-and-play-the-fiddle-a-libr.md) |
