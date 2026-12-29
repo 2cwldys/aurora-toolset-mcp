@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 571 | 2026-12-28 | [Every picture comes, also on a busy computer](0571-every-picture-comes-also-on-a-busy-computer.md) |
 | 570 | 2026-12-28 | [Your toolset without a mouse](0570-your-toolset-without-a-mouse.md) |
 | 569 | 2026-12-28 | [A misspelled word is said below its text, and the game is the dictionary](0569-a-misspelled-word-is-said-below-its-text-and-the-g.md) |
 | 568 | 2026-12-28 | [A talk for the translator, and a large look at what you take](0568-a-talk-for-the-translator-and-a-large-look-at-what.md) |
