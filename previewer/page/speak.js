@@ -9,6 +9,7 @@ const SIGN = 'M12 3.2a2.8 2.8 0 012.8 2.8v5.4a2.8 2.8 0 01-5.6 0V6A2.8 2.8 0 011
 const LONGEST = 120; // seconds. Then it writes down what it has
 const KINDS = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
 const ASKS = 2000; // ms between two looks at how far the fetching is
+const QUIET = 1200; // ms: so often it looks whether it is the moment to ask by itself
 const LOOKS = 5; // so often it may not have begun yet
 const SILENT = 0.01; // the loudest moment of a microphone that hears nothing at all
 const typing = 'input:not([type=checkbox]):not([type=range]), textarea';
@@ -19,6 +20,7 @@ let now = null; // the one of now: { does: 'asks' the browser for the microphone
 let card = null;
 let waits = 0;
 let last = null; // the button that was pressed last
+let asks = 0; // the timer until the page asks by itself whether Hex shall be fetched
 const told = { line: null, ends: 0 };
 const all = new Map(); // box -> its button
 
@@ -73,6 +75,18 @@ export async function fresh(anew = false) {
   if (said.coming) waits = setTimeout(fresh, ASKS);
   else if (came) tell(said.here ? `Hex is here. ${said.ready}` : said.trouble || 'Hex was not fetched. Press the microphone to try it once more.', !said.here);
   drawn();
+  clearTimeout(asks);
+  asks = setTimeout(asked, state.asks ? QUIET : 0);
+}
+
+/** Nobody has said yet whether they want Hex. So the page asks once, as soon as a microphone is to be seen and nothing else asks. It takes no key and no focus away: whoever is at work goes on, and answers later */
+function asked() {
+  if (!state?.asks) { if (card?.itself) shut(); return; } // they have answered it on another page
+  const seen = (button) => !button.hidden && button.checkVisibility() && button.getBoundingClientRect().top < innerHeight;
+  if (card?.itself && !seen(card.by)) { card.remove(); card = null; } // they look at something else now, and it would stand there beside nothing
+  const button = !card && !now && !document.hidden && !document.querySelector('dialog[open]') && [...all.values()].find(seen);
+  if (button) offered(button, true);
+  asks = setTimeout(asked, QUIET);
 }
 
 export function start(how) {
@@ -84,10 +98,11 @@ export function start(how) {
   addEventListener('pagehide', () => ends(false));
   document.addEventListener('visibilitychange', () => { if (document.hidden) ends(); }); // nobody would see any more that it listens
   addEventListener('keydown', (event) => { // before the page and its windows take that key for themselves
-    if (event.key !== 'Escape' || !((now && now.does !== 'writes') || card?.isConnected)) return;
+    const mine = card?.isConnected && (!card.itself || card.contains(document.activeElement)); // of a question that came by itself it is only this key when they are in it
+    if (event.key !== 'Escape' || !((now && now.does !== 'writes') || mine)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (card?.isConnected) shut();
+    if (mine) later();
     else { ends(false); tell('Forgotten. Nothing was written down.'); }
   }, true);
   fresh();
@@ -114,7 +129,8 @@ async function pressed(box, button) {
     await ends();
     if (mine || now) return; // what was said first is written down first
   }
-  if (card?.isConnected) { shut(); return; }
+  if (card?.itself) { card.itself = false; card.querySelector('button').focus(); return; } // it stands there already
+  if (card?.isConnected) { later(); return; }
   if (!state?.here) {
     if (state?.coming) { tell(state.coming); return; }
     await fresh(true); // somebody may have installed it themselves meanwhile
@@ -220,25 +236,36 @@ function written({ box, at }, text) {
 
 // ---- without Hex -------------------------------------------------------------------------------------------------
 function shut() {
-  const by = card?.by;
+  const by = card?.by, inside = card?.contains(document.activeElement);
   card?.remove();
   card = null;
-  by?.focus();
+  if (inside) by.focus();
 }
 
-/** What it is, how large it is, and what happens then. Nothing is fetched before the yes */
-function offered(button) {
+/** Not now: the microphone stays, and from now on it only asks whoever presses it */
+function later() {
+  const by = card?.by;
+  shut();
+  if (!state.asks) return;
+  state = { ...state, asks: false, choice: 'later' };
+  last = by;
+  tell('Whenever you like: the microphone stays here.');
+  ask('/later', { method: 'POST' });
+}
+
+/** What it is, how large it is, and what happens then. Nothing is fetched before the yes. itself: nobody has pressed the microphone, the page asks */
+function offered(button, itself = false) {
   const answers = make('div', undefined, { className: 'does' });
   const say = (words, does, first = false) => {
     const one = make('button', words, { type: 'button', className: first ? 'first' : '' });
     one.addEventListener('click', does);
     answers.append(one);
   };
-  const off = async () => { shut(); state = { ...state, choice: 'off' }; drawn(); tell(`No microphone any more. ${page.back}`); await ask('/off', { method: 'POST' }); };
+  const off = async () => { shut(); state = { ...state, asks: false, choice: 'off' }; drawn(); tell(`No microphone any more. ${page.back}`); await ask('/off', { method: 'POST' }); };
   if (!state.unfit) {
     say('Yes, fetch it', async () => {
       shut();
-      state = { ...state, coming: 'Hex is being fetched', looks: LOOKS };
+      state = { ...state, asks: false, coming: 'Hex is being fetched', looks: LOOKS };
       drawn();
       tell('Hex is being fetched. Go on meanwhile: its own setup opens when it is there.');
       await ask('/on', { method: 'POST' });
@@ -246,9 +273,9 @@ function offered(button) {
       waits = setTimeout(fresh, ASKS);
     }, true);
   }
-  say(state.unfit ? 'Good' : 'Not now', shut);
+  say(state.unfit ? 'Good' : 'Not now', later);
   say('No, take the microphone away', off);
-  card = make('div', undefined, { className: 'speakoffer', by: button });
+  card = make('div', undefined, { className: 'speakoffer', by: button, itself });
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', 'Speak instead of typing?');
   card.append(make('h3', 'Speak instead of typing?'), ...(state.trouble ? [make('p', state.trouble, { className: 'trouble' })] : []), ...(state.unfit || state.offer).split('\n').map((line) => make('p', line)), answers);
@@ -256,5 +283,5 @@ function offered(button) {
   const [at, own] = [button, card].map((one) => one.getBoundingClientRect());
   card.style.left = `${Math.max(8, Math.min(at.right - own.width, innerWidth - own.width - 8))}px`;
   card.style.top = `${at.top - own.height - 10 > 8 ? at.top - own.height - 10 : Math.min(at.bottom + 10, innerHeight - own.height - 8)}px`;
-  answers.firstChild.focus();
+  if (!itself) answers.firstChild.focus();
 }

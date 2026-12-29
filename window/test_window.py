@@ -23,6 +23,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 os.environ["AURORA_WINDOW"] = "address"
+os.environ.setdefault("AURORA_VOICE_INPUT", "later")  # or each page would ask whether Hex shall be fetched
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "local_agent"), str(HERE.parent / "aurora_mcp")]
 import agent
@@ -422,7 +423,7 @@ class Tests(unittest.TestCase):
         for where, name, what in ((settings, "FILE", folder / "settings.txt"), (hexed, "home", folder / "hex"), (hexed, "unfit", lambda: ""), (dictation, "begins", lambda: dictation.keeps(words="Hex is being fetched: 10 of 35 MB") or ""),
                                   (hexed, "program", lambda: pretend_hex.words(folder / "answers.json") if (folder / "answers.json").is_file() else None), (self.it, "on_escape", lambda: stopped.append(1))):
             self.enterContext(mock.patch.object(where, name, what))
-        self.enterContext(mock.patch.dict(os.environ, AURORA_HEX="made up"))  # so it is started like any other program also where Linux is behind Wine
+        self.enterContext(mock.patch.dict(os.environ, AURORA_HEX="made up", AURORA_VOICE_INPUT=""))  # so it is started like any other program also where Linux is behind Wine
 
         def listens():  # what the agent does while it works
             while not over.wait(0.05):

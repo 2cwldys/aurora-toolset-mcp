@@ -3,7 +3,7 @@ has. Hex writes it down on this computer (tools/extra_hex.py), and the recording
 
     state()             whether the microphone is there, whether Hex is, and what the page says about fetching it
     heard(data, kind)   a recording -> what is said in it
-    chosen("on")        the user has pressed a button about it: "on" fetches Hex if it isn't here, "off" takes the microphones away
+    chosen("on")        the user has pressed a button about it: "on" fetches Hex if it isn't here, "later" is a not now, "off" takes the microphones away
     answer(way, ..)     all three for a server in Python: what it gives its page
     told()              a line for the terminal of a local agent, and asked_for(words) what its command /speak says
 
@@ -31,8 +31,9 @@ KINDS = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio
 MOST = 6 * 2**20  # bytes of a recording: two minutes are half a megabyte
 STALE, REMEMBERED = 90, 900  # seconds after which a fetch that says nothing was cut off, and for which what went wrong is told
 BUSY = "It is on its way already."
-settings.KNOWN[SETTING] = ({"ask": "a microphone stands beside each box in which you say what you want. If Hex isn't here yet, it asks you once whether it shall be fetched", "on": "the same, and Hex is fetched",
-                            "off": "no microphone, and no question about it"}, "Speaking instead of typing: Hex writes down what you say, on this computer. The switch Voice input on the preview page changes this, too")
+ANSWERS = ("on", "later", "off")  # what somebody can press when they are asked
+settings.KNOWN[SETTING] = ({"ask": "a microphone stands beside each box in which you say what you want. If Hex isn't here yet, the page asks you once whether it shall be fetched", "on": "the same, and Hex is fetched",
+                            "later": "the microphone is there, and asks only when you press it", "off": "no microphone, and no question about it"}, "Speaking instead of typing: Hex writes down what you say, on this computer. The switch Voice input on the preview page changes this, too")
 BY_HAND = ("Hex isn't here yet, and only the user fetches it, for it puts itself into Windows: they press the microphone beside a box, or the switch Voice input on the preview page, or they double-click "
            "tools\\install_hex.cmd. Each says first what comes and how large it is. Never start it yourself.")
 
@@ -48,7 +49,7 @@ def wanted(tool, given):
 
 
 shelf.OFFERS.append(Offer(SETTING, "Voice input", "A microphone beside each box: what you say is written down on your computer by Hex, and you send it yourself. For the first time Hex is fetched, 35 MB.",
-                          lambda tool, given: "", "Yes, fetch it", wanted))  # no card beside a preview: the microphone itself asks, as soon as somebody presses it
+                          lambda tool, given: "", "Yes, fetch it", wanted))  # no card beside a preview: the page asks at the microphone, see speak.js
 
 
 # ---- whether it is here ----------------------------------------------------------------------------------------------------------
@@ -77,11 +78,12 @@ def keeps(**said):
 
 
 def state():
-    """What a page needs to know. offer: what it says before anything is fetched, "" if there is nothing to fetch"""
+    """What a page needs to know. offer: what it says before anything is fetched, "" if there is nothing to fetch. asks: nobody has answered that yet, so the page asks by itself, once"""
     way, it = on_its_way(), EAR.it  # first how far it is: when it arrives between these two looks, it is here, and not lost
     if here := it.installed():
         way = {}
-    return {"choice": settings.of(SETTING), "here": here, "unfit": it.unfit(), "coming": way.get("words", ""), "trouble": way.get("trouble", ""), "ready": it.pinned["ready"],
+    choice = settings.of(SETTING)
+    return {"choice": choice, "here": here, "asks": choice == "ask" and not (here or it.unfit() or way), "unfit": it.unfit(), "coming": way.get("words", ""), "trouble": way.get("trouble", ""), "ready": it.pinned["ready"],
             "offer": "" if here or it.unfit() else "Press the microphone and speak: what you say stands in the box as text. You read it, change it, and send it yourself.\n"
             f"For that {it.told()}."}
 
@@ -189,7 +191,7 @@ def swept(folder):
 def answer(way=(), kind="", data=None):
     """What a server gives its page for speak/WAY: chosen, heard for a recording, else state, and in "trouble" what went wrong"""
     try:
-        return chosen(way[0]) if way and way[0] in ("on", "off") else {"text": heard(data, kind)} if data is not None else state()
+        return chosen(way[0]) if way and way[0] in ANSWERS else {"text": heard(data, kind)} if data is not None else state()
     except Exception as err:  # the page says it, and one can type as before
         return {"trouble": str(err) or type(err).__name__}
 

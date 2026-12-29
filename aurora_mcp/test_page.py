@@ -35,6 +35,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1] / "tools"))
 import pretend_hex  # noqa: E402
 
 SURE = bool(os.environ.get("AURORA_NEEDS_BROWSER"))
+os.environ.setdefault("AURORA_VOICE_INPUT", "later")  # or each page would ask whether Hex shall be fetched
 NODE = shutil.which("node")  # before the pretend toolset puts its own programs before all others
 
 

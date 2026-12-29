@@ -11,6 +11,7 @@ They are linked here, not copied. All are optional, and each keeps its own licen
 | [nwnx](https://github.com/nwnxee/unified): NWNX:EE, by the NWNX:EE team | Gives a Linux server of the game more script functions and events. The agent reads its functions, events and include files | GPLv3 |
 | [moonglow-toolset](https://github.com/jadzziaa/moonglow-toolset) by jadzziaa and those who help | Another toolset for the same modules, written from nothing, for Linux, Windows and macOS. The agent reads what its makers found out about the game and the Aurora toolset | GPLv3 |
 | [ES](https://github.com/voidtools/ES) by voidtools | Finds files in a moment through the program Everything, if you have it: a last way to find the game's folders | MIT |
+| [hex](https://github.com/anomalyco/hex) by anomalyco | Writes down what you say, so that you can [speak instead of typing](../aurora_mcp/study/speak.md). To speak you don't need its source: see below | MIT |
 | [deltapatcher](https://github.com/2cwldys/deltapatcher) by 2cwldys, who also makes this project | Brings a folder to your testers and players, and later only what changed in it | MIT |
 
 ## The game's scripts and tables
@@ -55,6 +56,19 @@ About 5 MB, the source. The finished program is on [its page](https://github.com
 beside their `modules` folder as the place to put them, and from then on each update brings only what changed. The game takes what lies in `development` before anything else.<br>
 Say *"Let my friends play this"* for the first way and *"With DeltaPatcher"* for the second. Your agent prepares either, and tells you what is left to do. See [Play it with friends](../aurora_mcp/study/friends.md).
 
+## Hex, to speak instead of typing
+
+**To use it, fetch nothing here.** Open our own toolset or the preview page: it asks you once whether you want Hex. After your yes the finished program comes, 35 MB, and from then on you press the microphone beside a box and speak.
+`tools\install_hex.cmd` does the same without a page. See [Speak instead of typing](../aurora_mcp/study/speak.md).
+
+This is its source, at the version that is fetched, for whoever wants to read it or build it themselves:
+
+```text
+git submodule update --init --depth 1 submodules/hex
+```
+
+About 180 MB.
+
 ## What the licenses ask
 
 **NWNEEGameData has no license.** The files belong to the makers of Neverwinter Nights, BioWare and Beamdog. Finaldeath offers them
@@ -68,6 +82,8 @@ If you pass on NWNX itself, changed or not, pass on its source and this license 
 Parts it brings along have licenses of their own, among them MIT and BSD: see the license file in each folder.
 
 **moonglow-toolset: GNU General Public License, version 3, as this project.** Nothing of it is copied into this repository. An answer that comes from it names its makers.
+
+**hex: MIT License.** Nothing of it is copied into this repository. The speech models that it fetches are made by others, each under a licence of its own.
 
 **deltapatcher: MIT License.** Nothing of it is copied into this repository. What it brings along has licenses of its own: see the files `LICENSE…` in its folder.
 

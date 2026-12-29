@@ -231,7 +231,7 @@ const server = createServer(async (req, res) => {
     if (place === 'put') return answer(res, 200, await brought(req, rest[0] ?? '', rest[1] ?? ''));
     if (place === 'speak') { // a recording, which only becomes text in the box where it was spoken, or a button about it. The engine has no part in it: it may be at work
       const said = await sent(req, dictation.MOST);
-      return answer(res, 200, ['on', 'off'].includes(rest[0]) ? await dictation.chosen(rest[0]) : await dictation.heard(said, req.headers['content-type'] ?? ''));
+      return answer(res, 200, dictation.ANSWERS.includes(rest[0]) ? await dictation.chosen(rest[0]) : await dictation.heard(said, req.headers['content-type'] ?? ''));
     }
     const what = await body(req);
     if (place === 'call') return answer(res, 200, await called(what));

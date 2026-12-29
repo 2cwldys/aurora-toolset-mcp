@@ -111,7 +111,7 @@ Press the microphone beside the box, say what you want, and press it once more. 
 while your agent is still building, just as typing does.
 
 - **Where:** on the preview page, in our own toolset beside the wish and beside each question that is answered in words, and in the window of the local agent.
-- **For the first time it asks you,** in a small card: [Hex](https://github.com/anomalyco/hex) (MIT) writes down what you say, on your computer. It is 35 MB, and its own setup opens, because Hex goes into Windows. When you open it for the first time, it fetches its
+- **It asks you once whether you want that,** in a small card beside the microphone. *Not now* is kept, and later a press on the microphone asks again: [Hex](https://github.com/anomalyco/hex) (MIT) writes down what you say, on your computer. It is 35 MB, and its own setup opens, because Hex goes into Windows. When you open it for the first time, it fetches its
   speech model, 731 MB for English.
 - **It listens only between your two presses.** Then the button is red, moves with your voice and counts the seconds. Esc forgets what you said. The recording is deleted as soon as it is written down.
 - **Without the button:** while Hex is open, its own key works in every box of every program, also in a terminal where you talk to Claude or to the local agent.

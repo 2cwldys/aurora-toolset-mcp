@@ -37,7 +37,7 @@ A phone has no such button: there the microphone is on its own keyboard already.
 
 [Hex](https://github.com/anomalyco/hex) by anomalyco (MIT) writes down what you say. It isn't here at first, and nothing is fetched before you say yes.
 
-**1. Press the microphone.** The first time a card tells you what would come.
+**1. You are asked.** As soon as you open our own toolset at its palette, the preview page or the window of the local agent, a card beside the microphone asks once whether you want it, and says what would come. *Not now* is kept: from then on the card comes only when you press the microphone.
 
 <div align="center">
 <img src="../../docs/images/speak_offer.webp" alt="A card above the microphone: Speak instead of typing? What you say stands in the box as text. For that Hex is fetched once, 35 MB from github.com, its own setup puts it into Windows, and at its first start it fetches its speech model, for English 731 MB. Three buttons: Yes, fetch it, Not now, and No, take the microphone away" width="60%">
@@ -47,7 +47,7 @@ A phone has no such button: there the microphone is on its own keyboard already.
 
 **3. Open Hex once.** It fetches its speech model then, 731 MB for English. For other languages you choose another model in Hex.
 
-**4. Press the microphone again.** Your browser asks whether the page may hear you. Say yes, speak, and press once more.
+**4. Press the microphone.** Your browser asks whether the page may hear you. Say yes, speak, and press once more.
 
 You want it before you talk to an agent? Double-click `tools\install_hex.cmd`, or `setup_hex.cmd` in the folder `local_agent`. On Linux you install Hex as [its own page](https://github.com/anomalyco/hex#downloads) says, and it is found by itself.
 
@@ -91,6 +91,7 @@ It goes into Windows, because its key works everywhere. *Settings > Apps > Insta
 |---|---|
 | What they say | comes to you as if they had typed it. You can't tell the two apart, and needn't |
 | They ask how they can speak | *"Press the microphone beside the box"*, and in a terminal: *"hold the key of Hex"*. `guide("study speak")` has the rest |
+| They were never asked | The page does that by itself, once. Don't ask a second time in the chat. Without any page, `prefer("voice input", "on")` tells you what to say |
 | They want it back after a no | `prefer("voice input", "ask")` |
 | They never want to be asked | `prefer("voice input", "off")` |
 

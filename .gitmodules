@@ -52,3 +52,9 @@
 	branch = main
 	shallow = true
 	ignore = dirty
+[submodule "submodules/hex"]
+	path = submodules/hex
+	url = https://github.com/anomalyco/hex.git
+	branch = dev
+	shallow = true
+	ignore = dirty

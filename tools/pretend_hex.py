@@ -27,7 +27,7 @@ def words(answers):
 def servers(folder):
     """-> {name: value} for the environment"""
     (Path(folder) / "dictates.py").write_text(f"import sys\nsys.path.insert(0, {str(Path(__file__).resolve().parent)!r})\nimport pretend_hex\npretend_hex.dictates({str(folder)!r}).main(sys.argv[1:])\n", "utf-8")
-    return {"AURORA_DICTATION": str(Path(folder) / "dictates.py"), "AURORA_HEX_HOME": str(Path(folder) / "hex"), "AURORA_PYTHON": sys.executable}
+    return {"AURORA_DICTATION": str(Path(folder) / "dictates.py"), "AURORA_HEX_HOME": str(Path(folder) / "hex"), "AURORA_VOICE_INPUT": "", "AURORA_PYTHON": sys.executable}
 
 
 def dictates(folder):
@@ -47,6 +47,11 @@ def holds(test, saw):
     """What aurora_mcp/page_speak.mjs saw, and what is so on every page with a microphone"""
     asks = lambda **more: {"does": "", "pressed": "false", "hidden": False} | more
     part = lambda name, *keys: {key: saw[name][key] for key in keys or ("does", "pressed", "hidden")}
+    with test.subTest("whoever was never asked is asked once, without a press, and nothing is taken out of their hands"):
+        test.assertEqual((saw["itself"]["words"], saw["itself"]["on"], saw["itself"]["seen"]), (saw["offer"]["words"], "box", True))
+        test.assertIn("the microphone stays here", saw["itself"]["notice"])
+        test.assertEqual([saw["once"][key] for key in ("choice", "asks", "here")], ["later", False, False])
+        test.assertFalse(saw["once"]["card"])
     with test.subTest("nothing is fetched before a yes, and all of it can be done by keys alone"):
         test.assertEqual((saw["errors"], saw["offer"]["on"], saw["offer"]["seen"], saw["offer"]["words"][0], saw["offer"]["words"][3:]),
                          ([], "card", True, "Speak instead of typing?", ["Yes, fetch it", "Not now", "No, take the microphone away"]))

@@ -4,6 +4,7 @@
   "ready": "Open Hex once: it fetches its speech model then. After that press the microphone beside a box and speak, or hold the key of Hex in any program.",
   "repository": "anomalyco/hex",
   "version": "v3.9.1",
+  "source": "26e54a836bad1398b825bccd436b67eb573004b5",
   "programs": {
     "amd64": {"file": "hex-setup-3.9.1-windows-x64.exe", "size": 35015840, "checksum": "3c32fbaf076421272056e8e99f5c5b9d7a02e34b38e813858f7b66b408ce95ad", "newer": "hex-setup-\\d[\\d.]*-windows-x64\\.exe"},
     "arm64": {"file": "hex-setup-3.9.1-windows-arm64.exe", "size": 30681496, "checksum": "1e44dad58f4054992c23f970a9f778990df935cebc3c7487b732dbd304bde1af", "newer": "hex-setup-\\d[\\d.]*-windows-arm64\\.exe"}

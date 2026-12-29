@@ -50,7 +50,9 @@ export async function heard(data, kind) {
   return said;
 }
 
-/** "on" or "off", as the user pressed it */
+export const ANSWERS = ['on', 'later', 'off']; // as in dictation.py: what somebody can press when they are asked
+
+/** One of them, as the user pressed it */
 export async function chosen(choice) {
   known = null;
   return asked([choice]);

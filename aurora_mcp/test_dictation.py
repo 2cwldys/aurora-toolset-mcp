@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "tools")]
 import allowed  # noqa: E402
 import dictation  # noqa: E402
+import offers  # noqa: E402
 import pretend_hex  # noqa: E402
 import settings  # noqa: E402
 import shelf  # noqa: E402
@@ -165,6 +166,23 @@ class Asked(Spoken):
         with mock.patch.object(subprocess, "Popen") as started:
             self.assertRegex(offer.then("", {}), "^The user has turned voice input on. Hex is being fetched, 35 MB from github.com.*nothing to do for you")
         self.assertEqual(started.call_count, 1)
+
+    def test_a_page_asks_once(self):
+        """Whoever has never answered is asked. A not now is kept, or each start would ask again, and the microphone stays"""
+        self.assertEqual([dictation.state()[key] for key in ("asks", "choice", "here")], [True, "ask", False])
+        self.assertEqual([dictation.answer(["later"])[key] for key in ("asks", "choice", "offer")], [False, "later", dictation.state()["offer"]])
+        self.assertIn("35 MB", dictation.state()["offer"])  # whoever presses it is told as before
+        settings.put("voice input", "ask")
+        with mock.patch.object(dictation.EAR.it, "unfit", lambda: "Not on this computer."):
+            self.assertFalse(dictation.state()["asks"])
+        dictation.keeps(words="Hex is being fetched")
+        self.assertFalse(dictation.state()["asks"])
+        dictation.coming().unlink()
+        self.there()
+        self.assertFalse(dictation.state()["asks"])  # it is here
+        settings.put("voice input", "ask")
+        offers.answered("voice input", "later")  # the preview page tells the agent's server
+        self.assertEqual(settings.of("voice input"), "later")
 
     def test_a_terminal_says_it_in_one_line(self):
         self.assertEqual(dictation.told(), "You can speak instead of typing: /speak says how.")

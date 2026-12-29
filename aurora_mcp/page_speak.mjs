@@ -45,12 +45,24 @@ drive(async ({ call, run, until, shot, go, type }) => {
   await ready();
   const out = {};
 
+  const card = () => run(`const at = document.querySelector('.speakoffer').getBoundingClientRect();
+    return { words: [...document.querySelectorAll('.speakoffer :is(h3, p, button)')].map((one) => one.textContent), seen: at.left >= 0 && at.top >= 0 && at.right <= innerWidth && at.bottom <= innerHeight }`);
+  await run(`$('${box}').focus()`);
+  await until("document.querySelector('.speakoffer')"); // nobody has pressed anything: the page asks by itself
+  out.itself = { ...await looks(), ...await card() };
+  await shot(`speak_${kind}_itself`);
+  await press('Not now');
+  await until("!document.querySelector('.speakoffer')");
+  out.itself.notice = (await looks()).notice;
+  for (; (await run("return (await (await fetch('speak')).json()).choice")) !== 'later'; await sleep(50)) ; // the page doesn't wait until that is kept
+  await ready();
   await until(`!${mic}.hidden`); // nothing is fetched yet, and it is there all the same
+  await sleep(1500); // longer than it waits before it asks
+  out.once = await run("return { ...await (await fetch('speak')).json(), card: Boolean(document.querySelector('.speakoffer')) }");
   await run(`${mic}.focus()`);
   await keys('Enter');
   await until("document.querySelector('.speakoffer')");
-  out.offer = { words: await run("return [...document.querySelectorAll('.speakoffer :is(h3, p, button)')].map((one) => one.textContent)"), ...await looks(),
-    seen: await run("const at = document.querySelector('.speakoffer').getBoundingClientRect(); return at.left >= 0 && at.top >= 0 && at.right <= innerWidth && at.bottom <= innerHeight") };
+  out.offer = { ...await looks(), ...await card() };
   await shot(`speak_${kind}_offer`);
   await keys('Escape');
   out.later = { ...await looks(), card: await run("return Boolean(document.querySelector('.speakoffer'))") };

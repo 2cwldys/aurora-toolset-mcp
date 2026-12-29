@@ -1,7 +1,9 @@
 """Tests of Hex, which writes down what somebody says: a small program stands for it (pretend_hex.py), so nothing is downloaded, no setup opens and no microphone listens"""
 import contextlib
 import io
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -233,6 +235,16 @@ class OnLinux(Hexed):
 
 
 REAL = extra_hex.opened
+
+class Source(unittest.TestCase):
+    def test_the_submodule_stands_at_the_version_that_is_fetched(self):
+        """Whoever reads the source of Hex reads what they have. A newer version changes both"""
+        home, git = Path(__file__).resolve().parent.parent, shutil.which("git")
+        if not git or not (home / ".git").exists():
+            self.skipTest("needs git, and a clone")
+        said = subprocess.run([git, "ls-files", "-s", "submodules/hex"], cwd=home, capture_output=True, text=True).stdout.split()
+        self.assertEqual(said[:2], ["160000", json.loads((home / "tools" / "extra_hex.json").read_text("utf-8"))["source"]])
+
 
 if __name__ == "__main__":
     unittest.main()

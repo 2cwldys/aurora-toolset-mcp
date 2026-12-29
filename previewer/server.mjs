@@ -163,7 +163,7 @@ const server = createServer(async (req, res) => {
       const { words = '', yes = false, ask = '', answer: pressed = '' } = JSON.parse(data.toString('utf8'));
       say({ said: String(words).slice(0, 2000), yes: Boolean(yes), scene, ...(pressed ? { ask: String(ask).slice(0, 40), answer: String(pressed).slice(0, 40) } : {}) });
     } else if (place === 'speak') { // a recording, which only becomes text in the box where it was spoken. Or a button about it: Python keeps that, as it does with the switch at the top
-      if (['on', 'off'].includes(rest[0])) say({ said: '', yes: false, scene: '', ask: 'offer voice input', answer: rest[0] });
+      if (dictation.ANSWERS.includes(rest[0])) say({ said: '', yes: false, scene: '', ask: 'offer voice input', answer: rest[0] });
       return answer(res, 200, JSON.stringify(rest[0] ? {} : await dictation.heard(data, req.headers['content-type'] ?? '')), { 'Content-Type': KINDS['.json'] });
     } else if (place === 'flags' && scene) {
       const flags = JSON.parse(data.toString('utf8'));

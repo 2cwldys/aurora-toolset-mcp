@@ -158,7 +158,7 @@ class ByHand(unittest.TestCase):
         (folder / "data").mkdir(exist_ok=True)
         around = around(folder)
         window = subprocess.Popen([NODE, str(HERE / "main.mjs")], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, creationflags=browser.NO_WINDOW, env=os.environ | {
-            "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"), "AURORA_HEX": "[]", "AURORA_HEX_HOME": str(folder / "none"),
+            "AURORA_TRIAL": "", "TOOLSET_WINDOW": "address", "TOOLSET_DATA": str(folder / "data"), "AURORA_MOONGLOW_HOME": str(folder / "none"), "AURORA_HEX": "[]", "AURORA_VOICE_INPUT": "later", "AURORA_HEX_HOME": str(folder / "none"),
             "TOOLSET_ENGINE": json.dumps([sys.executable, "-X", "utf8", str(folder / "engine.py"), str(ENGINE), str(folder / "data")])} | around)
         self.addCleanup(window.stdout.close)
         self.addCleanup(window.wait, 60)
