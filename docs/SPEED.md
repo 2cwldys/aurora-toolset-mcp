@@ -85,6 +85,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | rules/ice_burst | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 48 / 18 / 18 | 88 / 57 / 57 |
 | rules/storm_knight | make_rule | 1 / 1 / 1 | 1 / 1 / 1 |  | 1 / 1 / 1 |  |  | 182 / 92 / 92 | 133 / 99 / 99 |
 | scaling/a_small_module | new_area x 2, place x 2, grade x 5 |  | 1 / 1 / 1 | 0 / 1 / 0 |  |  |  | 9 / 9 / 8 | 600 / 555 / 496 |
+| screens/shop_in_silver | game_screens | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 2 / 1 / 1 |  | 8 / 7 / 7 |
 | scripts/faster_chair | make_script x 2, change_script, compile_script, verify_script, save_note, look_up x 4 |  |  |  | 1 / 1 / 1 |  |  |  | 22 / 22 / 22 |
 | sculpting/black_chest | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  | 6 / 0 / 0 | 1 / 0 / 0 | 5 / 4 / 4 | 484 / 263 / 217 |
 | sculpting/few_words | new_area, sculpt, make_thing | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 |  |  |  | 4 / 3 / 3 | 498 / 277 / 231 |
@@ -138,6 +139,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | portrait | portraits | 1 | 1 | 1 |  | 2 | 1 | 3 | 89 | portraits/king_and_cook |
 | make_finds | rarities |  |  | 1 |  |  |  | 367 | 85 | rarities/fort_elm |
 | make_rule | rules | 1 | 1 |  | 1 |  |  | 92 | 99 | rules/storm_knight |
+| game_screens | screens | 1 | 1 |  |  |  | 1 |  | 7 | screens/shop_in_silver |
 | sculpt | sculpting | 1 | 1 | 1 |  |  |  | 3 | 202 | sculpting/wish_with_its_place |
 | play_with_friends | sharing |  |  |  |  |  |  |  | 249 | sharing/friends_play_it |
 | share_work | sharing |  | 1 | 1 | 2 |  |  | 2 | 221 | sharing/both_worked_on_it |
