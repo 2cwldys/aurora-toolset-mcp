@@ -218,7 +218,7 @@ class ForJavaScript(Spoken):
 
     def test_it_answers_in_json(self):
         said, trouble = self.asks("state")
-        self.assertEqual((said["here"], said["choice"]), (False, "ask"), trouble)
+        self.assertEqual((said.get("here"), said.get("choice")), (False, "ask"), f"{said} {trouble}")
         self.there(says="Ein kleines Gasthaus, b\u00fcrgerlich.")
         self.assertEqual(self.asks("heard", "audio/webm", data=VOICE)[0], {"text": "Ein kleines Gasthaus, b\u00fcrgerlich."})
         self.assertIn("no recording", self.asks("heard", "audio/webm", data=bytes(dictation.MOST + 9))[0]["trouble"])

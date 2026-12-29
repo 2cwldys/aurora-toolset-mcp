@@ -119,7 +119,7 @@ class Outside(unittest.TestCase):
 
 class AsItIs(unittest.TestCase):
     def test_a_scene_that_is_a_picture_needs_nobody_who_draws(self):
-        with paper.opened(test_smallgame.world()):
+        with paper.opened(test_smallgame.world()), test_smallgame.few_pages():  # a page that starts writes the list of its search bar
             on, page = aurora_mcp.stage_for(), browser.Browser(aurora_mcp.page.folder, opens=lambda url: self.fail("it opened a window"))
             files = [on.flat(Image.new("RGB", (80, 26), color)) for color in ("teal", "maroon")]
             self.assertEqual(on.flat(Image.new("RGB", (80, 26), "teal")), files[0])
