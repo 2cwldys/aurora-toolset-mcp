@@ -279,7 +279,16 @@ def checked(some, files, areas):
         if state == OPEN and one.place and one.many == 1 and one.how.startswith("new_area("):  # no library knows how "a school" looks, but whether there is an area of that name, anybody sees. "Three chambers" are no name
             state, why = (THERE, "") if home.get(one.place) else (MISSING, f"there is no area called {one.place}")
         out.append(one._replace(state=state, why=why, how=how, area=areas[0] if len(areas) == 1 else ""))
-    return out
+    return [of_those_there(one, out) for one in out]
+
+
+def of_those_there(one, some):
+    """The same demand, but its call speaks of "the cook" if a cook is there already: "A cook stirs the soup" said once more brought a second one, and then a third"""
+    if one.kind not in ("doing", "looks") or one.state not in (MISSING, WRONG) or not one.about:
+        return one
+    who = next((each for each in some if each.kind == "person" and each.words == one.about and each.state == THERE and each.many), None)
+    same = who and re.compile(rf'(who="){re.escape(who.words)}(?=[\s,"\\])')
+    return one._replace(how=same.sub(lambda hit: hit[1] + the_one(who.words), one.how)) if same else one
 
 
 def next_door(some, files, links, area, most=8):

@@ -101,6 +101,13 @@ class Demands(unittest.TestCase):
         self.assertEqual([one.words for one in demands.next_ones(some)], ["a cart"])
         self.assertEqual([one.words for one in demands.next_ones(some[:1] + some[2:3] + some[1:2])], ["a merchant", "a wolf"])
 
+    def test_who_is_there_already_is_not_made_once_more(self):
+        """Three cooks stood in the galley of a ship: no check knew the galley, so "a cook stirs the soup in the galley" was made again and again"""
+        some = [Demand("A cook", "person", 1, start=0, how='make_person(area="AREA", who="A cook stirs the soup")'), Demand("stirs the soup", "doing", 1, "A cook", 7, how='make_person(area="AREA", who="A cook stirs the soup")')]
+        for there, who in ((demands.THERE, "the cook"), (demands.MISSING, "A cook")):
+            with mock.patch.object(demands, "CHECKS", [lambda one, files, areas, there=there: (there if one.kind == "person" else demands.WRONG, "")]):
+                self.assertEqual([one.how for one in demands.checked(some, {}, ("ship",))][1], f'make_person(area="AREA", who="{who} stirs the soup")')
+
     def test_a_stone_hut_is_no_stone(self):
         heard_ = self.of("a stone hut and a stone", lambda wish, so_far: [Demand("a stone", "thing", start=0), Demand("a stone hut", "room", start=0), Demand("a stone", "thing", start=16)])
         self.assertEqual([(one.words, one.start) for one in heard_ if one.kind], [("a stone hut", 0), ("a stone", 16)])

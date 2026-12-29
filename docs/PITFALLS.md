@@ -1980,6 +1980,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Once more is "the cook", not "a cook".** The galley of a ship was a place that no check knew, so "a cook stirs the soup in the galley" was made three times, and three cooks stood at one stove. As
+  soon as somebody is there, the call that is offered again speaks of "the cook" (`demands.of_those_there`).
 - **"The children" are all who are called Child.** A talk for "children" belonged to nobody, for each of them is a Child, and the seven had two blueprints. A plural is looked for in the singular, too,
   and goes to every blueprint of that name.
 - **New words must not cost somebody their quest.** Whoever had a quest and was told to say one sentence more got a new conversation with that sentence, and the quest lay there unused. A talk with a
@@ -2369,6 +2371,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A sentence that ends somewhere else doesn't take the next one along.** "A ship with a deck, and below it a cabin. A captain waits": he waits on deck. Only a sentence that begins with a place moves
+  what follows there.
+- **A tileset may name its grounds for what one sees in the distance.** In the game's Sea Ships "Castle", "City", "Rural" and "Tropical" are all open sea with another coast behind it, and people were
+  put into the water beside the ship. `terrain.wet` looks at the models there.
 - **A fire is a thing.** `new_area` knew "a big fire", `furnish` refused it. Both ask the same words now: a fireplace in a house, a campfire outside and in a cave.
 - **Goods wait for their merchant.** Things are made before people, so the wool was to lie next to a merchant who wasn't there, and was refused three times. What stands next to somebody comes when all
   people are there (`demands.in_order`).
@@ -2782,6 +2788,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   answer says so. `test_players_begin_on_the_floor_that_comes_later`.
 
 ## Local models and other clients
+- **A call that is accepted can still get nowhere.** People who were asked for once more only changed their places, and the files were others each time. Count how often the same call was sent, not
+  only whether it was refused or changed nothing.
 - **A refused call is right the second time only if what it needed was made in between.** The same `make_person` was sent four times, word for word, because "the desks" were not there. Keep what was
   refused; send it again only after something new was made.
 - **A name with a comma falls apart** (`playsteps.py: belongs`): "talk to Hulda, the Baker" became a talk and a second step. Whoever cuts a sentence at commas asks before each cut whether the piece
