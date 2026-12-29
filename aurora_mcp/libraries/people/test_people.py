@@ -257,6 +257,20 @@ class People(base.WithToolset):
                               ("Frostbite, a longsword that glows", False), ("Statue, a king with a crown", False), ("Red Cloak, a wolf cloak", False), ("A chest, a smith could have made it", False)):
             self.assertEqual(people.is_somebody(words, self.rows, self.beings, {}), is_one, words)
 
+    def test_what_somebody_holds_is_read_before_not_hostile(self):
+        """"Two trolls stand behind Grumm with clubs, not hostile": once their place was taken out, "clubs not hostile" was one word that nobody knew, and they had no clubs"""
+        who = self.society()
+        for words in ("two goblins with daggers not hostile", "two goblins with daggers, not hostile"):
+            one = who(words)
+            self.assertEqual((one.wears, one.unused, one.values["Faction"]), (["dagger"], [], "Commoner"), words)
+
+    def test_a_weapon_that_nobody_sees_is_told(self):
+        """A troll is a single model without hands for a weapon. The answer said that it wears a club, and none was to be seen"""
+        rules = mock.Mock(haks=(), rows=lambda name: [{"MODELTYPE": "P"}, {"MODELTYPE": "S"}, {"MODELTYPE": "L"}])
+        for look, slots, unseen in ((1, ("right hand",), True), (2, ("right hand",), False), (0, ("right hand",), False), (1, ("chest",), False), (9, ("right hand",), False)):
+            with mock.patch.object(people.wardrobe, "kind_of", lambda *_: ("", "", slots)):
+                self.assertIs(people.holds_unseen({"Appearance_Type": look}, [{"BaseItem": 1}, None], rules), unseen, (look, slots))
+
     def test_who_attacks_everybody_is_hostile(self):
         """"Who" begins what somebody does, and that is cut off first: a necromancer who attacks everybody was a commoner, and players walked past him"""
         who = self.society()

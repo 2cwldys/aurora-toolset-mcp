@@ -1240,6 +1240,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Clubs not hostile" was one thing that nobody knew**, so two trolls had no clubs (`people.py: pieces`): their place had been taken out of the middle of the sentence, and the comma with it.
+  *Whoever takes words out of a sentence looks at what stands side by side afterwards.*
 - **Travelers that nobody asked for** (`asked.py: OF_WHOM`): "he wants to see the papers of every traveler" placed a traveler at the gate. Of whom something is said to belong is not yet there.
 - **A password became an errand** (`demands.py: LET_IN`, `favors.py`): "asks everybody for the password" was heard as something to fetch, with a journal entry and a reward. What a guard wants to see
   before somebody passes is only said. The words for it stand in one place, for five libraries hear them.
@@ -1924,6 +1926,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A troll wears a club, and nobody sees it**: MODELTYPE S in appearance.2da is a single model without hands for a weapon. *The answer says so (`people.holds_unseen`), and a wish for something that
+  must be seen gets an ogre, an orc or a goblin.*
 - **The same person three times** (`demands.py: way`): a check that wrongly says "not as you said" has the call made again, up to three times, and each of them makes somebody. A check that can not
   tell says so, and says nothing is wrong.
 - **A place that was said and left out in silence.** `make_person("Ada sweeps", x=.., y=..)` looked for a place that fits and never told that x and y were not used, for whoever is there already goes

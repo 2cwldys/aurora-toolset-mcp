@@ -790,6 +790,7 @@ class Sentence:
         self.text = ABLE.sub(" ", self.text)
         if foe := FOE.search(self.text):  # what stands behind "who" is cut off, for it is a deed
             read.side, self.text = "Hostile", f"{self.text[:foe.start()]} {self.text[foe.end():]}"
+        self.text = re.sub(r"(?<=[\w'’])\s+(?=not (?:hostile|aggressive)\b)", ", ", self.text)  # "two trolls with clubs not hostile", once what stood between is taken out
         for joint, piece in cut(self.text):
             last = read.things[-1] if read.things else None
             if not piece:
@@ -1711,6 +1712,14 @@ def understood(sentence, items, creatures, files, haks=(), given="", there=None,
     return person
 
 
+def holds_unseen(fields, worn, rules):
+    """Whether somebody has a weapon that the game never shows, as every troll has: MODELTYPE S in appearance.2da"""
+    if not any("right hand" in wardrobe.kind_of(item, rules.haks)[2] for item in worn if item):
+        return False
+    looks, number = rules.rows("appearance"), int(fields.get("Appearance_Type", 6))
+    return number < len(looks) and str(looks[number].get("MODELTYPE")).upper() == "S"
+
+
 def told_of(person, fields, files, haks=(), first=""):
     """What it is now, for the answer. fields: of the saved creature. first: what the answer begins with, if not that it was made"""
     rules, values = levels.Rules(haks), person.values
@@ -1724,5 +1733,7 @@ def told_of(person, fields, files, haks=(), first=""):
     worn = [wardrobe.blueprint(str(i.get("EquippedRes") or i.get("TemplateResRef")).lower(), files, haks) for i in fields.get("Equip_ItemList", []) if i.struct_id < 1 << 14]
     names = [called({"FirstName": item.get("LocalizedName")}) for item in worn if item]
     lines += [f"Wears: {', '.join(names)}."] if names and not person.ready else []
+    if names and not person.ready and holds_unseen(fields, worn, rules):
+        lines.append("Nobody sees the weapon, for this body is a single model that shows nothing in its hands. Ogres, orcs and goblins show theirs.")
     lines += [f"{text[:1].upper()}{text[1:]}." for text in person.told]
     return " ".join([*lines, *([f"Not used: {', '.join(map(repr, person.unused))}."] if person.unused else [])])
