@@ -31,6 +31,13 @@ export class Floor {
     return [(Math.floor(cell / ROW) + 0.5) * this.step, ((cell % ROW) + 0.5) * this.step];
   }
 
+  /** How much ground lies on this side of a spot: behind a door there is a little, too, but the room is wide */
+  wide([x, y], way) {
+    let many = 0;
+    for (let on = 0.5; on < 10; on += 1) for (let aside = -9.5; aside < 10; aside += 1) if (this.up(x + Math.cos(way) * on - Math.sin(way) * aside, y + Math.sin(way) * on + Math.cos(way) * aside) !== undefined) many += 1;
+    return many;
+  }
+
   /** How high it is there, evenly between the four spots around it. undefined: nobody can stand there */
   up(x, y) {
     const here = this.high.get(this.cell(x, y));

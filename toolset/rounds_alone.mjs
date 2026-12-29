@@ -21,7 +21,7 @@ const walks = {
   beast: { 'creature/0': guard }, sits: { 'creature/0': guard }, talks: { 'creature/0': guard }, meets: { 'creature/0': guard }, door: { 'creature/0': guard }, shut: { 'creature/0': guard }, locked: { 'creature/0': guard }, changed: { 'creature/0': guard },
   evening: { 'creature/0': smith }, inbed: { 'creature/0': smith }, home: { 'creature/0': { ...smith, day: [] } },
   jumps: { 'creature/0': guard }, two: { 'creature/0': guard, 'creature/1': guard }, sleeps: { 'creature/0': guard },
-  nearest: { 'creature/0': { ...guard, day: [[16, 5, null], [4, 5, null], [10, 5, null]] } }, gone: { 'creature/0': guard },
+  wide: { 'creature/0': guard }, nearest: { 'creature/0': { ...guard, day: [[16, 5, null], [4, 5, null], [10, 5, null]] } }, gone: { 'creature/0': guard },
 }[which];
 const people = Object.keys(walks), home = [3, 5];
 const made = (more = {}) => new Floor({ step: STEP, there, things: [...people.map((key) => [key, ...home, 0, -0.3, -0.3, 0.3, 0.3]), ...(doors ? [['door/0', 10, 5, Math.PI / 2, -1.1, -0.15, 1.1, 0.15]] : []), ['placeable/0', 15, 5, 0, -0.6, -1, 0.6, 1]].slice(0, ['evening', 'inbed', 'home'].includes(which) ? 9 : -1), walks, shut: which === 'locked' ? ['door/0'] : [], ...more });
@@ -52,6 +52,7 @@ const cases = {
   door: async () => { const before = goes(4.6); await new Promise((done) => { setTimeout(done, 5); }); return { before: before[0], opened, then: goes(5)[0] > 11 }; },
   shut: () => ({ far: farthest(40), asked: opened.length, whom: [...new Set(opened.map(String))] }), // whoever is asked opens nothing
   locked: () => ({ far: farthest(40), asked: opened.length }),
+  wide: () => [0, Math.PI, Math.PI / 2].map((way) => floor.wide([17, 5], way)),
   nearest: () => ({ rests: rests(40) }),
   gone: () => { const had = goes(2), many = first.played.length; first.root.userData.gone = true; return { had, then: goes(6), told: first.played.length - many }; },
   changed: () => {

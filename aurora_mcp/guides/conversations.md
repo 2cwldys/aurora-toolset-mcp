@@ -71,7 +71,10 @@ people, things, tags and areas. A number is the answer they give, "say WORDS" do
 - **on the way** names a trigger that they walk over: what hangs there happens, and one that leads them away or begins a talk ends the step.
 - Of several with one name it takes the nearest to which a way leads, and names the tags of the others. A name with a comma, or `"in quotes"`, is one name.
 - `"play on: 2"` goes on in the same game, also after you changed something. All that they did stays done. The gold with which they begin belongs to the beginning: `"play: with 5 gold, ..."`.
-- **Fight:** `attack NAME`, or `kill all enemies` for those of this area. They win, unless you say `lose to NAME`. Nobody throws dice: what counts is what hangs at it. The scripts at OnAttacked, OnDamaged and OnDeath run, the dead leave
+- **`get the silver ring`** takes it wherever it is: from the ground, out of a chest, or from an enemy whom they beat for it. `get all wolf pelt` takes all of a kind.
+- **`at level 5`** at the beginning says how far they are, `with 500 gold` how rich.
+- **Who comes along** (`talk to Daughter, say Come with me.`) goes through each door with them, until a line or a script lets them stay.
+- **Fight:** `attack NAME`, or `kill all enemies` for those of this area, `kill all wolves` for those of a kind. They win, unless you say `lose to NAME`. Nobody throws dice: what counts is what hangs at it. The scripts at OnAttacked, OnDamaged and OnDeath run, the dead leave
   what is droppable (`loot NAME`), and whoever loses goes through OnPlayerDying, OnPlayerDeath and OnPlayerRespawn. So play a quest that counts the dead to its end, and a death system once: `"play: lose to the wolf"`. How hard a fight is, the levels tell.
 - **An enemy waits** until they attack, and doesn't talk. "can't be hurt: Plot is on" is no fault if you want it so.
 - What is sold once is gone. Spells, the use of items and OnUnAcquireItem aren't played. Somebody in our own toolset presses *Play* and walks there themselves.

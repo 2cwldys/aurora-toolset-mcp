@@ -109,6 +109,12 @@ class WhereTheyCannotGo(unittest.TestCase):
         self.assertLess(got["far"], 10)
         self.assertEqual(got["asked"], 0)
 
+    def test_the_wide_side_of_a_door_is_the_room(self):
+        """Whoever comes in through a door looks into the room, and not back at the door"""
+        out, into, along = self.of("wide")
+        self.assertLess(out * 2, into)
+        self.assertLess(out, along)
+
     def test_who_is_gone_walks_no_further(self):
         got = self.of("gone")
         self.assertGreater(got["had"][0], 4)

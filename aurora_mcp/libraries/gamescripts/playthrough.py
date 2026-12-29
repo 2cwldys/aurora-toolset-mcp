@@ -10,10 +10,11 @@ from typing import NamedTuple
 
 import gamesounds
 import talkbook
+from comrades import Comrades
 from enacting import NOBODY, Place, World, key_of
 from fought import HAVE, Fights, Wounded
 from machine import Trouble
-from module_check import LISTS, load_gff
+from module_check import LISTS, load_gff, variables_of
 from palette import spoken
 from reading import quests_in
 from talking import LOST, Scene
@@ -22,8 +23,9 @@ MOST = 2000  # deeds of one who plays
 GAMES = {}  # {the name that the page has given it: Kept}
 FEW = 4  # of them that are kept: a second window plays its own
 PURSE_ASKED = "With how much gold do you begin?"
+LEVEL_ASKED = "Which level do you have?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
-KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were"}
+KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were", "dies": "die", "lies": "lie"}
 COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
 DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends", "fights", "opens")  # what a player can do, and last what somebody else does on their way
 HELLO = 34  # the place of the greeting in the voice set of a creature, as VOICE_CHAT_HELLO
@@ -60,13 +62,14 @@ def named(row):
     return " ".join(part for part in (str(spoken(row.get(one)) or "").strip() for one in ("FirstName", "LastName", "LocName", "LocalizedName")) if part)
 
 
-class Played(Wounded, World):
+class Played(Wounded, Comrades, World):
     """The world of somebody who plays. What hasn't happened yet has not happened, so nobody is asked for it. What scripts do with doors, talks, shops and places is kept, so that the page can show it"""
     def __init__(self, files, find, answers=None):
         super().__init__(files, find, answers)
         self.player.called = "you"
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
+        self.along = []
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
         self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
@@ -77,6 +80,11 @@ class Played(Wounded, World):
         """The fields of something that stands in an area, {} for what came later"""
         area, _, rest = self.keys.get(one.number, "").partition("/")
         return rows_in(bytes(self.files[f"{area}.git"])).get(rest, {}) if rest else getattr(one, "fields", {})
+
+    def settings(self, one):
+        """The same of the module itself or of an area, too, with the names of its scripts"""
+        file = {"module": "module.ifo", "area": f"{one.resref}.are"}.get(one.kind)
+        return self.row(one) if not file else fields_in(bytes(self.files[file])) if file in self.files else {}
 
     def is_so(self, one, what):
         """Whether a door or a chest is "open" or "locked" now"""
@@ -166,7 +174,7 @@ class Played(Wounded, World):
         """An item that somebody has from the beginning, by its entry in the list and by its blueprint"""
         code = str(code or "").lower()
         fields = fields_in(bytes(data)) if (data := self.find(f"{code}.uti")) else {}
-        item = self.new("item", named(row) or named(fields) or code, str(row.get("Tag") or fields.get("Tag") or ""), code)
+        item = self.new("item", named(row) or named(fields) or code, str(row.get("Tag") or fields.get("Tag") or ""), code, has=variables_of(fields) | variables_of(row))
         item.many, item.fields = int(row.get("StackSize", fields.get("StackSize", 1)) or 1), {**fields, **row}
         return item
 
@@ -178,6 +186,9 @@ class Played(Wounded, World):
     def _GetGold(self, its, who=0):
         one = self.everyone.get(who)
         return max(0, one.gold + self.ask(PURSE_ASKED, PURSE, "number")) if one is self.player else super()._GetGold(its, who)
+
+    def _GetHitDice(self, its, who):
+        return max(1, self.ask(LEVEL_ASKED, 1, "number")) if who in self.everyone and self.everyone[who] is self.player else self.answer(its, (who,), [self.who(who)])
 
     def _GetXP(self, its, who):
         one = self.everyone.get(who)
@@ -192,6 +203,9 @@ class Played(Wounded, World):
     def _GetItemPossessedBy(self, its, who, tag):
         one = self.everyone.get(who)
         return next((item.number for item in self.stock(one) if item.tag == tag and not item.gone), NOBODY) if one else NOBODY
+
+    def _GetItemStackSize(self, its, item):
+        return getattr(self.everyone[item], "many", 1) if item in self.everyone else 0
 
     def _GetFirstItemInInventory(self, its, who=0):
         if who in self.everyone:
@@ -424,15 +438,17 @@ class Game(Fights):
             raise Trouble(f"{deed[0]} is nothing that a player does")
         self.fight = None
         self.fades()
-        if deed[0] in ("steps", "leaves", "uses", "fights", "opens") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
+        if deed[0] in ("steps", "leaves", "uses", "fights", "opens") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref and world.places.get(key) not in world.along:
             return  # they have gone on meanwhile, through a door that was still opening
         try:
             source = self.held or self.shop and self.shop[0]
             getattr(self, f"_{deed[0]}")(*deed[1:])
+            self.slays()
             self.arrives()
+            self.slays()  # a trap that lies behind the door
             self.gains(source)
             self.opens()
-            if self.scene and self.scene.left() and self.scene.open:
+            if self.scene and (self.scene.left() or self.scene.who.dead) and self.scene.open:
                 self.scene.open = []
                 world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
         except Trouble as err:
@@ -450,7 +466,7 @@ class Game(Fights):
 
     def silence(self):
         """What was told before isn't told again"""
-        self.heard = {"lines": [], "changes": [], "sounds": [], "went": None, "wrong": "", "fight": None}  # what the page wasn't told yet
+        self.heard = {"lines": [], "changes": [], "sounds": [], "went": None, "door": False, "wrong": "", "fight": None}  # what the page wasn't told yet
 
     def opens(self):
         """What a script has begun"""
@@ -475,6 +491,7 @@ class Game(Fights):
             if self.held or self.shop:
                 self._closes()
             self.hangs(old, "OnExit")
+            world.keep_up()
             if you.area is self.place:
                 world.tell(f"you come to {you.area.name}", "good")
                 self.comes(you.area)
@@ -501,15 +518,14 @@ class Game(Fights):
 
     def hangs(self, one, name, own=False):
         """What the module has in this field of somebody, of a thing, of an area or of itself. A script can ask which event it is, and many of ours do: one script for all that happens to somebody"""
-        file = {"module": "module.ifo", "area": f"{one.resref}.are"}.get(one.kind)
-        row = self.world.row(one) if not file else fields_in(bytes(self.files[file])) if file in self.files else {}
         with self.world.at_event(one, EVENTS[one.kind][name], own):
-            return self.run(row.get(name), one, own)
+            return self.run(self.world.settings(one).get(name), one, own)
 
     def run(self, script, me, own=False):
         """A script that hangs somewhere. own: only if the module brings it along, for what the game's own do there changes nothing that is played here -> whether it was there"""
         script = str(script or "").lower()
         if not script or own and f"{script}.ncs" not in self.files and script.startswith(HAVE):
+            self.world.left_out(script, me)
             return False
         if not script.startswith(HAVE) and not self.find(f"{script}.ncs"):
             self.world.tell(f'the script "{script}" ' + ("isn't compiled" if f"{script}.nss" in self.files else "isn't there") + ", so nothing happens", "wrong")
@@ -526,6 +542,7 @@ class Game(Fights):
     def stands(self, x=None, y=None, z=0.0):
         if x is not None:
             self.world.player.at = float(x), float(y), float(z)
+            self.world.keep_up()
 
     def _begins(self, area, x, y, z=0.0, turn=0.0):
         """turn: as the game counts it, in degrees counterclockwise from the east"""
@@ -611,6 +628,7 @@ class Game(Fights):
         its = world.row(other)
         turn = math.degrees(math.atan2(float(its.get("YOrientation", 0)), float(its.get("XOrientation", 1) or 1e-9))) if other.kind == "waypoint" else math.degrees(float(its.get("Bearing", 0))) - 90
         world.moves(world.player, other.area, other.at, turn)
+        self.heard["door"] = other.kind == "door"
 
     def shut(self, one, row):
         """Whether it stays locked: a key opens it, if one has it"""
@@ -701,7 +719,10 @@ class Game(Fights):
         if one.kind != "door" or world.is_so(one, "open") or world.is_so(one, "locked"):
             return
         world.becomes(one, open=True)
-        world.tell(f"{world.places.get(who) or 'somebody'} opens {one}", "note")
+        world.opener = world.places.get(who)
+        world.tell(f"{world.opener or 'somebody'} opens {one}", "note")
+        self.hangs(one, "OnOpen")
+        world.opener = None
 
     def use_placeable(self, one, row):
         world, chest = self.world, bool(int(row.get("HasInventory", 0) or 0))
@@ -795,7 +816,7 @@ class Game(Fights):
         if item:
             store.items.remove(item)
         else:
-            item = world.new("item", name, str(fields.get("Tag") or ""), code)
+            item = world.new("item", name, str(fields.get("Tag") or ""), code, has=variables_of(fields))
             item.fields = fields
             if not always:
                 store.wares.remove(its)
@@ -858,15 +879,15 @@ class Game(Fights):
         world, you, gold = self.world, self.world.player, self.gold()  # which is one of the questions
         here = you.area.resref if you.area else ""
         scene, store = self.scene, self.shop
-        return {"area": here, "title": you.area.name if you.area else "", "at": [round(v, 2) for v in you.at], "turn": round(you.facing, 1), **self.heard, "asked": [*world.asked.values()], "foes": self.foes(), "left": self.left(), "gold": gold, "xp": you.xp, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in you.items if not item.gone],
+        return {"area": here, "title": you.area.name if you.area else "", "at": [round(v, 2) for v in you.at], "turn": round(you.facing, 1), **self.heard, "asked": [*world.asked.values()], "foes": self.foes(), "left": self.left(), "along": [world.key(one) for one in world.along], "gold": gold, "xp": you.xp, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in you.items if not item.gone],
                 "quests": self.quests(),
                 "talk": {"file": scene.name, "key": world.key(scene.who), "who": str(scene.who), "says": scene.says, "open": [{"way": one["way"], "words": one["words"]} for one in scene.open if one["shown"]],
                          "hidden": sum(not one["shown"] for one in scene.open)} if scene else None,
                 "holds": {"key": world.key(self.held), "name": self.held.name or self.held.tag, "items": [[item.name or item.tag or item.resref, getattr(item, "many", 1)] for item in self.held.items if not item.gone]} if self.held else None,
                 "shop": {"key": world.key(store[0]), "name": store[0].name or store[0].tag, "goods": [[name, price] for _, name, price in self.goods()]} if store else None,
                 "things": {key: what for key, what in world.states.items() if key.startswith((f"{here}/", "new/")) or what.get("area") == here},
-                "came": [{"key": f"new/{one.number}", "kind": one.kind, "code": one.resref, "name": one.name, "at": [round(float(v), 2) for v in one.at], "turn": round(one.facing, 1), "since": round(max(0.0, one.since - self.start), 2)}
-                         for one in world.came if one.area and one.area.resref == here and (one.dead or not one.gone)]}
+                "came": [{"key": world.key(one), "kind": one.kind, "code": one.resref, "name": one.name, "at": [round(float(v), 2) for v in one.at], "turn": round(one.facing, 1), "since": round(max(0.0, getattr(one, "since", 0.0) - self.start), 2)}
+                         for one in (*world.came, *(world.places[key] for key, what in world.states.items() if what.get("area", here) != key.split("/")[0] and key in world.places)) if one.area and one.area.resref == here and (one.dead or not one.gone)]}
 
 
 def plainly(words):

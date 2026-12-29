@@ -22,6 +22,7 @@ ENGINE = HERE.parent / "aurora_mcp"
 sys.path.insert(0, str(ENGINE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
+from nwn.nwscript.comp import Compiler  # noqa: E402
 from nwn.types import GenderedLanguage  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
@@ -1029,7 +1030,7 @@ class ByHand(unittest.TestCase):
             self.assertLess(math.dist(saw["chest"]["at"], (25, 25)), 3.3)
         with self.subTest("what they carry, what they were told and what no player sees"):
             self.assertEqual((saw["bag"], saw["journal"]), (["Dark Green Dress"], ["Nothing stands in your journal yet."]))
-            self.assertEqual(saw["behind"], ["What the scripts do that no player sees", "Ada remembers BEDS = 1", "What if?", "With how much gold do you begin?"])
+            self.assertEqual(saw["behind"], ["What the scripts do that no player sees", "Ada remembers BEDS = 1", "What if?", "Do you win your fights?", "With how much gold do you begin?"])
         with self.subTest("through a door to the other one"):
             self.assertEqual(saw["through"]["says"], ["You open Gate"])
             self.assertLess(math.dist(saw["through"]["at"], (41, 55)), 5)  # there is no ground right at that door
@@ -1119,6 +1120,40 @@ class ByHand(unittest.TestCase):
             self.assertNotEqual(saw["lies"], saw["before"])  # they went to it
             self.assertEqual((saw["wakes"], saw["again"]), ([40, 22], ["Attack Old rat"]))
             self.assertIn("You are alive again", saw["last"])
+
+    def test_somebody_comes_along_while_somebody_plays(self):
+        def with_a_friend(files):
+            """Whoever speaks to Ada takes her along, or leaves her where she is. Behind the gate is the cellar, which looks as the hall does and has nothing in it but the way back"""
+            root, form = load_gff(plays(files)["hall.git"])
+            files["ada_comes.nss"] = b"void main() { if (GetMaster() == GetFirstPC()) RemoveHenchman(GetFirstPC()); else AddHenchman(GetFirstPC()); }"
+            files["ada_comes.ncs"] = Compiler((files | test_smallgame.functions()).get, debug_info=False).compile("ada_comes")[0]
+            root["Creature List"][0]["ScriptDialogue"] = gff.ResRef("ada_comes")
+            root["Placeable List"][1].update(LocName=creatures.text("Far chest"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), Static=gff.Byte(0))
+            gate = root["Door List"][1]
+            gate.update(LinkedTo=gff.CExoString("BACK"))
+            files["hall.git"] = packed(root, form)
+            root, form = load_gff(files["hall.git"])
+            back = gff.Struct(8, **{**gate, "Tag": gff.CExoString("BACK"), "LocName": creatures.text("Way back"), "LinkedTo": gate["Tag"]})
+            files["cellar.git"] = packed(gff.Struct(0xFFFFFFFF, **{**{name: gff.List([]) if isinstance(value, gff.List) else value for name, value in root.items()}, "Door List": gff.List([back])}), form)
+            are, form = load_gff(files["hall.are"])
+            files["cellar.are"] = packed(gff.Struct(0xFFFFFFFF, **{**are, "Name": creatures.text("The cellar"), "Tag": gff.CExoString("cellar"), "ResRef": gff.ResRef("cellar")}), form)
+            files["cellar.gic"] = files["hall.gic"]
+            root, form = load_gff(files["module.ifo"])
+            root["Mod_Area_list"] = gff.List([*root["Mod_Area_list"], gff.Struct(6, Area_Name=gff.ResRef("cellar"))])
+            files["module.ifo"] = packed(root, form)
+            return files
+        saw, _ = self.seen("with_play_comrades.mjs", before=with_a_friend)
+        self.assertEqual((saw["errors"], saw["joins"]), ([], True))
+        with self.subTest("she walks behind the player"):
+            self.assertGreater(saw["walked"], 8)
+            self.assertLessEqual(max(saw["behind"]), 7)
+            self.assertLessEqual(saw["stops"], 3)
+        with self.subTest("she comes through the gate, too"):
+            self.assertEqual(saw["there"][0], "The cellar")
+            self.assertLessEqual(saw["there"][1], 3)
+        with self.subTest("whoever is sent away stays there"):
+            self.assertEqual((saw["left"][0], saw["home"]), ("The cellar", ["Hall", 0]))
+            self.assertGreaterEqual(saw["left"][1], 4)
 
     def test_a_guard_walks_the_rounds_while_somebody_plays(self):
         def on_her_rounds(files):

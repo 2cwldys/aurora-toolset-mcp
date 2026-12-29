@@ -20,6 +20,8 @@ export class Fights {
   anew() {
     const { came } = this.play;
     this.bodies.clear();
+    if (this.goes && !this.play.down && this.goes.won !== false) this.play.rests(); // the other one lies there already
+    this.goes = null;
     for (const [key, model] of came) if (model.stood) { model.gone(); came.delete(key); }
   }
 
@@ -32,10 +34,11 @@ export class Fights {
 
   /** The one who fights in the place of whoever stood there, or who stood there if there is no such body */
   async takes(key) {
-    const { play } = this, old = play.came.get(key) ?? play.modelOf(key);
+    const { play } = this, { id } = play, old = play.came.get(key) ?? play.modelOf(key);
     if (!old || old.stood || play.came.has(key)) return old;
     const body = await this.fetches(key);
-    if (!body || !play.on || play.modelOf(key) !== old || play.came.has(key)) return play.came.get(key) ?? play.modelOf(key);
+    if (!play.on || play.id !== id) return null; // another game has begun meanwhile
+    if (!body || play.modelOf(key) !== old || play.came.has(key)) return play.came.get(key) ?? play.modelOf(key);
     body.root.position.copy(old.root.position);
     body.root.rotation.y = old.root.rotation.y;
     Object.assign(body, { name: old.about.name, kind: 'creature', about: old.about, stood: old });
@@ -57,33 +60,58 @@ export class Fights {
     this.bodies.delete(key);
     body.stood.root.visible = true;
     delete body.stood.root.userData.gone;
+    const what = this.play.now?.things?.[key];
+    if (what) this.play.become(key, what, true); // a script has led them away, or they are gone
+  }
+
+  /** A script brings them back to life */
+  rises(key) {
+    const body = this.play.came.get(key);
+    if (!body?.dead) return;
+    Object.assign(body, { dead: false, fights: false, empty: undefined });
+    body.root.visible = true;
+    delete body.root.userData.gone;
+    const waits = named(body, WAITS) ?? named(body, /^c?pause1$/);
+    if (waits) body.play(waits);
   }
 
   async shows({ key, won, at, over }) {
-    const { play } = this, you = play.body, began = performance.now(), they = await this.takes(key);
-    if (!they || !play.on) return;
-    const late = (performance.now() - began) / 1000, later = (seconds, run) => play.later(Math.max(0, seconds - late), run);
+    const { play } = this, { id } = play, you = play.body, began = performance.now(), goes = { won };
+    this.goes = goes;
+    play.acts = true;
+    const they = key ? await this.takes(key) : null;
+    if (!play.on || play.id !== id) return;
+    const late = (performance.now() - began) / 1000, later = (seconds, run) => play.later(Math.max(0, seconds - late), () => { if (this.goes === goes || won === false) run(); });
+    if (!they) { this.ends({ won, at, over, later }); return; } // a trap, or there is no picture of them
     const turns = () => they.root.rotation.set(0, Math.atan2(play.at[1] + they.root.position.z, play.at[0] - they.root.position.x) - Math.PI / 2, 0);
     if (key.includes('/creature/') || they.kind === 'creature') turns();
-    they.fights = play.acts = true;
+    they.fights = true;
     BLOWS.forEach(([seconds, mine], n) => {
       const [who, other] = mine ? [you, they] : [they, you], blow = named(who, STRIKES, n), hurt = named(other, HIT);
       if (blow && seconds < at) later(seconds, () => who.play(blow, true));
       if (hurt && seconds + LANDS < at) later(seconds + LANDS, () => { if (other.now?.clip.name !== named(other, STRIKES, n + 1)) other.play(hurt, true); });
     });
+    this.ends({ won, at, over, later });
     later(at, () => {
-      if (won === false) { play.down = true; const falls = named(you, FALLS); if (falls) you.play(falls, true); } else play.rests();
       they.fights = Boolean(won); // whoever is dead by now is nobody whom one talks to
       if (won === null) this.leaves(key);
       if (won === false) { const waits = named(they, WAITS); if (waits) they.play(waits); }
     });
-    if (won === false) later(over, () => { play.down = false; play.rests(); this.leaves(key); });
+    if (won === false) later(over, () => this.leaves(key));
+  }
+
+  /** What becomes of the player: they go on, or lie there for a while */
+  ends({ won, at, over, later }) {
+    const { play } = this, you = play.body;
+    later(at, () => { if (won === false) { play.down = true; const falls = named(you, FALLS); if (falls) you.play(falls, true); } else play.rests(); });
+    if (won === false) later(over, () => { play.down = false; play.rests(); });
   }
 
   /** Somebody or something is dead. still: it was before, and nobody sees it fall */
   async falls(key, still) {
-    const { play } = this, body = await this.takes(key);
-    if (!body || body.dead || !play.on) return;
+    const { play } = this, { id } = play, body = await this.takes(key);
+    if (!body || body.dead || !play.on || play.id !== id) return;
+    if (play.now?.things?.[key]?.dead === false) return; // and was raised while it was fetched
     body.dead = true;
     const falls = named(body, FALLS), lies = named(body, LIES), seconds = body.moves.find(({ name }) => name === falls)?.duration ?? 0;
     if (still || !falls) { if (lies ?? falls) { body.play(lies ?? falls, true); body.update(60); } } else {

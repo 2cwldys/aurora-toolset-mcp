@@ -1,4 +1,5 @@
 """Tests of the fights while somebody plays (fought.py): nobody throws dice, and all that hangs at a fight happens. The hall of test_playthrough.py, with a wolf in it"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -8,7 +9,9 @@ import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away
 from nwn import gff
 
 import test_playthrough as hall  # noqa: E402
+import module_check  # noqa: E402
 import playsteps  # noqa: E402
+import playthrough  # noqa: E402
 from test_enacting import CALLS, GAME, comp, gff_of  # noqa: E402
 from test_playsteps import text  # noqa: E402
 
@@ -21,6 +24,20 @@ void ChangeToStandardFaction(object oCreatureToChange, int nStandardFaction);
 effect EffectDeath(int nSpectacularDeath=FALSE, int nDisplayFeedback=TRUE);
 effect EffectDamage(int nDamageAmount, int nDamageType=8, int nDamagePower=0);
 effect EffectResurrection();
+event EventUserDefined(int nUserDefinedEventNumber);
+void SignalEvent(object oObject, event evToRun);
+int GetUserDefinedEventNumber();
+void SetDroppableFlag(object oItem, int bDroppable);
+void DestroyObject(object oDestroy, float fDelay=0.0);
+object GetLastOpenedBy();
+object GetArea(object oTarget);
+object GetModule();
+void AddHenchman(object oMaster, object oHenchman=OBJECT_SELF);
+void RemoveHenchman(object oMaster, object oHenchman=OBJECT_SELF);
+object GetMaster(object oAssociate=OBJECT_SELF);
+object GetNearestObjectByTag(string sTag, object oTarget=OBJECT_SELF, int nNth=1);
+int GetHitDice(object oCreature);
+string IntToString(int nInteger);
 void SetPlotFlag(object oTarget, int nPlotFlag);
 int GetCurrentlyRunningEvent(int bInheritParent=TRUE);
 location GetStartingLocation();
@@ -29,6 +46,7 @@ string GetObjectUUID(object oObject);
 void SetLocalString(object oObject, string sVarName, string sValue);
 void SetIsDestroyable(int bDestroyable, int bRaiseable=TRUE, int bSelectableWhenDead=FALSE);
 """
+
 EVENTS = "int EVENT_SCRIPT_CREATURE_ON_DEATH = 5010;\nint EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER = 7001;\n"  # the compiler wants them before the functions
 SCRIPTS = {
     "slain": 'void main() { AddJournalQuestEntry("mill", 2, GetLastKiller()); SpeakString("Aooo"); }',
@@ -43,6 +61,23 @@ SCRIPTS = {
     "waits": 'void Looks(object oPC) { if (GetIsDead(oPC)) DelayCommand(6.0, Looks(oPC)); } void main() { object oPC = GetLastPlayerDied(); SetLocalString(oPC, "who", GetObjectUUID(oPC)); Looks(oPC); }',
     "begins_anew": 'void main() { location lStart = GetStartingLocation(); object oPC = GetLastPlayerDied(); ApplyEffectToObject(0, EffectResurrection(), oPC); AssignCommand(oPC, JumpToLocation(lStart)); }',
     "died": 'void main() { SetLocalInt(GetLastPlayerDied(), "deaths", 1); }',
+    "strikes_dead": 'void main() { ApplyEffectToObject(0, EffectDeath(), GetEnteringObject()); }',
+    "wounds": 'void main() { ApplyEffectToObject(0, EffectDamage(6), GetEnteringObject()); }',
+    "falls_dead": 'void main() { ApplyEffectToObject(0, EffectDeath(), OBJECT_SELF); }',
+    "vanishes": 'void main() { DestroyObject(OBJECT_SELF); }',
+    "heals": 'void main() { ApplyEffectToObject(0, EffectHeal(20), GetObjectByTag("")); ApplyEffectToObject(0, EffectHeal(20), GetLastPlayerDied()); }',
+    "wakes": 'void main() { ApplyEffectToObject(0, EffectResurrection(), GetObjectByTag("WOLF")); }',
+    "clings": 'void main() { SetDroppableFlag(CreateItemOnObject("zz_potion"), FALSE); }',
+    "tells": 'void main() { SignalEvent(OBJECT_SELF, EventUserDefined(1007)); }',
+    "counts": 'void main() { SpeakString("event " + IntToString(GetUserDefinedEventNumber())); }',
+    "flagged": 'void main() { SetLocalInt(OBJECT_SELF, "NW_GENERIC_MASTER", 0x20000); }',
+    "creaks": 'void main() { SetLocalInt(GetLastOpenedBy(), "opened", 1); }',
+    "much_later": 'void main() { DelayCommand(9.0, SpeakString(GetCurrentlyRunningEvent() == EVENT_SCRIPT_TRIGGER_ON_OBJECT_ENTER ? "a step" : "no step")); }',
+    "knows": 'void main() { SpeakString(IntToString(GetLocalInt(GetModule(), "deep")) + " " + IntToString(GetLocalInt(GetArea(OBJECT_SELF), "deep"))); }',
+    "comes": 'void main() { AddHenchman(GetPCSpeaker()); }',
+    "joins": 'void main() { AddHenchman(GetEnteringObject(), GetObjectByTag("ANNA")); }',
+    "together": 'void main() { object oAnna = GetNearestObjectByTag("ANNA", GetEnteringObject()); if (GetMaster(oAnna) == GetEnteringObject() && GetArea(oAnna) == OBJECT_SELF) { SpeakString("both are here"); RemoveHenchman(GetEnteringObject(), oAnna); } }',
+    "old_enough": 'void main() { SpeakString(GetHitDice(GetEnteringObject()) >= 5 ? "old enough" : "too young"); }',
     "raises": 'void main() { AssignCommand(GetLastPlayerDied(), JumpToObject(GetWaypointByTag("BELOW"))); }',
 }
 
@@ -55,8 +90,8 @@ class Fought(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         hall.Plays.setUpClass.__func__(cls)
-        small = cls.files["nwscript.nss"].decode().replace("STRUCTURES 1\n", "STRUCTURES 2\n").replace("STRUCTURE_0 effect\n", f"STRUCTURE_0 effect\n#define ENGINE_STRUCTURE_1 location\n{EVENTS}")
-        cls.files["nwscript.nss"] = (small + MORE).encode()
+        small = cls.files["nwscript.nss"].decode().replace("STRUCTURES 1\n", "STRUCTURES 3\n").replace("STRUCTURE_0 effect\n", f"STRUCTURE_0 effect\n#define ENGINE_STRUCTURE_1 location\n#define ENGINE_STRUCTURE_2 event\n{EVENTS}")
+        cls.files["nwscript.nss"] = (small + "".join(line for line in MORE.splitlines(True) if f" {line.partition('(')[0].split()[-1]}(" not in small)).encode()
         for name, code in SCRIPTS.items():
             cls.files[f"{name}.nss"] = code.encode()
         for name in SCRIPTS:
@@ -125,13 +160,150 @@ class Fought(unittest.TestCase):
         self.assertEqual((said["fight"]["won"], said["area"], said["foes"], said["went"]), (False, "cellar", [], 5.4))
         self.assertEqual(self.words(said), ["You attack Wolf", "Wolf defeats you, and you die", "You remember deaths = 1", "You press Respawn", "You are alive again", "You come to The cellar"])
 
-    def test_what_if_one_loses_all_fights(self):
+    def test_whoever_loses_from_now_on_has_still_won_before(self):
+        """It was one answer for all fights, and with "no" the potion of the wolf from before was gone from the bag"""
+        self.wolf(ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Dropable=gff.Byte(1))]))
+        self.now["hall.git"] = hall.rooms(**{"Creature List": [hall.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Dropable=gff.Byte(1))])),
+                                                               hall.thing("RAT", 8, FirstName=text("Rat"), FactionID=gff.Word(1))]})["hall.git"]
+        self.fights(True)
+        self.play(["uses", "hall/creature/0", 5, 4], ["takes", None])
+        said = self.play(["fights", "hall/creature/1", 8, 4, 0, False])
+        self.assertEqual((said["fight"]["won"], [name for name, *_ in said["items"]], said["things"]["hall/creature/0"]["dead"]), (False, ["Healing draught"], True))
+        self.assertNotIn("win your fights", str(said["asked"]))
+
+    # ---- what a script does to them ----------------------------------------------------------------------------------
+    def step(self, script, *more, creatures=(), **fields):
+        """The hall with a trigger that does this, and whoever stands there"""
+        self.done = 0
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), MaxHitPoints=gff.Short(20), **fields), *creatures], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef(script)), *more]}))
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnPlrDeath=gff.ResRef("died"))
+
+    def test_a_script_kills_the_player_and_the_module_says_what_then(self):
+        self.step("strikes_dead")
+        said = self.play(["steps", "hall/trigger/0", 5, 5])
+        self.assertEqual(self.words(said), ["Kills you", "You die", "You remember deaths = 1", "You press Respawn", "You are alive again"])
+        self.assertEqual((said["fight"]["key"], said["fight"]["won"]), ("", False))
+        self.assertEqual(self.fights()["fight"]["won"], True)  # and they can go on
+
+    def test_wounds_add_up(self):
+        self.step("wounds")
+        self.assertNotIn("You die", self.words(self.play(["steps", "hall/trigger/0", 5, 5], ["leaves", "hall/trigger/0", 1, 1])))
+        self.assertIn("You die", self.words(self.play(["steps", "hall/trigger/0", 5, 5])))
+        self.step("hurts", ScriptDeath=gff.ResRef("slain"))
+        many = [self.words(self.play(["steps", "hall/trigger/0", 5, 5], ["leaves", "hall/trigger/0", 1, 1])) for _ in range(7)]  # 3 of 20 each time
+        self.assertEqual(["Wolf dies" in one for one in many], [False] * 6 + [True])
+
+    def test_nobody_dies_twice_of_one_blow(self):
+        for name in ("ScriptAttacked", "ScriptDamaged"):
+            self.wolf(**{name: gff.ResRef("falls_dead"), "ScriptDeath": gff.ResRef("slain")})
+            said = self.fights()
+            self.assertEqual((self.words(said).count("Wolf says: Aooo"), said["things"]["hall/creature/0"]["dead"]), (1, True), name)
+        self.wolf(ScriptAttacked=gff.ResRef("vanishes"))
+        self.assertNotIn("defeats", " ".join(self.words(self.fights(False))))  # whoever is gone wins nothing
+
+    def test_who_is_healed_while_dying_is_not_dead(self):
+        self.wolf(module={"Mod_OnPlrDying": "heals", "Mod_OnPlrDeath": "died"})
+        said = self.words(self.fights(False))
+        self.assertEqual((said[-1], "You remember deaths = 1" in said), ("You were only dying, and are on your feet again", False))
+        self.wolf(module={"Mod_OnPlrDeath": "heals"})
+        self.assertIn("You press Respawn", self.words(self.fights(False)))  # and nobody heals the dead
+
+    def test_a_script_raises_the_dead(self):
+        self.step("wakes", ScriptDeath=gff.ResRef("remains"))
+        self.fights()
+        said = self.play(["steps", "hall/trigger/0", 5, 5])
+        self.assertEqual((said["things"]["hall/creature/0"]["dead"], said["foes"]), (False, ["hall/creature/0"]))
+
+    def test_what_a_script_says_stays_with_the_dead_stays_there(self):
+        self.wolf(ScriptSpawn=gff.ResRef("clings"))
+        self.assertEqual(self.fights()["left"], [])
+
+    def test_user_defined_events_are_heard(self):
+        """Old modules count their dead there, by an event of their own or by the one that the game's own script sends if it is told to"""
+        for more in ({"ScriptDeath": "tells"}, {"ScriptDeath": "nw_c2_default7", "ScriptSpawn": "flagged"}, {"ScriptDeath": "x2_def_ondeath", "ScriptSpawn": "flagged"}):
+            self.wolf(ScriptUserDefine=gff.ResRef("counts"), **{name: gff.ResRef(script) for name, script in more.items()})
+            self.assertIn("Wolf says: event 1007", self.words(self.fights()), more)
+        self.wolf(ScriptUserDefine=gff.ResRef("counts"), ScriptDeath=gff.ResRef("nw_c2_default7"))
+        self.assertNotIn("event", " ".join(self.words(self.fights())))
+
+    def test_through_a_broken_door_one_goes_on(self):
+        self.done = 0
+        self.now.update(hall.rooms(**{"Door List": [hall.thing("GATE", LocName=text("Gate"), Locked=gff.Byte(1), LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2))]}))
+        self.now["cellar.git"] = gff_of(b"GIT ", WaypointList=gff.List([hall.thing("BELOW", 9, 8)]))
+        said = self.play(["fights", "hall/door/0", 5, 4])
+        self.assertEqual((said["things"]["hall/door/0"], "Gate is broken" in " ".join(self.words(said))), ({"dead": True, "open": True, "locked": False}, True))
+        self.assertEqual(self.play(["uses", "hall/door/0", 5, 4])["area"], "cellar")
+
+    def test_what_is_put_off_knows_why_it_was(self):
+        self.step("much_later", hall.thing("NEXT", 9, 9, ScriptOnEnter=gff.ResRef("asks")))
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_OnPlrDeath=gff.ResRef("much_later"))
+        self.fights(False)
+        self.assertIn("The module says: no step", " / ".join(self.words(self.play(["steps", "hall/trigger/1", 9, 9]))))
+
+    def test_who_walks_about_dies_where_they_are_and_opens_doors_as_a_player_does(self):
         self.wolf()
-        asked = next(one for one in self.fights()["asked"] if one["words"] == "Do you win your fights?")
-        self.assertEqual((asked["kind"], asked["now"]), ("yes", 1))
-        said = self.play(**{"what if": {asked["key"]: 0}})
-        self.assertEqual((said["fight"] or {}).get("won", False), False)
-        self.assertNotIn("dead", said["things"].get("hall/creature/0", {}))
+        self.play(["fights", "hall/creature/0", 5, 4, 0, True, 9.5, 7.25])
+        one = playthrough.GAMES["me"].game.world.places["hall/creature/0"]
+        self.assertEqual(one.at[:2], (9.5, 7.25))
+        self.now.update(hall.rooms(**{"Door List": [hall.thing("GATE", LocName=text("Gate"), OnOpen=gff.ResRef("creaks"))]}))
+        self.done = 0
+        self.assertIn("Hulda remembers opened = 1", self.words(self.play(["opens", "hall/door/0", "hall/creature/0"])))
+
+    def test_who_dies_in_the_middle_of_a_talk_says_nothing_more(self):
+        self.step("kills")
+        self.now["hall.git"] = hall.rooms(**{"Creature List": [hall.thing("WOLF", FirstName=text("Wolf"), Conversation=gff.ResRef("bed"))], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef("kills"))]})["hall.git"]
+        self.play(["uses", "hall/creature/0", 5, 4])
+        game = playthrough.GAMES["me"].game
+        game._opens = lambda *_: game.world.play("kills", game.world.module)  # as a line of the talk would
+        self.assertEqual(self.play(["opens", "", ""])["talk"]["open"], [])
+
+    def test_areas_things_and_the_module_have_variables_too(self):
+        """A quest to go somewhere counted for nobody, for what the area knew of it wasn't there while it was played"""
+        self.step("knows")
+        kept = lambda name, value: gff.List([gff.Struct(0, Name=gff.CExoString(name), Type=gff.Dword(1), Value=gff.Int(value))])
+        root = module_check.load_gff(self.now["hall.git"])[0]
+        self.now["hall.git"] = gff_of(b"GIT ", **{**root, "VarTable": kept("deep", 4), "Creature List": gff.List([hall.thing("WOLF", ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Dropable=gff.Byte(1), VarTable=kept("deep", 3))]))])})
+        self.now["module.ifo"] = gff_of(b"IFO ", VarTable=kept("deep", 5))
+        self.fights()
+        self.assertIn("STEP says: 5 4", " / ".join(self.words(self.play(["steps", "hall/trigger/0", 5, 5]))))
+        self.play(["uses", "hall/creature/0", 5, 4], ["takes", None])
+        self.assertEqual([item.has for item in playthrough.GAMES["me"].game.world.player.items], [{"deep": 3}])
+
+    # ---- who comes along ---------------------------------------------------------------------------------------------
+    def test_somebody_comes_along_into_the_next_area_and_stays_there(self):
+        self.done = 0
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing("ANNA", FirstName=text("Anna"), Conversation=gff.ResRef("bed"))], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef("joins"))],
+                                      "Door List": [hall.thing("GATE", LocName=text("Gate"), LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2))]}))
+        self.now["cellar.git"] = gff_of(b"GIT ", WaypointList=gff.List([hall.thing("BELOW", 9, 8)]))
+        self.now["cellar.are"] = gff_of(b"ARE ", Name=text("The cellar"), OnEnter=gff.ResRef("together"))
+        said = self.play(["steps", "hall/trigger/0", 5, 5])
+        self.assertEqual((said["along"], "Anna comes along with you" in self.words(said), said["came"]), (["hall/creature/0"], True, []))
+        said = self.play(["uses", "hall/door/0", 5, 4])
+        self.assertIn("says: both are here", " / ".join(self.words(said)))
+        self.assertEqual((said["area"], said["along"], said["things"]["hall/creature/0"]["area"], [one["key"] for one in said["came"]]), ("cellar", [], "cellar", ["hall/creature/0"]))
+        self.assertLess(math.dist(said["things"]["hall/creature/0"]["at"][:2], (9, 8)), 2)
+
+    def test_whoever_comes_along_can_be_spoken_to_in_the_next_area(self):
+        self.test_somebody_comes_along_into_the_next_area_and_stays_there()
+        self.now["cellar.are"] = gff_of(b"ARE ", Name=text("The cellar"))
+        self.done = 0
+        said = self.play(["steps", "hall/trigger/0", 5, 5], ["uses", "hall/door/0", 5, 4])
+        self.assertEqual([(one["key"], one["code"], one["name"]) for one in said["came"]], [("hall/creature/0", "", "Anna")])
+        self.assertEqual(self.play(["uses", "hall/creature/0", 9, 8])["talk"]["who"], "Anna")
+
+    def test_no_more_come_along_than_may(self):
+        self.done = 0
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing(name.upper(), x, FirstName=text(name), Conversation=gff.ResRef("bed")) for x, name in ((5, "Anna"), (7, "Bert"))], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef("joins"))]}))
+        self.play(["steps", "hall/trigger/0", 5, 5])
+        world = playthrough.GAMES["me"].game.world
+        world._AddHenchman(None, world.player.number, world.places["hall/creature/1"].number)
+        self.assertEqual(([one.name for one in world.along], world.lines[-1][1:]), (["Anna"], ("Bert can't come along: no more than 1 at a time, and SetMaxHenchmen allows more", "wrong")))
+
+    def test_an_agent_says_of_which_level_they_are(self):
+        self.step("old_enough")
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_Entry_Area=gff.ResRef("hall"), Mod_Entry_X=gff.Float(1), Mod_Entry_Y=gff.Float(1))
+        for begins, says in (("", "too young"), ("at level 7, ", "old enough"), ("in the hall, with 20 gold, with level 5, ", "old enough")):
+            self.assertIn(f"STEP says: {says}", " / ".join(self.told(f"play: {begins}step on STEP")), begins)
 
     def test_the_game_s_own_way_back_leads_to_the_temple(self):
         self.wolf(module={"Mod_OnPlrDeath": "nw_o0_death", "Mod_OnSpawnBtnDn": "nw_o0_respawn"})
@@ -186,6 +358,27 @@ class Fought(unittest.TestCase):
         self.assertEqual(self.told("play: talk to the wolf")[0], "PLAYED, but it came to nothing.")
         lost = self.told("play: lose to the wolf")
         self.assertEqual((lost[0], "  Wolf defeats you, and you die" in lost, "  after 3 s: You are alive again" in lost), ("PLAYED.", True, True))
+
+    def test_a_thing_is_got_from_wherever_it_is(self):
+        row = lambda code: gff.Struct(0, InventoryRes=gff.ResRef(code), Dropable=gff.Byte(1))
+        self.wolf(ItemList=gff.List([row("zz_potion")]), module={"Mod_Entry_Area": "hall"})
+        said = self.told("play: get the healing draught")
+        self.assertEqual((said[0], "  You attack Wolf" in said, "  You take Healing draught" in said), ("PLAYED.", True, True), said)
+        self.wolf(foe=2, ItemList=gff.List([row("zz_potion")]), module={"Mod_Entry_Area": "hall"})
+        self.assertIn("Wolf has it, and is no enemy", self.told("play: get the healing draught")[0])
+        self.assertIn('nothing here is called "silver spoon"', self.told("play: get the silver spoon")[0])
+        self.now.update(hall.rooms(**{"Placeable List": [hall.thing("BOX", x, LocName=text("Box"), Useable=gff.Byte(1), HasInventory=gff.Byte(1), ItemList=gff.List([row("zz_potion")])) for x in (6, 8)]}))
+        said = self.told("play: get all healing draughts, talk to Hulda")
+        self.assertEqual((said[0], said.count("  You take Healing draught")), ("PLAYED, all 2 steps.", 2), said)
+        self.assertIn("Bag: Healing draught, Healing draught", said[-1 if said[-1].startswith("Now") else -2])
+        self.assertIn("  You take Rusty key", self.told("play: get the rusty key"))
+
+    def test_all_of_one_name_are_fought(self):
+        self.wolf(module={"Mod_Entry_Area": "hall"})
+        self.now.update(hall.rooms(**{"Creature List": [hall.thing(name.upper(), x, FirstName=text(name), FactionID=gff.Word(1)) for x, name in ((9, "Wolf"), (6, "Wolf"), (7, "Rat"))]}))
+        said = self.told("play: kill all wolves")
+        self.assertEqual([one.strip() for one in said if "is dead" in one], ["Wolf is dead", "Wolf is dead"])
+        self.assertIn('nobody here is called "bears"', self.told("play: kill all bears")[0])
 
     def test_all_enemies_are_fought_one_after_the_other(self):
         self.wolf(module={"Mod_Entry_Area": "hall"})

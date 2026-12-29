@@ -48,19 +48,19 @@ export class Rounds {
     model.root.updateMatrixWorld(true);
   }
 
-  /** A script has put somebody somewhere else: from there they go on. It is told each time that the picture is drawn anew, and counts once */
-  moved(area, key, at) {
-    if (String(this.placed.get(`${area}/${key}`)) === String([at[0], at[1]])) return;
+  /** A script has put somebody somewhere else: from there they go on. It is told each time that the picture is drawn anew, and counts once. anew: it has just happened, maybe once more to the same place */
+  moved(area, key, at, anew = false) {
+    if (!anew && String(this.placed.get(`${area}/${key}`)) === String([at[0], at[1]])) return;
     this.placed.set(`${area}/${key}`, [at[0], at[1]]);
     const one = area === this.area && this.all.get(key);
     if (one) Object.assign(one, { at: [at[0], at[1]], way: null, when: '', there: null, comes: false });
   }
 
-  /** passed: s since the last picture. night: whether it is night there. you: where the player stands. talks: the key of whoever they talk to */
-  frame(passed, { night, you, talks }) {
+  /** passed: s since the last picture. night: whether it is night there. you: where the player stands. talks: the key of whoever they talk to. along(key): whether they come along with the player */
+  frame(passed, { night, you, talks, along }) {
     for (const [key, one] of this.all) {
       const model = this.model(key);
-      if (!model || model.root.userData.gone) continue;
+      if (!model || model.root.userData.gone || along?.(key)) continue;
       if (key === talks) { one.does = ''; continue; } // the picture of a talk is not ours, see Play.faces
       let on = false;
       for (let left = Math.min(passed, MOST); left > 0.0001; left -= STEP) on = this.goes(key, one, Math.min(left, STEP), night ? 'night' : 'day', you);

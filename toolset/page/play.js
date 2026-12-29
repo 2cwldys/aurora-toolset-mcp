@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Model } from '../view/model.js';
 import { spot } from '../view/world.js';
+import { Comrades } from './comrades.js';
 import { Fights } from './fights.js';
 import { Floor, inside } from './floor.js';
 import { timeOf } from '../view/earshot.js';
@@ -33,6 +34,7 @@ export class Play {
     this.box = element('section', undefined, { id: 'game', hidden: true });
     this.box.setAttribute('aria-label', 'You play');
     this.fights = new Fights(this);
+    this.comrades = new Comrades(this, [WALKS, RUNS]);
     $('stage').append(this.box);
     addEventListener('keyup', (event) => { this.slow = event.shiftKey; this.held.delete(event.code); });
     addEventListener('blur', () => this.held.clear());
@@ -69,7 +71,8 @@ export class Play {
       this.before.hears = middle.ears.ear.on;
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true });
+      this.comrades = new Comrades(this, [WALKS, RUNS]);
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
       this.rounds.begin(this.area, floor);
       world.scene.add(this.body.root);
@@ -180,7 +183,8 @@ export class Play {
     this.put();
     this.body.update(passed);
     for (const one of this.came.values()) one.update(passed);
-    this.rounds.frame(passed, { night: timeOf(this.middle.light) === 'night', you: this.at, talks: this.heads?.key.slice(this.area.length + 1) });
+    this.rounds.frame(passed, { night: timeOf(this.middle.light) === 'night', you: this.at, talks: this.heads?.key.slice(this.area.length + 1), along: (key) => this.comrades.all.has(`${this.area}/${key}`) });
+    this.comrades.frame(passed);
     this.follows(from, passed);
     if (far) { this.meets(); this.tellsWhere(); }
     this.nearest();
@@ -200,7 +204,7 @@ export class Play {
   }
 
   step(passed) {
-    if (this.down) return;
+    if (this.busy) return;
     const [on, aside] = [...this.held.values()].reduce((all, one) => [all[0] + one[0], all[1] + one[1]], [0, 0]);
     let way = null, left = Infinity;
     if (on || aside) {
@@ -286,13 +290,16 @@ export class Play {
   }
 
   nearest() {
-    const [one] = this.down || this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
+    const [one] = this.busy || this.now?.talk || this.now?.holds || this.now?.shop ? [] : this.around(), said = one ?? null;
     if (said?.[0] === this.close?.[0] && Boolean(said) === !this.use.hidden) return;
     this.close = said;
     this.use.hidden = !said;
     if (said && this.foe(said[0])) this.fights.fetches(said[0]);
     if (said) this.use.replaceChildren(element('kbd', 'E'), ` ${this.called(said)}`);
   }
+
+  /** Whoever fights does nothing else until it is over, or lies there */
+  get busy() { return this.acts || this.down || this.strikes; }
 
   /** Whether one attacks them, and whether there is something left to take from a dead one */
   foe(key) { return Boolean(this.now?.foes?.includes(key)); }
@@ -306,12 +313,18 @@ export class Play {
   /** They go to it and use it */
   uses(key) {
     const place = this.placeOf(key);
-    if (!place || this.down) return;
+    if (!place || this.busy) return;
     if (this.foe(key)) this.fights.fetches(key);
-    const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); this.deed(this.foe(key) ? 'fights' : 'uses', key, ...this.at); };
+    const does = () => { this.turn = Math.atan2(place[1] - this.at[1], place[0] - this.at[0]); if (this.foe(key)) this.attacks(key, place); else this.deed('uses', key, ...this.at); };
     const far = (this.floor.from(key.slice(this.area.length + 1), this.at) ?? Math.hypot(place[0] - this.at[0], place[1] - this.at[1]));
     if (far < REACH * 0.7) { does(); return; }
     this.walks(place, key.slice(this.area.length + 1) in this.floor.walks ? () => this.uses(key) : does, key); // whoever walks about has gone on meanwhile
+  }
+
+  /** How it ends goes along, for whoever loses from now on has still won what they have won. place: where the other one stands by now */
+  attacks(key, place) {
+    this.strikes = true;
+    this.deed('fights', key, ...this.at, this.wins, ...place).finally(() => { this.strikes = false; });
   }
 
   /** Whoever stands in the picture for "hall/creature/3" */
@@ -334,7 +347,7 @@ export class Play {
   click(event, thing) {
     if (event.ctrlKey || event.shiftKey) return false; // that chooses, also while one plays
     const world = this.middle.world, view = $('view');
-    if (this.now?.talk) return true; // first one answers
+    if (this.now?.talk || this.busy) return true; // first one answers
     if (thing && this.floor.uses.has(thing.key.slice(7 + this.area.length))) { this.uses(thing.key.slice(6)); return true; }
     const hit = world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2, [...this.came.values()].map(({ root }) => root));
     const [met] = [...this.came].find(([, { root }]) => root === hit?.other) ?? [];
@@ -394,6 +407,7 @@ export class Play {
     for (const [seconds, words, kind] of lines) at(seconds, () => this.says(words, kind));
     if (wrong) this.says(wrong, 'wrong');
     for (const [seconds, key, what] of changes) at(seconds, () => this.become(key, what));
+    this.comrades.shows(said.along);
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
     if (said.fight?.won === false) { // they lie there before they stand somewhere else
@@ -433,21 +447,25 @@ export class Play {
   }
 
   /** A script or a door has led them somewhere else */
-  async arrive({ area, at, turn, went }) {
+  async arrive({ area, at, turn, went, door }) {
     if (went === null || went === undefined) return;
     if (area !== this.area) {
       this.area = area;
       for (const one of this.came.values()) one.gone();
       this.came.clear();
       this.fights.anew();
+      this.comrades.anew();
       await this.go(area);
       this.floor = await this.floorOf(area);
       this.settle(this.now);
+      this.comrades.shows(this.now.along);
       this.rounds.begin(area, this.floor);
     }
     this.hides();
     const place = this.floor.near(at[0], at[1]) ?? at, aside = Math.hypot(place[0] - at[0], place[1] - at[1]);
-    this.stand(place, aside > 0.6 ? Math.atan2(place[1] - at[1], place[0] - at[0]) : THREE.MathUtils.degToRad(turn)); // before a door one looks away from it
+    const looks = THREE.MathUtils.degToRad(turn), back = looks + Math.PI;
+    this.stand(place, aside > 0.6 ? Math.atan2(place[1] - at[1], place[0] - at[0]) : door && this.floor.wide(place, back) > this.floor.wide(place, looks) ? back : looks); // before a door one looks away from it
+    this.comrades.jumps();
   }
 
   /** The area was drawn anew, for something in it was changed: doors stand as they stood, and what was changed counts from now on */
@@ -457,6 +475,7 @@ export class Play {
     this.fights.anew();
     this.settle(this.now);
     this.rounds.put();
+    this.comrades.again();
     this.known = new Map(); // somebody may have another voice by now
     if (this.sound && !this.middle.ears.ear.on) this.listens(true).catch(this.wrong); // they have looked at something else meanwhile
     const area = this.area, floor = await this.floorOf(area);
@@ -476,17 +495,25 @@ export class Play {
   ways(key, { open, gone, dead }) {
     if (!key.startsWith(`${this.area}/`)) return;
     const its = key.slice(this.area.length + 1);
-    if (gone || dead || (open && its.startsWith('door/'))) this.floor.free.add(its); else if (open === false) this.floor.free.delete(its);
+    if (gone || dead && !its.startsWith('door/') || (open && its.startsWith('door/'))) this.floor.free.add(its); else if (open === false) this.floor.free.delete(its);
   }
 
   become(key, what, still = false) {
     this.ways(key, what);
-    if (what.dead) { this.fights.falls(key, still).catch(this.wrong); return; }
     const model = this.came.get(key) ?? this.middle.world.models[this.middle.things.find((one) => one.key === `thing:${key}`)?.at];
     if (!model) return;
-    if (what.gone) { model.root.visible = false; model.root.userData.gone = true; }
-    if (what.at && what.area === this.area && key.startsWith(`${this.area}/`)) this.rounds.moved(this.area, key.slice(this.area.length + 1), what.at);
-    if (what.at && what.area === this.area) { model.root.position.copy(spot(...what.at)); model.root.updateMatrixWorld(true); }
+    const away = Boolean(what.area) && what.area !== this.area && key.startsWith(`${this.area}/`), { userData } = model.root; // somebody of this area who is in another one now
+    if (away) this.floor.free.add(key.slice(this.area.length + 1));
+    if (what.gone || away) { model.root.visible = false; Object.assign(userData, { gone: true, away: away && !what.gone }); } else if (userData.away && what.area) { model.root.visible = true; delete userData.gone; delete userData.away; }
+    if (what.at && what.area === this.area) {
+      const at = this.comrades.place(key, what.at);
+      if (key.startsWith(`${this.area}/`)) this.rounds.moved(this.area, key.slice(this.area.length + 1), at, !still);
+      model.root.position.copy(spot(...at));
+      model.root.updateMatrixWorld(true);
+    }
+    if (what.dead && !key.includes('/door/')) { this.fights.falls(key, still).catch(this.wrong); return; } // a broken door is only an open one
+    if (what.dead === false) this.fights.rises(key);
+    if (what.stays === false) this.fights.fades(key);
     if (typeof what.open === 'boolean') {
       const names = OPENS[what.open], name = (still ? names.slice(2) : names).find((one) => model.moves.some((move) => move.name === one));
       if (name) model.play(name, true);
@@ -495,7 +522,7 @@ export class Play {
   }
 
   async comes({ key, kind, code, name, at, turn }) {
-    const [one] = await lookOf(kind, code);
+    const [one] = key.startsWith('new/') ? await lookOf(kind, code) : await thingsOf(`fights:${key}`); // somebody of another area who has come along
     if (!one || !this.on || this.came.has(key)) return;
     const model = await Model.of(one.model);
     if (!this.on || this.came.has(key)) return;
@@ -506,6 +533,7 @@ export class Play {
     if (one.start) model.play(one.start);
     this.came.set(key, model);
     this.middle.world.scene.add(model.root);
+    if (this.now?.things?.[key]) this.become(key, this.now.things[key], true); // they are dead by now, or somewhere else
   }
 
   /** Whoever one talks to turns around and talks. '': the talk is over, and they look where they looked */
@@ -592,7 +620,8 @@ export class Play {
     } else if (this.open === 'help') for (const [words, keys] of AFTER) box.append(element('p', `${words}: ${keys}`));
     else {
       box.append(element('h3', 'What the scripts do that no player sees'), happened(this.behind.slice(-40), ''));
-      if (now?.asked?.length) box.append(element('h3', 'What if?'), ...now.asked.map((one) => question(one, (value) => { this.answers[one.key] = value; this.row = this.row.then(() => this.tell(true)).catch(this.wrong); })));
+      box.append(element('h3', 'What if?'), question({ key: 'wins', words: 'Do you win your fights?', kind: 'yes', now: this.wins }, (value) => { this.wins = Boolean(value); }));
+      if (now?.asked?.length) box.append(...now.asked.map((one) => question(one, (value) => { this.answers[one.key] = value; this.row = this.row.then(() => this.tell(true)).catch(this.wrong); })));
     }
     return box;
   }

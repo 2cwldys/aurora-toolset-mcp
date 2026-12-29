@@ -208,16 +208,22 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 |---|---|
 | **Bag**, **Journal** | What you carry, and your quests as players read them |
 | **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
-| **What if?**, below it | How much gold you begin with, whether you win your fights, what the dice show. Another answer, and all you did is played again with it |
+| **What if?**, below it | How much gold you begin with and what the dice show: another answer, and all you did is played again with it. Whether you win your fights counts from the next one on, and what you have won stays won |
 | **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody can have, a talk without a first line, a script that isn't there, a sound that nobody has |
 
 > [!NOTE]
-> It is played by the toolset itself, not by the game. An enemy waits until you attack, so you can look around first, and nobody throws dice: you win, or you say under *What if?* that you don't. Who walks about are those who patrol, have a post, or have another place at night; that somebody follows or leads you, and what they do when it rains or at a single hour, isn't played.
+> It is played by the toolset itself, not by the game. An enemy waits until you attack, so you can look around first, and nobody throws dice: you win, or you say under *What if?* that you don't. Who walks about are those who patrol, have a post, have another place at night, or come along with you; what they do when it rains or at a single hour isn't played.
 
 **Ask for people like these:** *"a town guard with a halberd who patrols from the entrance to the fireplace"*, *"a cook who works at the stove by day and sleeps in a bed at night"*. Then press *Play* and watch them.
 
 <div align="center">
 <img src="../../docs/images/toolset_play_day.webp" alt="Two pictures of the same tavern while somebody plays. Left: a guard in mail with a halberd over her shoulder walks past the player. Right: at night a cook in a white dress lies in her bed, and the player stands beside it" width="100%">
+</div>
+
+**Somebody comes along.** *"Hulda asks you to find her daughter in the Smugglers Cave and bring her home"*: talk to the daughter, say *Come with me.*, and she walks behind you, runs when you run, and goes through each door with you. Stand still, and so does she. Back with Hulda she stays.
+
+<div align="center">
+<img src="../../docs/images/toolset_play_along.webp" alt="Two moments of one quest while somebody plays. Left: the player and a red-haired woman in a red dress walk through the door of a tavern, she one step behind. Right: both go on past the fireplace into the room, and a line says: Daughter comes along with you" width="100%">
 </div>
 
 **What happens to players who die?** Take away the tick at *Do you win your fights?*, and attack somebody. You fall, the module does what it does then, and you wake up where it sends you: at the temple, with less gold, or with your body still lying in the cave.
@@ -226,7 +232,7 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 <img src="../../docs/images/toolset_play_fight.webp" alt="Two moments of one fight in a tavern while somebody plays. Left: the player strikes a goblin, which swings its morningstar, and a line says: You attack Goblin. Right: the goblin lies on the floor, and a small window lists what it leaves: a greenstone and a potion of cure light wounds, each with Take, and below them Take all and Close" width="100%">
 </div>
 
-**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. `kill all enemies` and `lose to the wolf` are such steps, too. No window is needed for that, and no game.
+**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. `kill all wolves`, `get the silver ring` and `lose to the wolf` are such steps, too. No window is needed for that, and no game.
 
 ## Play it with others
 

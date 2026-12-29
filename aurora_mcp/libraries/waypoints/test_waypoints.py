@@ -478,6 +478,14 @@ class Between(unittest.TestCase):
         self.assertTrue(19 < way[-1][0] <= 20, way)
         self.assertEqual(ways.between(Floor(lambda x, y: x > 20), (5, 5), (28, 5)), [])
 
+    def test_whoever_stands_in_a_deep_doorway_gets_out_of_it(self):
+        """A door hung 3.4 meters deep in its wall, and so no way led from it into the room"""
+        wall = Floor(lambda x, y: y < 4.4)
+        self.assertEqual(ways.between(wall, (15, 1), (25, 8)), [])
+        way = ways.between(wall, (15, 1), (25, 8), leaves=5.0)
+        self.assertEqual((round(way[0][0]), way[-1]), (15, (25, 8)))
+        self.assertEqual(ways.between(wall, (25, 8), (15, 1), leaves=5.0), [], "nobody is sent so deep into a wall")
+
 
 if __name__ == "__main__":
     unittest.main()

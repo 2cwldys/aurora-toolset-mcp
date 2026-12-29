@@ -48,9 +48,9 @@ def course(way, at, reach=2.0):
     return math.atan2(y2 - y1, x2 - x1)
 
 
-def between(ground, start, goal, known=None, reach=2.5):
+def between(ground, start, goal, known=None, reach=2.5, leaves=0.0):
     """The spots at which somebody turns who walks from one place to another, both with it: as straight as the walls let them. [] if no way leads there. ground: a walk.Walk, known: {} that several such questions
-    share, so each spot of the ground is looked at once. reach: whoever is sent to a spot in a wall goes as near to it as that"""
+    share, so each spot of the ground is looked at once. reach: whoever is sent to a spot in a wall goes as near to it as that. leaves: and whoever stands in one gets out of it so far, for a door hangs deep in its wall"""
     known, cell, spot = {} if known is None else known, lambda at: (int(at[0] // STEP), int(at[1] // STEP)), lambda one: ((one[0] + 0.5) * STEP, (one[1] + 0.5) * STEP)
 
     def open_(one):
@@ -58,7 +58,7 @@ def between(ground, start, goal, known=None, reach=2.5):
             known[one] = ground.stands(*spot(one)) is not False
         return known[one]
 
-    def beside(at):
+    def beside(at, reach=reach):
         (col, row), many = cell(at), math.ceil(reach / STEP)
         around = sorted((math.dist(spot((col + a, row + b)), at), (col + a, row + b)) for a in range(-many, many + 1) for b in range(-many, many + 1))
         return next((one for far, one in around if far <= reach and open_(one)), None)
@@ -66,7 +66,7 @@ def between(ground, start, goal, known=None, reach=2.5):
     def clear(a, b):
         steps = math.ceil(math.dist(a, b) / STEP * 2) or 1
         return all(open_(cell((a[0] + (b[0] - a[0]) * n / steps, a[1] + (b[1] - a[1]) * n / steps))) for n in range(1, steps))
-    begin, end = beside(start), beside(goal)
+    begin, end = beside(start, max(reach, leaves)), beside(goal)
     if not begin or not end:
         return []
     left = lambda one: (max(dx := abs(one[0] - end[0]), dy := abs(one[1] - end[1])) + (math.sqrt(2) - 1) * min(dx, dy))

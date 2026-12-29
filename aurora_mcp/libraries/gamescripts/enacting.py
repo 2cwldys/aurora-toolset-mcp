@@ -44,12 +44,15 @@ def key_of(words):
     return format(zlib.crc32(words.encode()) & 0xFFFFFF, "x")
 
 
+HEARS = ("event", "given", "hung", "own")  # what a script can ask about why it runs, and what of it isn't played
+
+
 class Thing:
     """Somebody or something in the module, or a player"""
     def __init__(self, number, kind, name="", tag="", resref="", area=None, at=(0.0, 0.0, 0.0), has=None, called=""):
         self.number, self.kind, self.name, self.tag, self.resref, self.area, self.at, self.has, self.called = number, kind, name, tag, resref, area, at, dict(has or {}), called
         self.items, self.gold, self.xp, self.facing, self.busy, self.gone = [], 0, 0, 0.0, 0.0, False
-        self.struck, self.hurt, self.dead, self.stays, self.never, self.drops = None, False, None, False, {}, True  # in a fight, see fought.py. dead: None as the module has it, drops: of an item, whether the dead leave it behind
+        self.struck, self.hurt, self.dead, self.stays, self.never, self.drops, self.harm = None, False, None, False, {}, True, 0  # in a fight, see fought.py. dead: None as the module has it, drops: of an item, whether the dead leave it behind
 
     def __str__(self):
         what = {"placeable": "thing"}.get(self.kind, self.kind)
@@ -113,11 +116,11 @@ class World:
         self.spell = None  # a Spell, while one is cast
         self.given, self.tokens = {}, {}  # what a line of a talk gives to its script, and what SetCustomToken has put into the words
         self.places = {}  # {"area/kind/number": it}, as our own toolset calls what stands in an area
-        self.module = self.new("module", called="the module")
+        self.module = self.new("module", called="the module", has=variables_of(load_gff(files["module.ifo"])[0]) if "module.ifo" in files else {})
         self.player = self.new("creature", called="the player", tag="")
         for area in sorted(name[:-4] for name in files if name.endswith(".git")):
             fields = load_gff(files[f"{area}.are"])[0] if f"{area}.are" in files else {}
-            home = self.new("area", str(spoken(fields.get("Name")) or area), str(fields.get("Tag") or ""), area)
+            home = self.new("area", str(spoken(fields.get("Name")) or area), str(fields.get("Tag") or ""), area, has=variables_of(load_gff(files[f"{area}.git"])[0]))
             counts = {}
             for kind, name, tag, resref, at, has in things_in(area, bytes(files[f"{area}.git"])):
                 n = counts[kind] = counts.get(kind, -1) + 1
@@ -193,7 +196,7 @@ class World:
             return
         if len(self.waits) >= MANY:
             raise Trouble("It puts off more and more, without an end")
-        heapq.heappush(self.waits, (self.now + max(0.0, wait), next(self.order), later, me, player))
+        heapq.heappush(self.waits, (self.now + max(0.0, wait), next(self.order), later, me, player, [getattr(self, one) for one in HEARS]))
 
     def runs(self, script, me):
         """Another script, or this one, from its beginning"""
@@ -215,18 +218,22 @@ class World:
 
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
-        left, began = self.runs(script, me or self.me), self.now
+        left, began, hears = self.runs(script, me or self.me), self.now, [getattr(self, one) for one in HEARS]
         mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits:
             if self.waits[0][0] > began + self.long and self.long < LONG:
                 break  # it comes with what happens next
-            at, _, later, who, runs = heapq.heappop(self.waits)
+            at, _, later, who, runs, heard = heapq.heappop(self.waits)
             if at > began + LONG:
                 self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
                 break
             self.now, self.me, self.machine = at, who, runs or mine
+            for name, value in zip(HEARS, heard):  # what was so when it was put off
+                setattr(self, name, value)
             if not who.gone:
                 self.machine.run(later)
+        for name, value in zip(HEARS, hears):
+            setattr(self, name, value)
         return left[-1] if left and isinstance(left[-1], int) else None
 
     # ---- what the functions of the game do -------------------------------------------------------------------
@@ -333,7 +340,7 @@ class World:
         return self.tell(f"{self.who(given[0]) if SPEAKS[name] else 'The dungeon masters'} {'reads' if SPEAKS[name] else 'read'}: {text}", "says")
 
     # who runs what, and when
-    event = 0  # which one has brought the script about, if anything has
+    event, hung, own = 0, False, False  # which one has brought the script about, if anything has. hung: whether it hangs at something, and is no line of a talk. own: whether the game's own scripts are left out
 
     def _GetCurrentlyRunningEvent(self, its, *_):
         return self.event

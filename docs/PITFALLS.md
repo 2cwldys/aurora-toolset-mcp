@@ -2745,6 +2745,18 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A door can hang deep in its wall.** From a doorway of a keep it was 3.4 meters to the first ground, and "as near as 2.5 meters" was meant for whoever is sent to a chest in a wall. So no way led
+  from the door into the room, and a good quest was called impossible. Whoever comes in through a door gets out of it, however deep it is: `leaves` of `ways.between`.
+- **A companion who is one step behind stays behind.** At the same speed nobody ever catches up. They walk a little faster than who they follow as long as they are away from their place, and they run
+  as soon as the player runs, not only when they are far behind.
+- **A door has ground on both sides.** Who comes in through one looks into the room, and the way it is turned does not tell where that is: half of them hang the other way round. Behind a tavern door
+  lie eight meters of floor, too. What tells the room is how much ground there is on each side, see `wide` in `floor.js`.
+- **Who comes along belongs to the party.** `GetFactionEqual`, `GetMaster` and `GetFirstFactionMember` have to know that, or a script sends the companion away, or lets nobody come home. They leave the
+  area where they stood as well: whoever looked back saw the daughter in the cave and beside the player at the same time.
+- **Variables stand on areas, on the module and on things in a bag, too.** The play knew only those of people, chests and doors. So a quest "go to the cave and tell me what is there" counted for
+  nobody: its script asks the area for a variable. An area keeps them in its .git, the module in module.ifo, a thing with itself.
+- **An answer to "What if?" counts from now on, unless it is about the beginning.** Whether one wins a fight was one answer for all of them: whoever wanted to lose the third fight had lost the first
+  two as well, and the quest began anew. What was done stays done. Only how one begins, with how much gold and at which level, plays everything again.
 - **A click on somebody whom a script has brought goes to the ground behind them** (`play.js: click`, `world.js: under`): the picture only looked for what stood in the area from the beginning, and an
   ambush could be reached by its name in the list, but not by hand. Whatever is drawn beside the scene is given to the question what lies under the mouse. Test:
   `test_by_hand.ByHand.test_somebody_fights_searches_the_dead_and_wakes_up_at_the_temple`.

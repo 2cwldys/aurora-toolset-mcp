@@ -3454,8 +3454,13 @@ def played_here(script):
     return f"\n{said}" if said else ""
 
 
-def played_in_words(steps):
-    """Somebody walks through the module and does this, and nothing of it is written. That a way leads there counts, too"""
+DOORWAY = 5.0  # meters: whoever comes in through a door has ground before them at the latest there
+
+
+def played_in_words(steps, *game):
+    """Somebody walks through the module and does this, and nothing of it is written. That a way leads there counts, too. game: a name for one that goes on beside that of the agent. "" if nobody can play"""
+    if not compiler.PLAYS:
+        return ""
     files, grounds = now().check.files(), {}
 
     def way(area, start, goal):
@@ -3463,10 +3468,10 @@ def played_in_words(steps):
         try:
             if area not in grounds:
                 grounds[area] = jobs().ground(area), {}
-            return ways.between(grounds[area][0], start, goal, grounds[area][1])
+            return ways.between(grounds[area][0], start, goal, grounds[area][1], leaves=DOORWAY)
         except (KeyError, ValueError, OSError):
             return None
-    return compiler.PLAYS[-1][1](files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), steps, way)
+    return compiler.PLAYS[-1][1](files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), steps, way, *game)
 
 
 def played_through(before):
@@ -6837,7 +6842,7 @@ def save_note(text: str) -> str:
 
 
 # What the libraries' tools may use of the server, each described in docs/ENGINE.md
-LENT = (said_first, seen_first, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, choose, likeness, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, then, photographed, this_wish)
+LENT = (said_first, seen_first, played_in_words, hurried, now, jobs, saved_one, module_haks, module_tlk, own_files, table_for, brought_in, brought_whole, scripts_made, places_of, rooms_named, put, Put, stage_for, seen_people, played, choose, likeness, picture, tileset_by, into_hak, after_hak, only_tried, made_for, seen_in_hak, open_wish, its_module, for_helpers, first, then, photographed, this_wish)
 for lent in LENT:
     setattr(shelf.bench, lent.__name__, (lambda name: lambda *given, **more: globals()[name](*given, **more))(lent.__name__))  # what stands under that name when it is called
 shelf.bench.data, shelf.bench.open_now, shelf.bench.server = DATA, lambda: session, lambda: mcp

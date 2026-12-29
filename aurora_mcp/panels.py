@@ -183,10 +183,10 @@ class Looks:
             fields = on.fields(f"{code}.utc") if code else None
             does = [*dict.fromkeys((*PLAYS, *doll.armed(fields or {}, on)))]
             return self.kept(key, on, on.together("player", "You", [on.creature(fields, "You", does) if fields else on.somebody(does)], state="saved"))
-        if kind == "fights":  # somebody of an area with all that they do in a fight. code: AREA/creature/0
+        if kind == "fights":  # somebody of an area with all that they do in a fight, or on the way with the player. code: AREA/creature/0
             area, _, n = code.split("/")
             fields = load_gff(on.own[f"{area}.git"])[0]["Creature List"][int(n)]
-            return self.lately(kind, on, self.kept(key, on, on.together("fights", code, [on.creature(fields, code, [*doll.armed(fields, on)])], state="saved")))
+            return self.lately(kind, on, self.kept(key, on, on.together("fights", code, [on.creature(fields, code, [*dict.fromkeys((*PLAYS, *doll.armed(fields, on)))])], state="saved")))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)
