@@ -150,6 +150,7 @@ import unused
 import uses
 import viewpoint
 import walk
+import ways
 import wardrobe
 import whatswrong
 import whereto
@@ -3394,13 +3395,19 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """The saved module. No name: areas, scripts, what was saved last. An area's name: what stands
-    there. Somebody's: what they wear. 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc". "round trip": is a save safe? "spelling": slips."""
+    """Saved module. No name: areas, scripts, last save. An area: what stands
+    there. Somebody: what they wear. 'guard.utc': its fields. Scripts: read_script. "unused": never named. "uses of guard.utc". "round trip": is a save safe? "spelling": slips. "play: talk to Ada, 1, open chest": plays it.
+
+    play: somebody walks through the module without the game, from where players begin, and does one step after the other. Steps, with commas between them: "in AREA" (first), "with 500 gold" (first), "talk to NAME",
+    "1" or "say WORDS" (an answer), "open NAME", "use NAME", "take all", "take NAME", "buy NAME", "leave", "step on TRIGGER", "go to AREA". The answer says what each step brought, which answers are hidden and by which
+    condition, whether a way leads there, and what they have in the end. "play on: ..." goes on in the same game, also after a change of the module. "play" alone says who and what is there."""
     check = now().check
     if name == "round trip":
         return roundtrip.told(roundtrip.around(now().module, today=True))
     if name == "unused":
         return unused.told(check.files())
+    if name and compiler.PLAYS and re.match(r"play( on)?\s*([:>,]|$)", name, re.I):
+        return played_in_words(name)
     if name == "spelling":
         return spelling.told(check.files())
     if name and (said := talkbook.out_of(name, check.files(), allowed.WORKSPACE / "talks")):
@@ -3442,6 +3449,21 @@ def played_here(script):
         return ""
     said = compiler.TRIES[-1](script, files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), {})["short"]
     return f"\n{said}" if said else ""
+
+
+def played_in_words(steps):
+    """Somebody walks through the module and does this, and nothing of it is written. That a way leads there counts, too"""
+    files, grounds = now().check.files(), {}
+
+    def way(area, start, goal):
+        """None if nobody can tell, such as in an area whose tiles are missing"""
+        try:
+            if area not in grounds:
+                grounds[area] = jobs().ground(area), {}
+            return bool(ways.between(grounds[area][0], start, goal, grounds[area][1]))
+        except (KeyError, ValueError, OSError):
+            return None
+    return compiler.PLAYS[-1][1](files, lambda name: files.get(name) or asking.found_or_none(name, module_haks()), steps, way)
 
 
 def played_through(before):

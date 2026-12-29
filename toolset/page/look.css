@@ -827,7 +827,7 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game > .happened { align-self: flex-start; width: min(400px, 100%); padding: 8px 12px; border-radius: 11px; background: rgb(18 21 29 / 62%); pointer-events: none; }
 #game .happened .says { margin: 0; font-size: inherit; color: #a9c6ec; }
 #game .happened .good { color: #8fd39d; }
-#game .happened .wrong { color: #ffb3a1; }
+#game .happened :is(.wrong, .no) { color: #ffb3a1; }
 #game :is(.note, .happened .note, .happened .call, .happened .light) { color: #a3a9b8; }
 #game .uses { padding: 8px 18px; font-size: 15px; box-shadow: 0 4px 22px rgb(0 0 0 / 45%); }
 #game kbd { display: inline-block; min-width: 1.6em; margin-right: 6px; border: 1px solid; border-radius: 5px; font: 700 13px/1.5 inherit; text-align: center; }

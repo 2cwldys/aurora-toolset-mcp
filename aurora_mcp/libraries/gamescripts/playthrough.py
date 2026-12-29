@@ -9,7 +9,7 @@ import re
 from typing import NamedTuple
 
 import talkbook
-from enacting import NOBODY, World
+from enacting import NOBODY, World, key_of
 from machine import Trouble
 from module_check import LISTS, load_gff
 from palette import spoken
@@ -19,8 +19,10 @@ from talking import LOST, Scene
 MOST = 2000  # deeds of one who plays
 GAMES = {}  # {the name that the page has given it: Kept}
 FEW = 4  # of them that are kept: a second window plays its own
+PURSE_ASKED = "With how much gold do you begin?"
 PURSE = 100  # gold with which one begins, unless "What if?" says otherwise
 KNOWN = {"is": "are", "has": "have", "does": "do", "goes": "go", "was": "were"}
+COINS = "nw_it_gold001"  # a pile of these is gold as soon as somebody has it
 DEEDS = ("begins", "steps", "leaves", "uses", "closes", "takes", "buys", "says", "ends")  # what a player can do
 HAVE = ("nw_", "x0_", "x1_", "x2_", "x3_")  # how the game's own scripts begin
 
@@ -93,7 +95,7 @@ class Played(World):
 
     def _GetGold(self, its, who=0):
         one = self.everyone.get(who)
-        return max(0, one.gold + self.ask("With how much gold do you begin?", PURSE, "number")) if one is self.player else super()._GetGold(its, who)
+        return max(0, one.gold + self.ask(PURSE_ASKED, PURSE, "number")) if one is self.player else super()._GetGold(its, who)
 
     def _GetXP(self, its, who):
         one = self.everyone.get(who)
@@ -117,10 +119,30 @@ class Played(World):
     def _CreateItemOnObject(self, its, blueprint, who=0, *rest):
         """What comes into a chest is seen when it is open"""
         had, number = len(self.lines), super()._CreateItemOnObject(its, blueprint, who, *rest)
-        if number != NOBODY and self.everyone.get(who) is not self.player:
+        if number == NOBODY:
+            return number
+        self.everyone[number].many = max(1, int(rest[0])) if rest else 1
+        if self.everyone.get(who) is self.player:
+            if self.purses(self.everyone[number]):
+                self.lines[had:] = [(self.now, f"You get {self.everyone[number].many} gold", "good")]
+        else:
             self.stock(self.everyone[who])
             self.lines[had:] = [(at, words, "note") for at, words, _ in self.lines[had:]]
         return number
+
+    def purses(self, item):
+        """Whether it was gold: then it is no item any more"""
+        if item.resref != COINS:
+            return False
+        self.player.gold += item.many
+        if item in self.player.items:
+            self.player.items.remove(item)
+        item.gone = True
+        return True
+
+    def answer(self, its, given, words):
+        """Who plays here comes in plain clothes, and nobody has to be asked for each slot"""
+        return NOBODY if its.name == "GetItemInSlot" and self.everyone.get(given[1]) is self.player else super().answer(its, given, words)
 
     def journal(self, quest, entry, who, back=False):
         had = len(self.lines)
@@ -377,10 +399,15 @@ class Game:
                 key.gone = True
             self.run(row.get("OnUnlock"), one)
             return False
-        world.tell(f"{one} is locked" + (f'. The key has the tag "{tag}"' if tag else ""), "wrong")
+        missing = tag and not self.has_key(tag)
+        world.tell(f"{one} is locked" + (f'. The key has the tag "{tag}"' if tag else "") + (", and no item of the module has it" if missing else ""), "wrong" if missing else "no")
         if one.kind == "door":
             self.run(row.get("OnFailToOpen"), one)
         return True
+
+    def has_key(self, tag):
+        """Whether the module has such an item, lying about or as a blueprint"""
+        return any(one.tag == tag for one in self.world.everyone.values() if one.kind == "item") or any(str(fields_in(bytes(data)).get("Tag") or "") == tag for name, data in self.files.items() if name.endswith(".uti"))
 
     def _uses(self, key, *at):
         """A click on it"""
@@ -456,6 +483,10 @@ class Game:
         items = [item for item in (self.held.items if self.held else ()) if not item.gone]
         for item in items if n is None else items[n:n + 1]:
             self.held.items.remove(item)
+            if self.world.purses(item):
+                self.world.tell(f"you take {item.many} gold", "good")
+                item.gone = True
+                continue
             self.world.player.items.append(item)
             self.world.tell(f"you take {item.name or item.tag}", "good")
 
@@ -480,7 +511,7 @@ class Game:
             return
         code, name, price = those[n]
         if self.gold() < price:
-            return world.tell(f"{name} costs {price} gold, and you have {self.gold()}", "wrong")
+            return world.tell(f"{name} costs {price} gold, and you have {self.gold()}", "no")
         fields = fields_in(bytes(data)) if (data := self.find(f"{code}.uti")) else {}
         item = world.new("item", name, str(fields.get("Tag") or ""), code)
         item.fields = fields

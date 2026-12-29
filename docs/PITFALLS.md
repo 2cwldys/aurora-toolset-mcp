@@ -521,6 +521,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A pile of 30 coins out of a chest was one thing called "Gold Piece" in the bag** (`playthrough.py: purses`): the world in which scripts are played knew what a script makes, but not how many, and
+  not that gold is gold as soon as somebody has it. It took playing a whole quest to see that, for each script alone looked right.
 - **The speller looked for the game although it held the words already, and was red wherever no game is** (`aurora_mcp/spelling.py: of_module`): it asked `palette.talk_table()` only to know that there
   is a table, and that one raises an error without a game. What is handed over is asked, not the place that it usually comes from. Before a push each new test file runs once as on a computer without
   the game: `workflow_harness/as_github.py . windows aurora_mcp/test_spelling.py`. Test: `test_spelling.py Spelling.test_a_module_is_looked_through_where_players_read`

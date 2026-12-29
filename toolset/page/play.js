@@ -284,7 +284,7 @@ export class Play {
   /** On the shortest way over the ground. near: something stands there, and next to it is enough */
   walks(place, after = null, near = '') {
     const way = this.floor.way(this.at, place, near ? near.slice(this.area.length + 1) : '');
-    if (!way) { this.says('No way leads there.', 'wrong'); return; }
+    if (!way) { this.says('No way leads there.', 'no'); return; }
     Object.assign(this, { way, after });
   }
 

@@ -211,7 +211,7 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 > [!NOTE]
 > It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. People stand where you put them and don't walk about.
 
-**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. What a script or a talk does, `verify_script` and `write_conversation` tell you in words.
+**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, and whether a way leads there. No window is needed for that, and no game.
 
 ## Play it with others
 

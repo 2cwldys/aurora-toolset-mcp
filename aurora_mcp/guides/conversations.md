@@ -60,6 +60,16 @@ What follows is by hand in the windows of the toolset, and for the rest.
   aborted ("cbEndConvScript", "cbEndConvAbortScript"), and "Stop camera zoom in".
 - **Speaker Tag** lets another creature say an NPC line: its tag, which must be near.
 
+## Play what you built
+`inspect_module("play: talk to Hulda, 1, 1, open the chest, take all, go to Smugglers Cave")` walks somebody through the saved module, without the game and in less than a second. Names are enough: of
+people, things, tags and areas. A number is the answer they give, "say WORDS" does it by its words. The answer tells each line, what every script did, and what they have in the end.
+
+- **Do it after each quest, shop, lock and door**, before you say that it is done: once to its end, and once the wrong way: `"play: with 5 gold, talk to Hulda, 2, buy torch"`, or to the locked chest without its key.
+- **WRONG** is what would be wrong in the game, too: a door that leads nowhere, a talk without a first line, a key that no item is. **hidden** names an answer that they don't see, and the condition that says no.
+- **NOT DONE** says which step wasn't possible, and what there is instead. "no way leads from ..." means a wall: `area_map` shows it.
+- `"play on: 2"` goes on in the same game, also after you changed something. All that they did stays done.
+- Fights aren't played. Somebody in our own toolset presses *Play* and walks there themselves.
+
 ## Journal
 **A whole quest** with its journal, lines, thing and reward: `make_quest` with the user's own words, guide `quests`. What follows is for the journal alone.
 

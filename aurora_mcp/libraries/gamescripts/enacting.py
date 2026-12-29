@@ -39,6 +39,11 @@ LOUD = {1: "whispers", 2: "shouts"}
 ON_OFF = {"SetPlotFlag": ("can't be destroyed any more", "can be destroyed again"), "SetImmortal": ("can't die any more", "can die again"), "SetLocked": ("is locked", "is unlocked"), "SetEncounterActive": ("is switched on", "is switched off")}
 
 
+def key_of(words):
+    """By what a question is answered"""
+    return format(zlib.crc32(words.encode()) & 0xFFFFFF, "x")
+
+
 class Thing:
     """Somebody or something in the module, or a player"""
     def __init__(self, number, kind, name="", tag="", resref="", area=None, at=(0.0, 0.0, 0.0), has=None, called=""):
@@ -137,7 +142,7 @@ class World:
 
     def ask(self, words, usual, kind):
         """What nobody can know here. The same question gets the same answer"""
-        key = format(zlib.crc32(words.encode()) & 0xFFFFFF, "x")
+        key = key_of(words)
         now = self.answers.get(key, usual)
         if kind in ("yes", "number"):
             now = int(float(now or 0))

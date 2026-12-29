@@ -108,6 +108,19 @@ class Plays(unittest.TestCase):
         poor = self.play(["buys", 0])
         self.assertEqual((poor["gold"], self.words(poor), poor["items"]), (40, ["Healing draught costs 60 gold, and you have 40"], [["Healing draught", 1]]))
 
+    def test_a_pile_of_coins_is_gold_and_a_stack_says_how_many(self):
+        self.now[f"{playthrough.COINS}.uti"] = gff_of(b"UTI ", LocalizedName=in_words("Gold Piece"), Tag=gff.CExoString("NW_IT_GOLD001"))
+        for name, code in {"fills": f'void main() {{ CreateItemOnObject("{playthrough.COINS}", OBJECT_SELF, 30); CreateItemOnObject("zz_potion", OBJECT_SELF, 3); }}',
+                           "warns": f'void main() {{ CreateItemOnObject("{playthrough.COINS}", GetEnteringObject(), 5); }}'}.items():
+            self.now[f"{name}.nss"] = code.encode()
+            self.now[f"{name}.ncs"] = comp.Compiler(self.now.get, debug_info=False).compile(name)[0]
+        self.play(["uses", "hall/item/0", 5, 4])
+        self.assertEqual(self.play(["uses", "hall/placeable/0", 5, 4])["holds"]["items"], [["Gold Piece", 30], ["Healing draught", 3]])
+        taken = self.play(["takes", None])
+        self.assertEqual((taken["gold"], taken["items"], self.words(taken)), (130, [["Rusty key", 1], ["Healing draught", 3]], ["You take 30 gold", "You take Healing draught"]))
+        given = self.play(["steps", "hall/trigger/0", 5, 5])
+        self.assertEqual((given["gold"], self.words(given)), (135, ["You get 5 gold"]))
+
     def test_a_door_leads_on_and_a_blind_one_says_so(self):
         blind = self.play(["uses", "hall/door/1", 5, 4])
         self.assertEqual((blind["area"], blind["lines"][-1][1:]), ("hall", ['Old door leads nowhere: there is no door with the tag "NOWHERE"', "wrong"]))
