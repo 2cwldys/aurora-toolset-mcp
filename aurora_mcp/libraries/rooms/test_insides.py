@@ -712,8 +712,6 @@ class Insides(unittest.TestCase):
             area, said = plan.begin(name, "tcave")
             self.assertEqual(plan.land(area).size, (side, side))
             self.assertIn("Nobody named its size", said[1])
-        with self.assertRaisesRegex(ValueError, "What kind of place is 'Nowhere'.*Nothing was made"):
-            Pretend().begin("Nowhere")
 
     def test_rooms_get_the_space_they_need(self):
         sizes = [Pretend().roomy("X", "tcave", words) for words in ("two chambers", "five chambers", "a large chamber, nine chambers")]
@@ -749,8 +747,44 @@ class Insides(unittest.TestCase):
         self.assertIsNone(insides.fitting("Millbrook"))
         self.assertIn("throne room", insides.fitting("Throne Room")[3])
         self.assertTrue(insides.roofed("tic01") and insides.roofed("TNI02") and not insides.roofed("ttr01"))
-        with self.assertRaises(ValueError):  # nothing was asked for in it, so it isn't taken for a cave
-            Pretend().begin("Millbrook")
+
+    def test_a_kind_of_place_that_nobody_knows_becomes_the_nearest_one(self):
+        """It was refused, and with it all that was to stand in it"""
+        for name, rooms, heard, file, became in (("Frobnicary", "a frobnicary", "A frobnicary with two tables", "ttr01", "open country"), ("Old Tavren", "", "", "tin01", "tavern"), ("Frobnicary", "", "A frobnicary in the jungle. Inside a cave", "ttz01", "jungle"),
+                                                 ("Frobnicary", "", "A frobnicary. One table. Far away lies a castle", "ttr01", "open country"), ("LibaryOfOld", "", "", "tic01", "library")):
+            found, what = insides.nearest(name, rooms, "", heard)
+            self.assertEqual((found[0], what), (file, became), name)
+        with mock.patch.dict(SETS, ttr01=MEADOW):
+            work = Pretend()
+            work.heard = "A frobnicary with two tables"
+            told = "\n".join(housing.begun(work, "Frobnicary", "", 0, 0, "", "")[-1])
+        self.assertIn("'Frobnicary' is, so it became the nearest one that is known: open country", told)
+        self.assertIn("make it anew", told)
+
+    def test_what_has_no_room_is_left_out_and_named(self):
+        """One hall too many, and the whole place was refused"""
+        asked = []
+
+        def tried(name, tileset, width, height, steps):
+            asked.append(steps[0]["what"])
+            if "arena" in steps[0]["what"]:
+                raise ValueError("No plan worked out for 8 x 8 tiles")
+
+        work = mock.Mock(tried=tried)
+        rooms_, told = housing.shorter(work, "Pit", "tdm01", 8, 8, "a cave, a huge arena, a tunnel")
+        self.assertEqual((rooms_, asked[0]), ("a cave, a tunnel", "a cave, a huge arena, a tunnel"))
+        self.assertEqual(told, ["Left out, for no plan had room for it: a huge arena. Tell the user, or put it into an area of its own"])
+        self.assertEqual(housing.shorter(work, "Pit", "tdm01", 8, 8, "a cave, a tunnel"), ("a cave, a tunnel", []))
+        with self.assertRaisesRegex(ValueError, "No plan worked out"):  # nothing at all fits: that is no place
+            housing.shorter(work, "Pit", "tdm01", 8, 8, "a huge arena")
+        work.tried = mock.Mock(side_effect=ValueError("There is no such tileset"))  # another fault is told when the place is made
+        self.assertEqual(housing.shorter(work, "Pit", "tdm01", 8, 8, "a cave, a huge arena"), ("a cave, a huge arena", []))
+        self.assertEqual(work.tried.call_count, 1)
+
+    def test_houses_and_works_are_the_right_kind_of_place(self):
+        """A post office became a street, and an excavation the inside of a mine"""
+        for name, roof in (("Post Office", True), ("Town Hall", True), ("Sawmill", True), ("Clinic", True), ("Royal Baths", True), ("Counting House", True), ("Lumber Camp", False), ("Excavation", False), ("Checkpoint", False), ("Salt Works", False), ("North Gate", False)):
+            self.assertEqual(insides.roofed(insides.fitting(name)[0]), roof, name)
 
     def test_one_building_is_its_inside_and_several_stand_outside(self):
         """"A harbor tavern with a bar" became a harbor quarter with forty doors, and "three cottages around a well" the inside of one"""

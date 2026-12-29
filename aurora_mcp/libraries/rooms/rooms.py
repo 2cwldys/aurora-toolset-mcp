@@ -640,7 +640,7 @@ class Wish:
         if not ground and re.search(rf"\b(?:{HARBOR})\b", part):
             return self.unknown.append(part)  # "a crate from the docks" in a cellar
         if not ground:
-            raise ValueError(f"{self.set.title} has nothing for {part!r}. Its grounds: {', '.join(self.called.values())}")
+            return self.unknown.append(part)  # the rest of the place can be built, and the answer says that this is missing
         if PIER.search(part) and part not in self.unknown:
             if found := self.feature(part):
                 self.landmarks.append((found[0], self.where(part)))

@@ -1,6 +1,7 @@
 """What lies behind a door: a cave behind a cave mouth, a crypt below a mausoleum, the rooms of a house.
 
 The tilesets and sizes are mostly those that the makers of the game linked to the same buildings, so that what one walks into belongs to what one saw from outside."""
+import difflib
 import re
 
 import naming
@@ -103,17 +104,24 @@ SKY = re.compile(rf"\b(?:{'|'.join(words for words, _ in OPEN)})\b", re.I)
 DEEP = re.compile(r"\b(?:sewers?|catacombs?|crypts?|ice ?caves?|caves?|caverns?|mines?|dungeons?)$", re.I)
 WITHIN = re.compile(r"\b(?:in|inside|within|beneath|below|under)((?: [\w']+){1,4})", re.I)  # "a camp in a cave" is in a cave
 # buildings that one means the inside of when the name ends with them: a "City Bank" is no street, but a river bank no house
-TRADE = re.compile(r"\b(?:hospitals?|monaster(?:y|ies)|abbeys?|convents?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|(?<!river )(?<!west )(?<!east )banks?|embass(?:y|ies)|"
-                   r"brothels?|bordellos?|casinos?|winer(?:y|ies)|distiller(?:y|ies)|orphanages?|nurser(?:y|ies)|apothecar(?:y|ies)|court ?houses?|(?:wind|water)?mills?|(?:blacksmith|tailor|butcher|alchemist|herbalist)s?|ships?)$", re.I)
+PUBLIC = (r"hospitals?|clinics?|asylums?|monaster(?:y|ies)|abbeys?|priory|convents?|cloisters?|schools?|academ(?:y|ies)|universit(?:y|ies)|colleges?|theat(?:er|re)s?|operas?|playhouses?|embass(?:y|ies)|casinos?|gambling (?:houses?|halls?|dens?)|"
+          r"winer(?:y|ies)|distiller(?:y|ies)|orphanages?|(?:poor|work|alms|toll|counting|bath|slaughter|green|customs?|auction|court|opera|printing) ?houses?|court ?rooms?|post ?offices?|granar(?:y|ies)|tanner(?:y|ies)|foundr(?:y|ies)|laundr(?:y|ies)|"
+          r"pharmac(?:y|ies)|(?:saw|wind|water|paper|flour)? ?mills?|kennels|scriptori(?:um|a)|planetariums?|(?:public|royal|city|town|thermal|roman|imperial|hot) baths")  # houses that everybody may go into, and where people work
+TRADE = re.compile(rf"\b(?:{PUBLIC}|(?<!river )(?<!west )(?<!east )banks?|"
+                   r"brothels?|bordellos?|nurser(?:y|ies)|apothecar(?:y|ies)|(?:blacksmith|tailor|butcher|alchemist|herbalist)s?|ships?)$", re.I)
+# where people work or watch under the open sky, though there may be a house beside it
+WORKS = (r"quarr(?:y|ies)|excavations?|dig ?sites?|diggings|ship ?yards?|salt ?works|brick ?(?:works|yards?)|(?:lumber|logging|mining|work|prison|refugee|army|war) camps?|gallows(?: hills?)?|(?:training|parade|proving|hunting|burial|execution) grounds?|"
+         r"check ?points?|border posts?|road ?blocks?|race ?(?:tracks?|courses?)|stone circles?|henges?|plantations?")
+GATES = r"(?:(?:city|town|north|south|east|west|main|toll) )?gates?|(?:city|town) walls?"
 # words that count only where none of those above is said: the bridge may be one in a cave, the square a room
 ELSE = ((r"market\w*|bazaar|square|quarter|district|wharf|piers?|port|slums|arenas?|colosseum|amphitheat\w+", "tcn01"),
         (r"ruins?|battle ?(?:fields?|grounds?)|bridges?|crossings?|cross ?roads|fords?|coast|shores?|cliffs?|mountains?|canyons?|ravines?|gorges?|quarr(?:y|ies)|vineyards?|orchards?|parks?|wilds|wilderness|"
-         r"waterfalls?|moors?|heath|bogs?|mires?|fens?|trails?|highlands?|lowlands?|pastures?|ranch|outskirts|borderlands?|frontier|exterior|farmland|stone circles?|standing stones", "ttr01"))
+         r"waterfalls?|moors?|heath|bogs?|mires?|fens?|trails?|highlands?|lowlands?|pastures?|ranch|outskirts|borderlands?|frontier|exterior|farmland|standing stones|" + WORKS, "ttr01"), (GATES, "tcn01"))
 ROOMS_OF = ((r"thron\w*", CASTLE[1:]), (r"king\w*|queen\w*|royal|prince\w*|noble\w*|lords?|dining|banquet\w*|feast\w*|ball ?room|great hall|grand hall|halls?|library|jails?|prisons?|knight\w*|treasur\w+|vaults?|armou?ry|arsenal|torture\w*|council|war ?room|museum|gallery|observatory|laborator\w+|archives?|refectory|sanct\w+", CASTLE),
             (r"catacombs?", [("tdc01", 10, 8, "a crypt with six chambers, one large", "crypt, dark, torch light")]), (r"tunnels?|lairs?", CAVE))
 HEAD = re.compile(r"\b(?:of|in|on|by|with|near|at|to|under|below|behind|and|from|for)\b", re.I)
 # as the last word of a name these are the land itself, whatever is told of a house on it: "Rocky Coast" with "a house" is no parlor
-LAND = re.compile(r"\b(?:coasts?|shores?|cliffs?|mountains?|canyons?|ravines?|gorges?|wilds|wilderness|moors?|heath|highlands?|lowlands?|outskirts|borderlands?|battle ?fields?|cross ?roads|vineyards?|orchards?|parks?|pastures?|bridges?)\W*$", re.I)
+LAND = re.compile(rf"\b(?:{WORKS}|{GATES}|" r"coasts?|shores?|cliffs?|mountains?|canyons?|ravines?|gorges?|wilds|wilderness|moors?|heath|highlands?|lowlands?|outskirts|borderlands?|battle ?fields?|cross ?roads|vineyards?|orchards?|parks?|pastures?|bridges?)\W*$", re.I)
 
 
 # whole buildings of a tileset have no open ground. Where the rooms are described, too, such a place needs another one
@@ -202,6 +210,21 @@ def fitting(name, rooms="", mood=""):
         return deep[0]  # "a brewery in the mines" has walls of rock, whatever a brewery is made of elsewhere
     found = (said_last(name) or said_last(rooms) or choices(text) or next((those for words, those in ROOMS_OF if re.search(rf"\b(?:{words})\b", text)), None) or HOUSE)[0]
     return next(one for words, one in SPOKEN if re.search(rf"\b(?:{words})\b", text)) if rooms and found[3].startswith("= ") else found
+
+
+PLAIN = ("tavern inn temple church chapel castle palace cave cavern mine crypt tomb dungeon sewer house cottage shop smithy library museum prison school hospital tower barracks warehouse brewery forest desert jungle village city town harbor street "
+         "swamp meadow mountain beach field garden graveyard camp road river lake island quarry farm arena").split()
+
+
+def nearest(name, rooms="", mood="", heard=""):
+    """What a place becomes whose kind nobody knows: a word that is only spelled wrong, else what the wish says of where it lies, else open country -> (as fitting, what it became)"""
+    for word in reversed(re.findall(r"[a-z]{4,}", f"{rooms} {re.sub(r'(?<=[a-z])(?=[A-Z])|_', ' ', name)}".lower())):
+        if near := difflib.get_close_matches(word, PLAIN, 1, 0.8):
+            return fitting(near[0], rooms, mood), near[0]
+    for sentence in re.split(r"[.;!?\n]", heard)[:2]:
+        if hit := next(iter(sorted([*SKY.finditer(sentence), *ROOF.finditer(sentence)], key=lambda hit: hit.start())), None):
+            return fitting(hit[0], rooms, mood), hit[0].lower()
+    return fitting("countryside"), "open country"
 
 
 CLIMATE = {"desert": "ttd01", "frozen": "tti01", "snow": "tts01", "tropical": "ttz01"}

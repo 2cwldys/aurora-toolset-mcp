@@ -50,7 +50,7 @@ def calls(text):
 def begins(wish, heard):
     """The first call: as the tools say it themselves, else a new area by the name of the first place"""
     some = demands.in_order(heard)
-    if made := next((its for one in some if one.kind in ("area", "room") and (its := [call for call in calls(one.how) if call[0] == "new_area"])), None):
+    if made := next((its for one in some if one.kind in ("area", "room") and (its := [call for call in calls(demands.way(one)) if call[0] == "new_area"])), None):
         return made
     said = lambda *kinds: list(dict.fromkeys(one.words for one in some if one.kind in kinds))
     title, rooms, mood = (said("area") or said("room") or ["field"])[0], ", ".join(said("room")), ", ".join(said("mood"))
@@ -74,10 +74,11 @@ def built(wish, look, note=lambda line: None):
     """The tools make a module of a wish. look: is given its path while its haks are still there -> (what that returned, [(tool, arguments, answer)], the count by our own checks)"""
     log, tries, refused = [], {}, []
     with paper.opened(None) as game, mock.patch.object(aurora_mcp, "told_along", lambda call: (wish, "local agent")):
-        def do(tool, given):
-            if (tool, given) in refused:  # the same words get the same answer
+        def do(tool, given, anew=False):
+            """anew: what it needs was only just made"""
+            if (tool, given) in refused and not anew:  # the same words get the same answer
                 note(f"-- not sent again: {tool}, refused before with just these words")
-                return
+                return False
             began = time.time()
             try:
                 answer = "\n".join(map(str, game.call(tool, **given)))
@@ -88,11 +89,13 @@ def built(wish, look, note=lambda line: None):
             note(f"## {tool}({', '.join(f'{key}={str(value)[:150]!r}' for key, value in given.items())}) {time.time() - began:.1f} s")
             for line in filter(TROUBLE.search, answer.splitlines()):
                 note(f"     {line[:300]}")
+            return not answer.startswith("ERR")
 
         now = lambda: demands.checked(heard, game.files(), tuple(sorted(name[:-4] for name in game.files() if name.endswith(".are"))))
         heard = demands.heard(wish)
         for tool, given in begins(wish, heard):
-            do(tool, given)
+            if not do(tool, given) and not game.areas() and len(given) > 1:  # nothing can be put into a place that isn't there: then a plain one of that name
+                do(tool, {"name": given["name"]})
         area = next((one.place for one in heard if one.place and one.kind in ("area", "room")), "") or next(iter(game.areas()), "")
         for _ in range(ROUNDS):
             if not (todo := demands.next_ones(now(), tries, most=12)):
@@ -105,8 +108,9 @@ def built(wish, look, note=lambda line: None):
                 made += [(one, place, call) for call in its]
                 if not its:
                     note(f"-- no call for {one.kind} {one.words!r}")
+            fine = False
             for tool, given in together(made):
-                do(tool, given)
+                fine = do(tool, given, fine and tool == "new_area")  # its house was put there just before
         return look(Path(game.module)), log, demands.told(now(), 40)
 
 

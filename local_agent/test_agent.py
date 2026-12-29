@@ -2265,6 +2265,48 @@ class Alone(unittest.TestCase):
         self.assertFalse([one for n, one in enumerate(sent) if one in sent[:n]])
         self.assertEqual(len(log), len(sent))  # and what was not sent is not counted as refused
 
+    def test_a_door_is_tried_again_when_its_house_was_just_put_there(self):
+        """The same call may be right the second time: what it needed was only missing"""
+        sent, there = [], []
+        door = 'new_area(name="Hut", inside_of="Wood > hut")'
+        one = demands.Demand("a hut", "area", start=0, how=f'{door}\nplace(area="Wood", things=[]), then {door}')
+
+        class Game:
+            module = "on_paper.mod"
+            files, areas = staticmethod(dict), staticmethod(lambda: ["wood"])
+
+            @staticmethod
+            def call(tool, **given):
+                sent.append(tool)
+                if tool == "place":
+                    there.append(1)
+                elif not there:
+                    raise ValueError("Wood has no building or door hut with a doorway")
+                return ["Made"]
+
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)), mock.patch.object(self.alone.demands, "heard", lambda wish: [one]), \
+                mock.patch.object(self.alone.demands, "checked", lambda *_: [one._replace(state=demands.MISSING)] if not there else []):
+            self.alone.built("a hut", str)
+        self.assertEqual(sent[-2:], ["place", "new_area"])
+
+    def test_a_place_that_was_refused_begins_plainly(self):
+        """Nothing at all can be put into a place that isn't there"""
+        sent = []
+
+        class Game:
+            module = "on_paper.mod"
+            files, areas = staticmethod(dict), staticmethod(list)
+
+            @staticmethod
+            def call(tool, **given):
+                sent.append((tool, given))
+                raise ValueError("No plan worked out")
+
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)):
+            self.alone.built("a crypt with a chest", str)
+        self.assertEqual([list(given) for tool, given in sent[:2]][1], ["name"])
+        self.assertEqual(sent[0][1]["name"], sent[1][1]["name"])
+
     def test_the_haks_of_a_kept_module_lie_beside_it(self):
         """A princess in a gown of ours was a head without a body in the module that was kept: only the .mod was written"""
         with tempfile.TemporaryDirectory() as folder:
