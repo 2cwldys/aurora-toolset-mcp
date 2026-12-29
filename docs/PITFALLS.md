@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **A voice of one's own isn't in the list when a player makes a character** (`voicesets.py: given`): a row of `soundset.2da` only stands there with TYPE 0, with a GENDER that fits the character, and
+  with a STRREF that has a text, for that is its name in the list. A creature's own sounds have TYPE 4 and no text, which is right for them. No table of the game says which voice a race has: that
+  stands in our `race_voices.2da`, people get it on their blueprint, and players from the script `au_racevoice`.
 - **"[Errno 13] Permission denied" and a path of two lines.** Another program had the hak open so that nobody else may read it. `hakfile.Held` names it and says what to do, and is both an `OSError`
   and a `ValueError`, for some who can go on without it catch the one and some the other.
 - **The list of haks kept a tileset that is in use, and "Take out" let it go.** The same loss has more than one door: a file taken out, a whole hak, another order. What must not happen is asked in one
@@ -1839,6 +1842,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Somebody of a race has another voice than all others of it** (`voicesets.py: before, give`): `shelf.Giver.give` is asked for everybody who is made or changed, and at that time their blueprint is
+  among the files of the module already. "Is there a file?" says "yes" for somebody new, too. Only `before` knows who is new: it gets None for what they were until now. So it writes down their file
+  name, and `give` reads that. Whoever was there before keeps the voice that the user gave them.
 - **Whoever removes several by their number begins with the highest.** Each that goes moves the others up, and the second half of a long list was somebody else then. `jobs.every_one` sorts them before
   it cuts the list into parts. Test: `test_all_of_them_go_and_the_right_ones_stay`
 - **"All themes" meant everything** (`allof.py`): the word *the* was taken away from the beginning of *themes*, and *m...* was looked for. A word that may be left out needs its end in the pattern,

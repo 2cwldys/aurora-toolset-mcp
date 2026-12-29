@@ -12,6 +12,7 @@ import dialogs
 import hakbox
 import portrait
 import saying
+import setlines
 import speaker
 import stage
 import wavebox
@@ -167,6 +168,7 @@ class Plan:
     def speaks(self, one, order, owners):
         """What somebody says, with their voice"""
         had, about = self.kept.get(one.code) or of(one, self.files)[0], of(one, self.files)[1]
+        had = had or setlines.of_race(int(one.fields.get("Race", 6)), int(one.fields.get("Gender", 0)) == 1, bench.module_haks())  # they sound like their people, until something else is said of them
         kept = casting.merged(had, order.traits, order.number, order.own)
         voice = fitting(one, kept, about)
         self.likes[one.code] = voice.like
@@ -309,6 +311,11 @@ def given(who, area="", hak="my_things"):
 
 def seen(who, area="", hak="my_things"):
     """shelf.Tool.sees: a page to listen to, with two more voices for each person"""
+    return shown(who, *parts_of(who, area))
+
+
+def parts_of(who, area=""):
+    """-> ([part of the page], [whose voices], [what to say])"""
     plan = Plan(who, area)
     more, before = others(plan), {path.stem for path in folder().glob("*.wav")}
     sounds = sound_of([*plan.lines, *more])
@@ -319,9 +326,12 @@ def seen(who, area="", hak="my_things"):
         parts.append({"by": title, "text": plan.voices[title, its[0].who.talk]})
         parts += [{"by": f"{title}{f', {line.spoken.way.name}' if line.spoken.way.name else ''}", "side": 1, "text": line.text, "hear": on.sound(sounds[line.name])} for line in its]
         parts += [{"by": f"Voice {line.voice.number} for {title}", "text": f"Say \"voice {line.voice.number} for {title}\"", "hear": on.sound(sounds[line.name])} for line in more if line.who.title == title]
+    return parts, titles, ["The user can listen to each line there, and to two other voices for each person: ask which they like", *plan.told, *hard(plan.lines, sounds, before)] if parts else plan.told
+
+
+def shown(who, parts, titles, said):
     title = f"Voices of {', '.join(titles[:3])}{f' and {len(titles) - 3} more' if len(titles) > 3 else ''}" if titles else "No voices"
-    said = ["The user can listen to each line there, and to two other voices for each person: ask which they like", *plan.told, *hard(plan.lines, sounds, before)] if parts else plan.told
-    return on.written("voices", {"title": title, "said": " ".join(who.split()), "read": parts or [{"text": line} for line in plan.told], "state": "preview", "number": bench.next_preview()}), title, said
+    return bench.stage_for().written("voices", {"title": title, "said": " ".join(who.split()), "read": parts or [{"text": line} for line in said], "state": "preview", "number": bench.next_preview()}), title, said
 
 
 def aloud(code, fields, lines):

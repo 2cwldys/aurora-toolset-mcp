@@ -56,6 +56,8 @@ make_person(who="a storm knight, level 8, who knows Ice Burst", area="Sanctum")
 
 Nobody in the knight's classes casts Ice Burst at that level, so the answer says they can use it twice a day as a special ability.
 
+A people can also have its own voice, for all who belong to it and for players who make one of them: *"the race of frost dwarves: deep and slow"*. See [Conversations and voices](../../../study/talk.md#battle-cries-and-a-voice-that-players-can-choose).
+
 What a people is known by comes along: say the horns, the tail, the wings or the beard once, with the race, and everybody of it has them.
 
 <div align="center">

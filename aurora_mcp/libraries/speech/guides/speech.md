@@ -10,6 +10,18 @@
 - A name that sounds wrong: `say Xvim as Zvim`, once for all.
 - `Marta: silent` takes the voice away. A line that already has a sound of the user's own keeps it, unless they say "instead of their own".
 
+## Voice sets: what they call and cry out
+A voice set is all that somebody says beside their conversation: battle cries, "heal me", hello, yes and no, a curse. `give_voice` makes one, too, and the user hears some of its lines on the page first.
+
+- **A voice for players to choose** when they make a character: `voice set "Brunhild" for players: a gruff dwarf woman`. Without "man" or "woman" it becomes two, one for each. The same name again changes it: `voice set "Brunhild": deeper`.
+- **A voice for a whole race:** `the race of frost dwarves: deep, slow`. All of the module who belong to it get it at once, and everybody who is made later has it by themselves, also in what they say in conversations. Players find it in their list. `the race of frost dwarves, players too: deep` gives it to every player of that race when they enter, whatever they chose: only if the user wants that.
+- **The battle cries of one person** in the voice they talk with: `a voice set for Marta`.
+- **Words of their own:** one line for each place, below the set: `battle cry: "For the deep halls!", "Stone and steel!"` or `hello: "[whispers] Who is there?"`. All other places get lines that are here already. Write some that fit the character, that is what makes a set worth having.
+- Sounds of their own in the same way, without quotes: `laugh: C:/my/laugh.wav`.
+- The places are: battle cry, attack, taunt, help, heal me, enemies, flee, guard me, hold, grunt, pain, near death, death, poisoned, spell failed, no effect, follow me, look here, group up, move over, pick the lock, search, sneak, can do, can't do, done, overloaded, ready, hello, yes, no, stop, rest, bored, goodbye, thanks, laugh, curse, cheer, may I speak, good idea, bad idea, threat.
+- Grunts, pain and laughter can't be spoken. They are those of a voice of the game that fits.
+- *Players need* the hak and the `.tlk` for it: `make_release` packs both.
+
 ## Plain or natural
 At first the plain voice of the computer speaks. **Natural voices** are the user's choice, in English, on the user's computer. With a graphics card of NVIDIA of 6 GB or more they are lively ones with accents and moods, fetched once, 6.4 GB. Else smaller ones, 379 MB.
 

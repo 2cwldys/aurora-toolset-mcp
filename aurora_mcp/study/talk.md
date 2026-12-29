@@ -42,6 +42,31 @@ Look at the names in that picture: *Ysolde, whispers*, *Ysolde, sad*, *Ysolde, c
 
 **4. Say yes.** The voices go into your hak `my_things`; players need it to hear them.
 
+## Battle cries, and a voice that players can choose
+
+Beside their conversation everybody in the game has a *voice set*: 49 places for a battle cry, a taunt, "heal me", hello and goodbye, a curse, a laugh. When players make a character they choose one from a list. You can add your own to that list, in one sentence:
+
+> *"A voice set called Brunhild Ironbraid for players: a gruff dwarf woman. Her battle cry is 'For the deep halls!', and she says goodbye with 'Off with you, and mind the step.'"*
+
+<div align="center">
+<img src="../../docs/images/voices_set.webp" alt="The page of the voice set Brunhild Ironbraid: her battle cry For the deep halls, a greeting, a call for a healer, a taunt and her goodbye, each with a button to hear it" width="90%">
+</div>
+
+You hear some of it first, with two other voices to choose from. The rest is spoken after your yes, in the same voice.
+
+| You say | Who gets it |
+|---|---|
+| *"A voice for players: an old, hoarse elf"* | Whoever chooses it for a character. Without "man" or "woman" there are two, one for each |
+| *"The race of frost dwarves: deep and slow"* | All frost dwarves of your module, also those who come later. Players who make one find it in their list |
+| *"The race of frost dwarves, players too"* | Every player of that race as well, as soon as they enter |
+| *"A voice set for Marta"* | Marta calls and curses in the voice she talks with |
+| *"Brunhild: deeper"*, *"Her hello is 'Who is there?'"* | The same set again, only changed. It keeps its place in the list and all that you had said |
+
+- **Your own words make it.** Each place that you say nothing about gets a line that is here already. Two sets don't say the same, but only you know what Brunhild shouts when she sees a troll.
+- **Players read it, too.** What a character says stands in their chat, in your words.
+- **Your own recordings** go in the same way: *"her laugh is C:/my/laugh.wav"*.
+- **Grunts and pain** can't be spoken by a voice that reads. They come from a voice of the game that fits, and nothing of the game is copied for it.
+
 ## Plain or natural
 
 At first the plain voice of your computer speaks. Everybody has that one, and it sounds like a machine. **Natural voices** come from [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), a model that makes a voice from its description: with an accent, a temper and a mood. It needs a graphics card of NVIDIA with at least 6 GB. On any other computer [Kokoro](https://github.com/hexgrad/kokoro) speaks instead, smaller and calmer. This is the card there:
@@ -87,6 +112,8 @@ A gesture, a whisper or a name that matters can have its own color. How, and in 
 | The voices sound like a machine | They are those that Windows or Linux has on your computer. Turn on the natural ones: see [Plain or natural](#plain-or-natural) |
 | *"The speaker isn't ready"* | The answer says why: mostly no room on the disk, no internet, or a virus scanner that holds a new program back. The plain voice speaks meanwhile |
 | Players hear nothing | The sounds are in the hak `my_things`. Players need that file |
+| Somebody hears another player without a voice | They lack the hak. With [NWSync](friends.md) it comes to everybody by itself |
+| A voice set stands in the list as a number, or without words in the chat | The texts lie in a `.tlk` beside the hak. A [release](release.md) packs both |
 | The greeting never changes | The first line whose condition is true is said. The line without a condition comes last |
 | Somebody who is hostile never talks | Their faction attacks. Make them a Commoner, a Merchant or a Defender first. *PC* is no side for them: it is the players' own, and the game makes an enemy of anybody else in it |
 
@@ -101,12 +128,14 @@ write_conversation(name="ysolde", speaker="Ysolde", lines=[{"text": "[whispers] 
     {"text": "Here is your lost star chart.", "replies": [{"text": "[laughs] The ravens had it, did they? Take this for your trouble.", "do": "pay_fifty"}]},
     {"text": "Another time."}]}])
 give_voice(who="Ysolde: an old man, deep\nPip: a child, quick")
+give_voice(who="voice set \"Brunhild\" for players: a gruff dwarf woman\nbattle cry: \"For the deep halls!\"\nhello: \"[whispers] Who is there?\"")
 ```
 
 - **Compile before you hang.** `"do"` and `"if"` take the names of scripts that are there. A name that was made up does nothing, and nobody hears of it.
 - After an NPC's line come the player's choices; after a player's line what the NPC says next.
 - `speaker` is the name or tag of somebody who is placed: the talk is given to them.
 - You cannot hear. Ask the user which voice they like.
+- **A voice set** has its places in lines of their own, below its first line. Write at least the battle cry, the hello and the taunt so that they fit the character: `guide("speech")` lists all 49 by name.
 - **Natural voices are the user's choice.** `tools\install_voices.cmd` or a yes on the page fetches those that fit the computer. The page offers them once in a talk; if somebody says *"it sounds like a machine"*, offer them once yourself, with their size. After a yes: `prefer("natural voices", "on")`, and `give_voice` with the same words again. After a no never again.
 - **Somebody comes back for more lines of an old character?** Only call `give_voice` with their name. Say nothing about the voice, for each word about it makes another one. The kept first line does the rest.
 - Voices are made up. Never promise the voice of a real person or of one of the game's speakers.

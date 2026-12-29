@@ -1,0 +1,2 @@
+# au_racevoice.ncs was compiled from a source with this hash. After a change of the source compile it again, and put both here, see libraries/life/scripts/compiled.txt
+au_racevoice e84fe5e9db1a70e7fa6e654a401ac1e97f86422080f4b74581f58c2566cd06cf

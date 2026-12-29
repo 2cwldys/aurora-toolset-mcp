@@ -1,0 +1,163 @@
+# A voice of their own for all dwarf men of the module, for players of that race as they enter, and for one who comes later: he has it in the fight and in his talk
+world: test_voicesets.noisy
+call: new_area(name="Royal Hall", tileset="tkeep", width=5, height=5, rooms="an empty chamber")
+call: give_voice(who="the race of dwarves, players too: a man, deep, slow\nbattle cry: \"For the deep halls!\"\nhello: \"[whispers] Who is there?\"")
+call: make_person(who="Bror: a dwarf man who says \"Hm, a guest.\"", area="Royal Hall", x=20, y=20)
+call: give_voice(who="Bror")
+also: shown first, and made after a yes
+shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, people shelf.FOLK, rooms shelf.PLANNERS, speech give_voice, speech shelf.GIVERS
+accepted: after update 571, 2026-12-28, 60e3c52e: the first one
+---
+said 1
+  - Made and saved: royalhall (Royal Hall), Keep, 5 x 5 tiles
+  - 1 room. Another one: the same words with "plan 2". In the order in which one comes to them, x and y in meters:
+  - 1 (way in): Exit 1, 1 tile, middle at x 45, y 35, to 2
+  - 2: Empty chamber, about 4 x 3 tiles, middle at x 20, y 15, to 1
+  - Exit 1 at tile (4, 3), turned 2x
+  - Doors: in 1 doorways
+  - Every room can be reached on foot.
+  - Players begin in Royal Hall at 45.0, 35.0, looking south
+  - 1 door in Royal Hall leads nowhere yet, so it is locked and says "Barred from the other side.": nw_door_normal at (45.0, 39.0). new_area(inside_of=...) builds what is behind, link_areas joins two; both unlock them.
+said 2
+  - Male, Dwarf: voice 1: a man's, deep, slow, 41 lines, 33 seconds. soundset.2da row 6, in the list when a player makes a character
+  - Grunts, pain and laughter are those of the game's 'Dwarf, Male, Veteran'
+  - Players of that race get it when they enter, whatever they chose before. Without "players too" it is only one more in their list
+  - 39 sounds in my_things, 1.5 MB, spoken by a tone in place of a voice
+  - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - What players read of it is in my_things.tlk, which the module uses now. Players need it besides the hak: make_release packs both.
+said 3
+  - Made 'Bror', blueprint bror: Dwarf man, Commoner 1, True Neutral. Chosen or said: head 10; skin fair; hair auburn; faction Commoner; portrait dw_m_02_; sound set Dwarf, Male, Veteran. Wears: Burgundy Vest and Beige Shirt. Spoken to, in the conversation bror, it says 'Hm, a guest.'.
+  - Placed in royalhall and saved, nothing more to do: OK: creature Bror at (20, 20) m.
+  - new item burgundy_vest (Burgundy Vest and Beige Shirt), put together from pieces of the game
+  - Bror has the voice of their people.
+said 4
+  - Bror: voice 1: a man's, deep, slow, 1 line
+  - 1 new in my_things, 0.5 seconds, 0.0 MB, spoken by a tone in place of a voice
+  - HOME/hak/my_things.hak was read anew, for which the module was saved, closed and opened again. New things are in the palette under Custom.
+  - 1 placed copy of bror changed, too
+module
+  au_barred.nss: as in libraries/life/scripts
+  bror.dlg
+    | Hm, a guest. (sound bror_bhc6t5ej)
+  bror.utc
+    fields: Appearance_Head 10, ArmorPart_RFoot 1, Cha 10, ChallengeRating 0.17, Con 10, Conversation bror, CurrentHitPoints 1, Dex 10, FactionID 2, FirstName "Bror", GoodEvil 50, HitPoints 1, Int 10, LawfulChaotic 50, MaxHitPoints 1, PaletteID 3, PortraitId 4, SoundSetFile 6, Str 10, Wis 10
+    BodyPart: LBicep 1, LFArm 1, LFoot 1, LHand 1, LShin 1, LThigh 1, Neck 1, Pelvis 1, RBicep 1, RFArm 1, RHand 1, RShin 1, RThigh 1, Torso 1
+    Color: Hair 6, Tattoo1 1, Tattoo2 1
+    ClassList 2: Class 3, ClassLevel 1
+    Equip_ItemList: burgundy_vest
+    FeatList: 0
+    SkillList
+    VarTable: AU_VOICE "deep slow man 1"
+  burgundy_vest.uti
+    fields: BaseItem 2, Cloth1Color 174, Cloth2Color 98, Identified 1, Leather1Color 1, Leather2Color 3, LocalizedName "Burgundy Vest and Beige Shirt", Metal1Color 2, Metal2Color 2, ModelPart1 11
+    ArmorPart: LBicep 4, LFArm 4, LFoot 6, LHand 2, LShin 16, LThigh 4, Neck 1, Pelvis 2, RBicep 4, RFArm 4, RFoot 6, RHand 2, RShin 16, RThigh 4, Torso 50
+  module.ifo: Mod_CustomTlk my_things, Mod_Entry_Area royalhall, Mod_Entry_Dir_X none, Mod_Entry_Dir_Y -1.00, Mod_Entry_X 45.00, Mod_Entry_Y 35.00, Mod_OnClientEntr au_racevoice
+    Mod_HakList: my_things
+    VarTable: AU_NEXT_VOICE x3_mod_def_enter
+  royalhall.are: "Royal Hall", tileset tkeep, 5 x 5 tiles, Flags 1, MoonDiffuseColor xc86464, SunAmbientColor x3c3c3c, SunDiffuseColor xaaaaaa
+    buildings
+      Exit 1: at 4 3, turned 2
+    tiles, north on top: number/turns^height
+      | 0/3 0/2 0/1 0/2 0/2
+      | 0/3 0/1 0/1 0/0 39/2
+      | 6/1 14/0 14/0 8/0 2/1
+      | 14/1 33/0 33/3 14/3 0/3
+      | 6/2 14/2 14/2 6/3 0/0
+    lights: a is 4 14 3 3
+  royalhall.git
+    creature bror: at 20.0 20.0, 266°
+    door nw_door_normal: at 45.0 39.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
+      VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
+hak my_things
+  au_racevoice.nss: as in libraries/speech/scripts
+  bror_bhc6t5ej.wav: 0.51 s, loudest 0.16, swells, a tone of 87 Hz, deep
+  race_voices.2da: 1 rows, a new table
+    row 0: Label Dwarf, Man 6, Players 1
+  soundset.2da: 7 rows
+    row 6, new: LABEL Male_Dwarf, RESREF vs_dwarf12cb_m, STRREF "Male, Dwarf", GENDER 0, TYPE 0
+  voicesets.txt: 1 lines
+    | {"vs_dwarf12cb_m": {"name": "Dwarf", "sex": "man", "race": 0, "kept": "deep slow man 1", "first": "", "own": {"1": "For the deep halls!", "2": "For the deep halls!", "3": "For the deep halls!", "34": "[whispers] Who is there?"}, "sounds": {}}}
+  vs_dwar_2hxryiv2.wav: 0.73 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_6iwsilkp.wav: 0.59 s, loudest 0.07, swells, a tone of 80 Hz, deep
+  vs_dwar_6zjgcqfb.wav: 0.87 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_7baveyrl.wav: 0.94 s, loudest 0.20, swells, a tone of 79 Hz, deep
+  vs_dwar_a4np6mvi.wav: 1.09 s, loudest 0.20, swells, a tone of 79 Hz, deep
+  vs_dwar_b2wah3sl.wav: 0.85 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_b77ejsc3.wav: 0.78 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_boew3vpb.wav: 0.87 s, loudest 0.22, swells, a tone of 94 Hz, deep
+  vs_dwar_dbjbrmbu.wav: 0.83 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_dzlynoxv.wav: 0.47 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_es3bnpb3.wav: 1.09 s, loudest 0.13, swells, a tone of 80 Hz, deep
+  vs_dwar_f3verslr.wav: 0.71 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_ffelbnjb.wav: 1.09 s, loudest 0.13, swells, a tone of 80 Hz, deep
+  vs_dwar_groj62xd.wav: 0.65 s, loudest 0.23, swells, a tone of 94 Hz, deep
+  vs_dwar_hgo5wnqb.wav: 1.23 s, loudest 0.17, swells, a tone of 84 Hz, deep
+  vs_dwar_hy2pjy7y.wav: 0.98 s, loudest 0.13, swells, a tone of 80 Hz, deep
+  vs_dwar_j57nzqum.wav: 0.80 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_jfyyqevy.wav: 0.91 s, loudest 0.22, swells, a tone of 94 Hz, deep
+  vs_dwar_l574e72g.wav: 1.14 s, loudest 0.20, swells, a tone of 79 Hz, deep
+  vs_dwar_li3npgzs.wav: 0.90 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_nqtpctys.wav: 0.99 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_ns75zhg3.wav: 0.84 s, loudest 0.17, swells, a tone of 93 Hz, deep
+  vs_dwar_nwoffsg7.wav: 0.60 s, loudest 0.23, swells, a tone of 94 Hz, deep
+  vs_dwar_ob6t6bdr.wav: 0.79 s, loudest 0.17, swells, a tone of 93 Hz, deep
+  vs_dwar_ogc3b5zo.wav: 0.73 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_ouvjuwgv.wav: 1.35 s, loudest 0.13, swells, a tone of 80 Hz, deep
+  vs_dwar_rbrvrjyg.wav: 0.76 s, loudest 0.23, swells, a tone of 94 Hz, deep
+  vs_dwar_rqf2ed3q.wav: 0.57 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_sbzfal2p.wav: 0.86 s, loudest 0.13, swells, a tone of 80 Hz, deep
+  vs_dwar_se457rwt.wav: 1.46 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_ubdfg4f3.wav: 0.66 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_ue3uju3s.wav: 0.71 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_uuei2og4.wav: 0.31 s, loudest 0.17, swells, a tone of 84 Hz, deep
+  vs_dwar_wrxmlebn.wav: 0.85 s, loudest 0.07, swells, a tone of 81 Hz, deep
+  vs_dwar_xcfkwvoo.wav: 0.50 s, loudest 0.20, swells, a tone of 79 Hz, deep
+  vs_dwar_y6eqj6hl.wav: 0.76 s, loudest 0.23, swells, a tone of 94 Hz, deep
+  vs_dwar_yp7ylsz3.wav: 0.68 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwar_yqexr3l4.wav: 0.90 s, loudest 0.20, swells, a tone of 79 Hz, deep
+  vs_dwar_ywwee47c.wav: 0.99 s, loudest 0.16, swells, a tone of 84 Hz, deep
+  vs_dwarf12cb_m.ssf: battlecry vs_dwar_groj62xd, taunt vs_dwar_7baveyrl, attack c_noise11, c_noise12, c_noise13, hurt c_noise14, c_noise15, c_noise16, near death vs_dwar_hy2pjy7y, death c_noise18, select vs_dwar_yp7ylsz3, hello vs_dwar_6iwsilkp
+texts my_things.tlk
+  my_things.tlk: 43 texts
+    1: "Strike, and strike hard!"
+    2: "For the deep halls!"
+    3: "For the deep halls!"
+    4: "For the deep halls!"
+    5: "A healer, please, before I fall over."
+    6: "I can't hold them alone!"
+    7: "Weapons out, we have company!"
+    8: "Run, and don't look behind you!"
+    9: "You hold that blade like a broom!"
+    10: "Stay close and keep them off me."
+    11: "Hold here."
+    12: "Not here. Not like this."
+    13: "Something burns in my blood."
+    14: "The magic slipped away from me!"
+    15: "We need something else against this one!"
+    16: "Follow, and stay together."
+    17: "Now what do we have here?"
+    18: "Gather round, everyone."
+    19: "You are standing in my way."
+    20: "Someone with nimble fingers should see to this lock."
+    21: "Something is hidden here, I am sure of it."
+    22: "Quiet now, not a sound."
+    23: "I can manage that."
+    24: "No, that won't work."
+    25: "Good, one worry less."
+    26: "I am no pack mule, you know."
+    27: "Ready when you are."
+    28: "Who is there?"
+    29: "Aye, so be it."
+    30: "No."
+    31: "Halt, all of you!"
+    32: "Let us rest a while."
+    33: "Nothing happens. How lovely."
+    34: "Until we meet again."
+    35: "That was kind of you."
+    36: "Rot and ruin!"
+    37: "Drinks for everyone tonight!"
+    38: "I have something to say."
+    39: "Now that is a plan I like."
+    40: "I have a bad feeling about that."
+    41: "Think very carefully about your next step."
+    42: "Male, Dwarf"

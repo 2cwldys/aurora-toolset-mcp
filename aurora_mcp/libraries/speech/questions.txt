@@ -10,6 +10,11 @@ guide speech ~ silent: turn off the voice; no voice for him
 guide speech ~ Natural voices: better voices; sounds like a robot; like a machine; human voice; tinny; monotone
 guide speech ~ Players hear nothing: players do not hear the voice
 guide speech ~ voice of a real person: voice of an actor; clone a voice; my own voice
+guide speech ~ A voice for players to choose: voice when a player makes a character; own voice set; custom voiceset; soundset.2da; own soundset for players
+guide speech ~ A voice for a whole race: a voice for my own race; all frost dwarves sound alike; how does a race get its voice
+guide speech ~ The battle cries of one person: he should shout in the fight; battle cries for the king
+guide speech ~ Words of their own: own battle cry; what they call when they are hurt; change the hello of a voice set
+guide speech ~ Grunts, pain and laughter: sound when he is hit; laugh in a voice set
 
 about give_voice: give the king a voice; speak; older voice; voice acting; silent; he should really talk; read it out loud; speak like an old man; let the king speak
 about give_voice: voice sounds strange; deeper; female; speaks too fast; with an accent; I want to hear what he says
