@@ -820,6 +820,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A newer version of a movement pack was put in, and the dwarves moved as before** (`animations/kindred.py`): with "both hands on the shaft" the hak of the module has a copy of the file for their
+  bodies, made from the pack as it was then, and the nearest file wins. *Take both hands on the shaft out, put the new pack in, and ask for it again.*
 - **A compiled model takes a new movement without being unpacked**: put it at the end of its data, and change only the size in the head and the 12 bytes of the list of movements. *Its nodes need the
   numbers of the parts of that very file.*
 - **A movement in `a_ba_custom` was not the one that a woman made**: a_fa, a_da and a_dfa lie between her body and a_ba, and the nearest file wins. One that is written into such a file is no longer
