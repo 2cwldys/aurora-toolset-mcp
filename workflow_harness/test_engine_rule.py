@@ -1,12 +1,10 @@
 """Tests of the check of the rule about engine and libraries, and of the page that tells it on GitHub: with a made-up shelf, and with the real template and workflow"""
-import ast
 import contextlib
 import io
 import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,6 +14,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "aurora_mcp")]
 import causes  # noqa: E402
+import doubles  # noqa: E402
 import engine_rule  # noqa: E402
 import run_page  # noqa: E402
 import shelving  # noqa: E402
@@ -112,39 +111,14 @@ class Page(unittest.TestCase):
             self.assertIn("**Yes.** é", Path(folder, "page").read_text("utf-8"))
 
 
-def doubles(text):
-    """Names that a file or a class gives twice, once at least to a function or a class: the later one takes the place of the other without a word -> [(name, its lines)]"""
-    tree, out = ast.parse(text), []
-    for whole in [tree, *(one for one in ast.walk(tree) if isinstance(one, ast.ClassDef))]:
-        made, given = {}, {}
-        for one in whole.body:
-            if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                if not any(isinstance(sort, ast.Attribute) for sort in one.decorator_list):  # @name.setter belongs to the same name
-                    made.setdefault(one.name, []).append(one.lineno)
-            elif isinstance(one, (ast.Assign, ast.AnnAssign)):
-                for name in (name for aim in getattr(one, "targets", None) or [one.target] for name in ast.walk(aim) if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store)):
-                    given.setdefault(name.id, []).append(one.lineno)
-        out += [(name, sorted(lines + given.get(name, []))) for name, lines in made.items() if len(lines) > 1 or name in given]
-    return out
-
-
-def twice(ours):
-    """What gives a name twice, in all programs of the project for which ours(file) is true"""
-    files = subprocess.run(["git", "ls-files", "*.py"], cwd=HERE.parent, capture_output=True, text=True, encoding="utf-8").stdout.split("\n")
-    return [f"{file}: {name} in the lines {lines}" for file in files if file and ours(file) and (HERE.parent / file).is_file() for name, lines in doubles((HERE.parent / file).read_text("utf-8"))]
-
-
-APART = ("docs/", "nwntilemaker/")  # when these change, the job of this file doesn't run: test_docs.py looks at them
-
-
 class Names(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_no_name_stands_for_two_things_in_one_file(self):
         """waits_for was a list of questions, and 1600 lines below a new function got the same name: nobody could take a picture any more"""
-        self.assertEqual(doubles("waits = set()\n\n\ndef waits(steps):\n    pass\n"), [("waits", [1, 4])])
-        self.assertEqual(doubles("class A:\n    def b(self): pass\n    def b(self): pass\n"), [("b", [2, 3])])
-        self.assertEqual(doubles("class A:\n    @property\n    def b(self): pass\n    @b.setter\n    def b(self, v): pass\nc = 1\nc = 2\n"), [])
-        self.assertEqual(twice(lambda file: not file.startswith(APART)), [])
+        self.assertEqual(doubles.doubles("waits = set()\n\n\ndef waits(steps):\n    pass\n"), [("waits", [1, 4])])
+        self.assertEqual(doubles.doubles("class A:\n    def b(self): pass\n    def b(self): pass\n"), [("b", [2, 3])])
+        self.assertEqual(doubles.doubles("class A:\n    @property\n    def b(self): pass\n    @b.setter\n    def b(self, v): pass\nc = 1\nc = 2\n"), [])
+        self.assertEqual(doubles.twice(lambda file: not file.startswith(doubles.APART)), [])
 
 
 if __name__ == "__main__":

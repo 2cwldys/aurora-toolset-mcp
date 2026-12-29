@@ -21,6 +21,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parent.parent
 os.environ.pop("AURORA_STUDY", None)  # these tests look at the study pages, all others do without them
 sys.path[:0] = [str(ROOT / folder) for folder in ("docs", "patchnotes", "workflow_harness")]
+import doubles  # noqa: E402
 import make_buttons as buttons  # noqa: E402
 import make_cards  # noqa: E402
 import make_charts  # noqa: E402
@@ -28,7 +29,6 @@ import make_wiki  # noqa: E402
 import notes  # noqa: E402
 import study  # noqa: E402  (make_wiki knows where it lies)
 import findindex  # noqa: E402
-import test_engine_rule  # noqa: E402
 import tests_stay  # noqa: E402
 import wiki_tavern as tavern  # noqa: E402
 
@@ -430,7 +430,7 @@ class Programs(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_no_name_stands_for_two_things_in_one_file(self):
         """Those that only this job looks at. The others: test_engine_rule.py"""
-        self.assertEqual(test_engine_rule.twice(lambda file: file.startswith(test_engine_rule.APART)), [])
+        self.assertEqual(doubles.twice(lambda file: file.startswith(doubles.APART)), [])
 
 
 class Counts(unittest.TestCase):
