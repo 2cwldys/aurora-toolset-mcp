@@ -13,7 +13,7 @@ here = Library(
 
 @here.tool(asks=("server", lambda given: nwnx.starts(given["what"])))
 def nwnx_server(what: str, module: str = "") -> str:
-    """Run a module on a Linux server with NWNX:EE, which adds script functions and events. what, in the user's words: "run my module for 20 players, port 5122, called \\"Old Harbor\\"", "stop",
+    """A module on a Linux server with NWNX:EE, which adds script functions and events. what, in the user's words: "run my module for 20 players, port 5122, called \\"Old Harbor\\"", "stop",
     "what went wrong", "get the includes", "check my scripts", "which function renames players?", "when a player drops an item". Read guide('nwnx') before you write such a script.
     Without module: the open one."""
     session = bench.open_now()

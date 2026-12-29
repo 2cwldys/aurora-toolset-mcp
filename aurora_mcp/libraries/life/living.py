@@ -723,6 +723,8 @@ def pose_of(entry, things=()):
     """How somebody who was placed is seen by day: (the name of a movement or "", the thing they sit on or None). things: the placeables of the area"""
     has = {str(one["Name"]): str(one["Value"]) for one in entry.get("VarTable") or ()}
     seat = next((thing for thing in things if str(thing.get("Tag", "")) == has["AU_AT"]), None) if has.get("AU_DO") == "sit" and has.get("AU_AT") else None
+    if own := doing.own_movement(has.get("AU_DO")):
+        return own[0], None
     return ("" if has.get("AU_DO") == "sit" and seat is None else POSES.get(has.get("AU_DO", ""), "")), seat
 
 

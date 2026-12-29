@@ -29,7 +29,7 @@ demands.CHECKS.append(pictured.checks)
 
 @here.tool(asks=(painting.NET, lambda given: painting.wants_it(given)), looks=True, beside=True, doing="Paints how it could look: {what}", ahead=lambda given: painting.ahead(**given))
 def imagine(what: str = "", like: str = "", place: str = "", different: str = "", many: int = 3, take: int = 0):
-    """Paint how something could look BEFORE you make it. The user takes one, or has one changed as often as they like: imagine("a dwarven war hammer with glowing runes"). Then make_thing builds a weapon or shield
+    """Paint how it could look BEFORE you make it. The user takes one, or has one changed as often as they like: imagine("a dwarven war hammer with glowing runes"). Then make_thing builds a weapon or shield
     after that very picture by itself, all else you build after it. Only if image help is on: guide("pictures").
 
     what: ALL of the user's words for it: a weapon, armor, a thing, a creature, a building, a room, a landscape, a sign, or the surface of a floor, wall or road.

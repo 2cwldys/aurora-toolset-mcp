@@ -13,7 +13,7 @@ shelf.OPENED.append(chronicle.opened)
 
 @here.tool(looks=True, doing="Looks into the story of the module")
 def story(ask: str = "", keep: str = "") -> str:
-    """What was wished, made and decided in the open module, also in earlier talks, and what is still open. ask: only what is about these words: "cellar". keep: what the user decided, in their words.
+    """What was wished, made and decided here, also in earlier talks, and what is still open. ask: only what is about these words: "cellar". keep: what the user decided, in their words.
 
     keep="the cellar comes later" is told in each talk that opens this module, until keep="forget the cellar". It is for this module and what shall become of it. How all of their world looks and who lives
     there belongs into world(), and what they like everywhere into prefer.

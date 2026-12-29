@@ -1,6 +1,7 @@
 // au_life: heartbeat (every 6 seconds) of somebody who does something. Made by the Aurora toolset MCP, GPLv3.
 // It reads these variables of the creature. Change them in its properties under Advanced > Variables:
 //   AU_DO     sit, talk, listen, dance, drink, work, sweep, pray, worship, sleep, rest, read, play, beg, cheer, laugh, sway, stand, guard, patrol, follow, lead
+//             or "move63 hammer": the movement ANIMATION_LOOPING_CUSTOM41 (63) of a hak, all the time. "move64 2.8 yawn": now and then, for 2.8 seconds. The word behind it is only for people
 //   AU_AT     tag of the seat, thing or waypoint for it, or of the one it follows. Without one: where the creature was placed
 //   AU_DO_N, AU_AT_N   the same from dusk to dawn, if that is something else
 //   AU_DO_R, AU_AT_R   the same while it rains or snows where it lives
@@ -330,15 +331,18 @@ void main()
         else ActionMoveToLocation(lAt);
         return;
     }
-    int bLong = sDo == "sleep" || sDo == "pray" || sDo == "rest";
+    int nOwn = GetStringLeft(sDo, 4) == "move" ? StringToInt(GetSubString(sDo, 4, 2)) : 0;
+    float fOnce = nOwn > 0 ? StringToFloat(GetSubString(sDo, 7, 6)) : 0.0;
+    int bLong = sDo == "sleep" || sDo == "pray" || sDo == "rest" || nOwn > 0 && fOnce == 0.0;
     if (GetLocalInt(oSelf, "AU_STILL") || !bSeen && !bLong)
     {
-        if (bSeen && sDo == "rest") Speak(TRUE, FALSE);
+        if (bSeen && (sDo == "rest" || nOwn > 0)) Speak(TRUE, FALSE);
         else if (bSeen && sDo == "sleep" && Random(3) == 0)
         {
             PlaySound("as_pl_snoring" + (GetGender(oSelf) == GENDER_FEMALE ? "f1" : "m" + IntToString(Random(2) + 1)));
             ApplyEffectToObject(DURATION_TYPE_INSTANT, EffectVisualEffect(VFX_IMP_SLEEP), oSelf);
         }
+        if (bSeen && nOwn > 0 && Random(2) == 0) WorkSound();
         return;
     }
     if (!bLong && Speak(FALSE, TRUE)) return;
@@ -354,7 +358,7 @@ void main()
         }
         else if (bWaypoint) ActionDoCommand(SetFacing(GetFacingFromLocation(lAt)));
         else ActionDoCommand(SetFacingPoint(GetPositionFromLocation(lAt)));
-        ActionPlayAnimation(sDo == "sleep" ? ANIMATION_LOOPING_DEAD_BACK : sDo == "rest" ? ANIMATION_LOOPING_SIT_CROSS : ANIMATION_LOOPING_MEDITATE, 1.0, 36000.0);
+        ActionPlayAnimation(nOwn > 0 ? nOwn : sDo == "sleep" ? ANIMATION_LOOPING_DEAD_BACK : sDo == "rest" ? ANIMATION_LOOPING_SIT_CROSS : ANIMATION_LOOPING_MEDITATE, 1.0, 36000.0);
         return;
     }
     if (sDo == "dance") { Dance(oPlayer); return; }
@@ -370,7 +374,8 @@ void main()
         if (bWaypoint) SetFacing(GetFacingFromLocation(lAt));
         else SetFacingPoint(GetPositionFromLocation(lAt));
     }
-    if (sDo == "work") { ActionPlayAnimation(ANIMATION_LOOPING_GET_MID, 1.0, 4.0); if (Random(2) == 0) WorkSound(); }
+    if (nOwn > 0) { if (Random(3) == 0) ActionPlayAnimation(nOwn, 1.0, fOnce); }
+    else if (sDo == "work") { ActionPlayAnimation(ANIMATION_LOOPING_GET_MID, 1.0, 4.0); if (Random(2) == 0) WorkSound(); }
     else if (sDo == "play") { ActionPlayAnimation(ANIMATION_LOOPING_TALK_LAUGHING, 0.8, 5.0); WorkSound(); }
     else if (sDo == "worship") ActionPlayAnimation(ANIMATION_LOOPING_WORSHIP, 1.0, 5.5);
     else if (sDo == "beg") ActionPlayAnimation(ANIMATION_LOOPING_TALK_PLEADING, 1.0, 4.0);

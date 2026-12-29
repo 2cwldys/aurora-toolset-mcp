@@ -79,7 +79,9 @@ def mirrored(pose):
 
 
 def meant(words):
-    """The sheet of what was said, or None. The longest words that fit win"""
+    """The sheet of what was said, or None. The longest words that fit win. Its own name alone is enough, also where it means other things in a sentence, as a bow does"""
+    if alone := next((sheet for name, sheet in every().items() if re.fullmatch(rf"{name}(?:e?s)?", words.strip(" .!"), re.I)), None):
+        return alone
     found = [(len(hit[0]), name) for name, sheet in every().items() for one in sheet.words if (hit := re.search(rf"\b(?:{one})\b", words, re.I))]
     return every()[max(found)[1]] if found else None
 

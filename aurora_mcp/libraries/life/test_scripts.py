@@ -38,7 +38,7 @@ def compiled(name):
 
 OWN_KINDS = {Auxcode[f"TYPE_ENGST{n}"]: VMType(kind) for n, kind in enumerate(("effect", "event", "location", "talent", "itemproperty", "sqlquery", "cassowary", "json"))}
 known = VMType.python_type
-VMType.python_type = lambda self: known(self) if self not in (VMType.ITEMPROPERTY, VMType.EVENT, VMType.TALENT, VMType.SQLQUERY, VMType.CASSOWARY, VMType.JSON) else object  # the package forgot what it takes for these
+VMType.python_type = lambda self: known(self) if self not in (VMType.ITEMPROPERTY, VMType.LOCATION, VMType.EVENT, VMType.TALENT, VMType.SQLQUERY, VMType.CASSOWARY, VMType.JSON) else object  # the package forgot what it takes for these
 
 
 class Copies(Stack):
@@ -433,6 +433,38 @@ class Now(unittest.TestCase):
                 else:
                     super()._exec(i)
         return Placeless("au_life", world, Object(1)).call("Now")
+
+
+class Moves(unittest.TestCase):
+    """AU_DO names a movement that a hak brought along, see the library animations"""
+    class Stage(World):
+        """Where somebody stands who was never moved"""
+        GetAttackTarget = GetSittingCreature = lambda self, *_: NOBODY
+        GetLocation = GetLocalLocation = lambda self, *_: None
+        GetDistanceBetweenLocations = GetLocalFloat = lambda self, *_: 0.0
+        StringToFloat = lambda self, text: float((re.match(r"\s*\d+(?:\.\d+)?", text) or [0])[0])
+        turns = 0
+
+        def Random(self, most):
+            self.turns += 1
+            return self.turns % most
+
+        def ActionPlayAnimation(self, number, speed=1.0, seconds=0.0):
+            self.did.append(("plays", number, round(seconds, 1)))
+
+    def plays(self, does, beats, **player_):
+        world = self.Stage({"name": "Smith", "vars": {"AU_DO": does}}, player(**player_))
+        return [one for _ in range(beats) for one in [*world.happens(BEAT, "au_life"), *world.passes(6)] if one[0] == "plays"]
+
+    def test_one_goes_on_all_the_time(self):
+        self.assertEqual(self.plays("move63 hammer", 4, x=3.0), [("plays", 63, 36000.0)])
+
+    def test_it_goes_on_also_if_nobody_sees_it(self):
+        self.assertEqual(self.plays("move63 hammer", 2, x=80.0), [("plays", 63, 36000.0)])
+
+    def test_another_comes_now_and_then_for_as_long_as_it_takes(self):
+        self.assertEqual({*self.plays("move64 3.4 yawn", 40, x=3.0)}, {("plays", 64, 3.4)})
+        self.assertLess(len(self.plays("move64 3.4 yawn", 40, x=3.0)), 40)
 
 
 class Compiled(unittest.TestCase):

@@ -4,6 +4,7 @@ import re
 
 from nwn import gff
 
+import doing
 import reacting
 from module_check import in_front, taken_out, variables_of, with_variables
 
@@ -109,6 +110,8 @@ def tells(entry):
         out.append(("Remembers players", "for ever"))
     if had.get("AU_DO") in ("follow", "lead"):
         out.append(("Follows" if had["AU_DO"] == "follow" else "Leads players to", str(had.get("AU_WHERE") or had.get("AU_AT") or "")))
+    if own := doing.own_movement(had.get("AU_DO")):
+        out.append(("A movement of its own", own[1]))
     said = lambda end: f"{had.get(f'AU_DO_{end}')} {had.get(f'AU_WHERE_{end}') or ''}".strip()
     if had.get("AU_DO_R"):
         out.append(("While it rains", said("R")))

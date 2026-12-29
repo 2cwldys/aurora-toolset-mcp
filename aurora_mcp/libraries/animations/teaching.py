@@ -1,0 +1,218 @@
+"""Somebody learns a movement: a sentence finds it among those of the library, or its moments are told one by one. It goes into a hak with ownmoves.py, and people of the module do it from then on"""
+import re
+from typing import NamedTuple
+
+import doing
+import gestures
+from nwn import gff
+import living
+import moves
+import ownmoves
+import rhythm
+import scenes
+import skeletons
+from jobs import full_names
+from module_check import load_gff, packed, variables_of, with_variables
+from shelf import bench
+
+BODY = "pmh0"  # the man whose measures all of them are made with. The game fits them to women, elves and dwarves
+LIST = re.compile(r"\W*(?:list|help|(?:which|what)(?: movements| ones)?(?: are there| is there)?|all movements)?\W*", re.I)
+ALL = re.compile(r"\W*(?:all|every one|everything)(?: of them)?\W*", re.I)
+MOMENT = re.compile(r"(?:^|(?<=[\s,;.:]))(\d+(?:\.\d+)?)\s*(?:s(?:ec(?:onds?)?)?)?\s*:(?=\s)")  # "1.5: " begins the next moment of a movement
+OUT = 0.04  # meters: farther from where it shall be a hand is told of
+FAST = 1500  # degrees a second: nobody's joint is faster
+THINGS = ((r"hammer", "nw_wblhl001", "Light Hammer"), (r"axe", "nw_waxbt001", "Battleaxe"), (r"staff|broom|shovel|spoon", "nw_wdbqs001", "Quarterstaff"))  # what the game has for what a movement needs
+MOST = 8  # who are shown side by side
+RESTS = ("sit", "low", "sleep", "rest")
+
+
+class Learned(NamedTuple):
+    """One movement that is wished"""
+    own: ownmoves.Own
+    move: moves.Move
+    checks: list
+
+
+class Wish(NamedTuple):
+    """learned: [Learned], text: the file with them, those: {area: [numbers of its people]} who do the last one, names: what they are called"""
+    learned: list
+    text: str
+    those: dict
+    names: list
+    said: list
+
+
+# ---- what is wished -------------------------------------------------------------------------------------------------------
+def known():
+    """What the library has, as an answer"""
+    rows = [f"{name}: {sheet.long:g} s, {'again and again' if sheet.loops else 'once'}{f', with {sheet.holds}' if sheet.holds else ''}" for name, sheet in gestures.every().items()]
+    return "\n".join([f"{len(rows)} movements that the game doesn't have:", *rows, "make_movement(\"hammers\", who=\"Borin\") lets Borin do it. \"slowly\", \"faster\" and \"with the left hand\" change it, \"all\" takes them all. "
+                      "One of your own is told moment by moment, each with its second: make_movement(\"ponders 0: right hand at the chin, looks down 10 1.5: right hand at the brow\"). " + gestures.HOW + "."])
+
+
+def sheets(what):
+    """-> [(name, Sheet, pace, whether it is done with the other hand)]"""
+    line, *moments = MOMENT.split(" ".join(str(what).split()))
+    line = line.strip(" .!:;,")
+    if moments:
+        lines = [f"{time}: {pose.strip(' .;,')}" for time, pose in zip(moments[::2], moments[1::2])]
+        name = " ".join(re.findall(r"[\w'-]+", line))[:40].lower().lstrip("0123456789 ")  # a number behind "move63" is how long it takes, see au_life.nss
+        if not name:
+            raise ValueError("What is it called? Say it in what. Nothing was changed.")
+        return [(name, gestures.read(name, "\n".join([f"called: {re.escape(name)}", "by: the maker of this module", *lines])), 1.0, False)]
+    if ALL.fullmatch(line):
+        return [(name, sheet, 1.0, False) for name, sheet in gestures.every().items()]
+    out = []
+    for piece in filter(str.strip, re.split(r"\s*;\s*", line)):
+        if not (sheet := gestures.meant(piece)):
+            raise ValueError(f"Nothing here is called {piece!r}. There are: {', '.join(gestures.every())}. Or tell it moment by moment: \"ponders 0: right hand at the chin 1.5: right hand at the brow\". {gestures.HOW}. Nothing was changed.")
+        pace, other = gestures.pace_of(piece), bool(re.search(gestures.LEFT, piece, re.I))
+        out.append((" ".join([sheet.name, *(["slowly"] if pace < 1 else ["fast"] if pace > 1 else []), *(["left"] if other else [])]), sheet, pace, other))
+    return out
+
+
+def worked_out(name, sheet, pace, other, place, bones):
+    """-> Learned"""
+    acted = [(time / pace, gestures.mirrored(pose) if other else pose) for time, pose in gestures.acted(sheet, bones)]
+    own = ownmoves.Own(place, name, round(sheet.long / pace, 2), sheet.loops, other_hand(sheet.holds) if other else sheet.holds)
+    move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, tuple(time / pace for time in sheet.hits))
+    return Learned(own, move, [f"CHECK {name}: {one}" for one in judged(bones, move, short)])
+
+
+def other_hand(words):
+    """What belongs into which hand, for somebody who does it with the other one"""
+    return re.sub(r"\b(left|right)\b", lambda hit: {"left": "right", "right": "left"}[hit[1]], words)
+
+
+def judged(bones, move, short):
+    """What nobody could do, or what would look wrong"""
+    out = [f"the {limb} can't reach so far, {far * 100:.0f} cm are missing. Bring its goal closer, or bend the back" for limb, far in sorted(short.items()) if far > OUT]
+    seen = moves.measured(bones, move)
+    if min(seen["low"]) < -0.08:
+        out.append(f"something is {-min(seen['low']):.2f} m deep in the ground")
+    if min(seen["low"]) > 0.08:
+        out.append(f"the feet never stand on the ground, but {min(seen['low']):.2f} m above it")
+    speed, joint, at = seen["fastest"]
+    if speed > FAST:
+        out.append(f"{joint} jerks at {at:.2f} s. Give it more time")
+    return out
+
+
+def meant(who):
+    """{area: [numbers in its Creature List]}, [names] of those who are called so in the module"""
+    own, those, names = bench.own_files(), {}, []
+    for one in filter(None, (part.strip(" .") for part in re.split(r"[,;]\s*(?:and\s+)?|\s+and\s+", str(who)))):
+        found = False
+        for file in sorted(own):
+            if file.endswith(".git") and f"{file[:-4]}.are" in own:
+                root = load_gff(own[file])[0]
+                if hits := living.those_called(root, one, own):
+                    those.setdefault(file[:-4], []).extend(n for n in hits if n not in those.get(file[:-4], ()))
+                    names += [next(iter(full_names(root["Creature List"][n])), "") or str(root["Creature List"][n].get("Tag", "")) for n in hits]
+                    found = True
+        if not found:
+            raise ValueError(f"Nobody in this module is called {one!r}. Nothing was changed.")
+    return those, list(dict.fromkeys(names))
+
+
+def planned(what, who="", hak="my_things"):
+    """-> Wish"""
+    haks = [str(hak).lower().removesuffix(".hak"), *bench.module_haks()]
+    bones, text, learned = skeletons.skeleton(BODY)[0], ownmoves.text(haks), []
+    for name, sheet, pace, other in sheets(what):
+        one = worked_out(name, sheet, pace, other, ownmoves.free(text, name), bones)
+        text = ownmoves.joined(text, one.own, one.move)
+        learned.append(one)
+    those, names = meant(who) if str(who).strip() else ({}, [])
+    own, notes = bench.own_files() if those else {}, []
+    for area, numbers in those.items():
+        root = load_gff(own[f"{area}.git"])[0]
+        points = [str(one.get("Tag", "")) for one in root.get("WaypointList", ())]
+        notes += [line for n in numbers for line in hindered(area, root["Creature List"][n], points, learned[-1].own)]
+    return Wish(learned, text, those, names, notes)
+
+
+def busy(files, wish):
+    """The areas with the people who do the last movement from now on -> {file: bytes}"""
+    own, out = wish.learned[-1].own, {}
+    for area, numbers in wish.those.items():
+        root, kind = load_gff(files[f"{area}.git"])
+        for n in numbers:
+            entry = root["Creature List"][n]
+            life = doing.applied(str(entry.get("Tag", "")), own.does, before=entry)
+            away = {"AU_AT": None, "AU_UP": None} if str(variables_of(entry).get("AU_DO")) in RESTS else {}  # who sat or lay gets up
+            with_variables(entry, life.variables | away)
+            for field, script in life.scripts.items():
+                entry[field] = gff.ResRef(script)
+        out[f"{area}.git"] = packed(root, kind)
+    return out
+
+
+def hindered(area, entry, points, own):
+    """What keeps somebody from it, or makes it look silly"""
+    tag, name = str(entry.get("Tag", "")), next(iter(full_names(entry)), "")
+    out = empty_handed(area, entry, own)
+    if any(re.fullmatch(rf"W[PN]_{re.escape(tag)}_\d+", point, re.I) for point in points):
+        out.append(f"CHECK {name} walks a round here, and that goes before. build_into with \"{name} stands\" ends it.")
+    return out
+
+
+def empty_handed(area, entry, own):
+    """What to say if somebody has nothing in the hand for a movement that needs something there"""
+    hand = "left" if own.holds.partition(",")[0].endswith("left hand") else "right"
+    slot = scenes.doll.LEFT if hand == "left" else scenes.doll.RIGHT
+    if not own.holds or any(one.struct_id == slot for one in entry.get("Equip_ItemList", ())):
+        return []
+    fits = next((called for word, _, called in THINGS if re.search(word, own.holds)), "")
+    return [f"CHECK {next(iter(full_names(entry)), '')} has nothing in the {hand} hand, and this needs {own.holds}."
+            + (f' set_properties("{area} > {entry.get("Tag", "")}", wears=["{hand} hand: {fits}"]) gives them one of the game.' if fits else "")]
+
+
+def told(wish):
+    """What there is now, and how one uses it"""
+    last, many = wish.learned[-1].own, len(wish.learned)
+    lines = [f"{one.own.name}: {one.own.long:g} s, {'again and again' if one.own.loops else 'once'}{f', with {one.own.holds}' if one.own.holds else ''}. In a script: ActionPlayAnimation({one.own.number}, 1.0, {10 if one.own.loops else one.own.long:.1f})" for one in wish.learned]
+    if wish.names:
+        lines.append(f"{', '.join(wish.names)} {'do' if len(wish.names) > 1 else 'does'} it from now on{'' if last.loops else ', now and then'}.")
+    else:
+        lines.append(f"Nobody does {'them' if many > 1 else 'it'} yet: say who, such as who=\"the smith\".")
+    return lines + wish.said + [check for one in wish.learned for check in one.checks]
+
+
+def given(what, who, hak):
+    if not str(who).strip() and LIST.fullmatch(str(what)):
+        return known()
+    wish = planned(what, who, hak)
+    files = {ownmoves.FILE: wish.text.encode("latin-1", "replace")}
+    text = bench.brought_in(hak, files)
+    said = told(wish)
+    if wish.those:
+        work = bench.jobs()
+        plan = work.plan()
+        plan.drv.check.kept |= busy(plan.drv.check.kept, wish) | doing.script_files(["au_life"])
+        work.brought(plan)
+    return "\n".join([*said, *([text] if text else [])])
+
+
+def seen(what, who="", hak="my_things"):
+    """shelf.Tool.sees: whoever does it, or somebody of the game for each of them"""
+    wish = planned(what, who, hak)
+    on, last = bench.stage_for({ownmoves.FILE: wish.text.encode("latin-1", "replace")}, None, hak), wish.learned[-1].own
+    if wish.those:
+        own = bench.own_files()
+        entries = [load_gff(own[f"{area}.git"])[0]["Creature List"][n] for area, numbers in wish.those.items() for n in numbers][:MOST]
+        pieces = [on.creature(entry, next(iter(full_names(entry)), ""), [last.node], start=last.node) for entry in entries]
+    else:
+        pieces = [on.creature(actor(one.own, on), one.own.name, [one.own.node], start=one.own.node) for one in wish.learned[:MOST]]
+    title = f"{', '.join(wish.names[:3])}: {last.name}" if wish.names else ", ".join(one.own.name for one in wish.learned[:4]) + (f" and {len(wish.learned) - 4} more" if len(wish.learned) > 4 else "")
+    said = told(wish) + ([f"The page shows {MOST} of them."] if len(wish.learned) > MOST and not wish.those else [])
+    return on.together("make_movement", title, pieces, said=" ".join(str(what).split()), number=bench.next_preview()), title, said
+
+
+def actor(own, on):
+    """The fields of somebody who shows a movement, with the thing in the hand that it needs"""
+    left = own.holds.partition(",")[0].endswith("left hand")
+    thing = next((code for word, code, _ in THINGS if re.search(word, own.holds)), "")
+    held = on.item(thing) if thing else None
+    plain = on.item(scenes.CLOTHES)
+    return {"Appearance_Type": 6, "Equip_ItemList": [*([scenes.Worn(scenes.doll.CHEST, plain)] if plain else []), *([scenes.Worn(scenes.doll.LEFT if left else scenes.doll.RIGHT, held)] if held else [])]}

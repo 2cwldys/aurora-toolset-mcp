@@ -17,7 +17,7 @@ shelf.NEWS.append(errands.news)
 
 @here.tool(beside=True, without="it is the helper itself", doing="The helper: {task}")
 def helper(task: str = "", area: str = "", number: int = 0, stop: bool = False, user_said: str = "") -> str:
-    """Give a small, clear job to the local model of this computer while you do the bigger part: helper(task="four drunken sailors at the tables", area="The Rusty Anchor"). It costs no credits.
+    """A small, clear job for this computer's local model, while you do the bigger part: helper(task="four drunken sailors at the tables", area="The Rusty Anchor"). It costs no credits.
     It answers at once. helper(1) waits for it and tells what it made, helper(1, task="...") tells it more, stop ends it, helper() lists all. Only if the user wants that: guide("helper").
 
     area: the only one that it may change, or several with commas. A new area gets just this name. Without one it may change any: for looking something up.

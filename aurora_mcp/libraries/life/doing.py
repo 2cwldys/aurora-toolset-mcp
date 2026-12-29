@@ -409,6 +409,14 @@ def applied(tag, day, night=None, at="", at_night="", post=None, post_night=None
 
 
 # ---- the scripts --------------------------------------------------------------------------------------
+def own_movement(do):
+    """What the variable AU_DO names if it is a movement that the module brought along, such as "move63 hammer" -> (its name in the models, what it is called), or None. The library "animations" makes them"""
+    if not (hit := re.fullmatch(r"move(\d\d)(?: [\d.]+)?(?: (.*))?", str(do))):
+        return None
+    number = int(hit[1])
+    return f"custom{number - (20 if number <= 40 else 22)}lp", hit[2] or "moves"
+
+
 def script_files(names):
     """{file name: bytes} of these scripts, as they were written and as they were compiled"""
     return {file: data.replace(b"\r\n", b"\n") if file.endswith(".nss") else data for file in (f"{name}.{ending}" for name in names for ending in ("nss", "ncs")) for data in [(SCRIPTS / file).read_bytes()]}
