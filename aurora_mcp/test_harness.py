@@ -2610,6 +2610,30 @@ class Tests(WithToolset):
         work.fill({"Name": "Frostbite", "Description": "Cold."})
         self.assertEqual(did[:2], [("Item Name", "Frostbite"), ("Identified Description", "Cold.")])
 
+    def test_the_place_in_the_palette_is_chosen_and_never_typed(self):
+        """The box "Category" can only be read, and beside it is a button for it. Only for creatures it was pressed, and for all else was told that the box holds 'Miscellaneous'"""
+        for window, tab in (("TdlgItemEdit", "General"), ("TdlgPlaceableEdit", "Basic"), ("TdlgSoundEdit", "Basic"), ("TdlgCreatureEdit", "Basic")):
+            work, did, front = jobs.Jobs(self.drv, None, None), [], [window]
+
+            def do(name, **data):
+                did.append((name, *data.values()))
+                if data.get("text") == "bPaletteCategory":
+                    front.append("TdlgPaletteChooser")
+                elif name == "button":
+                    front.pop()
+                elif name == "choose" and data["path"] == ["Nowhere"]:
+                    raise ValueError("no such row")
+            self.desk.form, self.desk.tabs = lambda: {"class": front[-1], "hwnd": 1}, lambda: []
+            self.desk.fields, self.desk.field_hits = lambda values=True: [{"kind": "text", "label": "Category"}, {"kind": "text", "label": "Tag"}], lambda name: [1] * (name in ("Category", "Tag"))
+            work.opened = work.waiting = lambda: None
+            work.do, work.expect = do, lambda kind, seconds=10: self.assertEqual(front[-1], kind)
+            with self.subTest(window):
+                self.assertEqual(work.fill({"Category": "The Black Harbor > Lamps", "Tag": "LAMP"}), ["Tag = LAMP", "Category = The Black Harbor > Lamps"])
+                self.assertEqual(did, [("field", "Tag", "LAMP"), ("tab", tab), ("button", "bPaletteCategory"), ("choose", ["The Black Harbor", "Lamps"]), ("button", "OK"), ("button", "OK")])
+                did.clear(), front.append(window)
+                self.assertRaises(ValueError, work.fill, {"Category": "Nowhere"})
+                self.assertEqual(did[-2:], [("button", "Cancel"), ("button", "Cancel")])  # the tree first, then the window
+
     def test_a_box_is_found_by_its_own_name_where_its_label_is_wrong(self):
         """Beside the box for the perception range stands "Challenge Rating", and beside that for fortitude nothing at all"""
         boxes = [{"id": 1, "kind": "text", "label": "Tag", "part": "eTag"}, {"id": 2, "kind": "list", "label": "Challenge Rating", "part": "cbPerceptionRange"}, {"id": 3, "kind": "text", "label": "Range", "part": "eTagRange"}, {"id": 4, "kind": "button", "label": "OK"}]

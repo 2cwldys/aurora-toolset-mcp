@@ -2988,6 +2988,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A box that can only be read has a button beside it.** The place of a blueprint in the palette (`ePaletteCategory`) takes no typing in any window: `bPaletteCategory` beside it opens a tree,
+  `TdlgPaletteChooser`. Our step for it was only used for creatures, and for all else the name was typed into the box, which then "holds Miscellaneous". The button is on the tab Basic, for items on
+  General, see `jobs.py: IN_FOLDERS`. Whoever makes a step for one window looks whether the others have the same button.
 - **A click test reads the game before this one** (`with_play_ears.mjs`): `innerText` of what is hidden still gives its old words, so the wait was over at once. Whoever waits for words asks whether
   they are shown, too.
 - **"The toolset is not there any more", and it is** (`small.js: read`): one question got no answer, as happens when the network of the computer changes, and the window gave up. A question that

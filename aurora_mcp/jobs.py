@@ -102,6 +102,8 @@ SAVED = {"Skin": "Color_Skin", "Hair": "Color_Hair", "Tattoo 1": "Color_Tattoo1"
 # settings of a creature that the toolset asks for in a window of their own
 CHOSEN = {"portrait": "portrait", "picture": "portrait", "soundset": "voice", "voice": "voice", "voiceset": "voice", "category": "folder", "palettecategory": "folder", "template": "template", "applytemplate": "template",
           "specialabilities": "abilities", "specialability": "abilities", "comment": "comment"}
+# the windows of the other blueprints, and the tab with the button for their place in the palette. The box beside it can only be read
+IN_FOLDERS = {"TdlgItemEdit": "General", **dict.fromkeys(("TdlgPlaceableEdit", "TdlgDoorEdit", "TdlgStoreEdit", "TdlgWaypointEdit", "TdlgSoundEdit", "TdlgTriggerEdit", "TdlgEncounterEdit"), "Basic")}
 # half-dragons: alignment, breath, and what protects them. The toolset's template for the red one does nothing, and the others have none
 DRAGONS = {"red": ("Chaotic Evil", "Fire"), "gold": ("Lawful Good", "Fire"), "brass": ("Chaotic Good", "Fire"), "silver": ("Lawful Good", "Frost"), "white": ("Chaotic Evil", "Frost"), "black": ("Chaotic Evil", "Acid"),
            "copper": ("Chaotic Good", "Acid"), "green": ("Lawful Evil", "Poison"), "blue": ("Lawful Evil", "Lightning"), "bronze": ("Lawful Good", "Lightning")}
@@ -2846,7 +2848,7 @@ class Jobs:
     def folder(self, wish):
         """Where it is in the palette: "NPCs > Dwarves" """
         path = [part.strip() for part in wish.split(">") if part.strip()]
-        self.do("tab", tab="Basic")
+        self.do("tab", tab=IN_FOLDERS.get(self.desk.form()["class"], "Basic"))
         self.do("button", text="bPaletteCategory")
         self.expect("TdlgPaletteChooser")
         try:
@@ -2924,7 +2926,7 @@ class Jobs:
         try:
             dyes, plain_ones = colors.numbers(values, self.haks(), DYED[window]) if window in DYED else ({}, list(values))
             left, self.dyes = {name: values[name] for name in plain_ones}, dyes
-            own = {CHOSEN[plain(name)]: name for name in left if plain(name) in CHOSEN} if window == "TdlgCreatureEdit" else {}
+            own = {CHOSEN[plain(name)]: name for name in left if plain(name) in CHOSEN and (window == "TdlgCreatureEdit" or CHOSEN[plain(name)] == "folder" and window in IN_FOLDERS)}
             if "template" in own:  # before all others, for it changes what they set
                 done.append(f"{own['template']} = {self.template(str(left.pop(own.pop('template'))))}")
                 if side := next((name for name in left if plain(name) == "alignment"), ""):  # its classes may ask for another one than the template gives
