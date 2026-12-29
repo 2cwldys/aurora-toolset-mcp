@@ -183,6 +183,9 @@ class Reactions(unittest.TestCase):
         self.assertEqual(self.states(both, area(self.reacts(guard(), "attacks if somebody draws a weapon"), guard())), [MISSING])
         self.assertEqual(self.states("A trader. The shop is open from eight to six.", area(self.reacts(somebody("Trader", 1, 1), "", AU_OPEN="8-18"))), [THERE])
         self.assertEqual(self.states("A trader. The shop is open from eight to six.", area(self.reacts(somebody("Trader", 1, 1), "", AU_OPEN="9-18"))), [WRONG])
+        ones = "The big troll Grumm stands there, and two smaller trolls stand behind him. If the player attacks Grumm, the smaller ones help him."
+        bridge = area(self.reacts(somebody("Grumm", 1, 1, "stand"), "calls the trolls when he is attacked"), *[somebody("Troll", n, 2, "stand") for n in (2, 3)])
+        self.assertEqual([one.state for one in demands.checked(demands.heard(ones), bridge, ("hall",)) if one.kind == "doing" and "attacks" in one.words], [THERE])  # "calls troll, not calls one": so the same was done three times
         noon = dict(AU_HOURS_1="12-14", AU_DO_H1="sit", AU_AT_H1="CHAIR")
         self.assertEqual(self.states("Two maids. At noon they all come to the long table.", area(*[self.reacts(somebody("Maid", n, 1), "", **noon) for n in range(2)])), [THERE])
         self.assertEqual(self.states("A dog, a squire and a knight. The squire follows the knight.", area(somebody("Squire", 1, 1, "follow"), somebody("Knight", 1, 1))), [THERE])

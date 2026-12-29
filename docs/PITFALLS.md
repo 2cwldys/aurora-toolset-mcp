@@ -1240,6 +1240,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **A check that heard other words than the call made the same call three times** (`life/reacted.py`): "the smaller ones help him" was done as "the smaller trolls", and the check looked for somebody
+  called "one". *A check also reads the words of the call that it judges, and a bare name such as "Grumm" is found by the name alone.*
 - **"Clubs not hostile" was one thing that nobody knew**, so two trolls had no clubs (`people.py: pieces`): their place had been taken out of the middle of the sentence, and the comma with it.
   *Whoever takes words out of a sentence looks at what stands side by side afterwards.*
 - **Travelers that nobody asked for** (`asked.py: OF_WHOM`): "he wants to see the papers of every traveler" placed a traveler at the gate. Of whom something is said to belong is not yet there.
