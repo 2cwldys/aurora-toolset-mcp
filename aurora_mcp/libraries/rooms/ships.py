@@ -3,11 +3,18 @@
 The tileset Sea Ships has whole ships and nothing else, so a ship is no plan of rooms there but one piece on the water, and people and things stand on its deck."""
 import re
 
+from nwn import gff
+
 import demands
+import plans
+import terrain
+from terrain import TILE
 
 FILE = "tss13"
 SIZE = 6, 8  # with water on all sides
 HULL = "Boat 5"  # the one with a wide deck without steps, and a hatch that leads below
+# where one stands on it, in meters from its corner in the southwest, and where one looks to there: the wheel is a part of the tile, and no list of the area has it
+POSTS = {"Wheel": (5, 24.4, 180), "Bow": (5.6, 4.4, 180), "Stern": (5, 26.6, 0)}
 SHIPS = r"(?:ships?|galleons?|frigates?|caravels?|carracks?|corvettes?|schooners?|sloops?|brigantines?|longships?|flagships?)"
 DECK = re.compile(r"\b(?:(?:on|below|under|upper|lower|main|the|a|its|quarter) ?decks?(?! of (?:playing )?cards)|decks? of (?:an?|the|this|his|her)|at anchor|(?:at|on the open|on the high|across the) seas?|under (?:full )?sail|the helm|main ?mast|crow['’]s nest|at the (?:ship['’]s )?wheel)\b", re.I)
 WITHIN = (r"(?:(?:(?:captain|crew|sailor|officer|passenger|cook)(?:['’]s|s['’]?)?|cargo|ship['’]s|small|dark|two|three|four)\s+)*(?:cabins?|(?:cargo )?holds?|galley|bilge|quarters|mess(?: room)?|storerooms?|powder room|brig)")
@@ -15,6 +22,8 @@ BELOW = re.compile(rf"\b(?:(?:below|under|beneath)\s+(?:the\s+)?decks?|(?:(?:the
 # where the wish turns to one of the two: at the beginning of a part of a sentence. What follows lies there, until it turns again
 TURN = re.compile(r"(?:^|(?<=[.;:,!?\n]))\s*(?:and\s+)?(?:(?P<up>(?:up\s+)?(?:on|across)\s+(?:the\s+|its\s+)?(?:(?:upper|main)\s+)?deck|(?:the\s+|its\s+)deck\b|at\s+the\s+(?:helm|wheel|bow|stern|rail(?:ing)?|mast)|above|outside)|"
                   rf"(?P<down>(?:down\s+)?(?:below|under|beneath|underneath|downstairs)\b(?:\s+(?:the\s+|its\s+)?decks?|\s+it)?|(?:down\s+)?in(?:side)?\s+(?:the|its|his|her)\s+{WITHIN}|(?:the|its)\s+{WITHIN}\s+(?:holds?|has|is)\b))(?![\w'’-])", re.I)
+OUTSIDE = re.compile(r"\b(?:gulls?|seagulls?|waves?|surf|winds?|breeze|storms?|rain\w*|thunder|sails?|rigging)\b", re.I)
+IS_DECK = re.compile(r"(?:(?:open|wide|main|upper|wooden|ship['’]s)\s+)*decks?", re.I)
 UP_THERE = re.compile(r"\b(?:on\s+(?:the\s+)?deck|(?:at|behind)\s+the\s+(?:helm|(?:ship['’]s\s+)?wheel|bow|stern|rail(?:ing)?|mast))\b", re.I)  # "three sailors on deck", wherever the sentence says it
 
 
@@ -56,6 +65,51 @@ def belongs(wish, deck, below):
     return lambda at: next((name for start, name in reversed(spans) if start <= at), deck)
 
 
+def settled(wish, some, deck, below):
+    """What was heard of a wish for a ship: its deck comes with it and is no thing that anybody makes, its hold is a room, and gulls, waves and wind are heard outside, wherever the wish speaks of them"""
+    out = []
+    for one in some:
+        noun = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", one.words.lower())
+        if one.kind in ("thing", "room") and not one.about and IS_DECK.fullmatch(noun):
+            one = one._replace(kind="room", place=deck, how="")
+        elif one.kind == "thing" and not one.about and below and re.fullmatch(WITHIN, noun):
+            one = one._replace(kind="room", place=below, how=f'furnish(area="AREA", what="{said([(0, 0, noun)])[0]}")')
+        elif one.kind == "mood" and OUTSIDE.search(one.words):
+            one = one._replace(place=deck)
+        out.append(one)
+    return out
+
+
+def meant_by(words, files, areas):
+    """demands.MEANT: the deck, all of it, and the wheel, the bow and the stern of a ship"""
+    noun = re.sub(rf"^(?:{demands.FIRST}\s+)+", "", words.lower().strip())
+    post = {"helm": "wheel", "ship's wheel": "wheel"}.get(noun, noun)
+    if post != "deck" and post.title() not in POSTS:
+        return []
+    out = []
+    for area in areas:
+        if f"{area}.are" not in files or f"{area}.git" not in files or str(demands.opened(files[f"{area}.are"])["Tileset"]).lower() != FILE:
+            continue
+        if post != "deck":
+            out += [(area, one) for one in demands.opened(files[f"{area}.git"]).get("WaypointList") or () if str(one.get("Tag", "")) == f"ship_{post}"]
+            continue
+        for one in plans.Plan(files).standing(area):
+            out += [(area, spot) for spot in grid(one["covers"], "Deck")]
+    return out
+
+
+def checks(demand, files, areas):
+    """demands.CHECKS: whether there is a deck"""
+    if demand.kind != "room" or not IS_DECK.fullmatch(re.sub(rf"^(?:{demands.FIRST}\s+)+", "", demand.words)):
+        return None
+    return (demands.THERE, "") if meant_by("the deck", files, areas) else (demands.MISSING, "no ship is there")
+
+
+def grid(tiles, name):
+    """Entries as of a .git for a floor of these tiles, so close that whoever is on it is near one: whoever asks for a place measures how far it is"""
+    return [{"Tag": name, "X": (x + (a + 0.5) / 4) * TILE, "Y": (y + (b + 0.5) / 4) * TILE, "Z": 0.0, "Floor": True} for x, y in sorted(tiles) for a in range(4) for b in range(4)]
+
+
 def begun(name, width, height, rooms):
     """-> (width, height, [what is told]) for a ship on the water. rooms: what was said of it, of which only the deck is up here"""
     inner = said(rooms_below(rooms))
@@ -72,4 +126,10 @@ def launched(plan, area, words):
     land = plan.land(area)
     path = next(entry["path"] for entry in land.set.entries if entry["path"][-1] == HULL and len(entry["path"]) == 4 and entry["path"][2] == "None")  # with water on both sides, and no quay
     said = plan.furnish(area, [{"kind": "building", "what": " > ".join(path), "x": max(0, (land.width - 1) // 2), "y": max(0, (land.height - 3) // 2)}])
-    return [said[0], f"It lies on open water, and everybody stands on its deck. What is below it, cabins or a hold, lies behind {HULL}: new_area(inside_of=\"{plan.shown(area)} > {HULL}\")"]
+    if stand := plan.standing(area):
+        left, bottom = (min(axis) * TILE for axis in zip(*stand[0]["covers"]))
+        for name, (x, y, way) in POSTS.items():
+            fields = plans.load_gff(terrain.found_file("nw_waypoint001.utw", plan.haks())[0])[0]
+            fields["Tag"], fields["LocalizedName"] = gff.CExoString(f"ship_{name.lower()}"), gff.CExoLocString(plans.NOBODY, {next(iter(plans._english())): name})
+            plan.add(area, "waypoint", fields, (left + x, bottom + y, plan.on_ground(area, left + x, bottom + y)), way)
+    return [said[0], f"It lies on open water, and everybody stands on its deck. \"at the wheel\", \"at the bow\" and \"at the stern\" are places there. What is below it, cabins or a hold, lies behind {HULL}: new_area(inside_of=\"{plan.shown(area)} > {HULL}\")"]

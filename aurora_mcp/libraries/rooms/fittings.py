@@ -11,6 +11,7 @@ import palette
 import plans
 import roomsense
 import rooms
+import ships
 from creatures import called
 from demands import MISSING, THERE, WRONG, Demand
 from shelf import bench
@@ -151,7 +152,25 @@ def meant_by(words, files, areas):
     if DOORS.search(words):
         return [(area, item.entry) for area, item in standing(files, areas, "Door List")]
     its = items_like(words)
-    return [(area, item.entry) for area, item in standing(files, areas) if its(item)] if its else []
+    return its and [(area, item.entry) for area, item in standing(files, areas) if its(item)] or rooms_meant(words, files, areas)
+
+
+def rooms_meant(words, files, areas):
+    """The rooms of these words, "the galley", by the name that they were planned with or by what stands in them: their floors"""
+    noun = re.sub(rf"^(?:(?:{demands.FIRST})\s+)+", "", words.lower().strip())
+    if not re.fullmatch(rf"(?:[\w'’-]+\s+){{0,2}}(?:{rooms.KINDS.pattern})", noun, re.I) and not roomsense.name_in(noun) and not re.fullmatch(ships.WITHIN, noun):
+        return []
+    out, plan, recipe = [], plans.Plan(files, tuple(bench.module_haks()) if hasattr(bench, "module_haks") else ()), interiors.recipe_of(noun)
+    plan.drv.rooms = (getattr(bench.open_now(), "rooms", None) if hasattr(bench, "open_now") else None) or {}
+    for area in areas:
+        if f"{area}.are" not in files or f"{area}.git" not in files or not plan.tileset(area).interior:
+            continue
+        every = plan.rooms_in(area)
+        names = getattr(every, "names", None) or {}
+        those = [tiles for n, (tiles, _) in every.items() if re.search(rf"\b{re.escape(noun)}$", str(names.get(n, "")).lower())] or [
+            tiles for tiles, kind in every.values() if kind and recipe is not None and interiors.recipe_of(kind) is recipe]
+        out += [(area, spot) for tiles in those for spot in ships.grid(tiles, noun)]
+    return out
 
 
 def area_checked(demand, plan, areas):
@@ -230,7 +249,7 @@ def thing_checked(demand, plan, files, areas):
         return (THERE, "") if good else (WRONG, "it stands somewhere else")
     wanted = demands.LEAVE_OUT.sub("", re.sub(r"^(?:no|without(?: any)?)\s+", "", demand.words, flags=re.I))
     its = items_like(wanted)
-    have = sum("FirstName" not in entry for _, entry in demands.meant(wanted, files, areas)) if its else 0  # a well can be a part of the ground, which others know
+    have = sum("FirstName" not in entry and "Floor" not in entry for _, entry in demands.meant(wanted, files, areas)) if its else 0  # a well can be a part of the ground, which others know
     if demand.many == 0:
         return (WRONG, f"{have} still there") if have else (THERE, "")
     if have >= demand.many:
