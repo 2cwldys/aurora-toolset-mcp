@@ -235,10 +235,10 @@ class Stage:
             stage.keep(path, data)
         return f"models/{path.name}", stage.sized(model)
 
-    def somebody(self):
+    def somebody(self, moves=("pause1",)):
         """A person in plain clothes, as the one who plays"""
         plain = self.item(CLOTHES)
-        return self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(doll.CHEST, plain)] if plain else []}, moves=["pause1"])
+        return self.creature({"Appearance_Type": 6, "Equip_ItemList": [Worn(doll.CHEST, plain)] if plain else []}, moves=[*moves])
 
     def person(self):
         """Somebody to compare a size with"""

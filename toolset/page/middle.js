@@ -71,7 +71,7 @@ export class Middle {
     }
     const area = key.startsWith('area:') ? key.slice(5) : '';
     if (area && this.key === key) this.ears.again(); else this.ears.off();
-    $('hears').hidden = !area;
+    $('hears').hidden = $('plays').hidden = !area;
     Object.assign(this, { key, scene: look.scene, area, marks: look.marks ?? [], things: (look.things ?? []).map(([at, kind, n]) => ({ at, key: `thing:${area}/${kind}/${n}` })) });
     this.fresh = had ? this.things.filter(({ at }) => !had.has(JSON.stringify(this.world.models[at].about))).map((one) => one.key) : []; // new, or not as it was
     $('title').textContent = this.about.title;
@@ -233,7 +233,7 @@ export class Middle {
   }
 
   near() {
-    if (!this.goal) return;
+    if (!this.goal || this.walks) return; // the camera goes with whoever plays, see play.js
     const { camera, controls } = this.world;
     const way = camera.position.clone().sub(controls.target);
     const from = { middle: controls.target.clone(), turn: Math.atan2(way.x, way.z), tilt: Math.atan2(way.y, Math.hypot(way.x, way.z)), away: way.length() };
@@ -282,6 +282,7 @@ export class Middle {
 
   /** All of it: an area as on a map, seen from the south and from high up, for the window is higher than wide */
   home(key = this.key) {
+    if (this.walks) return;
     this.news.flight = null;
     this.world.view(key.startsWith('area:') ? FROM : undefined);
   }
@@ -342,6 +343,7 @@ export class Middle {
     view.addEventListener('pointerup', (event) => {
       if (!down || event.button || document.documentElement.dataset.held || !still(event, down)) return;
       const thing = this.thingAt(event);
+      if (this.plays?.(event, thing)) return; // somebody walks about there, see play.js
       const more = adds(event);
       if (thing) this.chosen(thing.key, more);
       else if (this.area && !more) this.chosen(`area:${this.area}`); // who misses one of many by a hair doesn't lose the others

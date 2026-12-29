@@ -148,6 +148,9 @@ def scene_in(folder, code):
     return json.loads((folder / "scenes" / f"{code}.json").read_text("utf-8"))
 
 
+PLAYS = ("pause1", "walk", "run", "getmid", "tlknorm", "castoutlp", "damages", "kdbckdie", "cpause1", "cwalk", "crun", "cgetmid", "ccastoutlp")  # what whoever plays does by now
+
+
 class Looks:
     """Draws for the window, into the same folder as for the preview page, so each model is only converted once. It remembers which scene shows what, for most changes are none to look at"""
     def __init__(self, folder):
@@ -174,6 +177,9 @@ class Looks:
             return self.kept(key, on, on.together("one_row", code, [rowlooks.piece(on, table, number)], state="saved"))
         if kind == "slid":  # somebody as they would be with what the sliders say
             return self.kept(kind, on, on.together("slid", code.partition("/")[0], [sliding.shown(on, code)], state="saved"))
+        if kind == "player":  # whoever walks about in the module, see toolset/page/play.js. code: one of its creatures, or nobody in plain clothes
+            fields = on.fields(f"{code}.utc") if code else None
+            return self.kept(key, on, on.together("player", "You", [on.creature(fields, "You", PLAYS) if fields else on.somebody(PLAYS)], state="saved"))
         if kind == "set":
             its, are, git = ownsets.opened(code)
             on = scenes.Stage(self.folder, haks, None, its)

@@ -207,12 +207,12 @@ class World:
 
     def play(self, script, me=None):
         """-> what a condition answers, or None"""
-        left = self.runs(script, me or self.me)
+        left, began = self.runs(script, me or self.me), self.now
         mine = getattr(self, "machine", None)  # none if the script isn't there
         while self.waits:
             at, _, later, who, runs = heapq.heappop(self.waits)
-            if at > LONG:
-                self.tell(f"more is to come later, the next at {at:g} seconds. That isn't played here", "note")
+            if at > began + LONG:
+                self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
                 break
             self.now, self.me, self.machine = at, who, runs or mine
             if not who.gone:

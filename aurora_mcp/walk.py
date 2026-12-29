@@ -148,6 +148,24 @@ def ground_of(kind, entry, haks=()):
     return (-1, -1, 1, 1) if kind == "door" else None
 
 
+def in_the_way(git, haks=()):
+    """[[the thing as our own toolset calls it, x, y, its turn, left, low, right, high]] of what nobody walks through in an area, in meters around its spot. A door only as long as it is closed, and it is thin"""
+    out = []
+    for kind, key in (("creature", "Creature List"), ("placeable", "Placeable List"), ("door", "Door List")):
+        for n, entry in enumerate(git.get(key, ())):
+            if ground := (-1.1, -0.15, 1.1, 0.15) if kind == "door" else ground_of(kind, entry, haks):
+                x, y = (float(entry.get(long, entry.get(short, 0))) for long, short in (("XPosition", "X"), ("YPosition", "Y")))
+                turn = math.atan2(float(entry.get("YOrientation", 0)), float(entry.get("XOrientation", 1) or 1e-9)) if kind == "creature" else float(entry.get("Bearing", 0))
+                out.append([f"{kind}/{n}", *(round(value, 3) for value in (x, y, turn, *ground))])
+    return out
+
+
+def to_use(git):
+    """What of an area a player can click on, by the names of our own toolset"""
+    can = {"placeable": lambda one: int(one.get("Useable", 0) or 0) and not int(one.get("Static", 0) or 0)}
+    return [f"{kind}/{n}" for kind, key in (("creature", "Creature List"), ("door", "Door List"), ("placeable", "Placeable List"), ("item", "List")) for n, one in enumerate(git.get(key, ())) if can.get(kind, bool)(one)]
+
+
 def away(thing, x, y):
     """How many meters it is from a spot to (x, y, turn, its ground). 0 inside"""
     at_x, at_y, turn, (left, low, right, high) = thing

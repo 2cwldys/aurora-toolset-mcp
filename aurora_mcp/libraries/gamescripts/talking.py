@@ -20,10 +20,11 @@ LOST = (IndexError, TypeError, ValueError, AttributeError, KeyError)  # as in en
 
 class Scene:
     """One talk, played from its first line"""
-    def __init__(self, name, files, find, answers=None):
+    def __init__(self, name, files, find, answers=None, world=None, who=None):
+        """world, who: it is a part of something longer that is played, see playthrough.py, and this one has begun it"""
         self.name, self.talk = name, talkbook.Talk(bytes(files[f"{name}.dlg"]))
-        self.world, self.first = World(files, find, answers), self.talk.first()
-        self.world.me = self.owner(files)
+        self.world, self.first = world or World(files, find, answers), self.talk.first()
+        self.who = self.world.me = who or self.owner(files)
         self.wrong, self.says, self.open = "", None, []
 
     def owner(self, files):
@@ -95,7 +96,7 @@ class Scene:
         chosen = next((one for one in self.open if one["way"] == way and one["shown"]), None)
         if not chosen:
             return False
-        self.world.lines, self.start = [], self.world.now
+        self.world.lines, self.start, self.world.me = [], self.world.now, self.who
         self.does(chosen["line"])
         self.speak(chosen["line"].get(BELOW[ANSWERS], ()))
         return True

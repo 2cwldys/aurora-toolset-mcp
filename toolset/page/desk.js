@@ -24,6 +24,7 @@ import { Narrow, small } from './narrow.js';
 import { Palette, kit } from './palette.js';
 import { foreign } from './foreign.js';
 import { field, filled, newArea, newFaction, newScript, newTalk } from './newarea.js';
+import { Play } from './play.js';
 import { Preview } from './preview.js';
 import { Script } from './script.js';
 import { onceItDraws } from '../view/world.js';
@@ -48,6 +49,7 @@ let chosen = '';
 let middle = null;
 let hands = null;
 let steer = null;
+let play = null;
 let ahead = null;
 
 const wrong = (err) => notice(err.message, { bad: true, long: 12000 });
@@ -648,7 +650,9 @@ async function enter(at = '') {
     narrow.holds(hands, middle, tree);
     sides();
     new Layers(middle, hands, () => { if (module.start?.[0]) alone(`thing:${module.start[0]}/start/0`, true).catch(wrong); else notice('Players begin nowhere yet. Press Start in the bar and click where.'); });
+    play = new Play(middle, { go: (area) => alone(`area:${area}`), start: () => module.start, wrong });
   }
+  await play.stop(false);
   middle.clear();
   middle.start(module.start);
   tree.show(module);
@@ -672,6 +676,7 @@ async function make(name, area) {
 }
 
 async function modules() {
+  await play?.stop(false);
   $('desk').hidden = $('steps').hidden = $('doors').hidden = $('elsewhere').hidden = $('found').hidden = true;
   beside.hide();
   module = null;
@@ -781,6 +786,7 @@ addEventListener('keydown', (event) => {
     tell({ key: { key, code, ctrlKey, shiftKey } });
     return;
   }
+  if (play?.key(event)) { event.preventDefault(); return; }
   if (/^(talk|line):/.test(chosen) && talk.typed(event) || /^(window|part):/.test(chosen) && ownWin.typed(event) || hands.aim.key(event) || hands.key(event) || acts.key(event, chosen)) { event.preventDefault(); return; }
   if (steer?.key(event)) { event.preventDefault(); return; }
   const keys = { '/': () => $('search').focus(), p: () => side($('palette').hidden ? 'palette' : 'tree').catch(wrong), f: () => middle.near(), h: () => roomy(), Home: () => middle.home(), F9: () => check.look().catch(wrong) }[event.key];

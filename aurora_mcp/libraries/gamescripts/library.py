@@ -5,6 +5,7 @@ import enacting
 import gameanswers
 import gametwins
 import lookup
+import playthrough
 import reference
 import talking
 from shelf import Library
@@ -18,3 +19,4 @@ compiler.AFTER.append(gametwins.written)
 compiler.TRIES.append(enacting.played)
 compiler.CASTS.append((enacting.spells, enacting.cast))
 compiler.TALKS.append((talking.played, talking.tour))
+compiler.PLAYS.append(playthrough.played)
