@@ -2854,6 +2854,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A new part of the check in the toolset made an older click test red** (`toolset/test_by_hand.py ByHand.test_a_chest_gets_a_name_and_the_module_is_handed_over`): it took the list of the parts apart
   as two, and with the speller there are three. Whoever adds a part, a button or a field to something that several tests look at searches them for its name (`grep -n faults toolset/*.mjs
   toolset/test_by_hand.py`) and runs each of those.
+- **A face with sliders was never drawn, and the click test waited for ever** (`panels.py: Looks.of`): all looks of the sliders were kept under one name, so each new one took away the scene of the
+  one before, also while the page was about to fetch it. Each has its own key now, and `lately` leaves the last few of them. The page (`small.js: sceneOf`) asks once more if a scene is gone. Tests:
+  `test_a_look_is_still_there_while_the_next_one_is_made`, `test_a_look_that_is_gone_is_asked_for_once_more`
+- **A click test on the phone's screen says "is not to be seen" at once, and only on a slow computer** (`toolset/at_hand.mjs: opened`): to read the settings of what was tapped sets nothing to work,
+  so `calm()` was over before its buttons were there. `opened(key)` waits for the page of just that one. To find such a place, let `read/settings` come 1.5 s late in the page and run the test.
+- **A click test waited two minutes for a picture, and the window had long said what was wrong** (`toolset/with_slides.mjs: drawn`): a wait that knows the words of a failure throws them at once
 - **"Failed to fetch" for the largest file of a page, and only sometimes** (`workflow_harness/test_docs.py: Drawn`, `aurora_mcp/phone_browser.mjs: run`): `http.server` speaks HTTP/1.0 unless it is
   told otherwise, and closes the line right after the last byte. On Windows the end of what was still on its way was cut off then: with a file of 3 MB, 12 readers at once, 23 of 48 got all
   but the last 62 KB, and the browser said ERR_CONNECTION_RESET. With `protocol_version = "HTTP/1.1"` and a Content-Length the line stays open, and none of 72 was cut. The server of the preview page
