@@ -2839,6 +2839,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A window that was closed went on drawing into the next one** (`toolset/page/slides.js: draw`): all questions of the toolset share one box, so `box.open` is true again as soon as another one is
+  opened, also for the one before that still waits for an answer of the engine. Each window has an `open` of its own, and asks that one after each `await`.
+- **A test of the sliders was red on GitHub, and nobody could see why** (`toolset/test_by_hand.py: seen`): the page of a run shows only the last 3000 letters of a failure, and behind the words of the
+  browser stood three thousand more about where the engine was. What says why goes last. In the same test a wait was over before it began: it looked for a person whose number no longer starts with 0,
+  and none ever did. Whoever waits for something new keeps what stands there now, does it, and waits until it is another one. Test: `toolset/test_by_hand.py
+  ByHand.test_a_face_is_shaped_with_sliders_while_one_sees_it`
 - **What the forms make of the answers could not be tested anymore** (`toolset/page/wizards.js`): a file that only thinks began to load one that draws, and Node knows no `three`. A page file that has
   tests without a browser loads what draws only where it draws: `await import(...)`.
 - **The switches of the preview lie over what is known about the thing** (`previewer/page/page.js: belowSwitches`): the page is made for a whole browser window, and in the frame of our own toolset it

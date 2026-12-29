@@ -50,8 +50,9 @@ drive(async ({ call, run, shot }) => {
   await press('As it was');
   await until("document.querySelector('#ask .seenso').dataset.of.length < 8");
   out.back = await stands();
+  const before = await run("return document.querySelector('#ask .seenso').dataset.of");
   await press('Another person');
-  await until("!document.querySelector('#ask .seenso').dataset.of.startsWith('[' + 0)");
+  await until(`document.querySelector('#ask .seenso').dataset.of !== ${JSON.stringify(before)}`); // the engine is asked for them first, and meanwhile the one before is still there
   await drawn('[');
   out.looks.other = await look();
   await press('Not now');
