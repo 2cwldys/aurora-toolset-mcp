@@ -2777,6 +2777,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **A frame that was begun with the space bar caught nothing** (`toolset/page/aim.js: press`): after a click in the list the camera flies to what was chosen, for a second and a half. A press of the
+  mouse ends such a flight, the space bar did not, and a frame is drawn on the screen: the picture moved on below it. On a slow computer the flight takes longer, so there it happened each time.
+  Whoever lets a key do what the mouse does goes through all that a press of the mouse ends.
 - **A line that is always below the picture made the buttons on a phone too low for a finger and pushed an open panel out of the picture** (`narrow.css`): the tests of the narrow page
   (`test_a_phone_…`, `test_somebody_plays_on_a_phone`) measure each button and each panel. Whoever adds something to the page that is there all the time runs them, and gives its height a name
   (`--tells`), so that what stands above it can count with it.

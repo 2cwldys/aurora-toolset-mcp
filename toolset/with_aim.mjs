@@ -124,7 +124,7 @@ drive(async ({ call, run, shot }) => {
   await press('ArrowDown', 22, 8);
   await shot('with_aim_frame');
   await up(' ', 8);
-  await calm();
+  await until("document.querySelectorAll('#right .many b').length > 2");
   out.frame = await run("return document.querySelectorAll('#right .many b').length");
   await press('Escape');
   await press('Escape');
@@ -162,6 +162,7 @@ drive(async ({ call, run, shot }) => {
   await press('Enter');
   await until("document.documentElement.dataset.inhand === 'put:ground/paint/Water'");
   await until("/^Water/.test($('name').innerText)"); // it is told with the next picture
+  await until("!('flies' in document.documentElement.dataset)"); // while it turns, the arrows turn along
   out.tile = await says();
   await press('ArrowRight');
   out.next = await says();
