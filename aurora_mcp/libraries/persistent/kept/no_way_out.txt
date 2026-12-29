@@ -4,11 +4,11 @@ call: new_area(name="Millbrook", tileset="tvill", rooms="a hall")
 call: use_ready_part(what="Millbrook becomes a settlement: a mayor, 10 % tax, two store fronts for 50 gold a week")
 call: review_area(area="Millbrook")
 shows: equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, persistent tilesense.REMARKS 2, persistent use_ready_part, rooms shelf.PLANNERS
-accepted: after update 506, 2026-12-28, 6d8d1e0c: the first one
 accepted: after update 506, 2026-12-28, b34d9fad: the owner wants no notice that it was not tried in the game
 accepted: after update 506, 2026-12-28, 463f7d18: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 506, 2026-12-28, ace41959: A settlement brings the scripts for houses that players build along, too: they are parts of its own two
 accepted: after update 566, 2026-12-28, c7830010: the look over an area also says when nothing at all is heard in it
+accepted: after update 608, 2026-12-29, e04e3902: places outdoors have one middle now, and the town clerk looks at it from 80 cm further west
 ---
 said 1
   - Made and saved: millbrook (Millbrook), Keep, 12 x 12 tiles
@@ -24,7 +24,7 @@ said 1
 said 2
   - Made 'Town Clerk', blueprint town_clerk: Human man, Commoner 1, True Neutral. Chosen or said: head 23; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Dark Gray Coat and White Shirt. 'town' is only in its name. What it looks like and wears, say in other words. Not used: 'good'.
   - In millbrook and saved, nothing more to do:
-  - Town Clerk: read in the open, (36.4, 46.6)
+  - Town Clerk: read in the open, (35.6, 46.6)
   - new item dark_gray_coat (Dark Gray Coat and White Shirt), put together from pieces of the game
   - Millbrook is a settlement now: Millbrook.
   - STILL OPEN: there is no area outside of Millbrook, so whoever is banished is served nowhere there, but can't be sent out. Make one, such as a road, and say then: "the banished of Millbrook are sent out".
@@ -115,7 +115,7 @@ module
       | 6/2 14/2 14/2 14/2 6/3 0/3 0/2 0/3 0/1 0/3 0/3 0/3
     lights: a is 0 0 0 0
   millbrook.git
-    creature town_clerk: at 36.4 46.6, 297°, ScriptHeartbeat au_life
+    creature town_clerk: at 35.6 46.6, 297°, ScriptHeartbeat au_life
       VarTable: AU_DO read, AU_TOWN MILLBROOK
     door nw_door_normal: at 5.0 79.0, 180°, KeyRequired 1, Locked 1, OnFailToOpen au_barred, Plot 1
       VarTable: AU_BARRED 1, AU_TEXT "Barred from the other side.", AU_WAS "0,0,0"
