@@ -2777,9 +2777,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
-- **A frame that was begun with the space bar caught nothing** (`toolset/page/aim.js: press`): after a click in the list the camera flies to what was chosen, for a second and a half. A press of the
-  mouse ends such a flight, the space bar did not, and a frame is drawn on the screen: the picture moved on below it. On a slow computer the flight takes longer, so there it happened each time.
-  Whoever lets a key do what the mouse does goes through all that a press of the mouse ends.
+- **A frame that was begun with the space bar caught nothing** (`toolset/page/many.js`, `aim.js`), for two reasons. It was drawn on the screen, and an area is seen from a corner most of the time: as far to the
+  right as down is a line there, and in a line nothing lies. A frame of the keys lies on the floor now, between two places. And the arrows go along the edges of the tiles, the nearest ones: seen from the corner both
+  are as near, so the last digit of a number decided, and when the camera came along, left became up on the way. `aim.js: way` stays with one until the camera was really turned. The first mend only ended the flight
+  of the camera. The test was green with it because the camera then stood somewhere else, and red at GitHub, where it had arrived. Whoever mends something first looks at what is there when it goes wrong.
 - **A line that is always below the picture made the buttons on a phone too low for a finger and pushed an open panel out of the picture** (`narrow.css`): the tests of the narrow page
   (`test_a_phone_…`, `test_somebody_plays_on_a_phone`) measure each button and each panel. Whoever adds something to the page that is there all the time runs them, and gives its height a name
   (`--tells`), so that what stands above it can count with it.

@@ -15,7 +15,7 @@ const round = (value, step) => Math.round(value / step) * step;
 export class Aim {
   /** hands: they do it. on(): whether an area is to be seen. leaves(): it is over, and nothing hung at it */
   constructor(hands, on) {
-    Object.assign(this, { hands, middle: hands.middle, on, works: false, down: false, moved: false, at: null, bare: false, area: '', back: null, byKey: false });
+    Object.assign(this, { hands, middle: hands.middle, on, works: false, down: false, moved: false, at: null, bare: false, area: '', back: null, byKey: false, turned: null });
     this.ray = new THREE.Raycaster();
     this.cross = new THREE.Group();
     this.cross.visible = false;
@@ -71,6 +71,7 @@ export class Aim {
     const { hands, middle } = this, one = !hands.held && hands.chosen(), from = document.activeElement;
     this.back = from.matches('#view, body') ? null : from;
     this.works = true;
+    this.turned = null;
     this.lies(one ? (one.root?.position ?? one.mark.at) : this.at && this.area === middle.area && this.seen(this.at) ? this.at : this.center(), !one);
     this.cross.visible = true;
     $('view').focus();
@@ -167,16 +168,25 @@ export class Aim {
   }
 
   // ---- what the keys do --------------------------------------------------------------------
+  /** Which way the arrows go: up is away from whoever looks, but always along the edges of the tiles. Mostly one looks from a corner, right between two of them, and by itself the smallest movement of the camera
+   *  would turn left into up. So it stays as it is until the camera was really turned, and as long as something is held */
+  way() {
+    const { camera, controls } = this.middle.world, now = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).theta / QUARTER;
+    const off = this.turned === null ? 9 : Math.abs(((now - this.turned + 6) % 4) - 2);
+    if (off > 0.6 && !(this.down && off < 9)) this.turned = Math.round(now - 0.05);
+    return this.turned * QUARTER;
+  }
+
   move([dx, dz], { shiftKey, ctrlKey }) {
     const { hands, middle } = this, { camera, controls } = middle.world, was = this.at.clone();
-    const turned = Math.round(new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).theta / QUARTER) * QUARTER; // up is away from whoever looks, but always along the edges of the tiles
+    const turned = this.way();
     const far = this.tiled ? TILE : ctrlKey ? FINE : this.step * (shiftKey && !this.down ? FAR : 1);
     this.lies(new THREE.Vector3(was.x + far * Math.round(dx * Math.cos(turned) + dz * Math.sin(turned)), was.y, was.z + far * Math.round(dz * Math.cos(turned) - dx * Math.sin(turned))));
     const by = this.at.clone().sub(was);
     if (!by.lengthSq()) return; // it is at the edge of the area
     this.moved = true;
     if (!this.down) hands.click = null; // two corners in two places are no double click
-    if (!hands.many.first && !this.seen(this.at, EDGE)) { // a frame is drawn on the screen, and that has to stay
+    if (!this.seen(this.at, EDGE)) {
       middle.news.flight = null;
       if (!this.seen(this.at)) by.copy(this.at).sub(controls.target).setY(0);
       controls.target.add(by);
@@ -188,7 +198,6 @@ export class Aim {
 
   press(event) {
     this.moved = false;
-    this.middle.news.flight = null; // as a press of the mouse does: a frame is drawn on the screen, and it caught nothing while the picture still moved below it
     const one = !this.hands.held && !event.shiftKey && this.near(), at = one && (one.root?.position ?? one.mark.at);
     if (at) this.lies(at); // so what is moved goes on from where it stands, in whole steps
     this.down = true;

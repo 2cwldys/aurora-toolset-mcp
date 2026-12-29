@@ -114,18 +114,20 @@ drive(async ({ call, run, shot }) => {
   await calm();
   await run("$('view').focus()");
 
-  // a frame around several: Shift and the space bar
+  // a frame around several: Shift and the space bar. The camera has arrived and looks from a corner, and as far to the right as down is a line on the screen then
+  await until("!('flies' in document.documentElement.dataset)");
   await press('m'); // it goes away
   await press('m'); // and begins at what is chosen
   await press('ArrowLeft', 1, 8);
   await press('ArrowUp', 1, 8);
+  const from = await at();
   await down(' ', 8);
   await press('ArrowRight', 22, 8);
   await press('ArrowDown', 22, 8);
   await shot('with_aim_frame');
   await up(' ', 8);
   await until("document.querySelectorAll('#right .many b').length > 2");
-  out.frame = await run("return document.querySelectorAll('#right .many b').length");
+  out.frame = { from, to: await at(), chosen: await run("return [...document.querySelectorAll('#right .many b')].map((one) => one.innerText)") };
   await press('Escape');
   await press('Escape');
 

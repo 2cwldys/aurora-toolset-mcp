@@ -9,6 +9,7 @@ const kindOf = (key) => key.split('/')[1];
 const round = (value) => Math.round(value * 100) / 100;
 const full = (angle) => ((angle % 360) + 360) % 360;
 const FLAT = ['sound', 'trigger', 'encounter', 'door']; // they have no front that one turns
+const RIM = 0.25; // meters: what stands on the line of a frame that lies on the floor is in it, too
 export const MOST = 300; // the engine takes no more in one step
 
 /** "3 placeables and 1 creature" */
@@ -32,7 +33,7 @@ export const BUNCH = 200; // their names go into one address, and that has an en
 export class Many {
   /** hands: they know what of a thing can be moved, and does(tool, given, words) */
   constructor(hands) {
-    Object.assign(this, { hands, middle: hands.middle, turns: null, first: null });
+    Object.assign(this, { hands, middle: hands.middle, turns: null, first: null, from: null, to: null });
     this.frame = element('div', undefined, { id: 'frame', hidden: true });
     $('stage').append(this.frame);
   }
@@ -59,11 +60,38 @@ export class Many {
   }
 
   // ---- a frame around them -----------------------------------------------------------------
+  /** With the mouse it is drawn on the screen. With the keys it lies on the floor, from one place to another: the picture is seen from a corner most of the time, and as far to the right as down is a line there */
   begin(event) {
     this.first = [event.clientX, event.clientY];
+    if (!event.keys) return;
+    this.from = event.spot.clone();
+    this.floor = new THREE.Group();
+    this.middle.world.scene.add(this.floor);
+  }
+
+  /** The two edges of it on the floor: [the least x, the most, the least z, the most] */
+  edges() {
+    const { from, to } = this;
+    return [Math.min(from.x, to.x) - RIM, Math.max(from.x, to.x) + RIM, Math.min(from.z, to.z) - RIM, Math.max(from.z, to.z) + RIM];
+  }
+
+  lies(to) {
+    this.to = to.clone();
+    this.bare();
+    const [west, east, north, south] = this.edges(), y = Math.max(this.from.y, to.y) + 0.06, gold = { color: '#ffd27a', depthTest: false, transparent: true };
+    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[west, north], [east, north], [east, south], [west, south]].map(([x, z]) => new THREE.Vector3(x, y, z))), new THREE.LineBasicMaterial(gold));
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(east - west, south - north).rotateX(-Math.PI / 2).translate((west + east) / 2, y, (north + south) / 2), new THREE.MeshBasicMaterial({ ...gold, opacity: 0.14, depthWrite: false }));
+    line.renderOrder = 890;
+    inner.renderOrder = 889;
+    this.floor.add(inner, line);
+  }
+
+  bare() {
+    for (const one of [...this.floor.children]) { one.removeFromParent(); one.geometry.dispose(); one.material.dispose(); }
   }
 
   drag(event) {
+    if (this.from) { this.lies(event.spot); return; }
     const { left, top } = $('stage').getBoundingClientRect(), [x, y] = this.first;
     this.frame.hidden = Math.hypot(event.clientX - x, event.clientY - y) < 5;
     Object.assign(this.frame.style, { left: `${Math.min(x, event.clientX) - left}px`, top: `${Math.min(y, event.clientY) - top}px`, width: `${Math.abs(event.clientX - x)}px`, height: `${Math.abs(event.clientY - y)}px` });
@@ -71,12 +99,13 @@ export class Many {
 
   /** The keys of all whose middle is in the frame, or null: it was only a click */
   end() {
-    const { frame, middle } = this, drawn = !frame.hidden, at = frame.getBoundingClientRect();
-    this.first = null;
+    const { frame, middle } = this, laid = this.to && this.edges(), drawn = laid || !frame.hidden, at = frame.getBoundingClientRect();
+    if (this.from) { this.bare(); this.floor.removeFromParent(); }
+    this.first = this.from = this.to = null;
     frame.hidden = true;
     if (!drawn) return null;
     const { left, top, width, height } = $('view').getBoundingClientRect();
-    const inside = (spot) => {
+    const inside = laid ? ({ x, z }) => x >= laid[0] && x <= laid[1] && z >= laid[2] && z <= laid[3] : (spot) => {
       const { x, y, z } = spot.clone().project(middle.world.camera);
       const [across, down] = [left + ((x + 1) / 2) * width, top + ((1 - y) / 2) * height];
       return z < 1 && across >= at.left && across <= at.right && down >= at.top && down <= at.bottom;

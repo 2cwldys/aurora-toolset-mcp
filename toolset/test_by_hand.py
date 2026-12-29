@@ -1985,7 +1985,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["stays"]["at"], saw["stays"]["undo"]), (saw["moved"]["at"], saw["moved"]["undo"]))  # Esc before it was let go
             self.assertEqual(saw["menu"], "Words over it")  # that of the chest, not that of the ground
         with self.subTest("a frame with Shift, an outline with a press for each corner, and the ground"):
-            self.assertGreater(saw["frame"], 2)
+            self.assertEqual((saw["frame"]["from"], saw["frame"]["to"]), ([25, 26.8], [36, 15.8]))
+            self.assertEqual(sorted(saw["frame"]["chosen"]), ["At the well", "Chest", "Chest", "Rats", "The smithy", "Under the arch", "plc_chest1"])  # Ada stands at 20.9, and the sound at 30
             self.assertTrue(saw["both"])
             self.assertIn("Space is the click", saw["draws"]["hint"])
             self.assertEqual(sorted(saw["trigger"]["marks"][-1]), sorted(saw["corners"]))
@@ -2012,8 +2013,8 @@ class ByHand(unittest.TestCase):
             self.assertGreater(saw[back][0], 20, saw)
         self.assertGreater(saw["w"][1], 10, saw)  # what one goes to comes down in the picture
         self.assertLess(saw["s"][1], -10, saw)
-        self.assertGreater(saw["+"][2], 1.1, saw)
-        self.assertLess(saw["-"][2], 0.9, saw)
+        self.assertGreater(saw["+"][2], 1.03, saw)  # how far one comes depends on how many pictures a computer draws while the key is down
+        self.assertLess(saw["-"][2], 0.97, saw)
         self.assertGreater(abs(saw["e"][0]) + abs(saw["e"][1]), 5, saw)
         self.assertNotEqual(saw["PageUp"][1], 0)
         self.assertEqual((saw["ctrl"], saw["typed"]), ([0, 0, 1], [0, 0, 1]))  # a letter in the search is a letter
