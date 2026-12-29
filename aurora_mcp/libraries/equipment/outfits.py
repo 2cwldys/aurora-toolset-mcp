@@ -35,7 +35,7 @@ THINGS = {
     "bracers": Sort(r"bracers?|vambraces?|wrist ?guards?|arm ?guards?|bracelets?", "arms", "bracer", ("fore",)),
     "belt": Sort(rf"belts?|girdles?|{SASH}", "belt", "belt", ("belt",)),
     "ring": Sort(r"(?:signet |seal |finger )?rings?|signets?", "left ring", "ring"),
-    "amulet": Sort(r"amulets?|necklaces?|pendants?|medallions?|talismans?|lockets?|torcs?|periapts?|scarabs?|(?:un)?holy symbols?", "neck", "amulet"),
+    "amulet": Sort(r"amulets?|necklaces?|pendants?|medallions?|talismans?|lockets?|torcs?|periapts?|scarabs?|(?:un)?holy symbols?|brooch(?:es)?", "neck", "amulet"),
 }
 SEEN = {"shin": "shins", "foot": "feet", "hand": "hands", "fore": "forearms", "belt": "belt"}  # pieces of armorforms.PIECES in words
 OUTFIT = "outfit: "  # so begins the sentence of an item that belongs to one: OUTFIT, its armor or nothing; one thing; another thing

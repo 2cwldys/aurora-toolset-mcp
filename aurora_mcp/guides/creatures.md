@@ -25,7 +25,7 @@ Placed = `"Creature List"` in <area>.git; blueprint = <resref>.utc. Buttons: Inv
 ## People and monsters from a sentence
 `make_person("a red skinned tiefling blackguard in black armor with a purplish red glowing axe", area="goblinmeadow", x=30, y=30)`
 One call: the blueprint, its clothes, weapons with a look of their own, and it stands there. Look at the picture in the answer.
-- **Who:** human, elf, dwarf, gnome, halfling, half-elf, half-orc. Drow, wood elf, duergar, deep gnome, tiefling, aasimar, genasi, half-dragon, vampire and more. Man, woman, child; old, young, fat.
+- **Who:** human, elf, dwarf, gnome, halfling, half-elf, half-orc. Drow, wood elf, duergar, deep gnome, tiefling, aasimar, genasi, half-dragon, vampire and more. Man, woman, child; old, young, fat. A child has the game's own model, or, with clothes or hair of its own, a small body in clothes closed up to the neck.
 - **What:** a trade (guard, smith, innkeeper, priest, pirate, witch, beggar, king ...) or classes ("a level 5 wizard", "fighter 6, blackguard 4"). It brings clothes, weapons, faction,
   portrait and voice that fit. What the sentence says counts before that.
 - **Or a creature of the game:** "a wolf", "an orc shaman", "a red dragon", also with other weapons. Its skin has no colors: `make_monster` repaints it.

@@ -201,7 +201,7 @@ class People(base.WithToolset):
     def test_who_has_no_trade_is_called_what_was_said(self):
         who = self.society()
         for sentence, title, many in (("a bride in a white dress", "Bride", 1), ("a groom", "Groom", 1), ("six wedding guests", "Wedding Guest", 6), ("a ghost", "Ghost", 1), ("the spirit of a drowned sailor", "Ghost Sailor", 1), ("a ghostly woman", "Ghost Woman", 1),
-                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old lamplighter in dark robes", "Old Wise Lamplighter", 1), ("the harbor master", "Harbor Master", 1), ("Twelve people live there", "Commoner", 12), ("five persons", "Commoner", 5), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
+                                      ("three ghosts of pupils", "Ghost Pupil", 3), ("a lighthouse keeper", "Lighthouse Keeper", 1), ("a mermaid", "Mermaid", 1), ("a lazy usher", "Lazy Usher", 1), ("a wise old soothsayer in dark robes", "Old Wise Soothsayer", 1), ("the harbor master", "Harbor Master", 1), ("Twelve people live there", "Commoner", 12), ("five persons", "Commoner", 5), ("a wise old advisor in dark robes", "Advisor", 1), ("a wise old man", "Old Wise Man", 1), ("a stranger", "Stranger", 1), ("the ghost of the miller: a pale man", "Ghost of the Miller", 1)):
             one = who(sentence)
             self.assertEqual((one.title, one.many), (title, many), sentence)
         self.assertEqual((who("a bride").values["Gender"], who("a groom").values["Gender"], who("a ghost").values["Skin"]), ("Female", "Male", "pale blue"))
@@ -383,6 +383,19 @@ class People(base.WithToolset):
         tilda = self.society()("Tilda: a human woman, a knight in silver plate")
         self.assertEqual((tilda.title, tilda.values["Gender"], tilda.values["Classes"].split()[0], tilda.unused), ("Tilda", "Female", "Fighter", []))
 
+    def test_everyday_trades_are_trades_and_a_word_for_a_woman_is_one(self):
+        """A judge was a man called Judge of whom nobody knew what he wears, and a milkmaid a man"""
+        who = self.society()
+        for sentence, sex in (("a judge", "Male"), ("a sheriff", "Male"), ("a milkmaid", "Female"), ("a shepherdess", "Female"), ("a governess", "Female"), ("a stowaway", "Male"), ("the accused", "Male"), ("a lamplighter", "Male"), ("a chef", "Male")):
+            one = who(sentence)
+            self.assertEqual((one.values["Gender"], one.unused), (sex, []), sentence)
+        self.assertEqual(who("a mermaid").title, "Mermaid")  # she is no maid
+
+    def test_a_wig_is_their_own_hair_and_the_answer_says_so(self):
+        one = self.society()("a judge with a white wig")
+        self.assertIn("the game knows no wigs", " ".join(one.told))
+        self.assertEqual((one.values["Hair"], [word for word in one.unused if "wig" in word]), (self.society()("a judge with white hair").values["Hair"], []))
+
     def test_a_word_before_a_trade_is_part_of_the_name(self):
         """"A storm knight" was a Knight, and 'storm' was not used"""
         who = self.society()
@@ -454,6 +467,19 @@ class People(base.WithToolset):
                 self.assertIn("the body of a halfling, which is as tall as a child", " ".join(one.told))
                 self.assertNotIn("not possible", " ".join(one.told))
         self.assertEqual(who("a woman in a red dress").values["Appearance"], "Human")
+
+    def test_children_wear_closed_clothes_whatever_is_said(self):
+        """The game cuts dresses, tunics and vests for women low. A girl in one of them looked wrong"""
+        who = self.with_children()
+        for sentence, color in (("a girl in a red dress", "red"), ("a little girl in a blue gown with black hair", "blue"), ("a girl with red hair", ""), ("a girl in a white tunic", "white"), ("Lia: a girl in a green vest", "green"), ("a schoolgirl in a brown dress", "brown"), ("a pupil, a girl", ""), ("a girl in leather armor", "")):
+            one = who(sentence)
+            self.assertRegex(one.wears[0].lower(), rf"{color}.*priest's robe", sentence)
+        self.assertEqual([(who(sentence).base, who(sentence).values.get("Appearance")) for sentence in ("a schoolgirl", "a choir boy")], [("nw_femalekid01", None), ("nw_malekid01", None)])  # she was a man with a beard
+        self.assertIn("closed up to the neck", " ".join(who("a girl in a red dress").told))
+        self.assertNotIn("closed up to the neck", " ".join(who("a girl with red hair").told))  # nobody named her clothes
+        self.assertIn("chainmail", who("a girl in chainmail").wears[0].lower())
+        for sentence in ("a woman in a red dress", "a boy in a red tunic"):
+            self.assertNotIn("priest", who(sentence).wears[0].lower(), sentence)
 
     def test_how_large_a_rat_is_makes_nobody_a_rat(self):
         """The palette has a "Rat - Small", and a small girl in rags became one"""

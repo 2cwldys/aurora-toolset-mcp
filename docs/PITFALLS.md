@@ -1948,6 +1948,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **The game's clothes for women are cut low, so children never get them.** "A girl in a yellow dress" had the dress of a lady at a ball. The game's own girl is one whole model with closed clothes; as
+  soon as a child has clothes or hair of its own, `people.py: closed` gives it the long robe that is closed up to the neck, in the color that was asked for, whatever garment was named, and the answer
+  says so. "A schoolgirl" was a man with a beard, for the word was known as a trade and not as a child. Look at a picture of whoever is new in a list of words, not at the text of the answer.
+- **What the game has not is said, and the nearest is made.** A wig is their own hair in that color, a shepherd's crook is a quarterstaff, a brooch hangs at the neck as an amulet; the answer names it.
+ 
 - **"Marta in a green dress" put a second Marta there** (`people.py: Sentence`): only "Marta: ..." and "Marta wears ..." were about her. A name at the beginning of a sentence means the one who has it,
   if there is one; a trade ("guard in red") does not. And a coat over which boots were laid was called "Tom's Clothes", so nobody could tell that he has the coat on: it keeps its name (`dressing.py:
   outfitted`)

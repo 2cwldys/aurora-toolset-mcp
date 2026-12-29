@@ -15,7 +15,7 @@ class Gap(NamedTuple):
 MODEL = "For one of its own: model_for_blender('a start for a {}') gives the size and the place"
 THINGS = (
     Gap(r"(?:pitch|hay|manure) ?forks?", "The game has no pitchfork", ("Trident",), MODEL.format("spear")),
-    Gap(r"rakes?|hoes?|brooms?|broomsticks?|mops?|oars?|fishing rods?|shepherd'?s crooks?|crooks?|shovels?|spades?", "The game has no such tool to hold", ("Quarterstaff", "Scythe"), MODEL.format("staff")),
+    Gap(r"rakes?|hoes?|brooms?|broomsticks?|mops?|oars?|fishing rods?|shovels?|spades?", "The game has no such tool to hold", ("Quarterstaff", "Scythe"), MODEL.format("staff")),
     Gap(r"cutlass(?:es)?|sab(?:re|er)s?|falchions?", "The game has no sword of this name", ("Scimitar", "Rapier"), MODEL.format("sword")),
     Gap(r"cleavers?|butcher'?s kni(?:fe|ves)|hatchets?|tomahawks?", "The game has none of this name", ("Handaxe", "Dagger")),
     Gap(r"pick ?axes?|mattocks?|sledge ?hammers?", "The game has no such tool to hold", ("Light Hammer", "Warhammer"), MODEL.format("hammer")),
