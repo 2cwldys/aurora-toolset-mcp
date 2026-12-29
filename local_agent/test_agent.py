@@ -2246,6 +2246,25 @@ class Alone(unittest.TestCase):
         self.assertEqual(self.alone.begins("a crypt with a chest", heard), [("new_area", {"name": "Crypt", "rooms": "a crypt"})])
         self.assertEqual(self.alone.begins("a small market with a chest", [demands.Demand("a small market", "area", start=0)]), [("new_area", {"name": "Small Market"})])  # under the open sky
 
+    def test_a_refused_call_is_not_sent_again_word_for_word(self):
+        """Of 396 calls 213 were refused, most of them the same ones three times and more"""
+        sent = []
+
+        class Game:
+            module = "on_paper.mod"
+            files, areas = staticmethod(dict), staticmethod(list)
+
+            @staticmethod
+            def call(tool, **given):
+                sent.append((tool, given))
+                raise ValueError("No, never")
+
+        with mock.patch.object(self.alone.paper, "opened", lambda *_: contextlib.nullcontext(Game)):
+            _, log, _ = self.alone.built("a crypt with a chest and a table", str)
+        self.assertGreater(len(sent), 1)
+        self.assertFalse([one for n, one in enumerate(sent) if one in sent[:n]])
+        self.assertEqual(len(log), len(sent))  # and what was not sent is not counted as refused
+
     def test_the_haks_of_a_kept_module_lie_beside_it(self):
         """A princess in a gown of ours was a head without a body in the module that was kept: only the .mod was written"""
         with tempfile.TemporaryDirectory() as folder:

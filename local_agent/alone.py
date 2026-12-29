@@ -72,14 +72,18 @@ def together(made):
 
 def built(wish, look, note=lambda line: None):
     """The tools make a module of a wish. look: is given its path while its haks are still there -> (what that returned, [(tool, arguments, answer)], the count by our own checks)"""
-    log, tries = [], {}
+    log, tries, refused = [], {}, []
     with paper.opened(None) as game, mock.patch.object(aurora_mcp, "told_along", lambda call: (wish, "local agent")):
         def do(tool, given):
+            if (tool, given) in refused:  # the same words get the same answer
+                note(f"-- not sent again: {tool}, refused before with just these words")
+                return
             began = time.time()
             try:
                 answer = "\n".join(map(str, game.call(tool, **given)))
             except Exception as err:  # what a model would read, too
                 answer = f"ERR {type(err).__name__} {err}"
+                refused.append((tool, given))
             log.append((tool, given, answer))
             note(f"## {tool}({', '.join(f'{key}={str(value)[:150]!r}' for key, value in given.items())}) {time.time() - began:.1f} s")
             for line in filter(TROUBLE.search, answer.splitlines()):
