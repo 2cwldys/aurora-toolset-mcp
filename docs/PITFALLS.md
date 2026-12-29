@@ -523,6 +523,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **A folder appeared in the project whenever a kept result was played** (`aurora_mcp.py: is_here`): the engine told our own toolset "I am here" with each call, and a test or a kept result calls the
+  tools as well. Whatever tells others about this program begins in `begins()`, where a server starts that somebody works with (`presence.serves`), and never at import or with a call alone. The fence
+  of the kept results found it (`isn't the module's, and a tool wanted to change it`), and no test of the feature itself would have.
 - **No clock goes back.** Who died lay there until second 3, and what the trap had put off for one second was played after that at second 1: they came to the temple before they were up again. After
   what was put off, the time is the later one of both (`enacting.py: rest`).
 - **OnDeath still runs when the same script destroys the body right after.** Both stand in one line of what happens, and the first goes first. Whoever is gone is only left out for what stands behind

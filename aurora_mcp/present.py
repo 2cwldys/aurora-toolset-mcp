@@ -56,7 +56,7 @@ def called(client):
 class Here:
     def __init__(self, data, box=None):
         self.file, self.box = Path(data) / "agents" / f"{os.getpid()}.json", Path(box or Path(data) / "inbox" / f"agent-{os.getpid()}")
-        self.about, self.new, self.thread, self.gone = {}, threading.Event(), None, False
+        self.about, self.new, self.thread, self.gone, self.serves = {}, threading.Event(), None, False, False
 
     def says(self, **what):
         """what: name, model, module, does ("": it thinks, or waits for its user), wakes: it hears its box also while it does nothing"""
