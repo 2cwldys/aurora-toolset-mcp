@@ -2,6 +2,7 @@
 once: variables, scripts, waypoints, seats. And doors that lead nowhere are locked and say so, until they are linked.
 Part of the library "life" (company, doing, living, scripts), which needs the library of rooms (furniture, interiors). The engine doesn't know it: it registers itself at the end of this file."""
 import collections
+import functools
 import math
 import re
 from typing import NamedTuple
@@ -11,6 +12,7 @@ from nwn import gff
 import company
 import doing
 import furniture
+import palette
 import parcel
 import placed
 import reacting
@@ -50,6 +52,11 @@ def stood(entry, x, y, z, turn):
     for name, value in zip(("XPosition", "YPosition", "ZPosition", "XOrientation", "YOrientation"), (x, y, z, -math.sin(math.radians(turn)), math.cos(math.radians(turn)))):
         entry[name] = gff.Float(value)
     return entry
+
+
+def looks(entry):
+    """How somebody is turned now, as stood() takes it"""
+    return round(math.degrees(math.atan2(-float(entry.get("XOrientation", 0)), float(entry.get("YOrientation", 1)))) % 360, 1)
 
 
 def waypoint(tag, x, y, z, turn, variables, name=""):
@@ -249,12 +256,31 @@ def sits_low(part, inside):
 
 
 # ---- everybody -------------------------------------------------------------------------------------------
-def understood(wishes, names=(), ruled=False, here=()):
-    """-> [Part]. ruled: a king is there already, here: see doing.understood"""
+@functools.lru_cache(4096)
+def title_of(data):
+    return palette.spoken(load_gff(data)[0].get("Name"))
+
+
+def titles(files):
+    """{area: what it is called}"""
+    return {name[:-4]: title_of(bytes(files[name])) or name[:-4] for name in sorted(files) if name.endswith(".are") and f"{name[:-4]}.git" in files}
+
+
+def read(line, names, areas, here=()):
+    """reacting.read, to which the other areas are known, too: "at night sleeps in the Old Mill". By day it is where somebody stands, which is no business of this: "Rolf works in the Old Mill" """
+    others = {doing.shorter(area.lower(), False) for area in areas} - {str(name).lower() for name in names}
+    if not any(area in line.lower() for area in others):
+        return reacting.read(line, names, here)
+    out = reacting.read(line, [*names, *others], here)
+    return reacting.read(line, names, here) if (day := out[1].day) and {day.what, day.to, *day.stations} & others or not out[1].night or out[1].night.what not in others else out
+
+
+def understood(wishes, names=(), ruled=False, here=(), areas=()):
+    """-> [Part]. ruled: a king is there already, here: see doing.understood. areas: what the others are called"""
     out = []
     names = [*names, *(word for wish in wishes if len(wishes) > 1 for word in called_in(wish))]  # "a bard plays beside the soldiers", and all of them come with one call
     for wish in wishes:
-        rest, does, reacts = reacting.read(wish.who, names, here)
+        rest, does, reacts = read(wish.who, names, areas, here)
         if reacts.does and not (does.day and does.day.do):  # until responding.py knows whom to follow or where to lead
             does = does._replace(day=doing.Act("stand", "near", reacts.does[2]) if reacts.does[0] == "follow" else doing.Act("stand"))
         trade = doing.trade_of(rest) or doing.trade_of(wish.title)
@@ -312,19 +338,24 @@ def spoken_of(line):
     return [form.lower() for one in said for form in (one, furniture.one_of(one), f"{furniture.one_of(one)}s")]
 
 
+STAYS = re.compile(r"[\s,]*\b(?:right |exactly |just )?(?:where (?:he|she|it|they) (?:is|are|stands?)(?: (?:right )?now)?|on the spot)\b(?!\s+\w)", re.I)  # "Ada sweeps where she stands": else a place is looked for that fits
+
+
 def there_already(files, area, sentences, home=True):
     """[Wish] if each of these sentences is about somebody who stands in the area, and what they shall do: "the king sits on the throne". Else None. home: the wish is about this area, so whoever is a
     baker there is "the baker" whatever their name is. In another one only somebody who is called so"""
     root, out = load_gff(files[f"{area}.git"])[0], []
     names = [name for name, *_ in names_in(root)]
     for sentence in sentences:
-        rest, does, reacts = reacting.read(sentence, names)
+        sentence, stays = STAYS.subn("", sentence)
+        rest, does, reacts = read(sentence, names, [title for its, title in titles(files).items() if its != area])
         who = rest.strip(" .:")
         room = re.search(r"[\s,]*\b(?:of|in|into)\s+(rooms?\s+\d[\d+, and]*)$", who, re.I)  # "the king stands in the middle of room 2": without this a second king stood there
         who = who[:room.start()] if room else who
         if not (does.day or does.says or reacts) or not who or re.match(r"(?:an?|some|two|three|four|five|six|another|\d+)\b", who, re.I) or not (entries := those_called(root, who, files if home else ())):
             return None
-        out.append(Wish(sentence, "", len(entries), who, (), tuple(entries), tuple(roomsense.numbers(room[1])) if room else ()))
+        spots = tuple((*spot_of(entry), looks(entry)) for entry in (root["Creature List"][n] for n in entries)) if stays else ()
+        out.append(Wish(sentence, "", len(entries), who, spots, tuple(entries), tuple(roomsense.numbers(room[1])) if room else ()))
     return out or None
 
 
@@ -349,8 +380,12 @@ def chatty(part):
 
 
 def elsewhere(plan, area, act):
-    """Another area that is meant with "in the inn", or None"""
-    if not act or not act.what or act.how not in ("in", "at", "inside", "outside") or not re.fullmatch(doing.FAR, act.what) or roomsense.numbers(act.what):
+    """Another area that is meant with "in the inn" or by its name, or None"""
+    if not act or not act.what or act.how not in ("in", "at", "inside", "outside") or roomsense.numbers(act.what):
+        return None
+    if named := next((other for other in plan.drv.areas() if other != area and doing.shorter(str(plan.shown(other)).lower(), False) == act.what), None):
+        return named
+    if not re.fullmatch(doing.FAR, act.what):
         return None
     words = re.sub(r"(?<=[^s])s$", "", act.what)
     hits = [other for other in plan.drv.areas() if other != area and re.search(rf"\b{re.escape(words)}s?\b", str(plan.shown(other)).lower())]
@@ -381,7 +416,7 @@ def settle(plan, area, wishes, placed=None):
     ruled = any(doing.trade_of(" ".join(name for name, *_ in names_in({"Creature List": [entry]}))) == "ruler" for n, entry in enumerate(creatures) if n not in moved)
     rows = [] if plan.land(area).set.interior else [(one["name"], ()) for one in plan.standing(area)]
     here = [word for word in dict.fromkeys(re.findall(rf"\b(?:{doing.WHERE}) the ([a-z]+)\b", " ".join(wish.who for wish in wishes).lower())) if rows and plan.called_so(area, word, rows)]
-    parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here)
+    parts = understood(wishes, called([*(name for name, *_ in names_in(root)), *(wish.title for wish in wishes if wish.title)]), ruled, here, [plan.shown(other) for other in plan.drv.areas() if other != area])
     old = {str(value) for n in moved for name, value in variables_of(creatures[n]).items() if name.startswith("AU_AT")}
     taken = [spot_of(thing) for name in ("Placeable List", "WaypointList") for thing in root.get(name, ()) if str(thing.get("Tag", "")) in seated - old]  # a chair, and the mark on a bed
     days, notes = located(plan, area, parts, [part.does.day for part in parts], moved, taken)
@@ -768,7 +803,7 @@ def heard(lines, name, files, home, others, together=None):
         if there := next(((its, wish[0]) for its in [home, *others] if (wish := there_already(files, its, [said], its == home))), None):
             known.append(there)
             continue
-        rest, does, reacts = reacting.read(line, [*known_in(files, home), *before, *(word for k, other in enumerate(split) if k != n and not for_players(other) for word in spoken_of(other))])
+        rest, does, reacts = read(line, [*known_in(files, home), *before, *(word for k, other in enumerate(split) if k != n and not for_players(other) for word in spoken_of(other))], [title for its, title in titles(files).items() if its != home])
         before += together.names_of(line) if together else []  # "a jester dances before the king", of whom the same text tells
         usual = doing.usual(doing.trade_of(rest) or doing.trade_of(name))
         if does.day and (does.day.do or usual) or does.night or does.also or does.says or reacts:

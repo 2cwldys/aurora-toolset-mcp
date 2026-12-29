@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** playing it.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 99 %.** 266 of 267 things, 1 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
+**By hand: 99 %.** 267 of 268 things, 1 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
 
-**By an agent: 99 %.** 235 of 236 things, 0 partly, 1 not yet.
+**By an agent: 99 %.** 236 of 237 things, 0 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,7 +27,7 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 100 % | 100 % |
 | What stands in an area | 35 | 100 % | 100 % |
 | The ground | 17 | 100 % | 100 % |
-| Settings windows | 77 | 100 % | 100 % |
+| Settings windows | 78 | 100 % | 100 % |
 | Palettes, blueprints and wizards | 21 | 100 % | 100 % |
 | Conversations | 18 | 100 % | 100 % |
 | Scripts | 16 | 100 % | 100 % |
@@ -188,6 +188,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Creature: Statistics | Creature Editor > Statistics | Creatures | yes | yes | `settings: creature/Statistics`, `set_properties` |
 | Creature: Appearance and its colors | Creature Editor > Appearance, Color | Creatures | yes | yes | `settings: creature/Appearance`, `set_properties` |
 | Creature: a face of their own, with sliders | - | - | yes | yes | `slides.js: slides`, `make_person` |
+| Creature: what they do by day and at night | - | - | yes | yes | `bybutton.js: asked`, `make_person`, `make_movement` |
 | Creature: Classes | Creature Editor > Classes | Creatures | yes | yes | `settings: creature/Classes`, `set_properties` |
 | Creature: Skills | Creature Editor > Skills | Creatures | yes | yes | `settings: creature/Skills`, `set_properties` |
 | Creature: Scripts | Creature Editor > Scripts | Creatures | yes | yes | `settings: creature/Scripts`, `set_properties` |

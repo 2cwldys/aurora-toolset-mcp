@@ -4,7 +4,7 @@ guide life ~ One call: people with something to do; villagers are boring; everyb
 guide life ~ Do: sit on a chair; dance; drink; pray; sleep; beg; work at the forge; sweep; play music; fish; laugh; cheer; train; read; lean; eat
 guide life ~ Where: at the table; at the bar; on the bench; around the campfire; on the bed
 guide life ~ Walk: walks through the village; patrol the wall; goes from the inn to the well; strolls around; walking guard; wander
-guide life ~ Day and night: sleeps at night; goes home in the evening; works at the forge during the day; daily routine; schedule; different places at different times
+guide life ~ Day and night: sleeps in another area at night; sleeps at night; goes home in the evening; works at the forge during the day; daily routine; schedule; different places at different times
 guide life ~ Say: mumbles to himself; begs for money; villagers talk among themselves; talk with each other; shouts from the market stall; says something now and then; speech bubble; guards chat; barks; rumors
 guide life ~ Answer a player: everybody has something to say; short answer when clicked
 guide life ~ Players can sit, too: player wants to sit down; sit on a chair myself
@@ -20,4 +20,4 @@ guide life ~ A seat is Useable: sits beside the chair; sits in the air; does not
 guide life ~ Doors that lead nowhere: door cannot be opened; barred from the other side; door without a goal; fake door; door for decoration; what happens with doors that are not linked yet
 guide life ~ The toolset moves nobody: npcs do not move in the toolset
 
-lesson life: daily life; sit, walk, sleep, talk; react to the player; follow; shop hours
+lesson life: daily life; give somebody something to do; choose what an npc does from a list; what they do button; sit, walk, sleep, talk; react to the player; follow; shop hours

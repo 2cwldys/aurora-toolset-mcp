@@ -33,7 +33,7 @@ The guard greets dwarves with 'Well met, cousin!'""", area="Royal Hall")
 | *"weeps", "coughs", "yawns"* | One reads it above their head now and then |
 | *"at the bar", "in the corner", "next to the well"* | Where |
 | *"on the bridge", "next to the smithy", "on the green"* | Where in a village: the bridge is where the road crosses the stream, the smithy the place with the anvil, and the green the open middle between the houses |
-| *"by day ... at night sleeps in the inn"* | A day and a night place, linked areas walk there |
+| *"by day ... at night sleeps in the inn"*, *"in the Old Mill"* | A day and a night place. The night may be in another area by its name, and if doors lead there, they walk |
 | *"greets dwarves with ...", "runs away when attacked"* | How they react to players |
 | *"whoever steals from the baker is attacked by the guards"* | Who helps whom: the baker calls, and the guards who hear it come |
 | *"if somebody opens her chest, she yells 'Thief!'"* | The chest beside her tells her, unless the thief is hidden |
@@ -55,7 +55,15 @@ The answer names each place: here the king on the throne, the guests at the tabl
 ### 3. Change somebody who is there
 *"The king sits on the throne"* moves the king you have. What an earlier call made for them is cleared away.
 
+They look for a place that fits. *"Rolf sweeps where he stands"* leaves him there, turned as he is.
+
 *"The baker"* is whoever is one, also if her name is Berta: you said *"Berta, a baker"* when she was made. *"She"* is the last one in your sentence who fits. If nobody in the area is a baker, one is made.
+
+In [our own toolset](../../../study/toolset.md#give-somebody-something-to-do) it is a button: choose somebody, press *What they do*, and take it from a list.
+
+<div align="center">
+<img src="../../../../docs/images/toolset_chores.webp" alt="Rolf stands in the tavern, the window What they do with a list for the day and one for the night, and Rolf sweeps the floor with a staff" width="100%">
+</div>
 
 ### 4. Watch them for a day
 Press *Play* in [our own toolset](../../../study/toolset.md): guards walk from post to post. Press *Night*, and whoever has a bed goes there and lies down. Press *Day*, and they get up and go back to work.

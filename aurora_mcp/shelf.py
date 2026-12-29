@@ -102,6 +102,7 @@ LOOSE = Hook("shelf.LOOSE", tools=False)  # loose({name: bytes} of the module) -
 ALOUD = Hook("shelf.ALOUD", tools=False)  # aloud(code of somebody, their fields, [lines]) -> {line: (name of its sound, its .wav)}: what they say in passing, with their own voice. See aloud
 OFFERS = Hook("shelf.OFFERS", tools=False)  # of a library that can do something besides, if the user likes it: see Offer and offers.py
 SLIDERS = Hook("shelf.SLIDERS", tools=False)  # of a library that lets people set something with sliders in our own toolset, such as a face: see Sliders and sliding.py
+BUTTONS = Hook("shelf.BUTTONS", tools=False)  # of a library that asks a few questions about whoever is chosen in our own toolset, such as what they do all day: see Button and bybutton.py
 HELPED = Hook("shelf.HELPED", tools=False)  # (setting, fits, then) of a library whose own things get better with the Offer of another one, as faces do with a painter. fits and then as in Offer
 BROKEN = {}  # name -> why it couldn't be loaded: the others and the engine go on without it
 
@@ -144,6 +145,35 @@ class Sliders(NamedTuple):
     look: Callable  # look(the scenes.Stage, fields, start, {key: number}) -> the fields as they would be. Files that are in no hak yet go into stage.files and stage.pictures.files
     given: Callable  # given(fields, start, {key: number}) -> (the tool, what it gets besides the name)
     near: float = 0.0  # so many meters from the top are looked at: a head. 0: all of it
+
+
+class Chosen(NamedTuple):
+    """Something in an area that is chosen in our own toolset"""
+    area: str
+    kind: str      # "creature"
+    number: int    # in its list of the area
+    fields: object
+
+
+class Box(NamedTuple):
+    """One question of a Button"""
+    name: str            # under which its answer comes
+    words: str           # what is asked: "By day"
+    now: str = ""        # the answer that stands there in the beginning
+    rows: tuple = ()     # ((answer, what one reads, the heading it stands under or ""), ...) to choose from. Without any it is written, or ticked
+    tick: bool = False   # a tick: now is "yes" or ""
+    only: tuple = ()     # (the name of another box, the answers of that one with which this is asked)
+
+
+class Button(NamedTuple):
+    """A button below the name of something that is chosen in our own toolset. It asks, and what comes of the answers are calls that an agent could make, too"""
+    name: str        # "doing"
+    kind: str        # of what: "creature"
+    title: str       # on it: "What they do"
+    about: str       # what is read while the mouse rests on it
+    fits: Callable   # fits(fields, haks) -> whether this one can have it
+    asks: Callable   # asks(Chosen, the files of the module, haks) -> [Box]
+    calls: Callable  # calls(Chosen, the files of the module, haks, {name of a box: its answer}) -> ([{"tool": ..., ...}], what is done, for the button Undo). An answer that is left empty isn't in it
 
 
 class Offer(NamedTuple):
@@ -291,7 +321,7 @@ class Wish(NamedTuple):
     code: str = ""  # its blueprint, to put it there. Without one it is somebody who is there already
     many: int = 1
     title: str = ""
-    spots: tuple = ()  # ((x, y), ...) if the user said where
+    spots: tuple = ()  # ((x, y), ...) if the user said where. A third number: turned so, for whoever stays where they stand
     entries: tuple = ()  # numbers in the Creature List, if they stand there already
     rooms: tuple = ()  # numbers of the rooms it is about, if the user said in which
 

@@ -4586,6 +4586,8 @@ def make_person(who: str, name: str = "", area: str = "", x: float | None = None
             raise ToolError("\n".join(those))
     together = None if name else whereto.People(somebody, shelf.folk())
     lines, wishes, known, home = who_lives(lines, name, area, own, together)
+    if x is not None and y is not None:  # "Ada sweeps" with a place: it was left out in silence for whoever is there already
+        known = [(its, wish._replace(spots=((float(x), float(y)),)) if its == home and len(wish.entries) == 1 and not wish.spots else wish) for its, wish in known]
     lives = wishes, [*known, *does], home
     if not lines:  # all of them are there already, and only what they do was said
         return shown("\n".join([*those, *settled(jobs(), (), [], *lives)[1]]))

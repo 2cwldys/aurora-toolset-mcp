@@ -60,6 +60,7 @@ import scriptwizard
 import shelf
 import setbook
 import settings as prefer  # settings() is something else here
+import bybutton
 import sliding
 import tilebook
 import tilelook
@@ -459,7 +460,7 @@ def settings(key, session, haks):
         if int(n) < len(noted):
             entry["Comment"] = noted[int(n)].get("Comment", "")
         its_kind = {"store": "merchant"}.get(its, its)
-        return sheet(creatures.called(entry) or str(entry.get("Tag") or "") or its_kind, its_kind, "set_properties", {"what": f"{area} > {its}/{n}"}, filled(its_kind, entry, on, its, area)) | {"slides": sliding.beside(its_kind, entry, haks)}
+        return sheet(creatures.called(entry) or str(entry.get("Tag") or "") or its_kind, its_kind, "set_properties", {"what": f"{area} > {its}/{n}"}, filled(its_kind, entry, on, its, area)) | {"slides": sliding.beside(its_kind, entry, haks), "buttons": bybutton.beside(its, entry, haks)}
     if kind == "blueprint":
         its_kind = KINDS.get(code[-3:])
         if not its_kind or code not in files:
@@ -637,6 +638,10 @@ def choices(name, session, haks):
         return allfiles.found(asked[1], asked[2], files, haks)
     if name.startswith("file "):  # one of them: where it is from, and what is in it
         return allfiles.one(name.removeprefix("file "), files, haks, finder(session, files, haks))
+    if session and (asked := re.fullmatch(r"button (\w+) of (\S+)", name)):  # what a library asks about whoever is chosen
+        return bybutton.asked(asked[1], asked[2], files, haks)
+    if session and (asked := re.fullmatch(r"answers of (\w+) of (\S+) (\{.*\})", name, re.S)):  # the calls that come of it
+        return bybutton.answered(asked[1], asked[2], files, haks, json.loads(asked[3]))
     if session and (asked := re.fullmatch(r"sliders (\w+) of (\S+)(?: from (\d+))?", name)):
         return sliding.asked(asked[1], asked[2], scenes.Stage(shelf.bench.data / "stage", haks, None, files), int(asked[3] or 0))
     if session and (asked := re.fullmatch(r"slid (\w+) of (\S+) from (\d+) (\{.*\})", name)):  # what an agent would call for it

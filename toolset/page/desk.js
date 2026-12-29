@@ -59,7 +59,7 @@ const tree = new Tree($('tree'), (key, more) => { if (!key.startsWith('area:')) 
 const palette = new Palette((one) => { preview.front(false); hold(one).catch(wrong); });
 const acts = new Acts(does, (key) => tree.way(key).at(-1)?.many ?? 0, (who, area) => shop(who, area).catch(wrong), (who) => questing(who).catch(wrong), (key, title) => joins(key, title, (...one) => fields.pick(...one), does).catch(wrong),
   (title) => crewButtons(module?.crew, title, crewed), () => besides());
-const fields = new Fields($('right'), change, (key, title, slides, hilly) => acts.of(key, title, slides, hilly));
+const fields = new Fields($('right'), change, (...its) => acts.of(...its));
 const preview = new Preview();
 const narrow = new Narrow(() => preview.front(false));
 /** What an agent has to know of this window to understand "this" and "here" */

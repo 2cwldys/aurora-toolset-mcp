@@ -41,7 +41,7 @@ class Someone(NamedTuple):
     title: str = ""
     huddle: bool = False
     talks: bool = False
-    spot: tuple | None = None  # (x, y) in meters, if that was said: it counts as it is
+    spot: tuple | None = None  # (x, y) in meters, if that was said: it counts as it is. A third number is how they are turned, for whoever stays where they stand
     low: bool = False  # sits on the ground where no seat is: a beggar, or villagers around a fire
 
 
@@ -540,10 +540,10 @@ class Company:
             goal = goals[0] if goals else None
         if not goal and act.do == "work" and re.search(doing.AT_WATER, title, re.I) and (goals := self.named_target("water", titles)):
             goal = goals[0]
-        if one.spot:
-            x, y = one.spot
-            turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else toward(x, y, *self.focus())
-            return self.settled(one, Place(round(x, 2), round(y, 2), turn, at=f"at {x:g}, {y:g}"))
+        if one.spot and act.do != "patrol":  # a round has its own beginning
+            x, y, *faces = one.spot
+            turn = toward(x, y, goal.x, goal.y) if goal and goal.kind != "wall" else faces[0] if faces else toward(x, y, *self.focus())
+            return self.settled(one, Place(round(x, 2), round(y, 2), turn, at="where they are" if faces else f"at {x:g}, {y:g}"))
         if act.do == "sit":
             if goal and one.many > 1 and goal.kind == "thing" and goal.thing is not None and goal.thing.role in ("table", "round table", "desk"):  # "around the tables"
                 goal = next((other for other in goals if self.seat_for(one, other) and math.dist(self.seat_for(one, other)[:2], other[:2]) < max(other.wide, other.deep) / 2 + 1.2), goal)

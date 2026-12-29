@@ -8,6 +8,8 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
 
+import aurora_mcp  # noqa: E402
+import chores  # noqa: E402
 import doing  # noqa: E402
 import gestures  # noqa: E402
 import living  # noqa: E402
@@ -235,6 +237,36 @@ class Makes(Yard):
             shown.yes()
             self.assertEqual(variables_of(load_gff(shown.check.files()["hall.git"])[0]["Creature List"][0])["AU_DO"], "move63 hammer")
             self.assertIn(b"newanim custom41lp", shown.haks()["my_things"][ownmoves.FILE])
+
+
+class Chosen(Yard):
+    """The same from the list "What they do" of our own toolset, see chores.py"""
+    def asked(self, words):
+        return test_panels.reads(aurora_mcp.its_choices, words)
+
+    def test_the_list_has_all_that_goes_on_again_and_again(self):
+        self.assertEqual({*teaching.TITLES}, {name for name, sheet in gestures.every().items() if sheet.loops})
+        self.assertEqual({row[0] for box in self.asked("button doing of thing:hall/creature/0")["boxes"] if box["name"] == "day" for row in box["rows"] if ":" in row[0]}, {f"own:{name}" for name in teaching.TITLES})
+        self.assertEqual({teaching.base(f"own:{name}") for name in teaching.TITLES} - {*chores.DEEDS}, set())
+        self.assertEqual((teaching.base("sweep"), teaching.base("own:flying")), (None, None))
+
+    def test_somebody_who_is_no_person_has_none_of_them(self):
+        self.edited(lambda ada, _: ada.update(Appearance_Type=gff.Word(181)))
+        self.assertEqual([row for box in self.asked("button doing of thing:hall/creature/0")["boxes"] for row in box["rows"] if ":" in row[0]], [])
+
+    def test_they_get_their_place_first_then_the_tool_and_then_the_movement(self):
+        self.edited(lambda ada, _: ada.pop("Equip_ItemList", None))
+        made = self.asked('answers of doing of thing:hall/creature/0 {"day": "own:hammer", "place": "chest", "gives": true}')
+        self.assertEqual([step["tool"] for step in made["steps"]], ["make_person", "set_properties", "make_movement"])
+        self.assertEqual((made["steps"][1]["wears"], made["says"]), (["right hand: Light Hammer"], "Ada: hammer by day"))
+        made = self.asked('answers of doing of thing:hall/creature/0 {"day": "own:hammer"}')  # without the tick nothing is given
+        self.paper.call("do_steps", steps=made["steps"])
+        self.assertEqual(variables_of(self.ada())["AU_DO"], "move63 hammer")
+        self.assertEqual({box["name"]: box["now"] for box in self.asked("button doing of thing:hall/creature/0")["boxes"]}["day"], "own:hammer")
+
+    def test_a_blow_of_our_own_smith_is_no_fault(self):
+        self.assertNotIn("jerks", self.call("hammers slowly", "Ada"))
+        self.assertIn("jerks", self.call("strikes 0: right hand above the head 0.1: right hand on the ground"))
 
 
 class Library(unittest.TestCase):

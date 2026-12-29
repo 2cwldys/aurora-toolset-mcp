@@ -4,6 +4,7 @@ import { show } from './handover.js';
 import { field, filled } from './newarea.js';
 import { levels } from './levels.js';
 import { slides } from './slides.js';
+import { asked } from './bybutton.js';
 
 const OWN = 5; // the factions before this number are the game's own, and stay
 const KINDS = { utc: 'creature', uti: 'item', utp: 'placeable', utd: 'door', utm: 'merchant', uts: 'sound', utw: 'waypoint', utt: 'trigger', ute: 'encounter' }; // what the engine can copy and take away
@@ -14,9 +15,14 @@ export class Acts {
     Object.assign(this, { does, many, shop, asks, leads, crew, beside, now: null });
   }
 
-  /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. hilly: its ground can be raised. An empty list: there is nothing of that kind to do */
-  of(key, title, sliders = [], hilly = false) {
+  /** The buttons for what is chosen. sliders: what a library lets people set like that, see sliding.py. hilly: its ground can be raised. questions: the buttons of libraries that ask something, see bybutton.py. An empty list: there is nothing of that kind to do */
+  of(key, title, sliders = [], hilly = false, questions = []) {
     const rows = this.buttons(key, title);
+    for (const { name, title: words, about } of questions) {
+      const button = element('button', words, { type: 'button', title: about });
+      button.addEventListener('click', () => this.question(name, key).catch((err) => notice(err.message, { bad: true, long: 12000 })));
+      rows.at(-1)?.append(button);
+    }
     for (const { name, title: words } of sliders) {
       const button = element('button', words, { type: 'button', title: 'With sliders, and you see it while you pull at them' });
       button.addEventListener('click', () => this.slide(name, key, title));
@@ -39,6 +45,12 @@ export class Acts {
   async slide(name, key, title) {
     const said = await slides(name, key);
     if (said) await this.does(...said, `Another ${name}: ${title}`, 'seen');
+  }
+
+  /** The questions of a library, and what comes of the answers as one step */
+  async question(name, key) {
+    const its = await asked(name, key);
+    if (its) await this.does('do_steps', { steps: its.steps }, its.says, 'seen'); // they chose it themselves, so only what couldn't be done is told
   }
 
   buttons(key, title) {

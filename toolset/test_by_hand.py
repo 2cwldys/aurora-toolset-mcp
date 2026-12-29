@@ -803,6 +803,23 @@ class ByHand(unittest.TestCase):
                 self.assertRegex(saw["kept"][0], "^Undo: Another face: Ada")
                 self.assertEqual({key: value for key, value in saw["again"].items() if value != saw["first"][key]}, {"jaw": 70})  # it goes on where it was
 
+    def test_what_somebody_does_all_day_is_chosen_from_a_list(self):
+        """And with fingers on a phone. Only what fits the deed is asked"""
+        for phone in ((), ("phone",)):
+            saw, folder = self.seen("with_chores.mjs", *phone)
+            with self.subTest(phone or "a window"):
+                self.assertEqual((saw["errors"], saw["told"], saw["left"]), ([], "", ""))  # who leaves it has changed nothing
+                self.assertEqual({page: its["faults"] for page, its in saw["pages"].items() if its["faults"]}, {})
+                self.assertEqual((saw["title"], saw["first"]), ("What they do: Ada", {"day": "talk", "place": "", "night": ""}))
+                self.assertEqual(saw["headings"], ["What the game can show", "Movements that this toolset brings along"])
+                self.assertEqual(saw["asked"], {"patrol": ["day", "from", "to", "night"], "sit": ["day", "seat", "night"], "own:hammer": ["day", "place", "night", "gives"], "work": ["day", "place", "night"],
+                                                "night": ["day", "place", "night", "bed"]})
+                self.assertRegex(saw["undo"], "^Undo: Ada: work at something by day, sleep at night")
+                self.assertRegex(saw["missed"], "^NOT as said: no free seat for Ada")
+                self.assertEqual({name: value for name, value in saw["again"].items() if name in ("day", "night")}, {"day": "work", "night": "sleep"})
+                ada = load_gff(read_module(Path((folder / "data" / "where.txt").read_text("utf-8")) / "yard_agent.mod")["hall.git"])[0]["Creature List"][0]
+                self.assertEqual({str(one["Name"]): str(one["Value"]) for one in ada["VarTable"] if str(one["Name"]).startswith("AU_DO")}, {"AU_DO": "stand", "AU_DO_N": "sleep"})
+
     def test_somebody_is_made_from_words_without_an_agent(self):
         saw, folder = self.seen("with_words.mjs")
         people = saw["begins"]["people"]
@@ -1985,7 +2002,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["stays"]["at"], saw["stays"]["undo"]), (saw["moved"]["at"], saw["moved"]["undo"]))  # Esc before it was let go
             self.assertEqual(saw["menu"], "Words over it")  # that of the chest, not that of the ground
         with self.subTest("a frame with Shift, an outline with a press for each corner, and the ground"):
-            self.assertGreater(saw["frame"], 2)
+            self.assertEqual((saw["frame"]["from"], saw["frame"]["to"]), ([25, 26.8], [36, 15.8]))
+            self.assertEqual(sorted(saw["frame"]["chosen"]), ["At the well", "Chest", "Chest", "Rats", "The smithy", "Under the arch", "plc_chest1"])  # Ada stands at 20.9, and the sound at 30
             self.assertTrue(saw["both"])
             self.assertIn("Space is the click", saw["draws"]["hint"])
             self.assertEqual(sorted(saw["trigger"]["marks"][-1]), sorted(saw["corners"]))
@@ -2012,8 +2030,8 @@ class ByHand(unittest.TestCase):
             self.assertGreater(saw[back][0], 20, saw)
         self.assertGreater(saw["w"][1], 10, saw)  # what one goes to comes down in the picture
         self.assertLess(saw["s"][1], -10, saw)
-        self.assertGreater(saw["+"][2], 1.1, saw)
-        self.assertLess(saw["-"][2], 0.9, saw)
+        self.assertGreater(saw["+"][2], 1.03, saw)  # how far one comes depends on how many pictures a computer draws while the key is down
+        self.assertLess(saw["-"][2], 0.97, saw)
         self.assertGreater(abs(saw["e"][0]) + abs(saw["e"][1]), 5, saw)
         self.assertNotEqual(saw["PageUp"][1], 0)
         self.assertEqual((saw["ctrl"], saw["typed"]), ([0, 0, 1], [0, 0, 1]))  # a letter in the search is a letter

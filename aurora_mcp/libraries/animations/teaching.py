@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import doing
 import gestures
+import hakbox
 from nwn import gff
 import living
 import moves
@@ -91,7 +92,7 @@ def worked_out(name, sheet, pace, other, place, bones):
     own = ownmoves.Own(place, name, round(sheet.long / pace, 2), sheet.loops, other_hand(sheet.holds) if other else sheet.holds)
     hits = tuple(time / pace for time in sheet.hits)
     move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, hits)
-    wrong = judged(bones, move, short) + (looked_at(bones, sheet, acted, own, hits) if sheet.by == MAKER and own.long <= WHILE else [])
+    wrong = judged(bones, move, short, sheet.by == MAKER) + (looked_at(bones, sheet, acted, own, hits) if sheet.by == MAKER and own.long <= WHILE else [])
     return Learned(own, move, [f"CHECK {name}: {one}" for one in wrong])
 
 
@@ -110,8 +111,8 @@ def other_hand(words):
     return re.sub(r"\b(left|right)\b", lambda hit: {"left": "right", "right": "left"}[hit[1]], words)
 
 
-def judged(bones, move, short):
-    """What nobody could do, or what would look wrong"""
+def judged(bones, move, short, own=True):
+    """What nobody could do, or what would look wrong. own: told by the user. The blow of our smith is as quick as it should be"""
     out = [f"the {limb} can't reach so far, {far * 100:.0f} cm are missing. Bring its goal closer, or bend the back" for limb, far in sorted(short.items()) if far > OUT]
     seen = moves.measured(bones, move)
     if min(seen["low"]) < -0.08:
@@ -119,7 +120,7 @@ def judged(bones, move, short):
     if min(seen["low"]) > 0.08:
         out.append(f"the feet never stand on the ground, but {min(seen['low']):.2f} m above it")
     speed, joint, at = seen["fastest"]
-    if speed > FAST:
+    if own and speed > FAST:
         out.append(f"{JOINTS.get(joint, joint)} jerks at {at:.2f} s. Give it more time")
     return out
 
@@ -183,13 +184,20 @@ def hindered(area, entry, points, own):
     return out
 
 
-def empty_handed(area, entry, own):
-    """What to say if somebody has nothing in the hand for a movement that needs something there"""
+def missing(entry, own):
+    """(the hand that is empty and should hold something, what the game has for it), or two times "" """
     hand = "left" if own.holds.partition(",")[0].endswith("left hand") else "right"
     slot = scenes.doll.LEFT if hand == "left" else scenes.doll.RIGHT
     if not own.holds or any(one.struct_id == slot for one in entry.get("Equip_ItemList", ())):
+        return "", ""
+    return hand, next((called for word, _, called in THINGS if re.search(word, own.holds)), "")
+
+
+def empty_handed(area, entry, own):
+    """What to say if somebody has nothing in the hand for a movement that needs something there"""
+    hand, fits = missing(entry, own)
+    if not hand:
         return []
-    fits = next((called for word, _, called in THINGS if re.search(word, own.holds)), "")
     return [f"CHECK {next(iter(full_names(entry)), '')} has nothing in the {hand} hand, and this needs {own.holds}."
             + (f' set_properties("{area} > {entry.get("Tag", "")}", wears=["{hand} hand: {fits}"]) gives them one of the game.' if fits else "")]
 
@@ -198,6 +206,39 @@ def better(do, words, name):
     """living.BETTER: what the game shows of somebody who hammers, sweeps or plays the lute, and how it becomes real. Said once they are there, for nobody asks for what they don't know of"""
     sheet = gestures.meant(words)
     return f'So far {name} {SO_FAR[do]}, for the game has no more. make_movement("{sheet.name}", who="{name}") is the real movement.' if sheet and sheet.life == do and do in SO_FAR else ""
+
+
+# ---- chosen from a list in our own toolset, see chores.py ------------------------------------------------------------------
+TITLES = {"chop": "Chop wood", "crossed": "Stand with crossed arms", "dig": "Dig", "drink": "Drink standing up", "drum": "Play the drum", "fiddle": "Play the fiddle", "fish": "Fish", "flute": "Play the flute",
+          "hammer": "Hammer", "knead": "Knead dough", "kneel": "Kneel on one knee", "lute": "Play the lute", "point": "Point at something", "read": "Read standing up", "rock": "Rock a child", "saw": "Saw",
+          "scrub": "Scrub", "stir": "Stir in a pot", "sweep": "Sweep the floor", "think": "Think, a hand at the chin", "warm": "Warm their hands", "wash": "Wash clothes", "wave": "Wave", "weep": "Weep", "write": "Write"}
+MARK = "own:"  # how such an answer begins
+
+
+def rows(fields, haks):
+    """chores.MORE: what goes on again and again, for everybody with the body of a player"""
+    try:
+        table = hakbox.read_table("appearance", haks)[0]
+        look = dict(zip(table.columns, table.rows[int(fields.get("Appearance_Type", 6))]))
+    except (ValueError, KeyError, IndexError, OSError):  # a row that no table has: the settings say so, and this list isn't the place for it
+        look = {}
+    if scenes.doll.is_whole(look):
+        return []
+    return sorted(((f"{MARK}{name}", TITLES[name] + (f" ({sheet.holds})" if sheet.holds else ""), "Movements that this toolset brings along") for name, sheet in gestures.every().items() if sheet.loops), key=lambda row: row[1])
+
+
+def base(answer):
+    """The word of doing.py by which they get their place, before they learn it"""
+    sheet = gestures.every().get(answer.removeprefix(MARK)) if answer.startswith(MARK) else None
+    return sheet and (sheet.life or "stand")
+
+
+def calls(answer, who, one, gives):
+    """The calls for it. gives: whether they get something of the game into an empty hand"""
+    name = answer.removeprefix(MARK)
+    sheet = gestures.every()[name]
+    hand, fits = missing(one.fields, sheet)
+    return ([{"tool": "set_properties", "what": f"{one.area} > {one.kind}/{one.number}", "values": {}, "wears": [f"{hand} hand: {fits}"]}] if gives and fits else []) + [{"tool": "make_movement", "what": name, "who": who}]
 
 
 def told(wish):

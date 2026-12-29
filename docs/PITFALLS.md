@@ -1903,6 +1903,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **A place that was said and left out in silence.** `make_person("Ada sweeps", x=.., y=..)` looked for a place that fits and never told that x and y were not used, for whoever is there already goes
+  another way than somebody new (`living.there_already`). A tool that takes a value either uses it or says that it did not.
+- **"Rolf sweeps, at night sleeps in the Old Mill" put a second Rolf into the mill.** Another area was only understood for the night if its name was a word for a building that we know, such as "inn".
+  All others were left over as "Rolf in the Old Mill", which is somebody new in that area. `living.read` knows the names of the other areas now, but only for the night: by day it is where somebody
+  stands. Whoever tests a sentence with a place also takes a name that no list of ours has.
 - **The numbers of the game's own movements make a jump** (`libraries/animations/ownmoves.py: Own.number`): `ANIMATION_LOOPING_CUSTOM1` to `CUSTOM20` are 21 to 40, and `CUSTOM21` is 43, for 41 and 42
   are getting on a horse and off it. So `custom41lp` in the model is 63 in a script. The model of a movement needs only the part `...lp`.
 - **The hammer never reached the anvil** (`libraries/animations/rhythm.py: movement`): a movement was written as fifteen pictures a second, and a blow that falls between two of them is only passed by,

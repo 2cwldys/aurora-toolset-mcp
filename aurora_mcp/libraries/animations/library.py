@@ -2,6 +2,7 @@
 puppet.py and rhythm.py make the joints follow, ownmoves.py writes them where all races find them, teaching.py lets people do them"""
 import re
 
+import chores
 import living
 import ownmoves
 import teaching
@@ -15,6 +16,7 @@ here = Library(__file__, "1.0", "movements that the game doesn't have: hammering
                    "somebody does it": lambda old, new: any(re.search(rb"move\d\d[^\0]{0,12}sweep", data) for name, data in new.files.items() if name.endswith(".git"))})])
 
 living.BETTER.append(teaching.better)
+chores.MORE.append((teaching.rows, teaching.base, teaching.calls))
 
 
 def only_lists(given):

@@ -1233,6 +1233,24 @@ More about faces, hair and beards is in [Faces, hair and beards](../libraries/bo
 
 **For an agent:** the same words do it in one call. `make_person("Ada: face number 12, jaw +70%, nose -30%")` gives exactly the head that the sliders give. Only what you name changes.
 
+## Give somebody something to do
+
+Whoever stands in an area can sit, sweep, stand guard or hammer all day, and go to bed at night. You choose it from a list.
+
+<div align="center">
+<img src="../../docs/images/toolset_chores.webp" alt="Three pictures of Rolf in the tavern. At the left he only stands there. In the middle the window What they do: by day he sweeps the floor where he is now, at night he sleeps in the Old Mill. At the right he sweeps with a staff in both hands" width="100%">
+</div>
+
+1. **Choose somebody** in an area, and press **What they do** at the right.
+2. **By day they**: what the game can show, such as *Sit*, *Stand guard* or *Read*, and below it the [movements that this toolset brings along](../libraries/animations/study/own_movements.md), such as *Hammer*, *Dig* and *Sweep the floor*.
+3. **Where**: where they are now, or at something that stands in the area. *Walk a round* asks for two places instead, or goes all around.
+4. **At night they**: the same, or something else. *Sleep* in a bed here, or in another area. They walk there by themselves if a door leads there.
+5. **Do it** is one step, and *Undo* takes it back. You see them do it in the picture at once.
+
+An empty hand gets what belongs into it, a staff for sweeping or a light hammer, unless you take the tick away. If something can't be done, such as sitting without any free chair, it is said, and what they do instead.
+
+**For an agent:** the button makes the calls that you would make: `make_person(name="Rolf", who="sweeps where he is, at night sleeps in the Old Mill")`, and `make_movement("sweep", who="Rolf")` for the real movement.
+
 ## Where does this door lead?
 
 The tavern has a cellar, and so far its door is only a door. In the game a door leads to a tag, and the one on the other side leads back to the tag of the first. You needn't type any of them:
