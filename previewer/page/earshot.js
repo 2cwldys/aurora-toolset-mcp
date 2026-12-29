@@ -4,6 +4,8 @@ const LOOKS = 200; // ms between two looks at where the picture is
 const SOFTLY = 0.12; // s in which something gets louder or goes away, so that nothing cracks
 const MUSIC = 0.45; // against all the rest. Players have a slider for it
 const LEAST = 0.015; // what is softer isn't told of
+const ONCE = { loud: 0.8, near: 4, far: 32 }; // a door, a greeting: how far it is heard, in meters
+const SILENT = { day: {}, night: {}, placed: [], wait: 0 }; // an area in which nothing is heard
 const STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494,
   544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487,
   12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
@@ -166,6 +168,28 @@ export class Earshot {
     } catch { lane.busy = true; } // a file that this browser can't read is silent, and the others are heard
   }
 
+  /** Something is heard once, such as a door that opens or somebody who greets. place: [x, y, z], or null if it is heard everywhere alike */
+  async once(file, place = null) {
+    const { air } = this;
+    if (!air) return;
+    const { at, right } = this.where();
+    const way = place && [place[0] - at[0], place[1] - at[1], (place[2] ?? at[2]) - at[2]];
+    const own = way ? loud(ONCE, Math.hypot(...way)) : ONCE.loud;
+    if (!own) return;
+    try {
+      const data = await this.data(file);
+      if (air !== this.air) return;
+      const [gain, pan] = [air.createGain(), air.createStereoPanner()];
+      gain.gain.value = own;
+      pan.pan.value = way ? side(way, right) : 0;
+      gain.connect(pan).connect(this.out);
+      const source = Object.assign(air.createBufferSource(), { buffer: data });
+      source.connect(gain);
+      source.onended = () => pan.disconnect();
+      source.start();
+    } catch { /* a file that this browser can't read is silent */ }
+  }
+
   /** Once is once. What comes again waits as long as it says */
   ended(lane, air) {
     lane.source = null;
@@ -185,8 +209,9 @@ export class Earshot {
   }
 }
 
-/** The button that begins and ends it, and the line that says what is heard. all(): a promise of what there is, or of nothing. put(line): takes the line in. notice(words): says something to the person */
-export function hearsIt(button, world, all, notice) {
+/** The button that begins and ends it, and the line that says what is heard. all(): a promise of what there is, or of nothing. put(line): takes the line in. notice(words): says something to the person.
+ *  stays(): whether it goes on where nothing is heard, for somebody walks about there and it may be another place soon */
+export function hearsIt(button, world, all, notice, stays = () => false) {
   const line = document.createElement('p');
   line.className = 'earshot';
   line.hidden = true;
@@ -194,19 +219,20 @@ export function hearsIt(button, world, all, notice) {
     const far = ear.all.placed.length - rows.filter(([, away]) => away !== null).length;
     line.textContent = [...rows.map(([name, away]) => (away === null ? name : `${name}, ${away ? `${away} m` : 'right here'}`)), far && !rows.some(([, away]) => away !== null) ? 'Come closer to hear what lies here and there' : ''].filter(Boolean).join(' · ') || 'Silence';
   });
-  const off = () => { ear.end(); line.hidden = true; button.setAttribute('aria-pressed', 'false'); };
+  const says = (on) => { line.hidden = !on; button.setAttribute('aria-pressed', on); dispatchEvent(new Event('hearing')); };
+  const off = () => { ear.end(); says(false); };
   const begins = async () => {
-    const its = await all();
+    let its = await all();
+    if (!its?.placed && stays()) its = SILENT;
     if (!its?.placed) { notice('Nothing is heard here. An area gets its music and its background in its settings, and sounds are placed like things.'); return; }
     dispatchEvent(new Event('hearsall')); // a single sound that is just played ends
     ear.begin(its);
-    line.hidden = false;
-    button.setAttribute('aria-pressed', 'true');
+    says(true);
   };
   button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', () => (ear.on ? off() : begins().catch((err) => { off(); notice(err.message); })));
   addEventListener('hearsone', off);
   /** The area was changed: what is heard follows, and nothing begins anew */
-  const again = async () => { if (!ear.on) return; const its = await all().catch(() => null); if (!its?.placed) off(); else if (ear.on) ear.takes(its); };
-  return { line, off, ear, again };
+  const again = async () => { if (!ear.on) return; const its = await all().catch(() => null); if (!ear.on) return; if (its?.placed) ear.takes(its); else if (stays()) ear.takes(SILENT); else off(); };
+  return { line, off, begins, ear, again };
 }

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_harness as base  # noqa: E402, F401  (first: it keeps the tests away from the user's own files)
 import browser  # noqa: E402
 import earshot  # noqa: E402
+import gamesounds  # noqa: E402
 import hearing  # noqa: E402
 import scenes  # noqa: E402
 import wavebox  # noqa: E402
@@ -97,6 +98,23 @@ class InAnArea(unittest.TestCase):
         self.assertEqual(hearing.of("area:hall", self.on)["day"]["music"][0], "The Inn")
         self.on.own["hall.git"] = packed(gff.Struct(0xFFFFFFFF, SoundList=gff.List([])), b"GIT ")
         self.assertEqual(hearing.of("area:hall", self.on), {})
+
+    def test_one_thing_that_is_heard_once(self):
+        voice = gamesounds.write_set({34: ("tweet", 0), 42: ("chirp", 0)})
+        noises = "2DA V2.0\r\n\r\n Label Opened Closed Destroyed Used Locked\r\n0 wood tweet chirp **** **** mus_inn\r\n1 stone chirp **** **** tweet ****\r\n".encode()
+        looks = lambda *rows: ("2DA V2.0\r\n\r\n Label SoundAppType\r\n" + "".join(f"{n} a {row}\r\n" for n, row in enumerate(rows))).encode()
+        self.files.update({"soundset.2da": b"2DA V2.0\r\n\r\n Label Resref\r\n0 Hulda zz_hulda\r\n", "zz_hulda.ssf": voice, "placeableobjsnds.2da": noises, "genericdoors.2da": looks("****", 0), "doortypes.2da": looks("****", 1),
+                           "placeables.2da": looks(1)})
+        those = {"Creature List": [gff.Struct(4, SoundSetFile=gff.Word(0))], "Placeable List": [gff.Struct(9, Appearance=gff.Dword(0))],
+                 "Door List": [gff.Struct(8, Appearance=gff.Dword(0), GenericType_New=gff.Dword(1)), gff.Struct(8, Appearance=gff.Dword(1), GenericType_New=gff.Dword(0)), gff.Struct(8, Appearance=gff.Dword(0), GenericType=gff.Byte(0))]}
+        self.on.own["hall.git"] = packed(gff.Struct(0xFFFFFFFF, **{name: gff.List(some) for name, some in those.items()}), b"GIT ")
+        file = lambda name: self.on.sound(self.files[f"{name}.wav"])
+        for key, heard in (("creature/0~34", "tweet"), ("creature/0~42", "chirp"), ("creature/0~7", ""), ("door/0~opens", "tweet"), ("door/0~closes", "chirp"), ("door/0~locked", "mus_inn"), ("door/1~opens", "chirp"), ("door/1~closes", ""),
+                           ("door/2~opens", ""), ("door/0~34", ""), ("placeable/0~used", "tweet"), ("placeable/0~opens", "chirp")):
+            self.assertEqual([files for _, files in hearing.of(f"thing:hall/{key}", self.on)], [[file(heard)]] if heard else [], key)
+        self.assertEqual([what for what, _ in hearing.of("thing:hall/door/0", self.on)], ["Opens", "Closes", "Locked"])
+        with self.assertRaisesRegex(ValueError, "nothing to hear"):
+            hearing.of("thing:hall/door/9~opens", self.on)
 
     def test_a_packed_sound_goes_to_the_page_as_it_is(self):
         self.files["tweet.wav"] = data = as_the_game_packs(1)

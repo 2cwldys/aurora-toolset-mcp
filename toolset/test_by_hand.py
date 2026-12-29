@@ -1,5 +1,6 @@
 """Somebody works in the window of the toolset: the real page in a real browser without a window, with the real engine on a module of a made-up game. So what stands on the page as done is done in the file,
 on any computer and on GitHub. What goes from the page to the engine and back is tested in test_toolset.py, and what the engine says in aurora_mcp/test_panels.py."""
+import array
 import contextlib
 import io
 import json
@@ -25,6 +26,7 @@ from nwn.types import GenderedLanguage  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
+import gamesounds  # noqa: E402
 import hakbox  # noqa: E402
 import modelpack  # noqa: E402
 import modfile  # noqa: E402
@@ -34,6 +36,7 @@ import test_haklist  # noqa: E402
 import test_modelpack  # noqa: E402
 import test_smallgame  # noqa: E402
 import test_spelling  # noqa: E402
+import wavebox  # noqa: E402
 sys.path.append(str(HERE.parent / "tools"))
 import pretend_hex  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
@@ -1009,7 +1012,7 @@ class ByHand(unittest.TestCase):
     def test_somebody_plays_the_hall_while_it_is_being_built(self):
         saw, folder = self.seen("with_play.mjs", before=plays)
         self.assertEqual(saw["errors"], [])
-        top = ["Hall", "100 gold", "Around", "Bag", "Journal", "Behind it", "Keys"]
+        top = ["Hall", "100 gold", "Around", "Bag", "Journal", "Behind it", "Sound", "Keys"]
         with self.subTest("they begin where players begin, and the keys lead them to her"):
             self.assertEqual((saw["before"][:3], saw["begins"]), (["Play", True, False], {"shows": top, "at": [21, 18], "is": ["Stop", False, True, True]}))
             self.assertAlmostEqual(saw["near"][0], 21, delta=0.3)
@@ -1039,6 +1042,42 @@ class ByHand(unittest.TestCase):
             now, was = (load_gff(files["hall.git"])[0] for files in (now, was))
             self.assertEqual(*({name: len(rows) for name, rows in its.items() if name.endswith("List")} for its in (now, was)))  # nobody is new there, and nobody is gone
             self.assertEqual((len(now["Placeable List"][0]["ItemList"]), [one for one in now["Creature List"][0]["VarTable"] if str(one["Name"]) == "BEDS"]), (1, []))  # the dress lies there, and she remembers no guest
+
+    def test_whoever_plays_hears_the_place_and_what_happens_there(self):
+        def with_a_cellar(files):
+            """The gate leads down to another area, in which only the wind is heard"""
+            files = plays(files)
+            air = lambda **more: gff.Struct(100, **{name: gff.Int(0) for name in ("MusicDay", "MusicNight", "MusicDelay", "MusicBattle", "AmbientSndDay", "AmbientSndNight", "AmbientSndDayVol", "AmbientSndNitVol", "EnvAudio")} | {name: gff.Int(n) for name, n in more.items()})
+            hall, below, looks, its = (load_gff(files[name])[0] for name in ("hall.git", "hall.git", "hall.are", "module.ifo"))
+            hall["AreaProperties"] = air(MusicDay=3, AmbientSndDay=5, AmbientSndDayVol=90)
+            hall["Creature List"][0]["SoundSetFile"] = gff.Word(1)
+            hall["Door List"][1].update(LinkedTo=gff.CExoString("BELOW"), LinkedToFlags=gff.Byte(2))
+            spot = gff.Struct(5, Tag=gff.CExoString("BELOW"), LocalizedName=creatures.text("Foot of the stairs"), XPosition=gff.Float(20), YPosition=gff.Float(24), ZPosition=gff.Float(0), XOrientation=gff.Float(0), YOrientation=gff.Float(1))
+            below.update({name: gff.List([]) for name in below if name.endswith("List")} | {"WaypointList": gff.List([spot]), "AreaProperties": air(AmbientSndDay=6, AmbientSndDayVol=90)})
+            looks.update(ResRef=gff.ResRef("cellar"), Tag=gff.CExoString("CELLAR"), Name=creatures.text("Cellar"))
+            its["Mod_Area_list"].append(gff.Struct(6, Area_Name=gff.ResRef("cellar")))
+            return files | {"hall.git": packed(hall, b"GIT "), "cellar.git": packed(below, b"GIT "), "cellar.are": packed(looks, b"ARE "), "cellar.gic": files["hall.gic"], "module.ifo": test_haklist.with_haks(packed(its, b"IFO "), "oak")}
+        sounds, listed = test_smallgame.sounds(), lambda *rows: ("2DA V2.0\r\n\r\n Description Resource DisplayName\r\n" + "".join(f"{n} **** {row}\r\n" for n, row in enumerate(rows))).encode()
+        long = lambda seconds: wavebox.written(wavebox.Sound(8000, array.array("h", (((n % 40) - 20) * 500 for n in range(round(8000 * seconds))))))
+        noises = {"ambientmusic.2da": listed(*["**** ****"] * 3, "my_tune A_tune"), "ambientsound.2da": listed(*["**** ****"] * 5, "my_rain Rain", "my_wind Wind"), "my_tune.wav": sounds["al_cv_firecamp1.wav"],
+                  "my_rain.wav": sounds["al_wt_draft1.wav"], "my_wind.wav": sounds["al_wt_draft1.wav"], "it_coins.wav": long(0.23), "my_hello.wav": long(0.37), "my_ada.ssf": gamesounds.write_set({34: ("my_hello", 0)}),
+                  "soundset.2da": b"2DA V2.0\r\n\r\n Label Resref StrRef Gender Type\r\n0 None **** **** 1 4\r\n1 Ada my_ada **** 1 0\r\n"}
+        saw, _ = self.seen("with_play_ears.mjs", before=with_a_cellar, haks={"oak": noises})
+        self.assertEqual(saw["errors"], [])
+        on = {"sound": "true", "bar": "true", "air": "running"}
+        self.assertEqual(saw["dropped"], [1, ""], "a question that got lost is asked once more, and nobody is told that the toolset is gone")
+        with self.subTest("no page makes a noise by itself, and one click begins it"):
+            self.assertEqual((saw["quiet"]["line"], saw["quiet"]["sound"], saw["quiet"]["starts"]), ("", "false", 0))
+            self.assertEqual(saw["on"] | {"line": ""}, on | {"line": ""})
+            self.assertRegex(saw["on"]["line"], "^A tune · Rain")
+        with self.subTest("coins"):
+            self.assertEqual(saw["paid"], [0.23])
+        with self.subTest("through the gate the next place is heard at once"):
+            self.assertEqual(saw["below"], on | {"line": "Wind"})
+        with self.subTest("it ends with the game, begins with the next one, and either button ends it"):
+            self.assertEqual((saw["stopped"]["line"], saw["stopped"]["bar"], saw["stopped"]["air"]), ("", "false", "closed"))
+            self.assertEqual({name: saw["again"][name] for name in ("sound", "bar")}, {"sound": "true", "bar": "true"})
+            self.assertEqual({name: saw["off"][name] for name in ("line", "sound", "bar")}, {"line": "", "sound": "false", "bar": "false"})
 
     def test_an_agent_goes_on_building_while_somebody_plays(self):
         saw, _ = self.seen("with_play_agent.mjs", json.dumps([sys.executable, "-X", "utf8", "FOLDER/agent.py", str(ENGINE), "FOLDER/data"]), "FOLDER/data/where.txt", before=plays)

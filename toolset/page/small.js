@@ -73,15 +73,18 @@ export async function during(words, work) {
 }
 
 async function got(answer) {
+  if (!answer.ok) console.warn(`${answer.status} for ${answer.url.slice(0, 300)}`);
   if (!answer.ok) throw new Error('The toolset is not there any more. Close this window and start it again.');
   const what = await answer.json();
   if (what.trouble) throw new Error(what.trouble);
   return what;
 }
-const lost = () => { throw new Error('The toolset is not there any more. Close this window and start it again.'); };
+const lost = (err) => { console.warn(`No answer: ${err}`); throw new Error('The toolset is not there any more. Close this window and start it again.'); };
+/** A question that changes nothing is asked once more before the toolset counts as gone: a browser drops a line now and then, such as when the network of the computer changes */
+const asks = (path) => fetch(path).catch((err) => { console.info(`Asked once more, for ${err}`); return new Promise((done) => setTimeout(done, 300)).then(() => fetch(path)).catch(lost); });
 
 /** Data of the engine, see aurora_mcp/panels.py. read('look', 'area:harbor') */
-export const read = async (what, key) => got(await fetch(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`).catch(lost));
+export const read = async (what, key) => got(await asks(`read/${what}${key === undefined ? '' : `/${encodeURIComponent(key)}`}`));
 
 /** Tiles of an area as something that is chosen: from the southwest one to the northeast one, "tile:hall/3,4" or "tile:hall/3,4-6,5" */
 export const tilesOf = (area, from, to = from) => `tile:${area}/${from}${String(to) === String(from) ? '' : `-${to}`}`;

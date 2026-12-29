@@ -23,7 +23,7 @@ export class Middle {
     this.world = new World($('view'));
     const lit = this.world.lit.bind(this.world);
     this.world.lit = (name) => this.bright(name, lit);
-    this.ears = hearsIt($('hears'), this.world, async () => (await read('heard', `area:${this.area}`)).sounds, (words) => notice(words, { long: 7000 }));
+    this.ears = hearsIt($('hears'), this.world, async () => (await read('heard', `area:${this.area}`)).sounds, (words) => notice(words, { long: 7000 }), () => Boolean(this.walks));
     $('said').after(this.ears.line);
     this.news = new News(this.world);
     this.frame = new THREE.Box3Helper(new THREE.Box3(), GOLD);
@@ -70,9 +70,11 @@ export class Middle {
       this.news.clear();
     }
     const area = key.startsWith('area:') ? key.slice(5) : '';
-    if (area && this.key === key) this.ears.again(); else this.ears.off();
+    const goes = area && (this.key === key || this.walks); // whoever plays hears the next area as soon as they are there
+    if (!goes) this.ears.off();
     $('hears').hidden = $('plays').hidden = !area;
     Object.assign(this, { key, scene: look.scene, area, marks: look.marks ?? [], things: (look.things ?? []).map(([at, kind, n]) => ({ at, key: `thing:${area}/${kind}/${n}` })) });
+    if (goes) this.ears.again();
     this.fresh = had ? this.things.filter(({ at }) => !had.has(JSON.stringify(this.world.models[at].about))).map((one) => one.key) : []; // new, or not as it was
     $('title').textContent = this.about.title;
     $('said').textContent = (this.about.facts ?? []).slice(0, 2).map(([name, words]) => `${name}: ${words}`).join(' \u00b7 ');

@@ -813,7 +813,7 @@ dialog.form textarea.code { font: 12.5px/1.5 ui-monospace, Consolas, monospace; 
 #game header .gold { color: #f5d995; }
 #game header button { pointer-events: auto; padding: 4px 8px; border: 1px solid var(--line); background: rgb(18 21 29 / 78%); color: #cfd2da; font-size: 13px; text-shadow: none; }
 #game header button:first-of-type { margin-left: auto; }
-#game header button[aria-expanded=true] { color: #f5d995; border-color: #dcb767; }
+#game header button:is([aria-expanded=true], [aria-pressed=true]) { color: #f5d995; border-color: #dcb767; }
 #game .opened { align-self: flex-end; width: min(340px, 100%); max-height: 46%; padding: 10px 14px; overflow: auto; border: 1px solid var(--line); border-radius: 11px; background: rgb(18 21 29 / 88%); scrollbar-width: thin; }
 #game .opened h3 { margin: 6px 0 2px; font-size: 15px; color: #dcb767; }
 #game .opened p { padding: 2px 0; overflow-wrap: anywhere; }

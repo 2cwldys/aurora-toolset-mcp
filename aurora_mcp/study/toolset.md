@@ -197,7 +197,8 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 3. **E** uses what is before you: talk to somebody, open a door or a chest, pull a lever. *Around* lists everybody and everything here, the nearest first, and a click on a row leads you there.
 4. **Answer** with a click or a number key. The scripts behind each line run: gold is paid, a quest comes into your journal, a stone lies in your bag.
 5. **Through a door** you come into the next area.
-6. **Stop** ends it. Nothing of what you did is written into the module.
+6. **Sound** lets you hear all of it: the music and the wind of the place, the brook that gets louder as you come closer, the greeting of whoever you talk to, doors, chests and coins. It is off until you press it.
+7. **Stop** ends it. Nothing of what you did is written into the module.
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
 
@@ -206,12 +207,12 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 | **Bag**, **Journal** | What you carry, and your quests as players read them |
 | **Behind it** | What no player sees: which variable was set, which script gave what. This is where you find out why something doesn't happen |
 | **What if?**, below it | How much gold you begin with, whether it is night, what the dice show. Another answer, and all you did is played again with it |
-| **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody has, a talk without a first line |
+| **Red lines** | What would be wrong in the game, too: a door that leads nowhere, a chest whose key nobody can have, a talk without a first line, a script that isn't there, a sound that nobody has |
 
 > [!NOTE]
 > It is played by the toolset itself, not by the game. Fights aren't played: an ambush appears, and stays peaceful. People stand where you put them and don't walk about.
 
-**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, and whether a way leads there. No window is needed for that, and no game.
+**For an agent:** ask the person to press *Play* once a quest or a talk is made, and go on building. They see each of your changes while they walk. And play it yourself first, in words: `inspect_module("play: talk to Hulda, 1, 1, go to Smugglers Cave")` walks through the same module in less than a second, and tells you what each step brought, which answers are hidden and why, whether a way leads there, and on what they step on the way. No window is needed for that, and no game.
 
 ## Play it with others
 
