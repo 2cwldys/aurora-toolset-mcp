@@ -1,5 +1,5 @@
 """Movements that the game doesn't have: a smith who hammers, a maid who sweeps, a drunkard who waves, or one that is told moment by moment. What this library brings along. gestures.py reads the sheets,
-puppet.py and rhythm.py make the joints follow, ownmoves.py writes them where all races find them, teaching.py lets people do them"""
+puppet.py and rhythm.py make the joints follow, ownmoves.py writes them where all races find them, kindred.py fits them to other arms for whoever asks for it, teaching.py lets people do them"""
 import re
 
 import chores

@@ -9,6 +9,7 @@ guide movements ~ In a script: play my own animation by script; number of a cust
 guide movements ~ What belongs into the hands: the smith has no hammer in his hand; a broom for the maid
 guide movements ~ Long robes: the skirt doesn't move with the legs; robe looks wrong when kneeling
 guide movements ~ Where is it kept: a_ba_custom.mdl; does it work with CEP
+guide movements ~ Both hands on the shaft: the second hand is beside the axe; her left hand doesn't touch the broom; the dwarf holds the staff with one hand; a_fa.mdl, a_da.mdl, a_dfa.mdl in my hak
 guide movements ~ They walk instead: he walks around and doesn't do his movement
 guide movements ~ Back to what they did before: stop the hammering; take a movement away
 

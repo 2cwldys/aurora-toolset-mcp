@@ -5,6 +5,7 @@ from typing import NamedTuple
 import doing
 import gestures
 import hakbox
+import kindred
 from nwn import gff
 import living
 import moves
@@ -39,15 +40,19 @@ class Learned(NamedTuple):
     own: ownmoves.Own
     move: moves.Move
     checks: list
+    acted: list = []  # [(time, puppet.Pose)]
+    hits: tuple = ()
+    shaft: bool = False  # whether both hands hold one thing
 
 
 class Wish(NamedTuple):
-    """learned: [Learned], text: the file with them, those: {area: [numbers of its people]} who do the last one, names: what they are called"""
+    """learned: [Learned], text: the file with them, those: {area: [numbers of its people]} who do the last one, names: what they are called, more: {file: bytes} for those with other arms, see kindred.py"""
     learned: list
     text: str
     those: dict
     names: list
     said: list
+    more: dict = {}
 
 
 # ---- what is wished -------------------------------------------------------------------------------------------------------
@@ -93,7 +98,7 @@ def worked_out(name, sheet, pace, other, place, bones):
     hits = tuple(time / pace for time in sheet.hits)
     move, short = rhythm.movement(own.node, bones, acted, own.long, own.loops, hits)
     wrong = judged(bones, move, short, sheet.by == MAKER) + (looked_at(bones, sheet, acted, own, hits) if sheet.by == MAKER and own.long <= WHILE else [])
-    return Learned(own, move, [f"CHECK {name}: {one}" for one in wrong])
+    return Learned(own, move, [f"CHECK {name}: {one}" for one in wrong], acted, hits, sheet.shaft)
 
 
 def looked_at(bones, sheet, acted, own, hits):
@@ -144,19 +149,20 @@ def meant(who):
 
 def planned(what, who="", hak="my_things"):
     """-> Wish"""
-    haks = [str(hak).lower().removesuffix(".hak"), *bench.module_haks()]
+    haks, (what, hands) = [str(hak).lower().removesuffix(".hak"), *bench.module_haks()], kindred.asked(str(what))
     bones, text, learned = skeletons.skeleton(BODY)[0], ownmoves.text(haks), []
     for name, sheet, pace, other in sheets(what):
         one = worked_out(name, sheet, pace, other, ownmoves.free(text, name), bones)
         text = ownmoves.joined(text, one.own, one.move)
         learned.append(one)
+    more, told_more = kindred.shafts(learned, hands, haks, puppet.Body(bones))
     those, names = meant(who) if str(who).strip() else ({}, [])
     own, notes = bench.own_files() if those else {}, []
     for area, numbers in those.items():
         root = load_gff(own[f"{area}.git"])[0]
         points = [str(one.get("Tag", "")) for one in root.get("WaypointList", ())]
         notes += [line for n in numbers for line in hindered(area, root["Creature List"][n], points, learned[-1].own)]
-    return Wish(learned, text, those, names, notes)
+    return Wish(learned, text, those, names, notes + told_more, more)
 
 
 def busy(files, wish):
@@ -255,8 +261,10 @@ def told(wish):
 def given(what, who, hak):
     if not str(who).strip() and LIST.fullmatch(str(what)):
         return known()
+    if kindred.AWAY.fullmatch(str(what)):
+        return "\n".join(one_hand_again(hak))
     wish = planned(what, who, hak)
-    files = {ownmoves.FILE: wish.text.encode("latin-1", "replace")}
+    files = {ownmoves.FILE: wish.text.encode("latin-1", "replace")} | wish.more
     text = bench.brought_in(hak, files)
     said = told(wish)
     if wish.those:
@@ -267,14 +275,40 @@ def given(what, who, hak):
     return "\n".join([*said, *([text] if text else [])])
 
 
+def one_hand_again(hak):
+    """Takes the files of kindred.py out of the hak -> [what to say]"""
+    back, gone = kindred.taken_out(hak)
+    if not back and not gone:
+        return [f"{hak} has no file for both hands on the shaft, so there is nothing to take out."]
+    common = kindred.find_in([hak], ownmoves.FILE)
+    shown = bench.trying() is not None  # nothing is written, and whoever looks finds them as they will be
+    files = ({ownmoves.FILE: common} if common and not shown else {}) | back
+    text = bench.brought_in(hak, back | gone if shown else files or dict([*gone.items()][:1]), meanwhile=lambda module: out_of(hak, gone))
+    if not shown:
+        out_of(hak, gone)  # if no module is open, nobody has done it meanwhile
+    return [*([f"Out of {hak} went {', '.join(gone)}. Those people use the one of the game or of another hak again."] if gone else []), *([f"As before in {hak}: {', '.join(back)}."] if back else []),
+            "The movements stay, and everybody does them as they were worked out for a man.", *([text] if text else [])]
+
+
+def out_of(hak, gone):
+    path = hakbox.hak_path(hak)
+    if there := [file for file in gone if path.exists() and file in hakbox.files_of(path, missing=())]:
+        hakbox.write(hak, {}, there, bench.data / "backups")
+
+
 def seen(what, who="", hak="my_things"):
     """shelf.Tool.sees: whoever does it, or somebody of the game for each of them"""
+    if kindred.AWAY.fullmatch(str(what)):
+        return seen_again(what, hak)
     wish = planned(what, who, hak)
-    on, last = bench.stage_for({ownmoves.FILE: wish.text.encode("latin-1", "replace")}, None, hak), wish.learned[-1].own
+    on, last = bench.stage_for({ownmoves.FILE: wish.text.encode("latin-1", "replace")} | wish.more, None, hak), wish.learned[-1].own
     if wish.those:
         own = bench.own_files()
         entries = [load_gff(own[f"{area}.git"])[0]["Creature List"][n] for area, numbers in wish.those.items() for n in numbers][:MOST]
         pieces = [on.creature(entry, next(iter(full_names(entry)), ""), [last.node], start=last.node) for entry in entries]
+    elif wish.more:  # one of each kind of people for whom it is new
+        shafts = [one.own for one in wish.learned if one.shaft]
+        pieces = [on.creature(actor(own, on, body), f"{own.name}, {kindred.BODIES[body]}", [own.node], start=own.node) for own in shafts for body in shown_for(wish.more)][:MOST]
     else:
         pieces = [on.creature(actor(one.own, on), one.own.name, [one.own.node], start=one.own.node) for one in wish.learned[:MOST]]
     title = f"{', '.join(wish.names[:3])}: {last.name}" if wish.names else ", ".join(one.own.name for one in wish.learned[:4]) + (f" and {len(wish.learned) - 4} more" if len(wish.learned) > 4 else "")
@@ -282,10 +316,27 @@ def seen(what, who="", hak="my_things"):
     return on.together("make_movement", title, pieces, said=" ".join(str(what).split()), number=bench.next_preview()), title, said
 
 
-def actor(own, on):
-    """The fields of somebody who shows a movement, with the thing in the hand that it needs"""
+def shown_for(files):
+    """A body for each of these files: the one that differs most from the man"""
+    return [body for file, body in zip(kindred.FILES, ("pfh0", "pmo0", "pfo0")) if file in files]
+
+
+def seen_again(what, hak):
+    """How they look when the files of kindred.py are out again"""
+    back, gone = kindred.taken_out(hak)
+    if not back and not gone:
+        raise ValueError(f"{hak} has no file for both hands on the shaft, so there is nothing to take out. Nothing was changed.")
+    names = {name for file in (*back, *gone) for name in kindred.added(kindred.find_in([hak], file)).names}
+    on, some = bench.stage_for(back | gone, None, hak), [own for own in ownmoves.of_hak(hak).values() if own.node in names]
+    pieces = [on.creature(actor(own, on, body), f"{own.name}, {kindred.BODIES[body]}", [own.node], start=own.node) for own in some for body in shown_for(back | gone)][:MOST]
+    title, said = "Without the files for both hands on the shaft", [f"{', '.join((*back, *gone))}: as before again."]
+    return on.together("make_movement", title, pieces, said=" ".join(str(what).split()), number=bench.next_preview()), title, said
+
+
+def actor(own, on, body=BODY):
+    """The fields of somebody who shows a movement, with the thing in the hand that it needs. body: which of the bodies of players"""
     left = own.holds.partition(",")[0].endswith("left hand")
     thing = next((code for word, code, _ in THINGS if re.search(word, own.holds)), "")
     held = on.item(thing) if thing else None
     plain = on.item(scenes.CLOTHES)
-    return {"Appearance_Type": 6, "Equip_ItemList": [*([scenes.Worn(scenes.doll.CHEST, plain)] if plain else []), *([scenes.Worn(scenes.doll.LEFT if left else scenes.doll.RIGHT, held)] if held else [])]}
+    return {"Appearance_Type": kindred.APPEARANCE[body[2]], "Gender": int(body[1] == "f"), "Equip_ItemList": [*([scenes.Worn(scenes.doll.CHEST, plain)] if plain else []), *([scenes.Worn(scenes.doll.LEFT if left else scenes.doll.RIGHT, held)] if held else [])]}
