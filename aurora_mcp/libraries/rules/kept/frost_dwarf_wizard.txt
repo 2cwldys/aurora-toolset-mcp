@@ -8,6 +8,7 @@ accepted: after update 253, 2026-12-25, 97b35b3d: the first one
 accepted: after update 288, 2026-12-26, f36a50c7: a hall without rooms says that it has no floor yet
 accepted: after update 321, 2026-12-26, 96fe8de7: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 348, 2026-12-26, c44f8725: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
+accepted: after update 586, 2026-12-29, 2df3d60a: New rows keep clear of those that other makers of content have reserved: portraits 1328-1333 and skyboxes 7
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
@@ -213,12 +214,12 @@ hak my_things
     row 1325, changed: BaseResRef dw_m_08_, Sex 0, Race 30, Plot 0
     row 1326, changed: BaseResRef dw_f_01_, Sex 1, Race 30, Plot 0
     row 1327, changed: BaseResRef dw_f_02_, Sex 1, Race 30, Plot 0
-    row 1328, changed: BaseResRef dw_f_03_, Sex 1, Race 30, Plot 0
-    row 1329, changed: BaseResRef dw_f_04_, Sex 1, Race 30, Plot 0
-    row 1330, changed: BaseResRef dw_f_05_, Sex 1, Race 30, Plot 0
-    row 1331, changed: BaseResRef dw_f_06_, Sex 1, Race 30, Plot 0
-    row 1332, changed: BaseResRef dw_f_07_, Sex 1, Race 30, Plot 0
-    row 1333, changed: BaseResRef dw_f_08_, Sex 1, Race 30, Plot 0
+    row 1334, changed: BaseResRef dw_f_03_, Sex 1, Race 30, Plot 0
+    row 1335, changed: BaseResRef dw_f_04_, Sex 1, Race 30, Plot 0
+    row 1336, changed: BaseResRef dw_f_05_, Sex 1, Race 30, Plot 0
+    row 1337, changed: BaseResRef dw_f_06_, Sex 1, Race 30, Plot 0
+    row 1338, changed: BaseResRef dw_f_07_, Sex 1, Race 30, Plot 0
+    row 1339, changed: BaseResRef dw_f_08_, Sex 1, Race 30, Plot 0
   race_feat_frostd.2da: 9 rows, a new table, 8 of them as in race_feat_dwarf.2da
     row 8: FeatLabel ResistEnergyCold, FeatIndex 427
   racialtypes.2da: 31 rows

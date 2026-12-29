@@ -7,6 +7,7 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import claims
 import content
 import hakbox
 from hakfile import Hak
@@ -242,6 +243,8 @@ def about_table(shelf, name):
         out.append(f"Free for your own rows: {spans(free)}. change_2da with \"row\": \"new\" takes the first one.")
     else:
         out.append("New rows go to the end.")
+    if others := claims.told(name):
+        out.append(f"Reserved by other makers of content, and \"new\" keeps clear of them if it can: {others}.")
     return "\n".join(out)
 
 

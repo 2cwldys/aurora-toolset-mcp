@@ -5,6 +5,7 @@ call: make_rule(what="a race of emberkin: dark red skin, black ram horns, a long
 call: make_person(who="an emberkin rogue woman called Vesra in black leather armor with a rapier")
 shows: bodies shelf.GIVERS, people shelf.FOLK, rooms shelf.PLANNERS, rules make_rule, rules shelf.GIVERS
 accepted: after update 383, 2026-12-27, 8f65e056: the first one
+accepted: after update 586, 2026-12-29, baea72f4: New rows keep clear of those that other makers of content have reserved: portraits 1328-1333 and skyboxes 7
 ---
 said 1
   - Made and saved: hall (Hall), Castle Interior, 2 x 2 tiles
@@ -85,12 +86,12 @@ hak my_things
     row 1325, changed: BaseResRef hu_m_07_, Sex 0, Race 30, Plot 0
     row 1326, changed: BaseResRef hu_f_01_, Sex 1, Race 30, Plot 0
     row 1327, changed: BaseResRef hu_f_02_, Sex 1, Race 30, Plot 0
-    row 1328, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
-    row 1329, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
-    row 1330, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
-    row 1331, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
-    row 1332, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
-    row 1333, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
+    row 1334, changed: BaseResRef hu_f_03_, Sex 1, Race 30, Plot 0
+    row 1335, changed: BaseResRef hu_f_04_, Sex 1, Race 30, Plot 0
+    row 1336, changed: BaseResRef hu_f_05_, Sex 1, Race 30, Plot 0
+    row 1337, changed: BaseResRef hu_f_06_, Sex 1, Race 30, Plot 0
+    row 1338, changed: BaseResRef hu_f_07_, Sex 1, Race 30, Plot 0
+    row 1339, changed: BaseResRef hu_f_08_, Sex 1, Race 30, Plot 0
   race_feat_emberk.2da: 1 rows, a new table, 1 of them as in race_feat_human.2da
   racialtypes.2da: 31 rows
     row 30, new

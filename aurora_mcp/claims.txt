@@ -1,0 +1,31 @@
+# Rows that others have reserved for themselves, from the two lists that the makers of content keep in their wiki:
+# https://nwn.wiki/spaces/NWN1/pages/65470585/Community+2DA+Reserved+Ranges (as of 2026-12-11), looked up on 2026-12-29. Only the numbers and for whom they are, nothing of its text.
+# What the list calls free for everybody (USER) isn't in here.
+appearance: 1000-1999 CEP, 2500-3999 CEP, 5000-7999 CEP, 15000-15099 Ossian
+baseitems: 200-212 CEP, 224 CEP, 300-499 CEP
+bodybag: 115-126 PRC, 195-204 PRC, 249-253 PRC
+classes: 40-254 PRC
+doortypes: 240-245 DLA Sewers, 400-899 CTP, 900-950 LR Tilesets, 951-999 S030363L Tilesets, 1001-1050 BabaYaga Tilesets, 1051-1070 MDA, 1071-1099 LoW Tilesets, 1100-1111 Quevy, 1112-1120 LoW Tilesets, 1151-1166 Sixestrice Tilesets, 1201-1220 Maxam Tilesets, 1221-1250 Dragonessa, 1251-1350 Tom_Banjo, 1351-1438 Zwerkules Tilesets, 1424-1439 CC Challenge, 1440-1465 Zwerkules Tilesets, 1520-1522 Quevy, 2000-2499 CEP, 5000-5199 Ossian
+feat: 1800-24800 PRC, 24600-24696 CEP, 24730-25000 CEP
+footstepsounds: 30-49 CEP
+genericdoors: 151-255 CTP, 400-1500 CEP, 3000-3199 Ossian
+itempropdef: 150-199 CEP
+itemprops: 150-199 CEP
+iprp_feats: 80-12934 PRC, 13450-24850 PRC, 24701-24870 CEP
+loadscreens: 210-249 CEP, 260-269 CEP, 270-311 Ossian, 322-333 Ossian, 400-499 CEP
+phenotype: 4 Beamdog, 7 Beamdog, 9 Beamdog, 10-18 CEP, 15-20 ACP, 25-39 CEP, 30-33 ACP, 40 CEP, 49-59 ALFA
+placeableobjsnds: 55-74 CEP
+placeables: 847-999 Beamdog, 1500-3999 CEP, 4169-5999 CEP, 8001-11999 CEP, 12000-12999 Witcher 1 Placeables, 15000-16499 Ossian, 25000-29999 CEP
+portraits: 1275 Ossian, 1307-1313 Ossian, 1328-1333 Ossian, 2000-3499 CEP, 3671-3999 CEP, 10000-12999 CEP, 15000-15999 Ossian
+racialtypes: 50-149 CEP, 50-77 PRC, 84 PRC, 90-96 PRC, 105-131 PRC, 140-168 PRC, 174-194 PRC, 198-244 PRC, 248-253 PRC
+ranges: 50-59 CEP
+skyboxes: 7 Ossian, 7 CSP, 30-84 CSP, 100-199 CEP
+soundset: 454-458 Ossian, 470-478 Ossian, 850-899 CEP, 970-999 Toro, 5000-5099 Ossian
+spells: 1480-19400 PRC
+tailmodel: 560-4999 CEP, 5000 Ossian, 5001-9999 CEP
+traps: 120-129 CEP
+vfx_persistent: 47-253 CEP
+visualeffects: 751-7167 CEP, 10000-10099 Ossian
+waypoint: 6-75 CEP
+weaponsounds: 50-79 CEP
+wingmodel: 90-1999 CEP, 2000-2499 Project Q

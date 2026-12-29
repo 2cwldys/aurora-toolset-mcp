@@ -6,6 +6,7 @@ call: new_area(name="Moonlit Heath", tileset="tmead", width=4, height=4, mood="a
 also: shown first, and made after a yes
 shows: rooms shelf.PLANNERS, skies make_sky
 accepted: after update 308, 2026-12-26, 4d18a0e5: the first one
+accepted: after update 586, 2026-12-29, ce221c06: New rows keep clear of those that other makers of content have reserved: portraits 1328-1333 and skyboxes 7
 ---
 said 1
   - Made and saved: oldharbor (Old Harbor), Meadow, 4 x 4 tiles
@@ -24,7 +25,7 @@ said 3
 module
   module.ifo: Mod_Entry_Area oldharbor, Mod_Entry_Dir_X -0.71, Mod_Entry_Dir_Y 0.71, Mod_Entry_X 20.00, Mod_Entry_Y 20.00
     Mod_HakList: my_things
-  moonlitheath.are: "Moonlit Heath", tileset tmead, 4 x 4 tiles, Flags 4, IsNight 1, MoonAmbientColor x262116, MoonDiffuseColor x8c795c, MoonFogAmount 3, MoonFogColor x222616, ShadowOpacity 50, SkyBox 8, SunAmbientColor x262116, SunDiffuseColor x8c795c, SunFogColor x222616
+  moonlitheath.are: "Moonlit Heath", tileset tmead, 4 x 4 tiles, Flags 4, IsNight 1, MoonAmbientColor x262116, MoonDiffuseColor x8c795c, MoonFogAmount 3, MoonFogColor x222616, ShadowOpacity 50, SkyBox 9, SunAmbientColor x262116, SunDiffuseColor x8c795c, SunFogColor x222616
     tiles, north on top: number/turns^height
       | 0/3 0/1 0/2 0/0
       | 0/2 0/1 0/3 0/0
@@ -32,7 +33,7 @@ module
       | 0/1 0/1 0/2 0/2
     lights: a is 0 0 0 0
   moonlitheath.git: empty
-  oldharbor.are: "Old Harbor", tileset tmead, 4 x 4 tiles, Flags 4, MoonAmbientColor x413342, MoonDiffuseColor x5074ce, MoonFogColor x3a3968, SkyBox 7, SunAmbientColor x413342, SunDiffuseColor x5074ce, SunFogColor x3a3968
+  oldharbor.are: "Old Harbor", tileset tmead, 4 x 4 tiles, Flags 4, MoonAmbientColor x413342, MoonDiffuseColor x5074ce, MoonFogColor x3a3968, SkyBox 8, SunAmbientColor x413342, SunDiffuseColor x5074ce, SunFogColor x3a3968
     tiles, north on top: number/turns^height
       | 0/3 0/1 0/1 0/0
       | 0/0 0/0 0/3 0/0
@@ -55,6 +56,6 @@ hak my_things
     | #fabb4f #fabb4f #fabb4f #fabb4f
   sky_c9d6bf_n.mdl: 1536 triangles, 900.00 x 900.00 x 900.00 m
     pictures: sky_c9d6bf_n 1536 triangles
-  skyboxes.2da: 9 rows
-    row 7, new: LABEL "a red evening sky with two moons over the sea", CYCLICAL 0, DAWN sky_9f8d6f_e, DAY sky_9f8d6f_e, DUSK sky_9f8d6f_e, NIGHT sky_9f8d6f_e
-    row 8, new: LABEL "a green night sky with a comet", CYCLICAL 0, DAWN sky_c9d6bf_n, DAY sky_c9d6bf_n, DUSK sky_c9d6bf_n, NIGHT sky_c9d6bf_n
+  skyboxes.2da: 10 rows, 1 new ones empty
+    row 8, new: LABEL "a red evening sky with two moons over the sea", CYCLICAL 0, DAWN sky_9f8d6f_e, DAY sky_9f8d6f_e, DUSK sky_9f8d6f_e, NIGHT sky_9f8d6f_e
+    row 9, new: LABEL "a green night sky with a comet", CYCLICAL 0, DAWN sky_c9d6bf_n, DAY sky_c9d6bf_n, DUSK sky_c9d6bf_n, NIGHT sky_c9d6bf_n

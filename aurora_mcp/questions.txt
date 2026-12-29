@@ -181,7 +181,7 @@ guide haks ~ look_in_hak: open a hak; contents of a hak; what does this hak chan
 guide haks ~ check_haks: is my hak broken; files are missing; find errors in custom content; test a hak; objects are gone with a new hak; things disappeared after adding a pack
 guide haks ~ study_2da("spells"): what does this column do; meaning of the numbers in a table; explain spells.2da; what is appearance.2da for
 guide haks ~ read_2da: look into a table; find a row; number of an appearance; which row has the troll
-guide haks ~ change_2da: edit a table; add a line to a table; change a value in a 2da; new row; own entry
+guide haks ~ change_2da: which rows are free; reserved rows of CEP and PRC; will my new row clash with CEP; edit a table; add a line to a table; change a value in a 2da; new row; own entry
 guide haks ~ Keep a hak under 2 GB: how large may a hak be; hak is too big; size limit; toolset does not read the whole hak
 guide haks ~ Rows go by their place: delete a row; insert a row in the middle; free row number; everything is shifted; wrong appearances after a merge
 guide haks ~ One thing often needs several tables: spell does not appear on scrolls; feat does not show up for the class

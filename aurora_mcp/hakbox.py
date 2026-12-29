@@ -13,6 +13,7 @@ from nwn import environ, erf
 from nwn.res import RESTYPE_MAP, extension_to_restype
 from nwn.types import FileMagic, GenderedLanguage, Language, Gender
 
+import claims
 import colortext
 import footprint
 import terrain
@@ -33,6 +34,8 @@ after = Hook("hakbox.after")  # called with the path of every hak that was writt
 # ---- 2da tables ----------------------------------------------------------------
 class Table:
     """A 2da table. An empty cell is None. Lines are kept as they are read: some tables in use are a little out of shape."""
+    name = None  # its file, if it was found by its name
+
     def __init__(self, data):
         lines = [line for line in data.decode(colortext.WHOLE).replace("\r", "").split("\n") if line.strip()]
         if not lines or not lines[0].strip().upper().startswith("2DA V2"):
@@ -64,7 +67,7 @@ class Table:
     def copy(self):
         """One that may be changed"""
         new = object.__new__(Table)
-        new.default, new.columns, new.rows, new.notes = self.default, [*self.columns], list(map(list.copy, self.rows)), [*self.notes]
+        new.name, new.default, new.columns, new.rows, new.notes = self.name, self.default, [*self.columns], list(map(list.copy, self.rows)), [*self.notes]
         return new
 
     def row(self, number, columns=None):
@@ -116,7 +119,9 @@ def read_table(name, haks=()):
     except (ValueError, OSError):  # there is none, or no game on this computer: found_file says which
         sign = None
     if sign and (kept := at_hand.get((name, haks))) and kept[0] == sign:  # not even its bytes are asked for again
-        return kept[1].copy(), kept[2]
+        table = kept[1].copy()
+        table.name = name
+        return table, kept[2]
     try:
         data, origin = found_file(name, haks)
     except ValueError:
@@ -128,7 +133,9 @@ def read_table(name, haks=()):
         at_hand[name, haks] = sign, table, origin
     while len(at_hand) > 128:
         at_hand.pop(next(iter(at_hand)), None)
-    return table.copy(), origin
+    table = table.copy()
+    table.name = name
+    return table, origin
 
 
 def show_table(name, haks=(), contains="", rows=None, columns=None):
@@ -141,6 +148,8 @@ def show_table(name, haks=(), contains="", rows=None, columns=None):
     if len(holders) > 1:
         out.append(f"CONFLICT: these haks of the module all have it, and only the first counts: {', '.join(holders)}")
     out += [f"Note: {note}" for note in table.notes]
+    if others := claims.told(name):
+        out.append(f"Reserved by others, and new rows keep clear of them: {others}")
     picked = range(len(table.rows))
     if rows:
         first, last = (rows + rows[-1:])[:2]
@@ -206,10 +215,13 @@ def room(table, least=50):
 
 
 def new_row(table):
-    """The number for a row of our own"""
+    """The number for a row of our own. Those that others have reserved are left to them if there is another one near"""
     if free := room(table):
-        return free[0]
-    table.rows.append([None] * len(table.columns))
+        row = claims.clear(table.name, free)
+        return free[0] if row is None else row
+    row = claims.clear(table.name, range(len(table.rows), len(table.rows) + claims.FAR))
+    for _ in range(len(table.rows), len(table.rows) + 1 if row is None else row + 1):
+        table.rows.append([None] * len(table.columns))
     return len(table.rows) - 1
 
 

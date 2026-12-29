@@ -36,6 +36,12 @@ The answer lists each cell it changed, and says that the module does not use the
 
 **Join.** When two haks each bring a table, `merge_2da(["appearance", "placeables"], "my_merged")` makes one that counts the rows of both, and says which rows clash.
 
+## Rows that others have taken
+
+CEP, PRC and many makers of tilesets agreed on which rows are whose, so that their packs can stand in one module. A new row of yours keeps clear of theirs. Add CEP to your module a year from now, and your own wolf is still a wolf.
+
+`study_2da("placeables")` says it in one line: *Reserved by other makers of content: 1500-3999 CEP, 12000-12999 Witcher 1 Placeables ...* The numbers come from the [list in the players' wiki](https://nwn.wiki/spaces/NWN1/pages/65470585/Community+2DA+Reserved+Ranges).
+
 ## Add to it
 
 New rows take the first free number, which `study_2da` names. Copy a row that is close to what you want and change what differs. For a spell, a feat, a class or a race, use `make_rule` instead: it writes the tables, texts and scripts together. See [Spells, classes and races](../libraries/rules/study/rules.md). And for what the game has already, a sentence is enough: *"arrows stack to 500"*, see [House rules in plain words](../libraries/recipes/study/tweaks.md).

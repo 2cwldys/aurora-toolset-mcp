@@ -7,6 +7,7 @@ call: make_sky(what="by day gray with rain, by night northern lights", area="Old
 call: make_sky(what="the game's own, a storm", area="Old Harbor")
 shows: rooms shelf.PLANNERS, skies make_sky
 accepted: after update 308, 2026-12-26, 6f7eac85: the first one
+accepted: after update 586, 2026-12-29, 12cd488d: New rows keep clear of those that other makers of content have reserved: portraits 1328-1333 and skyboxes 7
 ---
 said 1
   - Made and saved: oldharbor (Old Harbor), Meadow, 4 x 4 tiles
@@ -83,7 +84,7 @@ hak my_things
     | #6c404b #6c404b #6c404b #6c404b
   sky_9f8d6f_e.mdl: 1536 triangles, 900.00 x 900.00 x 900.00 m
     pictures: sky_9f8d6f_e 1536 triangles
-  skyboxes.2da: 10 rows
-    row 7, new: LABEL "a red evening sky with two moons over the sea", CYCLICAL 0, DAWN sky_9f8d6f_e, DAY sky_9f8d6f_e, DUSK sky_9f8d6f_e, NIGHT sky_9f8d6f_e
-    row 8, new: LABEL "a red evening sky with two moons over the sea; with three moons", CYCLICAL 0, DAWN sky_616729_e, DAY sky_616729_e, DUSK sky_616729_e, NIGHT sky_616729_e
-    row 9, new: LABEL "by day gray with rain, by night northern lights", CYCLICAL 1, DAWN sky_0c8f4b_m, DAY sky_0c8f4b_d, DUSK sky_0c8f4b_e, NIGHT sky_0c8f4b_n
+  skyboxes.2da: 11 rows, 1 new ones empty
+    row 8, new: LABEL "a red evening sky with two moons over the sea", CYCLICAL 0, DAWN sky_9f8d6f_e, DAY sky_9f8d6f_e, DUSK sky_9f8d6f_e, NIGHT sky_9f8d6f_e
+    row 9, new: LABEL "a red evening sky with two moons over the sea; with three moons", CYCLICAL 0, DAWN sky_616729_e, DAY sky_616729_e, DUSK sky_616729_e, NIGHT sky_616729_e
+    row 10, new: LABEL "by day gray with rain, by night northern lights", CYCLICAL 1, DAWN sky_0c8f4b_m, DAY sky_0c8f4b_d, DUSK sky_0c8f4b_e, NIGHT sky_0c8f4b_n

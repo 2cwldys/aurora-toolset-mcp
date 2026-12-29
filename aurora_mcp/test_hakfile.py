@@ -11,6 +11,7 @@ import find_game  # noqa: F401  must come before nwn.environ is used
 from nwn import erf
 from nwn.types import FileMagic
 
+import claims
 import hakbox
 import hakfile
 import rulebook
@@ -158,6 +159,23 @@ class Looking(unittest.TestCase):
             self.assertNotRegex(said, "BROKEN|called Flare|may put something")  # row 4 is one of those that are kept free
             with self.assertRaisesRegex(ValueError, "nothing to merge"):
                 rulebook.merged(rulebook.Shelf(("own",)), "lamps", ("own",))
+
+    def test_a_new_row_keeps_clear_of_what_others_have_reserved(self):
+        """Whoever adds CEP later would find two things in one row"""
+        cases = (("loadscreens", 210, "", 250), ("loadscreens", 209, "", 209), (None, 210, "", 210), ("classes", 43, "", 43), ("placeables", 1500, "USER", 4000), ("wingmodel", 91, "", 91))
+        for name, full, free, wanted in cases:  # the table, so many rows with something in them, what stands in the 3000 after them, the row of the new one
+            with self.subTest(name=name, full=full):
+                its = hakbox.Table(table("LABEL Glow", *["Lamp 1"] * full, *[f"{free} ****"] * (3000 if free else 0)))
+                its.name = name and f"{name}.2da"
+                rows = len(its.rows)
+                self.assertEqual((hakbox.new_row(its), len(its.rows)), (wanted, max(rows, wanted + 1)))
+                self.assertEqual({len(row) for row in its.rows}, {2})
+        self.assertEqual((claims.whose("feat.2da", 1800), claims.whose("feat", 1799), claims.whose("lamps", 5), claims.told("skyboxes")), ("PRC", "", "", "7 Ossian, 7 CSP, 30-84 CSP, 100-199 CEP"))
+
+    def test_the_list_of_reserved_rows_is_read_whole(self):
+        lines = [line for line in claims.LIST.read_text("utf-8").splitlines() if line and not line.startswith("#")]
+        self.assertEqual({table: len(some) for table, some in claims.ranges().items()}, {line.partition(":")[0]: line.count(",") + 1 for line in lines})
+        self.assertEqual([one for some in claims.ranges().values() for one in some if one[0] > one[1]], [])
 
     def test_only_so_many_lists_are_kept(self):
         with mock.patch.object(hakfile, "MOST", 2):

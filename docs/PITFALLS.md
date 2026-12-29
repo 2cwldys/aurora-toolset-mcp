@@ -7,6 +7,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **The row that the game keeps free may be the row of somebody else.** The first free row of `appearance` is 1000, and that is where CEP begins: a monster of ours and one of CEP stood in one row, and
+  only one of them was in the game. CEP, PRC and others keep a list of who has which rows. New rows keep clear of them (`claims.py`), and `study_2da` names them.
 - **A voice of one's own isn't in the list when a player makes a character** (`voicesets.py: given`): a row of `soundset.2da` only stands there with TYPE 0, with a GENDER that fits the character, and
   with a STRREF that has a text, for that is its name in the list. A creature's own sounds have TYPE 4 and no text, which is right for them. No table of the game says which voice a race has: that
   stands in our `race_voices.2da`, people get it on their blueprint, and players from the script `au_racevoice`.

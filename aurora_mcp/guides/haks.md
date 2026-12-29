@@ -42,7 +42,9 @@ Look a row up before you use its number: numbers from memory are often wrong, an
 4. `study_2da(table, row)` again: it must name your hak, and have no line with BROKEN.
 - Keep a hak under 2 GB: the toolset doesn't read further (https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits).
 - Rows go by their place in the table. Never take one out or move one: everything that uses the later ones would change. New rows go
-  where the game keeps room for users (placeables from 1000, appearance from 1000), else to the end.
+  where the game keeps room for users, else to the end.
+- **CEP, PRC and the makers of tilesets have rows of their own**, and two things in one row mean that only one of them is in the game. `"row": "new"` keeps clear of
+  them, and `study_2da(table)` says which are reserved. Only `classes` has no other rows left: there a class of yours and PRC never go together.
 - A spell, feat, skill, class or race of your own needs none of this: `make_rule` writes all of it from a sentence (guides spells and rules).
 - **One thing often needs several tables.** A spell on scrolls: spells and iprp_spells. A feat of a class: feat and its cls_feat_ table. A new kind of
   item: baseitems and a column of itemprops. `study_2da` says "Its rows are used by".

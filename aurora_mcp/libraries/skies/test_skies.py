@@ -30,6 +30,7 @@ from module_check import load_gff  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
 
 GAMES = ("(None)", "Grass_Clear", "Grass_Storm", "Desert_Clear", "Winter_Clear", "Icy", "Black")  # the rows that the game has
+OURS = 8  # where a sky of ours goes: row 7 is reserved by others, see claims.txt
 
 
 def by_mark(sky, time, size=0):
@@ -266,7 +267,7 @@ class Whole(unittest.TestCase):
         self.assertIn("1. sky a red evening sky with two moons, with three moons", text)  # still one step, and one sky
         self.ask("make_it", number=2, user_said="yes")
         are = self.are()
-        self.assertEqual((int(are["SkyBox"]), int(are["DayNightCycle"]), int(are["IsNight"])), (len(GAMES), 0, 0))
+        self.assertEqual((int(are["SkyBox"]), int(are["DayNightCycle"]), int(are["IsNight"])), (OURS, 0, 0))
         now = brush.colored(sky_of("a red evening sky with two moons"), "dusk")
         self.assertEqual(int(are["SunDiffuseColor"]), moods.packed(now.light))
         self.assertEqual(int(are["SunFogColor"]), moods.packed(now.mist))
@@ -294,7 +295,7 @@ class Whole(unittest.TestCase):
         self.assertIn("Library skies took 'two red moons', with make_sky", text)
         self.assertIn("background sound", text)
         self.ask("make_it", number=1, user_said="yes")
-        self.assertEqual(int(self.are()["SkyBox"]), len(GAMES))
+        self.assertEqual(int(self.are()["SkyBox"]), OURS)
 
     def test_the_weather_comes_with_the_sky(self):
         self.ask("new_area", name="Green", tileset="tmead", width=4, height=4)
@@ -312,7 +313,7 @@ class Whole(unittest.TestCase):
         self.assertIn("with the mist that belongs to it, and there it is always night. The light stays as it was.", self.ask("new_area", name="Green", tileset="tmead", width=4, height=4, mood="a green night sky with two moons, red light, crickets"))
         self.ask("make_it", number=1, user_said="yes")
         said = moods.mood("red light", True).fields
-        self.assertEqual((light(), int(self.are()["IsNight"]), int(self.are()["SkyBox"])), ([said[name] for name in ("SunDiffuseColor", "MoonDiffuseColor", "MoonAmbientColor")], 1, len(GAMES)))
+        self.assertEqual((light(), int(self.are()["IsNight"]), int(self.are()["SkyBox"])), ([said[name] for name in ("SunDiffuseColor", "MoonDiffuseColor", "MoonAmbientColor")], 1, OURS))
         self.assertIn("with the light and the mist that belong to it", self.ask("make_sky", what="darker", area="Green"))
         self.ask("make_it", number=2, user_said="yes")
         self.assertNotEqual(light()[1], said["MoonDiffuseColor"])

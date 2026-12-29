@@ -13,6 +13,10 @@ what the toolset, the compiler and the game's own files say comes first.
 | Test with F9 | test run f9 corrupt module temp0 recover | https://nwn.wiki/display/NWN1/Toolset+F9+Testing+Issues | what testing from the toolset can break | read |
 | Limits | limit maximum size hak module resources | https://nwn.wiki/spaces/NWN1/pages/26738887/Resource+Limits | how big haks and files may be | read |
 | 2da tables | 2da table columns rows empty cell merge | https://nwn.wiki/display/NWN1/2da+Files | the table format and its traps | read |
+| Reserved rows | reserved range row number cep prc conflict clash free 2da | https://nwn.wiki/spaces/NWN1/pages/65470585/Community+2DA+Reserved+Ranges | which rows of the tables other makers of content have taken | read |
+| Reserved texts | reserved lines tlk talk table custom text number cep prc | https://nwn.wiki/spaces/NWN1/pages/49447080/Community+TLK+Reserved+Lines | which lines of a .tlk that others share are taken | read |
+| What NWN:EE changed | enhanced edition changes differences patch new since 1.69 | https://nwn.wiki/spaces/NWN1/pages/26738928/Major+Changes+in+NWN+EE | what is new against the old game | title |
+| Patches | patch version update notes history | https://nwn.wiki/spaces/NWN1/pages/26738926/Patches+NWN+EE | what came with each update of the game | title |
 | Placeables table | placeable appearance new custom 2da model | https://nwn.wiki/display/NWN1/placeables.2da | each column of placeables.2da | read |
 | Appearance table | creature appearance monster model type wings tail | https://nwn.wiki/display/NWN1/appearance.2da | each column of appearance.2da | read |
 | First custom content | add custom content placeable hak tutorial | https://nwn.wiki/display/NWN1/Introduction+to+Adding+Custom+Content+to+a+Module | a first placeable, step by step | read |
