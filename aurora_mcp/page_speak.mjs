@@ -135,7 +135,7 @@ drive(async ({ call, run, until, shot, go, type }) => {
     await run("[...$('ask').querySelectorAll('button')].find((one) => one.textContent === 'Not now').click()");
   }
 
-  rmSync(join(folder, 'answers.json'));
+  rmSync(join(folder, 'answers.json'), { maxRetries: 50, retryDelay: 100 });
   await speaks(); // it has gone meanwhile, and the page hears that with the first recording
   await written();
   out.gone = await looks();
@@ -146,7 +146,7 @@ drive(async ({ call, run, until, shot, go, type }) => {
   out.no = await looks();
   if (toolset) {
     for (; !/voice input: off/.test(readFileSync(join(folder, 'settings.txt'), 'utf8')); await sleep(50)) ; // the page doesn't wait for that, and nor does the user
-    rmSync(join(folder, 'settings.txt')); // the options of the engine are kept there, too. Here it has a file of its own
+    rmSync(join(folder, 'settings.txt'), { maxRetries: 50, retryDelay: 100 }); // an engine may be reading it just now // the options of the engine are kept there, too. Here it has a file of its own
     await run("$('ask').showModal(); $('ask').close()"); // the options are such a window, and it looks anew when they close
   } else if (kind === 'window') {
     await run(`$('${box}').value = '/speak on'; $('say').requestSubmit()`);

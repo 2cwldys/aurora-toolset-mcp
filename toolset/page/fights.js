@@ -4,7 +4,7 @@ import { Model } from '../view/model.js';
 import { thingsOf } from './small.js';
 
 const STRIKES = /^(ca1|nw|1h|2h|2w|pl)(slashl|slashr|stab)$|^(bowshot|xbowshot|throwr)$/, WAITS = /^(c|nw|1h|2h|2w|pl)readyr$|^x?bowrdy$/, HIT = /^(cdamagel|damages)$/;
-const FALLS = /^(c?kdbckdie|die)$/, LIES = /^(cdead|deadbck|dead)$/;
+const RESTS = /^c?pause1$/, FALLS = /^(c?kdbckdie|die)$/, LIES = /^(cdead|deadbck|dead)$/;
 const BLOWS = [[0.05, true], [0.75, false], [1.45, true]]; // after so many seconds you strike, or they do
 const LANDS = 0.35; // a blow reaches the other one so much later
 const FADES = 5; // so long whoever has nothing left to take is seen lying there
@@ -51,15 +51,24 @@ export class Fights {
     return body;
   }
 
-  /** They are as they were before the fight */
+  /** They are as they were before the fight, where they are by now */
   leaves(key) {
     const { came } = this.play, body = came.get(key);
     if (!body?.stood || body.dead) return;
     body.gone();
     came.delete(key);
     this.bodies.delete(key);
-    body.stood.root.visible = true;
-    delete body.stood.root.userData.gone;
+    const { stood } = body, went = Math.hypot(body.root.position.x - stood.root.position.x, body.root.position.z - stood.root.position.z);
+    stood.root.visible = true;
+    delete stood.root.userData.gone;
+    if (went > 0.3) { // whoever has run here doesn't sit in the air
+      stood.root.position.copy(body.root.position);
+      stood.root.rotation.set(0, body.root.rotation.y, 0);
+      stood.root.updateMatrixWorld(true);
+      const rests = named(stood, RESTS), walks = this.play.rounds.all.get(key.slice(key.indexOf('/') + 1));
+      if (rests) stood.play(rests);
+      if (walks) walks.does = '';
+    }
     const what = this.play.now?.things?.[key];
     if (what) this.play.become(key, what, true); // a script has led them away, or they are gone
   }
@@ -71,7 +80,7 @@ export class Fights {
     Object.assign(body, { dead: false, fights: false, empty: undefined });
     body.root.visible = true;
     delete body.root.userData.gone;
-    const waits = named(body, WAITS) ?? named(body, /^c?pause1$/);
+    const waits = named(body, WAITS) ?? named(body, RESTS);
     if (waits) body.play(waits);
   }
 

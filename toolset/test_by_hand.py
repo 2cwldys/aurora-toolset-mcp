@@ -1205,6 +1205,9 @@ class ByHand(unittest.TestCase):
         with self.subTest("then it goes on from there"):
             self.assertNotEqual(saw["goes"][0], saw["stands"][1][0])
             self.assertEqual(saw["thawed"][:2], [False, "false"])
+        with self.subTest("a talk that is open waits with the world"):
+            self.assertTrue(saw["talk"][0])
+            self.assertEqual(saw["talk"], [saw["talk"][0], "", saw["talk"][0]])
         with self.subTest("an agent can do it, too, and an enemy comes only if that is wanted"):
             self.assertIn("Remembered", saw["said"])
             self.assertNotIn("rat", saw["calm"])

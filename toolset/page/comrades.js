@@ -37,10 +37,7 @@ export class Comrades {
     for (const [key, one] of this.all) {
       if (keys.includes(key)) continue;
       this.all.delete(key);
-      if (one.at) this.stayed.set(key, one.at);
-      if (!key.startsWith(`${play.area}/`)) continue;
-      play.floor.free.delete(this.its(key));
-      if (one.at) play.rounds.moved(play.area, this.its(key), one.at, true);
+      if (one.at) { this.stayed.set(key, one.at); play.frees(key, one.at); } else if (key.startsWith(`${play.area}/`)) play.floor.free.delete(this.its(key));
     }
     for (const key of keys) {
       if (this.all.has(key)) continue;
@@ -52,7 +49,13 @@ export class Comrades {
 
   /** The picture was drawn anew, and with it whoever stands in it */
   again() {
-    for (const [key, one] of this.all) { one.does = ''; if (key.startsWith(`${this.play.area}/`)) this.play.fights.takes(key).catch(this.play.wrong); }
+    const { play } = this;
+    for (const [key, one] of this.all) {
+      const model = play.came.get(key) ?? play.modelOf(key);
+      one.does = '';
+      if (one.at && model) this.stands(key, one, model); // while the world is frozen nobody else would put them there
+      if (key.startsWith(`${play.area}/`)) play.fights.takes(key).catch(play.wrong);
+    }
   }
 
   /** The player was put somewhere else, and they with them */
@@ -111,8 +114,8 @@ export class Comrades {
   }
 
   moves(model, one, does) {
-    if (one.does === does) return;
-    one.does = does;
+    if (one.does === does && one.model === model) return; // a body that can walk has come in the place of whoever stood there
+    Object.assign(one, { does, model });
     const name = [does, `c${does}`].find((its) => model.moves.some((move) => move.name === its));
     if (name) model.play(name);
   }
@@ -123,5 +126,6 @@ export class Comrades {
     model.root.position.set(x, floor.up(x, y) ?? model.root.position.y, -y);
     model.root.rotation.set(0, one.turn, 0);
     model.root.updateMatrixWorld(true);
+    this.play.walked(key, one.at, one.turn);
   }
 }

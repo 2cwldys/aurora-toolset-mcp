@@ -21,38 +21,55 @@ export class Hunters {
   /** Whether somebody walks by what stands here, and not on a round of theirs */
   has(key) { return Boolean(this.all.get(key)?.at); }
 
-  /** Another area, or they leave the player alone from now on: whoever had a round goes on with it from where they are */
-  anew(area = this.play.area) {
-    for (const [key, one] of this.all) {
-      if (!one.at || !key.startsWith(`${area}/`)) continue;
-      const its = key.slice(area.length + 1);
-      this.play.floor.free.delete(its);
-      this.play.rounds.moved(area, its, one.at, true);
-    }
-    this.all.clear();
+  /** Another area, or they leave the player alone from now on */
+  anew() {
+    for (const key of [...this.all.keys()]) this.ends(key);
+  }
+
+  /** Somebody or something has put one of them somewhere else. From there they go on */
+  puts(key, [x, y]) {
+    const one = this.all.get(key);
+    if (one?.at) Object.assign(one, { at: [x, y], way: null, looks: 0 });
+  }
+
+  /** One of them leaves the player alone: a friend by now, too far away, or nobody shall come any more */
+  ends(key) {
+    const one = this.all.get(key);
+    this.all.delete(key);
+    if (one?.at && !this.play.comrades.all.has(key)) this.play.frees(key, one.at);
   }
 
   /** The picture was drawn anew, and with it whoever stands in it */
   again() {
-    for (const [key, one] of this.all) { one.does = ''; if (one.goes) this.play.fights.takes(key).catch(this.play.wrong); }
+    const { play } = this;
+    for (const [key, one] of this.all) {
+      const model = play.came.get(key) ?? play.modelOf(key);
+      one.does = '';
+      if (one.at && model) this.stands(key, one, model, false); // while the world is frozen nobody else would put them there
+      if (one.goes) this.takes(key, one);
+    }
+  }
+
+  /** What stands in an area can't run unless it has to */
+  takes(key, one) {
+    const { play } = this;
+    play.fights.takes(key).then((body) => { if (body && this.all.get(key) !== one && !play.busy && !play.comrades.all.has(key)) play.fights.leaves(key); }).catch(play.wrong); // it came too late: they have given up
   }
 
   frame(passed) {
-    const { play } = this, you = play.at.slice(0, 2), waits = play.busy || play.front, foes = play.now?.foes ?? [];
-    for (const key of this.all.keys()) if (!foes.includes(key)) this.all.delete(key);
+    const { play } = this, you = play.at.slice(0, 2), foes = play.now?.foes ?? [];
+    for (const key of [...this.all.keys()]) if (!foes.includes(key)) this.ends(key);
+    this.asked = false;
     for (const key of foes) {
       const model = play.came.get(key) ?? play.modelOf(key);
       if (!model || model.dead || model.root.userData.gone || play.comrades.all.has(key)) continue;
       if (!this.all.has(key)) this.all.set(key, { at: null, way: null, goes: false, had: false, looks: 0, does: '', turn: 0 });
       const one = this.all.get(key), at = one.at ?? play.placeOf(key), away = far(at, you);
-      if (away > LOSES || (one.had && away > SEES)) {
-        Object.assign(one, { had: false, goes: false });
-        if (one.at && key.startsWith(`${play.area}/`) && play.rounds.all.has(this.its(key))) { play.rounds.moved(play.area, this.its(key), one.at, true); this.all.delete(key); continue; } // back to their round
-      }
+      if (away > LOSES || (one.had && away > SEES)) { this.ends(key); continue; }
       one.looks -= passed;
       let runs = false;
-      if (!waits && !one.had) {
-        if (!one.goes && away < SEES && one.looks <= 0) this.notices(key, one, at, you);
+      if (!play.busy && !play.front && !one.had) { // asked for each of them, for the one before may have begun just now
+        if (!one.goes && away < SEES && one.looks <= 0 && !this.asked) this.notices(key, one, at, you);
         if (one.goes) runs = this.comes(key, one, away, you, passed);
       }
       if (one.at) this.stands(key, one, play.came.get(key) ?? play.modelOf(key), runs);
@@ -62,16 +79,24 @@ export class Hunters {
   notices(key, one, at, you) {
     const { play } = this, way = this.way(key, at, you);
     one.looks = LOOKS;
-    if (!way || long(at, way) > Math.max(SEES, far(at, you) * ROUND)) return;
+    if (!way || long(at, way) > this.most(at, you)) return;
     Object.assign(one, { goes: true, at: [at[0], at[1]], way, turn: play.modelOf(key)?.root.rotation.y ?? 0 });
-    play.fights.takes(key).catch(play.wrong); // what stands in an area can't run unless it has to
+    this.takes(key, one);
   }
 
-  /** They themselves are in nobody's way, least of all in their own */
+  /** So long the way may be */
+  most(at, you) { return Math.max(SEES, far(at, you) * ROUND); }
+
+  /** They themselves are in nobody's way, least of all in their own. In each picture only one of them looks for a way, or many of them behind a wall would hold it up */
   way(key, at, you) {
     const { floor, area } = this.play;
-    if (key.startsWith(`${area}/`)) floor.free.add(this.its(key));
-    return floor.way(at, you);
+    this.asked = true;
+    if (!key.startsWith(`${area}/`)) return floor.way(at, you, '', this.most(at, you));
+    const its = this.its(key), free = floor.free.has(its);
+    floor.free.add(its);
+    const way = floor.way(at, you, '', this.most(at, you));
+    if (!way && !free && !this.all.get(key)?.at) floor.free.delete(its); // they stay where they are, and there they stand in the way
+    return way;
   }
 
   /** One step nearer -> whether they run */
@@ -81,7 +106,7 @@ export class Hunters {
       this.play.attacks(key, one.at, true);
       return false;
     }
-    if (one.looks <= 0) Object.assign(one, { way: this.way(key, one.at, you), looks: LOOKS });
+    if (one.looks <= 0 && !this.asked) Object.assign(one, { way: this.way(key, one.at, you), looks: LOOKS });
     let left = Math.min(passed * RUNS, away - BLOW * 0.8);
     if (!one.way?.length) return false;
     while (left > 0 && one.way.length) {
@@ -100,10 +125,11 @@ export class Hunters {
     model.root.position.set(x, floor.up(x, y) ?? model.root.position.y, -y);
     if (runs) model.root.rotation.set(0, one.turn, 0);
     model.root.updateMatrixWorld(true);
-    if (play.busy && !runs) { one.does = ''; return; } // in a fight the picture isn't ours, see Fights
+    play.walked(key, one.at, model.root.rotation.y);
+    if (play.busy && !runs && (model.fights || one.had)) { one.does = ''; return; } // in their fight the picture isn't ours, see Fights
     const does = runs ? 'run' : 'waits';
-    if (one.does === does) return;
-    one.does = does;
+    if (one.does === does && one.model === model) return; // a body that can run has come in the place of whoever stood there
+    Object.assign(one, { does, model });
     const name = (runs ? ['run', 'crun', 'walk', 'cwalk'] : ['nwreadyr', 'creadyr', 'pause1', 'cpause1']).find((its) => model.moves.some((move) => move.name === its));
     if (name) model.play(name);
   }

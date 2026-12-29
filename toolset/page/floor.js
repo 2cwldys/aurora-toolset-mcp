@@ -89,8 +89,8 @@ export class Floor {
     return best?.at ?? null;
   }
 
-  /** The spots at which they turn on the shortest way, the goal last, or null if no way leads there. beside: the goal stands on the ground itself, and next to it is enough */
-  way(from, to, beside = '') {
+  /** The spots at which they turn on the shortest way, the goal last, or null if no way leads there. beside: the goal stands on the ground itself, and next to it is enough. most: a longer way doesn't count, and isn't looked for */
+  way(from, to, beside = '', most = Infinity) {
     const begin = this.cell(from[0], from[1]), goal = beside ? null : this.near(to[0], to[1], 3);
     if (!beside && !goal) return null;
     const end = goal && this.cell(goal[0], goal[1]), left = ([x, y]) => (beside ? Math.max(0, (this.from(beside, [x, y]) ?? Math.hypot(x - to[0], y - to[1]) - 0.8) - 0.5) : Math.hypot(x - goal[0], y - goal[1]));
@@ -118,10 +118,12 @@ export class Floor {
         if (up === undefined || done.has(next) || Math.abs(up - high) > STEEP * long) continue;
         if (a && b && (this.high.get(here + a * ROW) === undefined || this.high.get(here + b) === undefined)) continue; // not across a corner
         const so = far.get(here) + long;
-        if (so >= (far.get(next) ?? Infinity) || this.blocks(...this.middle(next))) continue;
+        if (so >= (far.get(next) ?? Infinity)) continue;
+        const at = this.middle(next), all = so + left(at);
+        if (all > most || this.blocks(...at)) continue;
         far.set(next, so);
         back.set(next, here);
-        push([so + left(this.middle(next)), next]);
+        push([all, next]);
       }
     }
     if (beside ? near.rest > 1.6 : here !== end) return null;

@@ -24,7 +24,6 @@ const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; /
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
 const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['closing1', 'open2close', 'closed', 'close'] };
 const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
-const FREE = ['begins', 'leaves', 'closes', 'ends']; // what one may do while the world is frozen: the last three only put something away
 const ICE = 'The world is frozen. F lets it go on.';
 const LINES = 7; // so many of what has happened last stand in the picture
 
@@ -75,10 +74,11 @@ export class Play {
       this.before.hears = middle.ears.ear.on;
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true, still: false, was: 'calm', how: rows.find(({ name }) => name === 'play')?.now ?? 'calm' });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true, still: false, unseen: false, spots: new Map(), was: 'calm', froze: at, how: rows.find(({ name }) => name === 'play')?.now ?? 'calm' });
       this.comrades = new Comrades(this, [WALKS, RUNS]);
       this.hunters = new Hunters(this);
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
+      this.homes = this.placed();
       this.rounds.begin(this.area, floor);
       world.scene.add(this.body.root);
       this.hides();
@@ -180,6 +180,7 @@ export class Play {
     this.body.root.visible = this.here;
     this.box.classList.toggle('away', !this.here);
     for (const { root } of this.came.values()) root.visible = this.here && !root.userData.gone;
+    this.middle.world.moving = !this.here || !this.still; // frozen is only the game, not what else they look at meanwhile
     if (!this.here) return;
     const still = this.how === 'frozen' && !this.busy; // a blow that is falling falls
     if (still !== this.still) this.stills(still);
@@ -219,10 +220,13 @@ export class Play {
   /** how: 'frozen', 'calm', or 'as in the game', where enemies come at the player. As aurora_mcp/settings.py has it under "play" */
   goesOn(how) {
     if (!this.on || this.how === how) return;
-    if (this.how === 'as in the game' && how === 'calm') this.hunters.anew();
-    if (how === 'frozen') this.was = this.how;
+    const ice = this.how === 'frozen';
+    if (how === 'calm') this.hunters.anew();
+    if (how === 'frozen') Object.assign(this, { was: this.how, froze: this.at });
     this.how = how;
+    if (ice && Math.hypot(this.at[0] - this.froze[0], this.at[1] - this.froze[1]) > REACH * 2) this.leaves(); // nobody talks across the whole hall
     this.draw();
+    if (this.front) this.held.clear();
   }
 
   freezes() { this.goesOn(this.how === 'frozen' ? this.was ?? 'calm' : 'frozen'); }
@@ -294,6 +298,44 @@ export class Play {
     camera.updateProjectionMatrix();
   }
 
+  // ---- who has walked away ---------------------------------------------------------------------------------------
+  /** {key: "x,y"} of whoever stands in the picture, as it was drawn just now */
+  placed() {
+    return new Map(this.middle.things.map(({ key }) => [key.slice(6), String(this.placeOf(key.slice(6)))]));
+  }
+
+  /** Somebody walks by themselves, and the engine doesn't know of it: from now on they are there. told: where the engine has them */
+  walked(key, at, turn) {
+    this.spots.set(key, { at: [at[0], at[1]], turn, home: this.homes?.get(key), told: String(this.now?.things?.[key]?.at ?? '') });
+  }
+
+  /** They had come along with the player, or run after them, and go on by themselves from where they are */
+  frees(key, at) {
+    const body = this.came.get(key);
+    if (key.startsWith(`${this.area}/`)) {
+      this.floor.free.delete(key.slice(this.area.length + 1));
+      this.rounds.moved(this.area, key.slice(this.area.length + 1), at, true);
+    }
+    if (!body || body.dead || (this.busy && body.fights)) return; // a fight ends first, see Fights
+    if (this.heads?.key === key) this.heads = null; // whoever stands there now talks on
+    if (body.stood) { this.fights.leaves(key); return; }
+    const rests = ['pause1', 'cpause1'].find((name) => body.moves.some((move) => move.name === name));
+    if (rests) body.play(rests);
+  }
+
+  /** The picture was drawn anew, and all of them stand where the module has them. Whoever has walked away is still there, unless somebody has put them somewhere else */
+  returns() {
+    this.homes = this.placed();
+    for (const [key, { at: [x, y], turn, home }] of this.spots) {
+      const model = this.homes.has(key) && this.modelOf(key);
+      if (!model) continue;
+      if (home !== this.homes.get(key)) { this.spots.delete(key); this.rounds.placed.delete(key); this.hunters.puts(key, this.placeOf(key)); continue; }
+      model.root.position.copy(spot(x, y, this.floor.up(x, y) ?? model.root.position.y));
+      model.root.rotation.set(0, turn, 0);
+      model.root.updateMatrixWorld(true);
+    }
+  }
+
   // ---- what is around them ---------------------------------------------------------------------------------------
   /** The triggers in which a spot lies */
   within([x, y]) {
@@ -361,6 +403,7 @@ export class Play {
 
   /** How it ends goes along, for whoever loses from now on has still won what they have won. place: where the other one stands by now. theirs: they have begun it */
   attacks(key, place, theirs = false) {
+    if (this.how === 'frozen') { this.says(ICE, 'no'); return; } // they were on their way there when it froze
     this.strikes = true;
     this.way = this.after = null;
     this.deed('fights', key, ...this.at, this.wins, ...place, ...(theirs ? [true] : [])).finally(() => { this.strikes = false; });
@@ -386,7 +429,7 @@ export class Play {
   click(event, thing) {
     if (event.ctrlKey || event.shiftKey) return false; // that chooses, also while one plays
     const world = this.middle.world, view = $('view');
-    if (this.now?.talk || this.busy) return true; // first one answers
+    if ((this.now?.talk && this.front) || this.busy) return true; // first one answers
     if (thing && this.floor.uses.has(thing.key.slice(7 + this.area.length))) { this.uses(thing.key.slice(6)); return true; }
     const hit = world.under((event.offsetX / view.clientWidth) * 2 - 1, 1 - (event.offsetY / view.clientHeight) * 2, [...this.came.values()].map(({ root }) => root));
     const [met] = [...this.came].find(([, { root }]) => root === hit?.other) ?? [];
@@ -419,7 +462,7 @@ export class Play {
   // ---- what comes of it ------------------------------------------------------------------------------------------
   /** One after the other, as they were done */
   deed(...what) {
-    if (this.how === 'frozen' && !FREE.includes(what[0]) && !this.busy) { this.says(ICE, 'no'); return Promise.resolve(); }
+    if (this.how === 'frozen' && what[0] !== 'begins' && !this.busy) { this.says(ICE, 'no'); return Promise.resolve(); }
     this.deeds.push(what.map((one) => (typeof one === 'number' ? Math.round(one * 100) / 100 : one)));
     this.row = this.row.then(() => this.tell()).catch((err) => { if (this.on) this.wrong(err); });
     return this.row;
@@ -454,8 +497,10 @@ export class Play {
     const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
     if (said.fight && (said.fight.won === false || said.talk)) { // they lie there before they stand somewhere else, and whoever gives up talks when the last blow has fallen
+      this.unseen = true;
       await new Promise((done) => { this.lasts = done; this.later(said.fight.won === false ? said.fight.over : said.fight.at, done); });
       if (!this.on || id !== this.id) return;
+      this.unseen = false;
     }
     await this.arrive(said);
     hears(false); // what is in the area to which they have come
@@ -502,12 +547,12 @@ export class Play {
   async arrive({ area, at, turn, went, door }) {
     if (went === null || went === undefined) return;
     if (area !== this.area) {
+      this.hunters.anew();
       this.area = area;
       for (const one of this.came.values()) one.gone();
       this.came.clear();
       this.fights.anew();
       this.comrades.anew();
-      this.hunters.all.clear();
       await this.go(area);
       this.floor = await this.floorOf(area);
       this.settle(this.now);
@@ -526,6 +571,7 @@ export class Play {
     if (!this.here) { this.box.classList.add('away'); return; }
     this.hides();
     this.fights.anew();
+    this.returns();
     this.settle(this.now);
     this.rounds.put();
     this.comrades.again();
@@ -561,7 +607,8 @@ export class Play {
     if (away) this.floor.free.add(key.slice(this.area.length + 1));
     if (what.gone || away) { model.root.visible = false; Object.assign(userData, { gone: true, away: away && !what.gone }); } else if (userData.away && what.area) { model.root.visible = true; delete userData.gone; delete userData.away; }
     if (what.at && what.area === this.area) {
-      const at = this.comrades.place(key, what.at);
+      const was = this.spots.get(key), at = still && was?.told === String(what.at) ? [...was.at, this.floor.up(...was.at) ?? what.at[2]] : this.comrades.place(key, what.at); // they have walked on since then
+      if (!still) { this.spots.delete(key); this.hunters.puts(key, at); }
       if (key.startsWith(`${this.area}/`)) this.rounds.moved(this.area, key.slice(this.area.length + 1), at, !still);
       model.root.position.copy(spot(...at));
       model.root.updateMatrixWorld(true);
@@ -652,10 +699,10 @@ export class Play {
     this.close = null;
     const back = element('p', 'You look at something else. ', { className: 'elsewhere' });
     back.append(this.button('Back to the game', () => this.go(this.area).catch(this.wrong), { className: 'first' }));
-    this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ice, ...this.talks(), ...(this.now?.talk ? [] : this.goods()), back); // the shop that somebody has opened in a talk stands behind it
+    this.front = Boolean(now?.talk || now?.holds || now?.shop) && !this.unseen && this.how !== 'frozen'; // while the last blows of a fight fall nobody has seen it yet, and in a frozen world it waits like all else
+    this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ice, ...(this.front ? now.talk ? this.talks() : this.goods() : []), back); // the shop that somebody has opened in a talk stands behind it
     this.box.hidden = false;
     this.lines();
-    this.front = Boolean(now?.talk || now?.holds || now?.shop); // while the last blows of a fight fall nobody has seen it yet, and no key ends it
     if (had) ([...this.box.querySelectorAll('button')].find((one) => one.dataset.said === had) ?? this.box.querySelector('.speaks button'))?.focus({ preventScroll: true }); // whoever goes through the buttons with Tab keeps their place
   }
 

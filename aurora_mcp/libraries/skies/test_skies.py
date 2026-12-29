@@ -272,10 +272,10 @@ class Whole(unittest.TestCase):
         self.assertEqual(int(are["SunDiffuseColor"]), moods.packed(now.light))
         self.assertEqual(int(are["SunFogColor"]), moods.packed(now.mist))
         table = skies.bench.table_for("my_things", "skyboxes")
-        self.assertEqual(table.rows[len(GAMES)][table.column("LABEL")], "a red evening sky with two moons; with three moons")
+        self.assertEqual(table.rows[OURS][table.column("LABEL")], "a red evening sky with two moons; with three moons")
         files = {name for name in aurora_mcp.hakbox.all_names("my_things") if name.startswith("sky_")}
         self.assertEqual(len(files), 2, files)  # one picture and its dome
-        self.assertEqual({str(table.rows[len(GAMES)][table.column(time)]) for time in ("DAWN", "DAY", "DUSK", "NIGHT")}, {min(files)[:-4]})
+        self.assertEqual({str(table.rows[OURS][table.column(time)]) for time in ("DAWN", "DAY", "DUSK", "NIGHT")}, {min(files)[:-4]})
 
     def test_by_day_and_by_night(self):
         self.ask("new_area", name="Green", tileset="tmead", width=4, height=4)

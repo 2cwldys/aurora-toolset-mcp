@@ -59,6 +59,19 @@ drive(async ({ call, run, shot }) => {
   await opens('behind');
   out.asks = await run("return [...document.querySelectorAll('#game .opened label')].map((one) => [one.innerText.trim(), one.querySelector('input').checked])");
   await opens('behind');
+  const speaks = () => run("return document.querySelector('#game .speaks p')?.innerText ?? ''");
+  await opens('around');
+  await run("[...document.querySelectorAll('#game .opened button')].find((one) => one.innerText.includes('Ada')).click()");
+  await until("document.querySelector('#game .speaks')");
+  out.talk = [await speaks()];
+  await key('KeyF');
+  await until("!document.querySelector('#game .frozen').hidden");
+  out.talk.push(await speaks()); // it waits with the world
+  await key('KeyF');
+  await until("document.querySelector('#game .frozen').hidden");
+  out.talk.push(await speaks());
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await until("!document.querySelector('#game .speaks')");
   await does('prefer', { what: 'play', choice: 'as in the game' });
   await until("document.querySelector('#game .happened').innerText.includes('Gray rat attacks you')");
   await until("document.querySelector('#game .happened').innerText.includes('Gray rat is dead')");

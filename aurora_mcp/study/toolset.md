@@ -200,7 +200,7 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 6. **Sound** lets you hear all of it: the music and the wind of the place, the brook that gets louder as you come closer, the greeting of whoever you talk to, doors, chests and coins. It is off until you press it.
 7. **People go about their day.** A guard walks from post to post and opens the doors on the way. Whoever you talk to stands still for it. Press **Night**, and those who have a bed go to it, lie down, and get up again with **Day**.
 8. **Attack** an enemy with **E** or a click. It falls, and what it leaves is yours: *Search* it. Whatever hangs at its death happens, so a quest that wants three goblins dead counts them.
-9. **Freeze**, or **F**, stops the world: nobody moves, nobody attacks, no script runs. You can still walk about and look, and you go on building as if you didn't play. **F** once more, and all of it goes on from there.
+9. **Freeze**, or **F**, stops the world: nobody moves, nobody attacks, no script runs, and an open talk waits. You can still walk about and look, and you go on building as if you didn't play. **F** once more, and all of it goes on from there.
 10. **Stop** ends it. Nothing of what you did is written into the module.
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
