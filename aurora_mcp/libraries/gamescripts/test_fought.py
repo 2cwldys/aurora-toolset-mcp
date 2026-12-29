@@ -15,6 +15,7 @@ import playsteps  # noqa: E402
 import playthrough  # noqa: E402
 from test_enacting import CALLS, GAME, comp, gff_of  # noqa: E402
 from test_playsteps import text  # noqa: E402
+from test_talking import line, to  # noqa: E402
 
 MORE = """object GetLastKiller();
 object GetLastPlayerDied();
@@ -679,6 +680,175 @@ class BesideAFight(unittest.TestCase):
         self.play(["fights", "hall/creature/0", 5, 4, 0])
         said = self.play(["uses", "hall/door/0", 5, 4])
         self.assertEqual((said["area"], said["along"], said["came"]), ("cellar", [], []))
+
+
+LATER = {  # what a script puts off, begins in somebody else, or does twice
+    "leads_down": 'AssignCommand(GetPCSpeaker(), JumpToObject(GetWaypointByTag("BELOW")));',
+    "greets_below": 'AssignCommand(GetObjectByTag("REAPER"), ActionStartConversation(GetEnteringObject(), "soul"));',
+    "sells_below": 'OpenStore(GetObjectByTag("GOODS"), GetEnteringObject());',
+    "reaps": 'AssignCommand(GetObjectByTag("REAPER"), ActionStartConversation(GetLastPlayerDied(), "soul"));',
+    "kills_and_leads": """object oPC = GetEnteringObject(); ApplyEffectToObject(0, EffectDeath(), oPC); AssignCommand(oPC, DelayCommand(10.0, JumpToObject(GetWaypointByTag("BELOW"))));""",
+    "eats": 'DestroyObject(GetModuleItemAcquired());',
+    "kills_and_clears": 'object oWolf = GetObjectByTag("WOLF"); ApplyEffectToObject(0, EffectDeath(), oWolf); DestroyObject(oWolf);',
+    "calls_and_clears": 'object oWolf = GetObjectByTag("WOLF"); SignalEvent(oWolf, EventUserDefined(5)); DestroyObject(oWolf);',
+    "clears_and_calls": 'object oWolf = GetObjectByTag("WOLF"); DestroyObject(oWolf); SignalEvent(oWolf, EventUserDefined(5));',
+    "last_words": 'SpeakString("last words, there: " + IntToString(GetIsObjectValid(OBJECT_SELF)));',
+}
+BURNS = "void Burns(object oPC) { ApplyEffectToObject(0, EffectDamage(500), oPC); DelayCommand(2.0, Burns(oPC)); } void main() { Burns(GetEnteringObject()); }"
+FURTHER = """void ActionStartConversation(object oObjectToConverseWith, string sDialogResRef="", int bPrivateConversation=FALSE, int bPlayHello=TRUE);
+void OpenStore(object oStore, object oPC, int nBonusMarkUp=0, int nBonusMarkDown=0);
+object GetWaypointByTag(string sWaypointTag);
+void JumpToObject(object oToJumpTo, int nWalkStraightLineToPoint=1);
+object GetModuleItemAcquired();
+"""
+
+
+def talk_of(words, does=""):
+    """A talk whose first line runs a script, and that can be answered"""
+    return gff_of(b"DLG ", EntryList=gff.List([line(words, does, RepliesList=[to(0)]), line("Well.", RepliesList=[])]), ReplyList=gff.List([line("Go on.", EntriesList=[to(1)])]), StartingList=gff.List([to(0)]))
+
+
+class Further(unittest.TestCase):
+    """The hall with Hulda, a wolf and a reaper, and a cellar with a reaper of its own"""
+    play, words, setUp, wolf, fights = hall.Plays.play, hall.Plays.words, hall.Plays.setUp, Fought.wolf, Fought.fights
+    HULDA, WOLF = "hall/creature/0", "hall/creature/1"
+
+    @classmethod
+    def setUpClass(cls):
+        BesideAFight.setUpClass.__func__(cls)
+        known = cls.files["nwscript.nss"].decode()
+        cls.files["nwscript.nss"] = (known + "".join(line for line in FURTHER.splitlines(True) if f" {line.partition('(')[0].split()[-1]}(" not in known)).encode()
+        codes = {**{name: f"void main() {{ {code} }}" for name, code in LATER.items()}, "burns": BURNS}
+        cls.files |= {f"{name}.nss": code.encode() for name, code in codes.items()}
+        for name in codes:
+            cls.files[f"{name}.ncs"] = comp.Compiler(cls.files.get, debug_info=False).compile(name)[0]
+        cls.files["soul.dlg"] = talk_of("Your soul is mine.")
+
+    def at(self, script="", first="", module=(), below="", temple=False, wolf=(), **more):
+        """script: what hangs at the trigger. first: at Hulda's first line. below: at the OnEnter of the cellar. temple: whether the dead come to the cellar"""
+        self.done = 0
+        reaper = lambda: hall.thing("REAPER", FirstName=text("Reaper"), Conversation=gff.ResRef("soul"))
+        people = [hall.thing("KEEPER", FirstName=text("Hulda"), Conversation=gff.ResRef("first")), hall.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), MaxHitPoints=gff.Short(20), **{name: gff.ResRef(code) for name, code in dict(wolf).items()})]
+        self.now.update(hall.rooms(**{"Creature List": [*people, *([] if below else [reaper()])], "TriggerList": [hall.thing("STEP", ScriptOnEnter=gff.ResRef(script))], **more}))
+        self.now["first.dlg"] = talk_of("Listen.", first)
+        self.now["module.ifo"] = gff_of(b"IFO ", **{name: gff.ResRef(code) for name, code in dict(module).items()})
+        self.now["cellar.are"] = gff_of(b"ARE ", Name=text("The cellar"), Tag=gff.CExoString("CELLAR"), OnEnter=gff.ResRef(below))
+        spots = [hall.thing("BELOW", 3, 4, XOrientation=gff.Float(0), YOrientation=gff.Float(1)), *([hall.thing("NW_DEATH_TEMPLE", 6, 6, XOrientation=gff.Float(0), YOrientation=gff.Float(1))] if temple else [])]
+        self.now["cellar.git"] = gff_of(b"GIT ", **{"WaypointList": gff.List(spots), "Creature List": gff.List([reaper()] if below else [])})
+
+    def steps(self, **given):
+        return self.play(["steps", "hall/trigger/0", 5, 5], **given)
+
+    def talks(self):
+        return self.play(["uses", self.HULDA, 5, 4])
+
+    def when(self, said, words):
+        """After how many seconds something is told"""
+        return next((at for at, its, _ in said["lines"] if its == words), None)
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class WhereAFirstLineLeads(Further):
+    """The first line of a talk runs a script, and that one kills whoever listens, or leads them away"""
+    def test_whoever_speaks_to_the_dead_is_heard(self):
+        self.at(first="kills_who_talks", module={"Mod_OnPlrDeath": "reaps"})
+        said = self.talks()
+        self.assertEqual((said["talk"]["who"], [one["words"] for one in said["talk"]["open"]]), ("Reaper", ["Go on."]))
+
+    def test_whoever_waits_in_the_next_area_speaks_to_them(self):
+        self.at(first="leads_down", below="greets_below")
+        said = self.talks()
+        self.assertEqual((said["area"], (said["talk"] or {}).get("who")), ("cellar", "Reaper"))
+
+    def test_a_shop_that_opens_in_the_next_area_is_open(self):
+        self.at(first="leads_down", below="sells_below")
+        said = self.talks()
+        self.assertEqual((said["area"], bool(said["shop"])), ("cellar", True))
+
+    def test_the_line_that_kills_is_said_before_they_die(self):
+        for name, more in (("somewhere else", {"temple": True}), ("another talk", {"module": {"Mod_OnPlrDeath": "reaps"}})):
+            with self.subTest(name):
+                self.at(first="kills_who_talks", **more)
+                told = [words for words in self.words(self.talks()) if words in ("Hulda says: Listen.", "You die", "You are alive again")]
+                self.assertEqual(told, ["Hulda says: Listen.", "You die", "You are alive again"])
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class WhatIsStillToCome(Further):
+    """What a script has put off, or begun in somebody else, when the player or somebody else dies"""
+    def test_what_is_left_over_does_not_hold_up_what_they_do_next(self):
+        for name, deed in (("a door", ["uses", "hall/door/0", 5, 4]), ("a fight", ["fights", self.WOLF, 5, 4, 0])):
+            with self.subTest(name):
+                self.at("kills_and_waits")
+                self.assertIsNone(self.when(self.steps(), "STEP says: much later"))
+                said = self.play(deed)
+                self.assertEqual(self.when(said, "STEP says: much later"), 0)
+                if name == "a door":
+                    self.assertEqual((said["area"], said["went"], self.when(said, "You open Cellar door")), ("cellar", 0, 0))
+                else:
+                    self.assertEqual((self.when(said, "You attack Wolf"), said["fight"]["at"], said["fight"]["over"]), (0, 2.4, 2.4))
+
+    def test_whoever_is_led_away_meanwhile_does_nothing_where_they_were(self):
+        self.at("kills_and_leads")
+        self.assertEqual(self.steps()["area"], "hall")
+        said = self.play(["uses", "hall/placeable/0", 5, 4])
+        self.assertEqual((said["area"], said["wrong"], said["holds"]), ("cellar", "", None))
+        self.assertIn("You come to The cellar", self.words(said))
+        self.assertEqual([words for words in self.words(said) if "Chest" in words], [])
+
+    def test_nobody_dies_twice_with_one_deed(self):
+        """A fire that burns for ever kills them once more with the next deed, and holds nobody for a minute"""
+        self.at("burns")
+        said = self.steps()
+        self.assertEqual((self.words(said).count("You die"), said["fight"]["over"], said["wrong"]), (1, 3, ""))
+        said = self.play(["uses", "hall/door/0", 5, 4])
+        self.assertEqual((self.words(said).count("You die"), self.words(said).count("You are alive again"), said["wrong"]), (1, 1, ""))
+        self.assertLessEqual(max(at for at, *_ in said["lines"]), 10)
+
+    def test_the_game_s_own_scripts_tell_of_what_a_script_did_too(self):
+        fields = {"ScriptDamaged": "nw_c2_default6", "ScriptDeath": "nw_c2_default7", "ScriptUserDefine": "counts"}
+        for script, number in (("hurts", 1006), ("kills", 1007)):
+            with self.subTest(number):
+                self.at(script, wolf={"ScriptSpawn": f"wants_{number}", **fields})
+                self.assertEqual([words for words in self.words(self.steps()) if "event" in words], [f"Wolf says: event {number}"])
+
+    def test_whoever_is_cleared_away_still_hears_what_came_before(self):
+        """What stands in the line before DestroyObject runs, and they are there for it. What stands behind it doesn't"""
+        said = "Wolf says: last words, there: 1"
+        for script, name, heard in (("kills_and_clears", "ScriptDeath", 1), ("calls_and_clears", "ScriptUserDefine", 1), ("clears_and_calls", "ScriptUserDefine", 0)):
+            with self.subTest(script):
+                self.at(script, wolf={name: "last_words"})
+                told = self.words(self.steps())
+                self.assertEqual((told.count(said), told.count("Wolf is gone")), (heard, 1))
+
+
+@unittest.skipUnless(comp, "needs the compiler")
+class SoManyAreGot(Further):
+    """"get" counts what they took, also if the module takes it away from them at once, as many a journal or a token does"""
+    def told(self, words, module=()):
+        row = lambda: gff.Struct(0, InventoryRes=gff.ResRef("zz_potion"), Dropable=gff.Byte(1))
+        rooms = hall.rooms(**{"Creature List": [hall.thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), MaxHitPoints=gff.Short(20), ItemList=gff.List([row()]))],
+                              "Placeable List": [hall.thing("BOX", LocName=text("Box"), HasInventory=gff.Byte(1), Useable=gff.Byte(1), ItemList=gff.List([row(), row(), row()]))]})
+        self.now.update(rooms)
+        self.now["module.ifo"] = gff_of(b"IFO ", Mod_Entry_Area=gff.ResRef("hall"), **{name: gff.ResRef(code) for name, code in dict(module).items()})
+        said = playsteps.told(self.now, self.now.get, f"play: get {words}")
+        self.assertTrue(said.startswith("PLAYED"), said)
+        return said.count("You take Healing draught"), [one.strip() for one in said.split("\n") if "there are only" in one], said.count("You attack Wolf")
+
+    def test_what_the_module_takes_away_was_got_all_the_same(self):
+        for words, many in (("the healing draught", 1), ("2 healing draughts", 2)):
+            with self.subTest(words):
+                self.assertEqual(self.told(words, {"Mod_OnAcquirItem": "eats"})[:2], (many, []))
+
+    def test_all_of_them_are_got_wherever_they_are(self):
+        for module in ({}, {"Mod_OnAcquirItem": "eats"}):
+            with self.subTest(module):
+                self.assertEqual(self.told("all healing draughts", module), (4, [], 1))
+
+    def test_too_few_are_counted_right(self):
+        for module in ({}, {"Mod_OnAcquirItem": "eats"}):
+            with self.subTest(module):
+                self.assertEqual(self.told("5 healing draughts", module), (4, ["(there are only 4 of them here)"], 1))
 
 
 if __name__ == "__main__":
