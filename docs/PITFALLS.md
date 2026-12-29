@@ -820,6 +820,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   second question, with one more button. What the page says at once is read in the same step as the click. What comes later is waited for with `until`.
 
 ## Models and pictures
+- **A compiled model takes a new movement without being unpacked**: put it at the end of its data, and change only the size in the head and the 12 bytes of the list of movements. *Its nodes need the
+  numbers of the parts of that very file.*
+- **A movement in `a_ba_custom` was not the one that a woman made**: a_fa, a_da and a_dfa lie between her body and a_ba, and the nearest file wins. One that is written into such a file is no longer
+  scaled by it. *Multiply its places by the scales from there down to a_ba_custom.*
+- **The second hand was beside the shaft on a dwarf woman, and on it on a man** (`animations/kindred.py`): all peoples get the same turns of the joints, and their arms are of other lengths. *A pose
+  with both hands on one thing is measured on a broad and on a narrow body, and not only on a man.*
 - **A white cake of knitted wool** (`maker.py: plain_kind`): "white" chose the material, and the shape had wax. A material that the shape names itself stays, and only its color changes.
 - **A painted forest lay flat on the stage** (`festive.py`): `plate` and `sheet` stand upright already, `quad` lies, and the `at` of a `block` is its bottom and not its middle. Look at one picture of
   a shape before the next one is written.
@@ -1247,6 +1253,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   called "one". *A check also reads the words of the call that it judges, and a bare name such as "Grumm" is found by the name alone.*
 - **"Clubs not hostile" was one thing that nobody knew**, so two trolls had no clubs (`people.py: pieces`): their place had been taken out of the middle of the sentence, and the comma with it.
   *Whoever takes words out of a sentence looks at what stands side by side afterwards.*
+- **A word of a wish is a building in one tileset and a part of the ground in another**: "a bridge over a stream" became one of the buildings that Medieval Rural 2 calls "Bridge", and the stream a
+  pond. *Before a word counts as a building, look whether the sentence goes on with a stream, a road or a wall that the tileset draws.*
 - **Travelers that nobody asked for** (`asked.py: OF_WHOM`): "he wants to see the papers of every traveler" placed a traveler at the gate. Of whom something is said to belong is not yet there.
 - **A password became an errand** (`demands.py: LET_IN`, `favors.py`): "asks everybody for the password" was heard as something to fetch, with a journal entry and a reward. What a guard wants to see
   before somebody passes is only said. The words for it stand in one place, for five libraries hear them.
@@ -2290,19 +2298,21 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A later step takes the ground from Features > House 1"**: some buildings bring a piece of road at their door or need a slope, and the stream beside the largest room was drawn through whatever
+  stood there. *The road is drawn first, and what is drawn through a finished plan asks for the reserved tiles on its whole way, not only at its two ends.*
+- **A building took the place of a bridge** (`jobs.site`, `hamlet.over_bridges`): where no spot fits as the ground is, `spots_for` gives every spot whose ground can be changed, and the tile of a
+  bridge is one of them. *Whoever puts a building down leaves out the tiles of `plan.bridges(area)`.*
+- **Whether a bridge is the only way across is only known by walking the finished ground without it**: a slope or shallow water may lead over as well. *Such a plan is thrown away. When it is tried
+  again with less in it, begin from fresh copies of the corners and edges.*
+- **A gorge that was drawn as a gap between rooms became a pond**, and its bridge found no place (`rooms/gorges.py`). *What divides an area is laid first, from edge to edge, and the rooms go on its
+  two sides afterwards.*
+- **A camera stood in the earth** (`previewer/page/inside.js: heights`): in Medieval Rural 2 the meadow lies five meters above the foot of its tiles, for its gorges are deep, and the page took the
+  foot of a tile for its ground. *How high somebody stands says the walk map (`walk.floor_of`), and never `Tile_Height` alone.*
+- **Two places that lie close together were one for the people** (`living.where`): the trolls of a bridge stood in the camp behind it, for parts that overlap are joined so that nobody stands in
+  somebody else. *A place that was named, such as room 3, stays the one that it is, and only the rest is joined.*
 - **Under the open sky each tool found a place of its own** (`openair.py`): the arch of a wedding stood thirty meters from the bride, the benches looked at nothing, and guests stood between the priest
   and the couple. Between walls the room says what belongs together, on a meadow nothing does. *Whoever puts something down outdoors asks `openair.Scene` for the middle: what all look at stands at its
   far end, seats in rows before that, and the space between stays free for those who have to do with it.*
-- **Two places that lie close together were one for the people** (`living.where`): the trolls of a bridge stood in the camp behind it, for parts that overlap are joined so that nobody stands in
-  somebody else. *A place that was named, such as room 3, stays the one that it is, and only the rest is joined.*
-- **A gorge that was drawn as a gap between rooms became a pond**, and its bridge found no place (`rooms/gorges.py`). *What divides an area is laid first, from edge to edge, and the rooms go on its
-  two sides afterwards.*
-- **Whether a bridge is the only way across is only known by walking the finished ground without it**: a slope or shallow water may lead over as well. *Such a plan is thrown away. When it is tried
-  again with less in it, begin from fresh copies of the corners and edges.*
-- **A building took the place of a bridge** (`jobs.site`, `hamlet.over_bridges`): where no spot fits as the ground is, `spots_for` gives every spot whose ground can be changed, and the tile of a
-  bridge is one of them. *Whoever puts a building down leaves out the tiles of `plan.bridges(area)`.*
-- **A camera stood in the earth** (`previewer/page/inside.js: heights`): in Medieval Rural 2 the meadow lies five meters above the foot of its tiles, for its gorges are deep, and the page took the
-  foot of a tile for its ground. *How high somebody stands says the walk map (`walk.floor_of`), and never `Tile_Height` alone.*
 - **"A cauldron bubbles" looked for a thing named bubbles** (`fittings.py: named`): the palette has a thing for nearly every word. A name right behind a thing that was found is what that thing does.
 - **A door lost its trap to the next call** (`doorways.py: armed`): it carried the mark of the traps that `grade` lays, and `grade` takes its own away before it lays new ones. And the game's list of
   doors has 3200 rows, nearly all of them blank: a blank row is free for a door of one's own (`doorheard.py: is_new`).
