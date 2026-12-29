@@ -17,8 +17,9 @@ from pathlib import Path
 
 
 def command(answers, **said):
-    """Writes the answers -> the words for AURORA_HEX"""
-    Path(answers).write_text(json.dumps(said), "utf-8")
+    """Writes the answers -> the words for AURORA_HEX. The same ones aren't written again: one that runs already may be reading them, and would find an empty file"""
+    if not Path(answers).is_file() or Path(answers).read_text("utf-8") != json.dumps(said):
+        Path(answers).write_text(json.dumps(said), "utf-8")
     return json.dumps(words(answers))
 
 

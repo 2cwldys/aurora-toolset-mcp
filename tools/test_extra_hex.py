@@ -186,6 +186,14 @@ class Getting(Hexed):
             self.hex.install(tells=self.tells)
         self.assertFalse(self.hex.home.exists())
 
+    def test_the_stand_in_keeps_its_answers_while_somebody_reads_them(self):
+        """They were written again each second while it ran. It read an empty file once in a while, and the setup of Hex counted as broken"""
+        self.there(says="Hello")
+        with mock.patch.object(Path, "write_text", side_effect=AssertionError("written again")):
+            self.there(says="Hello")
+        self.there(says="Good evening")
+        self.assertEqual(self.hex.write_down(self.recording()), "Good evening")
+
     def test_windows_may_ask_for_more_rights_first(self):
         """Then it starts the setup itself, and nobody hears when that ends: it is there as soon as the program is"""
         self.opened.side_effect = lambda setup, held_back: None

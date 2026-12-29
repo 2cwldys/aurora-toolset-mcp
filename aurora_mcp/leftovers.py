@@ -64,6 +64,8 @@ class Leftovers:
 
     def all_saved(self, name, module):
         """Was the module saved after the last change in its folder? Then nothing in the folder can be missing."""
+        if not str(module):  # which one it was isn't known, and a path of no words is the folder where we work
+            return False
         try:
             return max(p.stat().st_mtime for p in (self.modules / name).iterdir()) <= Path(module).stat().st_mtime + 1
         except (OSError, ValueError):

@@ -7,6 +7,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 **A new one** comes in the same commit as the mend: one line, where somebody will look for it. The patch note says so in its line "Pitfalls". An entry goes when its cause can't come back any more.
 
 ## Files and haks
+- **Work that was never saved was deleted with the leftovers** (`leftovers.py: all_saved`): the toolset did not say which module it had open, and `Path("")` is no missing file but the folder where the
+  server runs. Something had just been changed there, so the newest change counted as saved. *A path that may be empty is asked for with `if not str(path)` before anybody looks at its time or its
+  size, and what is not known never counts as saved.*
 - **One damaged area kept a whole module shut** (`aurora_mcp.py: area_list`): the list of areas read `root["Tileset"]`, and an area without that field ended the opening with a KeyError, after
   everything else had been read. What is only told about a module is read with `get`, and what is missing is said: "no tileset".
 - **The row that the game keeps free may be the row of somebody else.** The first free row of `appearance` is 1000, and that is where CEP begins: a monster of ours and one of CEP stood in one row, and
@@ -528,6 +531,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A tune that began again by itself looked like a tune that a change had begun anew** (`toolset/with_ears.mjs`): it lasts 1.6 seconds and rests for 4, and on a slow computer one of its own
   beginnings fell into the moment that was looked at. *Before a test says "nothing begins here", give everything that comes again by itself a pause longer than the test, and hold the test there for
   some seconds once: it must stay green.*
+- **A stand-in for a program read an empty file once in a while** (`tools/pretend_hex.py`): the test wrote its answers again each second, also while it was reading them. It was red only on a busy
+  computer, and the message blamed the speech model. *What another program reads is written once, before that program starts, or not at all if nothing changed.*
 - **A proof on the old code that ran the new one**: a new test has to be red with the code as it was. The Python of a working copy puts the engine of ITS folder in front, so a test in another folder
   was run with the wrong one, and was green. Start each folder with its own `runtime`, or put its `aurora_mcp` in front by hand.
 - **A princess was a head without a body** (`local_agent/alone.py: taken`): the module was kept, and the hak with her gown went away with the paper. Whoever keeps a module keeps its haks and texts,
@@ -2855,6 +2860,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **An agent that has ended is still shown at work for some seconds** (`aurora_mcp/present.py`): Windows refuses to put a new file in place of one that somebody reads at that moment, and the page
+  reads it all the time. What was refused waited for the next sign of life, five seconds later, and could be refused again. Whatever tells others how things stand is written again at once until it
+  stands there, a limited number of times, and only then waits for its next turn.
 - **A frame that was begun with the space bar caught nothing** (`toolset/page/many.js`, `aim.js`), for two reasons. It was drawn on the screen, and an area is seen from a corner most of the time: as far to the
   right as down is a line there, and in a line nothing lies. A frame of the keys lies on the floor now, between two places. And the arrows go along the edges of the tiles, the nearest ones: seen from the corner both
   are as near, so the last digit of a number decided, and when the camera came along, left became up on the way. `aim.js: way` stays with one until the camera was really turned. The first mend only ended the flight

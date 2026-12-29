@@ -53,6 +53,33 @@ class Present(Place):
         time.sleep(0.2)
         self.assertFalse(self.here.file.exists())
 
+    def test_what_is_refused_while_somebody_reads_is_written_right_after(self):
+        """The toolset reads the file at the wrong moment, and Windows refuses the new one. It came with the next sign of life, so for five seconds an agent that had long ended was shown at work"""
+        real, refused = Path.replace, []
+
+        def replace(path, to):
+            if len(refused) < 3:
+                refused.append(path)
+                raise PermissionError(13, "somebody reads it")
+            return real(path, to)
+        with mock.patch.object(present, "OFTEN", 600), mock.patch.object(Path, "replace", replace):
+            self.here.says(name="Claude", does="Makes a shop in Hall")
+            self.assertTrue(until(lambda: self.told().get("does") == "Makes a shop in Hall"))
+        self.assertEqual(len(refused), 3)
+
+    def test_on_a_full_disk_it_does_not_try_all_the_time(self):
+        tried = []
+
+        def write_text(path, *_):
+            if self.data in path.parents:  # and not what the one of the test before still wanted to write
+                tried.append(path)
+            raise OSError(28, "no space")
+        with mock.patch.object(present, "SOON", 0.001), mock.patch.object(present, "OFTEN", 600), mock.patch.object(Path, "write_text", write_text):
+            self.here.says(name="Claude")
+            self.assertTrue(until(lambda: len(tried) == present.TRIES + 1))
+            time.sleep(0.2)
+            self.assertEqual(len(tried), present.TRIES + 1)
+
     def test_it_shows_that_it_still_lives(self):
         """A program that fell can't say so, and its file only grows old"""
         with mock.patch.object(present, "OFTEN", 0.02):
