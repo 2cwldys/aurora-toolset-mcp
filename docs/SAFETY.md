@@ -47,7 +47,7 @@ The agent goes online for five things only: free sounds, if you want one that th
 built, if it is stuck and nothing on this computer tells, and the painter for image help, the natural voices and the recorded instruments, once each.
 
 - **Hex is yours alone to fetch.** It writes down what you say ([how](USING.md#speak-instead-of-typing)), and it goes into Windows. So no agent can fetch it: only your own press on a button that says what comes, or its script. Its setup comes from github.com, 35 MB, and is
-  checked like all the others. Its speech model Hex fetches itself, when you open it for the first time.
+  checked like all the others. Its speech model Hex fetches itself, right after its setup.
 - **That is the agent.** `toolset.cmd`, the window of our own, asks before it fetches Node.js, if there is none, and the scripts in [tools](../tools) fetch what their names say when you run them.
 - **You are asked first**, and you see the words that go out: "Only now" for this one search, "Always", or "No". The question goes to you, not to the agent, and it can't answer it.
   A yes to one of the five is none to the others.

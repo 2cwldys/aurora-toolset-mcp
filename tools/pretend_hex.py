@@ -2,6 +2,8 @@
 
     pretend_hex.py ANSWERS.json transcribe FILE      prints "says", or "fails" and ends with 1, after "waits" seconds
     pretend_hex.py ANSWERS.json status               prints "status", or ends with 1 if there is none: then it isn't open
+    pretend_hex.py ANSWERS.json model install        says that the speech model is there, or "no model" and ends with 1
+    pretend_hex.py ANSWERS.json --version            prints "version"
 
 What it was asked it writes beside its answers, into asked.json: [[command, how large the recording was, how it begins], ...]. command(answers) is what AURORA_HEX holds then.
 
@@ -60,7 +62,7 @@ def holds(test, saw):
         test.assertRegex(" ".join(saw["offer"]["words"]), r"what you say stands in the box as text.*Hex by anomalyco \(MIT\).*35 MB from github\.com.*puts it into Windows.*731 MB.*never leaves this computer")
         test.assertEqual((saw["later"]["card"], saw["later"]["on"]), (False, "microphone"))
         test.assertEqual((part("comes"), part("here")), (asks(does="comes"), asks()))
-        test.assertIn("Hex is here. Open Hex once", saw["here"]["notice"])
+        test.assertIn("Hex is here. Press the microphone", saw["here"]["notice"])
     with test.subTest("one sees that it listens, and the words stand in the box where the cursor was"):
         test.assertEqual((saw["tab"], part("hears"), saw["hears"]["live"], saw["hears"]["border"]), ("microphone", asks(does="hears", pressed="true"), 1, "rgb(179, 38, 30)"))
         test.assertRegex(saw["hears"]["time"], r"^0:0\d$")
@@ -99,9 +101,12 @@ def asked(answers):
 
 
 def main(answers, what, recording=""):
-    said, data = json.loads(Path(answers).read_text("utf-8")), Path(recording).read_bytes() if recording else b""
+    said, data = json.loads(Path(answers).read_text("utf-8")), Path(recording).read_bytes() if recording and what == "transcribe" else b""
     Path(answers).with_name("asked.json").write_text(json.dumps([*asked(answers), [what, len(data), data[:4].hex()]]), "utf-8")
     time.sleep(said.get("waits", 0))
+    if what in ("model", "--version"):
+        sys.exit(said.get("no model")) if what == "model" else print(said.get("version", ""))
+        return
     if fault := said.get("fails", "") if what == "transcribe" else "" if said.get("status") else "Hex isn't running":
         sys.exit(fault)
     print(said.get("says", "") if what == "transcribe" else said["status"])

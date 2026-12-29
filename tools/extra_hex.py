@@ -2,9 +2,11 @@
 
     hex transcribe FILE     prints what is said in a recording, whether Hex runs or not
     hex status              what the running Hex says of itself
+    hex model install       fetches its speech model, whether Hex runs or not, or says that it is there
+    hex --version           which one it is: its files don't say it
 
 It is no program for this project alone: its own setup puts it into Windows, where its key works in every box of every program, and its own uninstaller takes it away again. So only that setup is fetched, checked and
-opened, or that uninstaller, and whoever sits there goes through it. Its speech model it fetches itself at its first start. Nothing here ever opens a microphone."""
+opened, or that uninstaller, and whoever sits there goes through it. Its speech model it fetches itself, right after that. Nothing here ever opens a microphone."""
 import contextlib
 import ctypes
 import json
@@ -28,6 +30,8 @@ from extras import NotThere, Piece, Problem
 
 PATIENCE = 120  # seconds for one recording. A page sends at most two minutes
 SETS_UP = 1800  # seconds for somebody to go through its setup
+GETS_MODEL = 7200  # seconds for its speech model: 731 MB take a while on a slow line
+NOTHING_SAID = re.compile(r"\bno[ -]speech\b(?! model)", re.I)  # that is no fault, but Hex ends as if it was one
 GOES_ON = 120  # seconds for its uninstaller after it seems to have ended: it goes on in a copy of itself, or it couldn't delete its own file
 APPS = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 ENDINGS = (".com", ".exe") if os.name == "nt" else ("",)  # as Windows itself looks for a program: the small .com is the one for a command line
@@ -109,15 +113,21 @@ class Hex(extras.Extra):
         return "" if platform.machine().lower() in self.pinned["programs"] else "There is no Hex for this computer: it needs Windows with 64 bits."
 
     def version(self):
-        """The one that is here, as its own file says, or \"\" if that says nothing"""
-        program = self.program()
-        return version_of(Path(program[0]).with_suffix(".exe")) or version_of(program[0]) if program else self.pinned["version"]
+        """The one that is here, as its own file says, or it does, or \"\" if neither says anything"""
+        if not (program := self.program()):
+            return self.pinned["version"]
+        if found := version_of(Path(program[0]).with_suffix(".exe")) or version_of(program[0]):
+            return found
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired, Problem):
+            if said := re.search(r"\bhex v?(\d+(?:\.\d+)+)", plain(self.called("--version", timeout=20).stdout), re.I):
+                return f"v{said[1]}"
+        return ""
 
     def model(self):
         return large(self.pinned["model"]["size"])
 
     def told(self, size=""):
-        return (f"{self.pinned['about']}, is fetched once: {self.costs()}. Its own setup opens then and puts it into Windows. At its first start Hex fetches its speech model itself, for English {self.model()}. "
+        return (f"{self.pinned['about']}, is fetched once: {self.costs()}. Its own setup opens then and puts it into Windows. After that Hex fetches its speech model, for English {self.model()}. "
                 "What you say never leaves this computer")
 
     # ---- using it ----
@@ -144,6 +154,8 @@ class Hex(extras.Extra):
             raise Problem(f"Hex took longer than {timeout} seconds, so it was stopped, and nothing was written down. Say it in shorter pieces, or look at which speech model is chosen in Hex") from None
         except OSError as err:  # it was there a moment ago, or something of Linux is missing
             raise Problem(f"Hex could not be started: {err.strerror or err}. Nothing was written down. Was it taken away just now?") from None
+        if done.returncode and NOTHING_SAID.search(done.stderr or done.stdout or ""):
+            return ""
         if done.returncode:
             raise Problem(f"Hex wrote nothing down: {plain(done.stderr or done.stdout)[-300:] or f'it ended with {done.returncode}'}. If you have never opened Hex, open it once: it fetches its speech model then")
         return plain(done.stdout)
@@ -173,6 +185,22 @@ class Hex(extras.Extra):
             raise Problem(why)
         if not self.installed():
             self.brought(self.pieces()[0], tells or engine.bar, self.installed)
+        self.brings_model(tells or engine.bar)
+
+    def brings_model(self, tells):
+        """Hex fetches its speech model by a command of its own, so nobody has to open it first. What is there already it only looks at"""
+        whole, there, until = self.pinned["model"]["size"], Path(os.environ.get("LOCALAPPDATA", ""), "hex", "models"), time.monotonic() + GETS_MODEL
+        with tempfile.TemporaryFile() as said:
+            getting = subprocess.Popen([*self.program(), "model", "install"], stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            while getting.poll() is None and time.monotonic() < until:
+                tells("The speech model of Hex", min(weight(there.rglob("*")), whole), whole)
+                time.sleep(1)
+            if ended := getting.poll():
+                said.seek(0)
+                raise Problem(f"Hex is here, but its speech model isn't yet: {plain(said.read().decode('utf-8', 'replace'))[-300:] or f'it ended with {ended}'}. Open Hex once, and it fetches it itself")
+            if ended is None:
+                getting.kill()
+                raise Problem("Hex is here, but its speech model isn't yet: that took longer than two hours, so it was stopped. Open Hex once, and it fetches it itself")
 
     def brought(self, one, tells, done):
         """Fetches its setup, checks it and opens it. done() -> whether it has put there what was wanted"""

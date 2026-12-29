@@ -40,12 +40,12 @@ A phone has no such button: there the microphone is on its own keyboard already.
 **1. You are asked.** As soon as you open our own toolset at its palette, the preview page or the window of the local agent, a card beside the microphone asks once whether you want it, and says what would come. *Not now* is kept: from then on the card comes only when you press the microphone.
 
 <div align="center">
-<img src="../../docs/images/speak_offer.webp" alt="A card above the microphone: Speak instead of typing? What you say stands in the box as text. For that Hex is fetched once, 35 MB from github.com, its own setup puts it into Windows, and at its first start it fetches its speech model, for English 731 MB. Three buttons: Yes, fetch it, Not now, and No, take the microphone away" width="60%">
+<img src="../../docs/images/speak_offer.webp" alt="A card above the microphone: Speak instead of typing? What you say stands in the box as text. For that Hex is fetched once, 35 MB from github.com, its own setup puts it into Windows, and after that it fetches its speech model, for English 731 MB. Three buttons: Yes, fetch it, Not now, and No, take the microphone away" width="60%">
 </div>
 
 **2. Yes, fetch it.** 35 MB come from github.com. Go on with your work meanwhile. Then the setup of Hex opens, and you go through it yourself.
 
-**3. Open Hex once.** It fetches its speech model then, 731 MB for English. For other languages you choose another model in Hex.
+**3. Wait for its speech model,** 731 MB for English. Hex fetches it right after its setup, and beside the box you see how far it is. For other languages you choose another model in Hex.
 
 **4. Press the microphone.** Your browser asks whether the page may hear you. Say yes, speak, and press once more.
 
@@ -99,7 +99,7 @@ It goes into Windows, because its key works everywhere. How it leaves again: [ta
 | *"No microphone was found"* | Plug it in, or switch it on in Windows: *Settings > Privacy & security > Microphone* |
 | *"The microphone was silent"* | The browser listens to another one. Choose the right one in Windows under *Settings > System > Sound*, or in the settings of your browser |
 | *"Hex heard no words in that"* | It was too short or too quiet. Say it once more, a little longer |
-| *"Hex wrote nothing down: ..."* | Behind it stands what Hex itself says. Mostly its speech model isn't there yet: open Hex once |
+| *"Hex wrote nothing down: ..."* | Behind it stands what Hex itself says. Mostly its speech model isn't there: open Hex once, and it fetches it |
 | *"The setup of Hex was closed, and Hex isn't there"* | Nothing was changed. Press the microphone again when you want it |
 | *"Hex is still here: its uninstaller was closed"* | Nothing was changed. Do it once more when you want it gone |
 | The words stand there, and some are wrong | Put them right before you send them. If it is always the same name: [the names of your world](#the-names-of-your-world) |

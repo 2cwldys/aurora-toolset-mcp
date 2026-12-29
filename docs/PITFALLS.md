@@ -2752,6 +2752,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `ast.get_source_segment` takes the whole file apart for each of them. The lines are counted once now: `test_a_function_is_known_by_the_checksum_of_its_text`.
 
 ## Other programs
+- **A program that ends with a fault may only have nothing to say.** The real Hex ends with 4 and "no speech was heard" when nobody spoke, its files hold no version, and its speech model comes with a
+  command of its own (`hex model install`). A stand-in written after the readme knew none of the three, so silence sent people to look for a speech model that was there. Try each stand-in once beside
+  the real program, with an empty input, too, and let it answer the same way.
 - **"[WinError 2] The system cannot find the file specified" stood under the box of somebody who had only spoken** (`write_down` in `extra_hex.py`): a program can be gone between the look whether it
   is there and its start, and on Linux the way to it can be missing. What Windows says of a start says neither which program nor what to do. Whoever starts one names it, and says what became of the
   wish. Test: `test_extra_hex.Writing.test_one_that_is_gone_when_it_is_started`.

@@ -53,6 +53,13 @@ class Writing(Hexed):
         [[what, size, begins]] = pretend_hex.asked(self.answers)
         self.assertEqual((what, size, bytes.fromhex(begins)), ("transcribe", 3244, b"RIFF"))
 
+    def test_silence_is_no_fault(self):
+        """The real Hex ends with 4 when nobody spoke, and "Hex wrote nothing down" sent people to look for a speech model that was there"""
+        self.there(fails="hex: no speech was heard in the file; nothing to print")
+        self.assertEqual(self.hex.write_down(self.recording()), "")
+        self.assertGreaterEqual(self.hex.works(), 0)
+        self.assertEqual(self.hex.used(str(self.recording())), "Hex heard no words in it.")
+
     def test_what_went_wrong_is_told_with_the_words_of_hex(self):
         self.there(fails="No speech model is installed")
         with self.assertRaisesRegex(extras.Problem, r"^Hex wrote nothing down: No speech model is installed\. If you have never opened Hex, open it once"):
@@ -159,9 +166,20 @@ class Getting(Hexed):
         self.opened.side_effect = lambda setup, held_back: self.there() or self.assertEqual(setup.read_bytes(), b"a setup") or self.setup
         self.hex.install(tells=self.tells)
         self.assertEqual(self.got, ["https://github.com/anomalyco/hex/releases/download/v3.9.1/hex-setup-3.9.1-windows-x64.exe"])
-        self.assertEqual((self.hex.installed(), self.hex.home.exists(), set(self.told)), (True, False, {"The setup of Hex is open: go through it"}))
+        self.assertEqual((self.hex.installed(), self.hex.home.exists(), set(self.told) - {"The speech model of Hex"}), (True, False, {"The setup of Hex is open: go through it"}))
+        self.assertEqual([what for what, *_ in pretend_hex.asked(self.answers)], ["model"])
         self.hex.install(tells=self.tells)
         self.assertEqual(len(self.got), 1)  # nothing twice
+
+    def test_its_speech_model_comes_right_after_it(self):
+        """Nobody has to open Hex for it. If it doesn't come, that is told, and Hex is there all the same"""
+        self.opened.side_effect = lambda setup, held_back: self.there(**{"no model": "error: unrecognized subcommand 'model'"}) or self.setup
+        with self.assertRaisesRegex(extras.Problem, r"^Hex is here, but its speech model isn't yet: error: unrecognized subcommand 'model'\. Open Hex once, and it fetches it itself$"):
+            self.hex.install(tells=self.tells)
+        self.assertTrue(self.hex.installed())
+        self.there(waits=30)
+        with mock.patch.object(extra_hex, "GETS_MODEL", 0), self.assertRaisesRegex(extras.Problem, "took longer than two hours, so it was stopped"):
+            self.hex.brings_model(self.tells)
 
     def test_a_setup_that_was_closed_is_no_hex(self):
         with self.assertRaisesRegex(extras.Problem, "was closed, and Hex isn't there. Nothing else was changed"):
@@ -198,7 +216,7 @@ class Getting(Hexed):
                 self.assertEqual(extras.main(["hex"]), code, said.getvalue())
             self.assertEqual((asked.call_count, len(self.got)), (1, got))
             self.assertIn("Hex by anomalyco (MIT), which writes down what you say, is fetched once: 35 MB from github.com. Its own setup opens then and puts it into Windows.", said.getvalue())
-        self.assertIn("Open Hex once: it fetches its speech model then.", said.getvalue())
+        self.assertIn("Press the microphone beside a box and speak.", said.getvalue())
 
     def test_a_newer_one_goes_over_the_old_one(self):
         newer = ("v3.10.0", [extras.Piece("https://github.com/anomalyco/hex/releases/download/v3.10.0/", "hex-setup-3.10.0-windows-x64.exe", 36_000_000, "0" * 64, "download")])
@@ -216,6 +234,10 @@ class Getting(Hexed):
     def test_its_version_is_told(self):
         self.there()
         self.assertEqual(self.hex.version(), extra_hex.version_of(sys.executable))
+        for says, its in (("hex 3.10.2", "v3.10.2"), ("", "")):  # the files of the real one don't say it, only it does
+            self.there(version=says)
+            with mock.patch.object(extra_hex, "version_of", lambda file: ""):
+                self.assertEqual(self.hex.version(), its)
 
 
 @unittest.skipUnless(ON_WINDOWS, "on Linux it goes the way it came")
