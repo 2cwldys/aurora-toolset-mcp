@@ -46,6 +46,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | gamescripts/bell_rings | make_script x 2, verify_script |  |  |  | 2 / 2 / 2 |  |  |  | 17 / 17 / 17 |
 | gamescripts/inn | look_up x 4, read_script |  |  |  |  |  |  |  | 13 / 13 / 13 |
 | gamescripts/open_shop | make_script |  |  |  | 1 / 1 / 1 |  |  |  | 8 / 8 / 8 |
+| gamescripts/played_through | inspect_module x 2 |  |  |  |  |  |  |  | 55 / 55 / 57 |
 | gigaschatten/bay | new_area, use_ready_part x 3 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 1 / 1 / 1 | 552 / 330 / 283 |
 | helper/a_well | new_area, helper x 2, make_it |  | 1 / 1 / 1 |  |  | 2 / 2 / 2 | 2 / 2 / 2 | 5 / 5 / 5 | 232 / 229 / 229 |
 | helper/names_for_a_mill | think_tank |  |  |  |  |  |  |  |  |

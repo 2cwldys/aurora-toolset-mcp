@@ -11,9 +11,22 @@ import aurora_mcp  # noqa: E402,F401  it opens the shelf
 import playsteps  # noqa: E402
 import playthrough  # noqa: E402
 import test_playthrough  # noqa: E402  its tests run in their own file only
+import test_smallgame  # noqa: E402
 from creatures import text  # noqa: E402
 from nwn import gff  # noqa: E402
 from test_enacting import comp, gff_of  # noqa: E402
+
+
+def world():
+    """The small game with a module to play in, for kept.py: Hulda and her talk, a locked chest and its key, a wolf, a trigger, and a door to the cellar"""
+    test_playthrough.Plays.setUpClass()
+    thing = test_playthrough.thing
+    people = [thing("KEEPER", FirstName=text("Hulda"), Conversation=gff.ResRef("bed")), thing("WOLF", FirstName=text("Wolf"), FactionID=gff.Word(1), ChallengeRating=gff.Float(2), MaxHitPoints=gff.Short(20), ScriptDeath=gff.ResRef("howls"),
+                                                                                             ItemList=gff.List([gff.Struct(0, TemplateResRef=gff.ResRef("zz_potion"), BaseItem=gff.Int(49), LocalizedName=text("Healing draught"), Dropable=gff.Byte(1))]))]
+    files = {**test_playthrough.Plays.files, **test_playthrough.rooms(**{"Creature List": people}), "howls.nss": b'void main() { SpeakString("Aooo"); }'}
+    files["howls.ncs"] = comp.Compiler(files.get, debug_info=False).compile("howls")[0]
+    game = test_smallgame.world().with_files({"nwscript.nss": files.pop("nwscript.nss")})  # a compiled script knows the functions of the game by their numbers
+    return game._replace(module={**files, "module.ifo": gff_of(b"IFO ", Mod_Entry_Area=gff.ResRef("hall"), Mod_Entry_X=gff.Float(1), Mod_Entry_Y=gff.Float(1))})
 
 
 @unittest.skipUnless(comp, "needs the compiler")

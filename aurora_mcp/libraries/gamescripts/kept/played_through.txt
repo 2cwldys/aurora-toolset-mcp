@@ -1,0 +1,56 @@
+# A module is played without the game: a talk, a chest with its key and a fight, and what one has in the end. Then the same game goes on: another answer is hidden now, a door leads into the next area, and a step that can't be done says why
+world: test_playsteps.world
+call: inspect_module(name="play: talk to Hulda, 1, take rusty key, open the chest, take all, attack the wolf, loot the wolf")
+call: inspect_module(name="play on: talk to Hulda, leave, go to the cellar, talk to Hulda")
+accepted: after update 586, 2026-12-29, e212b9c9: the first one
+---
+said 1
+  - PLAYED, all 7 steps.
+  - Begins in The hall
+  - 1. talk to Hulda
+  - Hulda: A bed? It is 60 gold.
+  - 1 Yes.
+  - 2 Who are you?
+  - (hidden: "Bye, Hulda.", for met says no)
+  - 2. 1
+  - New in your journal: The old mill
+  - You lose 60 gold, and Hulda has it now
+  - after 2 s: Hulda says: Upstairs!
+  - Hulda: Sleep well, says <CUSTOM7>.
+  - 1 I heard of the mill.
+  - 3. take rusty key
+  - You take Rusty key
+  - 4. open the chest
+  - Rusty key unlocks Chest
+  - (unseen) Chest gets Healing draught
+  - In it: Healing draught
+  - 5. take all
+  - You take Healing draught
+  - In it: nothing
+  - 6. attack the wolf
+  - You attack Wolf
+  - Wolf is dead. Something is left to take
+  - (unseen) In the game it is a challenge of 2, and you get experience for it
+  - Wolf says: Aooo
+  - 7. loot the wolf
+  - In it: Healing draught
+  - You take Healing draught
+  - In it: nothing
+  - Now: in The hall with 40 gold. Bag: Rusty key, Healing draught, Healing draught.
+  - Journal: The old mill (done): The mill is safe.
+  - Taken for granted: With how much gold do you begin? 100.
+said 2
+  - NOT DONE, step 4 of 4: nobody and nothing here is called "Hulda". There is nobody and nothing of that kind here.
+  - 1. talk to Hulda
+  - Hulda: A bed? It is 60 gold.
+  - 1 Who are you?
+  - (hidden: "Yes.", for rich says no)
+  - (hidden: "Bye, Hulda.", for met says no)
+  - 2. leave
+  - 3. go to the cellar
+  - You open Cellar door
+  - You come to The cellar
+  - 4. talk to Hulda
+  - Now: in The cellar with 40 gold. Bag: Rusty key, Healing draught, Healing draught.
+  - Journal: The old mill (done): The mill is safe.
+  - Taken for granted: With how much gold do you begin? 100.
