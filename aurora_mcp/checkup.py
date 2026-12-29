@@ -151,7 +151,7 @@ def of_the_module(read, areas, haks):
 
 
 def inside(ground, x, y):
-    return 0 <= x <= int(ground["Width"]) * terrain.TILE and 0 <= y <= int(ground["Height"]) * terrain.TILE
+    return 0 <= x <= int(ground.get("Width", 0)) * terrain.TILE and 0 <= y <= int(ground.get("Height", 0)) * terrain.TILE  # an area without a size is told of by of_an_area
 
 
 def of_an_area(area, files, read, haks):
@@ -168,7 +168,7 @@ def of_an_area(area, files, read, haks):
     else:
         if unknown := sorted({int(tile["Tile_ID"]) for tile in tiles} - {*tileset.tiles}):
             yield f"{area} has tiles that its tileset hasn't: {some(unknown)}"
-        elif many == len(tiles):
+        elif many and many == len(tiles):
             if clashes := terrain.read_corners(files[f"{area}.are"], tileset)[3]:
                 yield f"{area} has tiles that don't fit to their neighbors, at the corners {some(clashes)}"
             paths = walk.Walk(files[f"{area}.are"], tileset, haks)
