@@ -7,7 +7,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import gestures
 import rhythm
 from puppet import Body
-from test_puppet import bones, faults
+from stagecraft import faults
+from test_puppet import bones
 
 HEAD = "called: tests?\nby: nobody\nlong: 2\n"
 CALM = "stands, right hand 0.2 right and 0.4 ahead and 1.2 up, left hand 0.2 left and 0.4 ahead and 1.2 up"
@@ -16,7 +17,7 @@ CALM = "stands, right hand 0.2 right and 0.4 ahead and 1.2 up, left hand 0.2 lef
 def wrong(sheet, mirrored=False):
     body = Body(bones())
     moments = [(time, gestures.mirrored(pose) if mirrored else pose) for time, pose in gestures.acted(sheet, body.bones)]
-    return faults(body, rhythm.poses(moments, sheet.long, sheet.loops, sheet.hits), sheet.long, sheet.loops, all("hold the shaft" in words for _, words in sheet.moments))
+    return faults(body, rhythm.poses(moments, sheet.long, sheet.loops, sheet.hits), sheet.long, sheet.loops, all("hold the shaft" in words for _, words in sheet.moments if "hand" in words))
 
 
 class Movements(unittest.TestCase):
@@ -89,7 +90,8 @@ class Files(unittest.TestCase):
 
 class Sentences(unittest.TestCase):
     def test_the_right_movement_is_found(self):
-        for words, name in (("sweeps the floor slowly", "sweep"), ("he is digging a grave", "dig"), ("plays the flute", "flute"), ("plays a lute", "lute"), ("a smith hammering", "hammer"), ("rides a horse", None)):
+        for words, name in (("sweeps the floor slowly", "sweep"), ("he is digging a grave", "dig"), ("plays the flute", "flute"), ("plays a lute", "lute"), ("a smith hammering", "hammer"), ("fishes with a rod", "fish"), ("writes a long letter", "write"), ("reads in an old book", "read"), ("scrubs the floor", "scrub"), ("saws a plank", "saw"),
+                            ("saws at a fiddle", "fiddle"), ("beats the drum", "drum"), ("rocks a crying child", "rock"), ("drinks from a mug", "drink"), ("washes the linen", "wash"), ("drinks and then sweeps the floor", "sweep"), ("rides a horse", None)):
             with self.subTest(words):
                 self.assertEqual(getattr(gestures.meant(words), "name", None), name)
 

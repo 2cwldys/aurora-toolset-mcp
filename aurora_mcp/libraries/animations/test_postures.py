@@ -7,7 +7,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 import postures
 from puppet import Pose
-from test_puppet import bones, seen
+from stagecraft import seen
+from test_puppet import bones
 
 
 class Words(unittest.TestCase):

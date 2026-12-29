@@ -1,0 +1,13 @@
+called: (?:plays?|playing|beats?|beating)(?: (?:the|a|his|her|its|their))? drums?, drumm(?:ers?|ing), drums
+by: the makers of this project, GPLv3
+holds: a stick in each hand
+life: play
+long: 1.2
+0: feet apart, bends 10, looks down 16, right hand 0.12 right and 0.42 ahead and 1.02 up, left hand 0.24 left and 0.36 ahead and 1.36 up, elbows out 40
+0.12: right hand 0.13 right and 0.41 ahead and 1.08 up
+0.3: right hand 0.24 right and 0.36 ahead and 1.36 up, left hand 0.12 left and 0.42 ahead and 1.02 up, looks down 13
+0.42: left hand 0.13 left and 0.41 ahead and 1.08 up
+0.6: right hand 0.12 right and 0.42 ahead and 1.02 up, left hand 0.24 left and 0.36 ahead and 1.36 up, looks down 17
+0.72: right hand 0.13 right and 0.41 ahead and 1.08 up
+0.9: right hand 0.24 right and 0.36 ahead and 1.36 up, left hand 0.12 left and 0.42 ahead and 1.02 up, looks down 13
+1.02: left hand 0.13 left and 0.41 ahead and 1.08 up

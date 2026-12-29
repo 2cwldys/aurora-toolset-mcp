@@ -5,8 +5,9 @@ import unittest
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
+import moves
 import rhythm
-from puppet import Pose
+from puppet import Body, Pose
 from test_puppet import bones
 
 A, B = Pose(), Pose(bend=30.0, right=(0.2, 0.5, 1.2), left=(-0.2, 0.5, 1.2))
@@ -54,7 +55,7 @@ class Whole(unittest.TestCase):
         for bone, row in move.turns.items():
             with self.subTest(bone):
                 self.assertEqual((row[0][0], row[-1][0]), (0.0, 2.0))
-                self.assertLessEqual(len(row), 2 * rhythm.PICTURES + 1)
+                self.assertLessEqual(len(row), 2 * rhythm.PICTURES + 2)
                 for _, turn in row:
                     self.assertAlmostEqual(math.sqrt(sum(v * v for v in turn)), 1.0, places=5)
 
@@ -63,6 +64,14 @@ class Whole(unittest.TestCase):
         for bone, row in rhythm.movement("test", bones(), [(0.0, A), (1.0, up)], 2.0)[0].turns.items():
             with self.subTest(bone):
                 self.assertGreater(min((sum(x * y for x, y in zip(a, b)) for (_, a), (_, b) in zip(row, row[1:])), default=1.0), 0.0)
+
+    def test_a_blow_arrives(self):  # it lay between two pictures, and the hammer turned around 12 cm above the anvil
+        down = A._replace(right=(0.1, 0.48, 0.95))
+        up = A._replace(right=(0.36, 0.18, 1.74))
+        move, _ = rhythm.movement("test", bones(), [(0.0, down), (0.58, up), (0.8, down)], 1.3, hits=(0.8,))
+        body = Body(bones())
+        for bone, turn in body.posed(rhythm.poses([(0.0, down), (0.58, up), (0.8, down)], 1.3, hits=(0.8,))(0.8))[0].items():
+            self.assertGreater(abs(sum(a * b for a, b in zip(moves.at(move.turns[bone], 0.8, moves.between), turn))), 0.99999, bone)
 
     def test_what_is_out_of_reach_is_said(self):
         self.assertGreater(rhythm.movement("test", bones(), [(0.0, A), (1.0, B._replace(right=(0.2, 1.2, 1.4)))], 2.0)[1]["rbicep_g"], 0.3)

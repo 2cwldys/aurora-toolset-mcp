@@ -79,8 +79,9 @@ def movement(name, bones, moments, long, loops=True, hits=(), blend=0.4, events=
     """-> (the Move, {limb: how many meters its goal is out of reach at the worst moment})"""
     body, at, many = Body(bones), poses(moments, long, loops, hits), max(2, math.ceil(long * PICTURES))
     turns, places, short = {}, [], {}
-    for n in range(many + 1):
-        time = long * n / many
+    even = [long * n / many for n in range(many + 1)]
+    told = [time for time, _ in moments if min(abs(time - one) for one in even) > 0.004]  # a blow between two pictures would never arrive
+    for time in sorted([*even, *told]):
         now, place = body.posed(at(time))
         for bone, turn in now.items():
             row = turns.setdefault(bone, [])
