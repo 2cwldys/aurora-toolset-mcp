@@ -7,11 +7,11 @@ call: make_person(who="Three guests talk beside the throne. The guests wear dark
 call: make_person(who="the king should wear a dark red cloak. Both guards in red cloaks", area="Throne Hall")
 also: shown first, and made after a yes
 shows: equipment wardrobe.CUTS, equipment wardrobe.CUTS 2, life jobs.FINISHES, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
-accepted: after update 291, 2026-12-26, ef393239: the others bow when they see the king, as a reaction, instead of bowing every half minute
 accepted: after update 321, 2026-12-26, 13c4fb03: Whoever is shown has the hit points and the challenge of their classes, counted as the toolset does it after the yes. They stood at those of the blueprint they were made from
 accepted: after update 321, 2026-12-26, d4bd6756: whoever was told no direction looks to where players come from, and no longer always north
 accepted: after update 348, 2026-12-26, f7a72dab: People get what the toolset's own wizard gives with their levels: hit points, skills, spells, and how hard they are, as the real toolset writes it. A commoner of level 1 has one hit point there
 accepted: after update 453, 2026-12-27, f18e6a87: a dress is called a dress, and no longer Conjurer's Robe
+accepted: after update 595, 2026-12-29, 7173117f: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: thronehall (Throne Hall), Keep, 6 x 6 tiles
@@ -36,6 +36,7 @@ said 2
   - Servant: 2, sweep at the middle, (47.9, 14.9), (46.4, 13.9)
   - Servant: 2, stand along the wall, (54.1, 17.6), (54.1, 21.1)
   - no seat is free beside the throne for Queen: stands there. furnish(area, 'a second throne') brings one
+  - So far Servant only bends down to the floor, for the game has no more. make_movement("sweep", who="Servant") is the real movement.
   - Servant (2) react: Sees the king: *bows*
   - new item purple_regalia (Purple Regalia), put together from pieces of the game
   - new item dark_red_regalia (Dark Red Regalia), put together from pieces of the game
@@ -50,6 +51,7 @@ said 3
   - Guard: 2, stand guard at the door, (35.4, 14.0), (36.6, 12.9)
   - Cook: work at the stove, (6.4, 50.0)
   - Merchant: stand in the open, (46.9, 15.6)
+  - So far Cook only bends over it, for the game has no more. make_movement("stir", who="Cook") is the real movement.
   - Placed in thronehall and saved, nothing more to do: OK: creature Daughter at (45.38, 15.62) m.
   - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
   - new item green_tunic (Green Tunic), put together from pieces of the game

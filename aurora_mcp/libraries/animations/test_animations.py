@@ -152,6 +152,12 @@ class Wishes(unittest.TestCase):
         self.assertNotIn("shaft", checks("slides 0: feet apart 1: left foot ahead"))  # nobody said that there is one
         self.assertEqual(checks("salutes 0: right hand at the brow, right elbow out 80 1.5: right hand at the brow"), "")
 
+    def test_whoever_is_made_so_hears_of_the_real_movement(self):
+        self.assertEqual(teaching.better("work", "a smith who hammers at the anvil", "Borin"), 'So far Borin only bends over it, for the game has no more. make_movement("hammer", who="Borin") is the real movement.')
+        self.assertIn("only bends down to the floor", teaching.better("sweep", "a maid who sweeps between the tables", "Maid"))
+        for do, words in (("work", "a baker who works at the oven"), ("sit", "a smith who hammers at the anvil"), ("drink", "a guest who drinks"), ("", "waves")):  # nothing fits, it isn't what they do now, or the game has it
+            self.assertEqual(teaching.better(do, words, "X"), "")
+
     def test_the_other_hand_holds_it_then(self):
         self.assertEqual(teaching.other_hand("a hammer in the right hand, and tongs in the left one"), "a hammer in the left hand, and tongs in the right one")
 

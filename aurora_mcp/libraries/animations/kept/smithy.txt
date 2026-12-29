@@ -1,7 +1,7 @@
 # a smith who hammers at his place, slower than usual, guards who salute with a movement of their own, and one for scripts
 world: test_animations.world
 call: new_area(name="Smithy", tileset="tkeep", width=4, height=4, rooms="a smithy with a table and a fireplace")
-call: make_person(who="Borin: a smith who works at the table, at night he sleeps\ntwo guards at the door", area="Smithy")
+call: make_person(who="Borin: a smith who hammers at the anvil, at night he sleeps\ntwo guards at the door", area="Smithy")
 call: make_movement(what="hammers slowly", who="Borin")
 call: make_movement(what="salutes 0: right hand at the brow, right elbow out 80, looks up 5 1.5: right hand at the brow", who="the guards")
 call: make_movement(what="yawns")
@@ -10,6 +10,7 @@ also: shown first, and made after a yes
 shows: animations make_movement, equipment wardrobe.CUTS 2, life jobs.FINISHES, life scenes.TELLS, life shelf.LIVES, people shelf.FOLK, rooms shelf.PLANNERS
 accepted: after update 593, 2026-12-29, d87964ea: the first one
 accepted: after update 594, 2026-12-29, a40291d1: a movement of one's own goes back to its beginning in as much time as the step before took, so the salute takes three seconds
+accepted: after update 595, 2026-12-29, ae8faaf1: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: smithy (Smithy), Keep, 4 x 4 tiles
@@ -28,15 +29,16 @@ said 2
   - Made 'Borin', blueprint borin: Human man, Commoner 1, True Neutral. Chosen or said: head 18; skin tan; hair dark brown; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: Leather Apron and Gray Shirt.
   - Made 'Guard', blueprint guard: Human man, Fighter 3, True Neutral. Chosen or said: head 4; skin normal; hair black; faction Defender; portrait hu_m_01_; sound set Human, Male, Guard, Gruff. Wears: Chainmail, Longsword, Large Shield.
   - In smithy and saved, nothing more to do:
-  - Borin: work at the table, (13.1, 30.8); at night sleep at the anvil
+  - Borin: work at the anvil, (10.0, 31.8); at night sleep at the anvil
   - Guard: 2, stand guard at the door, (13.2, 25.6), (14.2, 26.9)
+  - So far Borin only bends over it, for the game has no more. make_movement("hammer", who="Borin") is the real movement.
   - new item leather_apron (Leather Apron and Gray Shirt), put together from pieces of the game
   - Silent when a player clicks on them: Borin, Guard. Shall they speak? make_person("everybody has something to say", area="smithy")
 said 3
   - hammer slowly: 1.86 s, again and again, with a hammer in the right hand, and tongs in the left one if you like. In a script: ActionPlayAnimation(63, 1.0, 10.0)
   - Borin does it from now on.
   - CHECK Borin has nothing in the right hand, and this needs a hammer in the right hand, and tongs in the left one if you like. set_properties("smithy > BORIN", wears=["right hand: Light Hammer"]) gives them one of the game.
-  - CHECK hammer slowly: rforearm_g jerks at 1.13 s. Give it more time
+  - CHECK hammer slowly: the right elbow jerks at 1.13 s. Give it more time
   - HOME/hak/my_things.hak is now one of the haks of the module, for which the module was saved, closed and opened again. New things are in the palette under Custom.
 said 4
   - salutes: 3 s, again and again. In a script: ActionPlayAnimation(64, 1.0, 10.0)
@@ -81,7 +83,7 @@ module
       | 39/3 2/1 0/2 0/3
     lights: a is 4 14 3 3
   smithy.git
-    creature borin: at 13.1 30.8, 270°, ScriptHeartbeat au_life
+    creature borin: at 10.0 31.8, 0°, ScriptHeartbeat au_life
       VarTable: AU_AT au_spot_2, AU_AT_N au_spot_1, AU_DO "move63 hammer slowly", AU_DO_N sleep, AU_SOUND as_cv_smithhamr, AU_SOUNDS 3
     creature guard: at 13.2 25.6, 0°, ScriptHeartbeat au_life, Tag GUARD_1
       VarTable: AU_DO "move64 salutes"
@@ -135,10 +137,10 @@ module
     placeable x3_plc_torch003: at 34.6 29.2, 270°
     waypoint nw_waypoint001: at 10.0 31.8, 0°, Appearance 1, LocalizedName "Spot", Tag au_spot_1
       VarTable: AU_MADE 1
+    waypoint nw_waypoint001: at 10.0 31.8, 0°, Appearance 1, LocalizedName "Spot", Tag au_spot_2
+      VarTable: AU_MADE 1
     waypoint nw_waypoint001: at 13.2 25.6, 0°, Appearance 1, LocalizedName "POST_GUARD_1", Tag POST_GUARD_1
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
-    waypoint nw_waypoint001: at 13.1 30.8, 270°, Appearance 1, LocalizedName "Spot", Tag au_spot_2
-      VarTable: AU_MADE 1
     waypoint nw_waypoint001: at 14.2 26.9, 0°, Appearance 1, LocalizedName "POST_GUARD_2", Tag POST_GUARD_2
       VarTable: AU_MADE 1, X2_L_WAYPOINT_SETFACING 1
 hak my_things
@@ -146,7 +148,7 @@ hak my_things
     movements: custom41lp 1.86 s, custom42lp 3.00 s, custom43lp 3.40 s, custom6lp 1.00 s
 page
   Smithy: 3 creatures, 1 door, 44 placeables
-    Borin: still at 13.1 30.8, looks to 270°
+    Borin: still at 10.0 31.8, looks to 0°
     Guard: still at 13.2 25.6, looks to 0°
     Guard: still at 14.2 26.9, looks to 0°
     told of Borin: A movement of its own: hammer slowly

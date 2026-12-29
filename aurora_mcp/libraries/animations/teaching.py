@@ -24,6 +24,9 @@ MOMENT = re.compile(r"(?:^|(?<=[\s,;.:]))(\d+(?:\.\d+)?)\s*(?:s(?:ec(?:onds?)?)?
 OUT = 0.04  # meters: farther from where it shall be a hand is told of
 FAST = 1500  # degrees a second: nobody's joint is faster
 THINGS = ((r"hammer", "nw_wblhl001", "Light Hammer"), (r"axe", "nw_waxbt001", "Battleaxe"), (r"staff|broom|shovel", "nw_wdbqs001", "Quarterstaff"))  # what the game has for what a movement needs
+JOINTS = {f"{short}{bone}": f"the {side} {joint}" for short, side in (("l", "left"), ("r", "right")) for bone, joint in (("bicep_g", "shoulder"), ("forearm_g", "elbow"), ("hand_g", "wrist"), ("thigh_g", "hip"), ("shin_g", "knee"), ("foot_g", "ankle"))} | {
+    "torso_g": "the back", "neck_g": "the neck", "head_g": "the head", "pelvis_g": "the hip"}
+SO_FAR = {"work": "only bends over it", "sweep": "only bends down to the floor", "play": "only moves the arms"}  # what somebody does who does this in the game, see living.POSES
 MAKER = "the maker of this module"
 WHILE = 20.0  # seconds: a longer movement than this is not looked at picture by picture
 MOST = 8  # who are shown side by side
@@ -117,7 +120,7 @@ def judged(bones, move, short):
         out.append(f"the feet never stand on the ground, but {min(seen['low']):.2f} m above it")
     speed, joint, at = seen["fastest"]
     if speed > FAST:
-        out.append(f"{joint} jerks at {at:.2f} s. Give it more time")
+        out.append(f"{JOINTS.get(joint, joint)} jerks at {at:.2f} s. Give it more time")
     return out
 
 
@@ -189,6 +192,12 @@ def empty_handed(area, entry, own):
     fits = next((called for word, _, called in THINGS if re.search(word, own.holds)), "")
     return [f"CHECK {next(iter(full_names(entry)), '')} has nothing in the {hand} hand, and this needs {own.holds}."
             + (f' set_properties("{area} > {entry.get("Tag", "")}", wears=["{hand} hand: {fits}"]) gives them one of the game.' if fits else "")]
+
+
+def better(do, words, name):
+    """living.BETTER: what the game shows of somebody who hammers, sweeps or plays the lute, and how it becomes real. Said once they are there, for nobody asks for what they don't know of"""
+    sheet = gestures.meant(words)
+    return f'So far {name} {SO_FAR[do]}, for the game has no more. make_movement("{sheet.name}", who="{name}") is the real movement.' if sheet and sheet.life == do and do in SO_FAR else ""
 
 
 def told(wish):

@@ -11,6 +11,7 @@ shows: doors make_door, doors shelf.MAKERS, equipment wardrobe.CUTS 2, life jobs
 accepted: after update 383, 2026-12-27, 39a62691: the first one
 accepted: after update 383, 2026-12-27, 9ea812da: the key lies in the palette under Miscellaneous > Other, no longer under Bullets
 accepted: after update 394, 2026-12-27, 95a62be9: the frame of a round door is a flat ring as deep as the wall since be3f29cb, with half as many faces as the round one before
+accepted: after update 595, 2026-12-29, 25ae2147: Whoever hammers, stirs or sweeps only bends over it in the game, and the answer names the call for the real movement now
 ---
 said 1
   - Made and saved: oldkeep (Old Keep), Keep, 6 x 6 tiles
@@ -32,6 +33,7 @@ said 2
   - Made 'Cook', blueprint cook: Human man, Commoner 1, True Neutral. Chosen or said: head 1; skin normal; hair black; faction Commoner; portrait hu_m_09_; sound set Human, Male, Guard, Gruff. Wears: White Apron and Beige Shirt.
   - In oldkeep and saved, nothing more to do:
   - Cook: work at the stove, (53.6, 10.0)
+  - So far Cook only bends over it, for the game has no more. make_movement("stir", who="Cook") is the real movement.
   - new item white_apron (White Apron and Beige Shirt), put together from pieces of the game
 said 3
   - Round Green Door at (21, 55) of the exit: Locked, difficulty 20 for lock picks. Trapped: a minor spike trap, 7 harm on average, to find 10, to undo 22, for level 3.
