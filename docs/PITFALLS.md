@@ -2853,6 +2853,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A click test read a field between the message and what the message is about** (`toolset/with_moduletexts.mjs`): "Text 1 is used" stands on the page a moment before the old text stands in its field
+  again, and on a busy computer the test looked just then. A message is not the end of what happens: after it a test waits for the thing itself that it goes on to read. Test: `test_by_hand.py
+  ByHand.test_a_text_of_the_module_is_written_and_says_who_shows_it`
 - **A new part of the check in the toolset made an older click test red** (`toolset/test_by_hand.py ByHand.test_a_chest_gets_a_name_and_the_module_is_handed_over`): it took the list of the parts apart
   as two, and with the speller there are three. Whoever adds a part, a button or a field to something that several tests look at searches them for its name (`grep -n faults toolset/*.mjs
   toolset/test_by_hand.py`) and runs each of those.

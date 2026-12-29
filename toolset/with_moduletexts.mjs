@@ -32,6 +32,7 @@ drive(async ({ call, run, shot }) => {
   await shot('with_moduletexts_1');
   await run(`${box}.scrollIntoView(); const it = ${box}; it.value = ''; it.dispatchEvent(new Event('change', { bubbles: true }))`);
   await until("!$('notice').hidden && $('notice').innerText.includes('is used')");
+  await until(`${box}?.value.startsWith('Tin folk')`); // it is said first, and a moment later the old text stands there again
   out.kept = [await run("return $('notice').innerText"), await run(`return ${box}.value`)];
   await calm();
   await run("document.querySelector('#right .used button').click()");
