@@ -23,6 +23,7 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |
 | *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
 | *"A bridge over a stream, a tower and a house next to the bridge"* | The bridge stands on the stream, and no house stands on either of them |
+| *"A merchant ship at anchor. Below deck: a captain's cabin, a galley and a hold"* | A whole ship on open water, whose deck one can walk on, and its rooms in an area below |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |
 
 ## Step by step
@@ -91,6 +92,14 @@ Each side has its own people:
 </div>
 
 *"A stone bridge over a deep gorge, guarded by the big troll Grumm. On this side a small camp: the father Aldo, his wife Rosa and three children. On the other side a ruined watchtower where a hermit lives"*. Grumm stands where one comes to the bridge, the family in its camp, the hermit at his tower. *"At the bridge"*, *"at the camp"* and *"near the watchtower"* work afterwards, too, for each new person.
+
+### A ship with a deck
+
+<div align="center">
+<img src="../../../../docs/images/rooms_ship.webp" alt="The deck of a ship on open water: two sailors sit beside three barrels, a boy sleeps next to the hatch, and further back the captain in a blue coat stands by the mast" width="90%">
+</div>
+
+*"A merchant ship at anchor. On deck a captain in a blue coat stands at the crate, an old sailor with a gray beard sweeps, two sailors in white shirts sit together and a cabin boy sleeps. A crate and three barrels are there. Below deck: a captain's cabin with a desk and a bed, a galley with a stove, and a hold"*. The ship is one large piece of the game's Sea Ships, with water on all sides, and whoever is on it stays on its deck. The cabins are an area of their own behind the ship's door. Without a word of a deck or of the sea, *"a ship with a captain's cabin and a hold"* is only its inside, and a ship in a harbor is a thing that lies there.
 
 ### Where it goes, and how many
 
