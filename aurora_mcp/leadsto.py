@@ -67,6 +67,15 @@ def listed(files, key):
     return {"rows": [["", "Nowhere", ""], *sorted(rows, key=lambda row: (there[row[0]][0] == there[key][0], there[row[0]][1], row[1]))], "now": beside(now, there) or now if now and not more else ""}
 
 
+def goals(files, area):
+    """{"door/0": what the area behind it is called} for all doors and ways out of an area that lead into another one"""
+    there, out = places(files), {}
+    for key, (its, _, kind, _) in there.items():
+        if its == area and kind != "waypoint" and (leads := other_side(key, there)) and there[leads[0]][0] != area:
+            out[key.partition("/")[2]] = there[leads[0]][1]
+    return out
+
+
 def spot(one):
     """Where it stands, for two of one name"""
     return ", ".join(f"{one.get(axis, one.get(f'{axis}Position', 0)):.0f}" for axis in "XY")

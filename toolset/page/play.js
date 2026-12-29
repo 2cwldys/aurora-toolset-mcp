@@ -125,6 +125,12 @@ export class Play {
     camera.position.copy(controls.target).add(spot(-Math.cos(turn) * Math.cos(tilt), -Math.sin(turn) * Math.cos(tilt), Math.sin(tilt)).multiplyScalar(this.far));
     this.middle.news.flight = null;
     this.put();
+    this.tellsWhere();
+  }
+
+  /** For whoever looks at the page and not at the picture, such as a test */
+  tellsWhere() {
+    this.box.dataset.at = this.at.slice(0, 2).map((one) => one.toFixed(1)).join(' ');
   }
 
   put() {
@@ -154,7 +160,7 @@ export class Play {
     this.body.update(passed);
     for (const one of this.came.values()) one.update(passed);
     this.follows(from, passed);
-    if (far) this.meets();
+    if (far) { this.meets(); this.tellsWhere(); }
     this.nearest();
   }
 
@@ -228,8 +234,8 @@ export class Play {
     for (const key of now) if (!before.has(key)) this.deed('steps', key, ...this.at);
   }
 
-  /** [key, its kind, its name, how far] of what they can use from here, what lies before them first */
-  around() {
+  /** [key, its kind, its name, how far] of all in this area that can be used */
+  usable() {
     const { models } = this.middle.world, all = [];
     for (const { key, at } of this.middle.things) {
       const its = key.slice(6), kind = its.split('/')[1], model = models[at];
@@ -237,6 +243,12 @@ export class Play {
       all.push([its, kind, model.about.name ?? '', this.floor.from(its.slice(this.area.length + 1), this.at) ?? Math.hypot(model.root.position.x - this.at[0], -model.root.position.z - this.at[1])]);
     }
     for (const [key, model] of this.came) if (!model.root.userData.gone && model.kind in DOES) all.push([key, model.kind, model.name, Math.hypot(model.root.position.x - this.at[0], -model.root.position.z - this.at[1])]);
+    return all;
+  }
+
+  /** The same of what they can use from where they stand, what lies before them first */
+  around() {
+    const all = this.usable();
     const ahead = ([key]) => { const [x, y] = this.placeOf(key) ?? this.at; return Math.cos(Math.atan2(y - this.at[1], x - this.at[0]) - this.turn); };
     return all.filter((one) => one[3] < REACH && (one[3] < 0.8 || ahead(one) > -0.2)).sort((a, b) => a[3] - ahead(a) - b[3] + ahead(b)); // what lies behind them isn't meant
   }
@@ -246,7 +258,12 @@ export class Play {
     if (said?.[0] === this.close?.[0] && Boolean(said) === !this.use.hidden) return;
     this.close = said;
     this.use.hidden = !said;
-    if (said) this.use.replaceChildren(element('kbd', 'E'), ` ${DOES[said[1]]} ${said[2] || KINDS[said[1]][0].toLowerCase()}`);
+    if (said) this.use.replaceChildren(element('kbd', 'E'), ` ${this.called(said)}`);
+  }
+
+  called([key, kind, name]) {
+    const leads = this.floor.leads[key.slice(this.area.length + 1)];
+    return `${DOES[kind]} ${name || KINDS[kind][0].toLowerCase()}${leads ? ` to ${leads}` : ''}`;
   }
 
   /** They go to it and use it */
@@ -267,7 +284,7 @@ export class Play {
   /** On the shortest way over the ground. near: something stands there, and next to it is enough */
   walks(place, after = null, near = '') {
     const way = this.floor.way(this.at, place, near ? near.slice(this.area.length + 1) : '');
-    if (!way) { this.says('No way leads there.', 'note'); return; }
+    if (!way) { this.says('No way leads there.', 'wrong'); return; }
     Object.assign(this, { way, after });
   }
 
@@ -449,7 +466,7 @@ export class Play {
     const { now } = this, had = this.box.contains(document.activeElement) ? document.activeElement.dataset.key : '';
     const top = element('header');
     top.append(element('b', now?.title || this.middle.about?.title || ''), element('span', `${now?.gold ?? 0} gold`, { className: 'gold' }), ...(now?.xp ? [element('span', `${now.xp} experience`)] : []),
-      this.side('bag', 'Bag', now?.items?.length), this.side('journal', 'Journal', now?.quests?.length), this.side('behind', 'Behind it', 0), this.side('help', 'Keys', 0));
+      this.side('around', 'Around', 0), this.side('bag', 'Bag', now?.items?.length), this.side('journal', 'Journal', now?.quests?.length), this.side('behind', 'Behind it', 0), this.side('help', 'Keys', 0));
     this.tells = element('ol', undefined, { className: 'happened' });
     this.tells.setAttribute('aria-live', 'polite');
     this.use = this.button('', () => { if (this.close) this.uses(this.close[0]); }, { className: 'uses first', hidden: true });
@@ -465,7 +482,16 @@ export class Play {
   opened() {
     const { now } = this, box = element('div', undefined, { className: 'opened' });
     const none = (words) => box.append(element('p', words, { className: 'note' }));
-    if (this.open === 'bag') {
+    if (this.open === 'around') {
+      const all = this.usable().sort((a, b) => a[3] - b[3]).slice(0, 40), list = element('ol', undefined, { className: 'answers' });
+      for (const one of all) {
+        const row = element('li'), button = this.button(this.called(one), () => { this.open = ''; this.draw(); this.uses(one[0]); });
+        button.append(element('em', `${Math.max(1, Math.round(one[3]))} m`));
+        row.append(button);
+        list.append(row);
+      }
+      if (all.length) box.append(list); else none('Nothing here can be used, and nobody is here to talk to.');
+    } else if (this.open === 'bag') {
       for (const [name, many] of now?.items ?? []) box.append(element('p', many > 1 ? `${name} (${many})` : name));
       if (!now?.items?.length) none('You carry nothing yet.');
     } else if (this.open === 'journal') {

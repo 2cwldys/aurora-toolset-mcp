@@ -26,6 +26,7 @@ import checkup  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
 import hakbox  # noqa: E402
+import leadsto  # noqa: E402
 import modfile  # noqa: E402
 import module_check  # noqa: E402
 import outlines  # noqa: E402
@@ -588,6 +589,41 @@ class Walked(Window):
             self.assertTrue(all(0 < one < 60 for n, one in enumerate(its[name]) if n % 3 < 2), name)
         few = ways.Ways(aurora_mcp.jobs().ground("hall"), [(25.0, 25.0)]).map(most=100)
         self.assertLessEqual((len(few["there"]) + len(few["cut"])) // 3, 144)
+
+    def test_who_plays_gets_the_ground_with_what_stands_on_it(self):
+        """The same ground, what blocks the way with its size, what can be used, and where doors lead that go into another area"""
+        its = reads(aurora_mcp.its_choices, "floor of hall")
+        self.assertEqual(its["there"], reads(aurora_mcp.its_choices, "ways of hall")["there"])
+        ada = next(one for one in its["things"] if one[0] == "creature/0")
+        self.assertEqual((ada[4:], [one[0] for one in its["things"] if one[0].startswith("door/")]), ([-0.5, -0.5, 0.5, 0.5], ["door/0", "door/1"]))
+        self.assertEqual((its["uses"], its["leads"]), (["creature/0", "door/0", "door/1"], {}))  # both chests are only decoration
+        self.change("thing:hall/placeable/0", {"Useable": True, "Static": False})
+        self.assertIn("placeable/0", reads(aurora_mcp.its_choices, "floor of hall")["uses"])
+
+    def test_who_plays_has_a_body_that_walks(self):
+        its = reads(aurora_mcp.its_look, "player:")
+        scene = json.loads((Path(its["folder"]) / "scenes" / f"{its['scene']}.json").read_text("utf-8"))
+        body, = scene["things"]
+        self.assertEqual(body["start"], "pause1")
+        self.assertLessEqual({"pause1", "walk"}, {name for name in self.moves(Path(its["folder"]) / body["model"])})
+        ada = reads(aurora_mcp.its_look, "player:ada")  # or one of the module
+        self.assertNotEqual(ada["scene"], its["scene"])
+
+    def moves(self, path):
+        """The movements of a model that the page gets"""
+        data = path.read_bytes()
+        return [one["name"] for one in json.loads(data[20:20 + int.from_bytes(data[12:16], "little")])["animations"]]
+
+    def test_a_door_into_another_area_says_which(self):
+        files = dict(read_module(self.file))
+        for name, title, tag in (("hall", "The hall", "UP"), ("cellar", "The cellar", "DOWN")):
+            root, form = load_gff(files["hall.git"])
+            root["Door List"][0].update(Tag=gff.CExoString(tag), LinkedTo=gff.CExoString({"UP": "DOWN", "DOWN": "UP"}[tag]), LinkedToFlags=gff.Byte(1))
+            root["Door List"][1].update(LinkedTo=gff.CExoString(tag), LinkedToFlags=gff.Byte(1))  # only to the other door of the same area
+            place, kind = load_gff(files["hall.are"])
+            place["Name"] = creatures.text(title)
+            files |= {f"{name}.git": packed(root, form), f"{name}.are": packed(place, kind)}
+        self.assertEqual([leadsto.goals(files, name) for name in ("hall", "cellar")], [{"door/0": "The cellar"}, {"door/0": "The hall"}])
 
 
 class Everywhere(Window):

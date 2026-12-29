@@ -731,7 +731,7 @@ def choices(name, session, haks):
         return ways.Ways(walk.Walk(files[f"{code}.are"], its, haks), ways.entrances(load_gff(files[f"{code}.git"])[0], code, files)).map()
     if name.startswith("floor of ") and f"{(code := name.removeprefix('floor of '))}.git" in files:  # for somebody who walks about there, see toolset/page/play.js: with what stands in their way
         its, git = tilebook.load(str(load_gff(files[f"{code}.are"])[0].get("Tileset", "")).lower(), list(haks)), load_gff(files[f"{code}.git"])[0]
-        return {**ways.Ways(walk.Walk(files[f"{code}.are"], its, haks), ways.entrances(git, code, files)).map(), "things": walk.in_the_way(git, haks), "uses": walk.to_use(git)}
+        return {**ways.Ways(walk.Walk(files[f"{code}.are"], its, haks), ways.entrances(git, code, files)).map(), "things": walk.in_the_way(git, haks), "uses": walk.to_use(git), "leads": leadsto.goals(files, code)}
     if name.startswith("play {") and compiler.PLAYS:  # {"id": .., "at": .., "deeds": [..], "what if": {..}}
         return compiler.PLAYS[-1](files, finder(session, files, haks), json.loads(name[5:]))
     if name.startswith("texts with "):  # in all of the module

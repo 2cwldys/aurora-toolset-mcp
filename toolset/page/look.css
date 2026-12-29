@@ -391,6 +391,7 @@ textarea { resize: vertical; line-height: 1.4; }
 #notice { position: fixed; left: 50%; bottom: 112px; max-width: min(720px, 80vw); padding: 9px 16px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--edge); border-radius: 11px; box-shadow: 0 10px 30px rgb(0 0 0 / 35%); white-space: pre-line; overflow-wrap: anywhere; transition: opacity .18s, transform .18s; }
 #notice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 body:has(#shown:not([hidden])) #notice { z-index: 3; bottom: 160px; } /* above the buttons of that page */
+[data-plays] #notice { top: 158px; bottom: auto; } /* below stands what happens to whoever plays */
 #notice.bad { border-color: var(--bad); }
 body:has(#found:not([hidden])) #notice { bottom: calc(clamp(150px, 34vh, 420px) + 112px); } /* above both bars and the drawer, so that it hides nothing of them */
 dialog { max-width: 520px; padding: 20px 22px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 50%); }

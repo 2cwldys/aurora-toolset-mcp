@@ -104,6 +104,35 @@ def stood(folder):
     return "\n".join(f"Engine {n} of {len(all_)}: {words}" for n, words in enumerate(all_, 1)) or "No engine ever began"
 
 
+def sells(files):
+    """The talk of the module becomes one in which a bed is sold"""
+    from nwn.nwscript import comp
+    line = lambda text, does="", **below: gff.Struct(0, Text=creatures.text(text), Script=gff.ResRef(does), **{name: gff.List(those) for name, those in below.items()})  # noqa: E731
+    to = lambda n, when="": gff.Struct(0, Index=gff.Dword(n), Active=gff.ResRef(when), IsChild=gff.Byte(0))  # noqa: E731
+    says = [line("Welcome! A bed? It is 60 gold.", RepliesList=[to(0, "has_gold"), to(1), to(2, "was_here")]), line("Up the stairs, second door. Sleep well!", RepliesList=[to(3), to(4, "was_here")])]
+    answers = [line("Yes, here you are.", "sells_bed", EntriesList=[to(1)]), line("No, thank you.", EntriesList=[]), line("The same bed as last time!", EntriesList=[to(1)]), line("Good night.", EntriesList=[]), line("Wake me at dawn, as always.", EntriesList=[])]
+    files["talk.dlg"] = packed(gff.Struct(0xFFFFFFFF, EntryList=gff.List(says), ReplyList=gff.List(answers), StartingList=gff.List([to(0)])), b"DLG ")
+    code = {"has_gold": "int StartingConditional() { return GetGold(GetPCSpeaker()) >= 60; }", "was_here": 'int StartingConditional() { return GetLocalInt(OBJECT_SELF, "BEDS") > 5; }',
+            "sells_bed": 'void main() { TakeGoldFromCreature(60, GetPCSpeaker()); SetLocalInt(OBJECT_SELF, "BEDS", GetLocalInt(OBJECT_SELF, "BEDS") + 1); DelayCommand(2.0, SpeakString("Fresh sheets for the guest!")); }'}
+    files.update({f"{name}.nss": text.encode() for name, text in code.items()})
+    source = {**test_smallgame.functions(), **files}
+    files.update({f"{name}.ncs": comp.Compiler(lambda name: source.get(name), debug_info=False).compile(name)[0] for name in code})
+    return files
+
+
+def plays(files):
+    """Ada sells a bed, the first chest can be opened and has a dress in it, and the gate leads to the other door"""
+    root, form = load_gff(sells(files)["hall.git"])
+    root["Creature List"][0]["Conversation"] = gff.ResRef("talk")
+    root["Placeable List"][0].update(Useable=gff.Byte(1), HasInventory=gff.Byte(1), Static=gff.Byte(0), ItemList=gff.List([gff.Struct(0, InventoryRes=gff.ResRef("dark_green_dress"), TemplateResRef=gff.ResRef("dark_green_dress"))]))
+    root["Door List"][1].update(LocName=creatures.text("Gate"), X=gff.Float(20), Y=gff.Float(28), LinkedTo=gff.CExoString("nw_door_normal"), LinkedToFlags=gff.Byte(1))
+    files["hall.git"] = packed(root, form)
+    root, form = load_gff(files["module.ifo"])
+    root.update(Mod_Entry_Area=gff.ResRef("hall"), Mod_Entry_X=gff.Float(21), Mod_Entry_Y=gff.Float(18), Mod_Entry_Z=gff.Float(0), Mod_Entry_Dir_X=gff.Float(0), Mod_Entry_Dir_Y=gff.Float(1))
+    files["module.ifo"] = packed(root, form)
+    return files
+
+
 @unittest.skipUnless(SURE or NODE and browser.on_windows(), "needs Node.js and a browser")
 class ByHand(unittest.TestCase):
     def seen(self, script, *more, **given):
@@ -966,20 +995,6 @@ class ByHand(unittest.TestCase):
             self.assertEqual(read_module(modules / "yard_agent.mod"), read_module(modules / "yard.mod"))
 
     def test_a_conversation_is_played_with_the_scripts_behind_its_lines(self):
-        def sells(files):
-            """The talk of the module becomes one in which a bed is sold"""
-            from nwn.nwscript import comp
-            line = lambda text, does="", **below: gff.Struct(0, Text=creatures.text(text), Script=gff.ResRef(does), **{name: gff.List(those) for name, those in below.items()})  # noqa: E731
-            to = lambda n, when="": gff.Struct(0, Index=gff.Dword(n), Active=gff.ResRef(when), IsChild=gff.Byte(0))  # noqa: E731
-            says = [line("Welcome! A bed? It is 60 gold.", RepliesList=[to(0, "has_gold"), to(1), to(2, "was_here")]), line("Up the stairs, second door. Sleep well!", RepliesList=[to(3), to(4, "was_here")])]
-            answers = [line("Yes, here you are.", "sells_bed", EntriesList=[to(1)]), line("No, thank you.", EntriesList=[]), line("The same bed as last time!", EntriesList=[to(1)]), line("Good night.", EntriesList=[]), line("Wake me at dawn, as always.", EntriesList=[])]
-            files["talk.dlg"] = packed(gff.Struct(0xFFFFFFFF, EntryList=gff.List(says), ReplyList=gff.List(answers), StartingList=gff.List([to(0)])), b"DLG ")
-            code = {"has_gold": "int StartingConditional() { return GetGold(GetPCSpeaker()) >= 60; }", "was_here": 'int StartingConditional() { return GetLocalInt(OBJECT_SELF, "BEDS") > 5; }',
-                    "sells_bed": 'void main() { TakeGoldFromCreature(60, GetPCSpeaker()); SetLocalInt(OBJECT_SELF, "BEDS", GetLocalInt(OBJECT_SELF, "BEDS") + 1); DelayCommand(2.0, SpeakString("Fresh sheets for the guest!")); }'}
-            files.update({f"{name}.nss": text.encode() for name, text in code.items()})
-            source = {**test_smallgame.functions(), **files}
-            files.update({f"{name}.ncs": comp.Compiler(lambda name: source.get(name), debug_info=False).compile(name)[0] for name in code})
-            return files
         saw, _ = self.seen("with_played.mjs", before=sells)
         self.assertEqual(saw["errors"], [])
         with self.subTest("they say what they would say, and an answer that is hidden stands below with the reason"):
@@ -990,6 +1005,47 @@ class ByHand(unittest.TestCase):
         with self.subTest("who has less gold can't buy it"):
             self.assertIn("Yes, here you are. has_gold says no", saw["poor"])
         self.assertTrue(saw["back"].startswith("line:talk.dlg/1"))
+
+    def test_somebody_plays_the_hall_while_it_is_being_built(self):
+        saw, folder = self.seen("with_play.mjs", before=plays)
+        self.assertEqual(saw["errors"], [])
+        top = ["Hall", "100 gold", "Around", "Bag", "Journal", "Behind it", "Keys"]
+        with self.subTest("they begin where players begin, and the keys lead them to her"):
+            self.assertEqual((saw["before"][:3], saw["begins"]), (["Play", True, False], {"shows": top, "at": [21, 18], "is": ["Stop", False, True, True]}))
+            self.assertAlmostEqual(saw["near"][0], 21, delta=0.3)
+            self.assertGreater(saw["near"][1], 18.5)
+        with self.subTest("a talk with its scripts"):
+            self.assertEqual(saw["talk"], [*top, "Ada", "Welcome! A bed? It is 60 gold.", "Yes, here you are.", "No, thank you.", "One answer is hidden: its condition says no."])
+            self.assertEqual(saw["paid"], ["Hall", "40 gold", *top[2:], "You lose 60 gold, and Ada has it now", "Ada says: Fresh sheets for the guest!", "Ada", "Up the stairs, second door. Sleep well!", "Good night.", "One answer is hidden: its condition says no."])
+        with self.subTest("she gets another name meanwhile, and what was done stays done"):
+            self.assertEqual((saw["changed"]["shows"][:2], saw["changed"]["shows"][-1]), (["Hall", "40 gold"], "E Talk to Berta"))
+        with self.subTest("a click leads there, and all that can be used is listed"):
+            self.assertGreater(saw["clicked"], 0.2)
+            self.assertEqual(sorted(one for one in saw["around"] if not re.fullmatch(r"\d+ m", one)), ["Open Door", "Open Gate", "Talk to Berta", "Use Chest"])  # the second chest can't be used
+            self.assertEqual(saw["chest"]["shows"][-4:], ["Chest", "Dark Green Dress", "Take", "Close"])
+            self.assertLess(math.dist(saw["chest"]["at"], (25, 25)), 3.3)
+        with self.subTest("what they carry, what they were told and what no player sees"):
+            self.assertEqual((saw["bag"], saw["journal"]), (["Dark Green Dress"], ["Nothing stands in your journal yet."]))
+            self.assertEqual(saw["behind"], ["What the scripts do that no player sees", "Ada remembers BEDS = 1", "What if?", "With how much gold do you begin?"])
+        with self.subTest("through a door to the other one"):
+            self.assertEqual(saw["through"]["says"], ["You open Gate"])
+            self.assertLess(math.dist(saw["through"]["at"], (41, 55)), 5)  # there is no ground right at that door
+        with self.subTest("nothing of it is in the module, only the new name"):
+            self.assertEqual((saw["after"], saw["steps"]), (["Play", True, False, False], "Undo: Ada, First Name: Berta (Ctrl+Z)"))
+            modules = Path((folder / "data" / "where.txt").read_text("utf-8"))
+            now, was = (read_module(modules / name) for name in ("yard_agent.mod", "yard.mod"))
+            self.assertEqual(sorted(now), sorted(was))
+            self.assertEqual({name.partition(".")[0] for name in was if now[name] != was[name]}, {"hall"})  # an area is written as a whole, and counts how often
+            now, was = (load_gff(files["hall.git"])[0] for files in (now, was))
+            self.assertEqual(*({name: len(rows) for name, rows in its.items() if name.endswith("List")} for its in (now, was)))  # nobody is new there, and nobody is gone
+            self.assertEqual((len(now["Placeable List"][0]["ItemList"]), [one for one in now["Creature List"][0]["VarTable"] if str(one["Name"]) == "BEDS"]), (1, []))  # the dress lies there, and she remembers no guest
+
+    def test_somebody_plays_on_a_phone(self):
+        saw, _ = self.seen("with_phone_play.mjs", before=plays)
+        self.assertEqual(saw["errors"], [])
+        for page, its in saw["pages"].items():
+            with self.subTest(page):
+                self.assertEqual(its["faults"], [])
 
     def test_help_finds_the_pages_of_the_wiki_while_somebody_types(self):
         import findindex
