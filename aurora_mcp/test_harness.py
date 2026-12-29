@@ -2612,6 +2612,7 @@ class Tests(WithToolset):
 
     def test_the_place_in_the_palette_is_chosen_and_never_typed(self):
         """The box "Category" can only be read, and beside it is a button for it. Only for creatures it was pressed, and for all else was told that the box holds 'Miscellaneous'"""
+        self.enterContext(mock.patch.object(jobs.levels, "cells", lambda *_: []))  # the names of the skills, which only a game has
         for window, tab in (("TdlgItemEdit", "General"), ("TdlgPlaceableEdit", "Basic"), ("TdlgSoundEdit", "Basic"), ("TdlgCreatureEdit", "Basic")):
             work, did, front = jobs.Jobs(self.drv, None, None), [], [window]
 
@@ -2639,6 +2640,39 @@ class Tests(WithToolset):
         boxes = [{"id": 1, "kind": "text", "label": "Tag", "part": "eTag"}, {"id": 2, "kind": "list", "label": "Challenge Rating", "part": "cbPerceptionRange"}, {"id": 3, "kind": "text", "label": "Range", "part": "eTagRange"}, {"id": 4, "kind": "button", "label": "OK"}]
         hits = lambda name: forms.Forms.field_hits(types.SimpleNamespace(fields=lambda values=True: boxes), name)
         self.assertEqual([hits(name) for name in ("Tag", "eTag", "Perception Range", "cbPerceptionRange", "Range", "OK", "Speed")], [[1], [1], [2], [2], [3], [], []])
+
+    def test_a_word_that_is_still_being_typed_is_no_limit_of_its_box(self):
+        """A busy toolset takes the letters later. "The box now holds 'zz_merc'" was said of zz_merchant, and nothing was made"""
+        import background
+        import toolset_window
+        for arrives, limit, why in ((2, 99, None), (2, 7, "The box now holds 'zz_merc'"), (99, 99, None)):
+            looked, front = [0], types.SimpleNamespace(click=lambda *_: None, hotkey=lambda *_: None, panic=types.SimpleNamespace(check=lambda: None), fast=True, rest=lambda seconds: time.sleep(min(seconds, 0.02)))
+            front._arrived = types.MethodType(forms.Forms._arrived, front)
+
+            def stands(*_, arrives=arrives, limit=limit, looked=looked):
+                looked[0] += 1
+                return "zz_merchant"[:min(looked[0] * arrives, limit)]
+            with self.subTest(arrives=arrives, limit=limit), mock.patch.object(toolset_window, "control_text", stands), mock.patch.object(background, "ask", lambda *_: 0), mock.patch.object(forms, "post", lambda *_: None), \
+                    mock.patch.object(forms, "win32gui", types.SimpleNamespace(GetClientRect=lambda _: (0, 0, 90, 20), ClientToScreen=lambda _, spot: spot, IsWindow=lambda _: True)):
+                with self.assertRaisesRegex(RuntimeError, why) if why else contextlib.nullcontext():
+                    self.assertEqual(forms.Forms._fill(front, 1, "zz_merchant"), "zz_merchant")
+
+    def test_an_area_is_looked_for_once_the_list_of_areas_is_filled(self):
+        """Right after a module was opened anew the list at the left is still empty. "No list on screen has Areas > Harbor" was said of a module that has it"""
+        front, looked, did = [None], [0], []
+
+        def follow(hwnd, path):
+            looked[0] += 1
+            return [(path, 7)] if looked[0] > 3 else []
+
+        def act(name, data):
+            did.append((name, data["path"], looked[0] > 3))
+            front[0] = "harbor"
+        self.desk.area_tabs, self.desk.lists, self.desk.follow = lambda areas: ([], front[0]), lambda: [(5, "TListBox", ""), (6, "TTreeView", "")], follow
+        with mock.patch.object(self.drv, "act", act), mock.patch.object(self.drv, "check", types.SimpleNamespace(fields=lambda file, field: "Harbor")), mock.patch.object(self.drv, "areas", lambda: ["harbor"]), \
+                mock.patch.object(self.desk, "until", lambda ready, seconds=5: next(got for _ in range(9) if (got := ready())), create=True):
+            self.drv.show_area("harbor")
+        self.assertEqual(did, [("choose", ["Areas", "Harbor"], True)])
 
     def test_a_grey_box_waits_for_what_opens_it(self):
         """The tag of a key can only be set once a key is asked for. Said in the other order, it was refused"""
@@ -2740,6 +2774,8 @@ class Tests(WithToolset):
         import terrain
         pack(HOME / "hak" / "core.hak", b"HAK ", {"ttest.set": SET, "nw_lamp.nss": b"void main() { int nLamp; }"})
         known = {"a lamp that burns": ("nw_lamp", "It lights the lamp."), "a lamp that sings": ("", "No script makes a lamp sing.")}
+        terrain.game_files.cache_clear()
+        self.addCleanup(terrain.game_files.cache_clear)  # else all that comes after this test finds no game, and skips itself
         with mock.patch.object(terrain.resman, "create", dict), mock.patch.object(reference, "MEANT", [lambda *_: None, lambda name, haks, data: known.get(name)]):
             error, text, _ = self.call("read_script", name="a lamp that burns")
             self.assertEqual((error, text), (False, "It lights the lamp.\nnw_lamp, 1 lines, from the hak core. From line 1 to the end.\n    1  void main() { int nLamp; }"))

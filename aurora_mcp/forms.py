@@ -389,7 +389,7 @@ class Forms:
         else:
             post(hwnd, 0x100, 0x2E, 1)
         self.rest(0.15)
-        got = control_text(hwnd, len(text) + 200)
+        got = self._arrived(hwnd, text)
         if text and len(got) > len(text) and got.lower().startswith(text.lower()):  # boxes for file names complete "goblin" to "goblin_death", a name used before
             post(hwnd, 0x100, 0x2E, 1)  # what they added is selected
             self.rest(0.15)
@@ -399,6 +399,17 @@ class Forms:
         if got.replace("\r\n", "\n") != text.replace("\r\n", "\n"):
             raise RuntimeError(f"The box now holds {got[:100]!r}. It may have a limit or accept only numbers.")
         return control_text(hwnd, len(text) + 200) if win32gui.IsWindow(hwnd) else got
+
+    def _arrived(self, hwnd, text):
+        """What stands in a box once all letters are there. A busy toolset takes them later, and half a word is no limit of the box as long as it still grows"""
+        from toolset_window import control_text
+        plain = lambda said: said.replace("\r\n", "\n")
+        got, since = control_text(hwnd, len(text) + 200), time.monotonic()
+        while len(plain(got)) < len(plain(text)) and plain(text).startswith(plain(got)) and time.monotonic() - since < 1:
+            self.rest(0.05)
+            if (now := control_text(hwnd, len(text) + 200)) != got:
+                got, since = now, time.monotonic()
+        return got
 
     def press_button(self, name, number=1):
         """Press a button of the front window by its text. number picks one of several with the same text."""

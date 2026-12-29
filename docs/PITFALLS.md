@@ -525,6 +525,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **Two tests skipped themselves because "the game isn't here", and it was.** An earlier test let `resman.create` give an empty game, and `terrain.game_files` keeps its first answer, so everything
+  after it found none. Whoever replaces what a kept answer is made of clears that answer before and after (`terrain.game_files.cache_clear`). A test that runs alone and skips in its file shows this.
 - **A hidden element stands at 0, 0** (`toolset/with_steer.mjs`): the test of the camera keys took the middle of all signs in the picture. A sign that left the picture is hidden,
   `getBoundingClientRect()` says 0, 0 for it, and the middle jumped to the corner. On a quick computer one sign left and the test was green by luck, on a slow one three. Whoever measures where things
   are leaves out what `checkVisibility()` denies, and compares only what was there both times.
@@ -2993,6 +2995,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **"No list on screen has Areas > Harbor" was said of a module that has it.** The list at the left is filled a moment after a module was opened anew, and an area was looked for before that.
+  `driver.py: show_area` waits until it stands there. What only fails now and then right after opening is most of the time asked too early.
+- **"The box now holds 'zz_merc'. It may have a limit" was said of a box without one.** Letters are posted to a box, and a busy toolset takes them out of its line later. After a fixed 0.15 s only half
+  of them were there, and nothing was made of the merchant. `forms.py: _arrived` waits as long as the text still grows, and only a box that has stood still for a second at half a word has a limit. No
+  fixed pause tells whether something has arrived: ask for the thing itself.
 - **A box that can only be read has a button beside it.** The place of a blueprint in the palette (`ePaletteCategory`) takes no typing in any window: `bPaletteCategory` beside it opens a tree,
   `TdlgPaletteChooser`. Our step for it was only used for creatures, and for all else the name was typed into the box, which then "holds Miscellaneous". The button is on the tab Basic, for items on
   General, see `jobs.py: IN_FOLDERS`. Whoever makes a step for one window looks whether the others have the same button.

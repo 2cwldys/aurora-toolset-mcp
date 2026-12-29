@@ -342,7 +342,10 @@ class Driver(editors.Session):
                 if area in tabs(self.areas())[0]:
                     self.act("tab", {"tab": area})
                 else:
-                    self.act("choose", {"path": ["Areas", str(self.check.fields(f"{area}.are", "Name"))], "count": 2})
+                    path = ["Areas", str(self.check.fields(f"{area}.are", "Name"))]
+                    if hasattr(self.desktop, "follow"):  # the list at the left is filled a moment after a module was opened
+                        self.desktop.until(lambda: any(kind == "TTreeView" and self.desktop.follow(hwnd, path) for hwnd, kind, _ in self.desktop.lists()), 10)
+                    self.act("choose", {"path": path, "count": 2})
             except Busy:
                 pass
             while time.time() < deadline and self.stumbles == before:  # a fault cuts the loading off: then once more
