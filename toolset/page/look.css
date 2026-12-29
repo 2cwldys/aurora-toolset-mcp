@@ -609,7 +609,12 @@ dialog p + p { margin-top: 8px; }
 .voices .hear { padding: 2px 9px; font-size: 12.5px; }
 
 /* ---- sets of one's own ---- */
-#palette .row:has(> .add) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+#palette .row:has(> :is(.add, .see)) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+#palette .row > .see { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: grid; place-content: center; width: 28px; height: 28px; padding: 0; border-color: transparent; background: none; color: var(--soft); opacity: .55; }
+#palette .row > .see svg { width: 17px; height: 17px; }
+#palette .row:is(:hover, .at, [aria-selected=true]) > .see { opacity: 1; }
+#palette .row > .see:hover { color: var(--light); border-color: var(--edge); }
+#palette .row > .see[aria-pressed=true] { opacity: 1; background: var(--press); color: var(--light); }
 #palette .row > .add { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-left: auto; padding: 0 8px; font-size: 17px; line-height: 20px; color: var(--soft); }
 #palette .row > .add:hover { color: var(--light); }
 #palette .row > .add.word { margin-right: -6px; padding: 0 6px; border-color: transparent; line-height: 12px; }

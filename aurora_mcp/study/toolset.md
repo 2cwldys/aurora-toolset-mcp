@@ -368,6 +368,19 @@ Here is a storeroom for the tavern, with nothing but the mouse.
 
 Each click is a step of its own for **Undo**, however quickly you click. A door goes into the nearest free doorway by itself.
 
+### See it large before you take it
+
+A picture beside a name is small. The **eye** at the end of the row shows the same thing large in the middle, with its size in meters.
+
+<img src="../../docs/images/toolset_large.webp" alt="At the left the palette with the word statue in its search, each row with a small picture and an eye at its end. The eye of the Sphinx Statue is pressed, and the statue stands large in the middle on a grid, with its size in meters below its name" width="100%">
+
+- **Turn it** by dragging, and go closer with the wheel. *Day*, *Dusk* and *Night* below show it in another light.
+- **Press the eye of another one**, and you see that one. So you go through ten statues without placing one.
+- **Click its row**, and your area is there again, with the statue at your mouse. **The same eye once more** only brings the area back.
+- With the keys: the arrows go up and down in the list, **V** shows the one where you are.
+
+It works for creatures, placeables, doors and items: the game's own, those of your haks and yours.
+
 While you only look, the toolset gets ready what your next step needs: the tables of the game, the ground of the area, and the creatures of an encounter that is in your hand. So the first thing you put somewhere is there almost as quickly as the tenth. It gives way as soon as you click or type, and it rests while a game runs or your agent builds.
 
 ## Listen before you take it
@@ -380,7 +393,7 @@ A round button with a triangle plays something, and a second click ends it. Only
 - **Choose somebody or something in the area**, and *Hear it* shows all that it can be heard with: hello, the battle cry and the cry of pain of a guard, or how a chest opens and closes. A voice with several cries plays another one with each click.
 - **In the long lists** for a *Sound Set*, for the *Music* and for the *Ambient Sound* of an area each row has one. So you go down the voices until one fits, and click on its name then.
 
-**For an agent:** `find_sounds("crow")` puts what it finds on the preview page, where the user listens and takes one.
+**For an agent:** `find_sounds("crow")` puts what it finds on the preview page, where the user listens and takes one. `find_sounds("voices of a gruff dwarf")` does so with whole voices, and `{"Sound Set": "Dwarf, Male, Older, Grouch"}` gives one to somebody.
 
 ### Hear a whole area at once
 
@@ -926,7 +939,7 @@ Your talk has sixty lines, and a friend shall translate it, or your word process
 
 A line that is missing in the file stays in the talk, so nothing gets lost if somebody sends back only a part. Scripts, sounds and the journal stay where they are, too.
 
-**For an agent** the same is `set_properties("conversation > the_bed", {"Read In": "[1] Welcome! ..."})`.
+**For an agent** `inspect_module("the_bed.dlg as text")` writes the file and says where it lies, also `"the_bed.dlg as text in German"`. `set_properties("conversation > the_bed", {"Read In": "talks/the_bed.txt"})` takes the changed one in. The file of a translator is never written over: the next one gets a number.
 
 ## In more than one language
 

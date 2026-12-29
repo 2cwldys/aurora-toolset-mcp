@@ -424,11 +424,22 @@ async function answered({ yes, number, words }) {
 /** An area is in the middle, if something else was there */
 async function into() {
   if (!module.areas.length) { await another(); if (!module.areas.length) throw new Error('First there has to be an area: the + beside Areas makes one.'); }
-  if (!middle.area || !middle.key.startsWith('area:')) await alone(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.start?.[0] || module.areas[0].code}`, true);
+  palette.mark('');
+  if (!middle.area || !middle.key.startsWith('area:')) await alone(tree.way(chosen).find(({ key }) => key.startsWith('area:'))?.key ?? `area:${module.areas.some(({ code }) => code === last) ? last : module.start?.[0] || module.areas[0].code}`, true);
 }
 
 /** The same for whoever looks into a palette or makes something for it. An area that can't be drawn, because its hak isn't here, says so and keeps nobody from that */
 const nearly = () => into().catch((problem) => { if (!module.areas.length) throw problem; wrong(problem); });
+
+/** What one could take in the palette, large and from all sides. The same button again, or whatever is taken, brings the area back */
+palette.large = (key) => (async () => {
+  preview.front(false);
+  if (middle.key === key) { await into(); return; }
+  if (middle.area) last = middle.area;
+  hands?.free();
+  await during('Drawing', middle.show(key));
+  palette.mark(key);
+})().catch(wrong);
 
 /** What was chosen in the palette hangs at the mouse, over an area */
 async function hold(one) {

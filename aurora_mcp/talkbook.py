@@ -8,12 +8,14 @@ those are the answers of the player, and so on in turn. A line can lead to anoth
 What there is to set in one line says fieldbook.KINDS["line"], and in the whole talk KINDS["talk"]. What a line has besides, such as words in other languages, stays. Engine."""
 import copy
 import functools
+import itertools
 import re
 from typing import NamedTuple
 
 import find_game  # noqa: F401  (must come before nwn.environ is used)
 from nwn import gff
 
+import allowed
 import books
 import colortext
 import creatures
@@ -247,6 +249,43 @@ def page(data, name, number=None):
     return "\n".join([*out, ""])
 
 
+def written_out(data, name, folder, number=None):
+    """That text as a file for a proofreader or a translator -> (the text, its path). One that is there already and says something else may be their work, so it stays, and this one gets the next number"""
+    text, called_ = page(data, name, number), f"{name}{'' if number is None else f' {tongues.called(number)}'}"
+    its = ("\ufeff" + text.replace("\n", "\r\n")).encode("utf-8")  # so that old programs for texts know its letters, too
+    folder.mkdir(parents=True, exist_ok=True)
+    path = next(one for n in itertools.count(1) if not (one := folder / f"{called_}{f' {n}' if n > 1 else ''}.txt").exists() or one.read_bytes() == its)
+    path.write_bytes(its)
+    return text, path
+
+
+def out_of(words, files, folder):
+    """"inn.dlg as text in German" -> what to tell the agent about the file that was written, or "" if that isn't what the words ask"""
+    if not (said := re.fullmatch(r"(?:conversation\s*>\s*)?(\w+)(?:\.dlg)?\s+as\s+(?:a\s+)?text(?:\s+in\s+(.+))?", words.strip(), re.I)):
+        return ""
+    file, number = called(said[1], files), tongues.asked(f"x in {said[2]}")[1] if said[2] else None
+    if said[2] and number is None:
+        raise ValueError(f"No language is known as {said[2]!r}. There are: {', '.join(tongues.NAMES.values())}. Nothing was written.")
+    text, path = written_out(files[file], file[:-4], folder, number)
+    return (f"{path}\nGive the user this path. When its words are changed: set_properties(\"conversation > {file[:-4]}\", {{\"Read In\": \"talks/{path.name}\"}}) takes in what is other then.\n\n"
+            + (text if len(text) <= 12000 else f"{text[:12000]} ...(the rest is in the file)"))
+
+
+def brought(said):
+    """The text itself, or what stands in the file that is named instead of it: "talks/inn German.txt" in the workspace, or a whole path"""
+    if "\n" in said.strip() or not said.strip().lower().endswith(".txt") or BEFORE_IT.match(said):
+        return said
+    if not (path := allowed.file(said)):
+        raise ValueError(f"There is no file {said.strip()!r}. A name alone is looked for in {allowed.WORKSPACE}. Nothing was changed.")
+    data = path.read_bytes()
+    for code in ("utf-16",) if data[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1252"):  # as programs for texts save it
+        try:
+            return data.decode(code)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"{path.name} is no text. Save it as a text file (.txt, UTF-8). Nothing was changed.")
+
+
 def lines_in(text):
     """{way: words} of such a text. What stands before the first number is for people"""
     out, now, deep = {}, None, 0
@@ -421,6 +460,7 @@ class talk_steps:
         """All words of a text as page() writes it. Only what is other than now is set"""
         if way:
             raise ValueError("A text is read into the whole conversation, and not into one line. Nothing was changed.")
+        text = brought(text)
         other, new, lost, number = [], [], [], getattr(on, "tongue", None)
         if (its := OF.match(text.lstrip("\ufeff"))) and (says_so := tongues.asked(f"x {its[1]}")[1]) is not None:  # the file knows it best
             number = says_so

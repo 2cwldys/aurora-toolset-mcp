@@ -5,10 +5,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
+import aurora_mcp  # noqa: E402
 import books  # noqa: E402
 import dialogs  # noqa: E402
 import newmodule  # noqa: E402
+import paper  # noqa: E402
 import talkbook  # noqa: E402
+import test_smallgame  # noqa: E402
+from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from module_check import load_gff  # noqa: E402
 
 BED = [{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": [{"text": "Sleep well."}]}, {"text": "No.", "replies": [{"text": "Then farewell."}]}]}]
@@ -69,6 +73,28 @@ class Lines(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, said, self.do, "", {"Read In": words})
             self.assertRaisesRegex(ValueError, "not into one line", self.do, "1", {"Read In": text})
             self.assertEqual(self.files["inn.dlg"], now)
+
+    def test_an_agent_writes_it_into_a_file_and_takes_the_changed_file_in(self):
+        with paper.opened(test_smallgame.world()) as small:
+            small.call("write_conversation", name="inn", lines=[{"text": "Welcome! A bed?", "replies": [{"text": "Yes.", "replies": []}, {"text": "No.", "replies": []}]}])
+            call = lambda tool, **given: "\n".join(map(str, small.call(tool, **given)))
+            told, folder = call("inspect_module", name="inn.dlg as text in German"), aurora_mcp.allowed.WORKSPACE / "talks"
+            path = folder / "inn German.txt"
+            self.assertTrue(told.startswith(f"{path}\n"), told)
+            self.assertIn('set_properties("conversation > inn", {"Read In": "talks/inn German.txt"})', told)
+            self.assertIn("[1.2] > No.", told)
+            words = path.read_bytes().decode("utf-8-sig").replace("Welcome! A bed?", "Schönes Bett gefällig?").replace("> No.", "> Nein.")
+            for code in ("utf-8", "utf-8-sig", "utf-16", "cp1252"):  # as one program or another saves it
+                with self.subTest(code):
+                    path.write_bytes(words.replace("gefällig", f"gefällig, {code}").encode(code))
+                    self.assertIn("in German now: 1", call("set_properties", what="conversation > inn", values={"Read In": "talks/inn German.txt"}))
+                    self.assertIn(f"Schönes Bett gefällig, {code}?", talkbook.page(small.check.files()["inn.dlg"], "inn", 4))
+            theirs = path.read_bytes()
+            self.assertIn("inn German 2.txt", call("inspect_module", name="conversation > inn as text in german"))  # what a translator has written is never lost
+            self.assertEqual(path.read_bytes(), theirs)
+            for asked, said in (("inn as text in Klingon", "No language is known as 'Klingon'"), ("tavern.dlg as text", "There is no conversation 'tavern'. There are: inn")):
+                self.assertRaisesRegex(ToolError, said, small.call, "inspect_module", name=asked)
+            self.assertRaisesRegex(ToolError, "There is no file 'talks/lost.txt'", small.call, "set_properties", what="conversation > inn", values={"Read In": "talks/lost.txt"})
 
     def test_a_talk_goes_to_a_translator_and_comes_back(self):
         first = talkbook.page(self.files["inn.dlg"], "inn")

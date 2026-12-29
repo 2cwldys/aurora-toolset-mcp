@@ -133,6 +133,7 @@ import slips
 import store as storage
 import study
 import switcher
+import talkbook
 import terrain
 import setbook
 import talktable
@@ -3373,13 +3374,17 @@ def update_original(module: str, user_said: str | None = None) -> str:
 
 @tool
 def inspect_module(name: str | None = None) -> str:
-    """Read the saved module. No name: areas, scripts, what the last save changed. An area's name: what stands
-    there. Somebody's name: what they wear. A resource, 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc": where. "round trip": is a save safe?"""
+    """The saved module. No name: areas, scripts, what was saved last. An area's name: what stands
+    there. Somebody's: what they wear. 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc". "round trip": is a save safe?
+
+    "inn.dlg as text", or "inn.dlg as text in German": the whole talk as a file to proofread or translate, see guide('conversations')."""
     check = now().check
     if name == "round trip":
         return roundtrip.told(roundtrip.around(now().module, today=True))
     if name == "unused":
         return unused.told(check.files())
+    if name and (said := talkbook.out_of(name, check.files(), allowed.WORKSPACE / "talks")):
+        return said
     if name and (asked := re.fullmatch(r"uses of (.+)", name.strip(), re.I)):
         try:
             return uses.told(check.files(), asked[1])

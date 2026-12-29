@@ -1,6 +1,6 @@
 // What there is to put into an area: the palettes of the game and those of the module, as a tree with a search. Whoever chooses something there has it in their hand, see hands.js
 import { show } from './handover.js';
-import { $, KINDS, during, element, lookOf, looks, read, sign } from './small.js';
+import { $, KINDS, during, element, lookOf, looks, read, seenAs, sign } from './small.js';
 import { hearing } from './hear.js';
 import { Pictures } from './pictures.js';
 import { Tree } from './tree.js';
@@ -73,10 +73,34 @@ export class Palette {
           away.addEventListener('click', (event) => { event.stopPropagation(); this.dropped?.(code, title); });
           row.append(away);
         }
+        if (seenAs(kind, code) && !row.querySelector('.see')) {
+          const large = element('button', undefined, { type: 'button', className: 'see', title: `See ${title} large, from all sides (V)`, tabIndex: -1 });
+          large.setAttribute('aria-label', large.title);
+          large.append(sign('eye'));
+          large.setAttribute('aria-pressed', seenAs(kind, code) === this.beheld);
+          large.addEventListener('click', (event) => { event.stopPropagation(); this.large?.(seenAs(kind, code)); });
+          row.append(large);
+        }
         if (kind === 'sound' && code && !row.querySelector('.hear')) row.append(hearing(`blueprint:${code}.uts`, title));
       }
       this.pictures.over(those);
     };
+    $('palette').addEventListener('keydown', (event) => { // of the row where the keys are
+      const { kind, code } = its(this.tree.at || this.tree.key) ?? {}, key = seenAs(kind, code);
+      if (event.key !== 'v' || event.ctrlKey || event.metaKey || !key) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.large?.(key);
+    });
+  }
+
+  /** This one is seen large in the middle now, or none of them: its button says so */
+  mark(key) {
+    this.beheld = key;
+    for (const button of $('palette').querySelectorAll('.see')) {
+      const { kind, code } = this.tree.shown.find((one) => one.key === button.parentElement.dataset.key) ?? {};
+      button.setAttribute('aria-pressed', seenAs(kind, code) === key);
+    }
   }
 
   /** The module has other haks: nothing that was read or drawn before counts any more */

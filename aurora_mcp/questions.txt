@@ -62,6 +62,7 @@ guide conversations ~ Attach it: npc does not talk; conversation does not start;
 guide conversations ~ Script Wizard: simple condition without writing a script; take an item in a conversation; give gold in a talk
 guide conversations ~ Other Actions: gesture while talking; npc laughs or bows while he speaks; sound in a dialog; quest entry from a line
 guide conversations ~ Comments: notes for myself in the dialog
+guide conversations ~ To a translator or a proofreader: export the conversation as a text file; my friend translates the dialog; check the spelling of a talk in word; import a dialog text; write the talk out
 guide colors ~ In other languages: give a chest or a person a german name too; a second name in german; name in french; translate the npc talk into polish; my players speak german; translated conversation; module in two languages; description in spanish; bilingual server; foreign players
 guide conversations ~ Speaker Tag: two npcs talk with each other; third person joins the talk; other speaker; conversation between several people; cutscene talk
 guide conversations ~ makes a faction that feels: orcs and dwarves are enemies; the goblins shall be enemies of the wolves; two groups that hate each other; new group of creatures; make friends of them

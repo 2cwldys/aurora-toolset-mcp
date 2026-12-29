@@ -441,6 +441,16 @@ class ByHand(unittest.TestCase):
         with self.subTest("plain ones are those without the stone"):
             self.assertEqual(tiles["plain"], {(1, 2), (2, 2)})
 
+    def test_a_thing_of_the_palette_is_seen_large_before_it_is_taken(self):
+        """With the button at the end of its row, or V. The area is there again with the same button, and by itself when it is taken"""
+        saw, _ = self.seen("with_large.mjs")
+        self.assertEqual((saw["errors"], saw["before"]["title"], saw["before"]["held"]), ([], "Hall", ""))
+        self.assertEqual((saw["large"]["title"], saw["large"]["held"], saw["large"]["hears"]), (saw["row"], "", True))  # a chest has no music
+        self.assertEqual([saw[when]["seen"] for when in ("before", "large", "back", "key", "taken")], [-1, 0, -1, 0, -1])
+        self.assertEqual((saw["back"], saw["key"]["title"]), (saw["before"], saw["row"]))
+        self.assertEqual((saw["taken"]["title"], bool(saw["taken"]["held"])), ("Hall", True))
+        self.assertEqual(saw["last"], "North Hall")  # and not the one where players begin
+
     def test_many_of_a_thing_are_scattered_with_one_stroke(self):
         saw, folder = self.seen("with_scatter.mjs")
         self.assertEqual(saw["errors"], [])

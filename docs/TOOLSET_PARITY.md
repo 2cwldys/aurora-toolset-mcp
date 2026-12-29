@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** playing it, all of it with keys alone.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 99 %.** 262 of 267 things, 5 partly, 0 not yet. Of what the Aurora toolset has it is 98 %, and of what Moonglow has 99 %.
+**By hand: 99 %.** 263 of 267 things, 4 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
 
-**By an agent: 99 %.** 231 of 234 things, 2 partly, 1 not yet.
+**By an agent: 99 %.** 233 of 234 things, 0 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,9 +27,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 100 % | 100 % |
 | What stands in an area | 35 | 100 % | 100 % |
 | The ground | 17 | 100 % | 100 % |
-| Settings windows | 77 | 99 % | 99 % |
-| Palettes, blueprints and wizards | 21 | 97 % | 100 % |
-| Conversations | 18 | 97 % | 96 % |
+| Settings windows | 77 | 99 % | 100 % |
+| Palettes, blueprints and wizards | 21 | 100 % | 100 % |
+| Conversations | 18 | 97 % | 100 % |
 | Scripts | 16 | 100 % | 100 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 100 % | 100 % |
@@ -169,7 +169,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Another language for a name or a text | String Edit | String Edit | yes | yes | `fields.js: tongues`, `talk.js: text` for a whole conversation, `set_properties` |
 | A set of scripts for all events, kept and used again | Load Script Set, Save Script Set | variable sets | yes | yes | `fields.js: list`, `set_properties` |
 | Somebody opens their shop | right click > Setup Store, Store Setup Wizard | Setup Store | yes | yes | `wizards.js: opensShop`, `make_shop` |
-| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | partly | `hear.js: hearing`, `find_sounds` lets the user hear it on the preview page |
+| Hear a voice or a sound before one takes it | Sound Set Select, Play | Play | yes | yes | `hear.js: hearing`, `find_sounds` |
 | Creature: what they wear and carry | Creature Editor > Inventory | Creatures | yes | yes | place by place, and the backpack below: `fields.js: worn`, `set_properties` |
 | Item: Properties, its magic | Item Editor > Properties, Select Property Parameters | Items | yes | yes | `fields.js: powers`, `edit_blueprint` |
 | Module: Custom Content, haks and their order | Module Properties > Custom Content | Add Haks and Talk Table | yes | yes | `haks.js: haks`, `add_haks` |
@@ -243,7 +243,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| See how it looks | View > Object Preview | Gallery, Appearance Gallery | partly | yes | those of the module: `middle.js: show`, `preview` |
+| See how it looks | View > Object Preview | Gallery, Appearance Gallery | yes | yes | in the middle, before one takes it: `palette.js: mark`, `middle.js: show`, `preview` |
 | Folders of the palette | Select Category | Custom palettes and categories | yes | yes | `palette.js: folder`, `settings: placeable/Basic`, `edit_blueprint` |
 | Items by chance | Item Generator Editor, which the game never used | - | yes | yes | `chances.js: chances`, `set_properties` |
 | Make a new one | Palette > New | New | yes | yes | from a few questions or in words: `wizards.js: wizard`, `desk.js: say`, `edit_blueprint`, `make_thing`, `make_person` |
@@ -272,7 +272,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 | Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
 | Bookmarks | Bookmark | Bookmarks | yes | - | `talk.js: mark` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | yes | yes | in all of them at once, and a click goes to the line: `everywhere.js: look`, `everywhere.js: replace`, `look_up`, `set_properties` |
-| Write it out, and read it in | Export, Import | Export, Import Conversation | yes | partly | as a text for proofreaders and translators: `talk.js: text`, `set_properties` reads it in |
+| Write it out, and read it in | Export, Import | Export, Import Conversation | yes | yes | as a text for proofreaders and translators: `talk.js: text`, `inspect_module` writes it out, `set_properties` reads it in |
 | Names and other tokens | Insert Token | Tokens | yes | yes | with what a player reads: `paint.js: into`, `write_conversation` |
 | Open and shut all branches | Expand All, Compress All, Collapse All | Expand, Collapse | yes | - | `talk.js: folds` |
 | Begin a new one | New, Save File | New Conversation | yes | yes | `newarea.js: newTalk`, `write_conversation` |

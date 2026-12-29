@@ -10,6 +10,9 @@ Values, Animation, Sound, Quest and Quest Entry, Delay, Comments. What one does 
 The answer names the way of what is new. The ways of the lines after it can be others then, so do one step after the other. "conversation > smith" alone is the whole talk: `{"Add": "Halt!"}` one more line
 at the top, Normal End and Aborted, Prevent Zoom, `{"Copy To": "New Name"}`, `{"Remove": true}`.
 
+**To a translator or a proofreader:** `inspect_module("inn.dlg as text in German")` writes the whole talk into a file and says where it lies. Give the user that path. When the words in it are changed,
+`set_properties("conversation > inn", {"Read In": "talks/inn German.txt"})` takes it in: only what is other then, and new lines with new numbers. Without "in German" it is the talk as it was written.
+
 **One sentence over a sign, a chest, a locked door or somebody:** `set_properties("Hall > SIGN", {"Popup Text": "The mill is closed."})`. It makes the small talk and hangs in what begins it. A click on a placeable begins a talk
 only with a script on its OnUsed, so "Conversation" does the same. "" takes it off again.
 

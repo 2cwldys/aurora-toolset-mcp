@@ -2835,6 +2835,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **You worked in the second area, opened a script, took something from the palette, and the first area of the module came** (`desk.js`, `into`): whoever takes something needs an area in the middle,
+  and it was looked for from what is chosen. A script lies in no area, so the one where players begin was taken. The area that was seen last comes first now. Kept away by
+  `test_a_thing_of_the_palette_is_seen_large_before_it_is_taken`, which has a second area for it.
 - **What the forms make of the answers could not be tested anymore** (`toolset/page/wizards.js`): a file that only thinks began to load one that draws, and Node knows no `three`. A page file that has
   tests without a browser loads what draws only where it draws: `await import(...)`.
 - **The switches of the preview lie over what is known about the thing** (`previewer/page/page.js: belowSwitches`): the page is made for a whole browser window, and in the frame of our own toolset it
