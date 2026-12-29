@@ -43,6 +43,7 @@ A program makes both tables. After a change `runtime\python.exe aurora_mcp\trips
 | equipment/plain_clothes | new_area, make_thing, make_person x 2 |  | 1 / 1 / 1 | 1 / 3 / 1 | 1 / 1 / 1 |  |  | 236 / 237 / 236 | 821 / 713 / 679 |
 | equipment/seen_at_a_glance | new_area, make_person, preview | 1 / 1 / 1 | 2 / 2 / 2 | 1 / 1 / 1 | 1 / 1 / 1 | 39 / 39 / 39 |  | 147 / 148 / 148 | 535 / 504 / 464 |
 | equipment/thorn_and_bran | new_area, make_thing x 3, make_person | 1 / 4 / 1 | 2 / 5 / 2 | 1 / 4 / 1 | 1 / 2 / 1 | 111 / 114 / 111 |  | 190 / 218 / 189 | 624 / 726 / 530 |
+| gamescripts/bell_rings | make_script x 2, verify_script |  |  |  | 2 / 2 / 2 |  |  |  | 17 / 17 / 17 |
 | gamescripts/inn | look_up x 4, read_script |  |  |  |  |  |  |  | 13 / 13 / 13 |
 | gamescripts/open_shop | make_script |  |  |  | 1 / 1 / 1 |  |  |  | 8 / 8 / 8 |
 | gigaschatten/bay | new_area, use_ready_part x 3 |  | 1 / 1 / 1 | 1 / 1 / 1 |  |  |  | 1 / 1 / 1 | 552 / 330 / 283 |

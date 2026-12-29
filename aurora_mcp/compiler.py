@@ -19,6 +19,7 @@ PLAYS = Hook("compiler.PLAYS", tools=False)  # who can play a whole module witho
 TALKS = Hook("compiler.TALKS", tools=False)  # who can play a conversation without the game, a pair: (played(name, files, find, {question: answer}, [the answers of the player so far]) -> where it stands then, tour(name, files, find) -> what it does, in a few words)
 TRIES = Hook("compiler.TRIES", tools=False)  # who can play a compiled script without the game: tries(script, {name: bytes} of the module, find(name) -> bytes or None, {question: answer}) -> see enacting.played. The last one counts
 AFTER = Hook("compiler.AFTER")  # and about a script that the agent changed, once it was compiled: after(script, good, code, before, errors, data) -> [lines]
+READS = Hook("compiler.READS")  # what stands in a script that compiles and yet does something else than whoever wrote it means: reads(code, before) -> [lines]. before: what stood there already, "" if all of it counts
 SUMMARY = re.compile(rb"\d[\d/.\- ]{5,12} (\d{1,2}):(\d\d):(\d\d)(?: ([AP])M)?: ([ -~]{3,200})")
 DETAIL = re.compile(rb"[A-Za-z0-9_]{1,16}\.nss(?:\(\d+\))?: [ -~]{3,300}")
 GUIDE = Path(__file__).with_name("guides") / "nwscript.md"

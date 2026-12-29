@@ -5,6 +5,7 @@ import enacting
 import gameanswers
 import gametwins
 import lookup
+import oneself
 import playsteps
 import playthrough
 import reference
@@ -17,6 +18,7 @@ lookup.MEETS.append(gameanswers.meets)
 reference.ALSO.append(gameanswers.also)
 reference.MEANT.append(gameanswers.meant)
 compiler.AFTER.append(gametwins.written)
+compiler.READS.append(oneself.told)
 compiler.TRIES.append(enacting.played)
 compiler.CASTS.append((enacting.spells, enacting.cast))
 compiler.TALKS.append((talking.played, talking.tour))

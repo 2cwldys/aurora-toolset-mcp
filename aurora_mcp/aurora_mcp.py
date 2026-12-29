@@ -2774,7 +2774,7 @@ def make_script(name: str, code: str):
     drv.act("button", {"text": "Exit"})
     jobs().waiting()
     jobs().saved()
-    return shown(f"{told[0]}\nSaved. {verify_script(script)}")
+    return shown(f"{told[0]}\nSaved. {proven(script)}")
 
 
 def scripts_made(scripts, at_once=8):
@@ -2865,6 +2865,7 @@ def compile_script(name: str):
                 drv.check.fresh.add(script)
             told = [compiler.explain(line, script, drv.codes.get(script, "")) for line in details]
             tips = [tip for after in compiler.AFTER for tip in after(script, good, drv.codes[script], untouched[script], details, DATA)] if script in drv.codes and script in untouched else []
+            tips += [line for reads in compiler.READS for line in reads(drv.codes[script], untouched[script])] if good and script in drv.codes and script in untouched else []
             if good:
                 untouched.pop(script, None)
             return shown("\n".join([("COMPILED: " if good else "NOT COMPILED: ") + summary, *messages, *told, *tips]
@@ -3441,6 +3442,10 @@ def verify_field(resource: str, path: str, expected: str) -> str:
 @tool
 def verify_script(name: str) -> str:
     """Check that the module holds this script as last entered, and that it compiled."""
+    return "\n".join([proven(name), *(line for reads in compiler.READS for line in reads(saved_script(name) or "", ""))])
+
+
+def proven(name):
     drv, script = now(), name.lower().removesuffix(".nss")
     return checked(drv.check.verify_script(name, drv.codes.get(script))) + played_here(script)
 

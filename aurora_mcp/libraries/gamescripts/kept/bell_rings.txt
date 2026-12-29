@@ -1,0 +1,29 @@
+# A bell calls the cook, but inside AssignCommand OBJECT_SELF is the cook: the answer says so once, and verify_script says it again. With oMe nothing is said
+world: test_smallgame.world
+call: make_script(name="bell", code="void main()\n{\n    object oCook = GetObjectByTag(\"COOK\");\n    AssignCommand(oCook, ActionMoveToObject(OBJECT_SELF));\n}")
+call: verify_script(name="bell")
+call: make_script(name="bell", code="void main()\n{\n    object oMe = OBJECT_SELF;\n    object oCook = GetObjectByTag(\"COOK\");\n    AssignCommand(oCook, ActionMoveToObject(oMe));\n}")
+shows: gamescripts compiler.READS
+accepted: after update 586, 2026-12-29, 49446cca: the first one
+---
+said 1
+  - COMPILED: 0 Errors. Script 'bell' compiled successfully
+  - Line 4: AssignCommand(oCook, ActionMoveToObject(OBJECT_SELF)): inside AssignCommand OBJECT_SELF is oCook by the time it runs, so they would walk to themselves. If whoever runs this script is meant: object oMe = OBJECT_SELF; in a line before it, and oMe in it.
+  - Saved. PASSED: bell.nss is saved and compiled (118 byte .ncs).
+  - Played without the game: Nothing with the tag "COOK" is there; Somebody who isn't there is told to do something, so nothing happens.
+said 2
+  - PASSED: bell.nss is saved and compiled (118 byte .ncs).
+  - Played without the game: Nothing with the tag "COOK" is there; Somebody who isn't there is told to do something, so nothing happens.
+  - Line 4: AssignCommand(oCook, ActionMoveToObject(OBJECT_SELF)): inside AssignCommand OBJECT_SELF is oCook by the time it runs, so they would walk to themselves. If whoever runs this script is meant: object oMe = OBJECT_SELF; in a line before it, and oMe in it.
+said 3
+  - COMPILED: 0 Errors. Script 'bell' compiled successfully
+  - Saved. PASSED: bell.nss is saved and compiled (142 byte .ncs).
+  - Played without the game: Nothing with the tag "COOK" is there; Somebody who isn't there is told to do something, so nothing happens.
+module
+  bell.nss: 6 lines
+    | void main()
+    | {
+    |     object oMe = OBJECT_SELF;
+    |     object oCook = GetObjectByTag("COOK");
+    |     AssignCommand(oCook, ActionMoveToObject(oMe));
+    | }

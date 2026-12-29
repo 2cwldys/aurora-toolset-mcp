@@ -558,7 +558,7 @@ def strongest():
 
 # In which tools a library works that hangs something there, for who()
 WITHIN = {"shelf.MAKERS": "make_thing, make_person", "shelf.GIVERS": "make_person", "shelf.SHAPES": "make_rule", "shelf.PLANNERS": "new_area, shape_terrain, furnish", "shelf.FOLK": "make_person, place", "shelf.LIVES": "make_person, link_areas",
-          "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
+          "tilebook.ABOUT": "describe_tileset", "compiler.HINTS": "make_script, compile_script", "compiler.AFTER": "make_script, compile_script", "compiler.READS": "make_script, compile_script, verify_script", "wardrobe.FINE": "make_person", "wardrobe.CUTS": "make_person",
           "jobs.FINISHES": "new_area, furnish", "jobs.ALIKE": "new_area", "jobs.MORE": "new_area", "jobs.TALKS": "write_conversation", "jobs.LACKS": "review_area", "lookup.FINDS": "look_up", "lookup.ALIKE": "look_up", "lookup.MEETS": "look_up", "reference.ALSO": "look_up", "reference.MEANT": "read_script", "skills.KEEPERS": "save_note",
           "store.ABOUT": "store", "paintbox.MORE": "make_thing"}
 
