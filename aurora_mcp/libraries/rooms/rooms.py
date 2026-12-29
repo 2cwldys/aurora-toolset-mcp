@@ -57,6 +57,8 @@ CROWD = re.compile(r"\b(?:stalls?|markets?|crowds?|fairs?|festivals?|bazaars?)\b
 YARD = re.compile(r"\b(?:smith(?:y|ies)|blacksmiths?|forges?)\b")  # what works under the open sky, and what no tileset for outside has a building for
 # outdoors: what is drawn over the ground, and how the makers of tilesets call it
 LED = {"stream": (re.compile(r"\b(?:streams?|brooks?|creeks?|rivulets?)\b"), ("stream", "brook", "creek")), "road": (re.compile(r"\b(?:cross ?roads?|roads?|streets?|(?:foot)?paths?|trails?|lanes?|highways?)\b"), ("road", "street", "path"))}
+_BEFORE, _BRIDGE, _STREAM = r"\b(?:(?:with|and|an?|the|one|two|three|old|small|little|narrow|broad|stone|wooden|rope|rickety|quiet|clear|cold) )*", r"(?:foot)?bridges?\b", LED["stream"][0].pattern[2:]
+OVER_A_STREAM = re.compile(rf"{_BEFORE}{_BRIDGE}(?: (?:that|which|leads?|leading|goes|runs|and))* (?:over|across|cross(?:es|ing)) {_BEFORE[2:]}{_STREAM}|{_BEFORE}{_STREAM} (?:with|under|below|crossed by) {_BEFORE[2:]}{_BRIDGE}")
 FILL = re.compile(r"\b(?:an?|the|that|which|and|its?|it|one|two|some|runs?|running|leads?|leading|goes|going|pass(?:es|ing)?|winds?|winding|flows?|flowing|cross(?:es|ing)?|through|across|over|along|around|into|out|of|to|from|at|in|on|by|near|past|between"
                   r"|middle|cent(?:er|re)|village|town|hamlet|forest|woods?|area|small|little|narrow|wide|old|long|clear|cold|shallow|dirt|sandy|muddy|country|main|trade|(?:north|south|east|west)(?:ern)?)\b|[^a-z]")
 # landscapes that a tileset has or hasn't: (what people say, what its title says then)
@@ -327,6 +329,8 @@ class Wish:
             self.asks[0] = [*self.asks.pop(-1), *self.asks.get(0, ())]
         if self.bridge and self.lines["road"] and "bridge" not in crossers and (self.gap or "stream" in self.led):  # there a road that crosses water is one
             self.led["road"] = self.lines["road"]
+        if self.bridge and "stream" in self.led:  # "a brook with a bridge": it goes onto the stream when that is there, see villages/hamlet.py
+            self.landmarks = [one for one in self.landmarks if "bridge" not in one[0]["path"][-1].lower()]
         self.unknown += [hit[0] for said, has in SCENES if self.outside and (hit := said.search(text)) and not re.search(has, tileset.title, re.I) and not any(hit[0] in one for one in self.unknown)]
         settled = self.outside and self.called[self.solid] != "building" and parts and SETTLED.search(parts[0]) and not self.rooms
         if not self.rooms:
@@ -520,6 +524,11 @@ class Wish:
         if self.outside and self.floors and YARD.search(part) and not self.feature(part):
             self.yards += [{"size": None, "ground": self.floor(part), "called": "Smithy", "said": part, "kind": None, "side": 3} for _ in range(min(many(part, YARD.search(part)[0]), 3))]
             return None
+        if self.outside and self.lines["stream"] and self.bridge and not re.match(r"(?:no|without)\b", part) and OVER_A_STREAM.search(part):  # some tilesets have a building of that name: it goes onto the stream when that is there
+            self.led["stream"] = self.lines["stream"]
+            part = " ".join(OVER_A_STREAM.sub(" ", part).split())
+            if not FILL.sub(" ", part).strip():
+                return None
         still = part  # of "a road to the gate" that is the gate
         for kind, (said, _) in LED.items() if self.outside and not re.match(r"(?:no|without)\b", part) and not self.feature(part) else ():
             if self.lines[kind] and said.search(part):

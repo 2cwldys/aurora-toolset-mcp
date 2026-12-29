@@ -251,6 +251,17 @@ class Insides(unittest.TestCase):
             green = pretend("tford", looks, (), ("Trees", "Grass", "Water"), crossers, False)
             self.assertEqual(len(rooms.Wish(words, green, 100).rooms), many, (crossers, words))
 
+    def test_a_bridge_over_a_stream_is_a_stream_also_where_a_building_is_called_so(self):
+        """It was taken for that building, and the stream for a pond, for which no plan worked out"""
+        there = ford(("Road", "Stream", "Bridge"), built=(("Bridge 1", ()),))
+        for words, plain in (("a bridge over a stream", "a stream"), ("an old stone bridge across a small brook, a clearing", "a brook, a clearing"), ("a creek with a wooden bridge, two clearings", "a creek, two clearings"),
+                             ("a village with a bridge that leads over a stream", "a village with a stream")):
+            wish = rooms.Wish(words, there, 144)
+            self.assertEqual((wish.led.get("stream"), wish.gap, wish.landmarks, wish.unknown), ("stream", None, [], []), words)
+            self.assertEqual([room.get("size") for room in wish.rooms], [room.get("size") for room in rooms.Wish(plain, there, 144).rooms], words)
+        for words in ("a clearing with a bridge", "a stream, a clearing", "a bridge over a lake, a clearing"):
+            self.assertEqual("stream" in rooms.Wish(words, there, 144).led, "stream" in words, words)
+
     def test_a_square_has_room_for_a_market(self):
         """It was three tiles wide, and a well, six houses and a market shall stand around it and on it"""
         def block(tiles, side):
