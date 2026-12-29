@@ -283,17 +283,11 @@ def one_hand_again(hak):
     common = kindred.find_in([hak], ownmoves.FILE)
     shown = bench.trying() is not None  # nothing is written, and whoever looks finds them as they will be
     files = ({ownmoves.FILE: common} if common and not shown else {}) | back
-    text = bench.brought_in(hak, back | gone if shown else files or dict([*gone.items()][:1]), meanwhile=lambda module: out_of(hak, gone))
+    text = bench.brought_in(hak, back | gone if shown else files or dict([*gone.items()][:1]), meanwhile=lambda module: hakbox.rid_of(hak, gone, bench.data / "backups"))
     if not shown:
-        out_of(hak, gone)  # if no module is open, nobody has done it meanwhile
+        hakbox.rid_of(hak, gone, bench.data / "backups")  # if no module is open, nobody has done it meanwhile
     return [*([f"Out of {hak} went {', '.join(gone)}. Those people use the one of the game or of another hak again."] if gone else []), *([f"As before in {hak}: {', '.join(back)}."] if back else []),
             "The movements stay, and everybody does them as they were worked out for a man.", *([text] if text else [])]
-
-
-def out_of(hak, gone):
-    path = hakbox.hak_path(hak)
-    if there := [file for file in gone if path.exists() and file in hakbox.files_of(path, missing=())]:
-        hakbox.write(hak, {}, there, bench.data / "backups")
 
 
 def seen(what, who="", hak="my_things"):

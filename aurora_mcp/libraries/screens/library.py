@@ -3,6 +3,7 @@ it into the module and takes it back"""
 import re
 
 import gamewindows
+import hakbox
 import newlook
 import shelf
 from shelf import Library, bench
@@ -43,8 +44,8 @@ def done(plan, hak):
     elif plan.files:
         yield f"{names}: {plan.look}."
     if plan.files:
-        yield bench.brought_in(hak, plan.files, meanwhile=(lambda module: newlook.out_of(hak, plan.gone)) if plan.gone else None)
-        newlook.out_of(hak, plan.gone)  # if no module is open, nobody has done it meanwhile
+        yield bench.brought_in(hak, plan.files, meanwhile=(lambda module: hakbox.rid_of(hak, plan.gone, bench.data / "backups")) if plan.gone else None)
+        hakbox.rid_of(hak, plan.gone, bench.data / "backups")  # if no module is open, nobody has done it meanwhile
         yield "Players see it when they come into the module."
     if plan.loose_rows is not None:
         yield newlook.loose_ones(plan)

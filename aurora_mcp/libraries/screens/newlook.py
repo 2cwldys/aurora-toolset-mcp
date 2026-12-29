@@ -288,13 +288,6 @@ def loose_ones(plan):
             + (f" What was there before and has gone: {', '.join(plan.loose_gone)}. Take that out of override, too." if plan.loose_gone else ""))
 
 
-def out_of(hak, gone):
-    """Takes these files out of the hak, those that are still there"""
-    path = hakbox.hak_path(hak)
-    if there := [file for file in gone if path.exists() and file in hakbox.files_of(path, missing=())]:
-        hakbox.write(hak, {}, there, bench.data / "backups")
-
-
 def in_a_room(picture):
     """The window in front of a dim room, for one sees through most of them"""
     page = Image.new("RGBA", (picture.width + 24, picture.height + 24), gamewindows.ROOM)

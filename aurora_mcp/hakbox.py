@@ -347,6 +347,13 @@ def all_files(*haks, like=""):
     return out | {name: data for name, data in terrain.over.items() if re.match(like, name)}
 
 
+def rid_of(hak, gone, backups):
+    """Takes these files out of a hak of ours, those that are still in it on the disk. Whoever makes something asks all_names, and only who takes away has to know what really lies there"""
+    path = hak_path(hak)
+    if there := [file for file in gone if path.exists() and file in files_of(path, missing=())]:
+        write(hak, {}, there, backups)
+
+
 def look(name, haks=(), contains=""):
     """What is in a hak, what it replaces, and what it fights over with the module's other haks."""
     path = hak_path(name)
