@@ -162,6 +162,16 @@ class Words(unittest.TestCase):
         self.assertEqual(len(titles), len({*titles}))
 
 
+    def test_more_names_that_people_say(self):
+        for words, title in (("dialogue", "a conversation"), ("quickbar", "the quick bar"), ("load screen", "the loading bar"), ("the loading screen", "the loading bar"), ("save", "saving and loading"), ("mouse pointer", "the pointers"), ("the buttons", "the buttons")):
+            self.assertEqual([one.title for one in gamewindows.found(words)], [title], words)
+        with paper.opened(world(), looks_first=False):
+            self.assertEqual([one.title for one in gamewindows.found("everything but the shop")], ["the inventory"])
+            self.assertEqual([one.title for one in gamewindows.found("all windows except the inventory")], ["the shop"])
+            self.assertRaisesRegex(ValueError, "Nothing is left", gamewindows.found, "the shop without the shop")
+            self.assertRaisesRegex(ValueError, "No picture of the buttons", newlook.planned, "the buttons", "gold edges")
+
+
 class Drawn(unittest.TestCase):
     def setUp(self):
         self.module = self.enterContext(paper.opened(world(), looks_first=False))
@@ -231,6 +241,106 @@ class Given(unittest.TestCase):
         self.said(module, "the shop", "silver edges")
         once = newlook.both("pnl_low", reskin.dressed(framed(96, 64), reskin.heard("silver edges")[0]))["pnl_low.tga"]
         self.assertEqual(read_picture(self.hak(module)["pnl_low.tga"], ".tga").convert("RGB").tobytes(), read_picture(once, ".tga").convert("RGB").tobytes())
+
+    def letters(self, held, name):
+        """How red the words of a window are, those without a color of their own"""
+        return float(next(part["Obj_Caption"]["AurString_ColorR"] for part, *_ in flatview.rows(gff.read(io.BytesIO(held[name]))[0]) if "Obj_Caption" in part))
+
+    def edge(self, held):
+        return read_picture(held["ctl_close.tga"], ".tga").convert("RGB").getpixel((1, 12))
+
+    def test_a_look_without_letters_takes_those_of_the_one_before_away(self):
+        module = self.begun()
+        self.said(module, "the shop", "black with green letters")
+        self.assertLess(self.letters(self.hak(module), "ingame_store.gui"), 0.9)
+        said = self.said(module, "the shop", "silver edges")
+        self.assertNotIn("ingame_store.gui", self.hak(module))
+        self.assertIn("the shop: silver edges.", said)
+
+    def test_what_two_windows_share_gets_the_look_of_the_one_that_stays(self):
+        """The inventory was silver, the shop became jade and then the game's own again, and the button of the inventory stayed jade"""
+        module = self.begun()
+        self.said(module, "the inventory", "silver edges")
+        silver = self.edge(self.hak(module))
+        self.said(module, "the shop", "jade edges and green letters")
+        self.assertFalse(like(self.edge(self.hak(module)), silver, 10))
+        self.assertIn("What it shares with the inventory looks as it does there.", self.said(module, "the shop", "the game's own"))
+        self.assertEqual((self.edge(self.hak(module)), newlook.noted("my_things")), (silver, {"the inventory": "silver edges"}))
+        self.said(module, "the shop", "green letters")  # it says nothing of pictures, so none changes
+        self.assertEqual(self.edge(self.hak(module)), silver)
+        self.assertEqual({*self.hak(module)} & {*little()}, {"ctl_close.tga", "ctl_close.dds", "pnl_low.tga", "pnl_top.tga", "pnl_worn.tga", "ingame_store.gui"})
+
+    def test_the_one_that_was_asked_for_last_counts(self):
+        module = self.begun()
+        for what, look in (("the inventory", "silver edges"), ("the shop", "jade edges"), ("the inventory", "copper edges")):
+            self.said(module, what, look)
+        copper = self.edge(self.hak(module))
+        self.assertEqual([*newlook.noted("my_things")], ["the shop", "the inventory"])
+        self.said(module, "the shop", "the game's own")
+        self.assertEqual(self.edge(self.hak(module)), copper)
+
+    def test_all_of_it_goes_back_without_a_name(self):
+        """The pointers and what was changed by its own name stayed, and all windows were named, those too that never had a look"""
+        module = self.begun()
+        for what in ("the pointers", "ctl_close", "the shop"):
+            self.said(module, what, "silver edges")
+        said = self.said(module, look="the game's own")
+        self.assertRegex(said, r"(?m)^the shop, the pointers, ctl_close: the game's own look again\.$")
+        self.assertEqual({*self.hak(module)} & {*little()}, set())
+        self.assertEqual(newlook.noted("my_things"), {})
+
+    def test_going_back_names_only_what_had_a_look(self):
+        module = self.begun()
+        self.said(module, "the shop", "silver edges")
+        self.said(module, "ctl_close", "jade edges")
+        said = self.said(module, "the shop, the inventory", "the game's own")
+        self.assertRegex(said, r"(?m)^the shop: the game's own look again\.$")
+        self.assertIn("The inventory had none.", said)
+        self.assertIn("ctl_close keeps the look that it got by its own name: jade edges.", said)
+        self.assertEqual({*self.hak(module)} & {*little()}, {"ctl_close.tga", "ctl_close.dds"})
+        self.assertRaisesRegex(ToolError, "no look of your own in the hak my_things. It has: ctl_close", self.said, module, "the shop", "the game's own")
+
+    def test_a_window_and_a_picture_in_one_call(self):
+        """Only the picture was changed, and nobody heard that the window was left out"""
+        module = self.begun()
+        said = self.said(module, "the inventory, gui_mp_default", "silver edges")
+        self.assertIn("the inventory, gui_mp_default: silver edges.", said)
+        self.assertEqual({*self.hak(module)} & {*little()}, {"ctl_close.tga", "ctl_close.dds", "pnl_low.tga", "pnl_top.tga", "pnl_worn.tga", "gui_mp_default.tga"})
+        there = module.home / "castle.png"
+        Image.new("RGB", (64, 64), (20, 60, 200)).save(there)
+        self.assertRaisesRegex(ToolError, "takes the place of one", self.said, module, "the shop, ctl_close", picture=str(there))
+
+    def test_only_a_picture_of_a_window_is_one(self):
+        """A plain word is the name of some picture of the game, too: "load", "black", "grass". All the grass of the module would have been made silver"""
+        with paper.opened(world().with_files({"grass.tga": test_smallgame.as_file(framed(32, 32)), "shop.tga": test_smallgame.as_file(framed(32, 32))}), looks_first=False) as module:
+            self.assertRaisesRegex(ToolError, "no window 'grass'", self.said, module, "grass", "silver edges")
+            self.assertIn("the shop: silver edges.", self.said(module, "shop", "silver edges"))
+
+    def test_a_picture_of_the_users_stays_until_it_is_taken_back(self):
+        """No note can make it anew, so another look for its window leaves it, and says so"""
+        module = self.begun()
+        there = module.home / "door.png"
+        Image.new("RGB", (64, 64), (20, 60, 200)).save(there)
+        self.said(module, "ctl_close", picture=str(there))
+        said = self.said(module, "the shop", "silver edges")
+        self.assertIn("ctl_close keeps the user's picture", said)
+        self.assertTrue(like(self.edge(self.hak(module)), (20, 60, 200)))
+        self.said(module, "ctl_close", "the game's own")
+        self.assertFalse(like(self.edge(self.hak(module)), (20, 60, 200)))  # it is as silver as the rest of the shop
+        self.assertEqual(newlook.noted("my_things"), {"the shop": "silver edges"})
+
+    def test_the_folder_for_the_main_menu_holds_only_its_newest_look(self):
+        module = self.begun()
+        folder = newlook.bench.data / "windows" / "main_menu"
+        self.said(module, "the main menu", "silver edges and green letters")
+        self.assertIn("pre_main.gui", {one.name for one in folder.iterdir()})
+        self.assertIn(", silver edges and green letters", self.said(module, "the main menu"))
+        self.said(module, "the main menu", "silver edges")
+        self.assertEqual({one.name for one in folder.iterdir()}, {"pnl_top.tga", "ctl_close.tga", "ctl_close.dds", "gui_pre_bknd3.tga"})
+        said = self.said(module, "the main menu", "the game's own")
+        self.assertRegex(said, "Whoever has copied them into the folder override takes them out there, too")
+        self.assertEqual([*folder.iterdir()], [])
+        self.assertFalse((module.home / "hak" / "my_things.hak").exists())
 
     def test_what_comes_before_a_module_goes_into_no_hak(self):
         module = self.begun()

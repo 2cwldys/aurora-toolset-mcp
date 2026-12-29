@@ -26,7 +26,7 @@ def game_screens(what: str = EVERY, look: str = "", picture: str = "", hak: str 
     """The game's own windows in a new look: "black marble with gold edges and gold letters". what: "the inventory, the shop". See guide.
 
     look: a ground, edges, light and letters, each with its color; "the game's own" takes it back. Without look and picture it shows the windows and names their pictures.
-    picture: a file of the user's in place of one of the game's pictures, which is named in what: "gui_ld_screen", or "the main menu" for what lies behind it."""
+    picture: a file of the user's in place of one of the game's pictures, which is named in what: "dth_deathopts", or "the main menu" for what lies behind it."""
     if only_looks({"look": look, "picture": picture}):
         return told(what, hak)
     plan = newlook.planned(what, look, picture, hak)
@@ -38,7 +38,7 @@ def game_screens(what: str = EVERY, look: str = "", picture: str = "", hak: str 
 def done(plan, hak):
     """Brings it into the module -> what to say"""
     names = titles(plan)
-    if plan.gone or plan.files and not plan.dressed:
+    if not plan.look:
         yield f"{names}: the game's own look again."
     elif plan.files:
         yield f"{names}: {plan.look}."
@@ -46,28 +46,28 @@ def done(plan, hak):
         yield bench.brought_in(hak, plan.files, meanwhile=(lambda module: newlook.out_of(hak, plan.gone)) if plan.gone else None)
         newlook.out_of(hak, plan.gone)  # if no module is open, nobody has done it meanwhile
         yield "Players see it when they come into the module."
-    if plan.loose:
-        yield newlook.loose_ones(plan.loose)
+    if plan.loose_rows is not None:
+        yield newlook.loose_ones(plan)
     yield from plan.said
 
 
 def titles(plan):
-    if len(plan.windows) > 6 and len(plan.windows) == len(gamewindows.found("")):
+    if len(plan.windows) > 6 and len(plan.windows) == len(gamewindows.found("")) and not plan.singles:
         return "All windows of the game"
-    names = [one.title for one in plan.windows] or [*plan.dressed]
+    names = [*(one.title for one in plan.windows), *plan.singles]
     return ", ".join(names[:6]) + (f" and {len(names) - 6} more" if len(names) > 6 else "")
 
 
 def seen(what=EVERY, look="", picture="", hak="my_things"):
     """shelf.Tool.sees: the windows themselves, as they look then"""
     plan = newlook.planned(what, look, picture, hak)
-    on, said, back = bench.stage_for(), [*plan.said], not plan.dressed
+    on, said, back = bench.stage_for(), [*plan.said], not plan.look
     title = f"The game's windows: {plan.look or 'as the game has them'}"
     pictures = newlook.shown_of(plan)
     parts = [{"by": name, "picture": on.flat(newlook.in_a_room(one))} for name, one in pictures]
     if len(plan.windows) > len(pictures):
         said.append(f"{len(plan.windows)} windows change. These are {len(pictures)} of them.")
-    if plan.loose:
+    if plan.loose_rows is not None:
         said.append("What comes before a module is loaded can't come with a hak. Its files go into a folder of their own, and I say where players put them.")
     said.append("What the game itself writes into its windows, such as names and lists, may keep its own color." if plan.letters else "The game's own windows again." if back else "The letters stay white.")
     return on.written("game_screens", {"title": title, "said": " ".join(look.split()), "read": parts, "state": "preview", "number": bench.next_preview()}), title, said
@@ -76,17 +76,17 @@ def seen(what=EVERY, look="", picture="", hak="my_things"):
 def told(what, hak):
     """Which windows there are, what they are made of, and the look each has"""
     windows, singles = newlook.meant(what)
-    had, haks = newlook.noted(hak), bench.module_haks()
-    if singles:
-        return ["\n".join(f"{name}: {size_of(name)}, in {', '.join(one.title for one in gamewindows.windows() if name in gamewindows.pictures(one)) or 'no window that is known here'}" for name in singles),
-                bench.picture(gamewindows.sheet(singles, haks).convert("RGB"))]
-    lines = [f"{one.title}{f' (also: ' + ', '.join(one.words) + ')' if one.words and len(windows) < 4 else ''}: {several(len(gamewindows.pictures(one)))}{f', {had[one.title]}' if one.title in had else ''}" for one in windows]
+    had, haks = newlook.noted_loose() | newlook.noted(hak), bench.module_haks()
+    lines = [f"{name}: {size_of(name)}, in {', '.join(one.title for one in gamewindows.windows() if name in gamewindows.pictures(one))}{f', {had[name]}' if name in had else ''}" for name in singles]
+    if singles and not windows:
+        return ["\n".join(lines), bench.picture(gamewindows.sheet(singles, haks).convert("RGB"))]
+    lines += [f"{one.title}{f' (also: ' + ', '.join(one.words) + ')' if one.words and len(windows) < 4 else ''}: {several(len(gamewindows.pictures(one)))}{f', {had[one.title]}' if one.title in had else ''}" for one in windows]
     if len(windows) < 4:
         lines += [f"Pictures of {one.title}: " + ", ".join(f"{name} {size_of(name)}" for name in gamewindows.pictures(one)) for one in windows]
     few = sorted(windows, key=lambda one: newlook.FIRST.index(one.title) if one.title in newlook.FIRST else len(newlook.FIRST))[:newlook.SHOWN]
     whole = gamewindows.beside([(one.title, gamewindows.view(one, haks, most=gamewindows.MANY if len(few) == 1 else 1)) for one in few])
     if gamewindows.WHOLE.match(what.lower().strip()):
-        lines.append(f"Only if you name them: {', '.join(one.title for one in gamewindows.windows() if one.when == gamewindows.POINTERS)}.")
+        lines.append(f"Only if you name them: {', '.join(one.title for one in gamewindows.windows() if one.when == gamewindows.NAMED)}.")
         lines.append(f"Before a module is loaded: {', '.join(one.title for one in gamewindows.windows() if one.when == gamewindows.BEFORE)}. No hak changes those.")
     return ["\n".join(lines), bench.picture(whole.convert("RGB"))]
 

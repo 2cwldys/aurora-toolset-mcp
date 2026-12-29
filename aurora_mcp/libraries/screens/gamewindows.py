@@ -11,9 +11,10 @@ import flatview
 from flatview import there
 
 LIST = Path(__file__).with_name("windows.txt")
-POINTERS = "the pointer of the mouse"  # the heading of those that only change when they are named: what a hand or a sword over somebody means is known by its color
+NAMED = "only when they are named"  # the heading of the pointers, for what a hand or a sword over somebody means is known by its color, and of the buttons, for each window brings its own
 BEFORE = "before a module is loaded"  # the heading of those that no hak can change: the game shows them before it opens one
-WHOLE = re.compile(r"^(?:all(?: (?:of )?(?:the )?(?:game'?s?|its)?(?: own)?)?(?: windows| screens| menus)?|everything|every (?:window|screen|menu)|the (?:whole )?(?:ui|interface|user interface)|(?:the )?(?:game'?s )?(?:own )?windows)$")
+WHOLE = re.compile(r"^(?:all(?: (?:of )?(?:the )?(?:game'?s?|its)?(?: own)?)?(?: windows| screens| menus)?|everything|every (?:window|screen|menu)|the (?:whole )?(?:ui|interface|user interface|hud)|(?:the )?(?:game'?s )?(?:own )?windows)$")
+BUT = re.compile(r"^(.+?)\s+(?:but|except(?: for)?|apart from|without)\s+(.+)$")
 FILLERS = r"\b(?:the|a|an|of|game'?s?|own|windows?|screens?|panels?|menus?|pictures?|its|my|our|for|in|on|when|one|with)\b"
 MOST = 40  # pictures on one sheet
 SHEET = 900  # dots
@@ -65,6 +66,20 @@ def _pictures(window, files):
     return tuple(name for name in dict.fromkeys(found) if f"{name}.tga" in files or f"{name}.dds" in files)
 
 
+@functools.lru_cache(maxsize=4)
+def _of_windows(files):
+    return frozenset(name for one in windows() for name in _pictures(one, files))
+
+
+def of_windows():
+    """The names of all pictures that some window has. The game has thirty thousand others, and "load", "black" and "grass" are among them"""
+    return _of_windows(there())
+
+
+def by_title():
+    return {one.title: one for one in windows()}
+
+
 def stems(text):
     return {word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word for word in re.findall(r"[a-z]+", re.sub(FILLERS, " ", text.lower()))}
 
@@ -73,13 +88,19 @@ def found(what):
     """[Window] for "the inventory, the shop" or "all windows". ValueError if one is none"""
     what = " ".join(what.lower().split()).strip(" .")
     if not what or WHOLE.match(what):
-        if not (some := [one for one in windows() if one.when not in (BEFORE, POINTERS) and pictures(one)]):
+        if not (some := [one for one in windows() if one.when not in (BEFORE, NAMED) and pictures(one)]):
             raise ValueError("The pictures of the game's windows weren't found, so there is nothing to show or to change here.")
+        return some
+    if hit := BUT.match(what):
+        less = found(hit[2])
+        if not (some := [one for one in found(hit[1]) if one not in less]):
+            raise ValueError(f"Nothing is left of {what!r}. Nothing was changed.")
         return some
     out = []
     for part in re.split(r"\s*(?:,|;|\band\b|\+)\s*", what):
-        asked = stems(part)
-        exact = [one for one in windows() if part.strip() in one.files or asked and any(asked == stems(name) for name in (one.title, *one.words))]
+        asked, plain = stems(part), re.sub(r"^the ", "", part.strip())
+        exact = [one for one in windows() if plain in (re.sub(r"^the ", "", name) for name in (one.title, *one.words))]  # word for word first: "load" and "load screen" are two
+        exact = exact or [one for one in windows() if part.strip() in one.files or asked and any(asked == stems(name) for name in (one.title, *one.words))]
         near = exact or [one for one in windows() if asked and any(asked <= stems(name) for name in (one.title, *one.words, one.when))]
         if not near:
             raise ValueError(f"The game has no window {part!r}. It has: {', '.join(one.title for one in windows())}. Nothing was changed.")
@@ -89,7 +110,7 @@ def found(what):
 
 def shared(names, but=()):
     """The titles of the other windows that show one of these pictures"""
-    return [one.title for one in windows() if one not in but and set(names) & set(pictures(one))]
+    return [one.title for one in windows() if one not in but and one.when != NAMED and set(names) & set(pictures(one))]
 
 
 def view(window, haks=None, other=None, tint=None, most=MANY):

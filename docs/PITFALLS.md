@@ -787,6 +787,20 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A second look lay on top of the first one** (`libraries/screens/flatview.py: own`): the picture of a window was asked for with `found_file`, and that one answers with what is only shown so far, or
   with what lies loose in the folder `development` for a running game. So silver edges after red ones became reddish silver. Whoever changes a picture of the game step by step asks for the one that
   the game itself has, never for the one that wins just now. Test: `test_screens.py Given.test_a_second_look_does_not_lie_on_top_of_the_first`
+- **What two windows share stayed as the one that went** (`libraries/screens/newlook.py: made`): the inventory was silver, the shop became jade and then the game's own again, and the button of both stayed jade.
+  In the same way green letters stayed after a look without letters. Each call only knew what it added. Now the notes in the hak say what every window wears, in the order in which that was asked, and all that
+  a change touches is made anew from them: the last one that names it counts, and what no note names any more goes out. Whoever puts something in that others share asks at every change who else has it.
+  Test: `test_screens.py Given.test_what_two_windows_share_gets_the_look_of_the_one_that_stays`
+- **"All of it back" left half of it there** (`libraries/screens/newlook.py: taken_back`): it went through the windows that "all windows" means, and the pointers and single pictures aren't among them. And it named all
+  those as taken back that never had a look. What goes back is asked of the note, never of the list of all there is. Test: `test_screens.py Given.test_all_of_it_goes_back_without_a_name`
+- **"The inventory, ctl_close" changed only ctl_close** (`libraries/screens/newlook.py: meant`): as soon as one word was the name of a picture, the rest was forgotten in silence. Each part of a list is read for
+  itself, and what isn't understood is refused by name. Test: `test_screens.py Given.test_a_window_and_a_picture_in_one_call`
+- **A plain word was the name of a picture, too** (`libraries/screens/gamewindows.py: of_windows`): the game has thirty thousand pictures, and "load", "save", "black" and "grass" are among them. "Grass" would have
+  made all the grass of the module silver. Exact names count only among the pictures that some window has. Test: `test_screens.py Given.test_only_a_picture_of_a_window_is_one`
+- **"Load screen" was the window for saved games** (`libraries/screens/gamewindows.py: found`): "screen" is a word that says nothing there, so only "load" was left. What is spelled as a name stands in the table is taken
+  before anything is left out. Test: `test_screens.py Words.test_more_names_that_people_say`
+- **The example of a tool named a picture that not every game has** (`libraries/screens/library.py: game_screens`): `gui_ld_screen` isn't in every installation, and an agent that copies the example gets a refusal.
+  An example names what every installation has, such as `dth_deathopts`
 - **"Text in gold" made the ground golden** (`libraries/screens/reskin.py: read`): a color was only looked for before the name of its part. With "in", "with" or behind an "and" the part stood there without a
   color, and the color without a part, which is the ground. "Without gold" was even mixed into it, and of two colors for one part the last one won in silence. Now a color belongs to the part beside it, on
   whichever side, a metal beside a ground is its edges, and what is left out or beaten is said. Whoever reads a wish in plain words tests it the other way round, too: "gold letters" and "letters in gold".
