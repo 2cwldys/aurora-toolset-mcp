@@ -1,0 +1,14 @@
+# What people ask about this library, and which passage answers it. How a line is written stands at the top of aurora_mcp/questions.txt
+
+guide screens ~ All of them at once: change the look of the game's UI; reskin the interface; skin for the user interface; other colors for the game's windows
+guide screens ~ Only some: inventory with silver edges; a wooden shop window
+guide screens ~ All but one: every window but the shop
+guide screens ~ What is there: which pictures is the inventory window made of; list the game's windows
+guide screens ~ A picture of the user's: my own picture on the death screen
+guide screens ~ Back again: the original windows again
+guide screens ~ What two windows share: why did the button of the inventory change, too
+guide screens ~ The main menu: own picture for the main menu; other title screen; change the start screen
+
+lesson game_windows ~ Good to know: text color of the game's windows; can the letters of the buttons have another color
+
+about game_screens: reskin the game's interface; custom UI for my server; golden letters in the inventory; the game's menus in dark wood; other mouse cursor; UI skin

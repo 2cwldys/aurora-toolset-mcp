@@ -1,0 +1,43 @@
+# The game's own windows, by the names that people give them. NAME; other names = the .gui files that lay it out, and pictures that no .gui tells of: one with a + before it, or many with a * behind.
+# What a window is made of is read from the user's own game (gamewindows.py). The headings say when players see them: what comes before a module is loaded can't come with a hak
+
+## during play
+the inventory; the backpack; what one carries; what one wears = inv_panel inv_equip gui_inv_* inv_slot_* gui_invm_*
+a chest; a container; an open chest = inv_container
+the shop; a store; a merchant; buying and selling = ingame_store buysell_confirm
+trading; barter; two players trade = ingame_barter gui_bart_* bart_*
+splitting a stack = inv_stacksplit
+the journal; the quest log; the diary = jnl_panel jnl_page_quest jnl_page_world jnl_page_notes jnl_wld_dm_new gui_ig_jourtabs
+the map; the area map = map_area gui_map_*
+the small map; the minimap; the compass = map_mini gui_compass* gui_gring* map_pin_text
+looking at something; the examine window; the description of an item = examine_basic examine_item
+the character sheet; the character window = gui_chrsht_* gui_ig_chartabs* gui_ig_faces +gui_char_icons +gui_boxes_chrsht
+the spell book; choosing spells for the day = gui_spell_* gui_spellmenu gui_spl_* +gui_icon_metamag
+the quick bar; the quickbar; the quick slots; the shortcut bar; the hotbar = qb_* +gui_actionqueue
+the round menu; the radial menu = gui_rad_* gui_radialmenu
+the party; the party bar; companions = party_invitation pb_* pnl_party_bar gui_party*
+a conversation; the talk window; the dialogue; the dialog; the chat = gui_boxes_dialog gui_textbubble +gui_scrollbar +gui_boxes
+the death screen; you are dead = dth_deathopts
+the list of players; player versus player = ingame_pvp
+a question; a message; ok and cancel = okpanel okcancelpanel yesnocancelpanel okscrollpanel util_editpopup
+the options; the game menu; settings = options_main options_game options_video options_sound options_vidmodes options_adv_vid options_sup_adv options_advsound options_controls options_key_pnl options_key_page options_feedback options_gorepass ingame_opts_vid
+saving and loading; the saved games; save; load = pre_savegame pre_savename_pop pre_loadgame pre_loadgamem
+the loading bar; the loading screen; the load screen = load_screen +gui_loadstatus
+rising a level; the level up window = cg_lvlup_summary cg_levup_attrib cg_feats_popup cg_featinfo cg_spellinfo +ctl_btn_lvlup
+windows of one's own; the windows of scripts; nui = nui_*
+the dungeon master's windows; the dm client; the chooser = dm_chooser dm_creator dm_searchbytag dm_*
+
+## when a character is made
+making a character; character creation; the character generator = cg_main cg_sex cg_race cg_portrait cg_class cg_alignment cg_attributes cg_package cg_school cg_domain cg_familiar cg_skills cg_feats cg_spells cg_appearance cg_char_info cg_main_bkg*
+choosing a character = pre_playmod pre_chartype pre_char_version
+
+## only when they are named
+the pointers; the mouse pointer; the mouse cursor; the cursors = gui_mp_*
+the buttons; the buttons of all windows; every button = ctl_btn_* +ctl_chk_pre
+
+## before a module is loaded
+the main menu; the title screen; the start screen = pre_main +gui_pre_logo +gui_pre_bknd3
+a new game; choosing a module = pre_newgame pre_newgamem pre_campaign pre_loadmod pre_loadmodm
+the films = pre_movies pre_camp_movies
+the list of servers; joining a server; multiplayer = pre_multiplayer serverlist_panel serverlist_page1 serverlist_page3 serverlist_page4 serverlist_page5 serverlist_lan serverlist_chat serverlist_filt directconnect server_connect srv_srvdetails playerpassword
+one's own server = options_srv options_adv_srv

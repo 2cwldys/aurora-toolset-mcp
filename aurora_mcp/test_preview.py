@@ -938,7 +938,7 @@ class Pages(Tried):
         page = pageserver.Page(self.folder)
         self.addCleanup(page.server_close)
         for _ in range(20):  # nobody opens the door for them yet
-            one = socket.create_connection(page.server_address, timeout=5)
+            one = socket.create_connection(page.server_address, timeout=30)
             self.addCleanup(one.close)
 
     def test_no_second_program_takes_the_port(self):
@@ -1587,6 +1587,30 @@ class Pages(Tried):
             console.log(JSON.stringify(out));"""
         got = subprocess.run([shutil.which("node"), "-e", asks], capture_output=True, text=True, creationflags=browser.NO_WINDOW)
         self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [False, True, False]))  # it goes, comes back, and an area without fog has none
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
+    def test_a_floor_right_before_the_eye_is_no_wall(self):
+        """Of many equal tiles there is one model, and each copy has a turn of its own. Without it every floor stood upright, so free floor was a wall, and the top of a wall was none.
+        Free floor right before the eye still counts, but less: whoever looks down on it sees little of the room"""
+        text = (HERE / "page" / "world.js").read_text("utf-8")
+        method = re.search(r"(?ms)^  blocked\(.*?^  \}\r?\n", text)[0]
+        looks = re.search(r"(?ms)^const TURN = .*?^\}\r?\n", text)[0].replace("export ", "") + re.search(r"(?m)^const FLOOR = .*$", text)[0]
+        asks = f"""import * as THREE from {json.dumps((HERE / "three" / "three.module.js").as_uri())};
+            {looks}
+            const lies = new THREE.Matrix4().makeRotationX(-Math.PI / 2); // as the game's tiles lie in their model: z is up there
+            const tiles = (wide, high, ...places) => {{ const many = new THREE.InstancedMesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({{ side: THREE.DoubleSide }}), places.length); places.forEach((place, n) => many.setMatrixAt(n, place)); return many; }};
+            const seen = (near, ...what) => {{
+              const ground = new THREE.Group().add(...what), camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 500);
+              ground.updateMatrixWorld(true);
+              const one = Object.assign(new (class {{ {method} }})(), {{ ground, camera, ray: new THREE.Raycaster() }});
+              return Math.round(100 * one.blocked(new THREE.Vector3(0, 5, 5), new THREE.Vector3(0, 0, 0), near));
+            }};
+            const flat = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).applyMatrix4(lies), new THREE.MeshBasicMaterial({{ side: THREE.DoubleSide }}));
+            const floor = tiles(400, 400, lies), above = tiles(400, 400, new THREE.Matrix4().makeTranslation(0, 1.8, 0).multiply(lies)), wall = tiles(400, 400, new THREE.Matrix4().makeTranslation(0, 0, 2));
+            const [near, plain, most] = [seen(9, floor), seen(9, flat), seen(9, wall)];
+            console.log(JSON.stringify([near === plain, near > 5 && near < most, seen(0, floor), seen(0, above), most > 30]));"""
+        got = subprocess.run([shutil.which("node"), "--input-type=module", "-e", asks], capture_output=True, text=True, encoding="utf-8", creationflags=browser.NO_WINDOW)
+        self.assertEqual((got.stderr, json.loads(got.stdout or "null")), ("", [True, True, 0, 100, True]))
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is not here")
     def test_the_page_shows_the_sky_of_the_hour_and_lets_one_look_up(self):

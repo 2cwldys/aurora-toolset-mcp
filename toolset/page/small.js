@@ -95,7 +95,13 @@ const ENDS = { creature: 'utc', placeable: 'utp', door: 'utd', item: 'uti' }; //
 export const looks = (kind) => kind in ENDS || kind === 'ground' || kind === 'set';
 /** Its name among the blueprints, or '' if nobody can see it by itself */
 export const seenAs = (kind, code) => (code && ENDS[kind] ? `blueprint:${code}.${ENDS[kind]}` : '');
-const sceneOf = async (key) => fetch(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' }).then((got) => got.json());
+/** What it looks like. If something was changed right after the engine had answered, that scene is gone already: then it is asked once more */
+const sceneOf = async (key, again = true) => {
+  const got = await fetch(`scenes/${(await read('look', key)).scene}.json`, { cache: 'no-store' });
+  if (got.ok) return got.json();
+  if (again) return sceneOf(key, false);
+  throw new Error('What it looks like was not to be found. Try it once more.');
+};
 export const thingsOf = async (key) => (await sceneOf(key)).things ?? [];
 /** What stands there if somebody puts it into an area, as the things of a scene */
 export async function lookOf(kind, code) {

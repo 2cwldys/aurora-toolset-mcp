@@ -22,6 +22,9 @@ APART = {"workflow_harness/test_docs.py": "checks.yml", "toolset/test_by_hand.py
 MOST = 900  # seconds for one file: under Wine they take a while
 USUAL = 6    # seconds that a file takes that isn't named here
 SLOW = 25    # from so many on it is named
+# So many letters of the beginning and of the end of what failed stand on the page of a run: GitHub cuts a message off after about 4096. In red runs the reason began before letter 1100, or it stood
+# at the end: an error deep in Python takes 900 there, and what a browser says with its calls 1260 (test_by_hand.py: seen)
+ENDS = 1600, 2100
 # As harness.py check measured them on 2026-12-27. Roughly is enough: they begin first, and each computer gets about as many seconds. When that is no longer so, harness.py check says it, and what belongs here
 SECONDS = {"aurora_mcp/test_kept.py": 249, "aurora_mcp/libraries/sculpting/test_sculpting.py": 166, "aurora_mcp/test_layers.py": 192, "aurora_mcp/test_rehearsal.py": 133,
            "aurora_mcp/test_page.py": 109, "aurora_mcp/libraries/music/test_music.py": 99, "aurora_mcp/test_shelf.py": 135, "aurora_mcp/test_trips.py": 131,
@@ -82,6 +85,18 @@ def seconds(one):
     return next((many for file, many in SECONDS.items() if one.name == file or re.fullmatch(rf"{Path(file).stem} \d+/\d+", one.name)), USUAL)
 
 
+def both_ends(text):
+    """What of it stands on the page of a run, and how much is left out: the beginning of the first failure and the end. Before a failure are only dots and what the tools said"""
+    text = text.strip()
+    if len(text) <= sum(ENDS):
+        return text
+    first = found.start() if (found := harness.FAILED.search(text)) else 0
+    before, rest = f"... {first} letters before it are left out ...\n\n" if first else "", text[first:]
+    if (lost := len(rest) - sum(ENDS)) > 0:
+        rest = f"{rest[:ENDS[0]]}\n\n... {lost} letters are left out here ...\n\n{rest[-ENDS[1]:]}"
+    return before + rest
+
+
 def told(command, folder, file, say=print):
     """Runs one file and says all of it line by line. Each test that failed stands on the public page of the run, too -> its exit code"""
     lines = []
@@ -92,7 +107,7 @@ def told(command, folder, file, say=print):
     if run.returncode:
         text = "\n".join(lines)
         for one in [part for part in re.split(r"(?m)^=+$", text) if harness.FAILED.search(part)][:8] or [text]:
-            run_page.point_out("error", one.strip()[-3000:], title=(harness.FAILED.search(one) or [file])[0].split("(")[0].strip())
+            run_page.point_out("error", both_ends(one), title=(harness.FAILED.search(one) or [file])[0].split("(")[0].strip())
     return run.returncode
 
 
@@ -121,7 +136,7 @@ def main(names, folder=harness.ROOT, say=print):
     bad = sorted(bad, key=lambda pair: pair[0].name)  # and not by who was ready first, which is another one on each computer
     for one, text in bad:
         say(f"\n== {one.name}\n{text}")
-        run_page.point_out("error", text[-3000:], title=one.name)  # only who has an account there can read what a job has printed
+        run_page.point_out("error", both_ends(text), title=one.name)  # only who has an account there can read what a job has printed
     say(f"\n{len(bad)} of {len(every)} are RED: {', '.join(one.name for one, _ in bad)}" if bad else f"\nAll {len(every)} are green.")
     return int(bool(bad))
 

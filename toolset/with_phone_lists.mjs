@@ -6,7 +6,7 @@ import { atHand, withFingers } from './at_hand.mjs';
 drive(async ({ call, run, shot }) => {
   const NAME = 'with_phone_lists';
   const { until, calm, worked, begin } = atHand({ call, run, shot }, NAME);
-  const { tap, button, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, NAME);
+  const { tap, opened, button, part, pages, measured, to } = withFingers({ call, run, shot }, { until, calm }, NAME);
   const out = { pages };
   /** How much of it is on the screen, from 0 to 1. A phone rolls slowly to it */
   const seen = (what) => run(`const one = document.querySelector('${what}'), { left, top, width, height } = one.getBoundingClientRect(); let [from, to] = [top, top + height];
@@ -83,8 +83,7 @@ drive(async ({ call, run, shot }) => {
   await to('left');
   if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"in:hall/\"]'))")) await tap('#tree [data-key="area:hall"] .fold');
   if (!await run("return Boolean(document.querySelector('#tree [data-key^=\"thing:hall/placeable/\"]'))")) await tap('#tree [data-key="in:hall/placeable"]');
-  await tap('#tree [data-key="thing:hall/placeable/0"]');
-  await calm();
+  await opened('thing:hall/placeable/0');
   await to('right');
   await button('Scripts', '#right .tabs');
   const hangs = '#right .fields [data-label=OnOpen]';

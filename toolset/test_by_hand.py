@@ -142,7 +142,7 @@ class ByHand(unittest.TestCase):
             if got.returncode != STUCK or turn == 2:
                 break
             print(f"{script}: once more, with everything new.\n{got.stderr[-1500:]}", file=sys.stderr)
-        self.assertEqual(got.returncode, 0, f"{stood(folder / 'data')}\n{got.stderr[-2600:]}")  # what the browser says stands last: GitHub's page shows the last 3000 letters, and where the engine stood had pushed out why
+        self.assertEqual(got.returncode, 0, f"{stood(folder / 'data')}\n{got.stderr[-1900:]}")  # what the browser says stands last, and whole: of a long failure GitHub's page shows the last 2100 letters (all_tests.py: ENDS), and how many tests ran stands behind it
         return json.loads(got.stdout), folder
 
     def tried(self, script, *more, before=None, haks=None, around=lambda folder: {}):

@@ -1948,11 +1948,14 @@ def renamed(values):
 def respelled(values):
     """{"Tavren": "Tavern"} is put right wherever players read it, {"Tavren": True} is right as it is, in each module -> [what to say]"""
     work, said = jobs(), []
-    right = [word for word, now_ in values.items() if now_ is True or str(now_).strip().lower() in ("true", "right", word.lower())]
+    try:
+        right, words = spelling.meant(values)
+    except ValueError as err:
+        raise ToolError(str(err)) from err
     if right:
         spelling.allow(right)
         said.append(f"{', '.join(right)}: right from now on, in each module. The list is {spelling.ALLOWED} in the agent's data")
-    if words := {word: str(other) for word, other in values.items() if word not in right}:
+    if words:
         trees, many = spelling.put_right(now().check.files(), words)
         if lacking := [word for word in words if not many[word]]:
             raise ToolError("\n".join([*said, f"{', '.join(map(repr, lacking))} stands in nothing that players read, written like that. No text was changed."]))
@@ -6860,6 +6863,8 @@ def make_room():
     for name, text in toolroom.fitted([*known.values()], {name for name, always in theirs.items() if always}, taken=topics).items():
         untold[name] = MORE.setdefault(name, f"# {name}\n{text}")
         known[name].meta["aurora"]["text"] = text  # for local agents
+    for name, some in toolroom.silent.items():
+        known[name].meta["aurora"]["silent"] = some
 
 
 make_room()
@@ -6886,7 +6891,7 @@ def all_heard(name, given, inner=False):
             said = {**said, "what": f"{said['what']} in {'room ' if str(said['room']).strip().isdigit() else ''}{said['room']}"}
             del said["room"]
         for key in said if where or not inner else ():
-            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_"):
+            if key not in its and said[key] not in (None, "", {}, []) and key not in NOT_THEIRS and not key.startswith("_") and (where or key not in toolroom.silent.get(name, ())):
                 lines.setdefault((where, key, ", ".join(one for one in its if one not in NOT_THEIRS)), []).append(repr(said[key]))
         return {key: heard(value, its.get(key) or {}, key) for key, value in said.items()}
     if tool and isinstance(given, dict):
