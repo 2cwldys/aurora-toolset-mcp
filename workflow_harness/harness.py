@@ -272,7 +272,7 @@ def run_all(every, most, say=print, longest=0, ended=None, browsers=99):
             if waiting and gives_way != bool(game := turns.game()):  # somebody began to play: what starts from now on takes a little of the processor only, and what runs already ends soon. Or they stopped
                 gives_way, most = bool(game), min(usual, 2) if game else usual
                 say(f"{game} runs. From here on this goes slowly, beside it" if game else "The game is over. From here on this goes as fast as it may again")
-            env = {**turns.inside(), "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"} | ({turns.LIMITED: f"{LITTLE}"} if gives_way else {})
+            env = {**turns.inside(), "AURORA_RULE": notes, "AURORA_PREVIEW": "address", "PYTHONDONTWRITEBYTECODE": "1"} | ({turns.LIMITED: f"{LITTLE}"} if gives_way else {})
             while len(running) < most and (one := next((one for one in waiting if may(one)), None)):
                 waiting.remove(one)
                 path = Path(notes) / f"{next(number)}.txt"

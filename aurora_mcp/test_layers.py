@@ -20,7 +20,7 @@ STILL = {}
 class Layers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.wrong = shelving.every()
+        cls.wrong = shelving.once()  # in a full check engine_rule.py asks the same
 
     def setUp(self):
         self.files = {path.stem: path for path in HERE.glob("*.py") if not path.stem.startswith("test_")}

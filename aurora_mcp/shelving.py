@@ -5,10 +5,15 @@ The tests use the same check (test_layers.py). Engine."""
 import ast
 import builtins
 import collections
+import contextlib
 import functools
+import hashlib
 import inspect
+import json
+import os
 import re
 import symtable
+import time
 import types
 import typing
 from pathlib import Path
@@ -16,6 +21,7 @@ from typing import NamedTuple
 
 import allowed
 import shelf
+import turns
 
 HOME = Path(__file__).resolve().parent
 NAME = re.compile(r"[a-z]\w{0,29}", re.A)
@@ -357,6 +363,38 @@ def every(folder=shelf.FOLDER, home=HOME):
     """{the name of each library, and "" for the engine: what is wrong with it}. This is the whole rule"""
     files = brings(home)
     return {"": engine(home), **{path.name: check(path.name, folder, home, files) for path in sorted(folder.iterdir()) if path.is_dir() and any(files_in(path))}}
+
+
+
+HANDED = "AURORA_RULE"  # the folder of a full check, in which one program leaves its answer for the next, see run_all in harness.py
+
+
+def once():
+    """every() for those who ask it of our own shelf in a full check: the first works it out, and whoever asks meanwhile or later in that check gets the same answer. It takes a minute and a half, and two asked.
+    An answer counts only for the files it was made from. Outside of a full check this is every()"""
+    if not (there := os.environ.get(HANDED)):
+        return every()
+    note, made_from = Path(there, "rule.json"), as_they_are()
+    with Path(there, "rule.lock").open("a+b") as file:  # it is free again when this program ends, however it ends
+        while True:
+            try:
+                turns.lock(file)
+                break
+            except OSError:
+                time.sleep(0.2)
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            said = json.loads(note.read_text("utf-8"))
+            if said["made from"] == made_from:
+                return said["wrong"]
+        wrong = every()
+        note.write_text(json.dumps({"made from": made_from, "wrong": wrong}), "utf-8")
+        return wrong
+
+
+def as_they_are():
+    """One word for all files that the rule looks at, as they lie there now"""
+    those = [*sorted(HOME.glob("*.py")), *files_in(shelf.FOLDER)]
+    return hashlib.sha256(repr([(path.relative_to(HOME).as_posix(), (now := path.stat()).st_size, now.st_mtime_ns) for path in those]).encode()).hexdigest()
 
 
 # ---- a new one ---------------------------------------------------------------------

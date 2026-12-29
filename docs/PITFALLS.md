@@ -3270,6 +3270,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   seen green is not known to work. Test: `test_shelf.py Shelf.test_each_sentence_of_the_rule_finds_its_fault`
 - **The rule for libraries took apart each source four times, and the whole engine once more for every library** (`shelving.py: read`): each question had a small function of its own, and each of these began with
   `ast.parse`. Forty libraries made 14,000 readings of 330 files out of that. One walk answers all of them now, and `every` hands on what the engine imports. Test: `Shelf.test_the_whole_rule_reads_each_source_once`
+- **A full check worked the same rule out twice** (`shelving.py: once`): `engine_rule.py` and `test_layers.py` are two programs, and each asked for the whole of it, a minute and a half of work. The harness names a
+  folder for all that it starts (`AURORA_RULE`), the first one leaves its answer there, and the other waits for it. It counts only for the same files, and only the programs themselves ask for it: a test with a
+  made-up shelf would else hand that on to the real check. Test: `test_engine_rule.py Rule.test_a_full_check_works_the_rule_out_once_and_one_fault_turns_both_places_red`
 - **It is called online, and nobody can see it** (`wiki.py`): a push had gone through, or only a picture of the page was there. The owner looked, and the page was as before. Online is what the front
   page shows to somebody without a key: the harness opens it after publishing, and says when the update isn't there. Test: `test_only_what_the_front_page_shows_is_called_online`.
 - **What somebody wrote on the wiki is gone after the next update** (`wiki.py`): the pages were made anew from the docs, and nobody was told that one had been changed by hand. Now what was changed
