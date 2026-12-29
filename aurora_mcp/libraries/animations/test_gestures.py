@@ -1,4 +1,5 @@
 """Tests of the movements as they are written: each one is done by a made-up body, and nothing of it may jump, slide or go through the body. And of what their files and the sentences for them say"""
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -6,7 +7,9 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
 import gestures
 import rhythm
-from puppet import Body
+from gamemodels import rotated
+from moves import Bone, product
+from puppet import AHEAD, STILL, Body, dot, minus, plus, times
 from stagecraft import faults
 from test_puppet import bones
 
@@ -20,7 +23,38 @@ def wrong(sheet, mirrored=False):
     return faults(body, rhythm.poses(moments, sheet.long, sheet.loops, sheet.hits), sheet.long, sheet.loops, sheet.shaft)
 
 
+def shaped(shoulders, arms, fists):
+    """The same body with other shoulders and arms, for its size: a half-orc and a dwarf are broad, a woman is narrow"""
+    out = {}
+    for bone in bones():
+        much = {"bicep_g": shoulders, "forearm_g": arms, "hand_g": arms, "hand": fists}.get(bone.name[1:], 1.0)
+        out[bone.name] = Bone(bone.name, out.get(bone.above.name) if bone.above else None, times(bone.here, much), bone.turn)
+    return Body([*out.values()])
+
+
+def beside(sheet, other):
+    """How far the left hand of such a body is from the shaft in its right one at the worst moment, when it does what was worked out for a man"""
+    man, far = Body(bones()), 0.0
+    at = rhythm.poses(gestures.acted(sheet, man.bones), sheet.long, sheet.loops, sheet.hits)
+    for n in range(20):
+        turns, whole, spots = man.posed(at(sheet.long * n / 20))[0], {}, {}
+        for bone in other.bones:
+            above = bone.above and bone.above.name
+            whole[bone.name] = product(whole[above], turns.get(bone.name, STILL)) if above else STILL
+            spots[bone.name] = plus(spots[above], rotated(other.far(above, bone.name), whole[above])) if above else other.usual[bone.name]
+        way, along = minus(spots["lhand"], spots["rhand"]), rotated(AHEAD, whole["rhand_g"])
+        far = max(far, math.dist(way, times(along, dot(way, along))))
+    return far
+
+
 class Movements(unittest.TestCase):
+    def test_the_second_hand_comes_near_the_shaft_on_every_body(self):
+        """All peoples get the same turns of their joints, and only the shape of the arms differs. So the poses are those at which that matters least"""
+        for name, broad, narrow in (("dig", 0.105, 0.1), ("fish", 0.07, 0.083), ("flute", 0.087, 0.088)):
+            with self.subTest(name):
+                self.assertLess(beside(gestures.every()[name], shaped(1.45, 1.33, 1.0)), broad)
+                self.assertLess(beside(gestures.every()[name], shaped(0.7, 0.97, 0.85)), narrow)
+
     def test_each_one_can_be_done(self):
         self.assertGreater(len(gestures.every()), 10)
         for name, sheet in gestures.every().items():
