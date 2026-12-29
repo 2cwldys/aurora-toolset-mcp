@@ -2767,6 +2767,7 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A line that is always below the picture made the buttons on a phone too low for a finger and pushed an open panel out of the picture** (`narrow.css`): the tests of the narrow page
   (`test_a_phone_…`, `test_somebody_plays_on_a_phone`) measure each button and each panel. Whoever adds something to the page that is there all the time runs them, and gives its height a name
   (`--tells`), so that what stands above it can count with it.
+- **The camera flew away from whoever played whenever an agent built something** (`play.js: lens`, `middle.js: glow`): a new scene comes with the lens for a whole area, and its least distance pushed
   the camera 20 meters out before anybody looked; and the light around new things called the camera over there. Whoever plays keeps their lens and their distance, and the light comes without a flight.
   What moves the camera asks `middle.walks` first. It was seen only in a film of the whole window: a test that reads what stands in the page says nothing about where the camera is.
 - **A card that is placed by numbers lands somewhere else inside a dialog.** `position: fixed` counts from the corner of the page, but in a window with a frame, a transform or a filter of its own it

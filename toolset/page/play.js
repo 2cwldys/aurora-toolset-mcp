@@ -23,6 +23,7 @@ const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0],
 const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; // what players don't see
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
 const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['closing1', 'open2close', 'closed', 'close'] };
+const CLOSE = 1.2; // meters: nearer to them the camera doesn't come
 const HOLDS = 1.3; // so long the camera stays close after something was between, or it would sway under each beam
 const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
 const ICE = 'The world is frozen. F lets it go on.';
@@ -141,10 +142,18 @@ export class Play {
   }
 
   hides() {
-    const { middle } = this, { camera, controls } = middle.world;
+    const { middle } = this;
     middle.hidden = new Set([...middle.hidden, ...SIGNS]);
     middle.laid();
-    Object.assign(controls, { zoomToCursor: false, enablePan: false, minDistance: 1.2, maxDistance: 40 });
+    this.lens();
+  }
+
+  /** The lens of whoever plays. A new scene, such as after an agent has built something, comes with the one for a whole area, and that pushes the camera far away */
+  lens() {
+    const { camera, controls } = this.middle.world;
+    if (controls.minDistance === CLOSE) return;
+    if (this.stood) camera.position.sub(controls.target).setLength(this.stood).add(controls.target);
+    Object.assign(controls, { zoomToCursor: false, enablePan: false, minDistance: CLOSE, maxDistance: 40 });
     camera.fov = 50;
     camera.updateProjectionMatrix();
   }
@@ -280,6 +289,7 @@ export class Play {
     const target = spot(this.at[0], this.at[1], this.high + EYES), moved = target.clone().sub(controls.target);
     controls.target.copy(target);
     camera.position.add(moved);
+    this.lens();
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target)), far = Math.hypot(this.at[0] - x, this.at[1] - y);
     const spin = (this.spin ?? 0) * passed * 1.9;
     if (spin) from.theta += spin; else if (this.acts && !this.drags) { // from behind one would hide the other
@@ -293,6 +303,7 @@ export class Play {
     }
     const goal = this.near || this.far;
     if (this.near || from.radius < this.far - 0.05) from.radius += (goal - from.radius) * Math.min(1, passed * (goal < from.radius ? 6 : 3));
+    this.stood = from.radius;
     camera.position.setFromSpherical(from).add(target);
     camera.near = Math.max(0.15, from.radius * 0.45, this.near && from.radius - this.near); // a beam or a branch right before the eye would fill the picture, so what is that close isn't drawn. Nor is what stands between, until the camera has come past it
     camera.updateProjectionMatrix();

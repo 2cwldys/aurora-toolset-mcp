@@ -36,6 +36,7 @@ drive(async ({ call, run, shot }) => {
   await until("!document.querySelector('#game .speaks')");
   out.before = { ...await now(), around: await around() };
 
+  await run("window.flew = 0; new MutationObserver(() => { window.flew += 'flies' in document.documentElement.dataset; }).observe(document.documentElement, { attributeFilter: ['data-flies'] })");
   await does('open_module', { module: join(readFileSync(where, 'utf8'), 'yard.mod') });
   out.said = await does('set_properties', { what: 'conversation > talk > 1', values: { Text: 'The beds are all taken.' } });
   out.placed = await does('place', { area: 'Hall', things: [{ kind: 'creature', what: 'ada', x: 23, y: 22 }] });
@@ -44,6 +45,7 @@ drive(async ({ call, run, shot }) => {
   await run("document.querySelector('#game [data-opens=around]').click()"); // the ground is read once more before somebody can be talked to
   await until("[...document.querySelectorAll('#game .opened button')].filter((one) => one.innerText.includes('Ada')).length === 2");
   await run("document.querySelector('#game [data-opens=around]').click()");
+  out.flew = await run('return window.flew');
   out.after = { ...await now(), around: await around() };
   await goes('Ada');
   await until("document.querySelector('#game .speaks')");

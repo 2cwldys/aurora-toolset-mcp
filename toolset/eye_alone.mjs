@@ -18,7 +18,7 @@ function stage({ tiles = [], things = [] }) {
   ground.add(box(0, 0, -0.1, 100, 100, 0.2), ...tiles);
   const root = (mesh) => { const one = new THREE.Group(); one.add(mesh); return one; }, models = things.map(({ mesh }) => ({ root: root(mesh) }));
   ground.updateMatrixWorld(true); for (const { root: its } of models) its.updateMatrixWorld(true);
-  const world = { camera, ground, ray: new THREE.Raycaster(), controls: { target: spot(0, 0, EYES) }, models };
+  const world = { camera, ground, ray: new THREE.Raycaster(), controls: { target: spot(0, 0, EYES), minDistance: 1.2 }, models };
   camera.position.copy(spot(0, -FAR * scale, EYES + FAR * Math.sin(tilt)));
   const play = Object.assign(Object.create(Play.prototype), { middle: { world, things: things.map(({ key }, at) => ({ key: `thing:hall/${key}`, at })) }, at: [0, 0, 0], turn: Math.PI / 2, high: 0, far: FAR, near: 0, area: 'hall', came: new Map(), acts: false, box: {} });
   const look = new THREE.Raycaster(), all = [ground, ...models.map(({ root: its }) => its)];
@@ -63,7 +63,17 @@ const drags = (held) => { // they walk to the east and turn the picture with the
   goes(its, 1, 60, (now, step) => { its.play.at = [its.play.at[0] + 2 * step, 0, 0]; });
   return Math.round(Math.abs(angle() - was));
 };
+const built = () => { // while they stand there an agent builds something: the new scene comes with the lens for a whole area, and the controls push the camera out to its least distance
+  const its = stage({}), { camera, world: { controls } } = its, away = () => camera.position.distanceTo(controls.target);
+  goes(its, 1, 60);
+  const was = away();
+  Object.assign(controls, { minDistance: 20 }); camera.fov = 32;
+  camera.position.sub(controls.target).setLength(20).add(controls.target);
+  its.play.follows([...its.play.at], 1 / 60);
+  return { jumps: Math.round(Math.abs(away() - was) * 100) / 100, lens: [controls.minDistance, camera.fov] };
+};
 const out = {};
 for (const [name, run] of Object.entries(cases)) out[name] = Object.fromEntries([60, 8].map((rate) => [rate, run(rate)])); // so many pictures in a second, also on a slow computer
+out.built = built();
 out.turns = { held: drags(true), free: drags(false) };
 process.stdout.write(JSON.stringify(out));

@@ -206,6 +206,12 @@ Is the door in the right place? Does the innkeeper really pay? Does the quest en
 
 **Change something while you play.** Give somebody other words, place a dog, move the chest, or let your agent do it. It is there at once, and you still stand where you stood, with your gold, your quests and all that people know about you.
 
+<div align="center">
+<img src="../../docs/images/toolset_film.webp" alt="A clip of the window of our toolset. Somebody walks through a tavern, writes: a round table with candles and stools here, and walks on. The table appears beside them with light around it, and an agent adds a bard. Then they press Stop, turn the new table by hand, and write: a barrel beside this one. The barrel comes, too" width="100%">
+</div>
+
+One module, all in one go: play, [say what is missing](#say-it-to-your-agent-from-here), walk on while your agent builds it, press **Stop**, and go on by hand. The clip leaves out the waiting.
+
 | Look at | What it tells |
 |---|---|
 | **Bag**, **Journal** | What you carry, and your quests as players read them |

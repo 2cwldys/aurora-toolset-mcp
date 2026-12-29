@@ -230,7 +230,7 @@ export class Middle {
     const marks = [...this.things.filter(({ key }) => mine.has(key)).map(({ at }) => [at, 0, 0, 0]),
       ...this.marks.filter(({ kind, n }) => mine.has(`thing:${this.area}/${kind}/${n}`)).map(({ at, round }) => [-1, ...(round ? middle(round) : at)])];
     this.news.show({ marks });
-    this.news.go();
+    if (!this.walks) this.news.go(); // the camera stays with whoever plays
     return marks.length > 0;
   }
 

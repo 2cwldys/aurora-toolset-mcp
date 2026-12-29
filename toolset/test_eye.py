@@ -44,6 +44,10 @@ class TheEye(unittest.TestCase):
             with self.subTest(pictures_in_a_second=rate):
                 self.assertEqual((got["hides"], got["sways"]), (0, 0))
 
+    def test_it_stays_with_them_while_an_agent_builds(self):
+        """Each change brought a new scene with the lens for a whole area. The camera went off to 20 meters and never came back"""
+        self.assertEqual(self.said["built"], {"jumps": 0, "lens": [1.2, 50]})
+
     def test_it_doesnt_turn_against_a_hand(self):
         """Whoever walks and turns the picture with the mouse meanwhile had the camera against them"""
         self.assertEqual(self.said["turns"]["held"], 0)
