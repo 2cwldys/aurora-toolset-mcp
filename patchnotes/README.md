@@ -11,6 +11,7 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 585 | 2026-12-29 | [An ambush wakes up as it does in the game](0585-an-ambush-wakes-up-as-it-does-in-the-game.md) |
 | 584 | 2026-12-29 | [Each quest is played to its end as soon as it is made](0584-each-quest-is-played-to-its-end-as-soon-as-it-is-m.md) |
 | 583 | 2026-12-29 | [Somebody comes along with you](0583-somebody-comes-along-with-you.md) |
 | 582 | 2026-12-29 | [Fight in your module while it is still being built](0582-fight-in-your-module-while-it-is-still-being-built.md) |
