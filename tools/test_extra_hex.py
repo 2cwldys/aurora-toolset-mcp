@@ -122,7 +122,7 @@ class Found(Hexed):
 
     @unittest.skipUnless(ON_WINDOWS, "what Windows shows as the version of a program")
     def test_its_version_stands_in_its_file(self):
-        self.assertRegex(extra_hex.version_of(Path(os.environ["SystemRoot"]) / "System32" / "cmd.exe"), r"^v10\.0\.\d+$")
+        self.assertRegex(extra_hex.version_of(sys.executable), rf"^v{sys.version_info.major}\.{sys.version_info.minor}\.\d+$")  # the cmd.exe of Wine has no version
         self.assertEqual((extra_hex.version_of(self.recording()), extra_hex.version_of(self.folder / "none.exe")), ("", ""))
 
 

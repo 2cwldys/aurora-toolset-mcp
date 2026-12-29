@@ -296,6 +296,7 @@ class Page(unittest.TestCase):
         self.assertEqual(json.loads(got.stdout or "null"), [["C:\\P\\Microsoft\\Edge\\Application\\msedge.exe", f"--app={at}", "--user-data-dir=own"], ["explorer.exe", at], ["xdg-open", at], False], got.stderr)
 
 
+@unittest.skipUnless(NODE, "Node.js is not here")
 class Lent(unittest.TestCase):
     """outside.mjs: a script lies as a file in an editor of the person's own. Without a window, and no program is started"""
     def plays(self, steps):
