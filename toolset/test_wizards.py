@@ -41,6 +41,8 @@ QUESTS = {  # kind: (what somebody answers, what is understood of it)
     "home": ({"who": "Ada", "what": "her daughter", "where": "The Old Crypt", "gold": "20"}, {"goal": "home", "what": "daughter", "where": "The Old Crypt", "to": ""})}
 KEEPER = {"sells": "weapons, armor and three healing potions", "level": "5", "dear": "20 percent cheaper", "open": "open from 8 to 18", "stolen": True}
 ASKS = """
+const { registerHooks } = await import('node:module'); // the window's server lends the page these files of the preview page, and here is none
+registerHooks({ resolve: (name, about, next) => next(name.startsWith('../view/') ? new URL(`../../previewer/page/${name.slice(8)}`, about.parentURL).href : name, about) });
 const { WIZARDS, sells } = await import(process.argv[1]);
 const { inWords, unknown } = await import(process.argv[1].replace('wizards.js', 'questform.js'));
 const [answers, keeper, quests] = JSON.parse(process.argv[2]);
