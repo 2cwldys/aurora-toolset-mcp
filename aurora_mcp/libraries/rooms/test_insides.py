@@ -335,6 +335,16 @@ class Insides(unittest.TestCase):
             self.assertRegex(told, r"Water: \d+ corners instead of .*stream")
             self.assertIn("Not understood: a road", "\n".join(self.planned("a village with a road", 12, 12, base="tford")[2]))
 
+    def test_a_stream_keeps_off_what_stands_there_and_a_road_crosses_it(self):
+        """The piece of it beside the largest room went through a house, a piece of one tile was laid twice, and both were refused. Or the bridge stood over a pond, far from the stream"""
+        with mock.patch.dict(SETS, tford=ford(built=(("House 1", []), ("Tower", [])))):
+            for words, size in (("a tower and a house", 12), ("a tower and a house plan 2", 8), ("a tower and a house", 6), ("a house plan 5", 10), ("a tower and a house plan 2", 10), ("a house plan 6", 6)):
+                with self.subTest(words, size=size):
+                    plan, area, said = self.planned(f"a bridge over a stream, {words}", size, size, base="tford")
+                    self.assertRegex("\n".join(said), r"\nA stream")
+                    self.assertTrue({tile for tile, _ in self.lanes(plan, "stream")} & {tile for tile, _ in self.lanes(plan, "road")}, said)
+                    self.assertFalse(plan.shaped.missing())
+
     def test_mountains_that_a_tileset_does_not_have_are_told(self):
         """"A mountain village" was built on a meadow, and the answer didn't say a word about it"""
         with mock.patch.dict(SETS, tford=ford()):

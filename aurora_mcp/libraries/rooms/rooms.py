@@ -1119,10 +1119,10 @@ class Draft:
         if what := wish.led.get("stream"):
             rows = [([(x, y) for x in range(left, max(right, left + 1))], [(x1, None), (x2 - 1, None)]) for y in (low - 1, high)] + [([(x, y) for y in range(low, max(high, low + 1))], [(None, y1), (None, y2 - 1)]) for x in (left - 1, right)]
             near = lambda row: min((math.dist(row[len(row) // 2], out) for out in outs), default=0)
-            for row, ends in sorted((one for one in rows if all(self.inside(*tile) and not any(land.edges_of(*tile)) for tile in one[0])), key=lambda one: near(one[0]) * (1 if wish.bridge else -1)):  # where people come in there is a bridge, or no water
+            for row, ends in sorted((one for one in rows if all(self.inside(*tile) and tile not in self.reserved and not any(land.edges_of(*tile)) for tile in one[0])), key=lambda one: near(one[0]) * (1 if wish.bridge else -1)):  # where people come in there is a bridge, or no water
                 goals = [{tile for tile in rim if tile[0] == x or tile[1] == y} for x, y in ends]
                 first, last = self.lane([row[0]], goals[0], what, main.ground, {*row, *main.tiles, *outs}), self.lane([row[-1]], goals[1], what, main.ground, {*row, *main.tiles, *outs})
-                if first and last and self.lay("stream", [*reversed(first), *row[1:-1], *last][len(row) == 1:], what, main.ground):
+                if first and last and self.lay("stream", [*reversed(first), *row[1:-1], *last[len(row) == 1:]], what, main.ground):
                     break
             else:
                 self.left.append("a stream")
@@ -1574,8 +1574,13 @@ def drawn(land, words, box):
         drafts.append((draft.worth(entered, shores), -number, draft, dict(land.corner), dict(land.edge)))
         if len(drafts) >= (KEPT if land.width * land.height <= 300 else KEPT // 2) and (not picky or any(all(right for *_, right in one[2].right()) and not one[2].in_the_way() for one in drafts)):
             break
-    for _, _, draft, land.corner, land.edge in sorted(drafts, key=lambda d: d[:2], reverse=True):
-        draft.lead()
+    apart = []  # those whose stream no road crosses, though a bridge is wished: only if there is no other
+    for worth, _, draft, land.corner, land.edge in itertools.chain(sorted(drafts, key=lambda d: d[:2], reverse=True), apart):
+        if worth is not None:
+            draft.lead()
+            if wish.bridge and wish.led.get("stream") and wish.led.get("road") and not land.crossings():
+                apart.append((None, 0, draft, dict(land.corner), dict(land.edge)))
+                continue
         rooms, flat, left = {number: set(draft.rooms[n].tiles) for number, n in enumerate(ordered(draft), 1)}, dict(land.corner), list(draft.left)
         draft.heighten()
         built, passages = as_built(land, draft)
