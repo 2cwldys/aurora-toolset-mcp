@@ -508,7 +508,7 @@ lesson sentence: how does it work; what happens with my sentence; what can you d
 lesson server: every setting of the server; what does a server setting do; limit of attack bonus; server command line; console commands of the server
 lesson small_models: local model; which model; ollama; runs on my own computer without internet; offline
 lesson tables: 2da tables explained
-lesson talk: conversations; choices; voices; read aloud; quest giver
+lesson talk: conversations; choices; voices; people with a voice of their own; read aloud; quest giver
 lesson testing: how is it tested; run the tests
 lesson ways: doors that work; connect two areas; way into the house; stairs; link; way back
 lesson with_a_local_agent: contribute with a local model

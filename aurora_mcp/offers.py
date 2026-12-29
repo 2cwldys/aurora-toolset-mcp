@@ -42,7 +42,7 @@ def answered(setting, answer):
     if not one or answer not in (ON, LATER, OFF):
         return ""
     asked.setdefault(setting, ("", {}))  # whoever has used the switch needs no card any more
-    if answer in settings.KNOWN[setting][0]:  # a not now is only kept where somebody would be asked again with each start
+    if answer != LATER or answer in settings.KNOWN.get(setting, ({}, ""))[0]:  # a not now is only kept where somebody would be asked again with each start
         settings.put(setting, answer)
     then = next((then for its, fits, then in shelf.HELPED if its == setting and asked[setting][0] and fits(*asked[setting])), one.then)  # the card was about that
     return then(*asked[setting]) if answer == ON else f"{one.title}: off. Go on without it, and don't ask for it again." if answer == OFF else ""
