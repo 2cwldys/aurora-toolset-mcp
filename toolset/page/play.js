@@ -23,6 +23,7 @@ const WAYS = { KeyW: [1, 0], ArrowUp: [1, 0], KeyS: [-1, 0], ArrowDown: [-1, 0],
 const SIGNS = ['waypoint', 'sound', 'trigger', 'encounter', 'store', 'start']; // what players don't see
 const DOES = { creature: 'Talk to', door: 'Open', placeable: 'Use', item: 'Take' };
 const OPENS = { true: ['opening1', 'close2open', 'opened1', 'open'], false: ['closing1', 'open2close', 'closed', 'close'] };
+const HOLDS = 1.3; // so long the camera stays close after something was between, or it would sway under each beam
 const SIDE = 1.05; // in a fight one looks from so far beside them, in radians
 const ICE = 'The world is frozen. F lets it go on.';
 const LINES = 7; // so many of what has happened last stand in the picture
@@ -283,19 +284,32 @@ export class Play {
       const back = this.turn - Math.PI / 2 - from.theta, [aside] = [-SIDE, SIDE].map((one) => Math.atan2(Math.sin(back + one), Math.cos(back + one))).sort((a, b) => Math.abs(a) - Math.abs(b));
       from.theta += aside * Math.min(1, passed * 2.5);
     } else if (far && !this.drags) { const aside = Math.sin(this.turn + Math.PI / 2 - from.theta + Math.PI); from.theta += aside * Math.min(1, passed) * 0.9; }
-    this.looks = (this.looks ?? 0) + 1;
-    if (ground && this.looks % 4 === 0) { // from the eye to them, for a wall that one sees from behind isn't drawn
-      const eye = target.clone().add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(this.far, from.phi, from.theta)));
-      ray.set(eye, target.clone().sub(eye).normalize());
-      ray.far = this.far - 0.4;
-      const hits = ray.intersectObject(ground, true).filter(({ object }) => object.material.opacity > 0.4 && object.material.blending !== THREE.AdditiveBlending);
-      ray.far = Infinity;
-      this.near = hits.length ? Math.max(1.4, this.far - hits.at(-1).distance - 0.35) : 0;
+    this.holds = (this.holds ?? 0) - passed;
+    if (ground) { // with each picture, for while the camera turns something new comes between them
+      const near = this.between(target, from);
+      if (near && (!this.near || near < this.near + 0.5)) Object.assign(this, { near: Math.min(near, this.near || near), holds: HOLDS }); else if (this.holds <= 0) this.near = near;
     }
-    if (this.near || from.radius < this.far - 0.05) from.radius += ((this.near || this.far) - from.radius) * Math.min(1, passed * 6);
+    const goal = this.near || this.far;
+    if (this.near || from.radius < this.far - 0.05) from.radius += (goal - from.radius) * Math.min(1, passed * (goal < from.radius ? 6 : 3));
     camera.position.setFromSpherical(from).add(target);
-    camera.near = Math.max(0.15, from.radius * 0.45); // a beam or a branch right before the eye would fill the picture, so what is that close isn't drawn
+    camera.near = Math.max(0.15, from.radius * 0.45, this.near && from.radius - this.near); // a beam or a branch right before the eye would fill the picture, so what is that close isn't drawn. Nor is what stands between, until the camera has come past it
     camera.updateProjectionMatrix();
+  }
+
+  /** How close to them the camera has to come so that nothing hides them: 0 if nothing does. Tiles and what somebody has put there count, people don't: they go on again */
+  between(target, from) {
+    const { ground, ray, models } = this.middle.world, all = this.middle.things.filter(({ key }) => /\/(placeable|door)\//.test(key)).map(({ at }) => models[at]?.root).filter((root) => root?.visible);
+    const eye = target.clone().add(new THREE.Vector3().setFromSpherical(new THREE.Spherical(this.far, from.phi, from.theta))); // from the eye to them, for a wall that one sees from behind isn't drawn
+    const back = eye.clone().sub(target).normalize(), solid = ({ object, face }) => face && object.visible && object.material.opacity > 0.4 && object.material.blending !== THREE.AdditiveBlending;
+    const near = [0, 0.6].map((low) => { // their head, and their body: under a beam one would see only the head
+      const to = target.clone().setY(target.y - low), way = to.clone().sub(eye);
+      ray.set(eye, way.clone().normalize());
+      ray.far = way.length() - 0.4;
+      const hit = ray.intersectObjects([ground, ...all], true).filter(solid).at(-1);
+      return hit ? Math.max(1.4, hit.point.sub(target).dot(back) - 0.35) : Infinity;
+    });
+    ray.far = Infinity;
+    return Math.min(...near) === Infinity ? 0 : Math.min(...near);
   }
 
   // ---- who has walked away ---------------------------------------------------------------------------------------
