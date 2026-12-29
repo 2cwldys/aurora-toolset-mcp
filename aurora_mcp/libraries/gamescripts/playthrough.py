@@ -130,7 +130,8 @@ class Played(World):
         one = self.everyone.get(who)
         if not one:
             return self.tell("nobody calls out: PlayVoiceChat is given somebody who isn't there", "wrong")
-        self.tell(f"{one} calls out: {self.words(which, 'int', its.takes[0][1])}")
+        far = self.elsewhere(one)
+        self.tell(f"{one} calls out: {self.words(which, 'int', its.takes[0][1])}" + (f" (in {one.area.name}, where you don't hear it)" if far else ""), "note" if far else "does")
         self.voiced(one, int(which))
 
     def becomes(self, one, **what):

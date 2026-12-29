@@ -26,9 +26,10 @@ drive(async ({ call, run, shot }) => {
     AudioContext.prototype.createAnalyser = function () { window.air = this; return createAnalyser.call(this); };
     AudioBufferSourceNode.prototype.start = function (...more) { window.starts.push(Math.round(this.buffer.duration * 100) / 100); return start.apply(this, more); };`);
   await run("const real = window.fetch; window.dropped = 0; window.fetch = (path, ...more) => { if (!window.dropped && String(path).startsWith('read/look/player')) { window.dropped += 1; return Promise.reject(new TypeError('Failed to fetch')); } return real(path, ...more); }"); // a line that breaks once
-  await run(`const real = window.fetch; Object.assign(window, { lose: 0, deaf: 0 });
+  await run(`const real = window.fetch; Object.assign(window, { lose: 0, deaf: 0, asked: {}, steered: 0 });
     window.fetch = (path, ...more) => {
       const asks = decodeURIComponent(String(path));
+      for (const one of ['choices/play ', 'heard/area:']) if (asks.startsWith('read/' + one)) window.asked[one] = (window.asked[one] ?? 0) + 1;
       if (window.lose && asks.startsWith('read/choices/play ')) { window.lose -= 1; return Promise.resolve(new Response('{"lost":0}')); }
       if (window.deaf && asks.startsWith('read/heard/area:')) { window.deaf -= 1; return Promise.reject(new TypeError('Failed to fetch')); }
       return real(path, ...more);
@@ -45,8 +46,14 @@ drive(async ({ call, run, shot }) => {
   await heard(0.37);
   await shot('with_play_ears');
   const said = () => run("return [...document.querySelectorAll('#game .happened li')].map((one) => one.innerText)");
-  for (let n = 0; n < 3; n += 1) await call('Input.dispatchKeyEvent', { type: 'keyDown', code: 'KeyE', key: 'e', windowsVirtualKeyCode: 69, autoRepeat: true });
-  await call('Input.dispatchKeyEvent', { type: 'keyUp', code: 'KeyE', key: 'e', windowsVirtualKeyCode: 69 });
+  await run(`return import('./page/steer.js').then(({ Steer }) => { const { key } = Steer.prototype; Steer.prototype.key = function (event) { const does = key.call(this, event); window.steered += does ? 1 : 0; return does; }; })`);
+  for (const letter of ['E', 'Q']) {
+    const key = (type, more = {}) => call('Input.dispatchKeyEvent', { type, code: `Key${letter}`, key: letter.toLowerCase(), windowsVirtualKeyCode: letter.charCodeAt(0), ...more });
+    if (letter === 'Q') await key('keyDown');
+    for (let n = 0; n < 3; n += 1) await key('keyDown', { autoRepeat: true });
+    await key('keyUp');
+  }
+  out.steered = await run('return window.steered');
   out.held = await run(`return [${game('header .gold')}.innerText, document.querySelectorAll('#game .answers button').length]`);
   await run(`window.starts.length = 0; ${game('.sound')}.focus()`);
   await run(`${game('.answers button')}.click()`);
@@ -85,5 +92,17 @@ drive(async ({ call, run, shot }) => {
   await says('Wind');
   await click("$('hears')");
   out.off = await state();
+  await click("$('plays')"); // whoever heard the place before they began, and then doesn't want to any more, is left in peace
+  await until("$('game').hidden && !$('plays').disabled");
+  await click("$('hears')");
+  await says('Wind');
+  await click("$('plays')");
+  await until(`!$('game').hidden && ${game('header .gold')}?.innerText === '100 gold'`);
+  await click("$('hears')");
+  await run("window.asked = {}; document.querySelector('#tree [data-key=\"talk:talk.dlg\"]').click()");
+  await until("$('game').classList.contains('away')");
+  await run(`[...document.querySelectorAll('#game .elsewhere button')].at(-1).click()`);
+  await until("window.asked['choices/play ']"); // by then it would have begun again
+  out.peace = { ...await state(), asked: await run("return window.asked['heard/area:'] ?? 0") };
   return out;
 });

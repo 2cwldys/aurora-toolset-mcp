@@ -32,6 +32,7 @@ export class Play {
     addEventListener('keyup', (event) => { this.slow = event.shiftKey; this.held.delete(event.code); });
     addEventListener('blur', () => this.held.clear());
     addEventListener('hearing', () => { if (this.on) { this.sound ||= middle.ears.ear.on; this.draw(); } }); // it began or ended. Whoever looks at something else for a moment still wants to hear the game afterwards
+    this.box.addEventListener('pointerdown', () => { this.tabs = false; }); // with a mouse in the hand the arrows walk, whatever was clicked last
     $('hears').addEventListener('click', () => { if (this.on) this.sound = !this.sound; });
     $('view').addEventListener('wheel', () => { if (this.on) requestAnimationFrame(() => { if (!this.near) this.far = this.away(); }); }, { passive: true });
     $('plays').addEventListener('click', () => (this.on ? this.stop() : this.begin()).catch(wrong));
@@ -61,6 +62,7 @@ export class Play {
       this.body = await Model.of(body.model);
       this.before = { light: middle.light, hidden: middle.hidden, fov: camera.fov, close: camera.near, zoom: controls.zoomToCursor, pan: controls.enablePan, least: controls.minDistance, most: controls.maxDistance, eye: camera.position.clone(), target: controls.target.clone() };
       this.before.hears = middle.ears.ear.on;
+      this.sound ||= middle.ears.ear.on;
       middle.walks = true;
       Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null });
       world.scene.add(this.body.root);
@@ -311,11 +313,12 @@ export class Play {
     if (!this.on || !this.here || event.ctrlKey || event.altKey || event.metaKey) return false;
     const { code, key } = event, talk = this.now?.talk;
     this.slow = event.shiftKey;
-    if (event.repeat && !(code in WAYS)) return code === 'KeyE' || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer
+    if (key === 'Tab') this.tabs = true;
+    if (event.repeat && !(code in WAYS)) return ['KeyE', 'KeyQ', 'KeyZ', 'Escape'].includes(code) || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer, and it stays with the game
     if (/^Digit[1-9]$/.test(code) || /^[1-9]$/.test(key)) { const button = this.box.querySelectorAll('.speaks .answers button')[(/\d/.exec(code)?.[0] ?? key) - 1]; button?.click(); return Boolean(button); }
     if (key === 'Escape') { if (talk || this.now?.holds || this.now?.shop) this.leaves(); else if (this.open) { this.open = ''; this.draw(); } else return false; return true; }
     if (code in WAYS) {
-      if (/^Arrow/.test(code) && event.target.closest?.('#left, #right, #kit, #game')) return false; // there they go through the rows
+      if (/^Arrow/.test(code) && event.target.closest?.(this.tabs ? '#left, #right, #kit, #game' : '#left, #right, #kit')) return false; // there they go through the rows
       if (talk || this.now?.holds || this.now?.shop) this.leaves();
       this.held.set(code, WAYS[code]);
       return true;
@@ -356,7 +359,7 @@ export class Play {
     for (const [seconds, words, kind] of lines) at(seconds, () => this.says(words, kind));
     if (wrong) this.says(wrong, 'wrong');
     for (const [seconds, key, what] of changes) at(seconds, () => this.become(key, what));
-    const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => this.heard(key, place)); };
+    const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => { if (!area || area === this.area) this.heard(key, place); }); }; // whoever has gone on by then hears nothing of it
     hears(true);
     await this.arrive(said);
     hears(false); // what is in the area to which they have come

@@ -260,14 +260,14 @@ class Plays(unittest.TestCase):
     def test_what_happens_in_another_area_is_not_heard_here(self):
         """A lever in the hall opened a door in the cellar, and it creaked in the hall"""
         self.now["nwscript.nss"] += b"void ActionOpenDoor(object oDoor);\n"
-        self.hangs(pulls='object oDeep = GetObjectByTag("DEEP"); ActionOpenDoor(oDeep); AssignCommand(oDeep, SpeakString("FROM BELOW")); AssignCommand(oDeep, PlaySound("zz_bell")); AssignCommand(oDeep, SpeakString("FIRE!", 2));')
+        self.hangs(pulls='object oDeep = GetObjectByTag("DEEP"); ActionOpenDoor(oDeep); AssignCommand(oDeep, SpeakString("FROM BELOW")); AssignCommand(oDeep, PlaySound("zz_bell")); AssignCommand(oDeep, SpeakString("FIRE!", 2)); PlayVoiceChat(42, oDeep);')
         self.now["zz_bell.wav"] = b"RIFF"
         self.now.update(rooms(**{"Placeable List": [thing("LEVER", LocName=in_words("Lever"), Useable=gff.Byte(1), OnUsed=gff.ResRef("pulls"))]}))
         self.now["cellar.git"] = gff_of(b"GIT ", **{"Door List": gff.List([thing("DEEP", LocName=in_words("Deep door"))])})
         said = self.play(["uses", "hall/placeable/0", 5, 4])
         self.assertEqual(self.sounds(said), ["thing:hall/placeable/0~used"])
-        deep = [(words, kind) for _, words, kind in said["lines"] if "FROM" in words or "sound" in words or "FIRE" in words]
-        self.assertEqual(deep, [("Deep door says: FROM BELOW (in The cellar, where you don't hear it)", "note"), ("A sound is heard in The cellar, where you don't hear it", "note"), ("Deep door shouts: FIRE!", "says")])
+        deep = [(words, kind) for _, words, kind in said["lines"] if "Deep door" in words and "opens" not in words or "sound" in words]
+        self.assertEqual(deep, [("Deep door calls out: 42 (in The cellar, where you don't hear it)", "note"), ("Deep door says: FROM BELOW (in The cellar, where you don't hear it)", "note"), ("A sound is heard in The cellar, where you don't hear it", "note"), ("Deep door shouts: FIRE!", "says")])
 
     def test_coins_ring_when_they_are_paid(self):
         """Hulda's 60 gold were gone at once, and the coins rang two seconds later, after her last words"""
