@@ -11,6 +11,10 @@ To see the changes in the code itself, look at the [commits](https://github.com/
 
 | Update | Date | What it brought |
 |---|---|---|
+| 578 | 2026-12-28 | [A check says at once what is wrong](0578-a-check-says-at-once-what-is-wrong.md) |
+| 577 | 2026-12-28 | [Rooms are shown from a better place](0577-rooms-are-shown-from-a-better-place.md) |
+| 576 | 2026-12-28 | [A voice of one's own stays, and words are put right exactly](0576-a-voice-of-one-s-own-stays-and-words-are-put-right.md) |
+| 575 | 2026-12-28 | [The slider window always shows the face](0575-the-slider-window-always-shows-the-face.md) |
 | 574 | 2026-12-28 | [The game's own windows in a look of your own](0574-the-game-s-own-windows-in-a-look-of-your-own.md) |
 | 573 | 2026-12-28 | [The slider window ends when you close it](0573-the-slider-window-ends-when-you-close-it.md) |
 | 572 | 2026-12-28 | [Voices that players can choose, and one for each of your own races](0572-voices-that-players-can-choose-and-one-for-each-of.md) |
