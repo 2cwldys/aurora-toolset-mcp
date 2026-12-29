@@ -3469,6 +3469,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - Export writes its file only after the comments page, so `choose_file` can't always confirm it at once.
 
 ## Git, patch notes and GitHub
+- **The check before a push took half of the processor, and somebody was playing** (`turns.py`: `fill_the_screen`): a game was known by the folder of a shop, by Windows' own list, or by its name in
+  limits.ini. One that came with an installer of its own lies in none of them. Now a program counts as a game, too, if a window of it without a frame fills a whole screen, and it stays one until it is
+  closed. Asking for the program in front isn't enough: with two screens the game goes on beside the chat. Browsers, players of films and editors are left out by their folders. Test:
+  test_a_game_is_seen_also_in_a_window.
 - **Three new tests were green on Windows and red through Wine** (`toolset/test_toolset.py: Lent`, `tools/test_extra_hex.py`, `workflow_harness/test_workflow_harness.py: BASH`): there is no Node.js
   there, its cmd.exe has no version, and   it sees the bash of Linux as a file but can't start it. Ask `skipUnless(NODE, ...)` for each class that starts Node.js, take `sys.executable` as a program
   that is there everywhere, and look for `/bin/bash` only if   `os.name` isn't "nt". Before a push: `workflow_harness/as_github.py . linux FILE` for each test file that is new
