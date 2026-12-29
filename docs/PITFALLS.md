@@ -3160,8 +3160,10 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runs, for the reason stands early in one kind of test and last in another. Whoever writes a test with a long message puts the reason into its first line or its last ones. Test:
   `test_of_a_long_failure_both_ends_stand_there`
 - **A check of 25 minutes was red for one `timeout=5` in a test, and said so at its very end** (`harness.py: check_now`): the rules that only read (`left_out` with `lost`, `unasked` and `hasty`) were
-  asked first, and what they found was told last. They take a few seconds, so they stop the check now before any test begins. A new rule that needs no program goes into `left_out`. Test:
-  `test_what_only_reads_is_asked_before_anything_long_begins`
+  asked first, and what they found was told last. They take a few seconds, so they stop the check now before any test begins. The programs that only read, such as `leaks.py` and `tests_stay.py`, run
+  next, in a group of their own, and a red one stops the rest, too. A new rule goes into `left_out`, and a new program that only reads gets `first=True` in `checks`: measure it before, for all others wait
+  for the slowest of these. Tests:
+  `test_what_only_reads_is_asked_before_anything_long_begins`, `test_a_program_that_only_reads_goes_first_and_a_red_one_stops_the_rest`
 - **A part of the click tests was red after exactly 300 s, and nothing was wrong with it** (`harness.PARTS`, `previewer.yml`): the file had grown from 42 to 57 tests, and each part may take `MOST`
   seconds here. It has four parts now. When a part needs more than 250 s, give the file one more, in both places.
 - **After a merge without any conflict no ring and no amulet could be shown** (`scenes.py`, `Stage.card` and `Stage.card_of`): two lines of work had each given the class a `card`. Python takes the

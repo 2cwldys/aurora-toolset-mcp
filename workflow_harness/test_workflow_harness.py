@@ -464,6 +464,26 @@ class Here(unittest.TestCase):
             self.assertTrue(harness.check_now(False, 1, "main", [].append, "HEAD", False))
             long.assert_called_once()
 
+    def test_a_program_that_only_reads_goes_first_and_a_red_one_stops_the_rest(self):
+        """Each stays a check with a note of its own, so what was green for this commit is skipped the next time, in either group"""
+        self.assertEqual({one.name for one in harness.checks(harness.ROOT) if one.first}, {"compile", "docs and wiki", "patch notes", "old tests stay", "nothing secret"})
+        self.write(".github/workflows/checks.yml", "# anything else: everything\njobs:\n  windows:\n    # covers: aurora_mcp\n  docs:\n    # covers: docs\n")
+        every = [harness.Check("lamps", [], self.dir, ("windows",)), harness.Check("wiki", [], self.dir, ("docs",), first=True), harness.Check("secrets", [], self.dir, ("docs",), first=True)]
+        git = lambda *args, **_: "" if args[0] in ("status", "diff") else "one"
+
+        def run_all(some, most, say, longest, ended):
+            ran.append(" ".join(one.name for one in some))
+            ended += [(one, one.name not in red, []) for one in some]
+            return [(one, "FAIL: x") for one in some if one.name in red]
+        with mock.patch.multiple(harness, git=git, greens=lambda: self.dir / "green", checks=lambda *_: every, left_out=lambda _: [], as_committed=lambda _: contextlib.nullcontext(self.dir), run_all=run_all), \
+             mock.patch.dict(sys.modules, find_game=mock.Mock()):
+            for red, names in (("wiki", ["wiki secrets"]), ("wiki", ["wiki"]), ("lamps", ["wiki", "lamps"]), ("", ["lamps"])):
+                ran, said = [], []
+                self.assertEqual(harness.check_now(False, 1, "main", said.append, "HEAD", False), not red)
+                self.assertEqual(ran, names, red)
+                self.assertEqual(any(harness.NOT_BEGUN in line for line in said), red == "wiki", said)
+                self.assertEqual("one" in (self.dir / "green").read_text("utf-8").split(), not red)
+
     def test_a_fresh_copy_gets_the_patterns_of_the_check_before(self):
         first, second = self.dir / "first", self.dir / "second"
         with mock.patch.object(harness, "greens", lambda: self.dir / "green"):
