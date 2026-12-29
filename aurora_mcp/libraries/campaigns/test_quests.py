@@ -28,6 +28,7 @@ import paper  # noqa: E402
 import questasked  # noqa: E402
 import questing  # noqa: E402
 import questlines  # noqa: E402
+import questplay  # noqa: E402
 import questtalk  # noqa: E402
 import questwords  # noqa: E402
 import ready  # noqa: E402
@@ -96,6 +97,7 @@ class Words(unittest.TestCase):
                 ("Marta wants a letter delivered to Rolf", "Marta", "bring", "letter", {"to": "Rolf"}),
                 ("Marta asks you to find her daughter in the Old Crypt and bring her home", "Marta", "home", "daughter", {"where": "Old Crypt"}),
                 ("the farmer's cow is lost in the Wolf Forest", "the farmer", "home", "cow", {"where": "Wolf Forest"}),
+                ("the guard asks the players to escort him to Fort Elm", "the guard", "home", "guard", {"to": "Fort Elm"}),
                 ("the guard asks the players to escort the merchant to Fort Elm", "the guard", "home", "merchant", {"to": "Fort Elm"}),
                 ("the captain wants somebody to explore The Sunken Ruins, 150 xp", "the captain", "reach", None, {"where": "The Sunken Ruins", "xp": 150}),
                 ("Rolf sends the players to Fort Elm", "Rolf", "reach", None, {"where": "Fort Elm"}),
@@ -423,6 +425,53 @@ class Played(unittest.TestCase):
         self.assertEqual((game.at("LETTER_FOR_ROLF"), game.beings[game.HERO]["items"]), (20, []))
         self.assertEqual(game.talks("Marta"), ["It has arrived? Thank you!"])
         self.assertEqual((game.at("LETTER_FOR_ROLF"), game.gold), (30, 30))
+
+    def test_so_many_letters_as_shall_arrive_are_handed_over(self):
+        """Marta gave one of the five, and Rolf waited for five: nobody came to the end of it"""
+        self.quest("Marta asks the players to bring five letters to Rolf, for 30 gold")
+        game = self.game()
+        game.talks("Marta", questlines.YES)
+        self.assertEqual(len(game.beings[game.HERO]["items"]), 5)
+        game.talks("Rolf")
+        self.assertEqual((game.at("LETTERS_FOR_ROLF"), game.beings[game.HERO]["items"]), (20, []))
+
+    def playable(self):
+        """The scripts as they would be for the small game, which knows only few of the functions"""
+        built = {f"{name}.ncs": Compiler(source).compile(f"{name}.nss")[0] for name in ("au_quest", "au_quest_if")}
+        self.enterContext(mock.patch.object(questing, "script_files", lambda known=questing.script_files: known() | built))
+
+    def test_a_quest_for_another_game_is_not_judged(self):
+        self.assertNotIn("Played", self.quest("Marta asks the players to bring a letter to Rolf, for 30 gold"))
+
+    def test_each_quest_is_played_as_soon_as_it_is_made(self):
+        self.playable()
+        said = self.quest("Marta asks the players to bring a letter to Rolf, for 30 gold")
+        self.assertIn("Played from the first word to the last, and it can be done.", said)
+        self.assertIn('inspect_module("play: in Millbrook, talk to Marta, say I will do it., talk to Rolf, talk to Marta")', said)
+        self.assertIn('after "go to Old Crypt" no door and no way out leads to Old Crypt from here', self.quest("Olga has lost her ring in the Old Crypt, for 30 gold"))
+
+    def test_the_play_finds_what_is_missing(self):
+        """Somebody takes a line away, and nobody can come to the end any more"""
+        self.playable()
+        self.quest("Marta asks the players to talk to Rolf, for 30 gold")
+        files = self.module.files()
+        rolf = next(name for name, data in files.items() if name.endswith(".dlg") and b"So that is why you came" in bytes(data))
+        with mock.patch.dict(files, {rolf: questtalk.without(bytes(files[rolf]), "WORD_WITH_ROLF")}), mock.patch.object(self.module.check, "files", lambda: files):
+            said = questplay.played(questing.opened(shelf.bench.jobs(), ()), "WORD_WITH_ROLF")
+        self.assertIn("Played, and so far nobody comes to its end: after \"talk to Marta\" the journal says no more than", said[0])
+
+    def test_who_has_a_talk_of_their_own_can_be_taken_along(self):
+        """Their conversation had no line for it, so nobody could set out with them"""
+        self.playable()
+        self.module.call("write_conversation", name="rolfs_talk", speaker="Rolf", lines=[{"text": "Halt!", "replies": [{"text": "Good day.", "replies": [{"text": "Move on."}]}, {"text": "Nothing."}]}])
+        self.quest("Rolf asks the players to escort him to the Old Crypt, for 30 gold")
+        game = self.game()
+        game.talks("Rolf", questlines.HELP, questlines.YES)
+        game.talks("Rolf", questlines.COME)
+        self.assertEqual(game.masters, {game.called("Rolf"): game.HERO})
+        game.walks_into("oldcrypt")
+        self.assertIn("We are there!", " ".join(game.talks("Rolf", questlines.THERE)))
+        self.assertEqual((game.at("WAY_TO_THE_OLD_CRYPT"), game.gold), (30, 30))
 
     def test_somebody_comes_home(self):
         self.quest("Marta asks you to find her daughter in the Old Crypt and bring her home, 70 gold")

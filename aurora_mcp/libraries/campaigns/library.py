@@ -7,6 +7,7 @@ import jobs
 import module_check
 import questasked
 import questing
+import questplay
 import questwords
 from shelf import Library, bench
 
@@ -52,9 +53,11 @@ def make_quest(what: str, area: str = "") -> str:
     told = [bench.first(tool, **given) for tool, given in calls]
     if calls:
         module = questing.opened(work, haks)
-    tag = next((tag for tag, title, ours in questing.known(module.files) if ours and (old and tag == old[0] or (ours.giver, ours.goal, ours.what, ours.to) == (quest.giver, quest.goal, quest.what, quest.to))), "")
-    lines, talks = written(work, module, quest, there, tag)
-    return "\n".join([*told, *lines, *(line for name in dict.fromkeys(talks) for talk in jobs.TALKS if talk is not talk_came for line in talk(work, name))])
+    its_tag = lambda known: next((tag for tag, title, ours in known if ours and (old and tag == old[0] or (ours.giver, ours.goal, ours.what, ours.to) == (quest.giver, quest.goal, quest.what, quest.to))), "")
+    lines, talks = written(work, module, quest, there, its_tag(questing.known(module.files)))
+    lines += [line for name in dict.fromkeys(talks) for talk in jobs.TALKS if talk is not talk_came for line in talk(work, name)]
+    module = questing.opened(work, haks)
+    return "\n".join([*told, *lines, *questplay.played(module, its_tag(questing.known(module.files)))])
 
 
 def wares_of(module):

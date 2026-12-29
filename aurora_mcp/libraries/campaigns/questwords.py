@@ -218,6 +218,8 @@ def read(what, places=(), somebody=lambda words: False):
         if number(thing)[0] == 1:
             goal = "fetch"
     many, name = number(thing) if thing else (1, "")
+    if goal == "home" and to and giver and PRONOUN.fullmatch(name):  # "the guard asks you to escort him to Fort Elm": it is the guard who comes along
+        name = bare(giver)
     whose = OWN.match(thing)
     if whose and giver and goal in ("fetch", "bring") and not whose[0].lower().startswith(("my", "our")):
         name = f"{bare(giver).split(':')[0].split(',')[0]}'s {name}"

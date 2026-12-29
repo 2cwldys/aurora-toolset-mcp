@@ -1209,6 +1209,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_what_stands_upright_tilts_on_its_foot`.
 
 ## The user's words
+- **"Asks you to escort him" means whoever asks.** The guard asked the players to escort him to Fort Elm, and a new man called "Man" was made for it. Him, her, them and me behind "escort", "take" or
+  "bring" are the one who speaks. And who has a conversation of their own needs a line "Come with me." in it, too, else nobody can set out with them.
 - **A new window led to its helper script** (`desk.js: windowing`): after "New window" the page chose the first new thing in the module, and that was `au_window`. If one step brings several files, the
   step says which one the person wanted.
 - **What is known and empty isn't unknown** (`settings.put`): "my name:" without a name was taken for a line of another version, which is kept, so each change wrote it once more at the end of
@@ -1879,6 +1881,9 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   runes.
 
 ## People and their things
+- **Several things that somebody hands over are several things.** "Bring five potions to the hermit" gave the player one potion, and the hermit waited for five for ever: the quest could not be ended.
+  Whoever writes a line that hands over or asks for so many says so on both sides, in `au_quest` with `gives_many` and `many`. No reader of the script saw it. A quest is only made when somebody has
+  played it to its end, so `make_quest` does that itself now.
 - **Somebody who sleeps lay with their feet in the air, and in a bed of the dwarves on its edge.** The spot was "0.7 meters from the middle of the bed", for every bed. A movement has its own room
   around the spot: whoever lies on their back (`deadbck`) reaches 0.6 meters before it with the feet and 1.35 meters behind it with the head, and not every bed has its spot in its middle. So measure
   both, the body in its movement (`easel.stands`) and the flat parts of the thing (`Piece.tops`), and place the one on the other: `company.lying` in the library `life`. Whether it is right shows a

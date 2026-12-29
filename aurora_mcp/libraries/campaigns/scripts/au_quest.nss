@@ -3,7 +3,7 @@
 // In a line of a talk, under "Actions Taken", its parameters say what happens:
 //   quest, to     the quest by its tag, and the entry that comes into the journal of the whole party
 //   takes, many   a thing with this tag, or so many of them, goes from the player to who says the line
-//   gives         the player gets a thing of this blueprint
+//   gives         the player gets a thing of this blueprint, and with gives_many so many of them
 //   gold, xp      so much for each player of the party
 //   joins         1: who says the line comes along from now on, and fights beside the player
 //   stays         who came along and has this tag stays here
@@ -277,7 +277,12 @@ void Said(object oPC)
     if (sTakes != "")
         Take(oPC, sTakes, nMany > 1 ? nMany : 1);
     if (GetScriptParam("gives") != "")
-        CreateItemOnObject(GetScriptParam("gives"), oPC);
+    {
+        int nGives = StringToInt(GetScriptParam("gives_many"));
+        do  // one by one, for not each kind of thing lies in heaps
+            CreateItemOnObject(GetScriptParam("gives"), oPC);
+        while (--nGives > 0);
+    }
     if (sQuest != "")
         Go(oPC, sQuest, StringToInt(GetScriptParam("to")));
     oOne = GetFirstFactionMember(oPC);

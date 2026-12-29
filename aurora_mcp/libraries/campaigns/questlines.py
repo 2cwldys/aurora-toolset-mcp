@@ -5,7 +5,7 @@ KNOWN = r"(?:crypt|tomb|grave|forest|woods?|ruins?|cellar|caves?|cavern|mines?|k
         r"road|bridge|village|town|city|harbou?r|docks?|market|square|street|camp|farm|mill|library|barrow|glade|lake|river|coast|beach|island|garden|yard|shop|smithy|manor|palace|vault|warrens?|maze|labyrinth|deeps?)"
 THEM = ((r"daughter|sister|wife|mother|girl|niece|aunt|queen|princess|lady|priestess|witch|maid|woman|cow|mare", "her"), (r"son|brother|husband|father|boy|nephew|uncle|king|prince|lord|priest|man", "him"))
 READY = {"fetch": "I have {it}.", "gather": "Here they are.", "kill": "It is done.", "bring": "It is delivered.", "talk": "I have talked to {to}.", "reach": "I was there.", "home": "Here {them} {is_}, safe and sound."}
-HELP, YES, NO, WHAT, BYE = "Can I help you with anything?", "I will do it.", "Not now.", "What was I to do?", "Farewell."
+HELP, YES, NO, WHAT, BYE, COME, THERE = "Can I help you with anything?", "I will do it.", "Not now.", "What was I to do?", "Farewell.", "Come with me.", "We are there."
 
 
 def place(title):

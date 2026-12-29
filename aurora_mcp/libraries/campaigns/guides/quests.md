@@ -54,13 +54,19 @@ Tell the user what the answer says: where the thing lies, what they say, and eac
 | Parameter of a line | |
 |---|---|
 | quest, to | the entry that comes into the journal of the whole party |
-| takes, many, gives, gold, xp | what goes and comes |
+| takes, many, gives, gives_many, gold, xp | what goes and comes, and how many of it |
 | joins, stays, leaves | who says the line comes along, or goes |
 | shows, opens | a map note is seen, a door opens |
 
 - **The thing** is a plain one of the game with its own name. It can't be sold. Its own look: `edit_blueprint`, or `make_thing` with the same name.
 
-**Then play it to its end**, before you say that it is done: `inspect_module("play: talk to Rolf, 1, 1, go to Smugglers Cave, open the chest, take all, go to The Copper Kettle, talk to Rolf, 1")`. The answer says what
+**It plays itself.** As soon as a quest is made, somebody walks through all of it without the game: is asked, goes there, finds, fights or brings somebody home, and comes back for the reward. The last line of the answer tells what came of it:
+
+- **"Played from the first word to the last, and it can be done."** The steps stand behind it. Give them to `inspect_module` to read what everybody says.
+- **"Played, and so far nobody comes to its end: after ... "** names the step at which it stops, and why. Mostly no way leads there yet: `link_areas` makes one. Then say the quest again. Don't tell the user that it is done before.
+- **Nothing of it:** the module has no place where players begin, or the game is too old for its scripts.
+
+**After you changed something**, a door, a talk, a chest, play it once more yourself: `inspect_module("play: talk to Rolf, 1, 1, go to Smugglers Cave, open the chest, take all, go to The Copper Kettle, talk to Rolf, 1")`. The answer says what
 each step brought, and "Journal: ... (done)" stands there when it ends. More: guide `conversations`, "Play what you built". One that counts the dead is played, too: `"play: talk to Hulda, 1, 1, go to Smugglers Cave, kill all enemies, go to The Copper Kettle, talk to Hulda, 1"` tells "1 / 3", "2 / 3", and what they get.
 
 ## When it goes wrong

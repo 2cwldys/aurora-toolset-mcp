@@ -79,7 +79,13 @@ A job that can be done again and again is no quest: that is a [writ](../../writs
    ```
 4. **Change what you don't like:** *"the quest Marta's Ring pays 300 gold, asks: 'My mother's ring! It is gone!'"*
 5. **Say yes once,** for the places, the people and the quest together.
-6. **Play it.** Click on Marta.
+6. **It has been played already.** As soon as a quest is made, somebody walks through all of it: hears Marta out, goes to the crypt, opens the sarcophagus, comes back and is paid. That takes about a second and needs no game. The last line of the answer tells what came of it:
+   ```
+   Played from the first word to the last, and it can be done. To see it: inspect_module("play: in Millbrook,
+   talk to Marta, say I will do it., go to Old Crypt, get Marta's Ring, go to Millbrook, talk to Marta, say I have it.").
+   ```
+   If something is missing you read where it stops and why: *after "go to Old Crypt" no way leads there from here*.
+7. **Play it yourself.** Press [Play](../../../study/toolset.md#play-it-while-it-is-still-being-built) in our own toolset, or start the game, and click on Marta.
 
 ## A story of several quests
 
@@ -122,6 +128,7 @@ You can play it as often as you like. Who plays alone and begins a module once m
 | "It isn't clear who asks for it" | The sentence has nobody who wants something | Who, what, where: *"the hunter wants ten wolf pelts"* |
 | "No area is called 'Blue Tower'" | A place in the sentence has to be an area: its name, or the end of it that no other area has | Make the area, say the whole name, or leave the place out |
 | "No module is called 'Dragon Keep'" | The module that came before has to lie in the game's folder `modules` | Put it there, or say the whole path |
+| "Played, and so far nobody comes to its end" | Behind it stand the step and the reason. Mostly there is no way to the place yet | Mend what it names, then say the same quest again: it is played anew |
 | "No way leads into Old Crypt yet" | The ring lies somewhere, but not for sure at the far end | Link the areas, then say the same quest again |
 | The list says "LIES NOWHERE" | Somebody took the chest away, with the ring in it | Say the quest again |
 | "is no enemy of players, so they have to strike first" | A friendly person shall die | Make an enemy of them, or leave it as a hard choice |
@@ -166,5 +173,6 @@ make_quest(what="this module goes on after the module Dragon Keep")
 ```
 
 - **No script, no journal entry and no conversation is to be made by hand** for such a quest. What the sentences can't say, such as two endings, is built with `write_conversation`, `set_properties("journal > TAG", ...)` and the two scripts.
+- **The last line of the answer is a proof, not a guess.** "Played from the first word to the last" may be told to the user as it is. "Nobody comes to its end" means that you aren't finished: mend it and say the quest again. After a later change to a door, a talk or a chest, play the steps once more with `inspect_module`.
 - **Tell the user** where the thing lies, what they say, how much it pays, and each line of the answer that begins with "Tell the user".
 - `review_area` counts a quest as there when the journal has it and somebody speaks of it.

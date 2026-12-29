@@ -283,7 +283,7 @@ def lines_for(course, said, gives, after, who=""):
     pays = does(course, OVER, takes=tag if quest.goal in ("fetch", "gather") else "", many=many.get("many"), gives=gives, gold=quest.gold, xp=quest.xp, stays=who if quest.goal == "home" and not quest.to else "")
     thanks = {"text": said["thanks"], **pays, "replies": [{"text": questlines.BYE}]}
     early = when(course, "thanks", 0, 0, has=tag, **many) if quest.goal in ("fetch", "gather") else when(course, "thanks", did=1, times=max(1, quest.many)) if quest.goal in ("kill", "reach") else None
-    goes = {"text": said["goes"], **does(course, TAKEN, gives=THING if quest.goal == "bring" else ""), "replies": []}
+    goes = {"text": said["goes"], **does(course, TAKEN, gives=THING if quest.goal == "bring" else "", gives_many=many.get("many") if quest.goal == "bring" else ""), "replies": []}
     takes = {"text": questlines.YES, "replies": [*([{**thanks, **early}] if early else []), goes]}
     asks = {"text": said["asks"], "replies": [takes, {"text": questlines.NO}]}
     waits = {"text": said["waits"], "replies": [{"text": questlines.WHAT, "replies": [{"text": said["asks"].rsplit(". ", 1)[0].rstrip("?") + "." if ". " in said["asks"] else said["asks"], "replies": []}]}, {"text": "Not yet."}]}
@@ -512,7 +512,7 @@ def needs(module, quest, area):
             calls.append(person(module, who, goal_at, many - len(there), deepest(module, goal_at)))
     elif who:
         goal_at = goal_at or (there[0][0] if there else some_place(module, giver_at) if quest.goal == "home" else giver_at)
-        if not there:
+        if not there and not questwords.same(who, quest.giver):  # who asks to be taken along is made once
             calls.append(person(module, who, giver_at if walks else goal_at, 1, deepest(module, goal_at) if quest.goal == "home" and not walks else None))
     goal_at = goal_at or some_place(module, giver_at)
     if how == "by" and quest.goal in ("fetch", "gather") and not near_it(boxes_in(module, goal_at), what):
@@ -599,14 +599,19 @@ def made(module, quest, there, wares, tag=""):
     if other:
         line = {"bring": {"text": said["given"], **does(course, DONE, takes=course.tag, many=quest.many if quest.many > 1 else ""), **when(course, "gives", TAKEN, DONE - 1, has=course.tag, **({"many": quest.many} if quest.many > 1 else {})), "replies": []},
                 "talk": {"text": said["given"], **does(course, DONE), **when(course, "gives", TAKEN, DONE - 1), "replies": []},
-                "home": {"text": said["joins"], **when(course, "gives", TAKEN, OVER - 1 if not walks else DONE - 1), "replies": [{"text": "Come with me.", **does(course, TAKEN if walks else DONE, joins=1), "replies": []}, {"text": questlines.NO}]}}[quest.goal]
+                "home": {"text": said["joins"], **when(course, "gives", TAKEN, OVER - 1 if not walks else DONE - 1), "replies": [{"text": questlines.COME, **does(course, TAKEN if walks else DONE, joins=1), "replies": []}, {"text": questlines.NO}]}}[quest.goal]
         beside = [line]
         if walks:  # whoever arrives there thanks and pays, and whoever asked for it only knows of it
             thanks = first[0]
             beside.insert(0, {**thanks, **when(course, "thanks", DONE, OVER - 1)})
         beside = with_code(beside, code)
         if walks:
-            first, answers = (first[1:], answers[1:]) if other != giver else ([beside[0], first[1], line, first[3]], answers[1:])
+            if other != giver:
+                first, answers = first[1:], answers[1:]
+            else:
+                paid = {"text": questlines.THERE, **when(course, "thanks", DONE, OVER - 1), "replies": [{**beside[0], "if": "", "if_values": {}}]}
+                goes = {"text": questlines.COME, **when(course, "gives", TAKEN, DONE - 1), **does(course, TAKEN, joins=1), "replies": []}
+                first, answers = [beside[0], first[1], beside[1], first[3]], [*with_code([paid], code, 1), answers[1], *with_code([goes], code, 1)]
     how, names = [says(module, *giver, first, answers, quest.title)], []
     if other and other != giver:
         how.append(says(module, *other, beside, [], quest.title))
