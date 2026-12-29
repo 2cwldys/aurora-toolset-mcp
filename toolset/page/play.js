@@ -71,7 +71,7 @@ export class Play {
       this.before.hears = middle.ears.ear.on;
       this.sound ||= middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', front: false, seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null, acts: false, down: false, wins: true });
       this.comrades = new Comrades(this, [WALKS, RUNS]);
       this.rounds = new Rounds({ model: (key) => this.modelOf(`${this.area}/${key}`), opens: (door, who) => this.deed('opens', `${this.area}/${door}`, `${this.area}/${who}`) });
       this.rounds.begin(this.area, floor);
@@ -357,15 +357,16 @@ export class Play {
 
   key(event) {
     if (!this.on || !this.here || event.ctrlKey || event.altKey || event.metaKey) return false;
-    const { code, key } = event, talk = this.now?.talk;
+    const { code, key } = event, talk = this.now?.talk, { front } = this;
     this.slow = event.shiftKey;
     if (key === 'Tab') this.tabs = true;
     if (event.repeat && !(code in WAYS)) return ['KeyE', 'KeyQ', 'KeyZ', 'Escape'].includes(code) || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer, and it stays with the game
     if (/^Digit[1-9]$/.test(code) || /^[1-9]$/.test(key)) { const button = this.box.querySelectorAll('.speaks .answers button')[(/\d/.exec(code)?.[0] ?? key) - 1]; button?.click(); return Boolean(button); }
-    if (key === 'Escape') { if (talk || this.now?.holds || this.now?.shop) this.leaves(); else if (this.open) { this.open = ''; this.draw(); } else return false; return true; }
+    if (key === 'Escape') { if (front) this.leaves(); else if (this.open) { this.open = ''; this.draw(); } else return false; return true; }
     if (code in WAYS) {
       if (/^Arrow/.test(code) && event.target.closest?.(this.tabs ? '#left, #right, #kit, #game' : '#left, #right, #kit')) return false; // there they go through the rows
-      if (talk || this.now?.holds || this.now?.shop) this.leaves();
+      if (front && event.repeat) return true; // it was held already when the window came
+      if (front) this.leaves();
       this.held.set(code, WAYS[code]);
       return true;
     }
@@ -398,7 +399,7 @@ export class Play {
 
   /** What the engine says of it: lines, doors, people who come and go, another place */
   async shows(said) {
-    const { lines = [], changes = [], wrong } = said;
+    const { lines = [], changes = [], wrong } = said, { front } = this;
     this.now = said;
     if (said.anew) this.settle(said);
     const at = (seconds, run) => this.later(seconds, run), { id } = this;
@@ -419,6 +420,7 @@ export class Play {
     for (const one of said.came ?? []) if (!this.came.has(one.key)) at(said.anew ? 0 : one.since, () => this.comes(one).catch(this.wrong));
     if (said.talk) this.faces(said.talk.key); else this.faces('');
     this.draw();
+    if (this.front && !front) this.held.clear(); // whoever ran into it stands still now
   }
 
   /** In so many seconds, if they still play then */
@@ -596,6 +598,7 @@ export class Play {
     this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ...this.talks(), ...(this.now?.talk ? [] : this.goods()), back); // the shop that somebody has opened in a talk stands behind it
     this.box.hidden = false;
     this.lines();
+    this.front = Boolean(now?.talk || now?.holds || now?.shop); // while the last blows of a fight fall nobody has seen it yet, and no key ends it
     if (had) ([...this.box.querySelectorAll('button')].find((one) => one.dataset.said === had) ?? this.box.querySelector('.speaks button'))?.focus({ preventScroll: true }); // whoever goes through the buttons with Tab keeps their place
   }
 

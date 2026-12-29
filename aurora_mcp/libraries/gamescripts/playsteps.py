@@ -274,23 +274,21 @@ class Steps:
         if self.answers_now(self.said):
             return self.say(self.said)
         many = 1 if not every else int(every) if every.strip().isdigit() else None
-        area, bag = self.world.player.area, self.world.player.items
-        own = lambda: sum(getattr(item, "many", 1) for item in bag if not item.gone and meant(words, item))
-        had = own()
+        area, got = self.world.player.area, 0  # what they have taken, and not what they hold: a script of the module may take it away at once
         for _ in range(MOST_TIMES):
-            why = self.gets(words, many and many - own() + had)
-            got = own() - had
+            why, some = self.gets(words, many and many - got)
+            got += some
             if why and not got:
                 raise Undone(why)
             self.told()
-            if why or many and got >= many or not got or self.now["talk"] or self.world.player.area is not area:
+            if why or many and got >= many or not some or self.now["talk"] or self.world.player.area is not area:
                 break
         if many and got < many:
             self.lines.append(f"  (there are only {got} of them here)")
         return None
 
     def gets(self, words, most=None):
-        """Some of them, where the nearest are. most: no more than so many -> why not, or nothing"""
+        """Some of them, where the nearest are. most: no more than so many -> why not, or nothing, and how many were taken"""
         why = f'nothing here is called "{plain(words)}", and nobody here has such a thing'
         for _, key, one in self.those(("item", "placeable", "creature")):
             if not (meant(words, one) if one.kind == "item" else any(meant(words, item) and not item.gone for item in self.world.stock(one))):
@@ -313,18 +311,19 @@ class Steps:
                 why = str(err)
                 continue
             if one.kind == "item":
-                return ""
+                return "", 0 if one.area else getattr(one, "many", 1)
             if not self.now["holds"]:
                 self.told()
                 why = f"{called(one)} has it, and doesn't open"
                 continue
             self.told()
-            many = [n for n, item in enumerate(item for item in one.items if not item.gone) if meant(words, item)][:most]
-            for n in reversed(many):
+            many, some = [(n, item) for n, item in enumerate(item for item in one.items if not item.gone) if meant(words, item)][:most], 0
+            for n, item in reversed(many):
                 self.deed("takes", n)
                 self.told()
-            return ""
-        return why
+                some += 0 if item in one.items else getattr(item, "many", 1)
+            return "", some
+        return why, 0
 
     def close(self, words):
         """A door, or what is open just now"""

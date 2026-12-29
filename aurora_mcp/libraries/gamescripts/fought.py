@@ -27,6 +27,8 @@ def holds(effect, name):
 class Wounded:
     """What scripts learn of it. struck: who has hurt somebody last, harm: so many hit points they have lost, hurt: whether they are almost dead, dead: whether they are, never: what a script has said of NEVER"""
     dying = False  # whether the player lies there and can still be healed
+    died = False  # whether they have fallen already with this deed. Who is killed again falls with the next one
+    unsaid = False  # whether nobody was told yet that they die
     opener = None  # who opens a door, if it isn't the player
     signal = None  # the number of the event that a script has signaled, while OnUserDefined runs
 
@@ -117,8 +119,8 @@ class Wounded:
         if spared := self.spared(one):
             return self.tell(f"{one} {spared}", "no")
         if one is self.player:
-            one.dead, self.slain = True, by
-            return self.tell("you die")
+            one.dead, self.slain, self.unsaid = True, by, self.died
+            return None if self.died else self.tell("you die")
         self.dies(one, by)
         self.tell(f"{one} dies")
         self.undergoes(one, -1, "DEATH")
@@ -132,6 +134,8 @@ class Wounded:
                 self.runs(script, one)
         if f"{script}.ncs" in self.files:
             self.soon(one, runs)
+        else:
+            self.left_out(script, one)
 
     def _ApplyEffectToObject(self, its, lasts, effect, who, long=0.0):
         super()._ApplyEffectToObject(its, lasts, effect, who, long)
@@ -256,8 +260,10 @@ class Fights:
     def slays(self):
         """A script has killed the player, and by now it has come to its end"""
         world = self.world
-        if world.slain:
-            by, world.slain = world.slain, None
+        if world.slain and not world.died:
+            if world.unsaid:
+                world.tell("you die")
+            by, world.slain, world.unsaid = world.slain, None, False
             at = round(world.now - self.start, 2)
             self.fight = {"key": self.fight["key"] if self.fight else "", "won": False, "at": at, "over": at}
             self.falls(by)
@@ -265,7 +271,7 @@ class Fights:
     def falls(self, by):
         """The player dies. What the module does then happens, and they get up again"""
         world, you = self.world, self.world.player
-        you.struck, you.dead, you.harm, world.slain, world.begun = by, True, 0, None, None
+        you.struck, you.dead, you.harm, world.slain, world.begun, world.died = by, True, 0, None, None, True
         if self.scene and self.scene.open:
             self.scene.open = []
             world.tell("the talk ends here, for you are dead", "note")

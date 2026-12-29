@@ -1,5 +1,5 @@
 // Somebody plays the hall and fights: they attack one rat, search what is left of it and take it. Then they want to know what happens if they lose, and the other rat defeats them: they lie there, and wake up at the
-// temple. When the game is over, both stand where they were put. In a real browser without a window, see test_by_hand.py
+// temple. Before that they beat a bat, and Ada begins to talk of it while they hold a walking key down. When the game is over, both stand where they were put. In a real browser without a window, see test_by_hand.py
 import { drive } from '../aurora_mcp/phone_browser.mjs';
 import { atHand } from './at_hand.mjs';
 
@@ -47,6 +47,23 @@ drive(async ({ call, run, shot }) => {
   await run("[...document.querySelectorAll('#game .holds button')].at(-1).click()");
   await until("!document.querySelector('#game .holds')");
   out.empty = await rats();
+
+  // the engine has said already that Ada talks, and the window comes with the last blow
+  const held = { key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87 };
+  await does('Attack Bat');
+  await says('You attack Bat');
+  out.early = await run("return Boolean(document.querySelector('#game .speaks'))");
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', ...held });
+  const opened = "document.querySelector('#game .speaks p')";
+  for (const till = Date.now() + 60000; !(await run(`return Boolean(${opened})`)) && Date.now() < till;) await call('Input.dispatchKeyEvent', { type: 'keyDown', ...held, autoRepeat: true });
+  const stands = await at();
+  for (let n = 0; n < 12; n += 1) { await call('Input.dispatchKeyEvent', { type: 'keyDown', ...held, autoRepeat: true }); await new Promise((done) => { setTimeout(done, 50); }); }
+  out.talk = await run(`return ${opened}?.innerText`);
+  out.stood = JSON.stringify(await at()) === JSON.stringify(stands);
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', ...held });
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', ...held });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', ...held });
+  await until(`!${opened}`);
 
   await opens('behind');
   await run("const row = [...document.querySelectorAll('#game .opened label')].find((one) => one.innerText.includes('win your fights')); (row.querySelector('input') ?? row.parentElement.querySelector('input')).click()");

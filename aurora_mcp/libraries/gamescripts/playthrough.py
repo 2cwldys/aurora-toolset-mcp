@@ -445,23 +445,28 @@ class Game(Fights):
     def do(self, deed):
         world = self.world
         world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
-        world.events = 0
+        world.events, world.died = 0, False
+        if self.scene:
+            self.scene.mark = None  # what they said last stands in the window by now
         carried = [item for item in world.player.items if not item.gone]
         world.purse, world.rung = (world.player.gold, len(world.player.items)), set()
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
         self.fight = None
         self.fades()
-        if deed[0] in ("steps", "leaves", "uses", "fights", "opens") and world.player.area and (one := world.places.get(str(deed[1]))) and one.area is not world.player.area:
-            return  # they have gone on meanwhile, through a door that was still opening
         try:
             source = self.held or self.shop and self.shop[0]
-            world.rest()  # what was put off before, and is due by now
-            getattr(self, f"_{deed[0]}")(*deed[1:])
+            self.catches_up()
+            if not (deed[0] in ("steps", "leaves", "uses", "fights", "opens") and world.player.area and (one := world.places.get(str(deed[1]))) and one.area is not world.player.area):  # else they have gone on meanwhile, through a door that was still opening
+                getattr(self, f"_{deed[0]}")(*deed[1:])
             self.settles()
             self.gains(source)
-            self.opens()
-            self.settles()  # the first line of a talk can kill, too, or lead away
+            for _ in range(JUMPS):
+                self.opens()
+                self.gains()
+                self.settles()  # the first line of a talk can kill, too, or lead away. And there somebody else may begin to talk
+                if not world.begun and not world.shop:
+                    break
             if self.scene and (self.scene.left() or self.scene.who.dead) and self.scene.open:
                 self.scene.open = []
                 world.tell(f"the talk ends here, for {self.scene.who} is gone", "note")
@@ -478,6 +483,14 @@ class Game(Fights):
         heard["went"] = heard["went"] if world.went is None else round(max(0.0, world.went - since), 2)
         heard["wrong"] = self.wrong or heard["wrong"]
 
+    def catches_up(self):
+        """What was put off before, and is due by now. It may have killed them or led them away, and what they do begins only after it"""
+        self.world.rest()
+        self.settles()
+        self.start = self.world.now
+        if self.fight:
+            self.fight["at"] = self.fight["over"] = 0.0
+
     def silence(self):
         """What was told before isn't told again"""
         self.heard = {"lines": [], "changes": [], "sounds": [], "went": None, "door": False, "wrong": "", "fight": None}  # what the page wasn't told yet
@@ -493,12 +506,20 @@ class Game(Fights):
             self.hangs(self.shop[0], "OnOpenStore")
 
     def settles(self):
-        """Whoever was killed by a script dies, and whoever was led away arrives. Behind the door may lie a trap"""
+        """Whoever was killed by a script dies, and whoever was led away arrives. Behind the door may lie a trap. Who is killed a second time dies when the player does something next: a script that hurts them every
+        few seconds would go on without an end"""
         for _ in range(JUMPS):
             self.slays()
             self.arrives()
-            if not self.world.slain:
+            if not self.world.slain or self.world.died:
                 return
+
+    def unread(self):
+        """What somebody has said just now, in a talk that is over before anybody sees its window"""
+        if self.scene and self.scene.mark and self.scene.says:
+            at, n = self.scene.mark
+            self.world.lines.insert(n, (at, f"{self.scene.who} says: {self.scene.says['words']}", "says"))
+            self.scene.mark = None
 
     def arrives(self):
         """They are in another area by now, through a door or because a script says so: what hangs at leaving the one and at coming into the other happens"""
@@ -508,7 +529,7 @@ class Game(Fights):
                 return
             old, self.place = self.place, you.area
             if self.scene and self.scene.who.area is not you.area:
-                world.tell(f"{self.scene.who} says: {self.scene.says['words']}", "says")
+                self.unread()
                 self._ends()
             if self.held or self.shop:
                 self._closes()
@@ -855,6 +876,7 @@ class Game(Fights):
     def talks(self, one, talk):
         if f"{talk}.dlg" not in self.files:
             return self.world.tell(f'{one} would say something, but there is no conversation "{talk}"' if talk else f"{one} has no conversation", "wrong")
+        self.unread()
         self.leaves_it()
         self.scene = Scene(talk, self.files, self.find, world=self.world, who=one)
         self.scene.speak(self.scene.talk.root["StartingList"])
@@ -877,6 +899,7 @@ class Game(Fights):
             said = self.scene.answer(way)
             self.world.lines = before + self.world.lines
             if said:
+                self.scene.mark = self.scene.mark and (self.scene.mark[0], self.scene.mark[1] + len(before))
                 self.world.spoken(self.scene)
             self.over()
 

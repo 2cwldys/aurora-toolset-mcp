@@ -53,6 +53,7 @@ class Thing:
         self.number, self.kind, self.name, self.tag, self.resref, self.area, self.at, self.has, self.called = number, kind, name, tag, resref, area, at, dict(has or {}), called
         self.items, self.gold, self.xp, self.facing, self.busy, self.gone = [], 0, 0, 0.0, 0.0, False
         self.bare = False  # whether what they wore was counted already among what they leave
+        self.ends = None  # when a script takes them out of the world, and how many other things stood in the line before that
         self.struck, self.hurt, self.dead, self.stays, self.never, self.drops, self.harm = None, False, None, False, {}, True, 0  # in a fight, see fought.py. dead: None as the module has it, drops: of an item, whether the dead leave it behind
 
     def __str__(self):
@@ -239,15 +240,17 @@ class World:
         while self.waits and not self.slain:  # whoever is dead by now dies first, and the rest goes on after it
             if self.waits[0][0] > began + self.long and self.long < LONG:
                 break  # it comes with what happens next
-            at, _, later, who, runs, heard = heapq.heappop(self.waits)
+            at, order, later, who, runs, heard = heapq.heappop(self.waits)
             if at > began + LONG:
                 self.tell(f"more is to come later, the next at {at - began:g} seconds. That isn't played here", "note")
                 break
             self.now, self.me, self.machine = at, who, runs or mine
             for name, value in zip(HEARS, heard):  # what was so when it was put off
                 setattr(self, name, value)
-            if not who.gone:
+            if not who.gone or who.ends and (at, order) < who.ends:  # what stood before their end in the line of what happens
+                was, who.gone = who.gone, False
                 self.machine.run(later) if isinstance(later, Later) else later()
+                who.gone = who.gone or was
         for name, value in zip(HEARS, hears):
             setattr(self, name, value)
 
@@ -630,6 +633,8 @@ class World:
             holder = next((other for other in self.everyone.values() if one in other.items), None)
             self.tell(f"{f'{holder} loses {one}' if holder else f'{one} is gone'}", at=self.now + max(0.0, wait))
             one.gone = one is not self.me  # its own script is still played to the end
+            its_end = self.now + max(0.0, wait), next(self.order)
+            one.ends = min(one.ends or its_end, its_end)
 
     def _GetGold(self, its, who=0):
         one = self.everyone.get(who)

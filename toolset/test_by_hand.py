@@ -1106,7 +1106,11 @@ class ByHand(unittest.TestCase):
             root, form = load_gff(plays(files)["hall.git"])
             rat = lambda name, x, y, *left: gff.Struct(4, **{**root["Creature List"][0], "Tag": gff.CExoString("RAT"), "FirstName": creatures.text(name), "LastName": creatures.text(""), "FactionID": gff.Word(1), "XPosition": gff.Float(x), "YPosition": gff.Float(y),
                                                              "Conversation": gff.ResRef(""), "ItemList": gff.List([gff.Struct(0, InventoryRes=gff.ResRef(code), Dropable=gff.Byte(1)) for code in left])})
-            root["Creature List"] = gff.List([*root["Creature List"], rat("Gray rat", 25, 20, "dark_green_dress"), rat("Old rat", 30, 20)])
+            bat = rat("Bat", 27, 24)
+            bat["ScriptDeath"] = gff.ResRef("ada_saw_it")
+            files["ada_saw_it.nss"] = b'void main() { AssignCommand(GetObjectByTag("' + str(root["Creature List"][0]["Tag"]).encode() + b'"), ActionStartConversation(GetFirstPC())); }'
+            files["ada_saw_it.ncs"] = Compiler((files | test_smallgame.functions()).get, debug_info=False).compile("ada_saw_it")[0]
+            root["Creature List"] = gff.List([*root["Creature List"], rat("Gray rat", 25, 20, "dark_green_dress"), rat("Old rat", 30, 20), bat])
             root["WaypointList"] = gff.List([*root["WaypointList"], gff.Struct(5, Tag=gff.CExoString("NW_DEATH_TEMPLE"), XPosition=gff.Float(40), YPosition=gff.Float(22), ZPosition=gff.Float(0), XOrientation=gff.Float(1), YOrientation=gff.Float(0))])
             files["hall.git"] = packed(root, form)
             return files
@@ -1116,6 +1120,8 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["fighting"], sorted(saw["dead"])), (["Attack Old rat"], ["Attack Old rat", "Search Gray rat"]))
         with self.subTest("what is left is taken, and then nothing is"):
             self.assertEqual((len(saw["holds"]), saw["empty"]), (2, ["Attack Old rat"]))
+        with self.subTest("a key that was held during the fight ends no talk that begins after it, and one that is pressed anew does"):
+            self.assertEqual((saw["early"], saw.get("talk"), saw["stood"]), (False, "Welcome! A bed? It is 60 gold.", True))
         with self.subTest("whoever loses lies there and wakes up at the temple"):
             self.assertNotEqual(saw["lies"], saw["before"])  # they went to it
             self.assertEqual((saw["wakes"], saw["again"]), ([40, 22], ["Attack Old rat"]))

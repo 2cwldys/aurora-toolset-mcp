@@ -26,6 +26,7 @@ class Scene:
         self.world, self.first = world or World(files, find, answers), self.talk.first()
         self.who = self.world.me = who or self.owner(files)
         self.wrong, self.says, self.open = "", None, []
+        self.mark = None  # when they said it, and after how many other lines
 
     def owner(self, files):
         """Whoever has this talk: in an area, by its blueprint, or somebody made for it"""
@@ -73,7 +74,7 @@ class Scene:
     # ---- step by step ------------------------------------------------------------------------------------------
     def speak(self, links):
         """They say the first of these that may be said, and the answers to it are found"""
-        self.says, self.open = None, []
+        self.says, self.open, self.mark = None, [], (self.world.now, len(self.world.lines))
         link = next((one for one in links if self.may(one)), None)
         if link is None:
             return

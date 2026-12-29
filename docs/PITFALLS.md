@@ -521,6 +521,14 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   `test_a_hak_that_is_added_between_them_costs_no_trip`.
 
 ## On paper, kept results and tests
+- **OnDeath still runs when the same script destroys the body right after.** Both stand in one line of what happens, and the first goes first. Whoever is gone is only left out for what stands behind
+  their end in that line (`enacting.py: rest`).
+- **Count what was taken, not what they hold.** A module whose OnAcquireItem turns a thing into a journal entry leaves the bag empty, and "get all" believed that there was nothing (`playsteps.py:
+  gets`).
+- **A script that hurts again and again kills again and again.** Thirteen deaths came of one step into a trap. A player falls once with each deed, and whoever is killed a second time falls with the
+  next one (`fought.py: slays`).
+- **What one deed leaves over must not delay the next.** What a trap had put off for ten seconds was played before the next deed, and the door then opened after ten seconds. What is left over is
+  played first, and the clock of the deed begins after it (`playthrough.py: catches_up`).
 - **A creature never comes back, a door leads nowhere, and the script looks right** (`recipes.md: rc_respawn`): in `AssignCommand(GetModule(), Respawn(GetResRef(OBJECT_SELF)))` OBJECT_SELF is the
   module, for whatever stands in the command is only asked when it runs. The value goes into a variable before it. `inspect_module("play: ...")` says so with a jump that finds no place.
 - **A test tool says WRONG, and nothing is** (`playthrough.py: has_key`): a key was missing for it, though it lay in another chest, in a shop, or a script gave it a tag of its own. An agent then
@@ -2752,6 +2760,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **Whoever ran into a talk with a key held down never read it.** A key that is held comes again and again, and each time it ended the talk, also one that waited for the last blow of a fight and that
+  nobody had seen. What a key ends goes by what stands before their eyes (`play.js: front`) and not by what the engine has said already, and a repeat of a held key ends nothing.
 - **Where somebody is tells the one, not their key.** A key such as `hall/creature/0` names the area where they were put. Whoever had come along into another area and was sent away there could not be
   talked to any more, for each deed was compared with the area in the key.
 - **Who is dead by a script is dead then.** A script killed the player and put something off for ten seconds, and they fell after ten seconds. What is put off waits as soon as the player is dead, and
