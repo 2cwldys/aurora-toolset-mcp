@@ -5,6 +5,7 @@ import difflib
 import re
 
 import naming
+import ships
 from rooms import KINDS
 
 # (words in the name of a building or feature, [(tileset inside, width, height, its rooms in words or "= NAME" for a whole building of that tileset, its mood)]).
@@ -181,6 +182,8 @@ def hit_or_room(head):
 def fitting(name, rooms="", mood=""):
     """(tileset, width, height, rooms, mood) for a new place that is only described, or None. 0 and "" are left open.
     What a thing is stands last in its name: a "Forest Cave" is a cave, the "Village of the Old Mine" a village"""
+    if ships.on_deck(name, rooms):
+        return ships.FILE, *ships.SIZE, "", ""
     text = f"{name}, {rooms}, {mood}".lower().replace("_", " ")
     name = re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", name)
     said = lambda words, there: re.search(rf"\b(?:{words})\b", there, re.I)

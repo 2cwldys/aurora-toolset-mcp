@@ -11,6 +11,7 @@ import openair
 import placed
 import rooms
 import roomsense
+import ships
 import walk
 import worlds
 from jobs import spot_of
@@ -101,6 +102,10 @@ def begun(work, name, tileset, width, height, rooms, mood):
             chosen, tileset = [*chosen, f"{there} instead of {here}: that has no {climate}, and the user didn't name it"], other
         else:
             chosen = [*chosen, f"{here} has no {climate} on its ground. {there} has"]
+    if tileset.lower() == ships.FILE and rooms or not tileset and ships.on_deck(name, rooms):
+        wide, deep, more = ships.begun(name, width, height, rooms)
+        work.aboard = True
+        return ships.FILE, wide, deep, "", mood, "", [*chosen, *more]
     if not (tileset and width and height):
         tileset, width, height, rooms, mood, more = left_open(work, name, tileset, width, height, rooms, mood)
         chosen += more

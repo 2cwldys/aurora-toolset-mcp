@@ -14,3 +14,4 @@ guide rooms ~ No room is left: does not fit into the room; room is full
 
 lesson rooms: furnish rooms; furniture; tavern room; throne room; bedroom
 guide rooms ~ Where it lies: a brewery inside a mountain; a hideout in the sewers; a hall full of lava; a temple in a cave
+guide rooms ~ A ship:** "the deck: a ship on the sea; pirate ship with a deck; captain's cabin below deck; people on a boat
