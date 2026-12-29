@@ -9,7 +9,7 @@ import { Raw } from './raw.js';
 import { functionList } from './script.js';
 import { tries } from './try.js';
 import { uses } from './uses.js';
-import { $, element, read, sign, TONGUES, WOMEN } from './small.js';
+import { $, call, element, notice, read, sign, TONGUES, WOMEN } from './small.js';
 
 const MOST = 200; // rows of a long list that are shown at once
 const lists = new Map(); // {name of a long list: its rows}, for each is asked for once
@@ -141,6 +141,30 @@ export class Fields {
       } else body.append(this.field(field));
     }
     body.scrollTop = 0;
+    this.spells(those).catch(() => {}); // a word that nobody looked up is no reason to say anything
+  }
+
+  /** Below a text that players read: words that look misspelled, with what was meant. It comes a moment later, for it needs all words of the game */
+  async spells(those) {
+    const { key, open } = this, read_ = those.filter(({ colors, now }) => colors && /[^\W\d_]{3}|[^\x00-\x7f]/.test(now ?? ''));
+    if (!read_.length || key.includes(' ')) return;
+    await new Promise((done) => setTimeout(done, 350)); // whoever goes from one to the next waits for nothing
+    if (this.key !== key || this.open !== open) return;
+    const said = await read('check', `spelling of ${key}`);
+    if (this.key !== key || this.open !== open) return;
+    for (const field of read_) {
+      const row = said[field.label] && this.place.querySelector(`.fields [data-label="${CSS.escape(field.label)}"]`)?.closest('.field');
+      if (!row || row.querySelector('.slips')) continue;
+      for (const [wrong, right] of said[field.label]) {
+        const line = element('p', `${wrong}? `, { className: 'note slips' }), whole = new RegExp(`(?<![\\p{L}\\p{N}_])${wrong}(?![\\p{L}\\p{N}_])`, 'gu');
+        for (const [words, does] of [[right, () => this.set(field, { [field.label]: field.now.replace(whole, right) }, row)], ['It is right', async () => { await call('set_properties', { what: 'spelling', values: { [wrong]: true } }); line.remove(); }]]) {
+          const button = element('button', words, { type: 'button' });
+          button.addEventListener('click', () => does().catch((err) => notice(err.message, { bad: true })));
+          line.append(button);
+        }
+        row.append(line);
+      }
+    }
   }
 
   /** Writes it, and says beside the field that it is at work */

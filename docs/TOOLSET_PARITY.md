@@ -16,9 +16,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 **What comes next, in this order:** playing it, all of it with keys alone.
 
 <!-- counted by toolset/parity.py -->
-**By hand: 99 %.** 263 of 267 things, 4 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
+**By hand: 99 %.** 265 of 267 things, 2 partly, 0 not yet. Of what the Aurora toolset has it is 99 %, and of what Moonglow has 99 %.
 
-**By an agent: 99 %.** 233 of 234 things, 0 partly, 1 not yet.
+**By an agent: 99 %.** 235 of 236 things, 0 partly, 1 not yet.
 
 | | Things | By hand | By an agent |
 |---|---|---|---|
@@ -27,9 +27,9 @@ What your agent shows you appears in the window, too: the same preview page as i
 | Looking at an area | 18 | 100 % | 100 % |
 | What stands in an area | 35 | 100 % | 100 % |
 | The ground | 17 | 100 % | 100 % |
-| Settings windows | 77 | 99 % | 100 % |
+| Settings windows | 77 | 100 % | 100 % |
 | Palettes, blueprints and wizards | 21 | 100 % | 100 % |
-| Conversations | 18 | 97 % | 100 % |
+| Conversations | 18 | 100 % | 100 % |
 | Scripts | 16 | 100 % | 100 % |
 | Journal, factions and plots | 9 | 100 % | 100 % |
 | Haks, tables and other content | 12 | 100 % | 100 % |
@@ -161,7 +161,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Check the spelling | String Edit > Spelling | - | partly | - | the browser does it in long texts, and not in a name: `fields.js: long` |
+| Check the spelling | String Edit > Spelling | - | yes | yes | below each text and in the check, with the words of the game's own texts: `fields.js: spells`, `check.js: words`, `inspect_module`, `set_properties` |
 | Creature: Feats, Spells, Special Abilities | Creature Editor > Feats, Spells, Special Abilities | Creatures | yes | yes | each from a list, spells only as far as the class casts them, with metamagic, too: `fields.js: each`, `settings: creature/Feats and Spells`, `edit_blueprint` |
 | Creature: a template on top, such as a vampire | Creature Editor > Template | Creatures | yes | yes | "Made into", with the templates of a hak, too: `settings: creature/Classes`, `edit_blueprint` |
 | Two doors lead to each other | Setup Area Transition | Area Transition | yes | yes | chosen from a list of all doors, ways out and waypoints: `leads.js: joins`, or by the tag on both: `settings: door/Area Transition`, `link_areas` |
@@ -269,7 +269,7 @@ A line for each page of each window, by the names in Aurora. What only is shown 
 
 | What | In Aurora | In Moonglow | By hand | By an agent | With |
 |---|---|---|---|---|---|
-| Check the spelling | Spelling, Check Spelling | - | partly | - | the browser underlines what it doesn't know, in its own languages: `fields.js: long` |
+| Check the spelling | Spelling, Check Spelling | - | yes | yes | each line of a talk, in the check: `check.js: words`, `inspect_module`, `set_properties` |
 | Bookmarks | Bookmark | Bookmarks | yes | - | `talk.js: mark` |
 | Find and replace | Find, Ctrl+F, Find Next, F3, Find In Files, Replace, Ctrl+R | Find, Replace | yes | yes | in all of them at once, and a click goes to the line: `everywhere.js: look`, `everywhere.js: replace`, `look_up`, `set_properties` |
 | Write it out, and read it in | Export, Import | Export, Import Conversation | yes | yes | as a text for proofreaders and translators: `talk.js: text`, `inspect_module` writes it out, `set_properties` reads it in |

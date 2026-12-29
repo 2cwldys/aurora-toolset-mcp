@@ -84,6 +84,15 @@ In game: DebugMode 1 in the console, then dm_god, dm_jump, dm_givexp 1000 for te
   up the rules of other modules.
 - `show_in_game()` tells what is there now. The user always wants it: `prefer("development", "on")`.
 
+## Spelling
+`inspect_module("spelling")` lists each word that looks misspelled in what players read: names, descriptions, lines of talks, the journal, windows. Tags, comments and scripts are left out. The dictionary is
+the game itself: its own texts, in each language that is installed. So its places and monsters are known, and nothing is fetched.
+
+**Show the user the list before you change anything**, for names are made up. Then `set_properties("spelling", {"Tavren": "Tavern"})` puts one right wherever players read it, and `{"Tavren": true}` says
+that it is meant so: it is never doubted again, in no module. Capitals count: "gaurd" and "Gaurd" are two words.
+
+What it doesn't see: a right word in the wrong place ("their" for "there"), grammar, and a word that is far from any that the game knows.
+
 ## Ready for others
 1. The user has played it. `review_area` for the areas, Build > Build Module, `check_haks()`: it also says what the module itself points to and is missing. `triage()` looks
    for all else that is wrong, and asks the Moonglow toolset as well if the user has it.

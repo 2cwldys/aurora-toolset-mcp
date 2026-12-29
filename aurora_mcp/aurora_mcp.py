@@ -130,6 +130,7 @@ import seen
 import settings
 import skills
 import slips
+import spelling
 import store as storage
 import study
 import switcher
@@ -1911,6 +1912,8 @@ def set_properties(what: str, values: dict[str, str | int | float | bool] | None
         raise ToolError("Give values, or wears for a creature")
     if what.strip().lower() == "everywhere" and not wears and what.strip().lower() not in jobs().drv.areas():
         return shown("\n".join(renamed(values)))
+    if what.strip().lower() == "spelling" and values and not wears and "spelling" not in jobs().drv.areas():
+        return shown("\n".join(respelled(values)))
     if values and "ClassList" in jobs().fields_of(what):  # {"Armor": "black plate"} is what it wears
         values, wears = meant.worn(values, wears)
     wears, forged, pictures = armed(wears, who=(what.rpartition(">")[2].strip(), lambda: jobs().fields_of(what)))
@@ -1938,6 +1941,23 @@ def renamed(values):
         if others := everywhere.left(now().check.files(), str(old)):
             said.append(f"LOOK: in {others} texts it stands otherwise written or as a part of a longer word. Those stay as they were: look_up({str(old)!r}, where=\"module\")")
     work.saved()
+    return said
+
+
+def respelled(values):
+    """{"Tavren": "Tavern"} is put right wherever players read it, {"Tavren": True} is right as it is, in each module -> [what to say]"""
+    work, said = jobs(), []
+    right = [word for word, now_ in values.items() if now_ is True or str(now_).strip().lower() in ("true", "right", word.lower())]
+    if right:
+        spelling.allow(right)
+        said.append(f"{', '.join(right)}: right from now on, in each module. The list is {spelling.ALLOWED} in the agent's data")
+    if words := {word: str(other) for word, other in values.items() if word not in right}:
+        trees, many = spelling.put_right(now().check.files(), words)
+        if lacking := [word for word in words if not many[word]]:
+            raise ToolError("\n".join([*said, f"{', '.join(map(repr, lacking))} stands in nothing that players read, written like that. No text was changed."]))
+        work.while_closed(trees)
+        work.saved()
+        said += [f"{word!r} is {other!r} now in {many[word]} {'place' if many[word] == 1 else 'places'}" for word, other in words.items()] + [f"Changed: {', '.join(sorted(trees))}. Tags, comments and scripts stay as they were"]
     return said
 
 
@@ -3375,14 +3395,14 @@ def update_original(module: str, user_said: str | None = None) -> str:
 @tool
 def inspect_module(name: str | None = None) -> str:
     """The saved module. No name: areas, scripts, what was saved last. An area's name: what stands
-    there. Somebody's: what they wear. 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc". "round trip": is a save safe?
-
-    "inn.dlg as text", or "inn.dlg as text in German": the whole talk as a file to proofread or translate, see guide('conversations')."""
+    there. Somebody's: what they wear. 'guard.utc': its contents. Scripts: read_script. "unused": what none names. "uses of guard.utc". "round trip": is a save safe? "spelling": slips."""
     check = now().check
     if name == "round trip":
         return roundtrip.told(roundtrip.around(now().module, today=True))
     if name == "unused":
         return unused.told(check.files())
+    if name == "spelling":
+        return spelling.told(check.files())
     if name and (said := talkbook.out_of(name, check.files(), allowed.WORKSPACE / "talks")):
         return said
     if name and (asked := re.fullmatch(r"uses of (.+)", name.strip(), re.I)):
@@ -6957,6 +6977,10 @@ def its_faults(who: str) -> str:
         if who == "own":  # what triage says, and a number that is clicked there means what it stood for here
             looked_into[str(file)] = (case := case_of(file, None)).faults
             return json.dumps(remedies.for_people(case), ensure_ascii=False)
+        if who == "spelling":
+            return json.dumps(spelling.for_people(files), ensure_ascii=False)
+        if who.startswith("spelling of "):  # of the settings that are shown
+            return json.dumps(spelling.beside(json.loads(in_json(lambda module: asking.settings(who[12:], module, module_haks())))), ensure_ascii=False)
         if who.startswith("area "):
             return in_json(lambda module: closelook.of(who[5:], module.check.files(), module_haks(), tileset_named(module.check.fields(f"{who[5:]}.are", "Tileset"))))
         return json.dumps(whatswrong.of(who, file, files), ensure_ascii=False)  # it only reads, and may take a while. So other things can be done meanwhile

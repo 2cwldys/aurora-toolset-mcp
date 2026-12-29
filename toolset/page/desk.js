@@ -124,6 +124,8 @@ const check = new Check((key, tiles = []) => choose(key, true).then(() => { if (
   return show('Shall this be mended?', [element('p', loses), element('p', 'Undo takes it back.', { className: 'word' })], [['No', null], ['Yes, mend it', mend, true]]); // something goes with it that nobody can bring back later
 });
 
+check.respell = async (values, words) => { if (await does('set_properties', { what: 'spelling', values }, words)) await check.look().catch(wrong); };
+
 /** What the middle shows for a key: [how, of what] */
 function shownFor(key) {
   const [kind, code = ''] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];

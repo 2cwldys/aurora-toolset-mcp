@@ -56,6 +56,7 @@ Here you say nothing, you click. This is what is there today:
 | See who of you works on which area | *File > Who works where*. [More of it](#who-works-where) |
 | Look closely at one area | *Check*, then *This area*. [More of it](#a-close-look-at-one-area) |
 | Know what is wrong | **Check**, or F9. *Mend it* puts it right, and Undo takes that back |
+| Find words that are misspelled | It does that by itself, below each text. *Check* lists all of them. [More of it](#is-it-spelled-right) |
 | See what a script does | **Try it**, or F9, in the script |
 | See where something is used | Choose it, and open the tab [Used](#where-is-it-used) |
 | Change a value that no tab shows | Choose the thing, and open the tab [Raw](#every-value-of-a-thing) |
@@ -924,6 +925,24 @@ Three of you build on one module, and two change the same tavern on the same eve
 It is a list and no lock: everybody can still change everything. If you change something in Ben's area, you are told once that it is his, and an agent tells you before it begins there. In the same window you see all of it at once, also areas that are only planned. How your work and theirs come together is in [Build together](../libraries/sharing/study/together.md).
 
 **For an agent:** `share_work("I work on the harbor")`, `share_work("the harbor is done")`, `share_work("who works where")`.
+
+## Is it spelled right?
+
+A sign with "Tavren" on it is seen by every player, and you have looked past it for weeks. So the toolset looks for you: as soon as you have written a name, a description or an entry of the journal, a word that looks misspelled stands below it, with the one that was probably meant.
+
+<div align="center">
+<img src="../../docs/images/toolset_spelling.webp" alt="A barrel in the tavern The Copper Kettle. At the right its description with two misspelled words, tavren and captian. Below it stands each of them with the right word as a button, tavern and captain, and beside it: It is right. Below the picture of the tavern the panel Check lists the same two words, with the buttons Put it right and It is right" width="100%">
+</div>
+
+- **Click the right word**, and it stands in your text. *Undo* takes it back.
+- **It is right** is for what you made up yourself. That word is never doubted again, in none of your modules.
+- **Check**, or F9, looks through all of the module: also the lines of every conversation and the words in your own windows. *Put it right* there mends the word in each place where players read it. Tags, comments and scripts stay as they are, so nothing stops working.
+
+**Where does it know the words from?** From your own game. Its texts have 36,000 different words in English alone, and *Waterdeep*, *beholder* and *longsword* are among them. No dictionary is fetched, and nothing that you write leaves your computer. It looks in each language in which your game is installed, and takes the one that your text is written in.
+
+It would rather be silent than wrong. In five modules that came with the game it doubted 14 of 97,000 words: *seige*, *agressive*, *occassional*, *persistant* and ten more, and each of them is misspelled. For that it lets some pass: a right word in the wrong place, such as *there* for *their*, and a name that is only a little unusual.
+
+**For an agent** it is `inspect_module("spelling")` and `set_properties("spelling", {"Tavren": "Tavern"})`, or `{"Tavren": true}` if it is meant so. *"Look for typos in my module"* is enough for yours to know what to do. It shows you the list first.
 
 ## Give a conversation to a proofreader
 

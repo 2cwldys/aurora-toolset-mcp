@@ -299,6 +299,8 @@ guide module ~ Testing: play the module; start the game; try it out; test my are
 guide module ~ show_in_game("now"): change is not visible in the game; without restarting the game; reload while playing; live changes
 guide module ~ development` wins: old files in the development folder; turn off the override
 guide module ~ on every server: use my sword in every module; override folder; for my whole game
+guide module ~ inspect_module("spelling"): is everything spelled right; find typos in my module; look for spelling mistakes; correct the spelling of my descriptions; misspelled words
+guide module ~ Show the user the list: it says my name is misspelled; add a word to the dictionary
 guide module ~ make_release: publish; give it to friends; upload to the vault; how do players install my module; finished; package for players; which files do they need
 guide module ~ MISSING OR BROKEN: something is missing in the release; is everything included
 guide module ~ clean game: does it work for others; somebody else cannot load my module

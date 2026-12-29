@@ -288,6 +288,7 @@ html[data-beside] #desk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 #faults h4 { margin: 0; padding: 7px 6px 2px; font: 600 12.5px/1.4 "Segoe UI", system-ui, sans-serif; color: var(--soft); }
 #faults .mend { padding: 0 10px 6px 35px; color: var(--soft); font-size: 13px; }
 #faults button.mends { flex: none; width: auto; margin-left: auto; padding: 2px 11px; border: 1px solid var(--line); color: var(--light); font: 400 13px/1.5 "Segoe UI", system-ui, sans-serif; }
+#faults button.mends + button.mends { margin-left: 8px; }
 #faults h3:has(button) { display: flex; align-items: center; gap: 7px; }
 
 /* ---- settings ---- */
@@ -316,6 +317,11 @@ input[type=color] { width: 58px; height: 30px; padding: 2px; }
 .field.one button { flex: 1 1 auto; padding: 3px 9px; font-size: 13px; color: var(--soft); }
 .field.one button[aria-checked=true] { background: var(--press); color: var(--light); }
 .field .note { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; }
+.slips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.field .slips { margin: 4px 0 0; color: #f0c08e; }
+.slips button { padding: 1px 9px; font-size: 12.5px; }
+.slips button:first-of-type { border: 1px solid var(--edge); border-radius: 6px; }
+.slips button:last-child { border-color: transparent; background: none; color: var(--faint); }
 .field.colored { grid-template-columns: max-content minmax(0, 1fr); }
 .field.colored > input, .field.colored > textarea, .field .seen { grid-column: 1 / -1; }
 .colors { display: flex; align-items: center; justify-content: flex-end; gap: 3px; min-height: 20px; }

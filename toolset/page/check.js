@@ -1,7 +1,7 @@
 // What is wrong with the module: a drawer below the picture, which stays open while one goes from fault to fault. This toolset looks for itself, and then Moonglow, a toolset of other people, if it is here
 import { $, element, read, sign } from './small.js';
 
-const READERS = ['own', 'moonglow'];
+const READERS = ['own', 'spelling', 'moonglow'];
 const kindOf = (key) => (key.startsWith('thing:') ? key.split('/')[1] : key.startsWith('blueprint:') ? 'palette' : key.split(':')[0]);
 const number = (many, one, more) => `${many} ${many === 1 ? one : more}`;
 
@@ -39,7 +39,7 @@ export class Check {
     const parts = (area ? [`area ${area}`, 'own'] : READERS).map((who) => ({ who, part: element('section') }));
     $('faults').replaceChildren(...parts.map(({ part }) => part));
     for (const { who, part } of parts) {
-      const title = who === 'own' ? 'This toolset' : who === 'moonglow' ? 'Moonglow' : 'A close look';
+      const title = { own: 'This toolset', spelling: 'Spelling', moonglow: 'Moonglow' }[who] ?? 'A close look';
       part.replaceChildren(this.head(title, 'looks at it', 'busy'));
       const said = await read('check', who).catch((err) => ({ title, trouble: err.message }));
       if (area && said.found && who === 'own') this.within(said, area);
@@ -96,6 +96,7 @@ export class Check {
   lines(said) {
     if (said.trouble) return [this.head(said.title, `couldn't look at it: ${said.trouble}`, 'bad')];
     if (!said.there) return [this.head(said.title, `isn't here. It is another toolset for the same modules, and would look at this one, too. ${said.costs ? `tools/install_moonglow fetches it: ${said.costs}.` : ''}`)];
+    if (said.who === 'spelling') return this.words(said);
     const bad = said.found.filter((one) => !one.hint).length;
     const hints = said.found.length - bad;
     if (said.found.some((one) => one.head)) return this.groups(said, bad);
@@ -122,6 +123,21 @@ export class Check {
     }
     const more = said.many - said.found.length;
     return more > 0 ? [...out, element('p', `And ${more} more. They are shown once these are mended.`)] : out;
+  }
+
+  /** Words that look misspelled. respell(values, words): puts one right wherever players read it, or keeps it as it is from now on */
+  words(said) {
+    const out = [this.head(said.title, said.many ? `doubts ${number(said.many, 'word', 'words')}. Names are made up, so look first:` : 'doubts no word that players read.', 'good'), ...said.said.map((one) => element('p', `${one}.`))];
+    for (const one of said.found) {
+      const row = element('p', `Meant: ${one.right}?`, { className: 'mend' });
+      for (const [words, now, hand] of [['Put it right', one.right, `${one.wrong} is ${one.right}`], ['It is right', true, `${one.wrong} is right`]]) {
+        const button = element('button', words, { type: 'button', className: 'mends' });
+        button.addEventListener('click', () => this.respell({ [one.wrong]: now }, hand));
+        row.append(button);
+      }
+      out.push(this.line({ ...one, hint: true }), row);
+    }
+    return out;
   }
 
   mends(words, which, hand, loses = '') {

@@ -21,6 +21,7 @@ ENGINE = HERE.parent / "aurora_mcp"
 sys.path.insert(0, str(ENGINE))
 import find_game  # noqa: E402,F401  must come before nwn.environ is used
 from nwn import gff  # noqa: E402
+from nwn.types import GenderedLanguage  # noqa: E402
 import browser  # noqa: E402
 import colortext  # noqa: E402
 import creatures  # noqa: E402
@@ -32,6 +33,7 @@ import pieces  # noqa: E402
 import test_haklist  # noqa: E402
 import test_modelpack  # noqa: E402
 import test_smallgame  # noqa: E402
+import test_spelling  # noqa: E402
 sys.path.append(str(HERE.parent / "tools"))
 import pretend_hex  # noqa: E402
 from module_check import load_gff, packed, read_module  # noqa: E402
@@ -61,6 +63,9 @@ wolves = paper.prints("encounter", {"nw_wolves": "Wolves"}, MaxCreatures=gff.Int
 with paper.opened(test_panels.game().with_files(paper.prints("trigger", {"newgeneric": "New Generic"}) | wolves | {"nw_lid.nss": b"// Of the game\\r\\nvoid main()\\r\\n{\\r\\n    int nLid = 7;\\r\\n}\\r\\n"}), looks_first=True) as small, mock.patch.object(toolset.Aurora, "lacking", return_value="It isn't here."), mock.patch.object(find_game, "is_game", lambda folder: True), mock.patch.object(turns, "game", lambda: ""), mock.patch.object(turns, "quiet", lambda: True):  # whoever runs this may be playing meanwhile
     for name, do in real.items():
         setattr(page, name, do)  # what is said in words is shown in the window first
+    if os.environ.get("AURORA_SPELLS"):  # with the words of a game
+        import spelling, test_spelling
+        spelling.known = test_spelling.pretend
     for name, do in earnest.items():
         setattr(aurora_mcp, name, do)  # and what a person does with their own hand is not
     paper.MAY += [data.parent, *([Path(os.environ["AURORA_ALSO_IN"])] if os.environ.get("AURORA_ALSO_IN") else [])]
@@ -450,6 +455,32 @@ class ByHand(unittest.TestCase):
         self.assertEqual((saw["back"], saw["key"]["title"]), (saw["before"], saw["row"]))
         self.assertEqual((saw["taken"]["title"], bool(saw["taken"]["held"])), ("Hall", True))
         self.assertEqual(saw["last"], "North Hall")  # and not the one where players begin
+
+    def test_a_misspelled_word_is_said_below_its_field_and_in_the_check(self):
+        """With the right word as a button. What the user says is right is never doubted again, and neither tags nor comments are looked at"""
+        words = lambda text: gff.CExoLocString(gff.Dword(0xFFFFFFFF), {GenderedLanguage.from_id(0): text})
+
+        def slips(files):
+            root, form = load_gff(files["hall.git"])
+            root["Creature List"][0] |= {"Description": words("The gaurd of the old tavren stands here."), "Tag": gff.CExoString("GAURD")}
+            root["Placeable List"][0]["LocName"] = words("Old Swrod")
+            root["Placeable List"][1]["LocName"] = words("Tresure")
+            module, kind = load_gff(files["module.ifo"])
+            module["Mod_Description"] = words(f"Here is {' '.join(test_spelling.COMMON)}.")  # else nobody knows which language it is in
+            return files | {"hall.git": packed(root, form), "module.ifo": packed(module, kind)}
+        saw, _ = self.seen("with_spelling.mjs", before=slips, around=lambda folder: {"AURORA_SPELLS": "1"})
+        self.assertEqual(saw["errors"], [])
+        self.assertEqual(saw["below"], [["Description", "gaurd? guardIt is right"], ["Description", "tavren? tavernIt is right"]])
+        self.assertEqual((saw["righted"]["text"], saw["righted"]["below"]), ("The guard of the old tavren stands here.", saw["below"][1:]))
+        self.assertIn("Undo", saw["righted"]["undo"])
+        self.assertEqual(saw["kept"], saw["righted"]["text"])
+        self.assertEqual(len(saw["found"]), 5, saw["found"])
+        self.assertRegex(saw["found"][0], "^Spelling doubts 2 words")
+        self.assertIn("Swrod, in the name: Old Swrod", saw["found"][1])
+        self.assertEqual(saw["found"][2], "Meant: Sword? Put it right It is right")
+        self.assertRegex(saw["after"][0], "^Spelling doubts 1 word[.]")
+        self.assertIn("Swrod is Sword", saw["undo"])
+        self.assertEqual(saw["none"], ["Spelling doubts no word that players read."])
 
     def test_many_of_a_thing_are_scattered_with_one_stroke(self):
         saw, folder = self.seen("with_scatter.mjs")
