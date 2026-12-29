@@ -65,7 +65,10 @@ def index():
 
 
 def pages():
-    """{address: {"title", "text", "calls": {code: [tool, what is given to it]}}} of each page that can be read in a window of ours (previewer/page/wikipage.js). calls: those that can be tried there"""
+    """{address: {"title", "text", "calls": {code: [tool, what is given to it]}}} of each page that can be read in a window of ours (previewer/page/wikipage.js). calls: those that can be tried there.
+    None in the tests of the code, as in study.files: each of them that opens a page would hang on all of the docs then"""
+    if os.environ.get("AURORA_STUDY") == "none":
+        return {}
     import make_wiki
     return {address: {"title": title, "text": text, "calls": {code: [tool, given] for code, tool, given in examples.in_text(text) if given is not None and examples.can_be_tried(tool)}}
             for address, (title, text) in make_wiki.readable(WIKI.removesuffix("/wiki/")).items()}
@@ -75,7 +78,7 @@ def state():
     """Changes with each file that the list and the pages are made of"""
     files = [Path(__file__), examples.__file__, *(ROOT / "docs").glob("*.md"), *(ROOT / "docs").glob("*.py"), *(ROOT / "aurora_mcp").glob("*.txt"), *(ROOT / "aurora_mcp").glob("*/*.md"), *(ROOT / "aurora_mcp" / "kept").rglob("*.txt"),
              ROOT / "README.md", examples.SERVER, *examples.LIBRARIES.glob("*/*.txt"), *examples.LIBRARIES.glob("*/*.py"), *examples.LIBRARIES.glob("*/guides/*.md"), *examples.LIBRARIES.glob("*/study/*.md"), *examples.LIBRARIES.glob("*/kept/*.txt")]
-    said = "".join(f"{path}{there.st_mtime_ns}{there.st_size}" for path in files if (there := os.stat(path)))
+    said = os.environ.get("AURORA_STUDY", "") + "".join(f"{path}{there.st_mtime_ns}{there.st_size}" for path in files if (there := os.stat(path)))
     return hashlib.sha256(said.encode()).hexdigest()
 
 

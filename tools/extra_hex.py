@@ -50,13 +50,6 @@ def paths():
     return [one for one in dict.fromkeys(part.strip(' "') for part in os.pathsep.join(out).split(os.pathsep)) if os.path.isabs(one)]  # never the folder one happens to be in
 
 
-def processor():
-    """amd64, arm64. Python asks Windows itself for it, and doesn't expect that the answer can be empty"""
-    with contextlib.suppress(KeyError):
-        return platform.machine().lower()
-    return os.environ.get("PROCESSOR_ARCHITECTURE", "amd64").lower()
-
-
 class Hex(extras.Extra):
     name, title, about, renews = "hex", "Hex", "Writes down what you say, so you can speak where you would type. Its own setup puts it into Windows", False
     downloads = ""  # told() is a whole sentence here
@@ -79,7 +72,7 @@ class Hex(extras.Extra):
 
     def its(self):
         """The row of the setup for this kind of processor"""
-        return self.pinned["programs"].get(processor(), self.pinned["programs"]["amd64"])
+        return self.pinned["programs"].get(platform.machine().lower(), self.pinned["programs"]["amd64"])
 
     def pieces(self, size=""):
         one = self.its()
@@ -90,7 +83,7 @@ class Hex(extras.Extra):
             return ""
         if outside.here() or os.name != "nt":
             return f"On Linux you install Hex yourself, as its own page says: {PAGE}. As soon as there is a program 'hex', it is used here by itself."
-        return "" if processor() in self.pinned["programs"] else "There is no Hex for this computer: it needs Windows with 64 bits."
+        return "" if platform.machine().lower() in self.pinned["programs"] else "There is no Hex for this computer: it needs Windows with 64 bits."
 
     def version(self):
         """The one that is here, as its own file says, or \"\" if that says nothing"""

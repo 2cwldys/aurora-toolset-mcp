@@ -902,7 +902,8 @@ class Pages(Tried):
                 port, secret = int(url.split(":")[2].split("/")[0]), url.rstrip("/").rsplit("/", 1)[1]
                 own = {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "audio/webm;codecs=opus"}
                 asks = lambda path, method="GET", body=None: json.loads(self.ask(port, f"/{secret}/speak{path}", method, body, **own if body is not None else {})[1])
-                self.assertEqual({key: asks("?anew")[key] for key in ("here", "choice", "offer")}, {"here": True, "choice": "ask", "offer": ""})
+                first = asks("?anew")
+                self.assertEqual({key: first.get(key) for key in ("here", "choice", "offer")}, {"here": True, "choice": "ask", "offer": ""}, first)
                 self.assertEqual(asks("", "POST", voice), {"text": "Build a small inn. Grüße!"})
                 self.assertEqual(pretend_hex.asked(self.folder / "answers.json")[-1], ["transcribe", len(voice), voice[:4].hex()])
                 self.assertIn("no recording", asks("", "POST", b"")["trouble"])

@@ -4,6 +4,7 @@
 """
 import asyncio
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,6 +86,14 @@ class Wiki(unittest.TestCase):
         self.assertEqual(len(self.look("a zeppelin", "Always", web=True)[0]), 1)
         self.assertEqual([allowed.may_go_online(one) for one in ("lookup", "wiki", "faults")], [True, True, False])
         self.assertEqual((allowed.ONLINE["lookup"].hosts, allowed.ONLINE["wiki"].hosts), (("nwn.wiki", "forums.beamdog.com", "api.github.com"), ("2cwldys.github.io",)))
+
+    def test_a_test_that_opens_a_page_does_not_hang_on_the_docs(self):
+        """What the page of a test writes for its search bar has no texts of the wiki, and a list with them is never taken for it"""
+        with mock.patch.dict(os.environ, AURORA_STUDY="none"):
+            self.assertEqual(findindex.pages(), {})
+            without = findindex.state()
+        with mock.patch.dict(os.environ, AURORA_STUDY=""):
+            self.assertNotEqual(findindex.state(), without)
 
     def test_who_wants_nothing_from_the_web_is_not_asked(self):
         with mock.patch.object(aurora_mcp.settings, "of", lambda name: "offline"):

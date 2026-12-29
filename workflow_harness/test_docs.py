@@ -28,6 +28,7 @@ import make_wiki  # noqa: E402
 import notes  # noqa: E402
 import study  # noqa: E402  (make_wiki knows where it lies)
 import findindex  # noqa: E402
+import test_engine_rule  # noqa: E402
 import tests_stay  # noqa: E402
 import wiki_tavern as tavern  # noqa: E402
 
@@ -423,6 +424,13 @@ class Study(unittest.TestCase):
                 found = re.search(r"\| The list of the wish \| (\d+ of \d+)\.", page.text)
                 last = [text for answer in looks for text in ([answer] if isinstance(answer, str) else answer) if isinstance(text, str) and "demands of the user" in text][-1]
                 self.assertIn(f"{found[1]} demands of the user", last)
+
+
+class Programs(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_no_name_stands_for_two_things_in_one_file(self):
+        """Those that only this job looks at. The others: test_engine_rule.py"""
+        self.assertEqual(test_engine_rule.twice(lambda file: file.startswith(test_engine_rule.APART)), [])
 
 
 class Counts(unittest.TestCase):

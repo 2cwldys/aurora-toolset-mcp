@@ -128,6 +128,15 @@ def doubles(text):
     return out
 
 
+def twice(ours):
+    """What gives a name twice, in all programs of the project for which ours(file) is true"""
+    files = subprocess.run(["git", "ls-files", "*.py"], cwd=HERE.parent, capture_output=True, text=True, encoding="utf-8").stdout.split("\n")
+    return [f"{file}: {name} in the lines {lines}" for file in files if file and ours(file) and (HERE.parent / file).is_file() for name, lines in doubles((HERE.parent / file).read_text("utf-8"))]
+
+
+APART = ("docs/", "nwntilemaker/")  # when these change, the job of this file doesn't run: test_docs.py looks at them
+
+
 class Names(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_no_name_stands_for_two_things_in_one_file(self):
@@ -135,8 +144,7 @@ class Names(unittest.TestCase):
         self.assertEqual(doubles("waits = set()\n\n\ndef waits(steps):\n    pass\n"), [("waits", [1, 4])])
         self.assertEqual(doubles("class A:\n    def b(self): pass\n    def b(self): pass\n"), [("b", [2, 3])])
         self.assertEqual(doubles("class A:\n    @property\n    def b(self): pass\n    @b.setter\n    def b(self, v): pass\nc = 1\nc = 2\n"), [])
-        files = subprocess.run(["git", "ls-files", "*.py"], cwd=HERE.parent, capture_output=True, text=True, encoding="utf-8").stdout.split("\n")
-        self.assertEqual([f"{file}: {name} in the lines {lines}" for file in files if file and (HERE.parent / file).is_file() for name, lines in doubles((HERE.parent / file).read_text("utf-8"))], [])
+        self.assertEqual(twice(lambda file: not file.startswith(APART)), [])
 
 
 if __name__ == "__main__":

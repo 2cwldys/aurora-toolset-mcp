@@ -612,6 +612,15 @@ def renew_wiki(commit):
         return wiki.publish(ROOT, copy, git)
 
 
+def mixed(root=ROOT, prefix=sys.prefix):
+    """What to say if this Python belongs to another folder of the project, "" if it doesn't. A program that a test starts takes its modules from there then, from another state of the project"""
+    home = Path(prefix).resolve().parent
+    if home == Path(root).resolve() or not (home / "aurora_mcp").is_dir():
+        return ""
+    return (f"This Python belongs to another folder of the project, {home}, and what the tests start would take its modules from there.\n"
+            f"Copy its folder runtime to {root} and take that one: {Path('runtime') / 'python.exe'} workflow_harness/harness.py ...")
+
+
 def main():
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # git tells them to a hook, but the copy to look at is another one
         os.environ.pop(name, None)
@@ -622,6 +631,9 @@ def main():
     parser.add_argument("--all", action="store_true", dest="all_of_it", help="skip nothing")
     parser.add_argument("--at-once", type=int, default=0, help="how many checks run at the same time")
     args = parser.parse_args()
+    if args.do in ("check", "try", "ship", "push", "owed") and (why := mixed()):
+        print(f"{why}\n\n=> RED: nothing was looked at")
+        return True
     try:
         if args.do == "look":
             return look(*args.what[:1] or ["main"]) == "RED"
