@@ -135,14 +135,14 @@ class Plays(unittest.TestCase):
         self.assertEqual((late["area"], late["at"], late["lines"], late["went"]), ("cellar", [3, 4, 0], [], None))
 
     def sounds(self, said):
-        return [key for _, key, _ in said["sounds"]]
+        return [key for _, key, *_ in said["sounds"]]
 
     def test_what_happens_is_heard_where_it_happens(self):
         met = self.play(["uses", "hall/creature/0", 5, 4])
-        self.assertEqual(met["sounds"], [[0.0, "thing:hall/creature/0~34", [5.0, 5.0, 0.0]]], "who is spoken to greets")
+        self.assertEqual(met["sounds"], [[0.0, "thing:hall/creature/0~34", [5.0, 5.0, 0.0], "hall"]], "who is spoken to greets")
         paid = self.play(["says", met["talk"]["open"][0]["way"]])
         self.assertEqual(sorted(self.sounds(paid)), ["file:gui_quest_done.wav", "file:it_coins.wav"])
-        self.assertEqual({place for _, _, place in map(tuple, paid["sounds"])}, {None}, "coins and the journal are in the ear of whoever plays")
+        self.assertEqual({(place, area) for _, _, place, area in map(tuple, paid["sounds"])}, {(None, "")}, "coins and the journal are in the ear of whoever plays")
         self.assertEqual(self.sounds(self.play(["ends"], ["uses", "hall/placeable/0", 5, 4])), ["thing:hall/placeable/0~locked"])
         self.assertEqual(self.sounds(self.play(["uses", "hall/item/0", 5, 4])), ["file:it_pickup.wav"])
         self.assertEqual(self.sounds(self.play(["uses", "hall/placeable/0", 5, 4])), ["thing:hall/placeable/0~opens"])
@@ -256,6 +256,25 @@ class Plays(unittest.TestCase):
             self.now.update(rooms(**{"Door List": [thing("DOWN", LocName=in_words("Cellar door"), **more)]}))
             stays = self.play(["uses", "hall/door/0", 5, 4])
             self.assertEqual((stays["area"], [(words, kind) for _, words, kind in stays["lines"] if "stay" in words]), ("hall", [("You stay: the place to jump to isn't there. In AssignCommand, OBJECT_SELF is whoever gets the command: a variable before it keeps the place", "wrong")]))
+
+    def test_what_happens_in_another_area_is_not_heard_here(self):
+        """A lever in the hall opened a door in the cellar, and it creaked in the hall"""
+        self.now["nwscript.nss"] += b"void ActionOpenDoor(object oDoor);\n"
+        self.hangs(pulls='object oDeep = GetObjectByTag("DEEP"); ActionOpenDoor(oDeep); AssignCommand(oDeep, SpeakString("FROM BELOW")); AssignCommand(oDeep, PlaySound("zz_bell")); AssignCommand(oDeep, SpeakString("FIRE!", 2));')
+        self.now["zz_bell.wav"] = b"RIFF"
+        self.now.update(rooms(**{"Placeable List": [thing("LEVER", LocName=in_words("Lever"), Useable=gff.Byte(1), OnUsed=gff.ResRef("pulls"))]}))
+        self.now["cellar.git"] = gff_of(b"GIT ", **{"Door List": gff.List([thing("DEEP", LocName=in_words("Deep door"))])})
+        said = self.play(["uses", "hall/placeable/0", 5, 4])
+        self.assertEqual(self.sounds(said), ["thing:hall/placeable/0~used"])
+        deep = [(words, kind) for _, words, kind in said["lines"] if "FROM" in words or "sound" in words or "FIRE" in words]
+        self.assertEqual(deep, [("Deep door says: FROM BELOW (in The cellar, where you don't hear it)", "note"), ("A sound is heard in The cellar, where you don't hear it", "note"), ("Deep door shouts: FIRE!", "says")])
+
+    def test_coins_ring_when_they_are_paid(self):
+        """Hulda's 60 gold were gone at once, and the coins rang two seconds later, after her last words"""
+        met = self.play(["uses", "hall/creature/0", 5, 4])
+        paid = self.play(["says", met["talk"]["open"][0]["way"]])
+        self.assertTrue(any(at >= 2 for at, _, _ in paid["lines"]), "she says something later")
+        self.assertEqual([at for at, key, *_ in paid["sounds"] if "coins" in key], [0.0])
 
     def test_no_recipe_of_ours_mixes_them_up(self):
         """rc_respawn asked for GetResRef(OBJECT_SELF) in a command for the module, so nobody ever came back"""

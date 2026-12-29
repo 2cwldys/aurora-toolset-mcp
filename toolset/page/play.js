@@ -31,7 +31,8 @@ export class Play {
     $('stage').append(this.box);
     addEventListener('keyup', (event) => { this.slow = event.shiftKey; this.held.delete(event.code); });
     addEventListener('blur', () => this.held.clear());
-    addEventListener('hearing', () => { if (this.on) { this.sound = middle.ears.ear.on; this.draw(); } }); // it began or ended, by whatever button
+    addEventListener('hearing', () => { if (this.on) { this.sound ||= middle.ears.ear.on; this.draw(); } }); // it began or ended. Whoever looks at something else for a moment still wants to hear the game afterwards
+    $('hears').addEventListener('click', () => { if (this.on) this.sound = !this.sound; });
     $('view').addEventListener('wheel', () => { if (this.on) requestAnimationFrame(() => { if (!this.near) this.far = this.away(); }); }, { passive: true });
     $('plays').addEventListener('click', () => (this.on ? this.stop() : this.begin()).catch(wrong));
     const { world } = middle, frame = world.onframe, drawn = middle.drawn;
@@ -52,6 +53,7 @@ export class Play {
     if (this.on || !middle.area) return;
     $('plays').disabled = true;
     try {
+      await this.over?.catch(() => {}); // the picture of the last game goes first, or it would lead the camera away from this one
       const [[body], floor] = await Promise.all([thingsOf('player:'), this.floorOf(middle.area)]);
       const [area, x, y, , east = 0, north = 1] = this.start() ?? [], here = area === middle.area;
       const at = floor.near(...(here ? [x, y] : [controls.target.x, -controls.target.z]));
@@ -60,7 +62,7 @@ export class Play {
       this.before = { light: middle.light, hidden: middle.hidden, fov: camera.fov, close: camera.near, zoom: controls.zoomToCursor, pan: controls.enablePan, least: controls.minDistance, most: controls.maxDistance, eye: camera.position.clone(), target: controls.target.clone() };
       this.before.hears = middle.ears.ear.on;
       middle.walks = true;
-      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), far: FAR, near: 0, way: null, heads: null });
+      Object.assign(this, { on: true, area: middle.area, floor, id: Math.random().toString(36).slice(2, 10), deeds: [], told: 0, answers: {}, now: null, log: [], behind: [], open: '', seen: new Set(), known: new Map(), far: FAR, near: 0, way: null, heads: null });
       world.scene.add(this.body.root);
       this.hides();
       middle.choose('');
@@ -68,7 +70,7 @@ export class Play {
       document.documentElement.dataset.plays = 'on';
       this.stand(at, Math.atan2(north, east));
       this.draw();
-      if (this.sound && !middle.ears.ear.on) await this.listens(true);
+      if (this.sound && !middle.ears.ear.on) await this.listens(true).catch(this.wrong); // a game without its sounds is still a game
       await this.deed('begins', this.area, ...this.at.map((one) => Math.round(one * 100) / 100), Math.round(THREE.MathUtils.radToDeg(this.turn)));
     } finally {
       $('plays').disabled = false;
@@ -98,8 +100,11 @@ export class Play {
     middle.lit(before.light);
     middle.scene = ''; // doors were opened, and somebody was led away: it is drawn anew
     if (!draws || !middle.key) return;
-    await middle.show(middle.key);
-    if (middle.area === this.area) { world.camera.position.copy(before.eye); world.controls.target.copy(before.target); } else middle.home();
+    this.over = (async () => {
+      await middle.show(middle.key);
+      if (middle.area === this.area) { world.camera.position.copy(before.eye); world.controls.target.copy(before.target); } else middle.home();
+    })();
+    await this.over;
   }
 
   async floorOf(area) {
@@ -306,6 +311,7 @@ export class Play {
     if (!this.on || !this.here || event.ctrlKey || event.altKey || event.metaKey) return false;
     const { code, key } = event, talk = this.now?.talk;
     this.slow = event.shiftKey;
+    if (event.repeat && !(code in WAYS)) return code === 'KeyE' || /^Digit[1-9]$/.test(code); // a key that is held a little too long isn't a second answer
     if (/^Digit[1-9]$/.test(code) || /^[1-9]$/.test(key)) { const button = this.box.querySelectorAll('.speaks .answers button')[(/\d/.exec(code)?.[0] ?? key) - 1]; button?.click(); return Boolean(button); }
     if (key === 'Escape') { if (talk || this.now?.holds || this.now?.shop) this.leaves(); else if (this.open) { this.open = ''; this.draw(); } else return false; return true; }
     if (code in WAYS) {
@@ -329,14 +335,15 @@ export class Play {
 
   async tell(anew = false) {
     if (!this.on) return;
+    let known = 0; // so many deeds were told of before the engine was started anew
     while (anew || this.told < this.deeds.length) {
       anew = false;
-      const id = this.id, some = this.deeds.slice(this.told, this.told + 40);
+      const id = this.id, old = this.told < known, some = this.deeds.slice(this.told, Math.min(this.told + 40, old ? known : Infinity));
       const said = await read('choices', `play ${JSON.stringify({ id, at: this.told, deeds: some, ...(Object.keys(this.answers).length ? { 'what if': this.answers } : {}) })}`);
       if (!this.on || id !== this.id) return;
-      if (said.lost !== undefined) { this.told = said.lost; continue; } // the engine was started anew meanwhile, and hears all of it once more
+      if (said.lost !== undefined) { known = Math.max(known, this.told); this.told = said.lost; continue; } // the engine was started anew meanwhile, and hears all of it once more
       this.told += some.length;
-      await this.shows(said);
+      await this.shows(old ? { ...said, lines: [], sounds: [], changes: [], wrong: '', went: null, anew: true } : said); // and what a player has read and heard once isn't told again
     }
   }
 
@@ -349,8 +356,10 @@ export class Play {
     for (const [seconds, words, kind] of lines) at(seconds, () => this.says(words, kind));
     if (wrong) this.says(wrong, 'wrong');
     for (const [seconds, key, what] of changes) at(seconds, () => this.become(key, what));
-    for (const [seconds, key, place] of said.sounds ?? []) at(seconds, () => this.heard(key, place));
+    const from = this.area, hears = (here) => { for (const [seconds, key, place, area] of said.sounds ?? []) if ((!area || area === from) === here) at(seconds, () => this.heard(key, place)); };
+    hears(true);
     await this.arrive(said);
+    hears(false); // what is in the area to which they have come
     for (const one of said.came ?? []) if (!this.came.has(one.key)) at(said.anew ? 0 : one.since, () => this.comes(one).catch(this.wrong));
     if (said.talk) this.faces(said.talk.key); else this.faces('');
     this.draw();
@@ -359,16 +368,19 @@ export class Play {
   /** The place around them, and what happens there. The window remembers it for the next time */
   async listens(on) {
     const { ears } = this.middle;
-    if (on) await ears.begins(); else ears.off();
+    this.sound = on;
+    if (!on) { ears.off(); return; }
+    try { await ears.begins(); } catch (err) { this.sound = false; throw err; }
   }
 
   /** A door, a greeting, a coin: heard once, and only by whoever listens. key: as aurora_mcp/hearing.py knows it */
   async heard(key, place) {
     const { ear } = this.middle.ears;
     if (!ear.on) return;
-    if (!this.known.has(key)) this.known.set(key, read('heard', key).then(({ sounds }) => sounds.flatMap(([, files]) => files)).catch(() => [])); // not everybody has a voice
-    const files = await this.known.get(key);
-    if (files.length && this.on) ear.once(files[Math.floor(Math.random() * files.length)], place);
+    const from = ear.where(), { known } = this; // where they stand now, and not when the file has come
+    if (!known.has(key)) known.set(key, read('heard', key).then(({ sounds }) => sounds.flatMap(([, files]) => files)).catch(() => { known.delete(key); return []; })); // not everybody has a voice
+    const files = await known.get(key);
+    if (files.length && this.on) ear.once(files[Math.floor(Math.random() * files.length)], place, from);
   }
 
   /** A script or a door has led them somewhere else */
@@ -392,7 +404,8 @@ export class Play {
     if (!this.here) { this.box.classList.add('away'); return; }
     this.hides();
     this.settle(this.now);
-    this.known.clear(); // somebody may have another voice by now
+    this.known = new Map(); // somebody may have another voice by now
+    if (this.sound && !this.middle.ears.ear.on) this.listens(true).catch(this.wrong); // they have looked at something else meanwhile
     const area = this.area, floor = await this.floorOf(area);
     if (!this.on || area !== this.area) return;
     this.floor = floor;
@@ -471,6 +484,7 @@ export class Play {
 
   button(words, does, more = {}) {
     const made = element('button', words, { type: 'button', ...more });
+    made.dataset.said = words;
     made.addEventListener('click', does);
     return made;
   }
@@ -478,13 +492,13 @@ export class Play {
   /** What was opened of these three, or closed again */
   side(name, title, many) {
     const made = this.button(many ? `${title} (${many})` : title, () => { this.open = this.open === name ? '' : name; this.draw(); });
-    made.dataset.opens = name;
+    made.dataset.opens = made.dataset.said = name;
     made.setAttribute('aria-expanded', this.open === name);
     return made;
   }
 
   draw() {
-    const { now } = this, had = this.box.contains(document.activeElement) ? document.activeElement.dataset.key : '';
+    const { now } = this, had = this.box.contains(document.activeElement) ? document.activeElement.dataset.said : '';
     const top = element('header');
     top.append(element('b', now?.title || this.middle.about?.title || ''), element('span', `${now?.gold ?? 0} gold`, { className: 'gold' }), ...(now?.xp ? [element('span', `${now.xp} experience`)] : []),
       this.side('around', 'Around', 0), this.side('bag', 'Bag', now?.items?.length), this.side('journal', 'Journal', now?.quests?.length), this.side('behind', 'Behind it', 0), this.button('Sound', () => this.listens(!this.middle.ears.ear.on).catch(this.wrong), { className: 'sound', title: 'Hear the place, who greets you, and the doors' }), this.side('help', 'Keys', 0));
@@ -498,7 +512,7 @@ export class Play {
     this.box.replaceChildren(top, ...(this.open ? [this.opened()] : []), element('i'), this.tells, this.use, ...this.talks(), ...(this.now?.talk ? [] : this.goods()), back); // the shop that somebody has opened in a talk stands behind it
     this.box.hidden = false;
     this.lines();
-    if (had) this.box.querySelector(`[data-key="${had}"]`)?.focus();
+    if (had) ([...this.box.querySelectorAll('button')].find((one) => one.dataset.said === had) ?? this.box.querySelector('.speaks button'))?.focus({ preventScroll: true }); // whoever goes through the buttons with Tab keeps their place
   }
 
   opened() {

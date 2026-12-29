@@ -2741,6 +2741,11 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   down to 0.95. Below it the speech recognition of Windows found 0 of 12 words instead of 9. `casting.SMALL` is the end of it, the pitch does the rest, and `speaker.unclear` listens to each new voice.
 
 ## A toolset of our own
+- **What happens far away is heard here** (`playthrough.py: hears`): a lever in the hall opens a door in the cellar, and it creaked in the hall. A place is an area and a spot, never the spot alone.
+- **The hall is heard in the cellar** (`earshot.js: again`): two questions were on their way, and the answer to the first one came last. Of several questions about what is there now only the last one
+  counts: each takes a number, and whoever comes back with an old one is not listened to.
+- **A key held a little too long answers a whole talk** (`play.js: key`): a keyboard repeats a key that is held, and E opened the talk, took the first answer, and paid. Whatever does something once
+  looks at `event.repeat`, and only walking goes on.
 - **The music stops at each door while one plays** (`middle.js: show`): whatever belongs to an area ended when another one was shown. While somebody walks, the sounds go over into those of the next
   area, also into silence, and the ear stays open.
 - **Two deeds came in one request, and the page heard only of the second** (`playthrough.py: Game.do`): each deed began with an empty list of what happened. What the page has not been told yet is
@@ -2901,6 +2906,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   until the first press is done. Test: `test_delete_pressed_twice_takes_only_one_away`.
 
 ## The toolset's windows
+- **A click test reads the game before this one** (`with_play_ears.mjs`): `innerText` of what is hidden still gives its old words, so the wait was over at once. Whoever waits for words asks whether
+  they are shown, too.
 - **"The toolset is not there any more", and it is** (`small.js: read`): one question got no answer, as happens when the network of the computer changes, and the window gave up. A question that
   changes nothing is asked a second time. One that changes something is not: nobody knows whether the first one arrived.
 - **A trial placed a dog, the engine said OK, and no dog was to be seen**: the trial had called the engine past the page. What a person does goes through `desk.js: does`, which looks at the module

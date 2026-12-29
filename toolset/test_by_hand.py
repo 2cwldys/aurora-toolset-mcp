@@ -1070,8 +1070,16 @@ class ByHand(unittest.TestCase):
             self.assertEqual((saw["quiet"]["line"], saw["quiet"]["sound"], saw["quiet"]["starts"]), ("", "false", 0))
             self.assertEqual(saw["on"] | {"line": ""}, on | {"line": ""})
             self.assertRegex(saw["on"]["line"], "^A tune · Rain")
+        with self.subTest("a key that is held a little too long pays for nothing"):
+            self.assertEqual(saw["held"], ["100 gold", 2])
         with self.subTest("coins"):
-            self.assertEqual(saw["paid"], [0.23])
+            self.assertEqual((saw["paid"], saw["focus"]), ([0.23], "Sound"), "and whoever goes through the buttons with Tab stays where they are")
+        with self.subTest("the engine was started anew, and nothing is told or heard twice"):
+            self.assertEqual(saw["lost"], {"gold": "40 gold", "twice": [], "starts": []})
+        with self.subTest("they have looked something up, and come back to a place that is heard"):
+            self.assertEqual(saw["back"] | {"line": ""}, on | {"line": ""})
+        with self.subTest("a game whose sounds can't be read is still a game"):
+            self.assertEqual({name: saw["deaf"][name] for name in ("title", "sound", "left")}, {"title": "Cellar", "sound": "false", "left": 0})
         with self.subTest("through the gate the next place is heard at once"):
             self.assertEqual(saw["below"], on | {"line": "Wind"})
         with self.subTest("it ends with the game, begins with the next one, and either button ends it"):

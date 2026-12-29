@@ -60,8 +60,9 @@ class Played(World):
         self.keys = {one.number: place for place, one in self.places.items()}
         self.states, self.changes, self.came = {}, [], []  # {key: {"open": .., "locked": .., "gone": ..}}, [[when, key, the same]] since the last deed, [who was made by a script]
         self.begun = self.shop = self.went = None  # what a script has opened: (who speaks, the talk), a store, another place
-        self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None]] since the last deed, whether the talk that begins has a greeting before it
+        self.sounds, self.greets = [], True  # [[when, the key of what is heard as hearing.py knows it, where or None, the area of that place or ""]] since the last deed, whether the talk that begins has a greeting before it
         self.stocked, self.targets = set(), {}
+        self.purse, self.rung = (0, 0), set()  # what the player had at the last look, and what of it was heard since the last deed
         self.got = self.taken = None  # the item of which the module's OnAcquireItem or the OnDisturbed of a chest is told: (it, from whom)
 
     def row(self, one):
@@ -81,9 +82,37 @@ class Played(World):
         return self.keys.get(one.number) or f"new/{one.number}"
 
     def hears(self, key, one=None):
-        """Something is heard once. key: as in hearing.py, one: where, or it is in the ear of the player"""
+        """Something is heard once. key: as in hearing.py, one: where, or it is in the ear of the player -> whether they are near enough to hear it at all"""
+        if self.elsewhere(one):
+            return False
         if len(self.sounds) < MOST_HEARD:
-            self.sounds.append([self.now, key, [round(float(v), 2) for v in one.at] if one and one.at and one is not self.player else None])
+            placed = one and one.at and one is not self.player
+            self.sounds.append([self.now, key, [round(float(v), 2) for v in one.at] if placed else None, one.area.resref if placed and one.area else ""])
+        return True
+
+    def elsewhere(self, one):
+        """Whether somebody is in another area than the player"""
+        return bool(one and one is not self.player and one.area and self.player.area and one.area is not self.player.area)
+
+    def rings(self):
+        """Coins and things are heard at the moment in which they come or go, each kind once with a deed"""
+        had, self.purse = self.purse, (self.player.gold, len(self.player.items))
+        for what, new in (("gold", had[0] != self.purse[0]), ("item", self.purse[1] > had[1])):
+            if new and what not in self.rung:
+                self.rung.add(what)
+                self.hears(f"file:{NOISES[what]}.wav")
+
+    def call(self, its, given):
+        out = super().call(its, given)
+        self.rings()
+        return out
+
+    def speaks(self, name, given):
+        """What somebody says in another area reaches nobody here, unless they shout"""
+        had = len(self.lines)
+        super().speaks(name, given)
+        if name.endswith("SpeakString") and self.elsewhere(self.me) and not (len(given) > 1 and given[1] == self.known.get("TALKVOLUME_SHOUT", 2)):
+            self.lines[had:] = [(at, f"{words} (in {self.me.area.name}, where you don't hear it)", "note") for at, words, _ in self.lines[had:]]
 
     def voiced(self, one, which):
         """A door or a chest "opens", or somebody says what stands at this place of their voice set"""
@@ -93,8 +122,8 @@ class Played(World):
 
     def _PlaySound(self, its, name):
         if name and (self.find(f"{name.lower()}.wav") or gamesounds.data_of(name)):
-            self.hears(f"file:{name.lower()}.wav", self.me)
-            return self.tell("a sound is heard")
+            near = self.hears(f"file:{name.lower()}.wav", self.me)
+            return self.tell("a sound is heard" + ("" if near else f" in {self.me.area.name}, where you don't hear it"), "does" if near else "note")
         self.tell(f'no sound is heard: there is no "{name}"', "wrong")
 
     def _PlayVoiceChat(self, its, which, who=0):
@@ -366,7 +395,8 @@ class Game:
     def do(self, deed):
         world = self.world
         world.lines, world.changes, world.sounds, world.begun, world.shop, world.went, self.start, self.wrong = [], [], [], None, None, None, world.now, ""
-        gold, items, carried = world.player.gold, len(world.player.items), [item for item in world.player.items if not item.gone]
+        carried = [item for item in world.player.items if not item.gone]
+        world.purse, world.rung = (world.player.gold, len(world.player.items)), set()
         if deed[0] not in DEEDS:
             raise Trouble(f"{deed[0]} is nothing that a player does")
         if deed[0] in ("steps", "leaves", "uses") and "/" in (key := str(deed[1])) and not key.startswith("new/") and world.player.area and key.split("/")[0] != world.player.area.resref:
@@ -385,12 +415,8 @@ class Game:
         except LOST as err:
             self.wrong = f"A script loses track of its own values here ({type(err).__name__})"
         self.loses(carried)
-        if world.player.gold != gold:
-            world.hears(f"file:{NOISES['gold']}.wav")
-        if len(world.player.items) > items:
-            world.hears(f"file:{NOISES['item']}.wav")
         since, heard = self.start, self.heard
-        heard["sounds"] += [[round(max(0.0, at - since), 2), key, place] for at, key, place in world.sounds]
+        heard["sounds"] += [[round(max(0.0, at - since), 2), *more] for at, *more in world.sounds]
         heard["lines"] += sorted(([round(max(0.0, at - since), 2), plainly(words), kind] for at, words, kind in world.lines), key=lambda one: one[0])
         heard["changes"] += [[round(max(0.0, at - since), 2), key, what] for at, key, what in world.changes]
         heard["went"] = heard["went"] if world.went is None else round(max(0.0, world.went - since), 2)
@@ -666,6 +692,7 @@ class Game:
         self.world.states.setdefault(self.world.key(one), {})["gone"] = True
         self.world.changes.append([self.world.now, self.world.key(one), {"gone": True}])
         one.area = None  # it lies nowhere any more
+        self.world.rings()
         self.world.tell(f"you take {one.name or one.tag}", "good")
 
     def _closes(self, *_):
@@ -689,6 +716,7 @@ class Game:
             else:
                 world.player.items.append(item)
                 world.tell(f"you take {item.name or item.tag}", "good")
+            world.rings()
             world.taken = item, chest
             self.run(world.row(chest).get("OnInvDisturbed"), chest)
             world.taken = None
@@ -734,6 +762,7 @@ class Game:
                 store.wares.remove(its)
         world.player.items.append(item)
         world.player.gold -= price
+        world.rings()
         world.tell(f"you buy {name} for {price} gold", "good")
 
     # ---- talks ---------------------------------------------------------------------------------------------------

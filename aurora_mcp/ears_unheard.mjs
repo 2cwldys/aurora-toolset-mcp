@@ -84,6 +84,13 @@ const CASES = {
     await first; await looks();
     return ears.line.textContent;
   },
+  async crossed() { // it is switched on, and they go through a door before the answer has come
+    const go = late(area('The hall')), begins = ears.begins();
+    await goes(area('The cellar'));
+    go();
+    await begins; await looks();
+    return { line: ears.line.textContent, heard: heard.map(({ file }) => file) };
+  },
   async ended() { // somebody ends it before the first answer has come
     const go = late(area('A tune')), begins = ears.begins();
     ears.off();

@@ -41,6 +41,9 @@ class WhoeverGoesOn(unittest.TestCase):
     def test_the_last_question_counts_and_not_the_last_answer(self):
         self.assertEqual(self.heard("overtaken"), "The new tune")
 
+    def test_it_begins_where_they_are_by_then(self):
+        self.assertEqual(self.heard("crossed"), {"line": "The cellar", "heard": ["The cellar"]})
+
     def test_whoever_ends_it_at_once_hears_nothing(self):
         self.assertEqual(self.heard("ended"), {"on": False, "button": "false", "line": False, "heard": 0})
 

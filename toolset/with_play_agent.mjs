@@ -41,6 +41,9 @@ drive(async ({ call, run, shot }) => {
   out.placed = await does('place', { area: 'Hall', things: [{ kind: 'creature', what: 'ada', x: 23, y: 22 }] });
   await until("[...document.querySelectorAll('#tree .row')].some((one) => one.dataset.key === 'in:hall/creature' && /2/.test(one.innerText))");
   await until("!$('work').classList.contains('busy')");
+  await run("document.querySelector('#game [data-opens=around]').click()"); // the ground is read once more before somebody can be talked to
+  await until("[...document.querySelectorAll('#game .opened button')].filter((one) => one.innerText.includes('Ada')).length === 2");
+  await run("document.querySelector('#game [data-opens=around]').click()");
   out.after = { ...await now(), around: await around() };
   await goes('Ada');
   await until("document.querySelector('#game .speaks')");

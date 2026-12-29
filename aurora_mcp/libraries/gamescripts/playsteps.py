@@ -217,7 +217,7 @@ class Steps:
     def loot(self, words):
         """Opens it and takes all that is in it"""
         self.use(words)
-        if self.now.get("holds"):
+        if (self.now.get("holds") or {}).get("items"):
             self.told()
             self.all()
 

@@ -3,6 +3,7 @@
 const LOOKS = 200; // ms between two looks at where the picture is
 const SOFTLY = 0.12; // s in which something gets louder or goes away, so that nothing cracks
 const MUSIC = 0.45; // against all the rest. Players have a slider for it
+const LATER = 3000; // ms until a file that didn't come is asked for again
 const LEAST = 0.015; // what is softer isn't told of
 const ONCE = { loud: 0.8, near: 4, far: 32 }; // a door, a greeting: how far it is heard, in meters
 const SILENT = { day: {}, night: {}, placed: [], wait: 0 }; // an area in which nothing is heard
@@ -23,6 +24,7 @@ export function unpacked(data) {
   }
   if (!head || !body || view.getUint16(head, true) !== 17 || view.getUint16(head + 14, true) !== 4) return null;
   const [many, rate, block] = [view.getUint16(head + 2, true), view.getUint32(head + 4, true), view.getUint16(head + 12, true)];
+  if (!many || block <= 4 * many) return null; // it says of itself what can't be
   const lanes = Array.from({ length: many }, () => []);
   for (let start = body[0]; start + 4 * many < body[1]; start += block) {
     const end = Math.min(start + block, body[1]);
@@ -90,6 +92,7 @@ export class Earshot {
   /** What there is to hear is another now, for somebody has changed the area. What was heard before goes on, or its music would begin anew with each chair */
   takes(all) {
     this.all = all;
+    this.last = ''; // the line says what is heard from now on, also if it is as little as before
     const name = (one) => JSON.stringify([one.name, one.files, one.when, one.loops, one.again]);
     const had = [...this.lanes];
     this.lanes = [...['day', 'night'].flatMap((time) => [['music', MUSIC], ['around', all[time].loud]].filter(([what]) => all[time][what]).map(([what, own]) => (
@@ -139,7 +142,7 @@ export class Earshot {
   /** The sound of a file, unpacked once */
   data(file) {
     if (!this.kept.has(file)) {
-      this.kept.set(file, fetch(file).then((answer) => answer.arrayBuffer()).then((data) => {
+      this.kept.set(file, fetch(file).then((answer) => answer.arrayBuffer()).catch((err) => { this.kept.delete(file); throw Object.assign(err, { lost: true }); }).then((data) => {
         const own = unpacked(data);
         if (!own) return this.air.decodeAudioData(data);
         const made = this.air.createBuffer(own.lanes.length, own.lanes[0].length, own.rate);
@@ -165,14 +168,16 @@ export class Earshot {
       lane.source.connect(lane.gain);
       lane.source.onended = () => this.ended(lane, air);
       lane.source.start();
-    } catch { lane.busy = true; } // a file that this browser can't read is silent, and the others are heard
+    } catch (err) { // a file that this browser can't read is silent, and the others are heard
+      if (air === this.air && lane.busy && err.lost) lane.next = setTimeout(() => { lane.busy = false; }, LATER);
+    }
   }
 
-  /** Something is heard once, such as a door that opens or somebody who greets. place: [x, y, z], or null if it is heard everywhere alike */
-  async once(file, place = null) {
+  /** Something is heard once, such as a door that opens or somebody who greets. place: [x, y, z], or null if it is heard everywhere alike. from: as where() gives it, if it began a while ago */
+  async once(file, place = null, from = this.where()) {
     const { air } = this;
     if (!air) return;
-    const { at, right } = this.where();
+    const { at, right } = from;
     const way = place && [place[0] - at[0], place[1] - at[1], (place[2] ?? at[2]) - at[2]];
     const own = way ? loud(ONCE, Math.hypot(...way)) : ONCE.loud;
     if (!own) return;
@@ -203,6 +208,7 @@ export class Earshot {
     const { source } = lane;
     if (source) {
       source.onended = null;
+      if (softly) lane.gain?.gain.setTargetAtTime(0, this.air.currentTime, SOFTLY);
       try { source.stop(softly ? this.air.currentTime + SOFTLY * 5 : 0); } catch { /* it had ended by itself */ }
     }
     Object.assign(lane, { source: null, busy: false });
@@ -220,9 +226,16 @@ export function hearsIt(button, world, all, notice, stays = () => false) {
     line.textContent = [...rows.map(([name, away]) => (away === null ? name : `${name}, ${away ? `${away} m` : 'right here'}`)), far && !rows.some(([, away]) => away !== null) ? 'Come closer to hear what lies here and there' : ''].filter(Boolean).join(' · ') || 'Silence';
   });
   const says = (on) => { line.hidden = !on; button.setAttribute('aria-pressed', on); dispatchEvent(new Event('hearing')); };
-  const off = () => { ear.end(); says(false); };
+  let turn = 0; // of several questions only the answer to the last one counts
+  let waits = false; // whether it is to begin, and what there is isn't known yet
+  const off = () => { turn += 1; waits = false; ear.end(); says(false); };
   const begins = async () => {
-    let its = await all();
+    const mine = ++turn;
+    waits = true;
+    let its;
+    try { its = await all(); } catch (err) { if (mine === turn) { waits = false; throw err; } }
+    if (mine !== turn) return;
+    waits = false;
     if (!its?.placed && stays()) its = SILENT;
     if (!its?.placed) { notice('Nothing is heard here. An area gets its music and its background in its settings, and sounds are placed like things.'); return; }
     dispatchEvent(new Event('hearsall')); // a single sound that is just played ends
@@ -233,6 +246,12 @@ export function hearsIt(button, world, all, notice, stays = () => false) {
   button.addEventListener('click', () => (ear.on ? off() : begins().catch((err) => { off(); notice(err.message); })));
   addEventListener('hearsone', off);
   /** The area was changed: what is heard follows, and nothing begins anew */
-  const again = async () => { if (!ear.on) return; const its = await all().catch(() => null); if (!ear.on) return; if (its?.placed) ear.takes(its); else if (stays()) ear.takes(SILENT); else off(); };
+  const again = async () => {
+    if (waits) { await begins().catch((err) => { off(); notice(err.message); }); return; } // it was to begin somewhere else
+    if (!ear.on) return;
+    const mine = ++turn, its = await all().catch(() => null);
+    if (mine !== turn || !ear.on) return;
+    if (its?.placed) ear.takes(its); else if (stays()) ear.takes(SILENT); else off();
+  };
   return { line, off, begins, ear, again };
 }
