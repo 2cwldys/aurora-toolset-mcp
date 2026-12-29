@@ -18,6 +18,7 @@ import pitheard
 import pits
 import pitwords
 import questing
+import shared
 import shelf
 import stoneheard
 import stones
@@ -26,6 +27,7 @@ import tilesense
 import warheard
 import wars
 import warwords
+from shared import brought
 from shelf import Library, bench
 
 EXAMPLES = '"when players die, they wake up in the temple, for 10 % of their gold", "players who die leave a body that others can carry to the priest, who raises them for 200 gold"'
@@ -40,7 +42,7 @@ here = Library(__file__, "1.5", "systems for a whole module: what happens when a
                    "a place to wake up": lambda old, new: any(b"AU_WAKE" in data for name, data in new.files.items() if name.endswith(".git"))})])
 
 
-@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where) or bankheard.takes(pieces, where) or stoneheard.takes(pieces, where), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
+@here.tool(whole=True, takes=lambda pieces, where: dyingheard.takes(pieces, where) or pitheard.takes(pieces, where) or warheard.takes(pieces, where) or needheard.takes(pieces, where) or bankheard.takes(pieces, where) or stoneheard.takes(pieces, where) or next((got for one in shared.SYSTEMS if (got := one.takes(pieces, where))), None), doing="Makes a system for the whole module", looks=lambda given: bool(questing.ASKS.search(given.get("what") or "")))
 def make_system(what: str) -> str:
     """Death, duels.
 
@@ -51,6 +53,8 @@ def make_system(what: str) -> str:
     banker in the castle", "take the bank away". Travel: "travel stones in Millbrook, the Old Mill and the Bridge", then "each journey costs 50 gold", "no stone in the Bridge any more"."""
     work, haks = bench.jobs(), tuple(bench.module_haks())
     module = questing.opened(work, haks)
+    if other := next((one for one in shared.SYSTEMS if one.about(module, what)), None):
+        return other.make(work, haks, module, what)
     if about_hunger(module, what):
         return hunger(work, haks, module, what)
     if about_stones(module, what):
@@ -325,16 +329,6 @@ def pit_remarks(files, haks, area, wish):
 
 def pit_loose(files):
     return [what for _, what in pit_faults(files)]
-
-
-def brought(work, module, more):
-    done = module.done()
-    ifo = done.pop(dying.FILE)
-    module.plan.drv.check.kept |= done | more
-    told = work.brought(module.plan, "")
-    if ifo != work.drv.check.files().get(dying.FILE):
-        work.while_closed({dying.FILE: ifo})
-    return told
 
 
 demands.WHOLE.append(dyingheard.hears)

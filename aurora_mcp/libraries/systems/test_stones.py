@@ -66,9 +66,11 @@ class Words(unittest.TestCase):
 
 class Server(test_banks.Server):
     """The finished module with two players, in one area each at first"""
+    ACTS, ASKS, TOKEN, SOURCE = "au_stone", "au_stone_if", stones.TOKEN, staticmethod(source)  # of a talk whose pages a script makes, for those who play another one
+
     def __init__(self, files, base_=None, now=1_800_000_000):
-        for name in ("au_stone", "au_stone_if"):
-            test_scripts.built.setdefault(name, Compiler(source, debug_info=True).compile(f"{name}.nss")[:2])
+        for name in (self.ACTS, self.ASKS):
+            test_scripts.built.setdefault(name, Compiler(self.SOURCE, debug_info=True).compile(f"{name}.nss")[:2])
         test_dying.Server.__init__(self, files)
         self.setup(base_, now)
         self.areas, self.fighting, self.at = {}, set(), None
@@ -92,21 +94,21 @@ class Server(test_banks.Server):
 
     def line(self, who, **params):
         self.params, self.speaker, self.said = params, who, None
-        if not self.script("au_stone_if", self.at)._stack.pop_int():
+        if not self.script(self.ASKS, self.at)._stack.pop_int():
             self.talks = None
             return None
         answers = []
         for n in range(12):
             self.params = {"answer": str(n)}
-            if not self.script("au_stone_if", self.at)._stack.pop_int():
+            if not self.script(self.ASKS, self.at)._stack.pop_int():
                 break
-            answers.append(self.tokens[stones.TOKEN + 1 + n])
-        self.talks, self.params, self.said = (who, answers), {}, self.tokens[stones.TOKEN - 1] + self.tokens[stones.TOKEN]
+            answers.append(self.tokens[self.TOKEN + 1 + n])
+        self.talks, self.params, self.said = (who, answers), {}, self.tokens[self.TOKEN - 1] + self.tokens[self.TOKEN]
         return self.said
 
     def chooses(self, who, words):
         self.params, self.speaker = {"answer": str(self.talks[1].index(words))}, who
-        self.script("au_stone", self.at)
+        self.script(self.ACTS, self.at)
         said = self.line(who)
         self.passes(3)
         return said

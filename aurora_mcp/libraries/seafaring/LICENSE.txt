@@ -1,0 +1,6 @@
+All of this library is part of the Aurora toolset MCP and has its license, the GNU General Public License, version 3.
+
+scripts/au_sail.ncs and scripts/au_sail_if.ncs are no files of the game: they were compiled from au_sail.nss, au_sail_if.nss and au_sail_inc.nss beside them, which were written for this program.
+scripts/compiled.txt says from which text each one was made.
+
+The ideas of a ship as an area of its own, of a course that somebody on board is told, and of ships that are roped together at sea and boarded, were learned from the ship system by ActionReplay in City of Winds by Mithreas. Nothing of its code is in here. Thanks to both.

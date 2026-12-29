@@ -1,4 +1,6 @@
 """What several systems need: a question that players can ask somebody beside all they say already, a talk whose pages a script makes, and an area in which players can hurt each other"""
+from typing import Callable, NamedTuple
+
 from nwn import gff
 
 import dialogs
@@ -7,9 +9,31 @@ import module_check
 import questing
 import questtalk
 from module_check import variables_of, with_variables
+from shelf import Hook
 
-GREETS = "Good day."
+GREETS, MODULE = "Good day.", "module.ifo"
 FULL_PVP, WAS, WHY = 2, "AU_PVP_WAS", "AU_PVP_FOR"  # what an area had before, and for which systems it is different now
+
+
+class System(NamedTuple):
+    """One more system for a whole module, which make_system makes from a sentence. A library hangs it into SYSTEMS"""
+    about: Callable  # (module, the user's words) -> whether they mean it. Asked before all others, so it says yes only where it is sure
+    make: Callable   # (work, haks, module, the user's words) -> the answer
+    takes: Callable  # (pieces, where) -> what shelf.Tool.takes gives, or None
+
+
+SYSTEMS = Hook("shared.SYSTEMS", within="make_system")
+
+
+def brought(work, module, more):
+    """What has changed goes into the module, and with it these files -> [what is told]. module.ifo goes in while the toolset has the module closed, for no import of the toolset takes it"""
+    done = module.done()
+    ifo = done.pop(MODULE)
+    module.plan.drv.check.kept |= done | more
+    told = work.brought(module.plan, "")
+    if ifo != work.drv.check.files().get(MODULE):
+        work.while_closed({MODULE: ifo})
+    return told
 
 
 # ---- a part of a talk ------------------------------------------------------------------------------------------------------------

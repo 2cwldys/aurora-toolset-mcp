@@ -1,0 +1,3 @@
+# The .ncs was compiled from the source with this hash, see test_seafaring.py. After a change of the source compile it again, and put both here: with make_script in the toolset, or with the compiler of the package nwn, which gives the very same bytes: test_seafaring.py checks that wherever the game is installed
+au_sail 4bb3c190529d6736ee7e65297b9777439d7b892e488762735a2b000961631dff
+au_sail_if e669b8f90f891ad37a321d978a1610c533529138b3f8a9d12b726ed992739d30
