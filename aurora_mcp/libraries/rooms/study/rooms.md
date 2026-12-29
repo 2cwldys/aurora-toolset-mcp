@@ -21,6 +21,8 @@ That is the Hall of Kings, from one sentence: *"a royal dining hall with two thr
 | *"Beds in the guest rooms, a locked chest and a barrel in the storeroom"* | Each thing in the room you named for it, and the barrel doesn't block the chest |
 | *"A poor bedroom, clear it first"* | The plain furniture goes and new comes |
 | *"A garden with an arch of roses, two benches and a long table"* | A place under the open sky with a middle: the arch at its far end, the benches before it, the table aside |
+| *"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"* | A gorge from one edge of the area to the other, and the bridge is the only way across |
+| *"A bridge over a stream, a tower and a house next to the bridge"* | The bridge stands on the stream, and no house stands on either of them |
 | *"Dark, blue mist, dripping water"* | Light, fog, sound and music for the place |
 
 ## Step by step
@@ -74,7 +76,15 @@ A garden or a clearing has no walls that say what belongs together, so it gets a
 
 *"A garden of a manor with an arch of roses and two benches"*, and then who comes: *"The bride Elena and the groom Tomas stand in front of a priest under the arch, eight guests sit on benches, among them a fat uncle, who snores. Marek stands apart"*. The couple stands side by side, the uncle has a place on a bench like all guests, musicians play together at one side, and whoever stands apart is some meters away from everybody.
 
-A gorge or a river has two sides, and each side has its own people:
+### A gorge with one bridge
+
+<div align="center">
+<img src="../../../../docs/images/rooms_gorge.webp" alt="A gorge seen from above: a camp with a tent and a fire on the near side, a road that leads over a stone bridge, and a ruined tower beside the road on the other side" width="90%">
+</div>
+
+*"A stone bridge over a deep gorge, a camp, on the other side a ruined watchtower"*, on *"a sunny day"*. The gorge runs from edge to edge, players come in on the near side, and nobody gets across without the bridge: a plan in which somebody could walk around it is thrown away. The answer tells where both ends of the bridge are, for a guard, a toll or an ambush. A river, a ravine and a canyon work the same way.
+
+Each side has its own people:
 
 <div align="center">
 <img src="../../../../docs/images/rooms_camp.webp" alt="A family in a camp at the edge of a wood: father, mother and three children between a tent, a laid table, sleeping mats and a kettle over the fire" width="90%">
@@ -105,6 +115,7 @@ Once the rooms stand, say the place and the number in the same breath as the thi
 | *"No room is left"* | The room is full there. Name another place, or clear it first |
 | *"No room 'the library' in Gull Inn"* | None of its rooms is known as that, so nothing was put anywhere. The answer lists the rooms: name one of them, or its number |
 | *"Nothing to do"* | It is there already, and the answer says where |
+| *"No place for a bridge"* | A gorge with land on both sides takes about 12 x 12 tiles. Give the area more, or name less that shall lie beside it |
 | *"It would only fit where a bridge is, and the bridge stays"* | The one free place for that building is the bridge. Give the area more space, or leave the building out |
 | *"NOBODY CAN WALK to room 4"* | Ask for *"plan 2"* or give the area more space. *Every room can be reached on foot* is what you want to read |
 | A plan you don't like | Say *"plan 2"*, *"plan 3"*: the same words give the same plan every time |

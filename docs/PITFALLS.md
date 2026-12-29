@@ -2295,6 +2295,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **"A bridge over a stream" stood over a pond of its own, five tiles beside the stream** (`hamlet.py`): in the forest no road can cross a stream, so the bridge was put down like any other building,
+  and brings its own water. *Look first for a straight piece of the stream that is there and for a bridge of one tile that fits it. Only without one it gets water of its own.*
 - **"A later step takes the ground from Features > House 1"**: some buildings bring a piece of road at their door or need a slope, and the stream beside the largest room was drawn through whatever
   stood there. *The road is drawn first, and what is drawn through a finished plan asks for the reserved tiles on its whole way, not only at its two ends.*
 - **A building took the place of a bridge** (`jobs.site`, `hamlet.over_bridges`): where no spot fits as the ground is, `spots_for` gives every spot whose ground can be changed, and the tile of a
