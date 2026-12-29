@@ -1,12 +1,9 @@
 """Where people go when the day ends, for whoever plays in our own toolset (toolset/page/rounds.js): the same places that scripts/au_life.nss sends them to in the game. Rain and single hours aren't known there"""
-import contextlib
 import math
 
 import demands
-import hakbox
 import living
 import ratings
-import terrain
 from module_check import variables_of
 
 WALKS = "", "guard", "patrol", "follow", "lead"  # then they are where the game's own walk leads them, or somebody else does
@@ -33,12 +30,7 @@ def evenings(files, area, haks=()):
     data = files[f"{area}.git"]
     if b"AU_DO_N" not in data:
         return {}
-
-    def table(name):
-        with contextlib.suppress(ValueError, KeyError, OSError):
-            return hakbox.Table(files.get(f"{name}.2da") or terrain.found_file(f"{name}.2da", haks)[0])
-
-    root, rated, out = demands.opened(data), ratings.Ratings(table), {}
+    root, rated, out = demands.opened(data), ratings.of(haks), {}
     for n, who in enumerate(root.get("Creature List") or ()):
         has = {name: str(value) for name, value in variables_of(who).items()}
         if str(who.get("ScriptHeartbeat", "")).lower() != "au_life" or not has.get("AU_DO_N") or int(who.get("IsDead", 0) or 0) or not (pace := rated.meters(who)):
