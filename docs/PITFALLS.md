@@ -787,6 +787,12 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
 - **A second look lay on top of the first one** (`libraries/screens/flatview.py: own`): the picture of a window was asked for with `found_file`, and that one answers with what is only shown so far, or
   with what lies loose in the folder `development` for a running game. So silver edges after red ones became reddish silver. Whoever changes a picture of the game step by step asks for the one that
   the game itself has, never for the one that wins just now. Test: `test_screens.py Given.test_a_second_look_does_not_lie_on_top_of_the_first`
+- **"Text in gold" made the ground golden** (`libraries/screens/reskin.py: read`): a color was only looked for before the name of its part. With "in", "with" or behind an "and" the part stood there without a
+  color, and the color without a part, which is the ground. "Without gold" was even mixed into it, and of two colors for one part the last one won in silence. Now a color belongs to the part beside it, on
+  whichever side, a metal beside a ground is its edges, and what is left out or beaten is said. Whoever reads a wish in plain words tests it the other way round, too: "gold letters" and "letters in gold".
+  Test: `test_screens.py Words.test_a_color_belongs_to_the_part_that_was_just_named`
+- **White marble came out dark gray, and only the guide knew why** (`libraries/screens/reskin.py: read`): what a tool does otherwise than it was asked stands in its answer, not only in its guide. So it does for
+  a light ground, and for letters too dark to read. Test: `test_screens.py Words.test_it_says_what_white_and_black_become`
 - **A map from above has two grays where nothing is** (`previewer/page/album.js: map`): the rock around the rooms is drawn in a tone of its own when a hall is opened from above, and what lies behind
   all of it is a gradient. On a map both mean "nothing here". So what is all black in the tileset is left out, and one color lies behind it.
 - **A library no longer knew its own hair after the model was compiled** (`modelpack.py: beginning`): it wrote its notes into the first lines, and a compiled model has no lines. They stand at the end

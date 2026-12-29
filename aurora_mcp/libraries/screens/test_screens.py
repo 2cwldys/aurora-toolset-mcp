@@ -102,6 +102,39 @@ class Words(unittest.TestCase):
         self.assertEqual(reskin.heard("marzipan with gold edges")[1], ["marzipan"])
         self.assertEqual(reskin.heard("marzipan"), (reskin.Look(), ["marzipan"]))
 
+    def test_a_color_belongs_to_the_part_that_was_just_named(self):
+        """"Text in gold" made the ground golden, and nobody was told"""
+        metal = lambda name: tuple(bytes.fromhex(reskin.METALS[name]))
+        for words, wanted in (("text in gold", {"letters": metal("gold")}), ("edges in silver", {"metal": metal("silver")}), ("edges with silver", {"metal": metal("silver")}),
+                              ("letters and edges in silver", {"letters": metal("silver"), "metal": metal("silver")}), ("silver edges and letters", {"letters": metal("silver"), "metal": metal("silver")}),
+                              ("a black window with silver", {"ground": "black", "metal": metal("silver")}), ("silver and black", {"ground": "black", "metal": metal("silver")}),
+                              ("silver edges and letters on black", {"ground": "black", "metal": metal("silver"), "letters": metal("silver")}), ("mithril ground with steel edges", {"ground": metal("mithril"), "metal": metal("steel")}),
+                              ("black & silver edges", {"ground": "black", "metal": metal("silver")}), ("black/silver edges", {"ground": "black", "metal": metal("silver")}),
+                              ("light green ground", {"ground": "light green"}), ("light blue edges, green light", {"metal": "light blue", "light": "green"}), ("light in green", {"light": "green"}),
+                              ("ground: black; letters: silver", {"ground": "black", "letters": metal("silver")})):
+            with self.subTest(words):
+                wanted = {part: reskin.color_of(one) if isinstance(one, str) else one for part, one in wanted.items()}
+                self.assertEqual(reskin.heard(words), (reskin.Look(**wanted), []))
+
+    def test_what_shall_not_be_there_is_no_color(self):
+        """Black marble without gold was a ground of black and gold, mixed"""
+        for words, lost in (("black without gold", "without gold"), ("black, no gold", "no gold"), ("black with silver edges but not gold", "not gold")):
+            look, unknown = reskin.heard(words)
+            self.assertEqual((look.ground, unknown), (reskin.color_of("black"), [lost]), words)
+
+    def test_of_two_colors_for_one_part_it_says_which_one_counts(self):
+        for words, part, counts, other in (("gold letters and silver letters", "letters", "silver letters", "gold letters"), ("black, red, gold edges", "ground", "red", "black")):
+            look, unknown, said = reskin.read(words)
+            self.assertEqual((getattr(look, part), unknown), (reskin.color_of(counts, reskin.METALS), []))
+            self.assertEqual(said, [f"Two colors for the {part}: {counts} counts, and not {other}."])
+        self.assertEqual(reskin.read("gold edges, gold edges")[2], [])
+
+    def test_it_says_what_white_and_black_become(self):
+        """White marble came out dark gray and black letters light gray, and only the guide knew why"""
+        self.assertRegex(" ".join(reskin.read("white with gold edges")[2]), "The ground stays dark")
+        self.assertRegex(" ".join(reskin.read("black letters")[2]), "The letters are brighter than black")
+        self.assertEqual(reskin.read("black with silver edges and pale gold letters")[2], [])
+
     def test_letters_can_be_read_on_every_ground(self):
         bright = lambda color: 0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2]
         for words in ("black letters", "dark red letters", "midnight blue text", "white letters"):

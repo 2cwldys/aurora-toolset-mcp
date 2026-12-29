@@ -1,5 +1,6 @@
 """A new look for the pictures of the game's windows, from words such as "dark oak with silver edges and green light". Each picture is taken apart by its colors: the golden edges and signs are the metal,
 what is nearly black is the ground, what is blue is the light. Each part gets its new color for itself, so the shapes stay the game's. Green and red stay: they say how somebody is"""
+import functools
 import re
 from typing import NamedTuple
 
@@ -10,9 +11,13 @@ import gamepictures
 
 METALS = {"gold": "d8a83c", "brass": "c9a552", "bronze": "b07a3e", "copper": "c4683a", "silver": "c4ccd6", "steel": "9fb0c0", "iron": "8a8f96", "platinum": "dcdfe2", "rose gold": "d99a86",
           "bone": "d8ceb0", "ivory": "e6dcc0", "jade": "5fae86", "obsidian": "6a6878", "crystal": "a8d8ec", "mithril": "b4d0e4", "adamantine": "7c8a80", "wood": "8c6238", "stone": "9a958a"}
+SHINING = {name: color for name, color in METALS.items() if name not in ("wood", "stone")}  # beside a ground they are its edges
 EDGES = r"edges?|edged|frames?|framed|borders?|bordered|rims?|trims?|trimmed|metals?|signs?|lines?"
 LETTERS = r"letters?|lettering|texts?|words?|writing|captions?|fonts?|titles?"
-LIGHTS = r"lights?|glows?|glowing|shine|shining|highlights?|magic"
+LIGHTS = r"lights|light(?!\s+(?!(?:is|be|of|shall)\b)\w)|glows?|glowing|shine|shining|highlights?|magic"  # "light oak" is a pale one, and "oak light" glows
+WINDOWS = r"windows?|everything|it|its|all|the|a|an|of|made|is|be|shall|colou?r|colou?red"  # they say nothing of a look
+PARTED = r"\s*(?:[,;&/+]|\b(?:and|but|with|in|on)\b)\s*"
+NEVER = r"\b(?:without|not|no)\b(?:(?![,;&/+]|\b(?:and|but|with|in|on)\b).)*"
 GROUND = r"ground|backgrounds?|panels?|surfaces?|inside|behind"
 DARKEST, LIGHTEST = 16, 34  # of 255: so dark is the ground. The game writes on it in white, and those letters can't be changed
 ROUGH, CALM = 0.35, 0.09  # a picture is laid under letters so quietly that they can be read: its dots are at most so far from their mean
@@ -30,6 +35,11 @@ class Look(NamedTuple):
     grain: str = ""
     letters: tuple | None = None
 
+    @property
+    def pictures(self):
+        """Whether it changes the pictures, and not only the color of the words"""
+        return bool(self.metal or self.ground or self.light)
+
 
 def color_of(words, kinds=()):
     """The color of "dark green", "silver" or "#304050", or None"""
@@ -42,27 +52,68 @@ def color_of(words, kinds=()):
 
 
 def heard(words):
-    """The Look that is meant, and what of the words says nothing to us -> (Look, [words]). What stands before "edges" or "light" belongs to them, all else is the ground"""
-    metal = ground = light = letters = None
-    grain, unknown = "", []
-    for part in re.split(r"\s*(?:,|;|\band\b|\bwith\b|\bin\b|\bon\b)\s*", " ".join(words.lower().split())):
-        if not (bare := re.sub(rf"\b(?:{EDGES}|{LIGHTS}|{GROUND}|{LETTERS}|the|a|an|of|made)\b", " ", part).strip()):
+    """The Look that is meant, and what of the words says nothing to us -> (Look, [words])"""
+    return read(words)[:2]
+
+
+def shines(words):
+    return any(re.search(rf"\b{name}\b", words) for name in SHINING)
+
+
+def part_of(clause):
+    """Which part of a look a clause names: "letters", "metal", "light", "ground", or "" """
+    return next((part for part, names in (("letters", LETTERS), ("metal", EDGES), ("ground", GROUND), ("light", LIGHTS)) if re.search(rf"\b(?:{names})\b", clause)), "")
+
+
+@functools.lru_cache(maxsize=256)
+def read(words):
+    """-> (Look, [what of the words says nothing to us], [what to tell of the rest]). A color belongs to the part that stands beside it: "gold letters", "letters in gold", "silver edges and letters". What names no
+    part is the ground, and a metal beside a ground is its edges: "black with gold" """
+    text = " ".join(words.lower().split())
+    unknown = [hit[0].strip() for hit in re.finditer(NEVER, text)]  # who wants no gold doesn't want it in the ground
+    pieces = re.split(f"({PARTED})", re.sub(NEVER, " ", text))
+    said, loose, waiting, last = {}, [], [], ""  # said: {part: [its words]}, loose: those without a part, waiting: parts whose color comes later, or was that of the clause before
+    for joined, clause in zip(["", *pieces[1::2]], pieces[::2]):
+        part = part_of(clause)
+        bare = " ".join(re.sub(rf"\b(?:{EDGES}|{LIGHTS}|{GROUND}|{LETTERS}|{WINDOWS})\b|[^\w#' -]", " ", clause).split())
+        if not bare:
+            waiting += [part] if part else []
             continue
-        if re.search(rf"\b(?:{LETTERS})\b", part):
-            letters = color_of(bare, METALS)
-            unknown += [part] if letters is None else []
-        elif re.search(rf"\b(?:{EDGES})\b", part):
-            metal = color_of(bare, METALS)
-            unknown += [part] if metal is None else []
-        elif re.search(rf"\b(?:{LIGHTS})\b", part) and not re.search(rf"\b(?:{GROUND})\b", part):
-            light = color_of(bare)
-            unknown += [part] if light is None else []
-        else:
-            grain, ground = stuff(bare)
-            if ground is None and color_of(bare, METALS) and metal is None:
-                metal = color_of(bare, METALS)
-            unknown += [part] if ground is None and metal is None else []
-    return Look(metal, ground, light, grain, letters and readable(letters)), unknown
+        ours = waiting and not part and (joined.strip() in ("in", "with") or not last)
+        for one in waiting:
+            said.setdefault(one, []).append(bare if ours or not last else last)
+        waiting = []
+        if part:
+            said.setdefault(part, []).append(bare)
+        elif not ours:
+            loose.append(bare)
+        last = bare
+    for one in waiting:
+        if last:
+            said.setdefault(one, []).append(last)
+    if len(loose) > 1 and "metal" not in said and (metals := [one for one in loose if shines(one)]):
+        loose.remove(metals[-1])
+        said["metal"] = [metals[-1]]
+    if len(loose) == 1 and not {"metal", "ground"} & {*said} and not stuff(loose[0])[1] and color_of(loose[0], METALS):  # "mithril" alone
+        said["metal"], loose = loose, []
+    said["ground"] = said.get("ground", []) + loose
+    found, told, grain = {}, [], ""
+    for part, some in said.items():
+        known = [one for one in dict.fromkeys(some) if (stuff(one)[1] if part == "ground" else None) or color_of(one, () if part == "light" else METALS)]
+        unknown += [one for one in dict.fromkeys(some) if one not in known]
+        if known:
+            *others, counts = known
+            grain, found[part] = stuff(counts) if part == "ground" else (grain, color_of(counts, () if part == "light" else METALS))
+            found[part] = found[part] or color_of(counts, METALS)
+            if others:
+                name = {"metal": "edges"}.get(part, part)
+                told.append(f"Two colors for the {name}: {counts}{f' {name}' if part != 'ground' else ''} counts, and not {' or '.join(others)}{f' {name}' if part != 'ground' else ''}.")
+    if found.get("ground") and brightness(found["ground"]) >= READABLE:
+        told.append(f"The ground stays dark, for the game writes on it in white: of {said['ground'][-1]} only a tint is seen.")
+    if found.get("letters") and readable(found["letters"]) != found["letters"]:
+        told.append(f"The letters are brighter than {said['letters'][-1]}, so that they can be read.")
+        found["letters"] = readable(found["letters"])
+    return Look(grain=grain, **found), unknown, told
 
 
 def stuff(words):
@@ -89,9 +140,13 @@ def mean(picture):
     return tuple(round(one) for one in ImageStat.Stat(picture.convert("RGB")).mean)
 
 
+def brightness(color):
+    return 0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2]
+
+
 def dark(color, most=LIGHTEST):
     """The same color, so dark that white letters stand out on it"""
-    bright = 0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2]
+    bright = brightness(color)
     if bright > most:
         color, bright = [one * most / bright for one in color], most
     most = max(1.0, max(color) / (2.1 * max(bright, 8)))  # a red as dark as that is still a glaring one: some gray in it, and one looks at the letters again
@@ -100,7 +155,7 @@ def dark(color, most=LIGHTEST):
 
 def readable(color, least=READABLE):
     """The same color, bright enough for letters: they stand on a ground that is nearly black"""
-    bright = 0.3 * color[0] + 0.59 * color[1] + 0.11 * color[2]
+    bright = brightness(color)
     if bright >= least:
         return tuple(color)
     share = (least - bright) / (255 - bright)
