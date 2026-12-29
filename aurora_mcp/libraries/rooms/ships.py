@@ -15,6 +15,7 @@ BELOW = re.compile(rf"\b(?:(?:below|under|beneath)\s+(?:the\s+)?decks?|(?:(?:the
 # where the wish turns to one of the two: at the beginning of a part of a sentence. What follows lies there, until it turns again
 TURN = re.compile(r"(?:^|(?<=[.;:,!?\n]))\s*(?:and\s+)?(?:(?P<up>(?:up\s+)?(?:on|across)\s+(?:the\s+|its\s+)?(?:(?:upper|main)\s+)?deck|(?:the\s+|its\s+)deck\b|at\s+the\s+(?:helm|wheel|bow|stern|rail(?:ing)?|mast)|above|outside)|"
                   rf"(?P<down>(?:down\s+)?(?:below|under|beneath|underneath|downstairs)\b(?:\s+(?:the\s+|its\s+)?decks?|\s+it)?|(?:down\s+)?in(?:side)?\s+(?:the|its|his|her)\s+{WITHIN}|(?:the|its)\s+{WITHIN}\s+(?:holds?|has|is)\b))(?![\w'’-])", re.I)
+UP_THERE = re.compile(r"\b(?:on\s+(?:the\s+)?deck|(?:at|behind)\s+the\s+(?:helm|(?:ship['’]s\s+)?wheel|bow|stern|rail(?:ing)?|mast))\b", re.I)  # "three sailors on deck", wherever the sentence says it
 
 
 def on_deck(name, rooms=""):
@@ -44,9 +45,15 @@ def said(inner):
 
 
 def belongs(wish, deck, below):
-    """-> of(where something is said): deck or below, the names of the two places"""
-    turns = [(hit.start("up") if hit["up"] else hit.start("down"), deck if hit["up"] else below) for hit in TURN.finditer(wish)]
-    return lambda at: next((name for start, name in reversed(turns) if start <= at), deck)
+    """-> of(where something is said): deck or below, the names of the two places. What a sentence begins with holds for the next ones, too: "In the hold: a chest. A rat sleeps". What it only comes to
+    does not: "a ship with a deck, and below it a cabin. A captain waits" """
+    spans, here = [], deck
+    for part in re.finditer(r"[^.!?\n]+[.!?\n]*", wish):
+        turns = [(hit.start("up") if hit["up"] else hit.start("down"), deck if hit["up"] else below) for hit in TURN.finditer(wish, *part.span())]
+        first = turns and not re.search(r"\w", wish[part.start():turns[0][0]].lower().replace("and", ""))
+        here = turns[0][1] if first else here
+        spans += [(part.start(), deck if UP_THERE.search(part[0]) and not first else here), *turns]
+    return lambda at: next((name for start, name in reversed(spans) if start <= at), deck)
 
 
 def begun(name, width, height, rooms):

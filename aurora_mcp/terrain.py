@@ -255,9 +255,9 @@ def is_wet(models):
 
 
 def wet(tileset):
-    """{the grounds that are water, whatever they are called}: in the game's sewers that is the "pit" """
+    """{the grounds that are water, whatever they are called}: in the game's sewers that is the "pit", and under its ships all is sea, called by the coast that one sees from there"""
     own = {name.lower() for name in tileset.terrains}
-    deep = {name for name in own if re.search("pit|chas", name)}
+    deep = own if str(getattr(tileset, "file", "")).lower() == "tss13" else {name for name in own if re.search("pit|chas", name)}
     whole = {name: tuple(sorted(tileset.models[n] for n, corners in tileset.tiles.items() if all(corner == name for corner, _ in corners) and tileset.models.get(n)))[:2] for name in deep}
     return {name for name in own if "water" in name} | {name for name, models in whole.items() if models and is_wet(models)}
 

@@ -11,6 +11,7 @@ import find_game  # noqa: E402, F401  must come before nwn.environ is used
 import demands
 import ready
 import shelf
+import terrain
 
 if not shelf.SHELF:
     shelf.load()
@@ -39,6 +40,12 @@ class Ships(unittest.TestCase):
         at = ships.belongs(wish, "up", "down")
         self.assertEqual([at(wish.index(word)) for word in ("two chairs", "a chest", "a barrel", "a bench", "a statue")], ["up", "down", "up", "down", "up"])
 
+    def test_a_sentence_that_only_comes_to_the_hold_leaves_the_others_on_deck(self):
+        """All of the crew stood in the hold, for the first sentence ended there"""
+        wish = "A schooner at sea: the deck, and below it a second area with a cabin and a hold. A captain waits. In the hold lie sacks. A rat sleeps. Three sailors at the rail sing. A cook snores."
+        at = ships.belongs(wish, "up", "down")
+        self.assertEqual([at(wish.index(word)) for word in ("a cabin", "A captain", "sacks", "A rat", "Three sailors", "A cook")], ["down", "up", "down", "down", "up", "down"])
+
     def test_not_every_ship_is_a_place(self):
         for wish in ("A harbor with a ship and three benches on the deck", "A ship with a captain's cabin and a cargo hold", "A village with a tavern and a deck of cards on the table", "Two men wait for a ship at anchor"):
             self.assertIsNone(ships.spoken_of(wish), wish)
@@ -53,6 +60,13 @@ class Ships(unittest.TestCase):
             self.assertEqual((file, wide, deep, rooms, work.aboard), (ships.FILE, *ships.SIZE, "", True))
             self.assertIn(f"new_area(name=\"Below Deck\", inside_of=\"The Gull > {ships.HULL}\", rooms=\"a captain's cabin, two cabins, a cargo hold\")", told[0])
             self.assertEqual(housing.begun(work, "The Gull", "", 9, 10, "the deck of a ship", "")[:4], (ships.FILE, 9, 10, ""))
+
+    def test_the_sea_around_it_is_water(self):
+        """Its grounds are called Castle, City, Rural and Tropical, and whoever looked for the sea found none"""
+        ground = dict(terrains=["Castle", "Rural"], tiles={0: [("castle", 0)] * 4, 1: [("rural", 0)] * 4}, models={0: "wet_1", 1: "wet_2"})
+        with mock.patch.object(terrain, "is_wet", lambda models: all(name.startswith("wet") for name in models)):
+            self.assertEqual(terrain.wet(SimpleNamespace(file="TSS13", **ground)), {"castle", "rural"})
+            self.assertEqual(terrain.wet(SimpleNamespace(file="ttr01", **ground)), set())  # the models of a meadow may name water, too
 
     def test_the_ship_lies_on_the_water(self):
         paths = [["Ship.", "City", "Both", ships.HULL], ["Ship.", "City", "None", "Boat 1"], ["Ship.", "City", "None", ships.HULL]]
