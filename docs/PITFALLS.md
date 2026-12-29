@@ -2281,6 +2281,8 @@ What an agent can step into while it builds a module is in the guide [pitfalls](
   said to whoever wears the thing, and what isn't said is taken from the item: `test_a_color_is_enough_for_a_thing_with_a_name`.
 
 ## A place, and who and what is in it
+- **A camera stood in the earth** (`previewer/page/inside.js: heights`): in Medieval Rural 2 the meadow lies five meters above the foot of its tiles, for its gorges are deep, and the page took the
+  foot of a tile for its ground. *How high somebody stands says the walk map (`walk.floor_of`), and never `Tile_Height` alone.*
 - **"A cauldron bubbles" looked for a thing named bubbles** (`fittings.py: named`): the palette has a thing for nearly every word. A name right behind a thing that was found is what that thing does.
 - **A door lost its trap to the next call** (`doorways.py: armed`): it carried the mark of the traps that `grade` lays, and `grade` takes its own away before it lays new ones. And the game's list of
   doors has 3200 rows, nearly all of them blank: a blank row is free for a door of one's own (`doorheard.py: is_new`).

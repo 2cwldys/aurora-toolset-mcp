@@ -739,6 +739,21 @@ class Plans(Planned):
         self.assertEqual([ground.up(x, y, free=True) for x, y in ((2, 5), (7.5, 5), (15, 7.5))], [0, None, None])
         self.assertEqual([ground.up(x, y) for x, y in ((25, 5), (-1, 5), (5, 11))], [None] * 3)
 
+    def test_the_page_knows_how_high_the_ground_lies(self):
+        """In Medieval Rural 2 the meadow lies five meters above the foot of its tiles. The page took that foot for the ground, and whoever looked around there stood in the earth"""
+        flat = lambda up: FLOOR.format(up=up, kind=1).replace("-5 -5 0", f"-5 -5 {up}").replace("0 -5 0", f"0 -5 {up}").replace("0 5 0", f"0 5 {up}").replace("-5 5 0", f"-5 5 {up}")
+        self.game |= {"high.wok": flat(5).encode(), "low.wok": flat(0).encode(), "deep.wok": FLOOR.format(up=0, kind=7).encode(), "rock.wok": FLOOR.replace("1 0 0 0 3", "0 0 0 0 7").format(up=0, kind=7).encode()}
+        self.game |= {f"{name}.mdl": model(name, box("ground", (-5, -5, -1), (5, 5, 0))) for name in ("high", "low", "rock")}
+        walk.forget()
+        self.addCleanup(walk.forget)
+        self.assertEqual([walk.floor_of(name) for name in ("high", "low", "rock", "lost")], [5, 0, None, None])
+        tileset = types.SimpleNamespace(models={0: "high", 1: "low", 2: "rock"}, interior=False)
+        floors = lambda *tiles: {len(rows["spots"]): rows.get("floor", 0) for rows in self.stage().ground([(x, 0, tile, 0, 0) for x, tile in enumerate(tiles)], tileset, solid=True)[0]}
+        self.assertEqual(floors(0, 0, 0, 1, 2, 2), {3: 5, 1: 0, 2: 5})  # where nobody walks it is as high as in most places
+        self.assertEqual(floors(1, 1, 2), {2: 0, 1: 0})
+        tileset.interior = True
+        self.assertEqual(floors(0, 0), {2: 0})
+
     def test_an_empty_walk_map_is_ground_that_nobody_walks_on(self):
         """The basin of the sewers has one. It counted as "not known", so people stood down in the water, where nobody could reach them"""
         for known in (walk.floor, terrain.is_wet):

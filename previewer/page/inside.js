@@ -25,6 +25,9 @@ export function places({ strip, things = [], size, tiles = [], inside, eye }, ro
   return [[0, '', [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [x + a, y + b])).filter((one) => there.has(String(one)))]];
 }
 
+/** How high the ground lies in each tile, where somebody stands -> Map "east,north" -> meters. The foot of a tile isn't its ground everywhere: floor is how far above it people walk, see scenes.py: ground */
+export const heights = (tiles) => new Map(tiles.flatMap(({ spots, floor = 0 }) => spots.map(([x, y, z]) => [`${Math.floor(x / 10)},${Math.floor(y / 10)}`, z + floor])));
+
 /** The light of the strip: how bright it is at least, 0 to 255, and how white the light is that is lent to a dark one. By night it stays night. inside: candles there burn all day */
 export const lit = (light, inside) => (inside || light === 'day' ? { least: 66, white: 0.55 } : light === 'dusk' ? { least: 54, white: 0.4 } : { least: 30, white: 0.15 });
 
